@@ -26,7 +26,9 @@ const overhangsBySnapshot = new WeakMap<
   ReadonlyMap<DesignId, OverhangConfig>
 >();
 
-function overhangsOf(registry: readonly CustomBinRef[]): ReadonlyMap<DesignId, OverhangConfig> {
+export function linkedDesignOverhangsOf(
+  registry: readonly CustomBinRef[]
+): ReadonlyMap<DesignId, OverhangConfig> {
   const cached = overhangsBySnapshot.get(registry);
   if (cached) return cached;
   const byId = new Map<DesignId, OverhangConfig>();
@@ -41,5 +43,5 @@ function overhangsOf(registry: readonly CustomBinRef[]): ReadonlyMap<DesignId, O
 }
 
 export function useLinkedDesignOverhangs(): ReadonlyMap<DesignId, OverhangConfig> {
-  return overhangsOf(useCustomBins());
+  return linkedDesignOverhangsOf(useCustomBins());
 }

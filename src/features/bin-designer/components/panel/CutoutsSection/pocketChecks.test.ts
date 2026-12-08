@@ -250,17 +250,135 @@ describe('checkPockets between pockets', () => {
     expect(check([...members, { ...loose, y: 39 }])).toEqual([]);
   });
 
-  it('skips a subtract group, whose outline is no member of its own', () => {
-    const members = [
-      pocket('m1', { groupId: 'g', groupOp: 'subtract' }),
-      pocket('m2', { groupId: 'g', groupOp: 'subtract', x: 30 }),
-    ];
-    expect(check([...members, pocket('n', { x: 51 })])).toEqual([]);
-  });
-
   it('ignores hidden cutouts and text', () => {
     expect(check(pair(1, {}, { hidden: true }))).toEqual([]);
     expect(check(pair(1, {}, { shape: 'text', label: 'A' }))).toEqual([]);
+  });
+});
+
+describe('checkPockets on a subtract, intersect or exclude group', () => {
+  const fill = cutoutDepthFrame(bin()).fillDepthMm;
+  const group = (op: Cutout['groupOp'], ...members: Cutout[]): Cutout[] =>
+    members.map((m) => ({ ...m, groupId: 'g', groupOp: op }));
+  const kinds = (issues: PocketIssue[]) => issues.map((issue) => `${issue.kind}:${issue.ids}`);
+
+  // The back member spans x 20 to 40 and the front carves x 30 to 50, so the cut ends at x 30.
+  it('measures a subtract group by the opening that it cuts, not by a member', () => {
+    const carved = group('subtract', pocket('back'), pocket('front', { x: 30 }));
+    expect(check([...carved, pocket('n', { x: 51 })])).toEqual([]);
+    expect(check([...carved, pocket('n', { x: 41 })])).toEqual([]);
+    expect(check([...carved, pocket('n', { x: 31, y: 41 })])).toEqual([]);
+    const [thin] = check([...carved, pocket('n', { x: 9.5, width: 10 })]);
+    expect(thin).toMatchObject({ kind: 'thin', ids: ['back', 'n'], mm: expect.closeTo(0.5, 6) });
+  });
+
+  it('reads no member of a group against another member', () => {
+    expect(check(group('subtract', pocket('back'), pocket('front', { x: 41 })))).toEqual([]);
+  });
+
+  it('checks the floor under the members that cut, and not under the front of a subtract', () => {
+    const deep = { cutDepth: fill - 0.5 };
+    expect(
+      kinds(check(group('subtract', pocket('back', deep), pocket('front', { x: 30 }))))
+    ).toEqual(['floor:back']);
+    expect(
+      kinds(check(group('subtract', pocket('back'), pocket('front', { x: 30, ...deep }))))
+    ).toEqual([]);
+    expect(kinds(check(group('exclude', pocket('a'), pocket('b', { x: 30, ...deep }))))).toEqual([
+      'floor:b',
+    ]);
+  });
+
+  it('reads the floor of an intersect group under its shallowest member', () => {
+    const deep = { cutDepth: fill - 0.5 };
+    expect(check(group('intersect', pocket('a', deep), pocket('b', { x: 30 })))).toEqual([]);
+    const [floor] = check(group('intersect', pocket('a', deep), pocket('b', { x: 30, ...deep })));
+    expect(floor).toMatchObject({ kind: 'floor', mm: expect.closeTo(0.5, 6) });
+  });
+
+  it('reads the wall from the opening, so a member that the group cuts off there is no finding', () => {
+    const corner = pocket('corner', { x: 0.5, y: 0.5, chamferWidth: 0.4 });
+    expect(kinds(check(group('subtract', corner, pocket('front', { x: 40, y: 40 }))))).toEqual([
+      'wall:corner',
+    ]);
+    // The common part is x 10.5 to 20.5, clear of the rounded corner.
+    expect(check(group('intersect', corner, pocket('far', { x: 10.5, y: 0.5 })))).toEqual([]);
+  });
+
+  it('checks nothing of a group that cuts nothing', () => {
+    const deep = { cutDepth: fill - 0.5 };
+    expect(check(group('intersect', pocket('a', deep), pocket('b', { x: 50, ...deep })))).toEqual(
+      []
+    );
+    const cover = { x: 18, y: 18, width: 24, depth: 24 };
+    expect(
+      check(group('subtract', pocket('back', deep), pocket('front', { ...cover, ...deep })))
+    ).toEqual([]);
+  });
+
+  // The tools are solids, so a front shallower than the back that it covers leaves the back's lower part as a cut.
+  it('checks the floor under a cut that stays below a shallower cover', () => {
+    const deep = { cutDepth: fill - 0.5 };
+    const cover = { x: 18, y: 18, width: 24, depth: 24 };
+    expect(kinds(check(group('subtract', pocket('back', deep), pocket('front', cover))))).toEqual([
+      'floor:back',
+    ]);
+    expect(kinds(check(group('exclude', pocket('a'), pocket('b', deep))))).toEqual(['floor:b']);
+    expect(check(group('exclude', pocket('a', deep), pocket('b', deep)))).toEqual([]);
+  });
+
+  it('reads an island of a member at the size that prints, less its clearance', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const square = (a: number, b: number) => [
+      corner(a, a),
+      corner(b, a),
+      corner(b, b),
+      corner(a, b),
+    ];
+    // A 10 mm island prints 8 mm wide, so a 6 mm pocket in its middle leaves 1 mm of plastic.
+    const ring = pocket('ring', {
+      shape: 'path',
+      x: 10,
+      y: 10,
+      width: 40,
+      depth: 40,
+      clearance: 1,
+      path: square(10, 50),
+      holes: [square(25, 35)],
+    });
+    const inner = pocket('inner', { x: 27, y: 27, width: 6, depth: 6 });
+    const far = pocket('far', { x: 60, y: 60, width: 10, depth: 10 });
+    const [thin] = check([...group('exclude', ring, far), inner]);
+    expect(thin).toMatchObject({ kind: 'thin', ids: ['inner', 'ring'], mm: expect.closeTo(1, 6) });
+    expect(check([...group('exclude', { ...ring, clearance: 0 }, far), inner])).toEqual([]);
+  });
+
+  it('checks each copy of a repeated group', () => {
+    const array = {
+      mode: 'grid' as const,
+      cols: 2,
+      rows: 1,
+      pitchX: 31,
+      pitchY: 0,
+      count: 2,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const repeated = group(
+      'subtract',
+      pocket('back', { x: 5, width: 10, array }),
+      pocket('front', { x: 12, width: 10, array })
+    );
+    // The first copy cuts x 5 to 12, and the second x 36 to 43.
+    const [thin] = check([...repeated, pocket('n', { x: 43.5, width: 10 })]);
+    expect(thin).toMatchObject({ kind: 'thin', ids: ['back', 'n'], mm: expect.closeTo(0.5, 6) });
   });
 });
 
@@ -563,5 +681,21 @@ describe('islands', () => {
     expect(issue.ids).toEqual(['tray']);
     expect(issue.mm).toBeCloseTo(0.2, 1);
     expect(issue.fix).toEqual({ holes: [wide] });
+  });
+
+  it('flags a thin island in the back member of a subtract group', () => {
+    const narrow = square(40, 15, 42, 35);
+    const grouped = { groupId: 'g', groupOp: 'subtract' } as const;
+    const back = { ...tray([narrow]), ...grouped };
+    const front = pocket('front', { x: 12, y: 12, width: 4, depth: 4, ...grouped });
+    const [issue] = check([back, front]).filter((i) => i.kind === 'island');
+    expect(issue).toMatchObject({ ids: ['tray'], fix: { holes: undefined } });
+  });
+
+  it('leaves an island that the group cuts away', () => {
+    const narrow = square(40, 15, 42, 35);
+    const grouped = { groupId: 'g', groupOp: 'intersect' } as const;
+    const part = pocket('part', { x: 10, y: 10, width: 20, depth: 30, ...grouped });
+    expect(check([{ ...tray([narrow]), ...grouped }, part])).toEqual([]);
   });
 });

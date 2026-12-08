@@ -5,16 +5,15 @@
  */
 
 import type { BinParams, Cutout, CutoutSpacing } from '@/features/bin-designer/types';
-import { DEFAULT_CUTOUT_SPACING, DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
+import { DEFAULT_CUTOUT_SPACING } from '@/features/bin-designer/types';
 import { groupChain } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
-import { expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutDepthFrame, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
-import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
+import { combineGroupPolygons, regionRings, type MultiPolygon } from './booleanGeometry';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
-import { placedCopies, type PlacedCopy } from './placedCopies';
+import { placedCopies, shapedGroups, type PlacedCopy } from './placedCopies';
 import { interiorCornerRadius, type PocketIssue } from './pocketChecks';
 import { boxGap, boxOf, enclosed, overlapDepth, ringsGap, type Box, type Pt } from './ringDistance';
 import { cutoutSurfaceOpening } from './surfaceOpenings';
@@ -44,9 +43,6 @@ export function limitsPair(a: Cutout, b: Cutout, spacing: CutoutSpacing): boolea
   const groups = new Set(groupChain(a));
   return !groupChain(b).some((id) => groups.has(id));
 }
-
-const regionRings = (region: MultiPolygon | null): Pt[][] =>
-  (region ?? []).flatMap((polygon) => polygon.map((ring) => ring.map(([x, y]) => ({ x, y }))));
 
 function surfaceRegion(
   c: Cutout,
@@ -159,34 +155,17 @@ function shapedGroupCopies(
   frame: CutoutDepthFrame,
   meshAssets?: Readonly<Record<string, MeshAssetEntry>>
 ): MeasuredCopy[] {
-  const groups = new Map<string, Cutout[]>();
-  for (const c of cutouts) {
-    if (c.groupId === null || c.hidden === true || c.shape === 'text') continue;
-    groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
-  }
-  const copies: MeasuredCopy[] = [];
-  for (const [groupId, members] of groups) {
-    const op = members[0].groupOp ?? DEFAULT_GROUP_OP;
-    if (op === 'union') continue;
-    const keepApart = groupKeepApart(members);
-    expandCutoutGroup(members).forEach((copy, k) => {
-      const polygons = copy.flatMap((m) => {
-        const region = surfaceRegion(m, spacing, frame, meshAssets);
-        return region ? [{ cutout: m, polygon: region }] : [];
-      });
-      const rings = regionRings(combineGroupPolygons(polygons, op));
-      if (rings.length === 0) return;
-      const cutout = { ...copy[0], keepApart };
-      copies.push({
-        cutout,
-        owner: members[0].id,
-        unit: `${groupId}#${k}`,
-        rings,
-        box: boxOf(rings),
-      });
+  return shapedGroups(cutouts).flatMap(({ op, members }) => {
+    const polygons = members.flatMap(({ cutout }) => {
+      const region = surfaceRegion(cutout, spacing, frame, meshAssets);
+      return region ? [{ cutout, polygon: region }] : [];
     });
-  }
-  return copies;
+    const rings = regionRings(combineGroupPolygons(polygons, op));
+    if (rings.length === 0) return [];
+    const [first] = members;
+    const keepApart = groupKeepApart(members.map((m) => m.cutout));
+    return [{ ...first, cutout: { ...first.cutout, keepApart }, rings, box: boxOf(rings) }];
+  });
 }
 
 export function measureCopies(

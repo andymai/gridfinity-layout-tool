@@ -17,7 +17,9 @@ import type { CustomBinRef } from '@/features/bin-designer';
 // every caller should share one projection rather than each building its own.
 const kindsBySnapshot = new WeakMap<readonly CustomBinRef[], ReadonlyMap<DesignId, ItemKind>>();
 
-function kindsOf(registry: readonly CustomBinRef[]): ReadonlyMap<DesignId, ItemKind> {
+export function linkedDesignKindsOf(
+  registry: readonly CustomBinRef[]
+): ReadonlyMap<DesignId, ItemKind> {
   const cached = kindsBySnapshot.get(registry);
   if (cached) return cached;
   const byId = new Map<DesignId, ItemKind>();
@@ -29,5 +31,5 @@ function kindsOf(registry: readonly CustomBinRef[]): ReadonlyMap<DesignId, ItemK
 }
 
 export function useLinkedDesignKinds(): ReadonlyMap<DesignId, ItemKind> {
-  return kindsOf(useCustomBins());
+  return linkedDesignKindsOf(useCustomBins());
 }

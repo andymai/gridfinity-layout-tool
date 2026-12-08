@@ -38,10 +38,11 @@ function subscribe(onChange: () => void): () => void {
   return () => listeners.delete(onChange);
 }
 
-function read(): ReadonlySet<DesignId> {
+/** The set as it stands now, for code outside React. */
+export function keptWholeDesigns(): ReadonlySet<DesignId> {
   return source?.read() ?? NONE;
 }
 
 export function useLinkedDesignsKeptWhole(): ReadonlySet<DesignId> {
-  return useSyncExternalStore(subscribe, read, read);
+  return useSyncExternalStore(subscribe, keptWholeDesigns, keptWholeDesigns);
 }

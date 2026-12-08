@@ -145,4 +145,8 @@ export function combineGroupPolygons(
   }
 }
 
+/** Every ring of a region, outer rings and holes alike, as points. */
+export const regionRings = (region: MultiPolygon | null): { x: number; y: number }[][] =>
+  (region ?? []).flatMap((polygon) => polygon.map((ring) => ring.map(([x, y]) => ({ x, y }))));
+
 export type { MultiPolygon, Polygon, Ring };
