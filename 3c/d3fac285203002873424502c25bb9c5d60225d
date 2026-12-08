@@ -1,0 +1,26 @@
+src/features/bin-designer/utils/cutoutSmoothRule.ts
+  s_92ac8ecdf864f5::t_ddbfefec1f6b39 17,20,40-56,59,63-68,80,82-86,224-226,228-232
+src/shared/outlineCleanup/cleanOutline.ts
+  s_92ac8ecdf864f5::t_c1dc3181e5eca7 6,188-192,195,234-235,248
+src/shared/outlineCleanup/index.ts
+  s_92ac8ecdf864f5::t_c1dc3181e5eca7 21-27
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_92ac8ecdf864f5::t_c1dc3181e5eca7 18-29,203-212,273,347,453,497,612,618,674-675
+  s_92ac8ecdf864f5::t_b69c6ba89fe6a2 123,125-126,607,609-610
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3cd3fac285203002873424502c25bb9c5d60225d",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

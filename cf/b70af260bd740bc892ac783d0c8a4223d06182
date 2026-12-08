@@ -1,0 +1,38 @@
+src/agent/reader/cutoutSmooth.ts
+  s_92ac8ecdf864f5::t_52fc1a9e735e8a 35-36,110-113
+  s_92ac8ecdf864f5::t_d6eb8169c7d5aa 114
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_9a882d06e54ce0 131,137,1089-1097
+src/shared/outlineCleanup/cleanOutline.neverInward.test.ts
+  s_92ac8ecdf864f5::t_9a882d06e54ce0 12,259-286
+  s_92ac8ecdf864f5::t_31631d70652c24 287
+src/agent/contract/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_487db5e74f94b3 60-61
+src/features/bin-designer/utils/cutoutSmoothRule.ts
+  s_92ac8ecdf864f5::t_487db5e74f94b3 50,54,66,69,83-84,219-220
+  s_92ac8ecdf864f5::t_49cc653274c364 46-47,67-68,70-81
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_6fdc6d0ddd7011 102
+src/shared/outlineCleanup/index.ts
+  s_92ac8ecdf864f5::t_487db5e74f94b3 21
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_49cc653274c364 773-774,778,780-781,784-787,796,803
+  s_92ac8ecdf864f5::t_fe5b6e288daf77 800-802,804
+  s_92ac8ecdf864f5::t_9a882d06e54ce0 808-811,814-816,819-835,837-863
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cfb70af260bd740bc892ac783d0c8a4223d06182",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
