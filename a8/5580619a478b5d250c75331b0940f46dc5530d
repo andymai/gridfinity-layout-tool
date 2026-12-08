@@ -1,0 +1,53 @@
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_92ac8ecdf864f5::t_c1dc3181e5eca7 18-29,203-212,273,326,432,476,591,597,643-644
+  s_92ac8ecdf864f5::t_b69c6ba89fe6a2 123,125-126,586,588-589
+src/features/bin-designer/utils/cutoutSmoothRule.ts
+  s_92ac8ecdf864f5::t_ddbfefec1f6b39 17,20,40-45
+  s_92ac8ecdf864f5::t_49cc653274c364 46-47,67-68,70-81
+  s_92ac8ecdf864f5::t_487db5e74f94b3 50,54,66,69,83-84,219-220
+src/shared/outlineCleanup/cleanOutline.ts
+  s_92ac8ecdf864f5::t_c1dc3181e5eca7 6,188-192,195,234-235,248
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_f109458384c078 6
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_92ac8ecdf864f5::t_6b70e006eba9d7 611
+  s_92ac8ecdf864f5::t_775cd91925a0aa 3-9,554-585,599-610
+  s_92ac8ecdf864f5::t_aeafb08b9b7a07 586-598
+src/agent/contract/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_487db5e74f94b3 60-61
+src/agent/reader/cutoutSmooth.ts
+  s_92ac8ecdf864f5::t_d6eb8169c7d5aa 114
+  s_92ac8ecdf864f5::t_52fc1a9e735e8a 35-36,110-113
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_9a882d06e54ce0 131,137,1089-1097
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_1e22c56d2c11ac 775,788,803
+  s_92ac8ecdf864f5::t_d5195c67dc8a98 864-865
+  s_92ac8ecdf864f5::t_49cc653274c364 773,781
+  s_92ac8ecdf864f5::t_9a882d06e54ce0 807-810,813-815,818-834,836-851,866-876
+  s_92ac8ecdf864f5::t_aeafb08b9b7a07 1,852-863
+  s_92ac8ecdf864f5::t_f03e8adb6b63a0 774,782,786-787,797
+src/shared/outlineCleanup/cleanOutline.neverInward.test.ts
+  s_92ac8ecdf864f5::t_31631d70652c24 287
+  s_92ac8ecdf864f5::t_9a882d06e54ce0 12,259-286
+src/shared/outlineCleanup/index.ts
+  s_92ac8ecdf864f5::t_487db5e74f94b3 21
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_f109458384c078 102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a85580619a478b5d250c75331b0940f46dc5530d",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
