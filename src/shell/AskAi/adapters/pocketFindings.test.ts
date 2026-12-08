@@ -59,6 +59,38 @@ describe('pocketFindings', () => {
     expect(pocketFindings({ ...hollow, base: { ...hollow.base, solid: false } })).toEqual([]);
   });
 
+  it('finds pockets closer than the keep-apart gap, as the pocket checks of the editor list them', () => {
+    const live = design([
+      pocket('a', 10, 10, { label: 'Pliers' }),
+      pocket('b', 33, 10),
+      pocket('c', 80, 2),
+    ]);
+    const params: BinParams = {
+      ...live,
+      cutoutConfig: {
+        ...live.cutoutConfig,
+        spacing: { keepApart: true, gapMm: 5, measureFrom: 'hole' },
+      },
+    };
+    // The print checks pass a 3 mm wall of plastic. The 5 mm gap is the maker's own rule.
+    const findings = pocketFindings(params);
+    expect(findings).toContainEqual({
+      code: 'pocketsTooClose',
+      severity: 'warning',
+      count: 2,
+      mm: 3,
+      names: ['Pliers', 'b'],
+    });
+    expect(findings).toContainEqual({
+      code: 'pocketNearWall',
+      severity: 'warning',
+      count: 1,
+      mm: 2,
+      names: ['c'],
+    });
+    expect(pocketFindings(live).map((finding) => finding.code)).toEqual([]);
+  });
+
   it("words each kind of the editor's checks once, with a count, the worst mm and the names", () => {
     const params = design([
       pocket('a', 10, 10, { label: 'Pliers' }),

@@ -1,6 +1,7 @@
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckCode, CheckFinding } from '@/agent/contract';
 import { cutoutDepthShortfall } from '../components/panel/CutoutsSection/cutoutDepthShortfall';
+import { checkSpacing } from '../components/panel/CutoutsSection/cutoutSpacing';
 import { binBoard, offFloorIds } from '../components/panel/CutoutsSection/packIntoBin';
 import { checkPockets, type PrintIssueKind } from '../components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '../types';
@@ -30,19 +31,29 @@ const NAME_MAX = 48;
 const round = (mm: number): number => Math.round(mm * 100) / 100;
 
 /**
- * The cutout editor's own pocket checks of a solid bin's floor, the pockets
- * that its board marks past the floor, and the cuts that the generator stops
- * short, as the workspace counts them. The lid's cutouts stay out.
+ * The cutout editor's own pocket checks of a solid bin's floor, its keep-apart
+ * rule, the pockets that its board marks past the floor, and the cuts that the
+ * generator stops short, as the workspace counts them. The lid's cutouts stay out.
  */
 export function pocketFindings(params: BinParams): CheckFinding[] {
   if (!params.base.solid || params.cutouts.length === 0) return [];
   const byId = new Map(params.cutouts.map((c) => [c.id, c]));
-  const found: Found[] = checkPockets(params.cutouts, params, binBoard(params)).map((issue) => ({
+  const board = binBoard(params);
+  const found: Found[] = checkPockets(params.cutouts, params, board).map((issue) => ({
     code: CODES[issue.kind],
     ids: issue.ids,
     mm: issue.mm,
     through: issue.mm <= 0 && (issue.kind === 'merge' || issue.kind === 'wall'),
   }));
+  // The gap is the reader's own rule, so a pair inside it is a warning, never a problem.
+  for (const issue of checkSpacing(params.cutouts, params, board)) {
+    found.push({
+      code: issue.kind === 'apartWall' ? 'pocketNearWall' : 'pocketsTooClose',
+      ids: issue.ids,
+      mm: issue.mm,
+      through: false,
+    });
+  }
   // The checks read a model's pocket from its outline, which a ref keeps in its mesh file.
   for (const c of params.cutouts) {
     if (c.hidden === true || c.shape !== 'mesh') continue;
