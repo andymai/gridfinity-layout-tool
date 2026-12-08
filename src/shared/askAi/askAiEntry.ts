@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 
-/** How a maker reached Ask AI. */
 export type AskAiWay = 'button' | 'shortcut' | 'palette' | 'help' | 'menu';
 
 export interface AskAiRequest {

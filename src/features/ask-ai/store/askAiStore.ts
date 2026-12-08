@@ -34,7 +34,6 @@ interface AskAiState {
   /** The day's spend cap is reached: the panel says so and takes no question. */
   readonly resting: boolean;
   readonly open: boolean;
-  /** How the maker opened Ask AI last. */
   readonly way: AskAiWay;
   readonly draft: string;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */

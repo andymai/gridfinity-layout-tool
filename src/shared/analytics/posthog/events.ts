@@ -135,7 +135,6 @@ export function trackGalleryClosed(reason: 'applied_template' | 'dismissed'): vo
 
 const ASK_AI_OPENED_KEY = 'gridfinity-ask-ai-opened';
 
-/** One event for each tab session: the first way in to Ask AI, and the tool it opened in. */
 export function trackAskAiOpened(way: AskAiWay, tool: 'layout' | 'designer' | 'baseplate'): void {
   try {
     if (sessionStorage.getItem(ASK_AI_OPENED_KEY) !== null) return;
