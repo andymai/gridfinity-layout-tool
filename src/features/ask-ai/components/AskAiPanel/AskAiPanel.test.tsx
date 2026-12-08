@@ -367,6 +367,32 @@ describe('AskAiPanel', () => {
     expect(bodyOf(0)).toMatchObject({ page: 'app/designer/interior' });
   });
 
+  it("fits the starters to the tool's situation, and runs its checks from the check starter", async () => {
+    const finding: CheckFinding = { code: 'binsInStash', severity: 'problem', count: 2 };
+    const adapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      check: vi.fn(() => Promise.resolve([finding])),
+      situation: { subscribe: () => () => undefined, get: () => 'stash' as const },
+    };
+    render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
+    );
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Two bins are in the stash.' }] }]])
+    );
+    expect(
+      screen.getByRole('button', { name: 'Find room on the grid for the bins in my stash.' })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Check this layout for problems.' }));
+    await screen.findAllByText('/check');
+    expect(adapter.check).toHaveBeenCalledOnce();
+    expect(bodyOf(0)).toMatchObject({
+      question: '/check',
+      command: { name: 'check', mode: 'layout', findings: [finding] },
+    });
+  });
+
   it('runs the tool checks for /check and sends their findings with the question', async () => {
     const finding: CheckFinding = {
       code: 'pieceOverBed',

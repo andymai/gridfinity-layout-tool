@@ -2,7 +2,7 @@ import type { CheckFinding } from '@/agent/contract';
 import { BREAKPOINTS } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
-import type { AskAiAdapter } from '@/features/ask-ai/adapter';
+import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -54,8 +54,22 @@ export function designerPlace(
   return `app/designer/${ui.activeCategory}`;
 }
 
+function designerSituation(): AskAiSituation {
+  const { itemKind, params, generation, wasmStatus } = useDesignerStore.getState();
+  if (itemKind !== 'bin') return 'other';
+  // An engine that did not load fails each bin, so no setting of this bin is the cause.
+  const engineDown =
+    wasmStatus === 'loading' || wasmStatus === 'unsupported' || wasmStatus === 'error';
+  if (generation.status === 'error' && !engineDown) return 'failed';
+  return params.base.solid && params.cutouts.length > 0 ? 'pockets' : 'default';
+}
+
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
+  situation: {
+    subscribe: (listener) => useDesignerStore.subscribe(listener),
+    get: designerSituation,
+  },
   prepareChange: async (call) =>
     call.name === PROPOSE_CUTOUT_CHANGES
       ? (await loadCutouts()).prepareCutoutCall(call)

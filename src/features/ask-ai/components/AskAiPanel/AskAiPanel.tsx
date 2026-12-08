@@ -14,6 +14,7 @@ import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
+import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
@@ -74,6 +75,7 @@ export function AskAiPanel({
 }: AskAiPanelProps) {
   const t = useTranslation();
   useChatBridge(adapter);
+  const situation = useSituation(adapter);
   const chat = useAskAiChat();
   useChangePreview(chat.exchanges, adapter, mode);
   const openPlan = useOpenPlan();
@@ -374,7 +376,12 @@ export function AskAiPanel({
         >
           {/* The help card says what the start text says, so it takes its place. */}
           {!started && !helpOpen && (
-            <AskAiEmpty mode={mode} disabled={resting} onStart={(question) => submit(question)} />
+            <AskAiEmpty
+              mode={mode}
+              situation={situation}
+              disabled={resting}
+              onStart={(question) => submit(question)}
+            />
           )}
           {chat.earlier.length > 0 && (
             <>

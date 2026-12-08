@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
 import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
@@ -10,7 +10,12 @@ import { baseplateAdapter, checkBaseplate } from './baseplateAdapter';
 
 beforeEach(() => {
   resetAllStores();
-  useBaseplatePageStore.setState({ tiling: null, previewParams: null });
+  useBaseplatePageStore.setState({
+    tiling: null,
+    previewParams: null,
+    wasmStatus: 'unloaded',
+    generation: { status: 'idle', mesh: null, epoch: 0 },
+  });
   useLayoutStore.setState({
     layout: createTestLayout({
       drawer: {
@@ -22,6 +27,34 @@ beforeEach(() => {
       baseplateParams: DEFAULT_BASEPLATE_PARAMS,
     }),
     activeLayoutId: layoutId('desk'),
+  });
+});
+
+describe('the baseplate situation', () => {
+  it('names a plate in pieces, a build that failed, and a layout that has no checks', () => {
+    const { situation } = baseplateAdapter;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    expect(situation?.get()).toBe('default');
+    useBaseplatePageStore.setState({ tiling: { isSplit: true } as BaseplateTiling });
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(situation?.get()).toBe('split');
+    const { generation } = useBaseplatePageStore.getState();
+    useBaseplatePageStore.setState({
+      wasmStatus: 'unsupported',
+      generation: { ...generation, status: 'error' },
+    });
+    expect(situation?.get()).toBe('split');
+    useBaseplatePageStore.setState({ wasmStatus: 'ready' });
+    expect(situation?.get()).toBe('failed');
+    useLayoutStore.setState({ activeLayoutId: null });
+    expect(heard).toHaveBeenCalledTimes(4);
+    expect(situation?.get()).toBe('other');
+    stop?.();
+    heard.mockClear();
+    useBaseplatePageStore.setState({ tiling: null });
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+    expect(heard).not.toHaveBeenCalled();
   });
 });
 
