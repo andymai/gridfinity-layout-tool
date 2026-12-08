@@ -70,15 +70,17 @@ const TOLERANCE_MM = 0.05;
  * How many scooped cases read a flush fill — {@link RAIL_FLUSH_FILL_MM}, or
  * {@link RAIL_FLUSH_FILL_NARROW_MM} on the one-cell-wide footprint.
  *
- * A scoop's chute only lies under a rail on some pairings; the rest read clean.
+ * A ramp's lip filler or a relieved bin's perimeter tongue only lies under a
+ * rail on some pairings; the rest read clean.
  * Pinned as a count so both directions fail: a case that stops carrying it, and
  * a new one that starts.
  */
-// Three, not four, since `columnCrossings` counts a column on a shared
-// triangle edge: the 1x2 footprint's scoop case read the narrow flush fill
-// only because its rail column sat on such an edge and the strict test
-// dropped that crossing, on the reference kernel as on brepkit.
-const SCOOP_CASES_AT_FLUSH_FILL = 3;
+// Two, both relieved bins. A ramp takes a lip filler only when it rises into
+// the lip's support (`resolveScoopLipOffset`), and the typed ramp of the 3x2
+// one-compartment case stops below it. The 1x2 footprint reads clean because
+// `columnCrossings` counts a column on a shared triangle edge, on the
+// reference kernel as on brepkit.
+const SCOOP_CASES_AT_FLUSH_FILL = 2;
 
 const grid = (cols: number, rows: number): CompartmentConfig => ({
   cols,
@@ -329,8 +331,8 @@ describe('nothing intrudes into the lid seating volume', () => {
       uncovered: [],
     });
     // The column delta above says how much shared Z a feature adds; this says
-    // whether any of it is somewhere the rail cannot deflect to reach. A scoop
-    // chute or a relieved bin's perimeter tongue lies flush with the lip line,
+    // whether any of it is somewhere the rail cannot deflect to reach. A lip
+    // filler or a relieved bin's perimeter tongue lies flush with the lip line,
     // so it scores here as zero while still adding to the delta. The two
     // together separate a feature that costs the rail travel from one that
     // costs it only contact.

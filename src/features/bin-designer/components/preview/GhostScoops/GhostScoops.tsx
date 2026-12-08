@@ -23,11 +23,12 @@ import {
   getCompartmentBounds,
   straightWallShifts,
 } from '@/features/bin-designer/utils/compartments';
+import { builtCompartmentFloorRaiseMm } from '@/features/bin-designer/utils/compartmentFloorRaise';
 import {
   resolveScoopProfile,
   resolveScoopPlacement,
   resolveScoopSides,
-  computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopArcAnchors,
   scoopFaceOffset,
@@ -80,14 +81,11 @@ export function GhostScoops() {
   const hasLip = base.stackingLip;
   const totalH = height * heightUnitMm;
   const boxWallHeight = baseWallHeight(base, totalH);
-  // The ramp stands on the interior floor: its rise clamps against the heights
-  // above that floor and the strip is drawn from there, matching the worker.
-  const { wallHeight, interiorHeight } = scoopFrameHeights(
+  const boxInteriorHeight = computeInteriorHeight(
     boxWallHeight,
-    computeInteriorHeight(boxWallHeight, hasLip, GRIDFINITY.LIP_SMALL_TAPER),
-    floorThickness
+    hasLip,
+    GRIDFINITY.LIP_SMALL_TAPER
   );
-  const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
 
   const shouldShow =
     scoop.enabled &&
@@ -117,6 +115,16 @@ export function GhostScoops() {
         const shifts = straightWallShifts(compartments, compId, bounds);
         if (!shifts) continue;
 
+        // The ramp stands on its compartment's floor, raised or not: its rise
+        // clamps against the heights above that floor and the strip is drawn
+        // from there, matching the worker.
+        const compFloorZ = floorThickness + builtCompartmentFloorRaiseMm(params, compId);
+        const { wallHeight, interiorHeight } = scoopFrameHeights(
+          boxWallHeight,
+          boxInteriorHeight,
+          compFloorZ
+        );
+
         // One ghost per selected wall, mirroring `scoopRampBuilder`'s loop so
         // the overlay shows what the worker will build.
         for (const side of sides) {
@@ -128,7 +136,15 @@ export function GhostScoops() {
           );
           const { span, depth, isOuter, alongCenter, edge, runsAlongY, runSign } = placement;
 
-          const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wallThickness);
+          const lipOffset = resolveScoopLipOffset(
+            scoop,
+            depth,
+            isOuter,
+            hasLip,
+            wallHeight,
+            interiorHeight,
+            wallThickness
+          );
           const profile = resolveScoopProfile(
             scoop,
             depth,
@@ -142,7 +158,7 @@ export function GhostScoops() {
           const { height, style } = profile;
           const wallAt = (zAboveFloor: number): number =>
             taper && isOuter
-              ? taperInsetAt(taper, taper[side], floorThickness + zAboveFloor, boxWallHeight)
+              ? taperInsetAt(taper, taper[side], compFloorZ + zAboveFloor, boxWallHeight)
               : 0;
           const wallAtTop = wallAt(height);
           const { arcTop, floorStart } = scoopArcAnchors(
@@ -176,7 +192,7 @@ export function GhostScoops() {
 
           for (const [dRun, dz] of profilePoints) {
             const runCoord = edge + runSign * dRun;
-            const z = floorThickness + dz;
+            const z = compFloorZ + dz;
             if (runsAlongY) {
               allPositions.push(offsetX + alongMin, offsetY + runCoord, z);
               allPositions.push(offsetX + alongMax, offsetY + runCoord, z);
@@ -214,13 +230,12 @@ export function GhostScoops() {
     innerD,
     offsetX,
     offsetY,
-    interiorHeight,
-    wallHeight,
+    params,
+    boxInteriorHeight,
     boxWallHeight,
     floorThickness,
     wallThickness,
     hasLip,
-    lipTaperWidth,
     compartments,
     cols,
     rows,

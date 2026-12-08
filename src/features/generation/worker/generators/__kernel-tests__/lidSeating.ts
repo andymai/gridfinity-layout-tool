@@ -227,7 +227,7 @@ export const RAIL_ENGAGEMENT_CEILING = 1.7;
 export const RAIL_ENGAGEMENT_FLOOR = 0.3;
 
 /**
- * What a scoop's chute or a relieved bin's perimeter tongue ADDS to a rail
+ * What a scoop's lip filler or a relieved bin's perimeter tongue ADDS to a rail
  * column, over the same bin without it.
  *
  * Both are material standing in the void under the lip with its inner face on
@@ -238,12 +238,13 @@ export const RAIL_ENGAGEMENT_FLOOR = 0.3;
  * a spread the tolerance happens to cover.
  *
  * It was 0.60mm before the rail was reshaped to hook the lip properly. The old
- * profile's body ran deeper through the same void, so it overlapped the chute
+ * profile's body ran deeper through the same void, so it overlapped the filler
  * by more; the nub is the shallower of the two. Whatever a scoop costs the snap
  * on the wall it is cut into, it costs less than it used to.
  *
- * On the lip line by construction, not by measurement: `computeLipOffset`
- * holds the ramp `LIP_TAPER_WIDTH - wallThickness` off the cavity face, and
+ * On the lip line by construction, not by measurement: a ramp with a lip
+ * filler stands `LIP_TAPER_WIDTH - wallThickness` off the cavity face
+ * (`resolveScoopLipOffset`), and
  * `lidKeepoutRing` puts its outer boundary on the same plane from the other
  * side. Both resolve to `LIP_TAPER_WIDTH` from the bin's outer face — outboard
  * of the plane {@link railKeepoutIntrusionMm} polices, which is why that reads
@@ -255,7 +256,7 @@ export const RAIL_FLUSH_FILL_MM = 0.3;
  * The same reading on a ONE-CELL-WIDE footprint: `mateRelief * sqrt(2)`.
  *
  * A 1x2's rails are short enough that the fixed probe set lands on the root
- * flare rather than on the nub, and the flare's overlap with the chute is the
+ * flare rather than on the nub, and the flare's overlap with the filler is the
  * settle instead of the nub's own height. A property of the footprint, like the
  * 0.60mm a 1x1 reads on {@link worstRailInterference} — not of the feature, so
  * the matrix accepts either value and still refuses anything between them.

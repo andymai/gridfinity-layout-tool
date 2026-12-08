@@ -804,8 +804,8 @@ describe('checkLidCompatibility', () => {
 
     it('still warns when the wall is as thick as the lip inset', () => {
       // At 2.6mm `computeLipOffset` is 0, so there is no inward offset and no
-      // chute. gated on that and kept the rail; the ramp's own arc still
-      // fills the band, which is what actually buries the rail.
+      // lip filler. The ramp's own arc still fills the band, which is what
+      // buries the rail.
       expect(
         checkLidCompatibility(scooped({ wallThickness: 2.6 })).find((i) => i.id === 'scoopFillsLip')
           ?.sides

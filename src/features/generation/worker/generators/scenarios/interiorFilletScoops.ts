@@ -149,7 +149,7 @@ const CLEAR_SIDE_CUTOUTS: Partial<BinParams> = {
   walls: { ...DEFAULT_BIN_PARAMS.walls, enabled: true },
 };
 
-/** A front cutout that drops through the lip filler and the top of the ramp below it. */
+/** A front cutout that drops through the top of the ramp below it. */
 const FRONT_CUTOUT: BinParams['walls'] = {
   ...DEFAULT_BIN_PARAMS.walls,
   enabled: true,
@@ -198,7 +198,7 @@ export const interiorFilletScoops: ScenarioCase[] = [
     expectRampSideRounded
   ),
   filletCase(
-    "a thick wall's narrow lip filler still carries the fillet up the ramp",
+    'a thick wall still carries the fillet up the ramp',
     {
       width: 1,
       depth: 1,

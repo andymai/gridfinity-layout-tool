@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`floor patterns > back and side scoop footings stay solid 1`] = `8898`;
+exports[`floor patterns > back and side scoop footings stay solid 1`] = `10676`;
 
 exports[`floor patterns > compartment divider footings stay solid 1`] = `6412`;
 
@@ -16,4 +16,4 @@ exports[`floor patterns > half sockets get one window per quarter foot 1`] = `30
 
 exports[`floor patterns > magnet + screw pockets stay solid 1`] = `14508`;
 
-exports[`floor patterns > scoop ramp footings stay solid 1`] = `11334`;
+exports[`floor patterns > scoop ramp footings stay solid 1`] = `12752`;

@@ -8,7 +8,7 @@ import type { BinParams, ScoopSide, ScoopStyle } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   computeInteriorHeight,
-  computeLipOffset,
+  resolveScoopLipOffset,
   resolveScoopPlacement,
   resolveScoopProfile,
   resolveScoopSides,
@@ -18,7 +18,7 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import type { ScoopPlacement } from '@/shared/utils/scoopCalculations';
 import { findCompartmentBounds } from './compartmentBuilder';
-import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
+import { LIP_SMALL_TAPER } from './generatorConstants';
 import { taperInsetAt } from './overhang';
 import type { ResolvedTaper } from './overhang';
 import type { BinDimensions } from './pipeline/types';
@@ -106,7 +106,15 @@ export function planScoopRamps(
       const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD }, shifts);
       const { depth, isOuter } = placement;
 
-      const lipOffset = computeLipOffset(hasLip, isOuter, LIP_TAPER_WIDTH, wallThickness);
+      const lipOffset = resolveScoopLipOffset(
+        params.scoop,
+        depth,
+        isOuter,
+        hasLip,
+        frame.wallHeight,
+        frame.interiorHeight,
+        wallThickness
+      );
       const profile = resolveScoopProfile(
         params.scoop,
         depth,

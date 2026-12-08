@@ -8,6 +8,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { baseWallHeight, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { GhostScoops } from './GhostScoops';
 
 vi.mock('@react-three/fiber', () => ({
@@ -185,4 +186,29 @@ describe('GhostScoops', () => {
       expect(deepest).toBeLessThanOrEqual(1e-6);
     }
   );
+
+  it('stands a ramp on its raised compartment floor', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      height: 6,
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 1,
+        rows: 1,
+        cells: [0],
+        floorRaises: [10],
+      },
+      scoop: { enabled: true, radius: 'auto', side: 'front' },
+    };
+    useDesignerStore.setState({
+      params,
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'generating' },
+    });
+
+    render(<GhostScoops />);
+
+    const positions = vi.mocked(THREE.Float32BufferAttribute).mock.calls[0]?.[0] as number[];
+    const zs = positions.filter((_, i) => i % 3 === 2);
+    expect(Math.min(...zs)).toBeCloseTo(resolveBinFloorMm(params) + 10, 6);
+  });
 });

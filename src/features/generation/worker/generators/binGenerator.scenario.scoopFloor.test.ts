@@ -13,22 +13,51 @@
  */
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
+import type * as BrepJs from 'brepjs';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import {
   computeInteriorHeight,
-  computeLipOffset,
+  resolveScoopLipOffset,
   resolveScoopProfile,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
-import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
+import { LIP_SMALL_TAPER } from './generatorConstants';
 import { getLastSolid, setLastSolid } from './shapeCache';
 
 beforeAll(async () => {
   await initBrepjs();
 }, 120_000);
+
+type Brep = typeof BrepJs;
+type BinSolid = NonNullable<ReturnType<typeof getLastSolid>>;
+
+/** The share of a `w`×`d`×`h` box centred at `at` that the bin fills, 0 to 1. */
+function solidProbe(brep: Brep, bin: BinSolid) {
+  const { box, intersect, isErr, measureVolume, unwrap } = brep;
+  return (w: number, d: number, h: number, at: [number, number, number]): number => {
+    const probe = box(w, d, h, { at });
+    try {
+      const hit = intersect(bin, probe, { optimisation: 'none' });
+      if (isErr(hit)) {
+        // A probe clear of the body intersects to nothing, which the kernel
+        // reports as "not a 3D shape". Anything else is a boolean failure
+        // and must fail the probe, not read as open space.
+        if (hit.error.code === 'INTERSECT_NOT_3D') return 0;
+        throw new Error(`${hit.error.code}: ${hit.error.message}`);
+      }
+      try {
+        return unwrap(measureVolume(hit.value)) / (w * d * h);
+      } finally {
+        hit.value.delete();
+      }
+    } finally {
+      probe.delete();
+    }
+  };
+}
 
 describe('finger scoop on the floor through the real kernel', () => {
   const cases: [string, Partial<BinParams>][] = [
@@ -45,7 +74,6 @@ describe('finger scoop on the floor through the real kernel', () => {
 
   for (const [name, overrides] of cases) {
     it(`${name}: floor under the ramp, ramp on the floor, tangent landing`, async () => {
-      const { box, intersect, isErr, measureVolume, unwrap } = await import('brepjs');
       const { exportBin } = await import('./binExporter');
       const { deriveDimensions } = await import('./pipeline/context');
 
@@ -58,11 +86,19 @@ describe('finger scoop on the floor through the real kernel', () => {
 
       const dim = deriveDimensions(params, true);
       const floorTop = dim.baseOffsetZ + dim.floorThickness;
-      const lipOffset = computeLipOffset(dim.hasLip, true, LIP_TAPER_WIDTH, params.wallThickness);
       const frame = scoopFrameHeights(
         dim.wallHeight,
         computeInteriorHeight(dim.wallHeight, dim.hasLip, LIP_SMALL_TAPER),
         dim.floorThickness
+      );
+      const lipOffset = resolveScoopLipOffset(
+        params.scoop,
+        dim.innerD,
+        true,
+        dim.hasLip,
+        frame.wallHeight,
+        frame.interiorHeight,
+        params.wallThickness
       );
       const profile = resolveScoopProfile(
         params.scoop,
@@ -79,31 +115,7 @@ describe('finger scoop on the floor through the real kernel', () => {
       const wallY = -dim.innerD / 2;
       const rampStartY = wallY + lipOffset;
 
-      const solidFraction = (
-        w: number,
-        d: number,
-        h: number,
-        at: [number, number, number]
-      ): number => {
-        const probe = box(w, d, h, { at });
-        try {
-          const hit = intersect(bin, probe, { optimisation: 'none' });
-          if (isErr(hit)) {
-            // A probe clear of the body intersects to nothing, which the kernel
-            // reports as "not a 3D shape". Anything else is a boolean failure
-            // and must fail the probe, not read as open space.
-            if (hit.error.code === 'INTERSECT_NOT_3D') return 0;
-            throw new Error(`${hit.error.code}: ${hit.error.message}`);
-          }
-          try {
-            return unwrap(measureVolume(hit.value)) / (w * d * h);
-          } finally {
-            hit.value.delete();
-          }
-        } finally {
-          probe.delete();
-        }
-      };
+      const solidFraction = solidProbe(await import('brepjs'), bin);
 
       // Floor under the ramp: the slab between the bin bottom and the floor top
       // is solid where the ramp sits.
@@ -133,4 +145,37 @@ describe('finger scoop on the floor through the real kernel', () => {
       ).toBeGreaterThan(0.2);
     }, 300_000);
   }
+
+  it('a short scoop on a thin lipped wall leaves the wall at its own thickness', async () => {
+    const { exportBin } = await import('./binExporter');
+    const { deriveDimensions } = await import('./pipeline/context');
+    const { lipSupportDepthMm } = await import('./generatorConstants');
+
+    const params = buildParams({
+      width: 1,
+      depth: 1,
+      height: 6,
+      wallThickness: 0.8,
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true, radius: 'auto', autoMaxHeight: 13 },
+    });
+    setLastSolid(null);
+    await exportBin(params, 'stl');
+    const bin = getLastSolid();
+    expect(bin).not.toBeNull();
+    if (!bin) return;
+
+    const dim = deriveDimensions(params, true);
+    expect(dim.hasLip).toBe(true);
+    const floorTop = dim.baseOffsetZ + dim.floorThickness;
+    const wallY = -dim.innerD / 2;
+    // The band between the ramp's 13mm top and the foot of the lip's support.
+    const bandLo = floorTop + 13 + 1;
+    const bandHi = dim.wallTopZ - lipSupportDepthMm(params.wallThickness) - 1;
+    expect(bandHi - bandLo).toBeGreaterThan(5);
+    const at = (y: number): [number, number, number] => [0, y, (bandLo + bandHi) / 2];
+    const solidFraction = solidProbe(await import('brepjs'), bin);
+
+    expect(solidFraction(10, 0.5, bandHi - bandLo, at(wallY - 0.4))).toBeGreaterThan(0.95);
+    expect(solidFraction(10, 1.4, bandHi - bandLo, at(wallY + 0.9))).toBeLessThan(0.02);
+  }, 300_000);
 });

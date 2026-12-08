@@ -60,9 +60,9 @@ export function insideWallTextBlock(
   side: WallTextSide
 ): InsideWallTextBlock | null {
   if (params.base.solid || params.base.tile === true) return 'solid';
-  // On a lipped bin the ramp's chute stands proud of this face from the floor to
-  // the lip across every compartment, so text cut at the wall plane is buried;
-  // on a lipless one the ramp alone covers most of the useful height.
+  // The ramp stands proud of this face across every compartment, up to its rise,
+  // or up to the lip when it takes a lip filler, so text cut at the wall plane
+  // is buried where it crosses the ramp.
   if (scoopRampsApply(params) && resolveScoopSides(params.scoop).includes(side)) return 'scoop';
   return null;
 }

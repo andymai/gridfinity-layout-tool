@@ -14,7 +14,7 @@ import {
   resolveScoopPlacement,
   resolveScoopSides,
   SCOOP_SIDES,
-  computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
@@ -96,7 +96,6 @@ export function useScoopSection() {
       computeInteriorHeight(boxWallHeight, hasLip, GRIDFINITY.LIP_SMALL_TAPER),
       resolveBinFloorMm(params)
     );
-    const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
 
     const processedCompartments = new Set<number>();
     const heights: number[] = [];
@@ -121,7 +120,15 @@ export function useScoopSection() {
             { cols: compartments.cols, rows: compartments.rows, innerW, innerD },
             shifts
           );
-          const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, params.wallThickness);
+          const lipOffset = resolveScoopLipOffset(
+            scoop,
+            depth,
+            isOuter,
+            hasLip,
+            wallHeight,
+            interiorHeight,
+            params.wallThickness
+          );
 
           const profile = resolveScoopProfile(
             scoop,

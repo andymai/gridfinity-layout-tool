@@ -29,7 +29,7 @@ import {
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { baseWallHeight } from './binDimensions';
-import { maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
+import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {
   getCompartmentBounds,
@@ -57,7 +57,7 @@ import {
   resolveScoopProfile,
   resolveScoopPlacement,
   resolveScoopSides,
-  computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
@@ -586,8 +586,8 @@ function computeDividerVolume(
  * design's own wall thickness (the style constant above is what the shell model
  * was calibrated on; the pipeline builds `params.wallThickness`). A curved arc
  * leaves (1 − π/4)·run·height under it, a straight bevel half the rectangle;
- * against a lipped outer wall the profile also climbs to the wall top across
- * `lipOffset`, less the lip support it lands inside. A ramp on an interior
+ * a ramp with a lip filler also climbs to the wall top across `lipOffset`,
+ * less the lip support it lands inside. A ramp on an interior
  * side starts on the divider's face, and its span ends on the side dividers'
  * centrelines, so the half-thickness it shares with each end divider is
  * already priced there and comes off here.
@@ -603,12 +603,12 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
   const hasLip = params.base.stackingLip;
   const totalH = params.height * params.heightUnitMm;
   const boxWallHeight = baseWallHeight(params.base, totalH);
-  const frame = scoopFrameHeights(
+  const floorZ = resolveBinFloorMm(params);
+  const boxInteriorHeight = computeInteriorHeight(
     boxWallHeight,
-    computeInteriorHeight(boxWallHeight, hasLip, GRIDFINITY.LIP_SMALL_TAPER),
-    resolveBinFloorMm(params)
+    hasLip,
+    GRIDFINITY.LIP_SMALL_TAPER
   );
-  const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
   const sides = resolveScoopSides(params.scoop);
   const grid = { cols, rows, innerW, innerD };
 
@@ -622,6 +622,11 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     if (!bounds) continue;
     const shifts = straightWallShifts(params.compartments, compId, bounds);
     if (!shifts) continue;
+    const frame = scoopFrameHeights(
+      boxWallHeight,
+      boxInteriorHeight,
+      floorZ + builtCompartmentFloorRaiseMm(params, compId)
+    );
 
     // Summed per wall. Ramps on adjacent walls share the corner between them,
     // which this counts twice — under 1% of a bin's volume at the worst case
@@ -629,7 +634,15 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     // and a void fraction already claims.
     for (const side of sides) {
       const { span, depth, isOuter } = resolveScoopPlacement(side, bounds, grid, shifts);
-      const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wall);
+      const lipOffset = resolveScoopLipOffset(
+        params.scoop,
+        depth,
+        isOuter,
+        hasLip,
+        frame.wallHeight,
+        frame.interiorHeight,
+        wall
+      );
       const profile = resolveScoopProfile(
         params.scoop,
         depth,
