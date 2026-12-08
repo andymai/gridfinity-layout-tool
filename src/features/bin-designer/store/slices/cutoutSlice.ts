@@ -58,7 +58,7 @@ import {
 } from './cutoutSliceHelpers';
 import type { Set } from './cutoutSliceHelpers';
 import { createCutoutGroupActions } from './cutoutGroupActions';
-import { createCutoutMeshActions } from './cutoutMeshActions';
+import { createCutoutMeshActions } from '@/features/bin-designer/store/slices/cutoutMeshActions';
 export { remainingCutoutCapacity } from './cutoutSliceHelpers';
 
 export function createCutoutSlice(rawSet: Set) {

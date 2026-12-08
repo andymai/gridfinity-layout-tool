@@ -72,7 +72,7 @@ import { useToastStore } from '@/core/store/toast';
 import { CutoutEmptyState } from '../panel/CutoutsSection/CutoutEmptyState';
 import { useCutoutQuickstart } from '../../hooks/useCutoutQuickstart';
 import { useGroupLevel } from '../../hooks/useGroupLevel';
-import { useConvertMeshToOutline } from '../../hooks/useConvertMeshToOutline';
+import { useConvertMeshToOutline } from '@/features/bin-designer/hooks/useConvertMeshToOutline';
 import { useTranslation } from '@/i18n';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import { useCutoutWorkspaceCamera } from './useCutoutWorkspaceCamera';

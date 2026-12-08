@@ -45,7 +45,6 @@ export function CutoutSplitControls({
 }: CutoutSplitControlsProps) {
   const t = useTranslation();
   const blocked = splitBlockedReason(cutout);
-  // An STL imprint keeps the row, so its reason points to Use as outline.
   const mesh = cutout.shape === 'mesh';
   if (blocked === 'shape' && !mesh) return null;
   const { split } = cutout;

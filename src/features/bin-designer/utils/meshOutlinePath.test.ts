@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ManifoldToplevel } from 'manifold-3d';
-import { unwrap } from '@/core/result';
+import { err, unwrap } from '@/core/result';
 import { importMeshFromStl } from '@/features/generation/worker/generators/meshImport';
 import { buildSTLBuffer } from '@/shared/generation/export';
 import type { MeshAsset, MeshAssetRef, MeshOutlinePoint } from '@/shared/generation/meshAsset';
@@ -11,7 +11,7 @@ import { EDIT_FIT_MM } from '@/shared/outlineCleanup';
 import { pointInPolygon, polygonArea } from '@/shared/scanTrace';
 import { cutoutOutlineRing, meshOutlineRings } from '@/shared/utils/cutoutOutline';
 import { pathCutoutOutline } from '@/shared/utils/pathCutoutOutline';
-import { MAX_PATH_POINTS, type Cutout } from '../types';
+import { MAX_PATH_POINTS, type Cutout } from '@/features/bin-designer/types';
 import { meshAsPathCutout, meshOutlineBlock } from './meshOutlinePath';
 
 type Pt = { readonly x: number; readonly y: number };
@@ -103,9 +103,7 @@ describe('meshAsPathCutout', () => {
   it.each([0, 37])('turns the silhouette into a path pocket at %i degrees', (rotation) => {
     const asset = chiselAsset();
     const mesh = imprint(asset, rotation);
-    const path = meshAsPathCutout(mesh, asset);
-    expect(path).not.toBeNull();
-    if (!path) return;
+    const path = unwrap(meshAsPathCutout(mesh, asset));
 
     expect(path.shape).toBe('path');
     expect(path.meshId).toBeUndefined();
@@ -127,7 +125,9 @@ describe('meshAsPathCutout', () => {
 
   it('leaves every other shape alone', () => {
     const asset = chiselAsset();
-    expect(meshAsPathCutout({ ...imprint(asset, 0), shape: 'rectangle' }, asset)).toBeNull();
+    expect(meshAsPathCutout({ ...imprint(asset, 0), shape: 'rectangle' }, asset)).toEqual(
+      err('notImprint')
+    );
   });
 });
 
@@ -142,7 +142,7 @@ describe('meshOutlineBlock', () => {
     };
     const mesh = imprint(chiselAsset(), 0);
     expect(meshOutlineBlock(ref)).toBe('pending');
-    expect(meshAsPathCutout(mesh, ref)).toBeNull();
+    expect(meshAsPathCutout(mesh, ref)).toEqual(err('pending'));
   });
 
   it('refuses a silhouette in two parts, which one path cannot hold', () => {
@@ -155,7 +155,7 @@ describe('meshOutlineBlock', () => {
     const asset: MeshAsset = { ...chiselAsset(), outlines: [square(0), square(30)] };
     const mesh = imprint(asset, 0);
     expect(meshOutlineBlock(asset)).toBe('parts');
-    expect(meshAsPathCutout(mesh, asset)).toBeNull();
+    expect(meshAsPathCutout(mesh, asset)).toEqual(err('parts'));
   });
 
   it('lets a whole silhouette through', () => {
@@ -190,9 +190,7 @@ describe('meshAsPathCutout on an imported flat STL', () => {
     expect(asset.outlines).toHaveLength(1);
 
     const imported = imprint(asset, 15);
-    const path = meshAsPathCutout(imported, asset);
-    expect(path).not.toBeNull();
-    if (!path) return;
+    const path = unwrap(meshAsPathCutout(imported, asset));
     expect(path.path?.length).toBeLessThanOrEqual(MAX_PATH_POINTS);
     expect(pathCutoutOutline(path)).not.toBeNull();
     expectSameOutline(path, imported, asset);

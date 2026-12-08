@@ -12,8 +12,8 @@ import { useMeshAssetOutlines } from '@/shared/hooks/useMeshOutlines';
 import {
   MESH_OUTLINE_BLOCK_KEYS,
   useConvertMeshToOutline,
-} from '../../../hooks/useConvertMeshToOutline';
-import { meshOutlineBlock } from '../../../utils/meshOutlinePath';
+} from '@/features/bin-designer/hooks/useConvertMeshToOutline';
+import { outlinesBlock } from '@/features/bin-designer/utils/meshOutlinePath';
 
 interface MeshCutoutInfoProps {
   readonly cutout: Cutout;
@@ -25,13 +25,12 @@ export function MeshCutoutInfo({ cutout, disabled = false }: MeshCutoutInfoProps
   const asset = useDesignerStore((s) =>
     cutout.meshId !== undefined ? s.params.meshAssets?.[cutout.meshId] : undefined
   );
-  // Loads the mesh file's outline and renders again when it arrives.
-  useMeshAssetOutlines(asset);
+  const outlines = useMeshAssetOutlines(asset);
   const convert = useConvertMeshToOutline();
   if (!asset) return null;
 
   const { sizeMm } = asset;
-  const block = meshOutlineBlock(asset);
+  const block = outlinesBlock(outlines);
   return (
     <div className="space-y-1">
       <div className="rounded border border-stroke-subtle bg-surface px-2 py-1.5 text-xs text-content-secondary">
