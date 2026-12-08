@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MeshCutoutInfo } from './MeshCutoutInfo';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -46,6 +46,39 @@ describe('MeshCutoutInfo', () => {
     render(<MeshCutoutInfo cutout={cutout} />);
     expect(screen.getByText('wrench')).toBeInTheDocument();
     expect(screen.getByText(/20\.0 × 10\.0 × 5\.0 mm/)).toBeInTheDocument();
+  });
+
+  it('uses the imprint as an outline', async () => {
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, cutouts: [cutout], meshAssets: { 'asset-1': asset } },
+    }));
+    render(<MeshCutoutInfo cutout={cutout} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Use as outline' }));
+    await waitFor(() =>
+      expect(useDesignerStore.getState().params.cutouts[0]).toMatchObject({
+        id: 'mesh-1',
+        shape: 'path',
+      })
+    );
+    expect(useDesignerStore.getState().params.meshAssets).toBeUndefined();
+  });
+
+  it('turns the button off, with the reason, for a model in two parts', () => {
+    const twoParts: MeshAsset = { ...asset, outlines: [asset.outlines[0], asset.outlines[0]] };
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, meshAssets: { 'asset-1': twoParts } },
+    }));
+    render(<MeshCutoutInfo cutout={cutout} />);
+    expect(screen.getByRole('button', { name: 'Use as outline' })).toBeDisabled();
+    expect(screen.getByText(/more than one part/)).toBeInTheDocument();
+  });
+
+  it('turns the button off with the rest of the panel', () => {
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, meshAssets: { 'asset-1': asset } },
+    }));
+    render(<MeshCutoutInfo cutout={cutout} disabled />);
+    expect(screen.getByRole('button', { name: 'Use as outline' })).toBeDisabled();
   });
 
   it('renders nothing when the asset is missing', () => {

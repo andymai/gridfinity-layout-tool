@@ -67,6 +67,12 @@ describe('CutoutSplitControls', () => {
     expect(screen.getByText('binDesigner.cutouts.split.blocked.tilt')).toBeInTheDocument();
   });
 
+  it('points an STL imprint to Use as outline', () => {
+    renderControls(cut({ shape: 'mesh', meshId: 'm' }));
+    expect(button('add')).toBeDisabled();
+    expect(screen.getByText('binDesigner.cutouts.split.blocked.mesh')).toBeInTheDocument();
+  });
+
   it('shows nothing for a shape that has no floor to split', () => {
     const { container } = render(
       <CutoutSplitControls

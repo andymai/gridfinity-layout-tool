@@ -8,6 +8,8 @@ import {
 } from '@/shared/generation/meshAsset';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import { DEFAULT_CUTOUT_COLOR } from '@/features/bin-designer/constants/defaults';
+import { err, OK } from '@/core/result';
+import { meshAsPathCutout } from '@/features/bin-designer/utils/meshOutlinePath';
 
 describe('cutoutSlice - consolidated actions', () => {
   beforeEach(() => {
@@ -1914,6 +1916,46 @@ describe('cutoutSlice - consolidated actions', () => {
       removeCutout('mesh-1');
 
       expect(useDesignerStore.getState().params.meshAssets).toBeUndefined();
+    });
+
+    it('convertMeshToOutline makes a path pocket with the same id in one undo step', () => {
+      const { addMeshCutout, convertMeshToOutline, undo } = useDesignerStore.getState();
+      addMeshCutout(createMeshCutout({ cutDepth: 7 }), createMeshAsset());
+      const historyBefore = useDesignerStore.getState().history.past.length;
+
+      expect(convertMeshToOutline('mesh-1', meshAsPathCutout)).toEqual(OK);
+
+      const { params, history } = useDesignerStore.getState();
+      expect(params.cutouts).toHaveLength(1);
+      expect(params.cutouts[0]).toMatchObject({ id: 'mesh-1', shape: 'path', cutDepth: 7 });
+      expect(params.cutouts[0].meshId).toBeUndefined();
+      expect(params.meshAssets).toBeUndefined();
+      expect(history.past.length).toBe(historyBefore + 1);
+
+      undo();
+      const restored = useDesignerStore.getState().params;
+      expect(restored.cutouts[0]).toMatchObject({ shape: 'mesh', meshId: 'asset-1' });
+      expect(restored.meshAssets?.['asset-1']).toBeDefined();
+    });
+
+    it('convertMeshToOutline keeps an asset that another imprint still uses', () => {
+      const { addMeshCutout, convertMeshToOutline } = useDesignerStore.getState();
+      addMeshCutout(createMeshCutout({ id: 'mesh-a' }), createMeshAsset());
+      addMeshCutout(createMeshCutout({ id: 'mesh-b' }), createMeshAsset());
+
+      convertMeshToOutline('mesh-a', meshAsPathCutout);
+
+      expect(useDesignerStore.getState().params.meshAssets?.['asset-1']).toBeDefined();
+    });
+
+    it('convertMeshToOutline changes nothing for a shape that is not an imprint', () => {
+      const { addCutout, convertMeshToOutline } = useDesignerStore.getState();
+      addCutout(createTestCutout({ id: 'rect-1' }));
+      const before = useDesignerStore.getState();
+
+      expect(convertMeshToOutline('rect-1', meshAsPathCutout)).toEqual(err('notImprint'));
+      expect(useDesignerStore.getState().params).toBe(before.params);
+      expect(useDesignerStore.getState().history.past.length).toBe(before.history.past.length);
     });
 
     it('keeps a shared asset while other cutouts still reference it', () => {

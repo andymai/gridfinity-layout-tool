@@ -14,6 +14,7 @@ sources:
   - src/shared/utils/svg/svgLength.ts
   - src/features/generation/worker/generators/meshImport.ts
   - src/shared/generation/meshAsset.ts
+  - src/features/bin-designer/utils/meshOutlinePath.ts
 ---
 
 # Import SVG and STL shapes
@@ -80,13 +81,24 @@ The imprint lands in the middle of the bin. Its depth is the height of the model
 
 <Ui k="binDesigner.cutouts.clearance" /> makes the cutout larger than the model on every side, so the real part drops in. For an imprint, it goes up to 5 mm. A model from a 3D scan can have a rough surface, so give it a higher value.
 
+### Use the outline instead
+
+An imprint has the full 3D shape of the model, at one depth. To edit its points or [cut it to two depths](./basics#cut-one-cutout-to-two-depths), change it to a pocket with a flat floor:
+
+1. Select the imprint.
+2. In <Ui k="binDesigner.cutouts.section.shape" />, click <Ui k="binDesigner.cutouts.stlImport.useAsOutline" />. You can also right-click the imprint.
+
+The pocket gets the outline of the model as seen from above. It keeps the position, rotation, depth and clearance of the imprint, and its outline never goes inside the model. To get the 3D shape back, undo the change.
+
+The button is off when the model has more than one part as seen from above, such as two separate parts in one STL file.
+
 ### Limits
 
 - The STL file can be up to 50 MB.
 - The model must be watertight. If the import fails, repair the model in your slicer and export it again.
 - The Layout Tool reduces each model to 50,000 triangles or fewer.
 - A design holds up to 400,000 triangles of imprints. The dialog shows how many the new model uses.
-- An imprint can't lean, and it has no depth mode.
+- An imprint can't lean or split, and it has no depth mode. [Use its outline](#use-the-outline-instead) for these.
 
 ## Export a cutout as SVG
 

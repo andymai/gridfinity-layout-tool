@@ -58,6 +58,7 @@ import {
 } from './cutoutSliceHelpers';
 import type { Set } from './cutoutSliceHelpers';
 import { createCutoutGroupActions } from './cutoutGroupActions';
+import { createCutoutMeshActions } from '@/features/bin-designer/store/slices/cutoutMeshActions';
 export { remainingCutoutCapacity } from './cutoutSliceHelpers';
 
 export function createCutoutSlice(rawSet: Set) {
@@ -336,27 +337,6 @@ export function createCutoutSlice(rawSet: Set) {
      * entry, so undo removes both). No-ops when the asset would take the
      * design past its triangle budget; callers surface that before invoking.
      */
-    addMeshCutout: (cutout: Cutout, asset: MeshAssetEntry) => {
-      const meshId = cutout.meshId;
-      if (cutout.shape !== 'mesh' || meshId === undefined) return;
-      set((state) => {
-        const existing = state.params.meshAssets ?? {};
-        const next = { ...existing, [meshId]: asset };
-        if (meshTrianglesTotal(next) > MAX_MESH_TRIANGLES_PER_DESIGN) return;
-        pushHistoryEntry(state);
-        state.params.meshAssets = next;
-        // The bin's array regardless of the editor target: a lid cutout cannot be
-        // a mesh imprint, and `gcMeshAssets` counts references there. The z-index
-        // has to rank against that same array, or the imprint lands on the lid's
-        // next layer instead of the bin's.
-        const placed =
-          cutout.zIndex !== undefined
-            ? cutout
-            : { ...cutout, zIndex: nextTopZIndexIn(state.params.cutouts) };
-        state.params.cutouts = [...state.params.cutouts, placed];
-      });
-    },
-
     addLibraryCutouts: (
       cutouts: readonly Cutout[],
       meshAssets: Readonly<Record<string, MeshAssetEntry>>,
@@ -670,5 +650,6 @@ export function createCutoutSlice(rawSet: Set) {
       return merged;
     },
     ...createCutoutGroupActions(set),
+    ...createCutoutMeshActions(set),
   };
 }

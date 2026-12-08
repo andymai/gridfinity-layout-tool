@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'stl-imprint-outline',
+    date: '2026-12-08',
+    kind: 'new',
+    featured: false,
+    title: { en: 'Use an STL imprint as an outline you can edit' },
+    body: {
+      en: 'In the cutout editor, an STL imprint now has a Use as outline button under Shape and in the right-click menu. It changes the imprint to a pocket with a flat floor and the outline of the model as seen from above. Then you can edit its points and split it into two depths. Undo brings back the 3D shape.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'phone-scan-preview',
     date: '2026-12-06',
     kind: 'improved',

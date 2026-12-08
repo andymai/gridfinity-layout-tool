@@ -179,7 +179,7 @@ export function CutoutShapeControls({
   }
 
   if (cutout.shape === 'mesh') {
-    return <MeshCutoutInfo cutout={cutout} />;
+    return <MeshCutoutInfo cutout={cutout} disabled={disabled} />;
   }
 
   if (cutout.shape === 'circle') {

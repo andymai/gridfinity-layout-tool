@@ -72,6 +72,7 @@ import { useToastStore } from '@/core/store/toast';
 import { CutoutEmptyState } from '../panel/CutoutsSection/CutoutEmptyState';
 import { useCutoutQuickstart } from '../../hooks/useCutoutQuickstart';
 import { useGroupLevel } from '../../hooks/useGroupLevel';
+import { useConvertMeshToOutline } from '@/features/bin-designer/hooks/useConvertMeshToOutline';
 import { useTranslation } from '@/i18n';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import { useCutoutWorkspaceCamera } from './useCutoutWorkspaceCamera';
@@ -722,6 +723,7 @@ export function CutoutWorkspace() {
     void exportCutoutsAsSvg(cutouts.filter((c) => selection.has(c.id)));
   }, [exportCutoutsAsSvg, cutouts, selection]);
 
+  const convertToOutline = useConvertMeshToOutline();
   const contextMenuActions = useMemo(
     () =>
       buildCutoutContextActions({
@@ -748,6 +750,7 @@ export function CutoutWorkspace() {
         flattenArray: handleFlattenArray,
         mergeIntoRepeat: handleMergeIntoRepeat,
         editPoints: enterVertexEditing,
+        convertToOutline: (id) => void convertToOutline(id),
         saveToLibrary: library.openSave,
         t,
       }),
@@ -775,6 +778,7 @@ export function CutoutWorkspace() {
       reorderCutouts,
       handleFlattenArray,
       enterVertexEditing,
+      convertToOutline,
       library.openSave,
       t,
     ]
