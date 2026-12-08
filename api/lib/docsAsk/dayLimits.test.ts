@@ -205,6 +205,17 @@ describe('the day limits of Ask AI', () => {
     expect(await takeQuestion(from('1.1.1.1'))).not.toBeNull();
   });
 
+  it('gives a question back to the day that took it, when the answer fails after midnight', async () => {
+    vi.setSystemTime(new Date('2026-12-08T23:59:59Z'));
+    const giveBack = await takeQuestion(from('1.1.1.1'));
+    vi.setSystemTime(new Date('2026-12-09T00:00:02Z'));
+    await giveBack?.();
+    expect([...redis.counts.values()]).toEqual([0]);
+    // The new day starts at zero, so it holds a whole day of questions.
+    for (let n = 0; n < 15; n++) expect(await takeQuestion(from('1.1.1.1'))).not.toBeNull();
+    expect(await takeQuestion(from('1.1.1.1'))).toBeNull();
+  });
+
   it('does not limit a staff account', async () => {
     vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
     vi.stubEnv('APP_ASSISTANT_STAFF', 'u9');

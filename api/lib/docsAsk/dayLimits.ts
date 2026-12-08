@@ -81,23 +81,25 @@ async function dayCounts(req: VercelRequest): Promise<readonly DayCount[] | null
   return [dayCount(`u:${session.userId}`, limit), dayCount(address, limit * ADDRESS_ACCOUNTS)];
 }
 
-const change = (counts: readonly DayCount[], uses: number): Promise<number[]> =>
-  Promise.all(counts.map(({ key }) => countToday(key, LABEL, uses)));
+// The day is fixed for one question: a give-back after midnight goes to the day that took it.
+const change = (counts: readonly DayCount[], uses: number, day: string): Promise<number[]> =>
+  Promise.all(counts.map(({ key }) => countToday(() => key(day), LABEL, uses)));
 
 /**
  * Counts one question in the asker's day. Null: the day is full. Else a
- * function that gives the question back, for an answer that failed.
+ * function that gives the question back, for one that no model call answered.
  */
 export async function takeQuestion(req: VercelRequest): Promise<(() => Promise<void>) | null> {
   const counts = await dayCounts(req);
   if (counts === null) return () => Promise.resolve();
+  const day = spendDay();
   const giveBack = async (): Promise<void> => {
-    await change(counts, -1);
+    await change(counts, -1, day);
   };
-  const used = await change(counts, 1);
+  const used = await change(counts, 1, day);
   const kept = counts.filter((_, index) => Number.isFinite(used[index]));
   if (kept.length < counts.length) {
-    await change(kept, -1);
+    await change(kept, -1, day);
     // A count that failed is a server fault, and not the asker's limit.
     throw new Error('The question count failed');
   }

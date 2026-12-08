@@ -44,6 +44,8 @@ describe('useRest', () => {
       vi.advanceTimersByTime(3000);
     });
     expect(result.current).toEqual({ resting: false, rest: null });
+    // The rest is over, so nothing waits for it: a timer here would fire and render in a loop.
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('stays until a reload when the server gave no time', () => {

@@ -21,13 +21,14 @@ export function useRest(
   const rest = chatResting ? chatRest : statusRest;
   const backAt = rest?.backAt ?? null;
   const [now, setNow] = useState(() => Date.now());
+  const over = backAt !== null && now >= backAt;
   useEffect(() => {
-    if (backAt === null) return undefined;
+    // Not after the end: the record of the rest stays, and each wake would schedule the next.
+    if (backAt === null || over) return undefined;
     const wait = Math.min(Math.max(0, backAt - Date.now() + SLACK_MS), LONGEST_WAIT_MS);
     const timer = setTimeout(() => setNow(Date.now()), wait);
     return () => clearTimeout(timer);
-  }, [backAt, now]);
-  if (!chatResting && !statusResting) return { resting: false, rest: null };
-  if (backAt !== null && now >= backAt) return { resting: false, rest: null };
+  }, [backAt, now, over]);
+  if (over || (!chatResting && !statusResting)) return { resting: false, rest: null };
   return { resting: true, rest };
 }

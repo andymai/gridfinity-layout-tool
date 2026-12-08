@@ -119,7 +119,7 @@ interface TurnRequest {
   readonly messages: Messages;
   /** The request's size as the handler counted it, a floor for each round's check. */
   readonly floor: number;
-  /** Gives the question back to the asker's day, for an answer that failed before any model call ended. */
+  /** Gives the question back to the asker's day, for a question that no model call answered. */
   readonly giveBack?: () => Promise<void>;
   /** What the turn holds from before a resume. */
   readonly earlier: {
@@ -280,11 +280,13 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       writeEvent(res, 'error', {
         code: caught instanceof Anthropic.RateLimitError ? 'busy' : 'failed',
       });
-      if (progress.generations.length === 0) await turn.giveBack?.().catch(() => undefined);
     }
   } finally {
     res.end();
   }
+  // A reader who stopped the answer chose that, so only an answer that the server did not start goes back.
+  const unanswered = progress.generations.length === 0 && !abort.signal.aborted;
+  if (unanswered) await turn.giveBack?.().catch(() => undefined);
   if (!turn.analytics) return undefined;
   const answer = result?.answer ?? '';
   sendAskTrace({

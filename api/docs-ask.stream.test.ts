@@ -447,7 +447,10 @@ describe('docs-ask streaming', () => {
     it('takes the questions of one day from an asker, then refuses with the time, and counts no other request', async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
       vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '2');
-      mocks.runAgent.mockResolvedValue(result('Done.'));
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        options.progress?.generations.push(generation);
+        return Promise.resolve(result('Done.'));
+      });
       const app = { ...questionFor('app'), op: 'ask' };
       // A question that another gate refuses does not use the day.
       expect((await post({ ...app, turns: 'nope' })).status).toBe(400);
@@ -482,6 +485,16 @@ describe('docs-ask streaming', () => {
       });
       expect((await post(app)).events.map((e) => e.event)).toEqual(['start', 'error']);
       expect((await post(app)).status).toBe(429);
+    });
+
+    it('gives the question back when no model call answered it, such as when the budget refuses the first call', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+      const app = { ...questionFor('app'), op: 'ask' };
+      // The agent ends the turn with its notice, and records no model call.
+      mocks.runAgent.mockResolvedValueOnce({ ...result(''), stopReason: null });
+      expect((await post(app)).events.map((e) => e.event)).toContain('done');
+      expect([...mocks.counts.values()]).toEqual([0]);
     });
 
     it('lists propose_changes on the docs door only while the app door is on', async () => {
