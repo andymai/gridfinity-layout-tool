@@ -5,7 +5,7 @@ import { DockSlot } from './DockSlot';
 function Row({ name, dock }: { readonly name: string; readonly dock: HTMLElement }) {
   return (
     <div data-testid={name}>
-      <DockSlot dock={dock} side={false} />
+      <DockSlot dock={dock} />
     </div>
   );
 }

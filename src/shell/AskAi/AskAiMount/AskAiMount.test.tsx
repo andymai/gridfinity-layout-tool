@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import { useViewStore } from '@/core/store/view';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
+import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
@@ -18,6 +21,10 @@ vi.mock('../askAiPanelLoader', async (importOriginal) => {
     reloadAskAiPanel: vi.fn(real.reloadAskAiPanel),
   };
 });
+vi.mock('@/shared/help/helpJumpDispatcher', async (importOriginal) => ({
+  ...(await importOriginal<typeof HelpJump>()),
+  jumpToHelpTarget: vi.fn(() => Promise.resolve(true)),
+}));
 vi.mock('@/shared/pwa/staleRecovery', () => ({
   isChunkLoadError: (error: unknown) =>
     error instanceof Error && error.message.includes('dynamically imported module'),
@@ -48,6 +55,9 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
       <button type="button" onClick={() => onLeave('control')}>
         Show me
       </button>
+      <button type="button" onClick={() => findControl?.('Half-grid mode')?.()}>
+        Point at it
+      </button>
       <button type="button" onClick={() => onLeave('plan')}>
         Open as preview
       </button>
@@ -77,6 +87,16 @@ describe('AskAiMount', () => {
     const panel = await screen.findByTestId('panel');
     expect(panel).toHaveAttribute('data-variant', 'docked');
     expect(panel).toHaveTextContent('jumps');
+  });
+
+  it('points at the control that a label names, and the panel that holds it shows itself', async () => {
+    useViewStore.setState({ leftPanelYielded: true });
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at it' }));
+    expect(jumpToHelpTarget).toHaveBeenCalledOnce();
+    expect(useViewStore.getState().leftPanelPeek).toBe(false);
   });
 
   it('shows the controls of the tool on screen, and stays open after Show me', async () => {

@@ -58,13 +58,14 @@ function findFocusTarget(el: HTMLElement): HTMLElement {
 
 /**
  * A target is "ready to highlight" only when it's both in the DOM AND not
- * inside an `inert` ancestor. StickyGroupHeader (and other collapsibles)
- * marks collapsed regions with `inert` while keeping their children in the
- * DOM — scrolling/focusing/pulsing while inert leaves the user staring at
- * an off-screen highlight. We wait until expansion finishes.
+ * inside an `inert` or `hidden` ancestor. StickyGroupHeader (and other
+ * collapsibles) marks collapsed regions with `inert` while keeping their
+ * children in the DOM, and a side panel behind its rail keeps them `hidden`.
+ * Scrolling/focusing/pulsing there leaves the user staring at nothing. We wait
+ * until the region shows.
  */
 function isTargetReady(el: HTMLElement): boolean {
-  return !el.closest('[inert]');
+  return !el.closest('[inert], [hidden]');
 }
 
 function waitForElement(
@@ -87,7 +88,7 @@ function waitForElement(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['inert'],
+      attributeFilter: ['inert', 'hidden'],
     });
 
     const timer = window.setTimeout(() => {

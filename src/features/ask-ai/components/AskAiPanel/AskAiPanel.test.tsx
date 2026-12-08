@@ -272,17 +272,6 @@ describe('AskAiPanel', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('closes the side sheet on Escape from inside it only', () => {
-    const onClose = vi.fn();
-    render(<AskAiPanel variant="side" mode="layout" onClose={onClose} />);
-    const sheet = screen.getByRole('complementary', { name: 'Ask AI' });
-    expect(sheet).not.toHaveAttribute('aria-modal');
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
   it('names the part of the tool on screen as the reader asks, from the adapter', async () => {
     let section = 'app/designer/shape';
     const adapter = { place: () => section, openDesign: () => null };

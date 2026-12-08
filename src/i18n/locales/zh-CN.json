@@ -5765,6 +5765,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "测试版",
   "askAi.close": "关闭 Ask AI",
+  "askAi.resize": "调整 Ask AI 宽度",
+  "askAi.resizeHint": "拖动可调整宽度，双击可重置。",
   "askAi.showInspector": "显示检查器和历史",
   "askAi.newChat": "新对话",
   "askAi.jumpToLatest": "跳到最新",

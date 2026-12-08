@@ -6095,6 +6095,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Beta",
   "askAi.close": "Zavřít Ask AI",
+  "askAi.resize": "Změnit šířku Ask AI",
+  "askAi.resizeHint": "Tažením změníte šířku. Dvojklikem ji obnovíte.",
   "askAi.showInspector": "Zobrazit Inspektor a Historii",
   "askAi.newChat": "Nový chat",
   "askAi.jumpToLatest": "Přejít na nejnovější",

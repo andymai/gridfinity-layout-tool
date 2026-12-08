@@ -62,6 +62,8 @@ This feature puts Ask AI beside your work in the layout editor, the bin designer
 
 When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
 
+On a computer, Ask AI opens as a column on the right of the tool. Drag its left edge to change the width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
+
 Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.
 
 Ask AI in these docs can open changes in the app. If the feature is off, the changes show with a <Ui k="askAi.labsOffer.turnOn" /> button. Ask AI has one daily limit for all its users. When it gets to the limit, it tells you, and it takes questions again the next day.

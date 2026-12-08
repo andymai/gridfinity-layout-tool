@@ -134,6 +134,7 @@ export type {
   SidePanelHeaderProps,
   SidePanelBodyProps,
   SidePanelLabels,
+  SidePanelYield,
 } from './SidePanel';
 
 // SearchInput (Input preset: magnifier, clear affordance, shortcut hint)

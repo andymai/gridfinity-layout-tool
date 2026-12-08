@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useViewStore } from '@/core/store/view';
+import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { CONSTRAINTS } from '@/core/constants';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, categoryId } from '@/core/types';
@@ -115,6 +115,34 @@ describe('view store', () => {
       expect(getState().rightPanelCollapsed).toBe(false);
       getState().toggleRightPanel();
       expect(getState().rightPanelCollapsed).toBe(true);
+    });
+
+    it('hides the left panel for a dock that needs its room, and keeps the collapse setting', () => {
+      getState().setLeftPanelYielded(true);
+      expect(leftPanelHidden(getState())).toBe(true);
+      expect(getState().leftPanelCollapsed).toBe(false);
+      getState().toggleLeftPanel();
+      expect(getState()).toMatchObject({ leftPanelPeek: true, leftPanelCollapsed: false });
+      expect(leftPanelHidden(getState())).toBe(false);
+      getState().setLeftPanelYielded(true);
+      expect(getState().leftPanelPeek).toBe(true);
+      getState().toggleLeftPanel();
+      expect(leftPanelHidden(getState())).toBe(true);
+      getState().setLeftPanelYielded(false);
+      expect(getState()).toMatchObject({ leftPanelPeek: false, leftPanelCollapsed: false });
+      expect(leftPanelHidden(getState())).toBe(false);
+    });
+
+    it('gives a collapsed left panel back as collapsed, and starts each yield hidden', () => {
+      getState().toggleLeftPanel();
+      getState().setLeftPanelYielded(true);
+      getState().toggleLeftPanel();
+      expect(leftPanelHidden(getState())).toBe(false);
+      getState().setLeftPanelYielded(false);
+      expect(getState().leftPanelCollapsed).toBe(true);
+      expect(leftPanelHidden(getState())).toBe(true);
+      getState().setLeftPanelYielded(true);
+      expect(getState().leftPanelPeek).toBe(false);
     });
 
     it('left and right panels toggle independently', () => {

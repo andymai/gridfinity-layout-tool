@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BREAKPOINTS, SHORTCUTS } from '@/core/constants';
+import { SHORTCUTS } from '@/core/constants';
 import { AskAiButton } from '@/features/ask-ai/components/AskAiButton';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
@@ -11,13 +11,12 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { LazyAskAiMount } from '../AskAiMount';
 import { useMutationsRelay } from '../mutationsRelay';
+import { DockFrame } from './DockFrame';
 import { DockSlot } from './DockSlot';
+import { dockLayout, useDockWidth } from './dockWidth';
 
-/**
- * dock: a column in the page's main row, from 1280 px. side: a sheet over the
- * right of the work area, which stays visible and usable beside it.
- */
-export type AskAiShellVariant = 'dock' | 'side' | 'tablet' | 'phone';
+/** dock: a column in the page's main row, at every desktop width. */
+export type AskAiShellVariant = 'dock' | 'tablet' | 'phone';
 
 export interface AskAiShellOptions {
   readonly isDesignerRoute: boolean;
@@ -46,23 +45,14 @@ export interface AskAiShell {
   readonly docked: boolean;
 }
 
-// The right panel's width transition takes 200 ms; the grid fits to the room after it.
+// The side panels' width transition takes 200 ms; the grid fits to the room after it.
 const REFIT_DELAY_MS = 250;
-// The dock holds its width while the panel's code loads, so the grid fits once, to the final room.
-const DOCK_CLASS = 'flex h-full w-[392px] flex-none';
-const DOCK_WIDTH = '392px';
 // The tablet overlay's panel is 400 px wide.
 const OVERLAY_WIDTH = '400px';
-const SIDE_CLASS = 'absolute inset-y-0 right-0 z-30 flex shadow-[var(--shadow-floating)]';
 
-export function askAiVariant(
-  isMobile: boolean,
-  isTablet: boolean,
-  viewportWidth: number
-): AskAiShellVariant {
+export function askAiVariant(isMobile: boolean, isTablet: boolean): AskAiShellVariant {
   if (isMobile) return 'phone';
-  if (isTablet) return 'tablet';
-  return viewportWidth >= BREAKPOINTS.XL ? 'dock' : 'side';
+  return isTablet ? 'tablet' : 'dock';
 }
 
 /**
@@ -73,9 +63,11 @@ export function askAiVariant(
 export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   const mode = askAiModeOf(options);
   const { isMobile, isTablet, viewportWidth } = useResponsive();
-  const variant = askAiVariant(isMobile, isTablet, viewportWidth);
+  const variant = askAiVariant(isMobile, isTablet);
   const open = useAskAiStore((s) => s.open);
   const inspectorShown = useViewStore((s) => s.rightPanelPeek);
+  const toolsShown = useViewStore((s) => s.leftPanelPeek);
+  const chosenWidth = useDockWidth((s) => s.width);
   const mutations = useMutationsRelay((s) => s.mutations);
   // The portal's own element passes its box through, so the wrapper inside lays it out.
   const [dock] = useState(() => {
@@ -83,21 +75,33 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     el.className = 'contents';
     return el;
   });
-  const desktop = variant === 'dock' || variant === 'side';
-  const side = variant === 'side';
+  const desktop = variant === 'dock';
+  const layout = desktop && mode !== null ? dockLayout(viewportWidth, chosenWidth, mode) : null;
+  const shown = layout !== null && open;
 
   // In the layout editor the open dock holds the right panel's place.
-  const yields = variant === 'dock' && mode === 'layout' && open;
+  const docked = shown && mode === 'layout';
   useEffect(() => {
-    useViewStore.getState().setRightPanelYielded(yields);
-  }, [yields]);
+    useViewStore.getState().setRightPanelYielded(docked);
+  }, [docked]);
+
+  // In a narrow window the tool's left panel gives its room to the work area:
+  // a panel that the reader made wide narrows first, then the panel gives way.
+  const yieldsLeft = shown && layout.yieldLeft;
+  const leftRoom = shown && !layout.yieldLeft ? layout.leftRoom : null;
+  useEffect(() => {
+    useViewStore.getState().setLeftPanelYielded(yieldsLeft);
+  }, [yieldsLeft]);
+  useEffect(() => {
+    useViewStore.getState().setLeftPanelRoom(leftRoom);
+  }, [leftRoom]);
 
   // The grid's room changes when the open dock comes or goes in the layout
-  // editor, by the reader or by a resize across 1280 px, and when the right
-  // panel shows beside it. The drawer then fits to the new room. The side
-  // sheet lies over the work and changes no room.
-  const docked = variant === 'dock' && mode === 'layout' && open;
-  const gridRoom = docked ? (inspectorShown ? 'dock+panel' : 'dock') : 'none';
+  // editor, when a drag or the window changes its width, and when a side panel
+  // gives way or shows beside it. The drawer then fits to the new room.
+  const gridRoom = docked
+    ? [inspectorShown, toolsShown, layout.yieldLeft, layout.width].join(':')
+    : 'none';
   const lastRoom = useRef(gridRoom);
   useEffect(() => {
     if (lastRoom.current === gridRoom) return;
@@ -132,18 +136,19 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   }, [tool]);
 
   // Toasts and other fixed parts at the bottom right move left of the open
-  // panel: the dock, the side sheet, and the tablet overlay. A phone shows
-  // its toasts at the top.
-  const room =
-    !open || !tool ? '0px' : desktop ? DOCK_WIDTH : variant === 'tablet' ? OVERLAY_WIDTH : '0px';
+  // panel: the dock and the tablet overlay. A phone shows its toasts at the top.
+  const room = shown
+    ? `${layout.width}px`
+    : open && tool && variant === 'tablet'
+      ? OVERLAY_WIDTH
+      : '0px';
   useEffect(() => {
     document.documentElement.style.setProperty('--ask-ai-dock', room);
   }, [room]);
 
   const slots = useMemo<AskAiSlots>(
-    () =>
-      tool ? { AskAiButton, askAiDock: desktop ? <DockSlot dock={dock} side={side} /> : null } : {},
-    [tool, desktop, side, dock]
+    () => (tool ? { AskAiButton, askAiDock: desktop ? <DockSlot dock={dock} /> : null } : {}),
+    [tool, desktop, dock]
   );
 
   if (mode === null) return { slots, mount: null, docked: false };
@@ -154,7 +159,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   const panel = (
     <MutationsContext.Provider value={mutations}>
       <LazyAskAiMount
-        variant={side ? 'side' : desktop ? 'desktop' : variant}
+        variant={desktop ? 'desktop' : variant}
         mode={mode}
         onShowSidebar={tabletLayout ? options.openLeftPanel : undefined}
         onOpen={tabletLayout ? options.closeRightPanel : undefined}
@@ -163,12 +168,14 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   );
   return {
     slots,
-    mount: desktop
+    mount: layout
       ? createPortal(
-          <div className={open ? (side ? SIDE_CLASS : DOCK_CLASS) : 'contents'}>{panel}</div>,
+          <DockFrame open={open} width={layout.width} maxWidth={layout.maxWidth}>
+            {panel}
+          </DockFrame>,
           dock
         )
       : panel,
-    docked: variant === 'dock' && mode === 'layout',
+    docked: desktop && mode === 'layout',
   };
 }

@@ -5929,6 +5929,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Beta",
   "askAi.close": "Cerrar Ask AI",
+  "askAi.resize": "Cambiar el ancho de Ask AI",
+  "askAi.resizeHint": "Arrastra para cambiar el ancho. Haz doble clic para restablecerlo.",
   "askAi.showInspector": "Mostrar Inspector e Historial",
   "askAi.newChat": "Nuevo chat",
   "askAi.jumpToLatest": "Ir a lo más reciente",

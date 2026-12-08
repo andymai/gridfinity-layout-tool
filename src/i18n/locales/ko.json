@@ -5765,6 +5765,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "베타",
   "askAi.close": "Ask AI 닫기",
+  "askAi.resize": "Ask AI 너비 조절",
+  "askAi.resizeHint": "드래그하여 너비를 조절합니다. 두 번 클릭하면 초기화됩니다.",
   "askAi.showInspector": "인스펙터와 기록 보기",
   "askAi.newChat": "새 채팅",
   "askAi.jumpToLatest": "최신으로 이동",

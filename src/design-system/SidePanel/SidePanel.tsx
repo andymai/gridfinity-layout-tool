@@ -72,6 +72,11 @@ export interface SidePanelRootProps {
   maxWidth?: number;
   defaultWidth?: number;
   /**
+   * The widest that the panel shows for now, such as the room beside a dock.
+   * The width that the reader chose stays, and shows again when the cap goes.
+   */
+  widthCap?: number;
+  /**
    * localStorage key prefix for width + collapsed persistence
    * (`${persistKey}-width`, `${persistKey}-collapsed`). Omit for
    * session-only state.
@@ -84,8 +89,20 @@ export interface SidePanelRootProps {
   railExtra?: ReactNode;
   defaultCollapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /**
+   * Another panel needs this one's room. The panel then shows as its rail
+   * unless `shown`, and its own collapsed setting stays as it is. The children
+   * stay mounted behind the rail. While shown, a bar at the top holds the
+   * collapse button, so a panel that yields has no `SidePanel.Header`.
+   */
+  yielded?: SidePanelYield;
   className?: string;
   children: ReactNode;
+}
+
+export interface SidePanelYield {
+  readonly shown: boolean;
+  readonly onToggle: () => void;
 }
 
 function SidePanelRoot({
@@ -93,12 +110,14 @@ function SidePanelRoot({
   minWidth = 220,
   maxWidth = 420,
   defaultWidth = 288,
+  widthCap,
   persistKey,
   labels,
   railTitle,
   railExtra,
   defaultCollapsed = false,
   onCollapsedChange,
+  yielded,
   className,
   children,
 }: SidePanelRootProps) {
@@ -130,9 +149,11 @@ function SidePanelRoot({
     });
   }, [persistKey, onCollapsedChange]);
 
+  const widest =
+    widthCap === undefined ? maxWidth : Math.max(minWidth, Math.min(maxWidth, widthCap));
   const clampWidth = useCallback(
-    (v: number) => Math.max(minWidth, Math.min(maxWidth, v)),
-    [minWidth, maxWidth]
+    (v: number) => Math.max(minWidth, Math.min(widest, v)),
+    [minWidth, widest]
   );
 
   const handleResizeStart = useCallback(
@@ -141,11 +162,14 @@ function SidePanelRoot({
       draggingRef.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
 
+      // A press with no move keeps the saved width, which a cap can show cut.
+      let moved = false;
       const handleMove = (moveEvent: PointerEvent) => {
         if (!draggingRef.current || !panelRef.current) return;
         const rect = panelRef.current.getBoundingClientRect();
         const next =
           side === 'right' ? rect.right - moveEvent.clientX : moveEvent.clientX - rect.left;
+        moved = true;
         setWidth(clampWidth(next));
       };
 
@@ -154,7 +178,7 @@ function SidePanelRoot({
         document.removeEventListener('pointermove', handleMove);
         document.removeEventListener('pointerup', handleUp);
         document.removeEventListener('pointercancel', handleUp);
-        if (panelRef.current) {
+        if (moved && panelRef.current) {
           persistWidth(panelRef.current.getBoundingClientRect().width);
         }
       };
@@ -175,23 +199,52 @@ function SidePanelRoot({
       const growKey = side === 'right' ? 'ArrowLeft' : 'ArrowRight';
       const shrinkKey = side === 'right' ? 'ArrowRight' : 'ArrowLeft';
       let next: number | null = null;
-      if (e.key === growKey) next = clampWidth(width + KEYBOARD_RESIZE_STEP);
-      else if (e.key === shrinkKey) next = clampWidth(width - KEYBOARD_RESIZE_STEP);
+      if (e.key === growKey) next = clampWidth(clampWidth(width) + KEYBOARD_RESIZE_STEP);
+      else if (e.key === shrinkKey) next = clampWidth(clampWidth(width) - KEYBOARD_RESIZE_STEP);
       else if (e.key === 'Home') next = minWidth;
-      else if (e.key === 'End') next = maxWidth;
+      else if (e.key === 'End') next = widest;
       if (next !== null) {
         e.preventDefault();
         setWidth(next);
         persistWidth(next);
       }
     },
-    [side, width, clampWidth, minWidth, maxWidth, persistWidth]
+    [side, width, clampWidth, minWidth, widest, persistWidth]
   );
 
   const borderSide = side === 'right' ? 'border-l' : 'border-r';
   const CollapseIcon = side === 'right' ? ChevronDoubleLeftIcon : ChevronDoubleRightIcon;
+  const toggle = yielded ? yielded.onToggle : toggleCollapsed;
 
-  if (collapsed) {
+  const rail = (
+    <>
+      <Tooltip content={labels.expand} placement={side === 'right' ? 'left' : 'right'}>
+        <IconButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          touchTarget={false}
+          onClick={toggle}
+          className={collapseButtonClasses}
+          aria-expanded={false}
+          aria-label={labels.expand}
+        >
+          <CollapseIcon size="sm" />
+        </IconButton>
+      </Tooltip>
+      {railTitle && (
+        <span
+          className="mt-3 text-micro font-semibold uppercase tracking-wider text-content-tertiary"
+          style={{ writingMode: 'vertical-rl' }}
+        >
+          {railTitle}
+        </span>
+      )}
+      {railExtra}
+    </>
+  );
+
+  if (collapsed && !yielded) {
     return (
       <aside
         className={cn(
@@ -201,69 +254,82 @@ function SidePanelRoot({
           className
         )}
       >
-        <Tooltip content={labels.expand} placement={side === 'right' ? 'left' : 'right'}>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            touchTarget={false}
-            onClick={toggleCollapsed}
-            className={collapseButtonClasses}
-            aria-expanded={false}
-            aria-label={labels.expand}
-          >
-            <CollapseIcon size="sm" />
-          </IconButton>
-        </Tooltip>
-        {railTitle && (
-          <span
-            className="mt-3 text-micro font-semibold uppercase tracking-wider text-content-tertiary"
-            style={{ writingMode: 'vertical-rl' }}
-          >
-            {railTitle}
-          </span>
-        )}
-        {railExtra}
+        {rail}
       </aside>
     );
   }
 
+  const railed = yielded !== undefined && !yielded.shown;
+  // `width` stays the reader's choice while a cap shows the panel narrower.
+  const shownWidth = clampWidth(width);
+  const HideIcon = side === 'right' ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
   return (
-    <SidePanelContext.Provider value={{ isScrolled, setIsScrolled, toggleCollapsed, labels, side }}>
+    <SidePanelContext.Provider
+      value={{ isScrolled, setIsScrolled, toggleCollapsed: toggle, labels, side }}
+    >
       <aside
         ref={panelRef}
         className={cn(
           'relative flex flex-shrink-0 flex-col overflow-hidden',
+          railed && 'w-12 items-center py-2',
           borderSide,
           'border-stroke-subtle bg-surface-secondary',
           className
         )}
-        style={{ width }}
+        style={railed ? undefined : { width: shownWidth }}
       >
-        <div
-          className={cn(
-            'group absolute inset-y-0 z-10 w-2 cursor-col-resize select-none',
-            side === 'right' ? '-left-1' : '-right-1',
-            'focus-visible:outline-none'
-          )}
-          role="separator"
-          onPointerDown={handleResizeStart}
-          onKeyDown={handleResizeKeyDown}
-          tabIndex={0}
-          aria-orientation="vertical"
-          aria-label={labels.resize}
-          aria-valuenow={Math.round(width)}
-          aria-valuemin={minWidth}
-          aria-valuemax={maxWidth}
-        >
+        {railed ? (
+          rail
+        ) : (
           <div
             className={cn(
-              'absolute inset-y-0 w-px bg-transparent transition-colors group-hover:bg-accent/60 group-focus-visible:bg-accent',
-              side === 'right' ? 'left-1' : 'right-1'
+              'group absolute inset-y-0 z-10 w-2 cursor-col-resize select-none',
+              side === 'right' ? '-left-1' : '-right-1',
+              'focus-visible:outline-none'
             )}
-          />
+            role="separator"
+            onPointerDown={handleResizeStart}
+            onKeyDown={handleResizeKeyDown}
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={labels.resize}
+            aria-valuenow={Math.round(shownWidth)}
+            aria-valuemin={minWidth}
+            aria-valuemax={widest}
+          >
+            <div
+              className={cn(
+                'absolute inset-y-0 w-px bg-transparent transition-colors group-hover:bg-accent/60 group-focus-visible:bg-accent',
+                side === 'right' ? 'left-1' : 'right-1'
+              )}
+            />
+          </div>
+        )}
+        {yielded?.shown && (
+          <div className="flex flex-shrink-0 items-center border-b border-stroke-subtle px-2 py-1">
+            <Tooltip content={labels.collapse} placement={side === 'right' ? 'left' : 'right'}>
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                touchTarget={false}
+                onClick={toggle}
+                className={collapseButtonClasses}
+                aria-expanded
+                aria-label={labels.collapse}
+              >
+                <HideIcon size="sm" />
+              </IconButton>
+            </Tooltip>
+          </div>
+        )}
+        {/* One element at one place in every state, so the children stay mounted. */}
+        <div
+          hidden={railed}
+          className={railed ? undefined : yielded ? 'flex min-h-0 flex-1 flex-col' : 'contents'}
+        >
+          {children}
         </div>
-        {children}
       </aside>
     </SidePanelContext.Provider>
   );

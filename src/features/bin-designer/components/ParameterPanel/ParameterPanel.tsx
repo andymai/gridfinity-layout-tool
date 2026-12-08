@@ -45,6 +45,7 @@ import { usePrintSummary } from './usePrintSummary';
 import { useStyleSummary } from './useStyleSummary';
 import { modifiedCategories } from './categoryModified';
 import { useTranslation } from '@/i18n';
+import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DesignerSearchBar } from './DesignerSearchBar/DesignerSearchBar';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
@@ -80,12 +81,14 @@ function SinglePagePanel({
   readonly panel: React.ReactNode;
 }) {
   const t = useTranslation();
+  const fit = useToolPanelFit();
   if (frame === 'plain') return <>{panel}</>;
   return (
     <SidePanel.Root
       side="left"
       minWidth={280}
       maxWidth={480}
+      widthCap={fit.widthCap}
       defaultWidth={320}
       persistKey="gridfinity-designer-panel"
       labels={{
@@ -94,6 +97,7 @@ function SinglePagePanel({
         resize: t('binDesigner.panel.resize'),
       }}
       railTitle={t('binDesigner.panel.railTitle')}
+      yielded={fit.yielded}
     >
       {panel}
     </SidePanel.Root>

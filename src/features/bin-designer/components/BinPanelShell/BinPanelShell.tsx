@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { SidePanel, Tabs, Tooltip, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -81,6 +82,7 @@ export function BinPanelShell({
   dock,
 }: BinPanelShellProps) {
   const t = useTranslation();
+  const fit = useToolPanelFit();
   const activeCategory = useDesignerStore((s) => s.ui.activeCategory);
   const setActiveCategory = useDesignerStore((s) => s.setActiveCategory);
 
@@ -225,6 +227,7 @@ export function BinPanelShell({
       side="left"
       minWidth={280}
       maxWidth={480}
+      widthCap={fit.widthCap}
       defaultWidth={320}
       persistKey="gridfinity-designer-panel"
       labels={{
@@ -233,6 +236,7 @@ export function BinPanelShell({
         resize: t('binDesigner.panel.resize'),
       }}
       railTitle={t('binDesigner.panel.railTitle')}
+      yielded={fit.yielded}
     >
       {column}
     </SidePanel.Root>

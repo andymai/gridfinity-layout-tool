@@ -36,6 +36,16 @@ interface ViewState {
   leftPanelCollapsed: boolean;
   rightPanelCollapsed: boolean;
   /**
+   * A dock, such as Ask AI's, needs the room of the tool's left panel. The
+   * panel then shows as its rail, the reader's own collapse setting stays as
+   * it is, and a toggle shows the panel beside the dock or hides it again.
+   */
+  leftPanelYielded: boolean;
+  /** The left panel shows beside the dock that needs its room. */
+  leftPanelPeek: boolean;
+  /** The widest that the left panel can show beside an open dock, or null with no dock. */
+  leftPanelRoom: number | null;
+  /**
    * A dock, such as Ask AI's, holds the right panel's place. The reader's
    * own collapse setting then stays as it is, and a toggle shows the panel
    * beside the dock or hides it again.
@@ -78,6 +88,9 @@ interface ViewActions {
   // Panels
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
+  /** A dock takes or gives back the left panel's room; either way the panel starts hidden beside it. */
+  setLeftPanelYielded: (yielded: boolean) => void;
+  setLeftPanelRoom: (room: number | null) => void;
   /** A dock takes or gives back the right panel's place; either way the panel starts hidden beside it. */
   setRightPanelYielded: (yielded: boolean) => void;
 
@@ -120,6 +133,9 @@ export const INITIAL_VIEW_STATE = {
   showOtherLayers: true,
   leftPanelCollapsed: false,
   rightPanelCollapsed: false,
+  leftPanelYielded: false,
+  leftPanelPeek: false,
+  leftPanelRoom: null,
   rightPanelYielded: false,
   rightPanelPeek: false,
   contextMenu: null as ContextMenuState | null,
@@ -140,6 +156,11 @@ export const INITIAL_VIEW_STATE = {
 } as const;
 
 /** View store — 3D preview camera state, zoom level, and isometric snap toggle. */
+/** The left panel shows as its rail: by the reader's own setting, or for a dock that needs its room. */
+export const leftPanelHidden = (
+  state: Pick<ViewState, 'leftPanelCollapsed' | 'leftPanelYielded' | 'leftPanelPeek'>
+): boolean => (state.leftPanelYielded ? !state.leftPanelPeek : state.leftPanelCollapsed);
+
 export const useViewStore = create<ViewStore>((set) => ({
   ...INITIAL_VIEW_STATE,
 
@@ -167,9 +188,11 @@ export const useViewStore = create<ViewStore>((set) => ({
 
   // Panel actions
   toggleLeftPanel: () =>
-    set((state) => ({
-      leftPanelCollapsed: !state.leftPanelCollapsed,
-    })),
+    set((state) =>
+      state.leftPanelYielded
+        ? { leftPanelPeek: !state.leftPanelPeek }
+        : { leftPanelCollapsed: !state.leftPanelCollapsed }
+    ),
 
   toggleRightPanel: () =>
     set((state) =>
@@ -177,6 +200,15 @@ export const useViewStore = create<ViewStore>((set) => ({
         ? { rightPanelPeek: !state.rightPanelPeek }
         : { rightPanelCollapsed: !state.rightPanelCollapsed }
     ),
+
+  setLeftPanelYielded: (yielded) =>
+    set((state) =>
+      state.leftPanelYielded === yielded
+        ? state
+        : { leftPanelYielded: yielded, leftPanelPeek: false }
+    ),
+
+  setLeftPanelRoom: (room) => set({ leftPanelRoom: room }),
 
   setRightPanelYielded: (yielded) => set({ rightPanelYielded: yielded, rightPanelPeek: false }),
 

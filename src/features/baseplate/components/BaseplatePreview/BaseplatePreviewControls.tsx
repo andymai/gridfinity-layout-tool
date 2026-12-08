@@ -15,6 +15,8 @@ import {
 import { PreviewColorPicker } from '@/shared/components/preview/PreviewColorPicker';
 import { VIEW_MODE_ICONS, PRESET_ICONS, PRESETS } from './previewConstants';
 
+const WIDE_LABEL = 'hidden whitespace-nowrap @[50rem]:inline';
+
 /** Floating toolbar overlay for camera presets and assembled/exploded toggle. */
 export function BaseplatePreviewControls({
   activePreset,
@@ -90,7 +92,7 @@ export function BaseplatePreviewControls({
   if (isDesktop) {
     return (
       <div
-        className="absolute right-2 top-2 hidden md:flex items-center gap-2"
+        className="absolute right-2 top-2 hidden md:flex flex-wrap items-center justify-end gap-2"
         ref={desktopPickerRef}
       >
         {/* Assembled / Exploded toggle -- separate pill (only when split) */}
@@ -110,10 +112,12 @@ export function BaseplatePreviewControls({
                       ? 'bg-accent text-on-accent hover:bg-accent hover:text-on-accent'
                       : 'text-content-secondary hover:bg-surface-hover hover:text-content'
                   }`}
+                  title={t(labelKey)}
+                  aria-label={t(labelKey)}
                   aria-pressed={isActive}
                 >
                   <Icon />
-                  <span>{t(labelKey)}</span>
+                  <span className={WIDE_LABEL}>{t(labelKey)}</span>
                 </Button>
               );
             })}
@@ -141,7 +145,7 @@ export function BaseplatePreviewControls({
                 aria-pressed={isActive}
               >
                 <Icon />
-                <span>{t(labelKey)}</span>
+                <span className={WIDE_LABEL}>{t(labelKey)}</span>
               </Button>
             );
           })}
@@ -158,7 +162,7 @@ export function BaseplatePreviewControls({
             aria-label={t('baseplate.resetView')}
           >
             <IconReset />
-            <span>{t('common.reset')}</span>
+            <span className={WIDE_LABEL}>{t('common.reset')}</span>
           </Button>
 
           {/* X-ray toggle */}
@@ -176,7 +180,7 @@ export function BaseplatePreviewControls({
             aria-pressed={xray}
           >
             <IconXray />
-            <span>{t('baseplate.xray')}</span>
+            <span className={WIDE_LABEL}>{t('baseplate.xray')}</span>
           </Button>
 
           {/* Projection toggle */}
@@ -190,7 +194,7 @@ export function BaseplatePreviewControls({
             aria-pressed={projection === 'orthographic'}
           >
             {projection === 'perspective' ? <IconPerspective /> : <IconOrthographic />}
-            <span>
+            <span className={WIDE_LABEL}>
               {projection === 'perspective'
                 ? t('baseplate.projectionPerspective')
                 : t('baseplate.projectionOrthographic')}
@@ -214,7 +218,7 @@ export function BaseplatePreviewControls({
               className="inline-block h-4 w-4 rounded border border-stroke-subtle/50"
               style={{ backgroundColor: filamentColor }}
             />
-            <span>{t('common.color')}</span>
+            <span className={WIDE_LABEL}>{t('common.color')}</span>
           </Button>
         </div>
 

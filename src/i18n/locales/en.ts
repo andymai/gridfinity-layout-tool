@@ -7259,6 +7259,8 @@ const en: Record<string, string> = {
   'askAi.title': 'Ask AI',
   'askAi.beta': 'Beta',
   'askAi.close': 'Close Ask AI',
+  'askAi.resize': 'Resize Ask AI',
+  'askAi.resizeHint': 'Drag to resize. Double-click to reset.',
   'askAi.showInspector': 'Show Inspector and History',
   'askAi.newChat': 'New chat',
   'askAi.jumpToLatest': 'Jump to latest',

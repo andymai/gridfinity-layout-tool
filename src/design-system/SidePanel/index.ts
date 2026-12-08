@@ -4,5 +4,6 @@ export type {
   SidePanelHeaderProps,
   SidePanelBodyProps,
   SidePanelLabels,
+  SidePanelYield,
 } from './SidePanel';
 export { loadPanelCollapsed, loadPanelWidth } from './sidePanelStorage';

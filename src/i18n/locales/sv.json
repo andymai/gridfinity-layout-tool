@@ -5929,6 +5929,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Beta",
   "askAi.close": "Stäng Ask AI",
+  "askAi.resize": "Ändra bredden på Ask AI",
+  "askAi.resizeHint": "Dra för att ändra bredden. Dubbelklicka för att återställa.",
   "askAi.showInspector": "Visa Inspektör och Historik",
   "askAi.newChat": "Ny chatt",
   "askAi.jumpToLatest": "Gå till senaste",
