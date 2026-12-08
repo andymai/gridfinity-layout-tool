@@ -6019,6 +6019,7 @@
   "askAi.feedback.send": "გამოხმაურების გაგზავნა",
   "askAi.feedback.privacy": "მიზეზი და შენიშვნა ამ ჩატთან ერთად PostHog-ს ეგზავნება. შენიშვნაში პირად მონაცემებს ნუ ჩაწერთ.",
   "askAi.feedback.thanks": "გმადლობთ. ეს Ask AI-ის გაუმჯობესებაში გვეხმარება.",
+  "askAi.feedback.failed": "თქვენი გამოხმაურება ვერ გაიგზავნა. სცადეთ ხელახლა.",
   "askAi.showMe": "ამ მართვის ელემენტის ჩვენება აპში",
   "askAi.announce.answering": "Ask AI პასუხობს.",
   "askAi.announce.asking": "Ask AI თქვენს პასუხს ელოდება.",

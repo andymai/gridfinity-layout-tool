@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { AskAiFeedback } from './AskAiFeedback';
 
 const chip = (name: string): HTMLElement => screen.getByRole('button', { name });
+const arrives = (): Promise<boolean> => Promise.resolve(true);
 const note = (): HTMLElement => screen.getByRole('textbox', { name: 'Add a note (optional)' });
 
 describe('AskAiFeedback', () => {
   it('asks what was wrong, with four reasons, a note field and where they go', () => {
-    render(<AskAiFeedback onSend={vi.fn()} onClose={vi.fn()} />);
+    render(<AskAiFeedback onSend={arrives} onClose={vi.fn()} />);
     expect(screen.getByRole('heading', { name: 'What was wrong?' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'What was wrong?' })).toBeInTheDocument();
     for (const name of ['Wrong', 'Did not do what I asked', 'Too long', 'Other']) {
@@ -23,7 +24,7 @@ describe('AskAiFeedback', () => {
   });
 
   it('takes one reason at a time, and a second click takes it back', () => {
-    render(<AskAiFeedback onSend={vi.fn()} onClose={vi.fn()} />);
+    render(<AskAiFeedback onSend={arrives} onClose={vi.fn()} />);
     fireEvent.click(chip('Wrong'));
     expect(chip('Wrong')).toHaveAttribute('aria-pressed', 'true');
     expect(chip('Send feedback')).toBeEnabled();
@@ -35,8 +36,9 @@ describe('AskAiFeedback', () => {
     expect(chip('Send feedback')).toBeDisabled();
   });
 
-  it('sends the reason with the note, then thanks the reader', () => {
-    const onSend = vi.fn();
+  it('sends the reason with the note, and thanks the reader only when they arrived', async () => {
+    let settle: (arrived: boolean) => void = () => undefined;
+    const onSend = vi.fn(() => new Promise<boolean>((resolve) => (settle = resolve)));
     render(<AskAiFeedback onSend={onSend} onClose={vi.fn()} />);
     fireEvent.click(chip('Did not do what I asked'));
     fireEvent.change(note(), { target: { value: 'It added one bin, not two.' } });
@@ -45,14 +47,46 @@ describe('AskAiFeedback', () => {
       reason: 'not_asked',
       note: 'It added one bin, not two.',
     });
+    // Until the server answers, the card says nothing, and a second Send sends nothing.
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(chip('Send feedback')).toBeDisabled();
+    fireEvent.submit(note());
+    expect(onSend).toHaveBeenCalledOnce();
+    await act(() => {
+      settle(true);
+      return Promise.resolve();
+    });
     expect(screen.getByRole('status')).toHaveTextContent(
       'Thanks. This helps to make Ask AI better.'
     );
     expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull();
   });
 
+  it('says so when the feedback did not arrive, and keeps the reason and the note for a new try', async () => {
+    const onSend = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    render(<AskAiFeedback onSend={onSend} onClose={vi.fn()} />);
+    fireEvent.click(chip('Wrong'));
+    fireEvent.change(note(), { target: { value: 'The bin is 3 wide.' } });
+    await act(() => {
+      fireEvent.click(chip('Send feedback'));
+      return Promise.resolve();
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Your feedback did not arrive. Try again.');
+    expect(screen.queryByText(/Thanks/)).toBeNull();
+    expect(chip('Wrong')).toHaveAttribute('aria-pressed', 'true');
+    expect(note()).toHaveValue('The bin is 3 wide.');
+    expect(chip('Send feedback')).toBeEnabled();
+    await act(() => {
+      fireEvent.click(chip('Send feedback'));
+      return Promise.resolve();
+    });
+    expect(onSend).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Thanks.');
+  });
+
   it('sends a note with no reason from the Enter key, and nothing for spaces alone', () => {
-    const onSend = vi.fn();
+    const onSend = vi.fn(arrives);
     render(<AskAiFeedback onSend={onSend} onClose={vi.fn()} />);
     fireEvent.change(note(), { target: { value: '   ' } });
     expect(chip('Send feedback')).toBeDisabled();
@@ -74,7 +108,7 @@ describe('AskAiFeedback', () => {
   });
 
   it('keeps a 44 px target under a finger for each control', () => {
-    render(<AskAiFeedback onSend={vi.fn()} onClose={vi.fn()} />);
+    render(<AskAiFeedback onSend={arrives} onClose={vi.fn()} />);
     for (const name of ['Wrong', 'Other', 'Send feedback', 'Close']) {
       expect(chip(name).className).toContain('pointer-coarse:min-h-[44px]');
     }

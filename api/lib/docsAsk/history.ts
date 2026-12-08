@@ -181,7 +181,7 @@ export const feedbackRequestSchema = z
     analytics: z.boolean().default(false),
     reason: z.enum(FEEDBACK_REASONS).optional(),
     /** The reader's own words. They go to the trace, and never to a model. */
-    note: z.string().trim().max(FEEDBACK_NOTE_MAX).optional(),
+    note: clean(z.string().trim().max(FEEDBACK_NOTE_MAX)).optional(),
   })
   .refine((body) => body.value === -1 || (body.reason === undefined && body.note === undefined));
 

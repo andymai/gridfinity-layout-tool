@@ -19,7 +19,7 @@ import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
-import { chatSession, liveExchange } from '../../utils/askAiChat';
+import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { modeOf, pageFor } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiAnswer } from '../AskAiAnswer';
@@ -404,10 +404,7 @@ export function AskAiPanel({
                       onAnswer={() => undefined}
                       onRetry={() => undefined}
                       canRate={canRate}
-                      onFeedback={(value, detail) => {
-                        const live = liveExchange(exchange.id);
-                        if (live) chatSession().sendFeedback(live, value, detail);
-                      }}
+                      onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
                       onOpenPlan={(plan) => void open(plan)}
                     />
                   ))}
@@ -453,10 +450,7 @@ export function AskAiPanel({
               }}
               onRetry={() => void chatSession().retry(placeNow())}
               canRate={canRate}
-              onFeedback={(value, detail) => {
-                const live = liveExchange(exchange.id);
-                if (live) chatSession().sendFeedback(live, value, detail);
-              }}
+              onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}
             />
           ))}

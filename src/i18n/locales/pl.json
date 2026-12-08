@@ -6347,6 +6347,7 @@
   "askAi.feedback.send": "Wyślij opinię",
   "askAi.feedback.privacy": "Powód i notatka trafiają do PostHog razem z tym czatem. Nie wpisuj w notatce danych osobowych.",
   "askAi.feedback.thanks": "Dziękujemy. To pomaga ulepszać Ask AI.",
+  "askAi.feedback.failed": "Opinia nie dotarła. Spróbuj ponownie.",
   "askAi.showMe": "Pokaż tę kontrolkę w aplikacji",
   "askAi.announce.answering": "Ask AI odpowiada.",
   "askAi.announce.asking": "Ask AI czeka na twoją odpowiedź.",

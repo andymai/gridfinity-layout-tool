@@ -33,6 +33,7 @@ import {
   errorNotice,
   exchange,
   answeredSteps,
+  arrived,
   failed,
   feedbackToSend,
   photoField,
@@ -529,22 +530,21 @@ export function createSession(host: SessionHost): Session {
     changed();
   }
 
-  function sendFeedback(target: Exchange, value: 1 | -1, detail?: FeedbackDetail): void {
+  function sendFeedback(
+    target: Exchange,
+    value: 1 | -1,
+    detail?: FeedbackDetail
+  ): Promise<boolean> {
     const sending = feedbackToSend(target, value, detail);
-    if (!sending) return;
+    if (!sending) return Promise.resolve(false);
     if (!sending.why) {
       target.feedback = value;
       changed();
     }
     const { analytics } = host.settings();
-    void post({
-      op: 'feedback',
-      sessionId: chat().sessionId,
-      traceId: sending.traceId,
-      value,
-      analytics,
-      ...sending.why,
-    }).catch(() => undefined);
+    const { sessionId } = chat();
+    const { traceId, why } = sending;
+    return arrived(post({ op: 'feedback', sessionId, traceId, value, analytics, ...why }));
   }
 
   return {

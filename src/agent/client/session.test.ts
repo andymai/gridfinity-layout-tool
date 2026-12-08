@@ -514,13 +514,13 @@ describe('createSession', () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     const current = state.exchanges[0];
     if (!current) throw new Error('no exchange');
-    session.sendFeedback(current, -1, { reason: 'wrong' });
-    session.sendFeedback(current, 1);
-    session.sendFeedback(current, -1, { reason: 'wrong' });
+    void session.sendFeedback(current, -1, { reason: 'wrong' });
+    void session.sendFeedback(current, 1);
+    void session.sendFeedback(current, -1, { reason: 'wrong' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    session.sendFeedback(current, -1);
-    session.sendFeedback(current, -1, { reason: 'not_asked', note: '  One bin, not two.  ' });
-    session.sendFeedback(current, -1, { note: '   ' });
+    void session.sendFeedback(current, -1);
+    void session.sendFeedback(current, -1, { reason: 'not_asked', note: '  One bin, not two.  ' });
+    void session.sendFeedback(current, -1, { note: '   ' });
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(bodyOf(3)).toMatchObject({
       op: 'feedback',
@@ -529,10 +529,28 @@ describe('createSession', () => {
       reason: 'not_asked',
       note: 'One bin, not two.',
     });
-    session.sendFeedback(current, -1, { note: 'x'.repeat(400) });
+    void session.sendFeedback(current, -1, { note: 'x'.repeat(400) });
     expect((bodyOf(4) as { note: string }).note).toHaveLength(280);
     expect(bodyOf(4)).not.toHaveProperty('reason');
     expect(current.feedback).toBe(-1);
+  });
+
+  it('tells whether the server took the feedback', async () => {
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', '/');
+    const current = state.exchanges[0];
+    if (!current) throw new Error('no exchange');
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await session.sendFeedback(current, -1)).toBe(true);
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429 }));
+    expect(await session.sendFeedback(current, -1, { reason: 'wrong' })).toBe(false);
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await session.sendFeedback(current, -1, { reason: 'wrong' })).toBe(false);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await session.sendFeedback(current, -1, { reason: 'wrong' })).toBe(true);
+    // Nothing to send is nothing that arrived.
+    expect(await session.sendFeedback(current, -1, { note: '  ' })).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it('sends a thumb once for each value', async () => {
@@ -541,8 +559,8 @@ describe('createSession', () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     const current = state.exchanges[0];
     if (!current) throw new Error('no exchange');
-    session.sendFeedback(current, 1);
-    session.sendFeedback(current, 1);
+    void session.sendFeedback(current, 1);
+    void session.sendFeedback(current, 1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(bodyOf(1)).toMatchObject({
       op: 'feedback',
@@ -1237,7 +1255,7 @@ describe('the app door', () => {
     await session.ask('Q?', 'app/layout');
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     const current = state.exchanges[0];
-    if (current) session.sendFeedback(current, 1);
+    if (current) void session.sendFeedback(current, 1);
     expect(bodyOf(1)).toMatchObject({ op: 'feedback', door: 'app', value: 1 });
   });
 

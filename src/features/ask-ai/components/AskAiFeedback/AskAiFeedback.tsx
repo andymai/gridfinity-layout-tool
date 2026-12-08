@@ -6,10 +6,9 @@ import { useTranslation } from '@/i18n';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 
 export interface AskAiFeedbackProps {
-  /** Why the thumb went down: a reason, a note, or the two. */
-  readonly onSend: (detail: FeedbackDetail) => void;
+  /** Resolves true when the server took the detail. */
+  readonly onSend: (detail: FeedbackDetail) => Promise<boolean>;
   readonly onClose: () => void;
-  /** Touch: Close keeps a 44 px target. */
   readonly touch?: boolean;
 }
 
@@ -20,12 +19,11 @@ const REASONS: readonly { readonly code: FeedbackReason; readonly key: string }[
   { code: 'other', key: 'askAi.feedback.reason.other' },
 ];
 
-/** What a thumbs down opens: why the answer was bad, in one tap, a short note, or the two. */
 export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackProps) {
   const t = useTranslation();
   const [reason, setReason] = useState<FeedbackReason | null>(null);
   const [note, setNote] = useState('');
-  const [sent, setSent] = useState(false);
+  const [state, setState] = useState<'form' | 'sending' | 'failed' | 'sent'>('form');
   const card = useRef<HTMLElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -35,10 +33,15 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
   const words = note.trim();
   const ready = reason !== null || words !== '';
 
-  function send(): void {
-    if (!ready) return;
-    onSend({ ...(reason ? { reason } : {}), ...(words ? { note: words } : {}) });
-    setSent(true);
+  // A note is the reader's work, so the card thanks only for one that arrived, and keeps one that did not.
+  async function send(): Promise<void> {
+    if (!ready || state === 'sending') return;
+    setState('sending');
+    const arrived = await onSend({
+      ...(reason ? { reason } : {}),
+      ...(words ? { note: words } : {}),
+    });
+    setState(arrived ? 'sent' : 'failed');
   }
 
   return (
@@ -46,7 +49,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
       ref={card}
       className="animate-fade-in-up rounded-xl border border-stroke-subtle bg-surface/50 p-3"
     >
-      {sent ? (
+      {state === 'sent' ? (
         <p role="status" className="text-xs leading-5 text-content-secondary">
           {t('askAi.feedback.thanks')}
         </p>
@@ -98,7 +101,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
             className="mt-2 flex items-center gap-1.5"
             onSubmit={(event) => {
               event.preventDefault();
-              send();
+              void send();
             }}
           >
             <Input
@@ -115,7 +118,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
               type="submit"
               size="sm"
               variant="primary"
-              disabled={!ready}
+              disabled={!ready || state === 'sending'}
               // The question field has a Send button too, so this one says what it sends.
               aria-label={t('askAi.feedback.send')}
               className={cn('h-7 flex-none px-2.5', COARSE_TARGET)}
@@ -123,6 +126,11 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
               {t('askAi.send')}
             </Button>
           </form>
+          {state === 'failed' && (
+            <p role="alert" className="mt-2 text-xs leading-4 text-error">
+              {t('askAi.feedback.failed')}
+            </p>
+          )}
           <p className="mt-2 text-xs leading-4 text-content-tertiary">
             {t('askAi.feedback.privacy')}
           </p>

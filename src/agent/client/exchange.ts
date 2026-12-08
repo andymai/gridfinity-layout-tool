@@ -124,6 +124,13 @@ export function exchange(
  * What a feedback call sends: a new vote, or the reason and the note of the
  * thumbs down that the answer holds. A reason alone is never a vote. Null: nothing.
  */
+/** Whether the server took a request. */
+export const arrived = (request: Promise<Response>): Promise<boolean> =>
+  request.then(
+    (response) => response.ok,
+    () => false
+  );
+
 export function feedbackToSend(
   target: Exchange,
   value: 1 | -1,

@@ -416,15 +416,22 @@ describe('AskAiPanel', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Add a note (optional)' }), {
       target: { value: 'My drawer is 3 wide.' },
     });
+    // The first send meets the hourly limit: the card says so and keeps the note.
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429 }));
     fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
-    expect(bodyOf(2)).toMatchObject({
-      op: 'feedback',
-      traceId,
-      value: -1,
-      reason: 'wrong',
-      note: 'My drawer is 3 wide.',
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your feedback did not arrive.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    expect(await screen.findByText(/^Thanks\./)).toBeInTheDocument();
+    for (const call of [2, 3]) {
+      expect(bodyOf(call)).toMatchObject({
+        op: 'feedback',
+        traceId,
+        value: -1,
+        reason: 'wrong',
+        note: 'My drawer is 3 wide.',
+      });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     act(() =>
       useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: false } })
     );

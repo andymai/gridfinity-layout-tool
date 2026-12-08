@@ -65,7 +65,7 @@ describe('the chat snapshot', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     const first = earlier[0];
     const live = first ? liveExchange(first.id) : undefined;
-    if (live) chatSession().sendFeedback(live, 1);
+    if (live) void chatSession().sendFeedback(live, 1);
     expect(chatSnapshot().earlier).not.toBe(earlier);
     expect(chatSnapshot().earlier[0]?.feedback).toBe(1);
   });

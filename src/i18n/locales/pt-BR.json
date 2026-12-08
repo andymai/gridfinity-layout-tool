@@ -6019,6 +6019,7 @@
   "askAi.feedback.send": "Enviar feedback",
   "askAi.feedback.privacy": "O motivo e a nota vão para o PostHog junto com esta conversa. Não coloque dados pessoais na nota.",
   "askAi.feedback.thanks": "Obrigado. Isso ajuda a melhorar o Ask AI.",
+  "askAi.feedback.failed": "Seu feedback não chegou. Tente de novo.",
   "askAi.showMe": "Mostrar este controle no app",
   "askAi.announce.answering": "O Ask AI está respondendo.",
   "askAi.announce.asking": "O Ask AI está esperando sua resposta.",

@@ -6185,6 +6185,7 @@
   "askAi.feedback.send": "Odeslat zpětnou vazbu",
   "askAi.feedback.privacy": "Důvod a poznámka se odešlou do PostHogu spolu s tímto chatem. Do poznámky nepiš osobní údaje.",
   "askAi.feedback.thanks": "Díky. Pomáhá to Ask AI zlepšovat.",
+  "askAi.feedback.failed": "Zpětná vazba nedorazila. Zkus to znovu.",
   "askAi.showMe": "Ukázat tento ovládací prvek v aplikaci",
   "askAi.announce.answering": "Ask AI odpovídá.",
   "askAi.announce.asking": "Ask AI čeká na tvou odpověď.",

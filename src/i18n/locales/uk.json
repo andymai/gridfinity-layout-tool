@@ -6347,6 +6347,7 @@
   "askAi.feedback.send": "Надіслати відгук",
   "askAi.feedback.privacy": "Причина й примітка надсилаються до PostHog разом із цим чатом. Не вказуйте в примітці особисті дані.",
   "askAi.feedback.thanks": "Дякуємо. Це допомагає покращувати Ask AI.",
+  "askAi.feedback.failed": "Ваш відгук не надійшов. Спробуйте ще раз.",
   "askAi.showMe": "Показати цей елемент керування в застосунку",
   "askAi.announce.answering": "Ask AI відповідає.",
   "askAi.announce.asking": "Ask AI чекає на вашу відповідь.",

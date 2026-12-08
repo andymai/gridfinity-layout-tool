@@ -6019,6 +6019,7 @@
   "askAi.feedback.send": "Send tilbakemelding",
   "askAi.feedback.privacy": "Årsaken og notatet sendes til PostHog sammen med denne chatten. Ikke skriv personopplysninger i notatet.",
   "askAi.feedback.thanks": "Takk. Dette hjelper til med å gjøre Ask AI bedre.",
+  "askAi.feedback.failed": "Tilbakemeldingen kom ikke frem. Prøv igjen.",
   "askAi.showMe": "Vis denne kontrollen i appen",
   "askAi.announce.answering": "Ask AI svarer.",
   "askAi.announce.asking": "Ask AI venter på svaret ditt.",

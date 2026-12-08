@@ -179,6 +179,7 @@ export interface Session {
   /** The chat has questions and answers that compaction would condense. */
   canCompact(): boolean;
   /** With a detail: why the thumb went down, which goes only after that thumb. */
-  sendFeedback(target: Exchange, value: 1 | -1, detail?: FeedbackDetail): void;
+  /** Resolves true when the server took the thumb, or its reason and note. */
+  sendFeedback(target: Exchange, value: 1 | -1, detail?: FeedbackDetail): Promise<boolean>;
   busy(): boolean;
 }

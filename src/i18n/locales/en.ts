@@ -7362,6 +7362,7 @@ const en: Record<string, string> = {
   'askAi.feedback.privacy':
     'The reason and the note go to PostHog with this chat. Keep personal data out of the note.',
   'askAi.feedback.thanks': 'Thanks. This helps to make Ask AI better.',
+  'askAi.feedback.failed': 'Your feedback did not arrive. Try again.',
   'askAi.showMe': 'Show this control in the app',
   'askAi.announce.answering': 'Ask AI is answering.',
   'askAi.announce.asking': 'Ask AI is waiting for your answer.',

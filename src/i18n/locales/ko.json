@@ -5855,6 +5855,7 @@
   "askAi.feedback.send": "피드백 보내기",
   "askAi.feedback.privacy": "이유와 메모는 이 채팅과 함께 PostHog로 전송됩니다. 메모에는 개인 데이터를 적지 마세요.",
   "askAi.feedback.thanks": "감사합니다. Ask AI를 개선하는 데 도움이 됩니다.",
+  "askAi.feedback.failed": "피드백을 보내지 못했습니다. 다시 시도하세요.",
   "askAi.showMe": "앱에서 이 컨트롤 보기",
   "askAi.announce.answering": "Ask AI가 답변하는 중입니다.",
   "askAi.announce.asking": "Ask AI가 답변을 기다리고 있습니다.",

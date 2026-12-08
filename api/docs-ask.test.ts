@@ -195,6 +195,12 @@ describe('docs-ask', () => {
       -1,
       { reason: 'not_asked', note: 'It added one bin, not two.' }
     );
+    // A note is cleaned as each other text is: no control bytes reach the trace.
+    const dirty = { ...thumb, note: 'One\u0000 bin,\u0007 not two.' };
+    expect((await handle('POST', dirty))._status).toBe(204);
+    expect(mocks.sendAskFeedback).toHaveBeenLastCalledWith(thumb.sessionId, thumb.traceId, -1, {
+      note: 'One bin, not two.',
+    });
     expect((await handle('POST', { ...thumb, note: '   ' }))._status).toBe(204);
     expect(mocks.sendAskFeedback).toHaveBeenLastCalledWith(
       'abc12345-tab',
@@ -210,7 +216,7 @@ describe('docs-ask', () => {
     ]) {
       expect((await handle('POST', bad))._status).toBe(400);
     }
-    expect(mocks.sendAskFeedback).toHaveBeenCalledTimes(2);
+    expect(mocks.sendAskFeedback).toHaveBeenCalledTimes(3);
   });
 
   it('gives the app door its own switch, cap and limit', async () => {

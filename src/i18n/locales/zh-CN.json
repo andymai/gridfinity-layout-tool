@@ -5855,6 +5855,7 @@
   "askAi.feedback.send": "发送反馈",
   "askAi.feedback.privacy": "原因和备注会随此对话一起发送给 PostHog。请不要在备注中填写个人数据。",
   "askAi.feedback.thanks": "谢谢。这有助于改进 Ask AI。",
+  "askAi.feedback.failed": "反馈没有发送成功。请再试一次。",
   "askAi.showMe": "在应用中显示此控件",
   "askAi.announce.answering": "Ask AI 正在回答。",
   "askAi.announce.asking": "Ask AI 正在等待你的回答。",

@@ -26,8 +26,8 @@ export interface AskAiAnswerProps {
   readonly onShowMe: (label: string) => void;
   readonly onAnswer: (answer: RequestAnswer) => void;
   readonly onRetry: () => void;
-  /** A thumb, or with a detail: why the thumb went down. */
-  readonly onFeedback: (value: 1 | -1, detail?: FeedbackDetail) => void;
+  /** A thumb, or with a detail: why the thumb went down. Resolves true when the server took it. */
+  readonly onFeedback: (value: 1 | -1, detail?: FeedbackDetail) => Promise<boolean>;
   /** The thumbs reach the developer. Without that, a thumb would be a control that does nothing. */
   readonly canRate?: boolean;
   readonly onOpenPlan: (plan: PlanView) => void;
@@ -399,7 +399,7 @@ export function AskAiAnswer({
                 className={action}
                 pressed={exchange.feedback === 1}
                 onClick={() => {
-                  onFeedback(1);
+                  void onFeedback(1);
                   setAsksWhy(false);
                 }}
               >
@@ -422,7 +422,7 @@ export function AskAiAnswer({
                 className={action}
                 pressed={exchange.feedback === -1}
                 onClick={() => {
-                  onFeedback(-1);
+                  void onFeedback(-1);
                   setAsksWhy(true);
                 }}
               >

@@ -40,7 +40,7 @@ const props = {
   onShowMe: vi.fn(),
   onAnswer: vi.fn(),
   onRetry: vi.fn(),
-  onFeedback: vi.fn(),
+  onFeedback: vi.fn(() => Promise.resolve(true)),
   onOpenPlan: vi.fn(),
 };
 
@@ -179,8 +179,8 @@ describe('AskAiAnswer', () => {
     expect(body?.className).toContain('[&_td]:[overflow-wrap:anywhere]');
   });
 
-  it('asks why after a thumbs down, sends the reason on the same answer, and stops after a thumbs up', () => {
-    const onFeedback = vi.fn();
+  it('asks why after a thumbs down, sends the reason on the same answer, and stops after a thumbs up', async () => {
+    const onFeedback = vi.fn(() => Promise.resolve(true));
     const rated = (feedback: 1 | -1 | null) => (
       <AskAiAnswer
         {...props}
@@ -197,7 +197,7 @@ describe('AskAiAnswer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Too long' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
     expect(onFeedback).toHaveBeenLastCalledWith(-1, { reason: 'too_long' });
-    expect(screen.getByRole('status')).toHaveTextContent('Thanks.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Thanks.');
     fireEvent.click(screen.getByRole('button', { name: 'Good answer' }));
     expect(onFeedback).toHaveBeenLastCalledWith(1);
     rerender(rated(1));
