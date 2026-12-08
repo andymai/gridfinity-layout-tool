@@ -1,0 +1,68 @@
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.tsx
+  s_92ac8ecdf864f5::t_ab2b15737cdfc7 41-46
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 12-13,256
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/shell/AskAi/adapters/index.test.ts
+  s_92ac8ecdf864f5::t_8facc5faaf38ed 84-101
+src/features/ask-ai/utils/changePreview.test.ts
+  s_92ac8ecdf864f5::t_ab2b15737cdfc7 7-8,233,237-243,245,247,250-253,256-272
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 5984
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 63
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 7507-7508
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 5984
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.test.tsx
+  s_92ac8ecdf864f5::t_8facc5faaf38ed 97-120
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6318
+src/features/ask-ai/utils/changePreview.ts
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 236-245,247,249-250
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 5984
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6482
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/shell/AskAi/adapters/index.ts
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 9,18,31-33
+src/shell/AskAi/adapters/lazyCalls.test.ts
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 1-98
+src/shell/AskAi/adapters/lazyCalls.ts
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 1-44
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6482
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_0a83e894d3f4c2 6150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d0d79664bdbf50af0b0ebca9e06e2cb37a8b443",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
