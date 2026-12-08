@@ -310,8 +310,53 @@ describe('checkPockets on a subtract, intersect or exclude group', () => {
     expect(check(group('intersect', pocket('a', deep), pocket('b', { x: 50, ...deep })))).toEqual(
       []
     );
-    const covered = pocket('front', { x: 18, y: 18, width: 24, depth: 24 });
-    expect(check(group('subtract', pocket('back', deep), covered))).toEqual([]);
+    const cover = { x: 18, y: 18, width: 24, depth: 24 };
+    expect(
+      check(group('subtract', pocket('back', deep), pocket('front', { ...cover, ...deep })))
+    ).toEqual([]);
+  });
+
+  // The tools are solids, so a front shallower than the back that it covers leaves the back's lower part as a cut.
+  it('checks the floor under a cut that stays below a shallower cover', () => {
+    const deep = { cutDepth: fill - 0.5 };
+    const cover = { x: 18, y: 18, width: 24, depth: 24 };
+    expect(kinds(check(group('subtract', pocket('back', deep), pocket('front', cover))))).toEqual([
+      'floor:back',
+    ]);
+    expect(kinds(check(group('exclude', pocket('a'), pocket('b', deep))))).toEqual(['floor:b']);
+    expect(check(group('exclude', pocket('a', deep), pocket('b', deep)))).toEqual([]);
+  });
+
+  it('reads an island of a member at the size that prints, less its clearance', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const square = (a: number, b: number) => [
+      corner(a, a),
+      corner(b, a),
+      corner(b, b),
+      corner(a, b),
+    ];
+    // A 10 mm island prints 8 mm wide, so a 6 mm pocket in its middle leaves 1 mm of plastic.
+    const ring = pocket('ring', {
+      shape: 'path',
+      x: 10,
+      y: 10,
+      width: 40,
+      depth: 40,
+      clearance: 1,
+      path: square(10, 50),
+      holes: [square(25, 35)],
+    });
+    const inner = pocket('inner', { x: 27, y: 27, width: 6, depth: 6 });
+    const far = pocket('far', { x: 60, y: 60, width: 10, depth: 10 });
+    const [thin] = check([...group('exclude', ring, far), inner]);
+    expect(thin).toMatchObject({ kind: 'thin', ids: ['inner', 'ring'], mm: expect.closeTo(1, 6) });
+    expect(check([...group('exclude', { ...ring, clearance: 0 }, far), inner])).toEqual([]);
   });
 
   it('checks each copy of a repeated group', () => {

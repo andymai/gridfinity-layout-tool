@@ -28,12 +28,7 @@ import {
 import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import {
-  cutoutHoleRings,
-  cutoutOutlineRing,
-  rotateAbout,
-  trapezoidRing,
-} from '@/shared/utils/cutoutOutline';
+import { cutoutOutlineRing, rotateAbout, trapezoidRing } from '@/shared/utils/cutoutOutline';
 import { cavityCornerRadiusMm } from '@/shared/utils/insideWallObstacles';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { effectiveOpenSides } from '@/shared/utils/cutoutOpenSides';
@@ -190,6 +185,22 @@ function placePockets(cutouts: readonly Cutout[], board: CutoutBoard, frame?: Fr
   return placedCopies(cutouts).flatMap((copy) => placeCopy(copy, board, frame));
 }
 
+/** Maps a point of a ring centred on `cutout` and not yet turned to its place on the board. */
+function onBoard(cutout: Cutout): (p: Pt) => [number, number] {
+  const cx = cutout.x + cutout.width / 2;
+  const cy = cutout.y + cutout.depth / 2;
+  return ({ x, y }) => rotateAbout(x + cx, y + cy, cx, cy, cutout.rotation);
+}
+
+/** The top of each island of a path, on the board: shrunk by the clearance and the entry edge. */
+function islandRims(cutout: Cutout): Ring[] {
+  if (cutout.shape !== 'path' || !cutout.holes) return [];
+  const { clearance } = clearedProfile(cutout);
+  return pathHoleCuts(cutout, clearance, entryChamferWidth(cutout))
+    .filter((cut) => cut.rim.length >= 3)
+    .map((cut) => cut.rim.map(onBoard(cutout)));
+}
+
 /** A member whose islands are read, with the outer rings of its group's opening. */
 interface IslandCopy extends PlacedCopy {
   readonly within?: readonly (readonly Pt[])[];
@@ -225,17 +236,27 @@ function placeShapedGroups(
           drawn.length > 0 ? cutRingsOf(cutout, drawn, board, frame).clipped.at(0) : undefined;
         if (outer === undefined || outer.length < 3) return [];
         const ring: Ring = outer.map((p) => [p.x, p.y]);
-        return [{ cutout, polygon: [ring, ...cutoutHoleRings(cutout)] }];
+        return [{ cutout, polygon: [ring, ...islandRims(cutout)] }];
       }),
       op
     );
     const rings = regionRings(region).filter((r) => r.length >= 3);
-    if (rings.length === 0) continue;
     const front =
       op === 'subtract' && tools.length > 1
         ? tools[subtractOrder(tools.map((m) => m.cutout))[0]]
         : null;
     const cutting = tools.filter((m) => m !== front);
+    const floorOf = (m: PlacedCopy): number => floorUnderCutout(m.cutout, frame);
+    const shallowest = (of: readonly PlacedCopy[]): PlacedCopy =>
+      of.reduce((a, b) => (floorOf(b) > floorOf(a) ? b : a));
+    if (rings.length === 0) {
+      // The tools are solids: one that reaches below the tool that covers it still cuts there.
+      const cover = front ?? (op === 'exclude' && tools.length > 1 ? shallowest(tools) : null);
+      if (cover) {
+        found.floors.push(...cutting.filter((m) => floorOf(m) < floorOf(cover) - 1e-6));
+      }
+      continue;
+    }
     const drawnRegion = applyGroupOp(
       tools.map((m) => m.cutout),
       op
@@ -251,12 +272,7 @@ function placeShapedGroups(
       pad: 0,
       clipped: rings,
     });
-    const floorOf = (m: PlacedCopy): number => floorUnderCutout(m.cutout, frame);
-    found.floors.push(
-      ...(op === 'intersect'
-        ? [cutting.reduce((a, b) => (floorOf(b) > floorOf(a) ? b : a))]
-        : cutting)
-    );
+    found.floors.push(...(op === 'intersect' ? [shallowest(cutting)] : cutting));
     const within = regionRings((region ?? []).map((polygon) => [polygon[0]]));
     found.islands.push(...cutting.map((m) => ({ ...m, within })));
   }
@@ -590,12 +606,10 @@ function checkIslands(pockets: readonly IslandCopy[], book: IssueBook): void {
   for (const { cutout, owner, within } of pockets) {
     if (cutout.shape !== 'path' || !cutout.holes) continue;
     const { clearance } = clearedProfile(cutout);
-    const cx = cutout.x + cutout.width / 2;
-    const cy = cutout.y + cutout.depth / 2;
-    // A rim is centred on its cutout and not yet turned; the opening is on the board.
-    const printed = ({ x, y }: Pt): boolean => {
-      const [bx, by] = rotateAbout(x + cx, y + cy, cx, cy, cutout.rotation);
-      return within === undefined || within.some((ring) => pointInRing(ring, { x: bx, y: by }));
+    const place = onBoard(cutout);
+    const printed = (p: Pt): boolean => {
+      const [x, y] = place(p);
+      return within === undefined || within.some((ring) => pointInRing(ring, { x, y }));
     };
     const thin = pathHoleCuts(cutout, clearance, entryChamferWidth(cutout))
       .filter((cut) => cut.rim.length > 0 && printed(cut.rim[0]))

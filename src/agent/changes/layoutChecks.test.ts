@@ -91,6 +91,18 @@ describe('checkLayout', () => {
       expect(checkLayout(layout).map((found) => found.code)).toEqual(['binsInStash']);
     });
 
+    it('reads a slanted bin as one that prints whole, as the print list does', () => {
+      const rack = createTestBin({
+        id: binId('a'),
+        label: 'Rack',
+        ...big,
+        slant: { angleDeg: 20, side: 'back' },
+      });
+      expect(checkOpenLayout(bed([rack]), none)).toEqual([
+        { code: 'binsOverBed', severity: 'problem', count: 1, mm: 256, names: ['Rack'] },
+      ]);
+    });
+
     it('passes a bin that fits the bed turned or at an angle, as the grid does', () => {
       const long = createTestBin({ id: binId('l'), label: 'Long', width: gridUnits(7) });
       expect(checkOpenLayout(bed([long]), none)).toEqual([]);

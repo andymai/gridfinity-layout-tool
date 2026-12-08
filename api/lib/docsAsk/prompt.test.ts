@@ -256,7 +256,7 @@ describe('contextMessage on the app door', () => {
       ],
     });
     expect(checked).toContain(
-      '- Problem: 1 bin is larger than the 256 mm print bed, and its design prints whole, so it does not fit this bed: "Case".'
+      '- Problem: 1 bin is larger than the 256 mm print bed, and it prints whole, so it does not fit this bed: "Case". A bin prints whole when its design turns the split off, when its design is an imported model, or when the bin is slanted.'
     );
     expect(checked).toContain(
       '- Warning: 2 bins are larger than the print bed, so each prints in pieces: "Tray", "Rack".'

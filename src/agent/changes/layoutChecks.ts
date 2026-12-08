@@ -119,7 +119,8 @@ function overBed(
         overhang:
           resolveBinOverhang(bin, layout.drawer, layout.baseplateParams, facts?.kind) ??
           facts?.overhang,
-        splitToFitBed: facts?.keptWhole !== true,
+        // The export never cuts a slanted bin into pieces.
+        splitToFitBed: facts?.keptWhole !== true && placedSlant(bin, layout) === null,
       },
       layout.printBedSize,
       layout.printBedDepth

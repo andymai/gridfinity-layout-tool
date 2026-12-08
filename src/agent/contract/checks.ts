@@ -105,7 +105,7 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'binsInStash':
         return `${bins(finding.count)} ${verb(finding.count, 'waits', 'wait')} in the stash, off the grid${names}.`;
       case 'binsOverBed':
-        return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, and ${verb(finding.count, 'its design prints', 'their designs print')} whole, so ${verb(finding.count, 'it does', 'they do')} not fit this bed${names}.`;
+        return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, and ${verb(finding.count, 'it prints', 'they print')} whole, so ${verb(finding.count, 'it does', 'they do')} not fit this bed${names}. A bin prints whole when its design turns the split off, when its design is an imported model, or when the bin is slanted.`;
       case 'binsSplitForBed':
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, so ${verb(finding.count, 'it prints', 'each prints')} in pieces${names}.`;
       case 'sizeOutOfRange':
