@@ -1,0 +1,58 @@
+src/shared/hooks/useBinBedCapacity.ts
+  s_92ac8ecdf864f5::t_7eef9ee555fbe7 5,9,16-18,20,30,36-37,45,50-52,71
+src/features/bin-inspector/components/Inspector/SplitWarning/SplitWarning.test.tsx
+  s_92ac8ecdf864f5::t_90105ed3012b7e 170-196,202-204
+  s_92ac8ecdf864f5::t_a4209db3d3f6b6 197-201
+  s_92ac8ecdf864f5::t_91255a37fa9e51 205-206
+src/features/bin-inspector/components/Inspector/SplitWarning/SplitWarning.tsx
+  s_92ac8ecdf864f5::t_b6bdabd8020917 126-130,214-232
+  s_92ac8ecdf864f5::t_2c20248d913e4c 233-234
+src/core/constants.ts
+  s_92ac8ecdf864f5::t_7eef9ee555fbe7 130-131
+src/shared/hooks/useBinBedCapacity.test.ts
+  s_92ac8ecdf864f5::t_3783b87895254f 164-165
+  s_92ac8ecdf864f5::t_aae0d8c873a9b2 5,10,27,108-163
+src/agent/changes/layoutChecks.ts
+  s_92ac8ecdf864f5::t_b6bdabd8020917 8
+  s_92ac8ecdf864f5::t_7eef9ee555fbe7 120,122
+src/shared/hooks/useBinOverhangSpan.test.ts
+  s_92ac8ecdf864f5::t_f1e5a19892ebac 75-76
+  s_92ac8ecdf864f5::t_aae0d8c873a9b2 5,11,29,66-74
+src/shared/hooks/useBinOverhangSpan.ts
+  s_92ac8ecdf864f5::t_7eef9ee555fbe7 3,5,7,10,12-17,20-22,24-25,30-32,35-40,42,46-48,51,54
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_92ac8ecdf864f5::t_90105ed3012b7e 35,39-43,64-65,68,84-85
+src/shared/utils/placedSlant.ts
+  s_92ac8ecdf864f5::t_7eef9ee555fbe7 13,85-87
+  s_92ac8ecdf864f5::t_208f36ebdd048c 88-89
+apps/docs/concepts/print-bed-fit.md
+  s_92ac8ecdf864f5::t_db7bb7a06eff62 71
+apps/docs/printing/print-list-and-zip.md
+  s_92ac8ecdf864f5::t_94e062e3c0747b 34
+src/core/types/printList.ts
+  s_92ac8ecdf864f5::t_db96ecbde022eb 34-35
+src/features/print-export/hooks/usePrintList.test.ts
+  s_92ac8ecdf864f5::t_543da43c697475 796-804
+src/features/print-export/hooks/usePrintList.ts
+  s_92ac8ecdf864f5::t_6fd1b77a8af061 163
+src/features/print-export/utils/split.test.ts
+  s_92ac8ecdf864f5::t_9931f0a13f01b0 17-18,178,188-189,199-224
+src/features/print-export/utils/split.ts
+  s_92ac8ecdf864f5::t_aa546927d3300a 18,180,211-223,228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bcef01c87eedc6f1dfad2ef8de9df09ca8b34db3",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
