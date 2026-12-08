@@ -103,6 +103,19 @@ describe('checkLayout', () => {
       ]);
     });
 
+    it('charges the lean of a slanted bin, which reaches past its footprint', () => {
+      // 6 units are 252 mm, which fits the bed. The top of the lean reaches further.
+      const six = { width: gridUnits(6), depth: gridUnits(6), height: heightUnits(6) };
+      const upright = createTestBin({ id: binId('a'), label: 'Rack', ...six });
+      expect(checkOpenLayout(bed([upright]), none)).toEqual([]);
+      const leaned = { ...upright, slant: { angleDeg: 30, side: 'back' as const } };
+      expect(checkOpenLayout(bed([leaned]), none)).toEqual([
+        { code: 'binsOverBed', severity: 'problem', count: 1, mm: 256, names: ['Rack'] },
+      ]);
+      const slight = { ...upright, slant: { angleDeg: 2, side: 'back' as const } };
+      expect(checkOpenLayout(bed([slight]), none)).toEqual([]);
+    });
+
     it('passes a bin that fits the bed turned or at an angle, as the grid does', () => {
       const long = createTestBin({ id: binId('l'), label: 'Long', width: gridUnits(7) });
       expect(checkOpenLayout(bed([long]), none)).toEqual([]);

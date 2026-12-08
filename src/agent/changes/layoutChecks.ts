@@ -110,17 +110,20 @@ function overBed(
   for (const bin of layout.bins) {
     if (!layers.has(bin.layerId)) continue;
     const facts = bin.linkedDesignId === undefined ? undefined : linkedOf(bin.linkedDesignId);
+    const slant = placedSlant(bin, layout);
     const capacity = placedBinBedCapacity(
       {
         width: bin.width,
         depth: bin.depth,
         gridUnitMm: layout.gridUnitMm,
         gridUnitMmY: effectiveGridUnitMmY(layout),
-        overhang:
-          resolveBinOverhang(bin, layout.drawer, layout.baseplateParams, facts?.kind) ??
-          facts?.overhang,
+        // A slant keeps the bin upright of any overhang, and its top reaches past the footprint.
+        overhang: slant
+          ? { left: 0, right: 0, front: 0, back: 0, [slant.plan.side]: slant.topOffsetMm }
+          : (resolveBinOverhang(bin, layout.drawer, layout.baseplateParams, facts?.kind) ??
+            facts?.overhang),
         // The export never cuts a slanted bin into pieces.
-        splitToFitBed: facts?.keptWhole !== true && placedSlant(bin, layout) === null,
+        splitToFitBed: facts?.keptWhole !== true && slant === null,
       },
       layout.printBedSize,
       layout.printBedDepth
