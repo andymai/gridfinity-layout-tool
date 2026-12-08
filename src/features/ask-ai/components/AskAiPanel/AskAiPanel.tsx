@@ -29,11 +29,8 @@ import { AskAiPhotoConsent } from '../AskAiPhotoConsent';
 import { ASK_AI_COMMANDS, menuCommands, parseCommand } from '../../commands/commands';
 
 export interface AskAiPanelProps {
-  /**
-   * docked: a column beside the tool. side: a non-modal sheet over the right of
-   * the work area, which stays usable. overlay and sheet are modal.
-   */
-  readonly variant: 'docked' | 'side' | 'overlay' | 'sheet';
+  /** docked: a column beside the tool, as wide as its frame. overlay and sheet are modal. */
+  readonly variant: 'docked' | 'overlay' | 'sheet';
   /** The tool on screen: each question names it, and the starters fit it. */
   readonly mode: AskAiMode;
   readonly onClose: () => void;
@@ -328,29 +325,20 @@ export function AskAiPanel({
               ? t('askAi.announce.done')
               : '';
 
-  // The side sheet leaves the work usable beside it, so it is a landmark, not a dialog.
-  const Landmark = variant === 'side' ? 'aside' : 'section';
   // The app's one live region reads these, so a card that asks never takes the focus.
   useEffect(() => {
     if (announcement) useInteractionStore.getState().announceToScreenReader(announcement);
   }, [announcement]);
 
   return (
-    // Escape closes the side sheet only from inside it; a menu or a popover takes its own first.
-    <Landmark
+    <section
       id="ask-ai-panel"
       aria-label={t('askAi.title')}
       className={cn(
         'flex h-full min-h-0 flex-col bg-surface-secondary text-content',
-        (variant === 'docked' || variant === 'side') &&
-          'w-[392px] flex-none animate-fade-in border-l border-stroke-subtle',
+        variant === 'docked' && 'w-full min-w-0 animate-fade-in border-l border-stroke-subtle',
         variant === 'overlay' && 'w-[400px] max-w-full border-l border-stroke-subtle shadow-xl'
       )}
-      onKeyDown={(event) => {
-        if (variant !== 'side' || event.key !== 'Escape' || event.defaultPrevented) return;
-        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
-        onClose();
-      }}
     >
       <AskAiHeader
         title={(chat.earlier.at(0) ?? chat.exchanges.at(0))?.question.trim() || t('askAi.newChat')}
@@ -515,6 +503,6 @@ export function AskAiPanel({
           />
         )}
       </footer>
-    </Landmark>
+    </section>
   );
 }

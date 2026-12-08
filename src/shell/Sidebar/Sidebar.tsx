@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useViewStore } from '@/core/store/view';
+import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { DrawerShapeSection } from '@/features/drawer-shape';
@@ -61,7 +61,7 @@ export function Sidebar() {
 
   const { collapsed, toggle } = useViewStore(
     useShallow((state) => ({
-      collapsed: state.leftPanelCollapsed,
+      collapsed: leftPanelHidden(state),
       toggle: state.toggleLeftPanel,
     }))
   );
@@ -119,7 +119,7 @@ export function Sidebar() {
   useEffect(() => {
     const ensureSidebarOpen = () => {
       const state = useViewStore.getState();
-      if (state.leftPanelCollapsed) state.toggleLeftPanel();
+      if (leftPanelHidden(state)) state.toggleLeftPanel();
     };
 
     const handlers: Record<string, () => void> = {

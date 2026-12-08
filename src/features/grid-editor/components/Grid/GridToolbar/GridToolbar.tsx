@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useRef, type RefObject, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useViewStore } from '@/core/store/view';
+import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
 import {
   Button,
@@ -53,7 +53,7 @@ export const GridToolbar = memo(function GridToolbar({
       useShallow((state) => ({
         showOtherLayers: state.showOtherLayers,
         toggleShowOtherLayers: state.toggleShowOtherLayers,
-        leftPanelCollapsed: state.leftPanelCollapsed,
+        leftPanelCollapsed: leftPanelHidden(state),
         toggleLeftPanel: state.toggleLeftPanel,
       }))
     );

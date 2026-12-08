@@ -114,6 +114,20 @@ describe('Sidebar', () => {
       expect(useViewStore.getState().leftPanelCollapsed).toBe(false);
     });
 
+    it('shows as its rail for a dock that needs the room, and comes back beside it', () => {
+      useViewStore.setState({ leftPanelYielded: true });
+
+      render(<Sidebar />);
+
+      fireEvent.click(screen.getByLabelText('Expand left panel'));
+
+      expect(useViewStore.getState()).toMatchObject({
+        leftPanelPeek: true,
+        leftPanelCollapsed: false,
+      });
+      expect(screen.getByLabelText('Collapse left panel')).toBeInTheDocument();
+    });
+
     it('hides content when collapsed', () => {
       useViewStore.setState({ leftPanelCollapsed: true });
 

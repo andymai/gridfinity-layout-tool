@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useViewStore } from '@/core/store/view';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { Dialog } from '@/design-system';
@@ -34,8 +35,8 @@ const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 export interface AskAiMountProps {
-  /** desktop: the dock; side: the non-modal sheet below 1280 px. */
-  readonly variant: 'desktop' | 'side' | 'tablet' | 'phone';
+  /** desktop: the dock beside the work. */
+  readonly variant: 'desktop' | 'tablet' | 'phone';
   /** The tool on screen, which the panel names to Ask AI with each question. */
   readonly mode: AskAiMode;
   /** Tablet: the left panel holds the controls that a label shows. */
@@ -45,11 +46,11 @@ export interface AskAiMountProps {
 }
 
 /**
- * Ask AI in each tool of the app: a dock beside the work from 1280 px, a
- * non-modal sheet over its right edge below that, an overlay on a tablet, and
- * a sheet on a phone. The shell mounts it once for all tools, so the chat, the
- * draft and the scroll stay as the reader moves between them. A label in an
- * answer shows its control where the tool has it on screen; a phone shows none.
+ * Ask AI in each tool of the app: a dock beside the work on a desktop, an
+ * overlay on a tablet, and a sheet on a phone. The shell mounts it once for
+ * all tools, so the chat, the draft and the scroll stay as the reader moves
+ * between them. A label in an answer shows its control where the tool has it
+ * on screen; a phone shows none.
  */
 export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountProps) {
   const t = useTranslation();
@@ -137,7 +138,13 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     const targets = labelTargetsFor(mode);
     return (label: string): (() => void) | null => {
       const target = findLabelTarget(label, targets, (key) => [t(key), getEnglishTranslation(key)]);
-      return target ? () => void jumpToHelpTarget(target) : null;
+      if (!target) return null;
+      return () => {
+        // Each control that a label names is in the tool's left panel.
+        const view = useViewStore.getState();
+        if (view.leftPanelYielded && !view.leftPanelPeek) view.toggleLeftPanel();
+        void jumpToHelpTarget(target);
+      };
     };
   }, [variant, mode, t]);
 
@@ -148,14 +155,14 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
       // A plan opens as a preview in the layout editor, so the reader goes there to see it.
       if (to === 'plan' && mode === 'designer') leaveDesigner();
       if (to === 'plan' && mode === 'baseplate') leaveBaseplate();
-      if (variant === 'desktop' || variant === 'side') return;
+      if (variant === 'desktop') return;
       close();
       if (to === 'control' && variant === 'tablet' && mode === 'layout') onShowSidebar?.();
     },
     [variant, mode, close, onShowSidebar, leaveDesigner, leaveBaseplate]
   );
 
-  const panel = (kind: 'docked' | 'side' | 'overlay' | 'sheet') => (
+  const panel = (kind: 'docked' | 'overlay' | 'sheet') => (
     <PanelErrorBoundary panelName="Ask AI">
       <AskAiOfflineBoundary variant={kind} onClose={close} onOffline={reloadPanel}>
         <Suspense fallback={null}>
@@ -189,12 +196,12 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     </PanelErrorBoundary>
   );
 
-  if (variant === 'desktop' || variant === 'side') {
+  if (variant === 'desktop') {
     return (
       <>
         {handoff}
         {designReview}
-        {open && panel(variant === 'side' ? 'side' : 'docked')}
+        {open && panel('docked')}
       </>
     );
   }

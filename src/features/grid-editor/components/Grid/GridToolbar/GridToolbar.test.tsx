@@ -145,6 +145,17 @@ describe('GridToolbar', () => {
       expect(mockToggleLeftPanel).toHaveBeenCalled();
     });
 
+    it('opens the left panel that a dock holds as its rail', () => {
+      const mockToggleLeftPanel = vi.fn();
+      useViewStore.setState({ leftPanelYielded: true, toggleLeftPanel: mockToggleLeftPanel });
+
+      render(<GridToolbar {...defaultProps} />);
+
+      fireEvent.click(screen.getByText('Layer 1'));
+
+      expect(mockToggleLeftPanel).toHaveBeenCalled();
+    });
+
     it('does not toggle left panel when already expanded', () => {
       const mockToggleLeftPanel = vi.fn();
       useViewStore.setState({

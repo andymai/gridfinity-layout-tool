@@ -279,7 +279,7 @@ export function BaseplatePreview({
 
   return (
     <div
-      className="relative h-full w-full touch-manipulation"
+      className="@container relative h-full w-full touch-manipulation"
       role="img"
       aria-label={t('baseplate.title')}
     >

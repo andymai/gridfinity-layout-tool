@@ -5929,6 +5929,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "ბეტა",
   "askAi.close": "Ask AI-ის დახურვა",
+  "askAi.resize": "Ask AI-ის სიგანის შეცვლა",
+  "askAi.resizeHint": "გადაათრიეთ სიგანის შესაცვლელად. ორჯერ დააწკაპუნეთ აღსადგენად.",
   "askAi.showInspector": "ინსპექტორისა და ისტორიის ჩვენება",
   "askAi.newChat": "ახალი ჩატი",
   "askAi.jumpToLatest": "ბოლოზე გადასვლა",

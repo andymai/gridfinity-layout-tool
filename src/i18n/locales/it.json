@@ -5929,6 +5929,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Beta",
   "askAi.close": "Chiudi Ask AI",
+  "askAi.resize": "Ridimensiona Ask AI",
+  "askAi.resizeHint": "Trascina per ridimensionare. Doppio clic per ripristinare.",
   "askAi.showInspector": "Mostra Inspector e Cronologia",
   "askAi.newChat": "Nuova chat",
   "askAi.jumpToLatest": "Vai al più recente",

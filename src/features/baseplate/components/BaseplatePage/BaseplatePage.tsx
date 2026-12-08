@@ -2,7 +2,7 @@
  * Standalone baseplate generator page.
  *
  * Responsive layout matching the bin designer:
- * - Desktop: side-by-side, panel left (w-72), preview right
+ * - Desktop: side-by-side, panel left (resizable), preview right
  * - Landscape: side-by-side, preview left, panel right (w-64)
  * - Tablet portrait: stacked, preview 50vh, panel below
  * - Mobile portrait: stacked, preview 40vh, panel below
@@ -42,6 +42,7 @@ import { buildFullParams } from '../../utils/buildFullParams';
 import { planStackPrint, stackHeightCap, stackedPlateHeightMm } from '../../utils/stackPrint';
 import { STACK_PRINT_DEFAULT_GAP_MM, STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
+import { BaseplatePanelFrame } from '../BaseplatePanelFrame/BaseplatePanelFrame';
 import { BaseplatePreview } from '../BaseplatePreview/BaseplatePreview';
 import {
   ExportDialog,
@@ -401,9 +402,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       {isDesktop ? (
         /* Desktop: side-by-side, panel left */
         <div className="flex flex-1 overflow-hidden">
-          <aside className="w-72 shrink-0 overflow-hidden border-r border-stroke-subtle bg-surface-secondary">
-            {panel}
-          </aside>
+          <BaseplatePanelFrame>{panel}</BaseplatePanelFrame>
           <main className="relative flex-1 overflow-hidden">
             {preview}
             <ExperimentalKernelBadge />

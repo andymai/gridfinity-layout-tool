@@ -45,6 +45,7 @@ import { usePrintSummary } from './usePrintSummary';
 import { useStyleSummary } from './useStyleSummary';
 import { modifiedCategories } from './categoryModified';
 import { useTranslation } from '@/i18n';
+import { useYieldedToolPanel } from '@/shared/hooks/useYieldedToolPanel';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DesignerSearchBar } from './DesignerSearchBar/DesignerSearchBar';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
@@ -80,6 +81,7 @@ function SinglePagePanel({
   readonly panel: React.ReactNode;
 }) {
   const t = useTranslation();
+  const yielded = useYieldedToolPanel();
   if (frame === 'plain') return <>{panel}</>;
   return (
     <SidePanel.Root
@@ -94,6 +96,7 @@ function SinglePagePanel({
         resize: t('binDesigner.panel.resize'),
       }}
       railTitle={t('binDesigner.panel.railTitle')}
+      yielded={yielded}
     >
       {panel}
     </SidePanel.Root>

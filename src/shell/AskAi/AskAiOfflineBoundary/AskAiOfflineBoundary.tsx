@@ -5,7 +5,7 @@ import { AskAiOffline } from '@/features/ask-ai/components/AskAiOffline';
 import { isChunkLoadError } from '@/shared/pwa/staleRecovery';
 
 export interface AskAiOfflineBoundaryProps {
-  readonly variant: 'docked' | 'side' | 'overlay' | 'sheet';
+  readonly variant: 'docked' | 'overlay' | 'sheet';
   readonly onClose: () => void;
   /** The panel's code did not load offline: the next open needs a new loader. */
   readonly onOffline?: () => void;
@@ -51,7 +51,7 @@ export class AskAiOfflineBoundary extends Component<AskAiOfflineBoundaryProps, S
       <div
         className={cn(
           'h-full',
-          (variant === 'docked' || variant === 'side') && 'w-[392px] border-l border-stroke-subtle',
+          variant === 'docked' && 'w-full border-l border-stroke-subtle',
           variant === 'overlay' && 'w-[400px] max-w-full'
         )}
       >

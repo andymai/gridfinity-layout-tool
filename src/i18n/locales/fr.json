@@ -5929,6 +5929,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Bêta",
   "askAi.close": "Fermer Ask AI",
+  "askAi.resize": "Redimensionner Ask AI",
+  "askAi.resizeHint": "Faites glisser pour redimensionner. Double-cliquez pour réinitialiser.",
   "askAi.showInspector": "Afficher l'Inspecteur et l'Historique",
   "askAi.newChat": "Nouvelle discussion",
   "askAi.jumpToLatest": "Aller au plus récent",

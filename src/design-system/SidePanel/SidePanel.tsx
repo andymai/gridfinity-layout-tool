@@ -84,8 +84,20 @@ export interface SidePanelRootProps {
   railExtra?: ReactNode;
   defaultCollapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /**
+   * Another panel needs this one's room. The panel then shows as its rail
+   * unless `shown`, and its own collapsed setting stays as it is. The children
+   * stay mounted behind the rail. While shown, a bar at the top holds the
+   * collapse button, so a panel that yields has no `SidePanel.Header`.
+   */
+  yielded?: SidePanelYield;
   className?: string;
   children: ReactNode;
+}
+
+export interface SidePanelYield {
+  readonly shown: boolean;
+  readonly onToggle: () => void;
 }
 
 function SidePanelRoot({
@@ -99,6 +111,7 @@ function SidePanelRoot({
   railExtra,
   defaultCollapsed = false,
   onCollapsedChange,
+  yielded,
   className,
   children,
 }: SidePanelRootProps) {
@@ -190,8 +203,37 @@ function SidePanelRoot({
 
   const borderSide = side === 'right' ? 'border-l' : 'border-r';
   const CollapseIcon = side === 'right' ? ChevronDoubleLeftIcon : ChevronDoubleRightIcon;
+  const toggle = yielded ? yielded.onToggle : toggleCollapsed;
 
-  if (collapsed) {
+  const rail = (
+    <>
+      <Tooltip content={labels.expand} placement={side === 'right' ? 'left' : 'right'}>
+        <IconButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          touchTarget={false}
+          onClick={toggle}
+          className={collapseButtonClasses}
+          aria-expanded={false}
+          aria-label={labels.expand}
+        >
+          <CollapseIcon size="sm" />
+        </IconButton>
+      </Tooltip>
+      {railTitle && (
+        <span
+          className="mt-3 text-micro font-semibold uppercase tracking-wider text-content-tertiary"
+          style={{ writingMode: 'vertical-rl' }}
+        >
+          {railTitle}
+        </span>
+      )}
+      {railExtra}
+    </>
+  );
+
+  if (collapsed && !yielded) {
     return (
       <aside
         className={cn(
@@ -201,69 +243,80 @@ function SidePanelRoot({
           className
         )}
       >
-        <Tooltip content={labels.expand} placement={side === 'right' ? 'left' : 'right'}>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            touchTarget={false}
-            onClick={toggleCollapsed}
-            className={collapseButtonClasses}
-            aria-expanded={false}
-            aria-label={labels.expand}
-          >
-            <CollapseIcon size="sm" />
-          </IconButton>
-        </Tooltip>
-        {railTitle && (
-          <span
-            className="mt-3 text-micro font-semibold uppercase tracking-wider text-content-tertiary"
-            style={{ writingMode: 'vertical-rl' }}
-          >
-            {railTitle}
-          </span>
-        )}
-        {railExtra}
+        {rail}
       </aside>
     );
   }
 
+  const railed = yielded !== undefined && !yielded.shown;
+  const HideIcon = side === 'right' ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
   return (
-    <SidePanelContext.Provider value={{ isScrolled, setIsScrolled, toggleCollapsed, labels, side }}>
+    <SidePanelContext.Provider
+      value={{ isScrolled, setIsScrolled, toggleCollapsed: toggle, labels, side }}
+    >
       <aside
         ref={panelRef}
         className={cn(
           'relative flex flex-shrink-0 flex-col overflow-hidden',
+          railed && 'w-12 items-center py-2',
           borderSide,
           'border-stroke-subtle bg-surface-secondary',
           className
         )}
-        style={{ width }}
+        style={railed ? undefined : { width }}
       >
-        <div
-          className={cn(
-            'group absolute inset-y-0 z-10 w-2 cursor-col-resize select-none',
-            side === 'right' ? '-left-1' : '-right-1',
-            'focus-visible:outline-none'
-          )}
-          role="separator"
-          onPointerDown={handleResizeStart}
-          onKeyDown={handleResizeKeyDown}
-          tabIndex={0}
-          aria-orientation="vertical"
-          aria-label={labels.resize}
-          aria-valuenow={Math.round(width)}
-          aria-valuemin={minWidth}
-          aria-valuemax={maxWidth}
-        >
+        {railed ? (
+          rail
+        ) : (
           <div
             className={cn(
-              'absolute inset-y-0 w-px bg-transparent transition-colors group-hover:bg-accent/60 group-focus-visible:bg-accent',
-              side === 'right' ? 'left-1' : 'right-1'
+              'group absolute inset-y-0 z-10 w-2 cursor-col-resize select-none',
+              side === 'right' ? '-left-1' : '-right-1',
+              'focus-visible:outline-none'
             )}
-          />
+            role="separator"
+            onPointerDown={handleResizeStart}
+            onKeyDown={handleResizeKeyDown}
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={labels.resize}
+            aria-valuenow={Math.round(width)}
+            aria-valuemin={minWidth}
+            aria-valuemax={maxWidth}
+          >
+            <div
+              className={cn(
+                'absolute inset-y-0 w-px bg-transparent transition-colors group-hover:bg-accent/60 group-focus-visible:bg-accent',
+                side === 'right' ? 'left-1' : 'right-1'
+              )}
+            />
+          </div>
+        )}
+        {yielded?.shown && (
+          <div className="flex flex-shrink-0 items-center border-b border-stroke-subtle px-2 py-1">
+            <Tooltip content={labels.collapse} placement={side === 'right' ? 'left' : 'right'}>
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                touchTarget={false}
+                onClick={toggle}
+                className={collapseButtonClasses}
+                aria-expanded
+                aria-label={labels.collapse}
+              >
+                <HideIcon size="sm" />
+              </IconButton>
+            </Tooltip>
+          </div>
+        )}
+        {/* One element at one place in every state, so the children stay mounted. */}
+        <div
+          hidden={railed}
+          className={railed ? undefined : yielded ? 'flex min-h-0 flex-1 flex-col' : 'contents'}
+        >
+          {children}
         </div>
-        {children}
       </aside>
     </SidePanelContext.Provider>
   );

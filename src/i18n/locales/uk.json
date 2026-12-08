@@ -6257,6 +6257,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Бета",
   "askAi.close": "Закрити Ask AI",
+  "askAi.resize": "Змінити ширину Ask AI",
+  "askAi.resizeHint": "Перетягніть, щоб змінити ширину. Двічі клацніть, щоб скинути.",
   "askAi.showInspector": "Показати Інспектор та Історію",
   "askAi.newChat": "Новий чат",
   "askAi.jumpToLatest": "До найновішого",

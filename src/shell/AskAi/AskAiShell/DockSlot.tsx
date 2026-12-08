@@ -7,8 +7,6 @@ const keptFocus = new WeakMap<HTMLElement, HTMLElement>();
 export interface DockSlotProps {
   /** The element that the panel renders into, once for every tool. */
   readonly dock: HTMLElement;
-  /** The side sheet takes no room in the row: it lies over the work area's right edge. */
-  readonly side: boolean;
 }
 
 /**
@@ -16,7 +14,7 @@ export interface DockSlotProps {
  * element in, so the chat keeps its state as the reader moves between tools.
  * A moved element loses its scroll offsets, so the slot carries them across.
  */
-export function DockSlot({ dock, side }: DockSlotProps) {
+export function DockSlot({ dock }: DockSlotProps) {
   const host = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = host.current;
@@ -37,5 +35,5 @@ export function DockSlot({ dock, side }: DockSlotProps) {
       dock.remove();
     };
   }, [dock]);
-  return <div ref={host} className={side ? 'relative w-0 flex-none' : 'flex flex-none'} />;
+  return <div ref={host} className="flex flex-none" />;
 }

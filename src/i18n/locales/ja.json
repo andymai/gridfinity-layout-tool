@@ -5765,6 +5765,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "ベータ",
   "askAi.close": "Ask AI を閉じる",
+  "askAi.resize": "Ask AI の幅を変更",
+  "askAi.resizeHint": "ドラッグで幅を変更。ダブルクリックでリセット。",
   "askAi.showInspector": "インスペクターと履歴を表示",
   "askAi.newChat": "新しいチャット",
   "askAi.jumpToLatest": "最新へ移動",

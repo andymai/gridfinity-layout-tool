@@ -100,4 +100,61 @@ describe('SidePanel', () => {
     const header = container.querySelector('.shadow-elevated');
     expect(header).not.toBeNull();
   });
+
+  describe('yielded', () => {
+    function Yielding({ shown, on = true }: { readonly shown: boolean; readonly on?: boolean }) {
+      return (
+        <SidePanel.Root
+          side="left"
+          labels={labels}
+          railTitle="Settings"
+          persistKey="test-panel"
+          yielded={on ? { shown, onToggle } : undefined}
+        >
+          <input aria-label="Width" />
+        </SidePanel.Root>
+      );
+    }
+    const onToggle = vi.fn();
+
+    beforeEach(() => {
+      onToggle.mockClear();
+    });
+
+    it('shows the rail, and keeps the children mounted behind it', () => {
+      render(<Yielding shown={false} />);
+      expect(screen.getByText('Settings')).toBeInTheDocument();
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Width' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Width', { selector: 'input' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+      expect(onToggle).toHaveBeenCalledOnce();
+    });
+
+    it('shows the panel with a bar that hides it again', () => {
+      render(<Yielding shown />);
+      expect(screen.getByRole('textbox', { name: 'Width' })).toBeInTheDocument();
+      expect(screen.getByRole('separator', { name: 'Resize panel' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse panel' }));
+      expect(onToggle).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the child nodes and their state as the yield comes, shows and goes', () => {
+      const { rerender } = render(<Yielding shown={false} on={false} />);
+      const field = screen.getByRole('textbox', { name: 'Width' });
+      fireEvent.change(field, { target: { value: '42' } });
+      rerender(<Yielding shown={false} />);
+      rerender(<Yielding shown />);
+      rerender(<Yielding shown={false} on={false} />);
+      expect(screen.getByRole('textbox', { name: 'Width' })).toBe(field);
+      expect(field).toHaveValue('42');
+      expect(screen.queryByRole('button', { name: 'Collapse panel' })).not.toBeInTheDocument();
+    });
+
+    it('leaves the saved collapsed setting alone', () => {
+      render(<Yielding shown={false} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+      expect(localStorage.getItem('test-panel-collapsed')).toBeNull();
+    });
+  });
 });

@@ -5929,6 +5929,8 @@
   "askAi.title": "Ask AI",
   "askAi.beta": "Beta",
   "askAi.close": "Ask AI sluiten",
+  "askAi.resize": "Breedte van Ask AI wijzigen",
+  "askAi.resizeHint": "Sleep om de breedte te wijzigen. Dubbelklik om te herstellen.",
   "askAi.showInspector": "Inspecteur en Geschiedenis tonen",
   "askAi.newChat": "Nieuwe chat",
   "askAi.jumpToLatest": "Naar nieuwste",

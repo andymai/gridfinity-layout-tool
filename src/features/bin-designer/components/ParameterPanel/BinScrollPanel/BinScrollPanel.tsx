@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { SidePanel } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useYieldedToolPanel } from '@/shared/hooks/useYieldedToolPanel';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -74,6 +75,7 @@ export function BinScrollPanel({
   dock,
 }: BinScrollPanelProps) {
   const t = useTranslation();
+  const yielded = useYieldedToolPanel();
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
   const { showLabelTabs, isCustomShape, hasText } = useDesignerStore(
     useShallow((s) => ({
@@ -322,6 +324,7 @@ export function BinScrollPanel({
         resize: t('binDesigner.panel.resize'),
       }}
       railTitle={t('binDesigner.panel.railTitle')}
+      yielded={yielded}
     >
       {column}
     </SidePanel.Root>
