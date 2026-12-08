@@ -24,7 +24,7 @@ import {
   resolveScoopProfile,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
-import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
+import { LIP_SMALL_TAPER } from './generatorConstants';
 import { getLastSolid, setLastSolid } from './shapeCache';
 
 beforeAll(async () => {
@@ -98,8 +98,7 @@ describe('finger scoop on the floor through the real kernel', () => {
         dim.hasLip,
         frame.wallHeight,
         frame.interiorHeight,
-        params.wallThickness,
-        LIP_TAPER_WIDTH
+        params.wallThickness
       );
       const profile = resolveScoopProfile(
         params.scoop,

@@ -96,7 +96,6 @@ export function useScoopSection() {
       computeInteriorHeight(boxWallHeight, hasLip, GRIDFINITY.LIP_SMALL_TAPER),
       resolveBinFloorMm(params)
     );
-    const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
 
     const processedCompartments = new Set<number>();
     const heights: number[] = [];
@@ -128,8 +127,7 @@ export function useScoopSection() {
             hasLip,
             wallHeight,
             interiorHeight,
-            params.wallThickness,
-            lipTaperWidth
+            params.wallThickness
           );
 
           const profile = resolveScoopProfile(

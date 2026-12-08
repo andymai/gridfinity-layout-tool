@@ -8,7 +8,7 @@
  */
 
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
-import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
+import { LIP_TAPER_WIDTH, lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 // The leaf module, not the `@/shared/types/bin` barrel: that barrel re-exports
 // `lidCompatibility`, which imports this file. `types/lid` is the shared home
 // for lid geometry constants — it exists precisely because the preview and the
@@ -356,10 +356,9 @@ export function resolveScoopLipOffset(
   hasLip: boolean,
   wallHeight: number,
   interiorHeight: number,
-  wallThickness: number,
-  lipTaperWidth: number
+  wallThickness: number
 ): number {
-  const full = computeLipOffset(hasLip, isOuter, lipTaperWidth, wallThickness);
+  const full = computeLipOffset(hasLip, isOuter, LIP_TAPER_WIDTH, wallThickness);
   if (full === 0) return 0;
   const bare = resolveScoopProfile(scoop, depth, isOuter, hasLip, wallHeight, interiorHeight, 0);
   if (bare && bare.height < wallHeight - lipSupportDepthMm(wallThickness)) return 0;

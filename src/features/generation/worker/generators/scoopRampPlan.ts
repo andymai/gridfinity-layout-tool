@@ -18,7 +18,7 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import type { ScoopPlacement } from '@/shared/utils/scoopCalculations';
 import { findCompartmentBounds } from './compartmentBuilder';
-import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
+import { LIP_SMALL_TAPER } from './generatorConstants';
 import { taperInsetAt } from './overhang';
 import type { ResolvedTaper } from './overhang';
 import type { BinDimensions } from './pipeline/types';
@@ -113,8 +113,7 @@ export function planScoopRamps(
         hasLip,
         frame.wallHeight,
         frame.interiorHeight,
-        wallThickness,
-        LIP_TAPER_WIDTH
+        wallThickness
       );
       const profile = resolveScoopProfile(
         params.scoop,

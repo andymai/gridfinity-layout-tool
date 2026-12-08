@@ -199,9 +199,6 @@ function lipBottomZ(interiorHeight: number): number {
   return interiorHeight - GRIDFINITY.LIP_HEIGHT;
 }
 
-/** Horizontal distance the lip's inner face reaches in from the outer wall. */
-const LIP_TAPER_WIDTH = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
-
 /**
  * Does a ramp on `side` reach up into the band a click rail drops into?
  *
@@ -257,8 +254,7 @@ function scoopReachesRailBand(params: BinParams, side: ScoopSide): boolean {
         hasLip,
         wallHeight,
         interiorHeight,
-        params.wallThickness,
-        LIP_TAPER_WIDTH
+        params.wallThickness
       )
     );
     if (!profile) return false;

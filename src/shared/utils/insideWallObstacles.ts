@@ -61,8 +61,6 @@ import {
   interiorFilletBuilt,
 } from '@/shared/utils/insideWallFloor';
 
-const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
-
 /** Slack in "does this feature touch the wall plane" tests (mm). */
 const TOUCH_EPS = 0.05;
 
@@ -190,8 +188,7 @@ function scoopEndObstacles(
         hasLip,
         frame.wallHeight,
         frame.interiorHeight,
-        params.wallThickness,
-        LIP_TAPER_WIDTH
+        params.wallThickness
       );
       const profile = resolveScoopProfile(
         params.scoop,

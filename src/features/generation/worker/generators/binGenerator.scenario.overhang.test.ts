@@ -26,7 +26,7 @@ import {
   scoopArcAnchors,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
-import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
+import { LIP_SMALL_TAPER } from './generatorConstants';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -154,8 +154,7 @@ describe('overhang with interior features', () => {
       dim.hasLip,
       frame.wallHeight,
       frame.interiorHeight,
-      params.wallThickness,
-      LIP_TAPER_WIDTH
+      params.wallThickness
     );
     const profile = resolveScoopProfile(
       params.scoop,

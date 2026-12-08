@@ -234,8 +234,7 @@ describe('resolveScoopLipOffset', () => {
         true,
         wallHeight,
         interiorHeight,
-        0.8,
-        2.6
+        0.8
       )
     ).toBe(0);
   });
@@ -249,20 +248,15 @@ describe('resolveScoopLipOffset', () => {
         true,
         wallHeight,
         interiorHeight,
-        0.8,
-        2.6
+        0.8
       )
     ).toBeCloseTo(1.8, 6);
   });
 
   it('is 0 without a lip or on an interior wall', () => {
     const tall = scoop({ radius: wallHeight, run: 20 });
-    expect(resolveScoopLipOffset(tall, 41, true, false, wallHeight, interiorHeight, 0.8, 2.6)).toBe(
-      0
-    );
-    expect(resolveScoopLipOffset(tall, 41, false, true, wallHeight, interiorHeight, 0.8, 2.6)).toBe(
-      0
-    );
+    expect(resolveScoopLipOffset(tall, 41, true, false, wallHeight, interiorHeight, 0.8)).toBe(0);
+    expect(resolveScoopLipOffset(tall, 41, false, true, wallHeight, interiorHeight, 0.8)).toBe(0);
   });
 });
 

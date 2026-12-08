@@ -23,6 +23,7 @@ import {
   getCompartmentBounds,
   straightWallShifts,
 } from '@/features/bin-designer/utils/compartments';
+import { builtCompartmentFloorRaiseMm } from '@/features/bin-designer/utils/compartmentFloorRaise';
 import {
   resolveScoopProfile,
   resolveScoopPlacement,
@@ -34,7 +35,6 @@ import {
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 
@@ -86,7 +86,6 @@ export function GhostScoops() {
     hasLip,
     GRIDFINITY.LIP_SMALL_TAPER
   );
-  const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
 
   const shouldShow =
     scoop.enabled &&
@@ -99,7 +98,6 @@ export function GhostScoops() {
 
     const sides = resolveScoopSides(scoop);
     const { taper } = resolveOverhang(isPartialMask(cellMask) ? undefined : overhang);
-    const raises = builtFloorRaises(params, floorThickness, boxInteriorHeight);
     const processedCompartments = new Set<number>();
     const allPositions: number[] = [];
     const allIndices: number[] = [];
@@ -120,7 +118,7 @@ export function GhostScoops() {
         // The ramp stands on its compartment's floor, raised or not: its rise
         // clamps against the heights above that floor and the strip is drawn
         // from there, matching the worker.
-        const compFloorZ = floorThickness + (raises.get(compId) ?? 0);
+        const compFloorZ = floorThickness + builtCompartmentFloorRaiseMm(params, compId);
         const { wallHeight, interiorHeight } = scoopFrameHeights(
           boxWallHeight,
           boxInteriorHeight,
@@ -145,8 +143,7 @@ export function GhostScoops() {
             hasLip,
             wallHeight,
             interiorHeight,
-            wallThickness,
-            lipTaperWidth
+            wallThickness
           );
           const profile = resolveScoopProfile(
             scoop,
@@ -239,7 +236,6 @@ export function GhostScoops() {
     floorThickness,
     wallThickness,
     hasLip,
-    lipTaperWidth,
     compartments,
     cols,
     rows,

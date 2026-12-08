@@ -28,9 +28,8 @@ import {
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { baseWallHeight } from './binDimensions';
-import { maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
+import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {
   getCompartmentBounds,
@@ -610,8 +609,6 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     hasLip,
     GRIDFINITY.LIP_SMALL_TAPER
   );
-  const raises = builtFloorRaises(params, floorZ, boxInteriorHeight);
-  const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
   const sides = resolveScoopSides(params.scoop);
   const grid = { cols, rows, innerW, innerD };
 
@@ -629,7 +626,7 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     const frame = scoopFrameHeights(
       boxWallHeight,
       boxInteriorHeight,
-      floorZ + (raises.get(compId) ?? 0)
+      floorZ + builtCompartmentFloorRaiseMm(params, compId)
     );
 
     // Summed per wall. Ramps on adjacent walls share the corner between them,
@@ -645,8 +642,7 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
         hasLip,
         frame.wallHeight,
         frame.interiorHeight,
-        wall,
-        lipTaperWidth
+        wall
       );
       const profile = resolveScoopProfile(
         params.scoop,
