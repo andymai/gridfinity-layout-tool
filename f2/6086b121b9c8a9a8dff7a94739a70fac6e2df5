@@ -1,0 +1,62 @@
+src/design-system/SidePanel/SidePanel.test.tsx
+  s_92ac8ecdf864f5::t_68c7d88372f177 70-88
+  s_92ac8ecdf864f5::t_91ae0364ca96f4 68-69
+src/shell/AskAi/AskAiShell/dockWidth.test.ts
+  s_92ac8ecdf864f5::t_68c7d88372f177 16,33-44
+src/design-system/SidePanel/SidePanel.tsx
+  s_92ac8ecdf864f5::t_7c1874574395e7 157-158,164,173,194-195,255-256,271,288
+src/core/store/view.ts
+  s_92ac8ecdf864f5::t_7c1874574395e7 46-47,93,138,211
+  s_92ac8ecdf864f5::t_0d7af9ce1cc687 212
+src/features/bin-designer/components/BinPanelShell/BinPanelShell.tsx
+  s_92ac8ecdf864f5::t_a7e838e70459ab 17,85,229,238
+src/shell/AskAi/AskAiMount/AskAiMount.test.tsx
+  s_92ac8ecdf864f5::t_68c7d88372f177 92,99
+package.json
+  s_92ac8ecdf864f5::t_7c1874574395e7 122
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.tsx
+  s_92ac8ecdf864f5::t_a7e838e70459ab 48,84,90,99
+src/features/baseplate/components/BaseplatePanelFrame/BaseplatePanelFrame.test.tsx
+  s_92ac8ecdf864f5::t_68c7d88372f177 42-77
+src/shell/AskAi/AskAiShell/useAskAiShell.tsx
+  s_92ac8ecdf864f5::t_7c1874574395e7 88-89,91,95-97
+src/shared/help/helpJumpDispatcher.test.ts
+  s_92ac8ecdf864f5::t_68c7d88372f177 6,114-147
+  s_92ac8ecdf864f5::t_10cad31df44f0a 148
+src/shell/AskAi/AskAiShell/dockWidth.ts
+  s_92ac8ecdf864f5::t_7c1874574395e7 60-62,74-75
+src/features/baseplate/components/BaseplatePanelFrame/BaseplatePanelFrame.tsx
+  s_92ac8ecdf864f5::t_a7e838e70459ab 4,9,14,23
+src/shell/AskAi/AskAiShell/DockFrame.test.tsx
+  s_92ac8ecdf864f5::t_68c7d88372f177 58-70
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_92ac8ecdf864f5::t_7c1874574395e7 140
+src/shell/AskAi/AskAiShell/DockFrame.tsx
+  s_92ac8ecdf864f5::t_7c1874574395e7 72-73
+src/shared/help/helpJumpDispatcher.ts
+  s_92ac8ecdf864f5::t_7c1874574395e7 61-65,68,91
+src/features/bin-designer/components/ParameterPanel/BinScrollPanel/BinScrollPanel.tsx
+  s_92ac8ecdf864f5::t_a7e838e70459ab 16,78,318,327
+src/shared/hooks/useToolPanelFit.ts
+  s_92ac8ecdf864f5::t_ed16ce86650669 1-38
+src/shared/hooks/useToolPanelFit.test.ts
+  s_92ac8ecdf864f5::t_a7e838e70459ab 1-60
+src/shell/AskAi/AskAiShell/useAskAiShell.test.tsx
+  s_92ac8ecdf864f5::t_68c7d88372f177 234-250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f26086b121b9c8a9a8dff7a94739a70fac6e2df5",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
