@@ -3,6 +3,7 @@ import { useTranslation } from '@/i18n';
 import { SETTINGS_REGISTRY } from '../settingsRegistry';
 import { TAB_DEFINITIONS } from '../tabDefinitions';
 import type { SettingsTabId } from '../types';
+import { useAskAiSetting } from './useAskAiSetting';
 
 export interface SettingsSearchResult {
   id: string;
@@ -18,6 +19,7 @@ export interface SettingsSearchResult {
  */
 export function useSettingsSearch(query: string): SettingsSearchResult[] {
   const t = useTranslation();
+  const askAi = useAskAiSetting();
 
   return useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -28,19 +30,20 @@ export function useSettingsSearch(query: string): SettingsSearchResult[] {
       return def ? t(def.labelKey) : tabId;
     };
 
-    const scored = SETTINGS_REGISTRY.map((entry) => {
-      const label = t(entry.labelKey);
-      const keywords = entry.keywordsKey ? t(entry.keywordsKey) : '';
-      const haystack = `${label} ${keywords}`.toLowerCase();
-      const labelLower = label.toLowerCase();
+    const scored = SETTINGS_REGISTRY.filter((entry) => askAi || !entry.needsAskAi)
+      .map((entry) => {
+        const label = t(entry.labelKey);
+        const keywords = entry.keywordsKey ? t(entry.keywordsKey) : '';
+        const haystack = `${label} ${keywords}`.toLowerCase();
+        const labelLower = label.toLowerCase();
 
-      let score = -1;
-      if (labelLower.startsWith(needle)) score = 3;
-      else if (labelLower.split(/\s+/).some((word) => word.startsWith(needle))) score = 2;
-      else if (haystack.includes(needle)) score = 1;
+        let score = -1;
+        if (labelLower.startsWith(needle)) score = 3;
+        else if (labelLower.split(/\s+/).some((word) => word.startsWith(needle))) score = 2;
+        else if (haystack.includes(needle)) score = 1;
 
-      return { entry, label, score };
-    })
+        return { entry, label, score };
+      })
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
 
@@ -50,5 +53,5 @@ export function useSettingsSearch(query: string): SettingsSearchResult[] {
       label,
       tabLabel: tabLabel(entry.tabId),
     }));
-  }, [query, t]);
+  }, [query, t, askAi]);
 }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import { err, isOk, ok, storageQuotaExceeded } from '@/core/result';
-import { useLabsStore, useLayoutStore, useLibraryStore } from '@/core/store';
+import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import type * as Hooks from '@/shared/hooks';
 import { encodeChangeLink } from '@/shared/changes/changeLink';
@@ -217,6 +217,17 @@ describe('AskAiChangesLink with Ask AI off in Labs', () => {
     // The button that had the focus is gone, so the focus moves to the note and stays in the dialog.
     expect(screen.getByText(/^Ask AI is on\./)).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Turn on Ask AI' })).not.toBeInTheDocument();
+  });
+
+  it('turns Show Ask AI on again with the Labs flag, so that its note tells the truth', async () => {
+    useSettingsStore.getState().updateSetting('showAskAi', false);
+    serverDoor(true);
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on Ask AI' }));
+    expect(useSettingsStore.getState().settings.showAskAi).toBe(true);
+    expect(useAskAiStore.getState().available).toBe(true);
+    expect(screen.getByText(/^Ask AI is on\./)).toBeInTheDocument();
   });
 
   it('offers nothing while the door is closed', async () => {

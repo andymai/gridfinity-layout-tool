@@ -62,6 +62,8 @@ This feature puts Ask AI beside your work in the layout editor, the bin designer
 
 When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
 
+To hide Ask AI and keep the feature on, turn off <Ui k="settings.askAi.show" /> in Settings, <Ui k="settings.tabs.general" />. The button, the shortcut and the links go away. The chat of this tab stays, and it shows again when you turn the setting on.
+
 You can also start from a search. Type a question in the command palette. When no command matches it, the palette shows an **Ask AI** row with your text, and you select that row. In Help, a search with no match shows <Ui k="help.askAiWithQuery" />. Each one puts your text in Ask AI's question field, and you send it. The <Ui k="header.moreLinks" /> menu at the top of the tool and the Help window open Ask AI too.
 
 Some warnings show an **Ask AI** link: the pocket checks, a stack that is taller than the drawer, and a baseplate that is larger than the drawer. The link puts the `/check` command in the question field. Send it, and Ask AI runs the checks of the tool and explains what they find. A bin that is larger than the print bed shows the link with a question that holds the two sizes. A bin or a baseplate that fails to build shows it with a question about the failure.

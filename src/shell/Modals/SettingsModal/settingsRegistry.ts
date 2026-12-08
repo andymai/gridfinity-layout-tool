@@ -16,6 +16,8 @@ export interface SettingsRegistryEntry {
    * might type that don't appear in the label). Optional.
    */
   keywordsKey?: string;
+  /** The section shows only while Ask AI can show for this reader, and search lists it only then. */
+  needsAskAi?: boolean;
 }
 
 /**
@@ -47,6 +49,13 @@ export const SETTINGS_REGISTRY: SettingsRegistryEntry[] = [
     tabId: 'general',
     labelKey: 'settings.general.showUpdateSummaries',
     keywordsKey: 'settings.search.keywords.updateSummaries',
+  },
+  {
+    id: 'ask-ai',
+    tabId: 'general',
+    labelKey: 'settings.askAi.show',
+    keywordsKey: 'settings.search.keywords.askAi',
+    needsAskAi: true,
   },
   {
     id: 'install-app',

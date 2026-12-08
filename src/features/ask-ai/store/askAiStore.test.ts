@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLabsStore } from '@/core/store/labs';
+import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { checkAskAiAvailability, resetAskAiAvailability, useAskAiStore } from './askAiStore';
 
@@ -38,6 +39,27 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState().available).toBe(true);
     useAskAiStore.getState().setOpen(true);
     expect(useAskAiStore.getState().open).toBe(true);
+  });
+
+  it('hides each way in while Show Ask AI is off, closes an open panel, and shows again when it is on', async () => {
+    const show = (on: boolean) => useSettingsStore.getState().updateSetting('showAskAi', on);
+    useLabsStore.getState().enableFeature('ask_ai');
+    serverDoor(true);
+    await checkAskAiAvailability();
+    useAskAiStore.getState().setOpen(true);
+    show(false);
+    expect(useAskAiStore.getState()).toMatchObject({ door: true, available: false, open: false });
+    useAskAiStore.getState().focusQuestion();
+    expect(useAskAiStore.getState().open).toBe(false);
+    show(true);
+    expect(useAskAiStore.getState().available).toBe(true);
+
+    // Off before the page loads: the door can be open, and Ask AI still does not show.
+    resetAskAiAvailability();
+    show(false);
+    serverDoor(true);
+    await checkAskAiAvailability();
+    expect(useAskAiStore.getState()).toMatchObject({ door: true, available: false });
   });
 
   it('keeps the way in: the button for a toggle, the shortcut by default, or the way that the caller names', () => {

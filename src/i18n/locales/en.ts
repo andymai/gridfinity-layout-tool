@@ -6850,6 +6850,9 @@ const en: Record<string, string> = {
     'install, app, pwa, desktop, dock, taskbar, home screen, window, shortcut',
   'settings.general.showUpdateSummariesDesc':
     'After an update, show a short summary of what changed. Unseen highlights are badged in the sidebar either way.',
+  'settings.askAi.show': 'Show Ask AI',
+  'settings.askAi.showDesc': 'Show the Ask AI button, its shortcut and its links in each tool.',
+  'settings.search.keywords.askAi': 'ai, assistant, chat, claude, hide, turn off, disable',
   'settings.general.installApp': 'Install app',
   'settings.general.installAppHint':
     'Run the Layout Tool in its own window, with an icon on your dock, taskbar or home screen.',
