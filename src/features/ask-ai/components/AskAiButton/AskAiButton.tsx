@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { SHORTCUTS } from '@/core/constants';
+import { useSettingsStore } from '@/core/store/settings';
 import { Button, IconButton, Tooltip, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -18,16 +19,18 @@ const SPARKLE = (
   </svg>
 );
 
-/** Opens and closes Ask AI. It shows only while the server's app door is open and the Labs flag is on. */
+/** Opens and closes Ask AI. It shows only while Ask AI is available (`useAskAiStore`). */
 export function AskAiButton({ iconOnly = false }: AskAiButtonProps) {
   const t = useTranslation();
   const available = useAskAiStore((s) => s.available);
   const open = useAskAiStore((s) => s.open);
   const toggle = useAskAiStore((s) => s.toggle);
 
+  // A maker who hides Ask AI sends its server nothing, the status request included.
+  const shows = useSettingsStore((s) => s.settings.showAskAi);
   useEffect(() => {
-    void checkAskAiAvailability();
-  }, []);
+    if (shows) void checkAskAiAvailability();
+  }, [shows]);
 
   if (!available) return null;
   if (iconOnly) {

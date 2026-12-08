@@ -262,6 +262,8 @@ export interface UserSettings {
    * stops the interruption only: the sidebar still badges unseen highlights.
    */
   showUpdateSummaries: boolean;
+  /** Off: Ask AI has no button, no shortcut and no other way in. */
+  showAskAi: boolean;
 
   /**
    * The tool that the first load of the bare `/` in a tab opens. 'last' opens
@@ -414,6 +416,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // 3D preview - banana for scale
   showBananaScale: false,
   showUpdateSummaries: true,
+  showAskAi: true,
   startIn: 'last',
 
   // Bin designer - collapsed to a single assembled-height total by default

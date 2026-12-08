@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLabsStore } from '@/core/store/labs';
+import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import {
   checkAskAiAvailability,
@@ -40,6 +41,20 @@ describe('AskAiButton', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     act(() => void useLabsStore.getState().enableFeature('ask_ai'));
     expect(screen.getByRole('button', { name: 'Ask AI' })).toBeInTheDocument();
+  });
+
+  it('asks the server nothing while Show Ask AI is off, and asks when it turns on', async () => {
+    const show = (on: boolean) => useSettingsStore.getState().updateSetting('showAskAi', on);
+    useLabsStore.getState().enableFeature('ask_ai');
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false }));
+    show(false);
+    render(<AskAiButton />);
+    await act(() => Promise.resolve());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    act(() => show(true));
+    expect(await screen.findByRole('button', { name: 'Ask AI' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it('stays hidden with the Labs flag on while the door is closed', async () => {

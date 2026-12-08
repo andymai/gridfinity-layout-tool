@@ -3,6 +3,8 @@ import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { GeneralTab } from './GeneralTab';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { captureInstallPrompt } from '@/shared/pwa/installPrompt';
+import { useLabsStore } from '@/core/store/labs';
+import { resetAskAiAvailability, useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
 const mockSetLocale = vi.hoisted(() => vi.fn());
@@ -25,12 +27,33 @@ vi.mock('zustand/shallow', () => ({
 vi.mock('@/core/store', () => ({
   useSettingsStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
-      settings: { locale: 'auto', measureUnit: 'mm', startIn: 'last' },
+      settings: { locale: 'auto', measureUnit: 'mm', startIn: 'last', showAskAi: true },
       updateSetting: mockUpdateSetting,
     }),
 }));
 
 describe('GeneralTab', () => {
+  it('offers Show Ask AI only while Ask AI can show for this reader, and writes the choice', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ enabled: true, resting: false })))
+    );
+    resetAskAiAvailability();
+    render(<GeneralTab />);
+    const askAi = () => screen.queryByRole('switch', { name: 'settings.askAi.show' });
+    // The tab asks for the door itself: the header button does not, while the switch is off.
+    await vi.waitFor(() => expect(useAskAiStore.getState().door).toBe(true));
+    expect(askAi()).toBeNull();
+    act(() => void useLabsStore.getState().enableFeature('ask_ai'));
+    expect(askAi()).toBeChecked();
+    fireEvent.click(screen.getByRole('switch', { name: 'settings.askAi.show' }));
+    expect(mockUpdateSetting).toHaveBeenCalledWith('showAskAi', false);
+    act(() => useAskAiStore.setState({ door: false }));
+    expect(askAi()).toBeNull();
+    resetAskAiAvailability();
+    vi.unstubAllGlobals();
+  });
+
   it('offers the last tool and each tool to start in, with the stored choice checked', () => {
     render(<GeneralTab />);
     const group = screen.getByRole('radiogroup', { name: 'settings.general.startIn' });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLabsStore } from '@/core/store';
+import { useLabsStore, useSettingsStore } from '@/core/store';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { changeLinkFromURL, settleChangeLink } from '@/shared/changes/changeLinkFragment';
@@ -52,6 +52,7 @@ function LabsOffer() {
             size="sm"
             onClick={() => {
               useLabsStore.getState().enableFeature('ask_ai');
+              useSettingsStore.getState().updateSetting('showAskAi', true);
               setTurnedOn(true);
             }}
           >

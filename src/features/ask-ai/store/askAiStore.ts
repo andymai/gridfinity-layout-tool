@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { restOf } from '@/agent/client/rest';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useLabsStore } from '@/core/store/labs';
+import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_ENDPOINT } from '../constants';
 
@@ -29,8 +30,8 @@ interface AskAiState {
   /** The server's app door is open for this reader. */
   readonly door: boolean;
   /**
-   * Ask AI shows: the door is open, and the reader turned Ask AI on in Labs.
-   * Until the check answers, nothing shows.
+   * Ask AI shows: the door is open, the reader turned Ask AI on in Labs, and
+   * Show Ask AI is on in Settings. Until the check answers, nothing shows.
    */
   readonly available: boolean;
   /** Ask AI takes no question, by the status of the page load: the panel says so. */
@@ -77,19 +78,27 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
 }));
 
 let checked: Promise<void> | null = null;
-let stopFollowingLabs: (() => void) | null = null;
+let stopFollowing: (() => void) | null = null;
 
-function followLabs(): void {
+function follow(): void {
   const { door, available } = useAskAiStore.getState();
-  const shown = door && useLabsStore.getState().isFeatureEnabled('ask_ai');
+  const shown =
+    door &&
+    useLabsStore.getState().isFeatureEnabled('ask_ai') &&
+    useSettingsStore.getState().settings.showAskAi;
   if (shown === available) return;
   useAskAiStore.setState(shown ? { available: true } : { available: false, open: false });
+}
+
+function followChoices(): () => void {
+  const stops = [useLabsStore.subscribe(follow), useSettingsStore.subscribe(follow)];
+  return () => stops.forEach((stop) => stop());
 }
 
 /** Asks the server once for each page load whether Ask AI in the app is on. */
 export function checkAskAiAvailability(): Promise<void> {
   checked ??= (async () => {
-    stopFollowingLabs ??= useLabsStore.subscribe(followLabs);
+    stopFollowing ??= followChoices();
     // A self-hosted copy has no server functions.
     if ((import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1') return;
     try {
@@ -100,7 +109,7 @@ export function checkAskAiAvailability(): Promise<void> {
       const status = (await response.json()) as { enabled?: unknown };
       const rest = restOf(status);
       useAskAiStore.setState({ door: status.enabled === true, resting: rest !== null, rest });
-      followLabs();
+      follow();
     } catch {
       // Offline, or a server without the endpoint: the button stays hidden.
     }
@@ -111,8 +120,8 @@ export function checkAskAiAvailability(): Promise<void> {
 /** Test seam: forget the check, so that a test can run it again. */
 export function resetAskAiAvailability(): void {
   checked = null;
-  stopFollowingLabs?.();
-  stopFollowingLabs = null;
+  stopFollowing?.();
+  stopFollowing = null;
   useAskAiStore.setState({
     door: false,
     available: false,

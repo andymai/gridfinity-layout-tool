@@ -14,6 +14,7 @@ import type { DisplayMode } from '@/shared/pwa/displayMode';
 import { SpaceMouseSettings } from '@/shared/spacemouse/components/SpaceMouseSettings';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
+import { useAskAiSetting } from '../../hooks/useAskAiSetting';
 import { SelectableCard } from '../../components/SelectableCard/SelectableCard';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
@@ -66,6 +67,27 @@ function InstallAppSection() {
       hint={t('settings.general.installAppHint')}
     >
       {body}
+    </SettingSection>
+  );
+}
+
+function AskAiSection() {
+  const t = useTranslation();
+  const shows = useAskAiSetting();
+  const showAskAi = useSettingsStore((state) => state.settings.showAskAi);
+  const updateSetting = useSettingsStore((state) => state.updateSetting);
+
+  if (!shows) return null;
+  return (
+    <SettingSection id="ask-ai" title={t('askAi.title')} resetKeys={['showAskAi']}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-content-secondary">{t('settings.askAi.showDesc')}</span>
+        <Switch
+          checked={showAskAi}
+          onChange={(checked) => updateSetting('showAskAi', checked)}
+          aria-label={t('settings.askAi.show')}
+        />
+      </div>
     </SettingSection>
   );
 }
@@ -187,6 +209,8 @@ export function GeneralTab() {
           />
         </div>
       </SettingSection>
+
+      <AskAiSection />
 
       <InstallAppSection />
 

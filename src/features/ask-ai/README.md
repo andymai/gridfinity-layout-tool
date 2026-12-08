@@ -1,6 +1,6 @@
 # Ask AI in the app
 
-The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the docs panel (`src/agent/client/session.ts`) against `/api/docs-ask` with `door: 'app'`, which the server keeps behind `APP_ASSISTANT_ENABLED` (see `api/README.md`). The panel shows only with the `ask_ai` Labs flag on too (`followLabs` in `store/askAiStore.ts`).
+The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the docs panel (`src/agent/client/session.ts`) against `/api/docs-ask` with `door: 'app'`, which the server keeps behind `APP_ASSISTANT_ENABLED` (see `api/README.md`). The panel shows only with the `ask_ai` Labs flag and the `showAskAi` setting on too (`follow` in `store/askAiStore.ts`).
 
 ## Key files
 
