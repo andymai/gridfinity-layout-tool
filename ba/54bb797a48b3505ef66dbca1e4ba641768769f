@@ -1,0 +1,62 @@
+src/agent/contract/checks.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 17-18,38-39,89-90,107-110,118,120,149-152,160,179-180
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.test.ts
+  s_92ac8ecdf864f5::t_7cd09987e9ef38 309-314
+src/shared/utils/binSplitFit.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 205-216
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_9c61abcf4e950f 69
+src/agent/changes/layoutChecks.ts
+  s_92ac8ecdf864f5::t_c611f3edf623d6 2-7,16-21,26,31-39
+  s_92ac8ecdf864f5::t_a8bdfff0dcc117 98-154
+src/shared/hooks/useLinkedDesignOverhangs.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 29-31,46
+src/shell/AskAi/adapters/index.ts
+  s_92ac8ecdf864f5::t_a8bdfff0dcc117 25-26
+src/shared/hooks/useLinkedDesignKinds.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 20-22,34
+src/features/grid-editor/components/Grid/Bin/useBinBedFit.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 3,5,8
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_9c61abcf4e950f 36
+api/lib/docsAsk/prompt.test.ts
+  s_92ac8ecdf864f5::t_bc836b104db774 249-289
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_92ac8ecdf864f5::t_e2f51bfbc12ac3 126,128-144
+  s_92ac8ecdf864f5::t_bc836b104db774 2,95-125
+  s_92ac8ecdf864f5::t_60eca6bc83f984 127
+src/shared/hooks/useLinkedDesignsKeptWhole.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 41-42,47
+src/shell/AskAi/adapters/layoutCheck.ts
+  s_92ac8ecdf864f5::t_a8bdfff0dcc117 1,10,15
+  s_92ac8ecdf864f5::t_c611f3edf623d6 2-9,11-14,16-20
+apps/docs/cutouts/print-checks.md
+  s_92ac8ecdf864f5::t_9c61abcf4e950f 54-55
+src/features/bin-designer/utils/pocketFindings.ts
+  s_92ac8ecdf864f5::t_2156d01c741845 23,31-37,57-68,101,105
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_92ac8ecdf864f5::t_69e367ab95b915 1-89
+src/agent/changes/layoutChecks.test.ts
+  s_92ac8ecdf864f5::t_a8bdfff0dcc117 8,54,76,82,85-86,88,90-91,96,98,110-111,117
+  s_92ac8ecdf864f5::t_c611f3edf623d6 77-78
+  s_92ac8ecdf864f5::t_bc836b104db774 3-4,52-53,55-75,79-81,83-84,87,89,92-95,97,99-109,112-116,118-120
+  s_92ac8ecdf864f5::t_4544b24e4f8145 121-122
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_92ac8ecdf864f5::t_3e5eac5a45d527 1184-1185,1205-1206,2335-2336,2356-2357,3179-3180,3200-3201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba54bb797a48b3505ef66dbca1e4ba641768769f",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
