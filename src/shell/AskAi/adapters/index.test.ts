@@ -1,11 +1,36 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
+import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
+import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { binId } from '@/core/types';
-import { resetAllStores } from '@/test/testUtils';
+import { binId, layoutId } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiAdapter } from './index';
 
 beforeEach(() => resetAllStores());
+
+describe('the layout situation', () => {
+  it('names an empty layout, bins in the stash, and a layout that has no checks', () => {
+    const { situation } = renderHook(() => useAskAiAdapter('layout')).result.current;
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    const show = (bins: ReturnType<typeof createTestBin>[], id = layoutId('desk')): void =>
+      useLayoutStore.setState({ activeLayoutId: id, layout: createTestLayout({ bins }) });
+    show([]);
+    expect(heard).toHaveBeenCalled();
+    expect(situation?.get()).toBe('empty');
+    show([createTestBin()]);
+    expect(situation?.get()).toBe('default');
+    show([createTestBin(), createTestBin({ id: binId('b'), layerId: STAGING_ID })]);
+    expect(situation?.get()).toBe('stash');
+    show([createTestBin()], SHARED_PREVIEW_ID);
+    expect(situation?.get()).toBe('other');
+    stop?.();
+    heard.mockClear();
+    show([]);
+    expect(heard).not.toHaveBeenCalled();
+  });
+});
 
 describe('useAskAiAdapter', () => {
   it('gives the layout and baseplate adapters at once, and loads the designer one', async () => {

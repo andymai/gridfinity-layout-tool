@@ -1,5 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { lazyAdapter } from './lazyAdapter';
+
+function situated(first: AskAiSituation) {
+  const listeners = new Set<() => void>();
+  const state = { now: first };
+  const real: AskAiAdapter = {
+    place: () => 'app/designer/shape',
+    openDesign: () => null,
+    situation: {
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      get: () => state.now,
+    },
+  };
+  return { real, listeners, state };
+}
 
 describe('lazyAdapter', () => {
   it('answers with the bare place until its code loads, and loads again after a failure', async () => {
@@ -24,6 +42,84 @@ describe('lazyAdapter', () => {
     expect(adapter.loaded?.()).toBeNull();
     await adapter.ready?.();
     expect(adapter.loaded?.()).toBe(real);
+  });
+
+  it("says default until its code loads, then follows the tool's situation", async () => {
+    const { real, listeners, state } = situated('pockets');
+    let finish: (adapter: AskAiAdapter) => void = () => undefined;
+    const adapter = lazyAdapter(
+      () =>
+        new Promise<AskAiAdapter>((resolve) => {
+          finish = resolve;
+        }),
+      'app/designer'
+    );
+    const heard = vi.fn();
+    const stop = adapter.situation?.subscribe(heard);
+    expect(adapter.situation?.get()).toBe('default');
+    finish(real);
+    await adapter.ready?.();
+    await Promise.resolve();
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(adapter.situation?.get()).toBe('pockets');
+    state.now = 'failed';
+    for (const listener of listeners) listener();
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(adapter.situation?.get()).toBe('failed');
+    stop?.();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('follows the tool after a load that failed the first time', async () => {
+    const { real, listeners, state } = situated('pockets');
+    const load = vi
+      .fn<() => Promise<AskAiAdapter>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(real);
+    const adapter = lazyAdapter(load, 'app/designer');
+    const heard = vi.fn();
+    adapter.situation?.subscribe(heard);
+    await adapter.ready?.();
+    expect(heard).not.toHaveBeenCalled();
+    expect(adapter.situation?.get()).toBe('default');
+    adapter.place();
+    await adapter.ready?.();
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(adapter.situation?.get()).toBe('pockets');
+    state.now = 'default';
+    for (const listener of listeners) listener();
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('follows the tool at once when its code is there already', async () => {
+    const { real, listeners } = situated('failed');
+    const adapter = lazyAdapter(() => Promise.resolve(real), 'app/designer');
+    await adapter.ready?.();
+    const heard = vi.fn();
+    const stop = adapter.situation?.subscribe(heard);
+    expect(heard).not.toHaveBeenCalled();
+    expect(listeners.size).toBe(1);
+    stop?.();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('follows nothing for a listener that left before the code loaded', async () => {
+    const { real, listeners } = situated('pockets');
+    let finish: (adapter: AskAiAdapter) => void = () => undefined;
+    const adapter = lazyAdapter(
+      () =>
+        new Promise<AskAiAdapter>((resolve) => {
+          finish = resolve;
+        }),
+      'app/designer'
+    );
+    const heard = vi.fn();
+    adapter.situation?.subscribe(heard)();
+    finish(real);
+    await adapter.ready?.();
+    await Promise.resolve();
+    expect(heard).not.toHaveBeenCalled();
+    expect(listeners.size).toBe(0);
   });
 
   it('fails a check when its code cannot load, instead of finding nothing', async () => {

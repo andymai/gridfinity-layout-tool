@@ -9,11 +9,15 @@ import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): AskAiAdapter {
   let loaded: AskAiAdapter | null = null;
   let loading: Promise<void> | null = null;
+  const onLoad = new Set<() => void>();
   const ready = (): Promise<void> => {
     if (loaded !== null) return Promise.resolve();
     loading ??= load().then(
       (adapter) => {
         loaded = adapter;
+        const waiting = [...onLoad];
+        onLoad.clear();
+        for (const run of waiting) run();
       },
       () => {
         loading = null;
@@ -39,6 +43,26 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
       void ready().then(() => loaded?.clearPreview?.());
     },
     loaded: () => loaded,
+    situation: {
+      subscribe: (listener) => {
+        let stop = loaded?.situation?.subscribe(listener);
+        // A load that failed runs again with the next use, so the listener
+        // waits for the load, not for one try.
+        const follow = (): void => {
+          stop = loaded?.situation?.subscribe(listener);
+          listener();
+        };
+        if (loaded === null) {
+          onLoad.add(follow);
+          void ready();
+        }
+        return () => {
+          onLoad.delete(follow);
+          stop?.();
+        };
+      },
+      get: () => loaded?.situation?.get() ?? 'default',
+    },
     check: async () => {
       await ready();
       // No code, no checks: an empty list would read as a clean result.

@@ -1,11 +1,18 @@
 import { useEffect } from 'react';
-import { isRealLayoutId } from '@/core/constants';
+import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
-import type { AskAiAdapter } from '@/features/ask-ai/adapter';
+import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
+
+function layoutSituation(): AskAiSituation {
+  const { activeLayoutId, layout } = useLayoutStore.getState();
+  if (!isRealLayoutId(activeLayoutId)) return 'other';
+  if (layout.bins.length === 0) return 'empty';
+  return layout.bins.some((bin) => bin.layerId === STAGING_ID) ? 'stash' : 'default';
+}
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
@@ -17,6 +24,10 @@ const layoutAdapter: AskAiAdapter = {
     if (!isRealLayoutId(activeLayoutId)) throw new CheckUnavailable();
     const { checkLayout } = await import('@/agent/changes/layoutChecks');
     return checkLayout(layout);
+  },
+  situation: {
+    subscribe: (listener) => useLayoutStore.subscribe(listener),
+    get: layoutSituation,
   },
 };
 

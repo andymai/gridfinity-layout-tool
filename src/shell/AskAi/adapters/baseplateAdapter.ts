@@ -3,11 +3,14 @@ import { summarizeBaseplate } from '@/agent/reader/designs';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
-import type { AskAiAdapter } from '@/features/ask-ai/adapter';
+import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { currentBaseplateChange, isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { storedGenerationInput } from '@/features/baseplate/hooks/storedGenerationInput';
-import { setBaseplatePreview } from '@/features/baseplate/store/baseplatePageStore';
+import {
+  setBaseplatePreview,
+  useBaseplatePageStore,
+} from '@/features/baseplate/store/baseplatePageStore';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
@@ -47,8 +50,24 @@ export function checkBaseplate(): CheckFinding[] {
   return findings;
 }
 
+function baseplateSituation(): AskAiSituation {
+  if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return 'other';
+  const { wasmStatus, generation, tiling } = useBaseplatePageStore.getState();
+  // An engine that did not load fails each plate, so no setting of this plate is the cause.
+  const engineDown = wasmStatus === 'unsupported' || wasmStatus === 'error';
+  if (generation.status === 'error' && !engineDown) return 'failed';
+  return tiling?.isSplit ? 'split' : 'default';
+}
+
 export const baseplateAdapter: AskAiAdapter = {
   place: () => 'app/baseplate',
+  situation: {
+    subscribe: (listener) => {
+      const stops = [useLayoutStore.subscribe(listener), useBaseplatePageStore.subscribe(listener)];
+      return () => stops.forEach((stop) => stop());
+    },
+    get: baseplateSituation,
+  },
   openDesign: () => null,
   preview: (call) => {
     if (!isBaseplateCall(call)) return;

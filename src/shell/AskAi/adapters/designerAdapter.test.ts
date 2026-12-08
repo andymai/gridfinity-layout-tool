@@ -112,6 +112,65 @@ describe('the designer check', () => {
   });
 });
 
+describe('the designer situation', () => {
+  it('names a bin with pockets, a build that failed, and an item with no checks', () => {
+    const { situation } = designerAdapter;
+    // The shared reset leaves the designer store as the test before left it.
+    const first = useDesignerStore.getState();
+    const { params, generation } = first;
+    useDesignerStore.setState({
+      itemKind: 'bin',
+      wasmStatus: 'unloaded',
+      generation: { ...generation, status: 'idle' },
+      params: { ...params, base: { ...params.base, solid: false }, cutouts: [] },
+    });
+    const heard = vi.fn();
+    const stop = situation?.subscribe(heard);
+    expect(situation?.get()).toBe('default');
+    const pocket = {
+      id: 'a',
+      shape: 'rectangle' as const,
+      x: 10,
+      y: 10,
+      width: 20,
+      depth: 20,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    // The generator cuts pockets only into a solid body.
+    useDesignerStore.setState({
+      params: { ...params, base: { ...params.base, solid: false }, cutouts: [pocket] },
+    });
+    expect(heard).toHaveBeenCalled();
+    expect(situation?.get()).toBe('default');
+    useDesignerStore.getState().setParams({
+      style: 'solid',
+      base: { ...params.base, solid: true },
+      cutouts: [pocket],
+    });
+    expect(situation?.get()).toBe('pockets');
+    useDesignerStore.setState({
+      wasmStatus: 'error',
+      generation: { ...generation, status: 'error' },
+    });
+    expect(situation?.get()).toBe('pockets');
+    useDesignerStore.setState({ wasmStatus: 'ready' });
+    expect(situation?.get()).toBe('failed');
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    expect(situation?.get()).toBe('other');
+    stop?.();
+    useDesignerStore.setState({
+      itemKind: first.itemKind,
+      wasmStatus: first.wasmStatus,
+      generation: first.generation,
+      params: first.params,
+    });
+  });
+});
+
 describe('checkDesign', () => {
   it('finds nothing in the default bin, and a split for a bin past the print bed', () => {
     const params = useDesignerStore.getState().params;
