@@ -1,0 +1,112 @@
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_92ac8ecdf864f5::t_fd6ec967070f08 15-22
+  s_92ac8ecdf864f5::t_47057897b1da2f 104-113,181-186
+  s_92ac8ecdf864f5::t_454fef19218a73 187-188
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_92ac8ecdf864f5::t_0e50d8234f1731 20,77
+  s_92ac8ecdf864f5::t_1fa45f92ee580e 394,398-399
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_92ac8ecdf864f5::t_0e50d8234f1731 11,58
+  s_92ac8ecdf864f5::t_1fa45f92ee580e 285
+src/shared/hooks/useCompactHeaderLinks.test.ts
+  s_92ac8ecdf864f5::t_1fa45f92ee580e 1-19
+src/shared/hooks/useCompactHeaderLinks.ts
+  s_92ac8ecdf864f5::t_1fa45f92ee580e 1-18
+src/shell/Header/Header.test.tsx
+  s_92ac8ecdf864f5::t_47057897b1da2f 92-100
+src/shell/Header/Header.tsx
+  s_92ac8ecdf864f5::t_1fa45f92ee580e 58-59,315-316
+  s_92ac8ecdf864f5::t_0e50d8234f1731 8
+  s_92ac8ecdf864f5::t_7d1c125d7b4df1 317
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_92ac8ecdf864f5::t_47057897b1da2f 24-28,72,104-109
+  s_92ac8ecdf864f5::t_5fe6c580f4578b 110-111
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_bf59d389d540b2 65-66
+scripts/i18n-values-allowlist.json
+  s_92ac8ecdf864f5::t_bd8973eac68529 365
+src/features/ask-ai/components/AskAiButton/AskAiButton.tsx
+  s_92ac8ecdf864f5::t_753a5a7c3fb702 5,15-17
+src/features/ask-ai/store/askAiStore.test.ts
+  s_92ac8ecdf864f5::t_c6c0703b3bca9e 43-56
+src/features/ask-ai/store/askAiStore.ts
+  s_92ac8ecdf864f5::t_b6eec90d92812e 3,37,45,55,60-64,66,115
+src/features/command-palette/commands.ts
+  s_92ac8ecdf864f5::t_fb4beb811d21ce 50-51,116-123
+src/features/command-palette/components/CommandPalette/CommandPalette.test.tsx
+  s_92ac8ecdf864f5::t_ce58631cb93f60 2,5,241-308
+src/features/command-palette/components/CommandPalette/CommandPalette.tsx
+  s_92ac8ecdf864f5::t_89ecdfa0c329d7 19-21,27-28,81,124-128,220-247
+src/features/command-palette/components/CommandPalette/commandPaletteActionHandlers.ts
+  s_92ac8ecdf864f5::t_62f7517f035a05 29,72,231,558
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_734fb828644a04 2892,3935
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_46dd2eabb9f2fc 2850,3864
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_57804297c9c9e2 1367,5709
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_3b5922055796fb 2850,3864
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_2b4618bc43016c 2850,3864
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_351ef9f58df662 2850,3864
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_ffaa9610cc522a 2808,3793
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_b1f60d4bc9867b 1103,4515
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_f149d31c76f21a 2808,3793
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_5f5e1eb1e5a0c1 2850,3864
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_07427f01c0fa6f 2850,3864
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_32ddf0f9964d7e 2934,4006
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_e561c8538f00dc 2850,3864
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_75d1294699b474 2850,3864
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_68aca45fd0f250 2934,4006
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_c38aca993fdb26 2808,3793
+src/shared/analytics/posthog/events.test.ts
+  s_92ac8ecdf864f5::t_16517d63868d89 1-32
+src/shared/analytics/posthog/events.ts
+  s_92ac8ecdf864f5::t_d270e5f4ed20cb 17,134-137,138-148
+src/shared/askAi/askAiEntry.test.ts
+  s_92ac8ecdf864f5::t_9a6fb9247cb44f 1-8
+src/shared/askAi/askAiEntry.ts
+  s_92ac8ecdf864f5::t_2ed1865bd0887c 1-2,3-20
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.test.tsx
+  s_92ac8ecdf864f5::t_ea08642d6a53c7 3,106-124
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.tsx
+  s_92ac8ecdf864f5::t_1b604de16bce66 7,10-15,73,162-175
+src/shared/constants/iconPaths.ts
+  s_92ac8ecdf864f5::t_b157efef63c8a2 105-110
+src/shell/AskAi/AskAiShell/useAskAiShell.test.tsx
+  s_92ac8ecdf864f5::t_65b495299f7588 8-10,47-50,95,98,242-276
+src/shell/AskAi/AskAiShell/useAskAiShell.tsx
+  s_92ac8ecdf864f5::t_53c94b30d8af8e 8-9,70,141-156
+src/shell/Modals/HelpModal/HelpModal.test.tsx
+  s_92ac8ecdf864f5::t_cfdab5193c786c 4,76-119
+src/shell/Modals/HelpModal/HelpModal.tsx
+  s_92ac8ecdf864f5::t_1ad60047bfc61a 13,30,37-44,72,77-83,139-151,156,166,225,228-234,246-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "804cda0c5e6a218125f66e640fa76365502598d6",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
