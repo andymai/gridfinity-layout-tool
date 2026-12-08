@@ -1,0 +1,39 @@
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.test.tsx
+  s_92ac8ecdf864f5::t_b2a929be9e81e1 339-359
+src/features/grid-editor/hooks/useToolbarFit.ts
+  s_92ac8ecdf864f5::t_90b824da8e7180 1-39,41-52
+  s_92ac8ecdf864f5::t_aa8cd35d0f5d66 40
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_92ac8ecdf864f5::t_910ed58ff4972b 158-159
+  s_92ac8ecdf864f5::t_90b824da8e7180 18
+src/features/grid-editor/hooks/useToolbarFit.test.tsx
+  s_92ac8ecdf864f5::t_b2a929be9e81e1 1-139,152-163
+  s_92ac8ecdf864f5::t_aa8cd35d0f5d66 140-151
+src/features/grid-editor/hooks/index.ts
+  s_92ac8ecdf864f5::t_90b824da8e7180 12
+src/features/grid-editor/components/Grid/Grid.test.tsx
+  s_92ac8ecdf864f5::t_b2a929be9e81e1 327
+  s_92ac8ecdf864f5::t_462daf093c4498 156,159,161,315,318-319,330-347,349-365,367
+  s_92ac8ecdf864f5::t_803d5264cb9455 366
+  s_92ac8ecdf864f5::t_dfe131d8bc2e33 2,52-63,292-314,316-317,320-326,328-329,348
+  s_92ac8ecdf864f5::t_7d583d39f6666a 100-101
+  s_92ac8ecdf864f5::t_6b4c447bffafc9 368-369
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.tsx
+  s_92ac8ecdf864f5::t_90b824da8e7180 10,29-31,134,139,250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2987296abf596e6c0a356e6cdf69a7c1bb16ded1",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
