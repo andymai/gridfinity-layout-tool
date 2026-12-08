@@ -157,7 +157,7 @@ export function AskAiRequestCard({
         ) : isBaseplateCall(call) ? (
           <AskAiSettingChanges key={call.id} call={call} previewing={inTool && asking} />
         ) : (
-          <AskAiLayoutChanges key={call.id} call={call} />
+          <AskAiLayoutChanges key={call.id} call={call} previewing={inTool && asking} />
         )
       )}
       {reads.length > 0 && !allowedBefore && (

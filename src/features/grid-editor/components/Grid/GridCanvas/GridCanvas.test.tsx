@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { act, render, fireEvent } from '@testing-library/react';
 import { createRef } from 'react';
 import { GridCanvas } from '@/features/grid-editor/components/Grid/GridCanvas';
 import { useLayoutStore } from '@/core/store/layout';
@@ -10,6 +10,7 @@ import { createDefaultLayout } from '@/core/constants';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { clearProposedBins, showProposedBins } from '@/features/grid-editor/store/proposedBins';
 
 // Mock useResponsive to avoid matchMedia issues
 vi.mock('@/shared/hooks/useResponsive', () => ({
@@ -895,6 +896,56 @@ describe('GridCanvas', () => {
       fireEvent.pointerDown(binElement!, { button: 0, isPrimary: true });
 
       expect(useSelectionStore.getState().selectedBinIds).toContain('test-bin-select');
+    });
+  });
+
+  describe('A proposed change', () => {
+    const proposal = {
+      bins: [
+        {
+          id: 'new',
+          layerId: 'layer-1',
+          x: gridUnits(1),
+          y: gridUnits(1),
+          width: gridUnits(2),
+          depth: gridUnits(1),
+          label: 'M3',
+          color: '#3b82f6',
+        },
+      ],
+      leaving: [],
+    };
+
+    afterEach(() => clearProposedBins());
+
+    it('draws no ghost until a proposal shows, and takes it off with the proposal', async () => {
+      const { container, findByText } = renderGridCanvas();
+      expect(container.querySelector('[data-proposed-bin]')).toBeNull();
+      act(() =>
+        showProposedBins({
+          ...proposal,
+          bins: [{ ...proposal.bins[0], layerId: defaultLayout.layers[0].id }],
+        })
+      );
+      expect(await findByText('M3')).toBeInTheDocument();
+      expect(container.querySelector('[data-proposed-bin="new"]')).not.toBeNull();
+      act(() => clearProposedBins());
+      expect(container.querySelector('[data-proposed-bin]')).toBeNull();
+    });
+
+    it('keeps the grid live under a ghost: a press on it starts a draw', async () => {
+      const { container, findByText } = renderGridCanvas();
+      act(() =>
+        showProposedBins({
+          ...proposal,
+          bins: [{ ...proposal.bins[0], layerId: defaultLayout.layers[0].id }],
+        })
+      );
+      await findByText('M3');
+      const ghost = container.querySelector('[data-proposed-bin="new"]');
+      expect(ghost).not.toBeNull();
+      if (ghost) fireEvent.pointerDown(ghost, { button: 0, isPrimary: true });
+      expect(mockStartDraw).toHaveBeenCalled();
     });
   });
 });

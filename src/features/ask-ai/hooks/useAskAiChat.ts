@@ -87,6 +87,8 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
           t,
           locale
         );
+        // Before the write: ghosts that saw the applied layout would run the set on it again.
+        adapter?.clearPreview?.();
         const result = await applyChange(call, mutations);
         if (result.outcome === 'applied') {
           useAskAiPrefs.getState().markApplied();

@@ -18,7 +18,10 @@ function waitingChange(
   for (const exchange of exchanges) {
     const request = exchange.request;
     // Through Apply as well, so the tool shows the change until the applied one replaces it.
-    if (request === null || (request.state !== 'asking' && request.state !== 'sending')) continue;
+    // Not the layout: its ghosts follow the live layout, which holds the set from Apply on.
+    const shows =
+      request?.state === 'asking' || (request?.state === 'sending' && mode !== 'layout');
+    if (request === null || !shows) continue;
     const call = request.calls.find(
       (candidate) =>
         candidate.kind === 'change' &&

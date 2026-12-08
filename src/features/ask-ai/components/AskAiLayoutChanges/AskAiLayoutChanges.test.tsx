@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
-import { useLayoutStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
+import { useLayoutStore, useSelectionStore } from '@/core/store';
+import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiLayoutChanges } from './AskAiLayoutChanges';
 
@@ -36,17 +36,18 @@ const addBin = (layoutIdValue: string): PreparedCall => ({
 beforeEach(() => {
   resetAllStores();
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
+  useSelectionStore.setState({ activeLayerId: layerId('layer1') });
 });
 
 describe('AskAiLayoutChanges', () => {
   it('draws the layout after the change and lists it by kind', () => {
-    render(<AskAiLayoutChanges call={addBin('desk')} />);
+    render(<AskAiLayoutChanges call={addBin('desk')} previewing={false} />);
     expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
     expect(screen.getAllByText(/M3/).length).toBeGreaterThan(0);
   });
 
   it('names the bins that stay only when the layout has some', () => {
-    const { unmount } = render(<AskAiLayoutChanges call={addBin('desk')} />);
+    const { unmount } = render(<AskAiLayoutChanges call={addBin('desk')} previewing={false} />);
     expect(screen.getByText('New')).toBeInTheDocument();
     expect(screen.queryByText('Already there')).toBeNull();
     unmount();
@@ -71,12 +72,67 @@ describe('AskAiLayoutChanges', () => {
         ],
       },
     });
-    render(<AskAiLayoutChanges call={addBin('desk')} />);
+    render(<AskAiLayoutChanges call={addBin('desk')} previewing={false} />);
     expect(screen.getByText('Already there')).toBeInTheDocument();
   });
 
+  it('says that the grid shows the change, only while it does', () => {
+    const line = 'The grid shows these changes until you choose.';
+    const { rerender } = render(<AskAiLayoutChanges call={addBin('desk')} previewing />);
+    expect(screen.getByText(line)).toBeInTheDocument();
+    rerender(<AskAiLayoutChanges call={addBin('desk')} previewing={false} />);
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
+  it('says that the grid shows one layer at a time when the change is on another layer', () => {
+    useSelectionStore.setState({ activeLayerId: layerId('layer2') });
+    render(<AskAiLayoutChanges call={addBin('desk')} previewing />);
+    expect(
+      screen.getByText(
+        'The grid shows these changes one layer at a time. Switch layers to see them all.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('says that the grid shows a new layer only after Apply, and does not say to switch to it', () => {
+    const call = addBin('desk');
+    const onNewLayer = {
+      ...call,
+      data: {
+        input: {
+          summary: 'Add a layer with a bin',
+          ops: [
+            { op: 'addLayer', ref: 'top' },
+            { op: 'addBin', layer: { ref: 'top' }, x: 0, y: 0, width: 1, depth: 1, height: 3 },
+          ],
+        },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={onNewLayer} previewing />);
+    expect(
+      screen.getByText(
+        'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Switch layers/)).toBeNull();
+  });
+
+  it('names no grid for a set that changes no bin on it', () => {
+    const call = addBin('desk');
+    const onlyLayer = {
+      ...call,
+      data: {
+        input: { summary: 'Add a layer', ops: [{ op: 'addLayer', ref: 'top' }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={onlyLayer} previewing />);
+    expect(screen.queryByText(/The grid shows/)).toBeNull();
+  });
+
   it('says so when another layout is open', () => {
-    render(<AskAiLayoutChanges call={addBin('garage')} />);
+    render(<AskAiLayoutChanges call={addBin('garage')} previewing />);
     expect(screen.queryByRole('img', { name: 'The layout after the changes' })).toBeNull();
   });
 });

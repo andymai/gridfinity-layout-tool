@@ -3,13 +3,14 @@ import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PreparedCall } from '@/agent/client/session';
 import { proposeChangesInput } from '@/agent/contract';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
-import { previewChanges } from '../../utils/changePreview';
+import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
+import type { GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
@@ -36,6 +37,12 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
   },
   delete: { paths: ['M3 8h10'], tone: 'bg-error-muted text-error' },
 };
+
+const PREVIEWING = {
+  open: 'askAi.change.previewingLayout',
+  layers: 'askAi.change.previewingLayers',
+  newLayer: 'askAi.change.previewingNewLayer',
+} as const satisfies Record<GridReach, string>;
 
 function GroupRow({
   group,
@@ -172,7 +179,14 @@ function GroupRow({
 }
 
 /** A proposed layout change: the map of the layout after it, and the change set grouped by kind. */
-export function AskAiLayoutChanges({ call }: { readonly call: PreparedCall }) {
+export function AskAiLayoutChanges({
+  call,
+  previewing,
+}: {
+  readonly call: PreparedCall;
+  /** The grid shows the set as ghost bins. */
+  readonly previewing: boolean;
+}) {
   const t = useTranslation();
   const { locale } = useLocale();
   const { activeLayoutId, layout } = useLayoutStore(
@@ -197,6 +211,11 @@ export function AskAiLayoutChanges({ call }: { readonly call: PreparedCall }) {
     return changeGroups(parsed.data, layout, preview.after, t, locale);
   }, [input, layout, preview, t, locale]);
   const list = useMemo(() => unitList(locale), [locale]);
+  const activeLayerId = useSelectionStore((s) => s.activeLayerId);
+  const onGrid = useMemo(
+    () => (preview.kind === 'preview' ? placeChanges(layout, preview.after) : null),
+    [layout, preview]
+  );
   // Only added bins and categories: the dashed bins are new, not changed.
   const allNew = groups.every((group) => ['add', 'category', 'layer'].includes(group.kind));
   return (
@@ -231,6 +250,11 @@ export function AskAiLayoutChanges({ call }: { readonly call: PreparedCall }) {
               <GroupRow key={`${group.kind}-${i}`} group={group} t={t} list={list} />
             ))}
           </ul>
+        )}
+        {previewing && onGrid !== null && onGrid.bins.length + onGrid.leaving.length > 0 && (
+          <p className="text-xs text-content-tertiary">
+            {t(PREVIEWING[gridReach(onGrid, layout, activeLayerId)])}
+          </p>
         )}
         {preview.kind === 'refused' && (
           <p className="text-xs text-warning" role="status">

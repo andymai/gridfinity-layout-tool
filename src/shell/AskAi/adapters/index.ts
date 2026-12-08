@@ -6,6 +6,7 @@ import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
+import { lazyCalls } from './lazyCalls';
 
 function layoutSituation(): AskAiSituation {
   const { activeLayoutId, layout } = useLayoutStore.getState();
@@ -13,6 +14,8 @@ function layoutSituation(): AskAiSituation {
   if (layout.bins.length === 0) return 'empty';
   return layout.bins.some((bin) => bin.layerId === STAGING_ID) ? 'stash' : 'default';
 }
+
+const layoutPreview = lazyCalls(() => import('./layoutPreview'));
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
@@ -25,6 +28,9 @@ const layoutAdapter: AskAiAdapter = {
     const { checkLayoutOnScreen } = await import('./layoutCheck');
     return checkLayoutOnScreen(layout);
   },
+  preview: (call) => layoutPreview.call((module) => module.showLayoutPreview(call)),
+  // Inside the call when the ghosts show: Apply writes the layout in its next line.
+  clearPreview: () => layoutPreview.callIfStarted((module) => module.endLayoutPreview()),
   situation: {
     subscribe: (listener) => useLayoutStore.subscribe(listener),
     get: layoutSituation,

@@ -1,5 +1,5 @@
 import type { RefObject, PointerEvent, MouseEvent, JSX } from 'react';
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
 import { getCellSizeY } from '@/core/constants';
@@ -16,6 +16,12 @@ import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { Coord, ResizeHandle, BinId, LayerId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { DrawerOutlineOverlay } from '../DrawerOutlineOverlay';
+import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
+
+const ProposedBins = lazyWithRetry(() =>
+  import('../ProposedBins').then(namedExport('ProposedBins'))
+);
 
 // Amber paintbrush cursor shown while a brush size is loaded (falls back to the
 // cell cursor if the inline SVG can't be loaded). Built from the shared brush
@@ -75,6 +81,7 @@ export function GridCanvas({
   );
 
   const showOtherLayers = useViewStore((state) => state.showOtherLayers);
+  const hasProposal = useProposedBins((state) => state.proposal !== null);
 
   const paintSize = useInteractionStore((state) => state.paintSize);
   const gapSelectArmed = useInteractionStore((state) => state.gapSelectArmed);
@@ -428,6 +435,12 @@ export function GridCanvas({
 
         {/* Brush footprint preview that follows the cursor in paint mode */}
         <BrushHoverGhost gridRef={gridRef} cellSize={cellSize} gap={gap} />
+
+        {hasProposal && (
+          <Suspense fallback={null}>
+            <ProposedBins cellSize={cellSize} gap={gap} />
+          </Suspense>
+        )}
       </div>
 
       {/* Non-rectangular drawer: hatch outside the outline (issue #2528) */}

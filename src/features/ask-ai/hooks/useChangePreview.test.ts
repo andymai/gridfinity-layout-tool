@@ -13,13 +13,22 @@ const plateChange: PreparedCall = {
   unavailable: false,
 };
 
-const exchange = (state: 'asking' | 'sending' | null): Exchange =>
+const layoutChange: PreparedCall = {
+  id: 'toolu_l',
+  kind: 'change',
+  title: 'Add a bin',
+  preview: null,
+  data: { input: {}, layoutId: 'desk' },
+  unavailable: false,
+};
+
+const exchange = (state: 'asking' | 'sending' | null, call = plateChange): Exchange =>
   ({
     id: 1,
     question: 'Magnets?',
     page: 'app/baseplate',
     status: state === null ? 'done' : 'asking',
-    request: state === null ? null : { pending: {}, messages: [], calls: [plateChange], state },
+    request: state === null ? null : { pending: {}, messages: [], calls: [call], state },
   }) as unknown as Exchange;
 
 const adapter = () => ({
@@ -43,6 +52,21 @@ describe('useChangePreview', () => {
     expect(tool.clearPreview).not.toHaveBeenCalled();
     rerender({ exchanges: [exchange(null)] });
     expect(tool.clearPreview).toHaveBeenCalledOnce();
+  });
+
+  it('shows a layout change while its card asks, and ends it with the answer', () => {
+    const tool = adapter();
+    const { rerender } = renderHook(
+      ({ exchanges }) => useChangePreview(exchanges, tool, 'layout'),
+      { initialProps: { exchanges: [exchange('asking', layoutChange)] } }
+    );
+    expect(tool.preview).toHaveBeenCalledWith(layoutChange);
+    rerender({ exchanges: [exchange('sending', layoutChange)] });
+    expect(tool.clearPreview).toHaveBeenCalledOnce();
+
+    const late = adapter();
+    renderHook(() => useChangePreview([exchange('sending', layoutChange)], late, 'layout'));
+    expect(late.preview).not.toHaveBeenCalled();
   });
 
   it("shows nothing in another tool, and ends at once on Don't apply", () => {

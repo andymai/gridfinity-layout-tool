@@ -27,7 +27,9 @@ import type { Mutations } from '@/shared/contexts';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { baseplateAdapter } from './baseplateAdapter';
+import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
 import { pocketPath } from '@/agent/changes/settingsPatch';
@@ -248,16 +250,28 @@ const layoutSubject: HostileSubject = {
   texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
   reset: () => {
+    endLayoutPreview();
     resetAllStores();
     useHistoryStore.getState().clear();
     openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
     resetCounts();
   },
   run: (calls, beforeApply) =>
-    panelRun(calls, { preview: () => {}, apply: (card, m) => applyChange(card, m) }, beforeApply),
+    panelRun(
+      calls,
+      {
+        preview: (card) => showLayoutPreview(card),
+        // As the panel does: the ghosts end before the write.
+        apply: (card, m) => {
+          endLayoutPreview();
+          return applyChange(card, m);
+        },
+      },
+      beforeApply
+    ),
   retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
   writes: () => counts.writes,
-  previews: () => counts.previews,
+  previews: () => counts.previews + (useProposedBins.getState().proposal ? 1 : 0),
 };
 
 const plate: StoredBaseplateParams = {
