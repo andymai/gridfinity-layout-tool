@@ -1,0 +1,32 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/IssueFrames3D.tsx
+  s_92ac8ecdf864f5::t_a0491f161b396f 5,23
+src/features/bin-designer/components/panel/CutoutsSection/placedCopies.ts
+  s_92ac8ecdf864f5::t_182304aa2dd514 1,42-72
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.ts
+  s_92ac8ecdf864f5::t_182304aa2dd514 46,216-252,254-261
+  s_92ac8ecdf864f5::t_e24a002c7be62b 10-13,20,31-36,43,170-188,190-215,253,262-263,511,572-575,577-580,589-590,593-599,601
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.test.ts
+  s_92ac8ecdf864f5::t_009906ad2553e0 259-280,287-313,325-335,636-651
+  s_92ac8ecdf864f5::t_d50c16f7c14324 281-286,314-324
+src/features/bin-designer/components/panel/CutoutsSection/booleanGeometry.ts
+  s_92ac8ecdf864f5::t_e24a002c7be62b 148-151
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  s_92ac8ecdf864f5::t_a0491f161b396f 8,16,158-161,163-168
+  s_92ac8ecdf864f5::t_e24a002c7be62b 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "75bbc66b675304b55a63daf91e04333bb8fbdbcd",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
