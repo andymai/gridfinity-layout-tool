@@ -45,15 +45,19 @@ export function CutoutSplitControls({
 }: CutoutSplitControlsProps) {
   const t = useTranslation();
   const blocked = splitBlockedReason(cutout);
-  if (blocked === 'shape') return null;
+  // An STL imprint keeps the row, so its reason points to Use as outline.
+  const mesh = cutout.shape === 'mesh';
+  if (blocked === 'shape' && !mesh) return null;
   const { split } = cutout;
 
-  if (!split) {
+  if (!split || blocked === 'shape') {
     const hint = drawing
       ? t('binDesigner.cutouts.split.drawHint')
-      : blocked !== null
-        ? t(`binDesigner.cutouts.split.blocked.${blocked}`)
-        : t('binDesigner.cutouts.split.addHint');
+      : mesh
+        ? t('binDesigner.cutouts.split.blocked.mesh')
+        : blocked !== null && blocked !== 'shape'
+          ? t(`binDesigner.cutouts.split.blocked.${blocked}`)
+          : t('binDesigner.cutouts.split.addHint');
     return (
       <div className="space-y-1">
         <Button

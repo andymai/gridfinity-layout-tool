@@ -338,6 +338,11 @@ export interface DesignerState {
   setCutoutsLibraryItem: (ids: readonly string[], itemId: string) => void;
   removeCutout: (id: string) => void;
   updateCutout: (id: string, updates: Partial<Cutout>) => void;
+  /**
+   * Replace an STL imprint with a path pocket of its silhouette, in one undo
+   * step. False, with nothing changed, when the outline cannot be made.
+   */
+  convertMeshToOutline: (id: string) => boolean;
   /** Split a pocket into two depths along a line, or remove its split with null. */
   setCutoutSplit: (id: string, split: CutoutSplit | null) => void;
   clearCutouts: () => void;

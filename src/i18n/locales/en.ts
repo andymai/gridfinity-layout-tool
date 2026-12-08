@@ -3662,6 +3662,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.split.blocked.tilt':
     'A leaning pocket cannot be split. Set its lean to 0° first.',
   'binDesigner.cutouts.split.blocked.through': 'A through cut has no floor to split.',
+  'binDesigner.cutouts.split.blocked.mesh':
+    'An STL imprint cuts at one depth. Use it as an outline to split it.',
   'binDesigner.cutouts.split.name': 'Split pocket',
   'binDesigner.cutouts.split.nameDetail':
     "A line across the pocket cuts each side to its own depth from the same top, with a sharp step between them. Side A keeps the pocket's own depth; side B takes the depth set here.",
@@ -4096,6 +4098,13 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.stlImport.overBudget':
     'This mesh would exceed the design’s triangle limit. Remove a mesh imprint first.',
   'binDesigner.cutouts.stlImport.place': 'Place in bin',
+  'binDesigner.cutouts.stlImport.useAsOutline': 'Use as outline',
+  'binDesigner.cutouts.stlImport.useAsOutlineHint':
+    'Makes a pocket with the outline seen from above, so you can edit its points and split it into two depths. The pocket has a flat floor. Undo brings back the model.',
+  'binDesigner.cutouts.stlImport.outlinePending': 'The model is still loading.',
+  'binDesigner.cutouts.stlImport.outlineParts':
+    'Seen from above, this model is in more than one part, so it has no single outline.',
+  'binDesigner.cutouts.stlImport.outlineFailed': 'Could not make a pocket from this outline.',
   'binDesigner.importBin.title': 'Import STL as bin',
   'binDesigner.importBin.widthUnits': 'Width (units)',
   'binDesigner.importBin.depthUnits': 'Depth (units)',

@@ -54,6 +54,8 @@ interface BuildContextActionsArgs {
   flattenArray: (id: string) => void;
   mergeIntoRepeat: (detection: RepeatDetection) => void;
   editPoints: (id: string) => void;
+  /** Make an STL imprint a path pocket of its outline. */
+  convertToOutline: (id: string) => void;
   /** Save the selection to the cutout library. */
   saveToLibrary?: () => void;
   t: TFunction;
@@ -84,6 +86,7 @@ export function buildCutoutContextActions(args: BuildContextActionsArgs): Contex
     flattenArray,
     mergeIntoRepeat,
     editPoints,
+    convertToOutline,
     saveToLibrary,
     t,
   } = args;
@@ -140,6 +143,13 @@ export function buildCutoutContextActions(args: BuildContextActionsArgs): Contex
         label: t('binDesigner.cutouts.points.edit'),
         onClick: () => editPoints(cutout.id),
         shortcut: { keys: 'Enter' },
+      });
+    }
+    if (cutout?.shape === 'mesh') {
+      actions.push({
+        label: t('binDesigner.cutouts.stlImport.useAsOutline'),
+        onClick: () => convertToOutline(cutout.id),
+        disabled: cutout.locked === true,
       });
     }
     if (cutout) {

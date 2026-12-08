@@ -143,7 +143,7 @@ Some tools sit deeper at one end, such as a screwdriver with a thick handle. Giv
 3. Drag a line across the cutout on the board, from edge to edge.
 4. Set <Ui k="binDesigner.cutouts.split.sideBDepth" />.
 
-Side A keeps the depth of the cutout. A split isn't available in a group, with a lean, or with a <Ui k="binDesigner.cutouts.depthMode.through" /> cut.
+Side A keeps the depth of the cutout. A split isn't available in a group, with a lean, or with a <Ui k="binDesigner.cutouts.depthMode.through" /> cut. To split an STL imprint, first [use its outline](./import-svg-stl#use-the-outline-instead).
 
 <Screenshot id="cutouts-basics-split" alt="Clicking Split into two depths, then dragging a line across a slot at one third of its length. The board marks the sides A and B. Side B depth is set to 12 mm, and the 3D preview shows the deeper end." spec="Cut editor, 3 x 1 bin, 5 height units, one 110 x 24 mm slot. In close-up, click Split into two depths, drag a line across the slot at one third of its length, and set Side B depth to 12 mm. End on the 3D preview." />
 

@@ -44,6 +44,7 @@ function build(cutout: Cutout, overrides: Record<string, unknown> = {}) {
     flattenArray: vi.fn(),
     mergeIntoRepeat: vi.fn(),
     editPoints: vi.fn(),
+    convertToOutline: vi.fn(),
     t: (k: string) => k,
     ...overrides,
   });
@@ -255,5 +256,27 @@ describe('Edit points context action', () => {
 
   it('is not offered for a shape with no points', () => {
     expect(labels(build(makeCutout()))).not.toContain('binDesigner.cutouts.points.edit');
+  });
+});
+
+describe('Use as outline context action', () => {
+  const USE_AS_OUTLINE = 'binDesigner.cutouts.stlImport.useAsOutline';
+
+  it('makes a selected STL imprint a path pocket', () => {
+    const convertToOutline = vi.fn();
+    const mesh = makeCutout({ id: 'm', shape: 'mesh', meshId: 'asset' });
+    const action = build(mesh, { convertToOutline }).find((a) => a.label === USE_AS_OUTLINE);
+    action?.onClick();
+    expect(convertToOutline).toHaveBeenCalledWith('m');
+    expect(action?.disabled).toBe(false);
+  });
+
+  it('is off while the imprint is locked', () => {
+    const mesh = makeCutout({ shape: 'mesh', meshId: 'asset', locked: true });
+    expect(build(mesh).find((a) => a.label === USE_AS_OUTLINE)?.disabled).toBe(true);
+  });
+
+  it('is not offered for any other shape', () => {
+    expect(labels(build(makeCutout({ shape: 'path' })))).not.toContain(USE_AS_OUTLINE);
   });
 });
