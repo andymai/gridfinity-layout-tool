@@ -1,0 +1,23 @@
+src/features/ask-ai/components/AskAiFeedback/AskAiFeedback.tsx
+  s_92ac8ecdf864f5::t_5b910b0729e4bf 40-42,46,61-66,102,104,108-110,127,138
+  s_92ac8ecdf864f5::t_0aa85499fb39dc 28,34-37
+src/features/ask-ai/components/AskAiFeedback/AskAiFeedback.test.tsx
+  s_92ac8ecdf864f5::t_6099bc50b2c3b0 70-93
+  s_92ac8ecdf864f5::t_997a9ce2bda3ba 55-59,103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a29028e7223e4e930212cf1330f5c6e082f31a5a",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
