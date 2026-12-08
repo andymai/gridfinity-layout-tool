@@ -14,9 +14,10 @@ import type { BinParams, Cutout } from '../types';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import {
   cleanOutline,
-  gaugeLoad,
+  GaugeOverworked,
   islandsApart,
   NO_CLEANUP,
+  type GaugeWork,
   type Pt,
   type Region,
 } from '@/shared/outlineCleanup';
@@ -36,15 +37,21 @@ type Update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) =
 const listOf = (params: Settings): Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
-/** Edges in a sample point's cell, on average, past which a pocket is too crowded to gauge: even rings read about 5. */
-const MAX_GAUGE_LOAD = 64;
+/**
+ * Gauge work that a cleanup may spend for each unit of its cost. The cost of
+ * one call has a limit, so this bounds the time of all its cleanups together.
+ */
+const WORK_PER_COST = 100_000;
+
+/** `slow`: the cleanup passed its work limit before it found an outline that holds. */
+type Cleaned = OutlinePatch | 'tangled' | 'slow' | 'none';
 
 // The card, the preview and Apply each prepare the same call: each cleanup runs once.
-const cleaned = new Map<string, OutlinePatch | null>();
+const cleaned = new Map<string, Cleaned>();
 const CLEANED_KEPT = 16;
 
 /** The editor's Outline cleanup of a pocket, held so that it never moves inside the original. */
-function cleanedPatch(cutout: Cutout, region: Region, op: SmoothOp): OutlinePatch | null {
+function cleanedPatch(cutout: Cutout, region: Region, op: SmoothOp, cost: number): Cleaned {
   const settings = {
     ...NO_CLEANUP,
     simplify: op.simplify,
@@ -56,12 +63,25 @@ function cleanedPatch(cutout: Cutout, region: Region, op: SmoothOp): OutlinePatc
   const key = JSON.stringify([cutout.path, cutout.holes ?? null, cutout.rotation, settings]);
   const known = cleaned.get(key);
   if (known !== undefined) return known;
-  const outline = cleanOutline(region, settings);
-  const patch =
-    outline && !isSelfIntersecting(outline.path) ? storedPatch(outline, cutout.rotation) : null;
+  const work: GaugeWork = { spent: 0, most: cost * WORK_PER_COST };
+  let result: Cleaned;
+  try {
+    // The hold reads islands that cross or stray as more pocket to cover, and pushes far out.
+    if (!islandsApart(region, work)) result = 'tangled';
+    else {
+      const outline = cleanOutline(region, settings, 0, undefined, work);
+      result =
+        outline && !isSelfIntersecting(outline.path)
+          ? storedPatch(outline, cutout.rotation)
+          : 'none';
+    }
+  } catch (error) {
+    if (!(error instanceof GaugeOverworked)) throw error;
+    result = 'slow';
+  }
   if (cleaned.size >= CLEANED_KEPT) cleaned.delete(cleaned.keys().next().value ?? '');
-  cleaned.set(key, patch);
-  return patch;
+  cleaned.set(key, result);
+  return result;
 }
 
 const corner = (p: Pt): PathPoint => ({
@@ -195,14 +215,9 @@ export function smoothRule(update: Update): PocketSmooth {
     const cost = mm + points * CUTOUT_CHANGE_LIMITS.SMOOTH_POINT_COST;
     // Too large for any call, so refused before the gauge's grid is built for it.
     if (cost > CUTOUT_CHANGE_LIMITS.SMOOTH_COST) return { outcome: 'tooLarge', cost, mm, points };
-    // Edges packed many to a cell make each measure read them all, in any call.
-    if (gaugeLoad(region) > MAX_GAUGE_LOAD)
-      return { outcome: 'tooLarge', cost: Infinity, mm, points };
     if (cost > room) return { outcome: 'tooLarge', cost, mm, points };
-    // The hold reads islands that cross or stray as more pocket to cover, and pushes far out.
-    if (!islandsApart(region)) return { outcome: 'tangled' };
-    const patch = cleanedPatch(cutout, region, op);
-    if (patch === null) return { outcome: 'none' };
+    const patch = cleanedPatch(cutout, region, op, cost);
+    if (typeof patch === 'string') return { outcome: patch };
     const next = update(params, op.id, patch);
     const after = listOf(next).find((c) => c.id === op.id);
     // A pocket that the builder does not cut prints no island.

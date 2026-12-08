@@ -128,11 +128,13 @@ const rules: CutoutRules = {
   smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
   // The cleanup takes only the path pocket g1, and finds no outline at a simplify of 2.
+  // At 1.95 its search stops at the work limit.
   // A cleanup costs as many mm as the pocket is wide, and cleans it to 31.
   smooth: (params, op, room = Infinity) => {
     const pocket = list(params).find((p) => p.id === op.id);
     if (pocket?.shape !== 'path') return { outcome: 'notPath' };
     if (op.simplify === 2) return { outcome: 'none' };
+    if (op.simplify === 1.95) return { outcome: 'slow' };
     const cost = pocket.width ?? 0;
     if (cost > room) return { outcome: 'tooLarge', cost, mm: cost, points: 0 };
     return {
@@ -1084,7 +1086,15 @@ describe('an Outline cleanup', () => {
       data: { path: 'smooth.1', reason: expect.stringContaining('not a traced or drawn outline') },
     });
     expect(runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 2 } }])).toMatchObject({
-      data: { path: 'smooth.1', reason: expect.stringContaining('holds the original') },
+      data: { path: 'smooth.1', reason: expect.stringContaining('No cleaned outline') },
+    });
+    // A search that stops early says so, and names what to try: it does not say that no outline holds.
+    const stopped = runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 1.95 } }]);
+    expect(stopped).toMatchObject({
+      data: { path: 'smooth.1', reason: expect.stringContaining('work limit') },
+    });
+    expect(stopped).toMatchObject({
+      data: { reason: expect.stringMatching(/Try a smaller simplify.*Outline section/) },
     });
     expect(
       runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 0, roundInside: 0 } }])

@@ -3,7 +3,7 @@ import { polylineCrosses } from '@/shared/utils/outlineSegments';
 import { flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { closeRegion, type ClosedRegion } from './closeRegion';
-import { InwardGauge } from './inwardDeviation';
+import { InwardGauge, type GaugeWork } from './inwardDeviation';
 import {
   mirrorAxis,
   mirrorRegion,
@@ -185,10 +185,14 @@ function grown(cleaned: CleanedOutline, d: number): CleanedOutline {
  * inside to measure, and a push that leaves more short than before means it
  * folds over itself somewhere, where pushing further only folds it more.
  */
-function holding(fitted: CleanedOutline, original: Region): CleanedOutline | null {
+function holding(
+  fitted: CleanedOutline,
+  original: Region,
+  work: GaugeWork | undefined
+): CleanedOutline | null {
   const cleaned = { path: fitted.path, holes: fitted.holes.filter((hole) => !crosses(hole)) };
   if (crosses(cleaned.path)) return null;
-  const gauge = new InwardGauge(original);
+  const gauge = new InwardGauge(original, work);
   let push = 0;
   let before = { push: 0, short: Infinity };
   for (let i = 0; i <= MAX_PUSHES; i++) {
@@ -227,7 +231,8 @@ export function cleanOutline(
   region: Region,
   settings: CleanupSettings,
   axisAngle = 0,
-  rounded?: RoundingCache
+  rounded?: RoundingCache,
+  work?: GaugeWork
 ): CleanedOutline | null {
   if (!settings.neverInward) return cleanSteps(region, settings, axisAngle, rounded, 1).cleaned;
   // Holding the original, the fit strays half as far either way first, and
@@ -240,7 +245,7 @@ export function cleanOutline(
     if (tolerance === tried) continue;
     tried = tolerance;
     const steps = cleanSteps(region, settings, axisAngle, rounded, share);
-    const held = steps.cleaned && holding(steps.cleaned, steps.target);
+    const held = steps.cleaned && holding(steps.cleaned, steps.target, work);
     if (held) return held;
   }
   return null;
