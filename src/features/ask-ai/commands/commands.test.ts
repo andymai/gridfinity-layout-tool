@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { ASK_AI_CHECK } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_COMMANDS, commandsFor, menuCommands, parseCommand, planArgs } from './commands';
 
 const host = () => ({
@@ -22,6 +23,14 @@ describe('/check', () => {
     const commands = host();
     expect(named('check').run('', '/check', commands)).toBeNull();
     expect(commands.check).toHaveBeenCalledWith('/check');
+  });
+
+  it('is the command that a link on a failed check puts in the question field', () => {
+    const typed = parseCommand(ASK_AI_CHECK);
+    expect(typed).toEqual({ name: 'check', args: '' });
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      expect(commandsFor(mode).map((command) => command.name)).toContain(typed?.name);
+    }
   });
 });
 

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { PreviewSkeleton } from './PreviewSkeleton';
 
 describe('PreviewSkeleton', () => {
@@ -52,6 +53,50 @@ describe('PreviewSkeleton', () => {
   it('shows generation error message', () => {
     render(<PreviewSkeleton wasmStatus="ready" generationStatus="error" />);
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
+  });
+
+  describe('Ask AI', () => {
+    const ask = vi.fn();
+    beforeEach(() => {
+      ask.mockClear();
+      useAskAiEntry.setState({ ask });
+    });
+    afterEach(() => {
+      useAskAiEntry.setState({ ask: null });
+    });
+
+    it('takes a question about a bin that fails to build, with the error when there is one', () => {
+      const { rerender } = render(
+        <PreviewSkeleton wasmStatus="ready" generationStatus="error" onRetry={vi.fn()} />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+      expect(ask).toHaveBeenLastCalledWith({
+        way: 'warning',
+        text: 'My bin fails to build. What do I change to fix it?',
+      });
+      rerender(
+        <PreviewSkeleton
+          wasmStatus="ready"
+          generationStatus="error"
+          errorMessage="The wall is thinner than the nozzle"
+          onRetry={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+      expect(ask).toHaveBeenLastCalledWith({
+        way: 'warning',
+        text: 'My bin fails to build with this error: The wall is thinner than the nozzle. What do I change to fix it?',
+      });
+    });
+
+    it('stays away when the engine did not load, which no setting can fix', () => {
+      const { rerender } = render(
+        <PreviewSkeleton wasmStatus="error" generationStatus="error" onRetry={vi.fn()} />
+      );
+      expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument();
+      rerender(<PreviewSkeleton wasmStatus="ready" generationStatus="generating" />);
+      expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument();
+    });
   });
 
   it('shows generating message', () => {

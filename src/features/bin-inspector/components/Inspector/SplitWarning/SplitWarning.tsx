@@ -1,5 +1,6 @@
 import type { BedCapacity } from '@/core/constants';
 import { useTranslation } from '@/i18n';
+import { AskAiLink } from '@/shared/components/AskAiLink';
 
 interface SplitWarningProps {
   binWidth: number;
@@ -215,6 +216,14 @@ export function SplitWarning({
             bedSize: `${printBedSize}×${printBedDepth}`,
           })}
         </p>
+        <AskAiLink
+          question={t('askAi.problem.binOverBed', {
+            widthMm: partWidthMm,
+            depthMm: partDepthMm,
+            bedSize: `${printBedSize} × ${printBedDepth}`,
+          })}
+          className="-ml-1.5 mt-1"
+        />
       </div>
     </div>
   );

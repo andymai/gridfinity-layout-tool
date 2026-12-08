@@ -7,6 +7,7 @@ import { mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { useSettingsStore } from '@/core/store/settings';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 
 vi.mock('@/i18n', () => ({
   useTranslation:
@@ -69,6 +70,16 @@ describe('MeasuredDrawerOverflow', () => {
     expect(screen.getByText(/drawerOverflow/).textContent).toBe(
       'baseplate.drawerOverflow {"width":"5","depth":"8","drawerWidth":"541","drawerDepth":"496","unit":"units.symbol.mm"}'
     );
+  });
+
+  it('offers the checks to Ask AI beside the overflow', () => {
+    const ask = vi.fn();
+    useAskAiEntry.setState({ ask });
+    seed({ width: 541, depth: 496 });
+    renderNotice();
+    fireEvent.click(screen.getByRole('button', { name: 'askAi.title' }));
+    expect(ask).toHaveBeenCalledWith({ way: 'warning', text: '/check' });
+    useAskAiEntry.setState({ ask: null });
   });
 
   it('names them in the measure unit', () => {

@@ -246,6 +246,36 @@ describe('contextMessage on the app door', () => {
     expect(design).not.toContain('applyFix');
   });
 
+  it('words the keep-apart findings of /check, and names the gap in what a clean check covers', () => {
+    const checked = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'check',
+      mode: 'designer',
+      findings: [
+        {
+          code: 'pocketsTooClose',
+          severity: 'warning',
+          count: 2,
+          mm: 3,
+          names: ['Pliers', 'b'],
+        },
+        { code: 'pocketNearWall', severity: 'warning', count: 1, mm: 2, names: ['c'] },
+      ],
+    });
+    expect(checked).toContain(
+      '- Warning: 2 pockets sit as little as 3 mm from another pocket, closer than the keep-apart gap that the reader set for this bin: "Pliers", "b".'
+    );
+    expect(checked).toContain(
+      '- Warning: 1 pocket sits 2 mm from the bin wall, closer than the keep-apart gap that the reader set for this bin: "c".'
+    );
+    expect(checked).toContain('the arrange ops move or resize the others');
+    const clean = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'check',
+      mode: 'designer',
+      findings: [],
+    });
+    expect(clean).toContain("pockets closer than the bin's keep-apart gap");
+  });
+
   it('leaves the docs context as it was', () => {
     const docs = contextMessage(corpus, '/designer/size-and-shape', 'en');
     expect(docs).toBe(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs'));

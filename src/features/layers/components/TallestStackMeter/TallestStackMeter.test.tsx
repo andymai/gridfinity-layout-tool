@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { TallestStackMeter } from './TallestStackMeter';
+
+afterEach(() => {
+  useAskAiEntry.setState({ ask: null });
+});
 
 describe('TallestStackMeter', () => {
   it('shows the tallest stack against the drawer', () => {
@@ -20,6 +25,16 @@ describe('TallestStackMeter', () => {
     const bar = screen.getByRole('progressbar', { name: 'Tallest stack' });
     expect(bar).toHaveAttribute('aria-valuenow', '12');
     expect(bar).toHaveAttribute('aria-valuetext', '13.5/12u');
+  });
+
+  it('offers the checks to Ask AI only when a stack passes the drawer', () => {
+    const ask = vi.fn();
+    useAskAiEntry.setState({ ask });
+    const { rerender } = render(<TallestStackMeter tallest={9} drawerHeight={12} />);
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument();
+    rerender(<TallestStackMeter tallest={13.5} drawerHeight={12} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+    expect(ask).toHaveBeenCalledWith({ way: 'warning', text: '/check' });
   });
 
   it('rounds a measured drawer height for display', () => {

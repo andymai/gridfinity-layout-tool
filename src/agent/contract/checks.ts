@@ -31,6 +31,8 @@ export const CHECK_CODES = [
   'pocketCutShort',
   'pocketsUnchecked',
   'pocketsTooMany',
+  'pocketsTooClose',
+  'pocketNearWall',
 ] as const;
 export type CheckCode = (typeof CHECK_CODES)[number];
 
@@ -130,6 +132,10 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that the pocket checks run on, so no pocket is checked.`;
       case 'pocketCutShort':
         return `${pockets(finding.count)} ${verb(finding.count, 'cuts', 'cut')} ${most(finding)} less deep than set, as the fill depth or a wall stops ${it(finding.count)}${names}.`;
+      case 'pocketsTooClose':
+        return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} ${least(finding)} from another pocket, closer than the keep-apart gap that the reader set for this bin${names}.`;
+      case 'pocketNearWall':
+        return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} ${least(finding)} from the bin wall, closer than the keep-apart gap that the reader set for this bin${names}.`;
     }
   })();
   return `- ${level}: ${text}`;
@@ -139,7 +145,7 @@ const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
     'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, and bins in the stash',
   designer:
-    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, and cuts that stop short",
+    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, and pockets closer than the bin's keep-apart gap",
   baseplate: 'pieces larger than the print bed, and a plate larger than the measured drawer',
 };
 
@@ -154,6 +160,8 @@ const POCKET_CODES: ReadonlySet<CheckCode> = new Set([
   'pocketCutShort',
   'pocketsUnchecked',
   'pocketsTooMany',
+  'pocketsTooClose',
+  'pocketNearWall',
 ]);
 
 const POCKET_FIXES =

@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-export type AskAiWay = 'button' | 'shortcut' | 'palette' | 'help' | 'menu';
+export type AskAiWay = 'button' | 'shortcut' | 'palette' | 'help' | 'menu' | 'warning';
+
+// The command lives in the Ask AI feature, which code out here cannot import.
+export const ASK_AI_CHECK = '/check';
 
 export interface AskAiRequest {
   readonly way: AskAiWay;
@@ -15,6 +18,7 @@ interface AskAiEntryState {
 
 /**
  * The way in to Ask AI for code outside its feature, which cannot import it:
- * the command palette, the header menu and Help. The shell sets the opener.
+ * the command palette, the header menu, Help and a warning's link. The shell
+ * sets the opener.
  */
 export const useAskAiEntry = create<AskAiEntryState>()(() => ({ ask: null }));

@@ -7,6 +7,10 @@
 import type { WasmStatus, GenerationStatus } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import { Button } from '@/design-system';
+import { AskAiLink } from '@/shared/components/AskAiLink';
+
+// A kernel error can run to a page; the question needs only its start.
+const ERROR_CHARS = 200;
 
 interface PreviewSkeletonProps {
   wasmStatus: WasmStatus;
@@ -55,6 +59,12 @@ export function PreviewSkeleton({
   const showRetry = onRetry !== undefined && wasmStatus !== 'unsupported';
   const showRevert = onRevert !== undefined && canRevert && generationStatus === 'error';
   const helpText = getHelpText();
+  // An engine that did not load fails each build the same way, and no setting fixes it.
+  const buildFailed =
+    generationStatus === 'error' &&
+    wasmStatus !== 'loading' &&
+    wasmStatus !== 'unsupported' &&
+    wasmStatus !== 'error';
 
   return (
     <div
@@ -159,6 +169,16 @@ export function PreviewSkeleton({
               </Button>
             )}
           </div>
+        )}
+        {buildFailed && (
+          <AskAiLink
+            question={
+              errorMessage
+                ? t('askAi.problem.binBuildError', { error: errorMessage.slice(0, ERROR_CHARS) })
+                : t('askAi.problem.binBuild')
+            }
+            className="mx-auto mt-2 flex w-fit"
+          />
         )}
       </div>
     </div>
