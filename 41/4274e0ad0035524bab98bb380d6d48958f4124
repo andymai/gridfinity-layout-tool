@@ -1,0 +1,19 @@
+pnpm-lock.yaml
+  s_daaf2713d2aa47::t_1fc168774c8dac 5328-5329,7962,9297,9492,10679,10826,10978,11621
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "414274e0ad0035524bab98bb380d6d48958f4124",
+  "prompts": {},
+  "sessions": {
+    "s_daaf2713d2aa47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3cf0759b-950c-48e9-9b07-4c1b08349ce9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
