@@ -1,4 +1,4 @@
-import type { Cutout } from '@/features/bin-designer/types';
+import type { Cutout, GroupOp } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 
@@ -38,4 +38,35 @@ export function placedCopies(cutouts: readonly Cutout[]): PlacedCopy[] {
     });
   }
   return copies;
+}
+
+export interface ShapedGroupCopy {
+  readonly op: Exclude<GroupOp, 'union'>;
+  /** Each member as this copy places it, in the stored order. */
+  readonly members: PlacedCopy[];
+}
+
+/**
+ * Each copy of each subtract, intersect or exclude group, which
+ * {@link placedCopies} leaves out: its members cut one opening together, so
+ * no member's own outline is in the print.
+ */
+export function shapedGroups(cutouts: readonly Cutout[]): ShapedGroupCopy[] {
+  const groups = new Map<string, Cutout[]>();
+  for (const c of cutouts) {
+    if (c.groupId === null || c.hidden === true || c.shape === 'text') continue;
+    groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
+  }
+  return [...groups].flatMap(([groupId, members]) => {
+    const op = members[0].groupOp ?? DEFAULT_GROUP_OP;
+    if (op === 'union') return [];
+    return expandCutoutGroup(members).map((copy, k) => ({
+      op,
+      members: copy.map((cutout, i) => ({
+        cutout,
+        owner: members[i].id,
+        unit: `${groupId}#${k}`,
+      })),
+    }));
+  });
 }

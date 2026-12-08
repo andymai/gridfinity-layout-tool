@@ -2,7 +2,7 @@ import type { Cutout } from '@/features/bin-designer/types';
 import type { PreviewMap } from '../useCutoutInteraction';
 import { getRotatedBounds } from '../geometryCore';
 import { applyCutoutPreview } from '../cutoutHelpers';
-import { placedCopies } from '../placedCopies';
+import { placedCopies, shapedGroups } from '../placedCopies';
 import { ISSUE_COLOR } from './constants';
 import { OffBoardBounds3D } from './OffBoardBounds3D';
 
@@ -20,7 +20,7 @@ export function IssueFrames3D({ cutouts, instanceIds, preview }: IssueFrames3DPr
   const live = cutouts.map((c) => applyCutoutPreview(c, preview.get(c.id) ?? {}));
   return (
     <>
-      {placedCopies(live)
+      {[...placedCopies(live), ...shapedGroups(live).flatMap((group) => group.members)]
         .filter(({ cutout }) => instanceIds.has(cutout.id))
         .map(({ cutout }) => (
           <OffBoardBounds3D
