@@ -10,6 +10,7 @@ import type {
 } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import type { OverhangConfig } from '@/shared/types/bin';
 import { footprintsOverlap } from './collision';
 import { resolveBinOverhang } from './drawerMargin';
 import { edgeForPosition } from './fractionalEdge';
@@ -79,6 +80,11 @@ export interface PlacedSlant {
   readonly topOffsetMm: number;
   /** The cells the end support stands on, past the lean side; null without one. */
   readonly support: Rect | null;
+}
+
+/** The lean as a print bed charges it: the top reaches past the footprint on the lean side. */
+export function leanOverhang(slant: PlacedSlant): OverhangConfig {
+  return { left: 0, right: 0, front: 0, back: 0, [slant.plan.side]: slant.topOffsetMm };
 }
 
 export function rectPastSide(rect: Rect, side: SlantSide, length: number): Rect {

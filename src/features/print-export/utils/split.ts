@@ -15,7 +15,7 @@ import { getGridBins } from '@/shared/utils';
 import { getSplitPositions, type SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
-import type { SlantPlan } from '@/shared/utils/slantPlan';
+import { leanOverhang, type PlacedSlant } from '@/shared/utils/placedSlant';
 import {
   placedBinSplitPieces,
   type BinSplitPieces,
@@ -177,7 +177,7 @@ export interface PrintSplitFit {
    * The slant the exporter applies to a placed bin (`placedSlant`), its
    * design's own included. A slanted bin is never split. Omit for upright bins.
    */
-  readonly slantFor?: (bin: Bin) => SlantPlan | null;
+  readonly slantFor?: (bin: Bin) => PlacedSlant | null;
   /**
    * The placed bin's design split switch (`BinParams.splitToFitBed`): false
    * keeps a bin larger than the bed whole. The switch belongs to the design,
@@ -208,12 +208,24 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
   const overhang = fit.overhangFor?.(bin);
   const slant = fit.slantFor?.(bin);
   if (slant) {
-    const { angleDeg, side, endSupport } = slant;
+    const { angleDeg, side, endSupport } = slant.plan;
+    const whole = binBedFit(
+      {
+        width: bin.width,
+        depth: bin.depth,
+        gridUnitMm: fit.gridUnitMm,
+        gridUnitMmY: fit.gridUnitMmY,
+        overhang: leanOverhang(slant),
+        splitToFitBed: false,
+      },
+      fit.bedWidthMm,
+      fit.bedDepthMm
+    );
     return {
       maxWidth: bin.width,
       maxDepth: bin.depth,
       key: `${overhangKey(resolveOverhang(overhang))}|slant:${angleDeg}:${side}:${endSupport ? 's' : ''}`,
-      keptWhole: false,
+      keptWhole: whole.keptWhole,
       pieces: { widths: [bin.width], depths: [bin.depth] },
     };
   }

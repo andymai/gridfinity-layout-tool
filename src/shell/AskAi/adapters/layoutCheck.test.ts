@@ -32,8 +32,14 @@ const placed = (label: string, x: number, size: number, linkedDesignId?: DesignI
     x: gridUnits(x),
     width: gridUnits(size),
     depth: gridUnits(size),
+    height: heightUnits(6),
     ...(linkedDesignId === undefined ? {} : { linkedDesignId }),
   });
+
+const leaned = (label: string, x: number, angleDeg: number): Bin => ({
+  ...placed(label, x, 6),
+  slant: { angleDeg, side: 'back' },
+});
 
 describe('checkLayoutOnScreen', () => {
   beforeEach(() => {
@@ -55,9 +61,11 @@ describe('checkLayoutOnScreen', () => {
         design('wide', { overhangMm: { left: 3, right: 3, front: 3, back: 3 } })
       ),
       placed('Snug', 34, 6),
+      leaned('Lean', 40, 30),
+      leaned('Tilt', 46, 2),
     ];
     const layout = createTestLayout({
-      drawer: { width: gridUnits(40), depth: gridUnits(8), height: heightUnits(12) },
+      drawer: { width: gridUnits(52), depth: gridUnits(8), height: heightUnits(12) },
       printBedSize: mm(256),
       bins,
     });
@@ -73,6 +81,8 @@ describe('checkLayoutOnScreen', () => {
       Plain: 'split',
       Wide: 'split',
       Snug: 'fits',
+      Lean: 'keptWhole',
+      Tilt: 'fits',
     });
 
     const findings = checkLayoutOnScreen(layout);

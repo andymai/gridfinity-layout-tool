@@ -127,6 +127,8 @@ export interface BedCapacity {
    * own size, so nothing cuts it. See {@link keepWholeCapacity}.
    */
   readonly keptWhole?: { readonly width: number; readonly depth: number };
+  /** Set with `keptWhole` when a slant keeps the bin whole, whatever its design's switch says. */
+  readonly slanted?: true;
   /**
    * The pieces a cut bin is split into, in grid units across the drawer: widths
    * from the left, depths from the front. Set for a placed bin that is cut, so

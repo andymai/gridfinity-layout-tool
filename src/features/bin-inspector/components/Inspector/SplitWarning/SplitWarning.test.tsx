@@ -167,6 +167,43 @@ describe('SplitWarning', () => {
     });
   });
 
+  describe('when a slant keeps the bin whole', () => {
+    const slantedProps = {
+      ...defaultProps,
+      binWidth: 6,
+      binDepth: 6,
+      maxGridUnits: { width: 6, depth: 6, keptWhole: { width: 6, depth: 5.5 }, slanted: true },
+      overhangMm: { width: 0, depth: 21.3649 },
+    } as const;
+
+    it('names the slant as the reason, not a switch of the design', () => {
+      render(<SplitWarning {...slantedProps} />);
+
+      expect(screen.getByText('Oversized for print bed')).toBeInTheDocument();
+      expect(
+        screen.getByText('This slanted bin is too big for your 256 × 256 mm print bed.')
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "A slanted bin can't be split, so lower the angle or make the bin smaller."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/turns splitting off/)).not.toBeInTheDocument();
+    });
+
+    it('takes the size with the lean to Ask AI, to one decimal', () => {
+      const ask = vi.fn();
+      useAskAiEntry.setState({ ask });
+      render(<SplitWarning {...slantedProps} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+      expect(ask).toHaveBeenCalledWith({
+        way: 'warning',
+        text: 'My bin is 252 × 273.4 mm and my print bed is 256 × 256 mm. What are my options to print it?',
+      });
+    });
+  });
+
   // The bin's own size fits; its overhang is what overruns the bed.
   it('states the size of the part, overhang included', () => {
     render(
