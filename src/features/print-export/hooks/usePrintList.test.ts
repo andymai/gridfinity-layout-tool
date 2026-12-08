@@ -793,6 +793,15 @@ describe('usePrintList', () => {
       expect(pieces([wide({ linkedDesignId: DESIGN })])).toBe(1);
     });
 
+    it('marks a slanted bin that is larger than the bed, and not one that fits', () => {
+      const marked = (bins: Bin[]): boolean => {
+        useLayoutStore.setState({ layout: onBed(bins) });
+        return renderHook(() => usePrintList()).result.current.rows[0].keptWhole === true;
+      };
+      expect(marked([wide({ slant: SLANT })])).toBe(true);
+      expect(marked([wide({ width: gridUnits(4), slant: SLANT })])).toBe(false);
+    });
+
     it('splits a slanted bin whose own overhang keeps it upright, as the export does', () => {
       const overhang = { left: 5, right: 0, front: 0, back: 0 };
       expect(pieces([wide({ slant: SLANT, overhang })])).toBeGreaterThan(1);

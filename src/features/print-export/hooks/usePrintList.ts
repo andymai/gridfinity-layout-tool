@@ -160,7 +160,7 @@ export function usePrintList(): UsePrintListReturn {
           gridUnitMmY,
           heightUnitMm,
           lowProfileBase,
-        })?.plan ?? null,
+        }),
       splitsFor: (bin) =>
         bin.linkedDesignId === undefined || !designsKeptWhole.has(bin.linkedDesignId),
       splitGridFor: (bin) => placedBinSplitGrid(bin, designSplitGrids, layoutDrawer),

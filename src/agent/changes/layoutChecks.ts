@@ -5,7 +5,7 @@ import type { OverhangConfig } from '@/shared/types/bin';
 import type { ItemKind } from '@/shared/types/item';
 import { placedBedFit, placedBinBedCapacity } from '@/shared/utils/binSplitFit';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
-import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
+import { leanOverhang, placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { findStackViolations, getRestingStack } from '@/shared/utils/restingStack';
 import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
 import { CHECK_LIMITS } from '@/agent/contract';
@@ -117,9 +117,9 @@ function overBed(
         depth: bin.depth,
         gridUnitMm: layout.gridUnitMm,
         gridUnitMmY: effectiveGridUnitMmY(layout),
-        // A slant keeps the bin upright of any overhang, and its top reaches past the footprint.
+        // A slanted bin has no overhang: an overhang keeps the bin upright.
         overhang: slant
-          ? { left: 0, right: 0, front: 0, back: 0, [slant.plan.side]: slant.topOffsetMm }
+          ? leanOverhang(slant)
           : (resolveBinOverhang(bin, layout.drawer, layout.baseplateParams, facts?.kind) ??
             facts?.overhang),
         // The export never cuts a slanted bin into pieces.

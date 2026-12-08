@@ -2,12 +2,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { calcBedCapacityForBin } from '@/core/constants';
-import { designId, gridUnits } from '@/core/types';
+import { designId, gridUnits, heightUnits } from '@/core/types';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import {
   upsertRegistryEntry,
   type CustomBinRef,
 } from '@/features/bin-designer/store/customBinRegistry';
+import { createTestBin } from '@/test/testUtils';
 import { useBinOverhangSpan } from './useBinOverhangSpan';
 
 const DESIGN = designId('long');
@@ -25,7 +26,7 @@ function registerDesign(overhangMm?: CustomBinRef['overhangMm']): void {
   });
 }
 
-const long = { x: gridUnits(0), y: gridUnits(0), width: gridUnits(1.5), depth: gridUnits(7) };
+const long = createTestBin({ width: gridUnits(1.5), depth: gridUnits(7) });
 
 describe('useBinOverhangSpan', () => {
   beforeEach(() => {
@@ -60,6 +61,17 @@ describe('useBinOverhangSpan', () => {
       width: 3,
       depth: 0,
     });
+  });
+
+  it('reads the lean of a slanted bin, on the axis that it leans along', () => {
+    const { result } = renderHook(() => useBinOverhangSpan());
+    const tall = { ...long, height: heightUnits(6) };
+    const back = result.current({ ...tall, slant: { angleDeg: 30, side: 'back' } });
+    expect(back.width).toBe(0);
+    expect(back.depth).toBeGreaterThan(15);
+    expect(back.depth).toBeLessThan(25);
+    const left = result.current({ ...tall, slant: { angleDeg: 30, side: 'left' } });
+    expect(left).toEqual({ width: back.depth, depth: 0 });
   });
 
   it('keeps a bin split that its overhang pushes past the diagonal', () => {

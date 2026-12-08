@@ -14,7 +14,8 @@ import { binId, layerId, categoryId, designId, gridUnits, heightUnits } from '@/
 import { STAGING_ID } from '@/core/constants';
 import { DEFAULT_PRINT_SETTINGS, estimateStandardBinFilament } from '@/shared/printSettings';
 import type { OverhangConfig } from '@/shared/types/bin';
-import { slantPlanFor } from '@/shared/utils/slantPlan';
+import { placedSlant } from '@/shared/utils/placedSlant';
+import { createTestLayout } from '@/test/testUtils';
 
 /** A print-bed fit expressed as "N grid units fit each axis". */
 function fitAt(
@@ -174,7 +175,7 @@ describe('generatePrintList', () => {
       notes: '',
       ...extra,
     });
-    const slantFor = (b: Bin) => slantPlanFor(b.slant);
+    const slantFor = (b: Bin) => placedSlant(b, createTestLayout());
     const rows = generatePrintList(
       [bin('1', 0), bin('2', 6, { slant: { angleDeg: 40, side: 'back' } })],
       fitAt(4, undefined, slantFor)
@@ -184,6 +185,8 @@ describe('generatePrintList', () => {
     const upright = rows.find((r) => r.totalPieces > 1);
     expect(slanted?.binCount).toBe(1);
     expect(upright?.binCount).toBe(1);
+    expect(slanted?.keptWhole).toBe(true);
+    expect(upright?.keptWhole).toBeUndefined();
 
     // A slant the export does not apply leaves the bin to split.
     const kept = generatePrintList(
@@ -191,6 +194,32 @@ describe('generatePrintList', () => {
       fitAt(4, undefined, () => null)
     );
     expect(kept[0].totalPieces).toBeGreaterThan(1);
+  });
+
+  it('marks a slanted bin whose lean passes the bed, as the grid marks it', () => {
+    // 6 units are 252 mm, which fits the bed. The top of the lean reaches further.
+    const six = (id: string, angleDeg?: number): Bin => ({
+      id: binId(id),
+      layerId: layerId('l1'),
+      x: gridUnits(0),
+      y: gridUnits(0),
+      width: gridUnits(6),
+      depth: gridUnits(6),
+      height: heightUnits(6),
+      category: categoryId('c1'),
+      label: id,
+      notes: '',
+      ...(angleDeg === undefined ? {} : { slant: { angleDeg, side: 'back' } }),
+    });
+    const fit: PrintSplitFit = {
+      ...fitAt(6, undefined, (b) => placedSlant(b, createTestLayout())),
+      bedWidthMm: 256,
+      bedDepthMm: 256,
+    };
+    const rows = generatePrintList([six('upright'), six('lean', 30), six('tilt', 2)], fit);
+    const marked = Object.fromEntries(rows.map((row) => [row.labels[0], row.keptWhole === true]));
+    expect(marked).toEqual({ upright: false, lean: true, tilt: false });
+    expect(rows.every((row) => row.totalPieces === 1)).toBe(true);
   });
 
   describe('a design that cuts along grid lines', () => {
