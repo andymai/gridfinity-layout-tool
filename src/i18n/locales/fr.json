@@ -6147,6 +6147,7 @@
   "askAi.change.previewing": "La plaque de base affiche ces modifications jusqu'à ce que vous choisissiez.",
   "askAi.change.previewingLayout": "La grille affiche ces modifications jusqu'à ce que vous choisissiez.",
   "askAi.change.previewingLayers": "La grille affiche ces modifications un layer à la fois. Changez de layer pour toutes les voir.",
+  "askAi.change.previewingNewLayer": "La grille affiche les modifications un layer à la fois. Elle n'affiche un nouveau layer qu'après l'application de la modification.",
   "askAi.change.designerOnly": "Ces modifications concernent le concepteur de bacs. Passez à {tool} pour les appliquer.",
   "askAi.change.openDesigner": "Ouvrez le design dans {tool}, puis posez à nouveau la question.",
   "askAi.change.previewingDesign": "Le concepteur de bacs affiche ces modifications jusqu'à ce que vous choisissiez.",

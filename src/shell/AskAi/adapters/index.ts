@@ -6,7 +6,7 @@ import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
-import type * as LayoutPreview from './layoutPreview';
+import { lazyCalls } from './lazyCalls';
 
 function layoutSituation(): AskAiSituation {
   const { activeLayoutId, layout } = useLayoutStore.getState();
@@ -15,17 +15,7 @@ function layoutSituation(): AskAiSituation {
   return layout.bins.some((bin) => bin.layerId === STAGING_ID) ? 'stash' : 'default';
 }
 
-let layoutPreview: Promise<typeof LayoutPreview> | null = null;
-
-// One promise for a preview and its clear, so they run in the order called. A
-// load that failed runs again with the next preview.
-function loadLayoutPreview(): Promise<typeof LayoutPreview> {
-  layoutPreview ??= import('./layoutPreview').catch((error: unknown) => {
-    layoutPreview = null;
-    throw error;
-  });
-  return layoutPreview;
-}
+const layoutPreview = lazyCalls(() => import('./layoutPreview'));
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
@@ -38,18 +28,9 @@ const layoutAdapter: AskAiAdapter = {
     const { checkLayoutOnScreen } = await import('./layoutCheck');
     return checkLayoutOnScreen(layout);
   },
-  preview: (call) => {
-    void loadLayoutPreview().then(
-      (module) => module.showLayoutPreview(call),
-      () => undefined
-    );
-  },
-  clearPreview: () => {
-    void layoutPreview?.then(
-      (module) => module.endLayoutPreview(),
-      () => undefined
-    );
-  },
+  preview: (call) => layoutPreview.call((module) => module.showLayoutPreview(call)),
+  // Inside the call when the ghosts show: Apply writes the layout in its next line.
+  clearPreview: () => layoutPreview.callIfStarted((module) => module.endLayoutPreview()),
   situation: {
     subscribe: (listener) => useLayoutStore.subscribe(listener),
     get: layoutSituation,

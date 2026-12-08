@@ -233,13 +233,21 @@ export function placeChanges(before: Layout, after: Layout): PlaceChanges {
   };
 }
 
-/** Whether a layer other than `layerId` holds a part of `changes`: the grid shows one layer at a time. */
-export function reachesPastLayer(changes: PlaceChanges, before: Layout, layerId: string): boolean {
+/**
+ * How much of `changes` the grid can show, one layer at a time: all on the open
+ * layer, a part on other layers of the layout, or a part on a layer that the
+ * set adds, which no one can open before Apply.
+ */
+export type GridReach = 'open' | 'layers' | 'newLayer';
+
+export function gridReach(changes: PlaceChanges, before: Layout, layerId: string): GridReach {
+  const live = new Set<string>(before.layers.map((layer) => layer.id));
+  if (changes.bins.some((bin) => !live.has(bin.layerId))) return 'newLayer';
   const leaves = new Set<string>(changes.leaving);
-  return (
+  const past =
     changes.bins.some((bin) => bin.layerId !== layerId) ||
-    before.bins.some((bin) => leaves.has(bin.id) && bin.layerId !== layerId)
-  );
+    before.bins.some((bin) => leaves.has(bin.id) && bin.layerId !== layerId);
+  return past ? 'layers' : 'open';
 }
 
 /**

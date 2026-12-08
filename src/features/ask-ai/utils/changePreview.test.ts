@@ -4,7 +4,8 @@ import type { Bin } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
-import { placeChanges, previewChanges, reachesPastLayer } from './changePreview';
+import { gridReach, placeChanges, previewChanges } from './changePreview';
+import type { GridReach } from './changePreview';
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
@@ -229,30 +230,45 @@ describe('placeChanges', () => {
   });
 });
 
-describe('reachesPastLayer', () => {
+describe('gridReach', () => {
   const pliers = bin('a', 0, 'Pliers');
   const glue = bin('b', 1, 'Glue');
   const upper = { ...bin('u', 0, 'Tape'), layerId: layerId('layer2') };
-  const before = createTestLayout({ bins: [pliers, glue, upper] });
-  const past = (bins: Bin[], open: string): boolean =>
-    reachesPastLayer(placeChanges(before, createTestLayout({ bins })), before, open);
+  const layers = [
+    { id: layerId('layer1'), name: 'Layer 1', height: heightUnits(3) },
+    { id: layerId('layer2'), name: 'Layer 2', height: heightUnits(3) },
+  ];
+  const before = createTestLayout({ layers, bins: [pliers, glue, upper] });
+  const reach = (bins: Bin[], open: string, after = layers): GridReach =>
+    gridReach(placeChanges(before, createTestLayout({ layers: after, bins })), before, open);
 
-  it('is false when the open layer holds each bin that changes or leaves', () => {
+  it('is the open layer when it holds each bin that changes or leaves', () => {
     const moved = { ...pliers, x: gridUnits(4) };
-    expect(past([moved, upper], 'layer1')).toBe(false);
+    expect(reach([moved, glue, upper], 'layer1')).toBe('open');
   });
 
-  it('is true for a bin that ends up on another layer', () => {
-    expect(
-      past([pliers, glue, upper, { ...bin('n', 2, 'New'), layerId: layerId('added') }], 'layer1')
-    ).toBe(true);
-    expect(
-      past([pliers, { ...glue, layerId: layerId('layer2'), x: gridUnits(3) }, upper], 'layer2')
-    ).toBe(true);
+  it('is other layers for a bin that ends up on another layer of the layout', () => {
+    const raised = { ...glue, layerId: layerId('layer2'), x: gridUnits(3) };
+    expect(reach([pliers, raised, upper], 'layer2')).toBe('layers');
+    expect(reach([pliers, glue, upper, { ...bin('n', 2, 'New') }], 'layer2')).toBe('layers');
   });
 
-  it('is true for a bin that leaves another layer', () => {
-    expect(past([pliers, glue], 'layer1')).toBe(true);
-    expect(past([pliers, glue], 'layer2')).toBe(false);
+  it('is other layers for a bin that leaves another layer', () => {
+    expect(reach([pliers, glue], 'layer1')).toBe('layers');
+    expect(reach([pliers, glue], 'layer2')).toBe('open');
+  });
+
+  it('is a new layer for a bin on a layer that the set adds, also with changes on the open layer', () => {
+    const added = [...layers, { id: layerId('added'), name: 'Layer 3', height: heightUnits(3) }];
+    const onNew = { ...bin('n', 2, 'New'), layerId: layerId('added') };
+    expect(reach([pliers, glue, upper, onNew], 'layer1', added)).toBe('newLayer');
+    const moved = { ...pliers, x: gridUnits(4) };
+    expect(reach([moved, glue, upper, onNew], 'layer1', added)).toBe('newLayer');
+  });
+
+  it('is the open layer for a set that adds a layer and puts no bin on it', () => {
+    const added = [...layers, { id: layerId('added'), name: 'Layer 3', height: heightUnits(3) }];
+    const moved = { ...pliers, x: gridUnits(4) };
+    expect(reach([moved, glue, upper], 'layer1', added)).toBe('open');
   });
 });

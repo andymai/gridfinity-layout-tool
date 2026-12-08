@@ -6147,6 +6147,7 @@
   "askAi.change.previewing": "Die Grundplatte zeigt diese Änderungen, bis du dich entscheidest.",
   "askAi.change.previewingLayout": "Das Raster zeigt diese Änderungen, bis du dich entscheidest.",
   "askAi.change.previewingLayers": "Das Raster zeigt diese Änderungen Layer für Layer. Wechsle die Layer, um alle zu sehen.",
+  "askAi.change.previewingNewLayer": "Das Raster zeigt die Änderungen Layer für Layer. Einen neuen Layer zeigt es erst, nachdem du die Änderung angewendet hast.",
   "askAi.change.designerOnly": "Diese Änderungen sind für den Bin-Designer. Wechsle zu {tool}, um sie anzuwenden.",
   "askAi.change.openDesigner": "Öffne das Design in {tool} und frag dann noch einmal.",
   "askAi.change.previewingDesign": "Der Bin-Designer zeigt diese Änderungen, bis du dich entscheidest.",

@@ -81,6 +81,24 @@ describe('the layout preview', () => {
     await waitFor(() => expect(shown()).toBeNull());
   });
 
+  it('ends a shown preview inside the call, so the write of Apply finds no ghost to run again', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    const adapter = renderHook(() => useAskAiAdapter('layout')).result.current;
+    adapter.preview?.(addBin);
+    await waitFor(() => expect(shown()).not.toBeNull());
+
+    adapter.clearPreview?.();
+    expect(shown()).toBeNull();
+    const layout = useLayoutStore.getState().layout;
+    useLayoutStore.setState({ layout: { ...layout, bins: [...layout.bins] } });
+    expect(shown()).toBeNull();
+
+    adapter.preview?.(addBin);
+    expect(shown()).not.toBeNull();
+    adapter.clearPreview?.();
+    expect(shown()).toBeNull();
+  });
+
   it('runs a preview and its clear in the order called', async () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
     const adapter = renderHook(() => useAskAiAdapter('layout')).result.current;

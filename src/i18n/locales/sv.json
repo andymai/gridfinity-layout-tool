@@ -6147,6 +6147,7 @@
   "askAi.change.previewing": "Bottenplattan visar de här ändringarna tills du väljer.",
   "askAi.change.previewingLayout": "Rutnätet visar de här ändringarna tills du väljer.",
   "askAi.change.previewingLayers": "Rutnätet visar de här ändringarna ett lager i taget. Byt lager för att se alla.",
+  "askAi.change.previewingNewLayer": "Rutnätet visar ändringarna ett lager i taget. Ett nytt lager visas först när du har tillämpat ändringen.",
   "askAi.change.designerOnly": "De här ändringarna gäller fackdesignern. Byt till {tool} för att tillämpa dem.",
   "askAi.change.openDesigner": "Öppna designen i {tool} och fråga sedan igen.",
   "askAi.change.previewingDesign": "Fackdesignern visar de här ändringarna tills du väljer.",

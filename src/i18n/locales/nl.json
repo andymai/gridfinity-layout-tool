@@ -6147,6 +6147,7 @@
   "askAi.change.previewing": "De basisplaat toont deze wijzigingen totdat je kiest.",
   "askAi.change.previewingLayout": "Het raster toont deze wijzigingen totdat je kiest.",
   "askAi.change.previewingLayers": "Het raster toont deze wijzigingen één layer tegelijk. Wissel van layer om ze allemaal te zien.",
+  "askAi.change.previewingNewLayer": "Het raster toont de wijzigingen één layer tegelijk. Een nieuwe layer toont het pas nadat je de wijziging hebt toegepast.",
   "askAi.change.designerOnly": "Deze wijzigingen zijn voor de bakontwerper. Schakel naar {tool} om ze toe te passen.",
   "askAi.change.openDesigner": "Open het ontwerp in {tool} en vraag het daarna opnieuw.",
   "askAi.change.previewingDesign": "De bakontwerper toont deze wijzigingen totdat je kiest.",

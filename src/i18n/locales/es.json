@@ -6147,6 +6147,7 @@
   "askAi.change.previewing": "La base muestra estos cambios hasta que elijas.",
   "askAi.change.previewingLayout": "La cuadrícula muestra estos cambios hasta que elijas.",
   "askAi.change.previewingLayers": "La cuadrícula muestra estos cambios de un layer a la vez. Cambia de layer para verlos todos.",
+  "askAi.change.previewingNewLayer": "La cuadrícula muestra los cambios de un layer a la vez. Un layer nuevo solo se muestra después de aplicar el cambio.",
   "askAi.change.designerOnly": "Estos cambios son para el diseñador de bins. Cambia a {tool} para aplicarlos.",
   "askAi.change.openDesigner": "Abre el diseño en {tool} y vuelve a preguntar.",
   "askAi.change.previewingDesign": "El diseñador de bins muestra estos cambios hasta que elijas.",

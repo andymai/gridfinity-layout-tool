@@ -1,11 +1,3 @@
-/**
- * A change that waits for the reader, drawn over the grid: the bins it adds or
- * changes as they would end up, and the bins that would leave their place.
- *
- * View state apart from the layout, like the selection: to show or clear it
- * never touches the bins, the undo history or the save.
- */
-
 import { create } from 'zustand';
 import type { BinId, GridUnits } from '@/core/types';
 
@@ -33,7 +25,6 @@ interface ProposedBinsState {
 
 export const useProposedBins = create<ProposedBinsState>(() => ({ proposal: null }));
 
-/** Draws `proposal` over the grid, in place of any shown before. */
 export function showProposedBins(proposal: ProposedBins): void {
   useProposedBins.setState({ proposal });
 }

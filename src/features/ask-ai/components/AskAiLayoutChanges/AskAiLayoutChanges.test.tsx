@@ -94,6 +94,30 @@ describe('AskAiLayoutChanges', () => {
     ).toBeInTheDocument();
   });
 
+  it('says that the grid shows a new layer only after Apply, and does not say to switch to it', () => {
+    const call = addBin('desk');
+    const onNewLayer = {
+      ...call,
+      data: {
+        input: {
+          summary: 'Add a layer with a bin',
+          ops: [
+            { op: 'addLayer', ref: 'top' },
+            { op: 'addBin', layer: { ref: 'top' }, x: 0, y: 0, width: 1, depth: 1, height: 3 },
+          ],
+        },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={onNewLayer} previewing />);
+    expect(
+      screen.getByText(
+        'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Switch layers/)).toBeNull();
+  });
+
   it('names no grid for a set that changes no bin on it', () => {
     const call = addBin('desk');
     const onlyLayer = {

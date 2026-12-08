@@ -9,7 +9,8 @@ import { useLocale, useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
-import { placeChanges, previewChanges, reachesPastLayer } from '../../utils/changePreview';
+import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
+import type { GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
@@ -36,6 +37,12 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
   },
   delete: { paths: ['M3 8h10'], tone: 'bg-error-muted text-error' },
 };
+
+const PREVIEWING = {
+  open: 'askAi.change.previewingLayout',
+  layers: 'askAi.change.previewingLayers',
+  newLayer: 'askAi.change.previewingNewLayer',
+} as const satisfies Record<GridReach, string>;
 
 function GroupRow({
   group,
@@ -246,11 +253,7 @@ export function AskAiLayoutChanges({
         )}
         {previewing && onGrid !== null && onGrid.bins.length + onGrid.leaving.length > 0 && (
           <p className="text-xs text-content-tertiary">
-            {t(
-              reachesPastLayer(onGrid, layout, activeLayerId)
-                ? 'askAi.change.previewingLayers'
-                : 'askAi.change.previewingLayout'
-            )}
+            {t(PREVIEWING[gridReach(onGrid, layout, activeLayerId)])}
           </p>
         )}
         {preview.kind === 'refused' && (

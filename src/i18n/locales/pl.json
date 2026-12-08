@@ -6479,6 +6479,7 @@
   "askAi.change.previewing": "Płyta bazowa pokazuje te zmiany, dopóki nie wybierzesz.",
   "askAi.change.previewingLayout": "Siatka pokazuje te zmiany, dopóki nie wybierzesz.",
   "askAi.change.previewingLayers": "Siatka pokazuje te zmiany po jednej warstwie naraz. Przełączaj warstwy, aby zobaczyć wszystkie.",
+  "askAi.change.previewingNewLayer": "Siatka pokazuje zmiany po jednej warstwie naraz. Nową warstwę pokaże dopiero po zastosowaniu zmiany.",
   "askAi.change.designerOnly": "Te zmiany dotyczą projektanta binów. Przełącz na {tool}, aby je zastosować.",
   "askAi.change.openDesigner": "Otwórz projekt w {tool}, a potem zapytaj ponownie.",
   "askAi.change.previewingDesign": "Projektant binów pokazuje te zmiany, dopóki nie wybierzesz.",
