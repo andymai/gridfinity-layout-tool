@@ -23,6 +23,7 @@
  * next session retries them.
  */
 
+import { abandon } from '@/shared/utils/abandon';
 import { useEffect } from 'react';
 import { isErr, isOk } from '@/core/result';
 import { createLogger } from '@/core/logger';
@@ -321,7 +322,7 @@ export function useBackgroundThumbnailRegen(
     });
 
     return () => {
-      controller.abort();
+      abandon(controller);
       cancelScheduled();
       if (!finished) sessionStarted = false;
     };

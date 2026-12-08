@@ -8,6 +8,7 @@
  * Updates IndexedDB and the local designs array as each thumbnail completes.
  */
 
+import { abandon } from '@/shared/utils/abandon';
 import { useEffect, useRef } from 'react';
 import type { SavedDesign } from '../types';
 import { THUMBNAIL_VERSION } from '../types';
@@ -46,7 +47,7 @@ export function useThumbnailRegeneration(
     if (needsRegen.length === 0) return;
 
     // Cancel any previous run
-    abortRef.current?.abort();
+    abandon(abortRef.current);
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -85,7 +86,7 @@ export function useThumbnailRegeneration(
     })();
 
     return () => {
-      controller.abort();
+      abandon(controller);
     };
   }, [designs]);
 }

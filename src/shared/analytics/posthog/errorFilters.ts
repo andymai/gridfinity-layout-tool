@@ -1,3 +1,4 @@
+import { ABANDONED_MESSAGE } from '@/shared/utils/abandon';
 // Import the leaf module directly, not the `@/shared/webgl` barrel: the barrel
 // re-exports WebGLFallback, which imports this analytics package back — a cycle.
 import { detectWebGL, webglFailureReason } from '@/shared/webgl/detectWebGL';
@@ -281,6 +282,14 @@ function isNavigationAbort(exception: ExceptionLike): boolean {
 }
 
 /**
+ * An abort from `abandon`: the code that started the work no longer wants its
+ * result, and every app catch handles it. A `fetch` wrapper that code outside
+ * the app puts in the page keeps a second promise on the request and can leave
+ * it unhandled. Its stack then points at our `abandon` call, but nothing failed.
+ */
+const ABANDONED_ABORT = `AbortError: ${ABANDONED_MESSAGE}`;
+
+/**
  * A script injected into the page with no file of its own (extensions and
  * in-app browser hosts run code this way) that throws. posthog-js marks its
  * frames `in_app: false`, and the scheme checks in `isExtensionSourced` have no
@@ -316,8 +325,9 @@ const POSTHOG_TRANSPORT_TIMEOUT = /^PostHog request timed out/;
 /**
  * PostHog `before_send` hook. Drops `$exception` events whose **primary**
  * exception matches the extension/noise filters, a deliberate bridge
- * cancellation, the R3F canvas teardown race, a stackless navigation abort, a
- * fileless injected-script throw, or posthog-js's own request timeout;
+ * cancellation, the R3F canvas teardown race, a stackless navigation abort, an
+ * abandoned abort, a fileless injected-script throw, or posthog-js's own
+ * request timeout;
  * collapses a below-floor runtime's errors into one capture per session;
  * dedupes the WebGL context-creation
  * burst, pins chunk-load failures to one fingerprint and captures them once
@@ -353,6 +363,7 @@ export function filterExceptionForPosthog(
   if (primaryException && isExtensionSourced(primaryException)) return null;
   if (primaryException && isCanvasTeardownRace(primaryException)) return null;
   if (primaryException && isNavigationAbort(primaryException)) return null;
+  if (primary === ABANDONED_ABORT) return null;
   if (primaryException && isInjectedScriptThrow(primaryException)) return null;
   if (primary !== undefined && POSTHOG_TRANSPORT_TIMEOUT.test(primary)) return null;
 

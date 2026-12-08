@@ -17,6 +17,7 @@
  * print nozzle, the print bed, or the arrival of a mesh file it names.
  */
 
+import { abandon } from '@/shared/utils/abandon';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
@@ -66,7 +67,7 @@ function update(id: number, patch: Partial<DesignPreviewSession>): void {
 
 function stopWatch(): void {
   if (!watch) return;
-  watch.controller.abort();
+  abandon(watch.controller);
   watch.stop();
   if (watch.splitTimer !== null) clearTimeout(watch.splitTimer);
   if (watch.leaveTimer !== null) clearTimeout(watch.leaveTimer);
@@ -291,7 +292,7 @@ export function applyDesignPreview(mutate: () => void): boolean {
   if (watch !== w) return true;
 
   // The live build of the same params takes over; this one would only race it.
-  w.controller.abort();
+  abandon(w.controller);
   if (!current.generation.mesh || current.params !== current.proposal) {
     // Nothing of the applied proposal is on screen to hold over the live canvas.
     end();

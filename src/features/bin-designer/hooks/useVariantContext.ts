@@ -6,6 +6,7 @@
  * through the storage actions that also rewrite `params`.
  */
 
+import { abandon } from '@/shared/utils/abandon';
 import { useCallback, useEffect, useState } from 'react';
 import { isOk } from '@/core/result';
 import { designId as toDesignId } from '@/core/types';
@@ -100,7 +101,7 @@ export function useVariantContext(currentDesignId: string | null): VariantContex
     })();
 
     return () => {
-      controller.abort();
+      abandon(controller);
     };
   }, [currentDesignId, generation]);
 
