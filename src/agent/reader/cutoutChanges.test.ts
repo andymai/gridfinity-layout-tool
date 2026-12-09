@@ -112,6 +112,8 @@ const rules: CutoutRules = {
       room: ids.length > 0 ? { width: width + 1, depth: 3 } : null,
       grows: true,
       fits: false,
+      // A pocket up to 30 mm wide fits the floor at another place.
+      movable: ids.filter((id) => (list(params).find((p) => p.id === id)?.width ?? 99) <= 30),
     };
   },
   units: (_params, ids) => ids.length,
@@ -895,17 +897,148 @@ describe('an arrange op', () => {
     });
   });
 
-  it('runs no arrange check for a change without an op', () => {
+  it("runs no check of an arrangement's pockets for a change without an op", () => {
     let checked = false;
     const watched: CutoutRules = {
       ...rules,
-      offFloor: (params) => {
+      issues: (params) => {
         checked = true;
-        return rules.offFloor(params);
+        return rules.issues(params);
       },
     };
     expect(runOps([{ path: 'p1.x', value: 12 }], watched)).toMatchObject({ kind: 'preview' });
     expect(checked).toBe(false);
+  });
+});
+
+describe('a pocket that a change places', () => {
+  const wide = { shape: 'rectangle', x: 75, y: 5, width: 60, depth: 8 };
+  const place = (set: { path: string; value: unknown }[], with_: CutoutRules = rules) =>
+    prepareCutoutChanges(open, { summary: 'Place', set }, with_);
+
+  it('refuses a new pocket that reaches past the floor, with the room that the bin needs', () => {
+    expect(place([{ path: 'new.1', value: wide }])).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'new.1',
+        reason:
+          'These changes put "new.1" past the floor. The bin needs 2 x 3 grid units, and this tool does not resize the bin.',
+        room: [
+          { path: 'width', value: 2 },
+          { path: 'depth', value: 3 },
+        ],
+      },
+    });
+  });
+
+  it('names no room for a pocket that the floor holds at another place', () => {
+    const small = place([{ path: 'new.1', value: { ...wide, width: 20 } }]);
+    expect(small).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'new.1',
+        reason:
+          'These changes put "new.1" past the floor. The floor is 80 x 40 mm, which holds each of them, so give x and y values that keep the whole pocket on the floor.',
+      },
+    });
+    // One pocket that fits at no place decides for both: "p1" has no width that the floor holds.
+    expect(
+      place([
+        { path: 'new.1', value: { ...wide, width: 20 } },
+        { path: 'p1.x', value: 75 },
+      ])
+    ).toMatchObject({
+      data: {
+        reason: expect.stringContaining('put "p1", "new.1" past the floor. The bin needs'),
+        room: [{ path: 'width' }, { path: 'depth' }],
+      },
+    });
+  });
+
+  it('refuses a change of place or size that puts a pocket past the floor, by its path', () => {
+    expect(place([{ path: 'p1.x', value: 75 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.x', reason: expect.stringContaining('"p1" past the floor') },
+    });
+    expect(place([{ path: 'p1.x', value: 60 }])).toMatchObject({ kind: 'preview' });
+  });
+
+  it('keeps a pocket that was past the floor, while the changes leave its place and size', () => {
+    // "off" sits at x 85.
+    expect(place([{ path: 'off.cutDepth', value: 3 }])).toMatchObject({ kind: 'preview' });
+    expect(place([{ path: 'off.y', value: 6 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'off.y' },
+    });
+  });
+
+  it('names a way out that fits a bin that cannot grow, and a pocket that no bin holds', () => {
+    const masked: CutoutRules = {
+      ...rules,
+      offFloor: (p) => ({ ...rules.offFloor(p), room: null, grows: false, movable: [] }),
+    };
+    expect(place([{ path: 'new.1', value: wide }], masked)).toMatchObject({
+      data: {
+        path: 'new.1',
+        reason:
+          'These changes put "new.1" past the floor, and this tool cannot grow a bin with a custom footprint. Make the pocket smaller, or give it another x, y or rotation. Only the bin designer makes room in such a bin.',
+      },
+    });
+    const huge: CutoutRules = {
+      ...rules,
+      offFloor: (p) => ({ ...rules.offFloor(p), room: null }),
+    };
+    const none = place([{ path: 'new.1', value: wide }], huge);
+    expect(none).toMatchObject({
+      data: { reason: expect.stringContaining('No bin size that the designer allows holds them') },
+    });
+    expect(none).not.toHaveProperty('data.room');
+  });
+
+  it('names the size at which the same changes go through, not the first size', () => {
+    // The floor ends 5 mm later for each unit of width: x 78 needs 3 units, one grow past the first room.
+    const far = place([{ path: 'new.1', value: { ...wide, x: 78 } }]);
+    expect(far).toMatchObject({
+      data: {
+        room: [
+          { path: 'width', value: 3 },
+          { path: 'depth', value: 3 },
+        ],
+      },
+    });
+  });
+
+  it("leaves a pocket that an op moves to the arrangement's check", () => {
+    expect(
+      place([
+        { path: 'new.1', value: wide },
+        { path: 'arrange.1', value: { ids: ['p1'] } },
+      ])
+    ).toMatchObject({ kind: 'refused', data: { path: 'new.1' } });
+    // The op moves every pocket, the new one with them, into a row from x 0.
+    const all = place([
+      { path: 'new.1', value: wide },
+      { path: 'arrange.1', value: {} },
+    ]);
+    expect(all).toMatchObject({ kind: 'refused', data: { path: 'arrange.1' } });
+  });
+
+  it('answers with a refusal that passes the schema, and that the editor can throw into', () => {
+    const refused = place([{ path: 'new.1', value: wide }]);
+    if (refused.kind !== 'refused') throw new Error('fits');
+    expect(proposeCutoutChangesData.safeParse(refused.data).success).toBe(true);
+    const broken: CutoutRules = {
+      ...rules,
+      offFloor: () => {
+        throw new Error('no board');
+      },
+    };
+    expect(place([{ path: 'new.1', value: wide }], broken)).toMatchObject({
+      kind: 'refused',
+      data: { path: null, reason: 'The cutout editor could not check these changes.' },
+    });
   });
 });
 
@@ -1186,7 +1319,13 @@ describe('an Outline cleanup', () => {
   it('refuses a cleanup that reaches past the floor, with the off-floor reason even at the corner', () => {
     const past: CutoutRules = {
       ...rules,
-      offFloor: (params) => ({ ids: widened(params), room: null, grows: true, fits: false }),
+      offFloor: (params) => ({
+        ids: widened(params),
+        room: null,
+        grows: true,
+        fits: false,
+        movable: [],
+      }),
     };
     const smoothed = (rulesFor: CutoutRules) =>
       prepareCutoutChanges(
@@ -1218,7 +1357,7 @@ describe('an Outline cleanup', () => {
   it('keeps a pocket that was past the floor before the cleanup, as the corner rule keeps a fault', () => {
     const already: CutoutRules = {
       ...rules,
-      offFloor: () => ({ ids: ['g1'], room: null, grows: true, fits: false }),
+      offFloor: () => ({ ids: ['g1'], room: null, grows: true, fits: false, movable: [] }),
     };
     expect(
       prepareCutoutChanges(

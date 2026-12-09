@@ -275,6 +275,45 @@ describe('a design change with pockets', () => {
     expect((result as { pockets?: { added: number } }).pockets?.added).toBeGreaterThanOrEqual(4);
   });
 
+  it('takes the room that a refused pocket of a traced tool names, with the same pocket, in one card', async () => {
+    useDesignerStore
+      .getState()
+      .setParams({ style: 'solid', base: { ...params().base, solid: true } });
+    const outline: [number, number][] = [
+      [0, 0],
+      [150, 0],
+      [150, 30],
+      [0, 30],
+    ];
+    keepPhotoOutlines(
+      '3f9a2c',
+      new Map([['t1', { units: 'mm', long: 150, slack: 0, points: outline }]])
+    );
+    const tool = { path: 'new.1', value: { shape: 'path', trace: '3f9a2c.t1', x: 10, y: 10 } };
+    const alone = await prepareCutoutCall({
+      id: 'toolu_tool',
+      name: 'propose_cutout_changes',
+      input: { summary: 'Add the tool', set: [tool] },
+    });
+    expect(alone?.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'new.1',
+      reason: expect.stringContaining('These changes put "new.1" past the floor. The bin needs'),
+    });
+    const room = (alone?.settled as { room?: { path: string; value: unknown }[] } | undefined)
+      ?.room;
+    expect(room).toBeDefined();
+
+    const card = await prepared(call(room ?? [], [tool]));
+    expect(card.settled).toBeUndefined();
+    expect(await apply(card)).toMatchObject({
+      outcome: 'applied',
+      pockets: { added: 1, changed: 0, removed: 0 },
+    });
+    expect(params().width).toBeGreaterThan(2);
+    expect(params().cutouts.at(-1)).toMatchObject({ shape: 'path', x: 10, y: 10, width: 150 });
+  });
+
   it('ends the ghosts on a clear', async () => {
     const card = await prepared(
       call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }])

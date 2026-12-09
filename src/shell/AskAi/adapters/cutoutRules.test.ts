@@ -1346,7 +1346,7 @@ describe('a pocket from a photo trace, through the editor', () => {
   });
 
   it('sizes that room with the outline', () => {
-    expect(added({ trace: '3f9a2c.t1', lengthMm: 120 })?.clearance).toBe(0.65);
+    expect(added({ trace: '3f9a2c.t1', lengthMm: 120, x: 1 })?.clearance).toBe(0.65);
   });
 
   it('keeps the fit that the model gives', () => {
@@ -1354,6 +1354,19 @@ describe('a pocket from a photo trace, through the editor', () => {
       clearance: 1,
       chamferWidth: 0,
     });
+  });
+
+  it('refuses a traced tool that is longer than the floor, with the room that then holds it', () => {
+    const tool = { trace: '3f9a2c.t1', lengthMm: 140 };
+    const refused = add(tool);
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+    expect(refused.data.path).toBe('new.1');
+    expect(refused.data.room).toEqual([
+      { path: 'width', value: 4 },
+      { path: 'depth', value: 2 },
+    ]);
+    useDesignerStore.getState().setParams({ width: 4 });
+    expect(add(tool)).toMatchObject({ kind: 'preview' });
   });
 
   it('gives an outline that the model draws no fit of its own', () => {

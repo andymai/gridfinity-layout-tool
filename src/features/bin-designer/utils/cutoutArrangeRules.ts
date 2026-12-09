@@ -318,13 +318,15 @@ export function arrangeRules(
         ...new Set(copies.filter((c) => isCutoutOffBoard(c.cutout, board)).map((c) => c.owner)),
       ];
       const grows = !isPartialMask(design.cellMask);
-      if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false };
+      if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false, movable: [] };
       // The copies that the floor check sees, so a hidden one far out sizes nothing.
       const shown = fromOrigin(copies.map((c) => c.cutout));
       const room = computeGrowToFit(design, shown, halfGridMode());
       // Grow bin to fit gives no size for a span that the floor already holds.
       const fits = room === null && spanFits(design, shown);
-      return { ids, room, grows, fits };
+      const own = (id: string): Cutout[] =>
+        copies.filter((c) => c.owner === id).map((c) => c.cutout);
+      return { ids, room, grows, fits, movable: ids.filter((id) => spanFits(design, own(id))) };
     },
     issues: (params) => {
       const design = params as unknown as BinParams;

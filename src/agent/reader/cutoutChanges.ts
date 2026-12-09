@@ -15,6 +15,7 @@ import {
   fitRoom,
   isArrangeHead,
   opChanges,
+  placedProblem,
   runArrangeOp,
   type ArrangeRules,
   type ArrangeRun,
@@ -492,15 +493,15 @@ function prepareOn(
           : { outcome: 'applied', added: 0, changed: 0, removed: 0 };
       }
     : null;
-  if (run.heads.size > 0) {
-    let arranged: ReturnType<typeof arrangeProblem>;
-    try {
-      arranged = arrangeProblem(open, after, run.moved, rules, replay);
-    } catch {
-      return refused(null, 'The cutout editor could not check these changes.');
-    }
-    if (arranged !== null) return refused(arranged.path, arranged.reason, arranged.room);
+  let stands: ReturnType<typeof arrangeProblem>;
+  try {
+    stands =
+      placedProblem(open, after, touched, run.moved, floor, rules, replay) ??
+      (run.heads.size > 0 ? arrangeProblem(open, after, run.moved, rules, replay) : null);
+  } catch {
+    return refused(null, 'The cutout editor could not check these changes.');
   }
+  if (stands !== null) return refused(stands.path, stands.reason, stands.room);
   const cleanup = run.smooths.size > 0 ? smoothProblem(open, after, run.smooths, rules) : null;
   if (cleanup !== null) return refused(cleanup.path, cleanup.reason);
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
