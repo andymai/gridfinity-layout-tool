@@ -8,7 +8,6 @@ import { cardOptions, toolSize, traceAll } from '@/shared/scanReview/scanFlow';
 import { decodeImageToCanvas, imageDataFromCanvas, wideHoles } from '@/shared/scanTrace';
 import type { Point, SceneReference, SceneTrace } from '@/shared/scanTrace';
 
-/** The size of the picture that the trace's image points are in. */
 export interface TraceFrame {
   readonly width: number;
   readonly height: number;
@@ -40,7 +39,6 @@ function boxOf(points: readonly Point[], frame: TraceFrame): PhotoTool['box'] {
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 const withinMm = (value: number): number => Math.min(PHOTO_OUTLINE_LIMITS.SIZE_MM, tenth(value));
 
-/** What gave the scale, with the place of a card or a sheet of paper, which the model can then check in the photo. */
 function scaleOf(reference: SceneReference | null, frame: TraceFrame): PhotoScale | null {
   if (reference === null) return null;
   switch (reference.kind) {
@@ -59,7 +57,6 @@ function scaleOf(reference: SceneReference | null, frame: TraceFrame): PhotoScal
   }
 }
 
-/** What the model reads of a trace: the largest tools, each with its size and its place in the photo. */
 export function outlinesOf(scene: SceneTrace, frame: TraceFrame): ReadPhotoOutlinesData {
   const scaled = scene.units === 'mm';
   const sized = scene.shapes.flatMap((shape) => {
@@ -113,16 +110,15 @@ function withLimit(work: Promise<ReadPhotoOutlinesData>): Promise<ReadPhotoOutli
 // The model can read the outlines again in a later round, and the trace is slow.
 const traces = new WeakMap<AskPhoto, Promise<ReadPhotoOutlinesData>>();
 
-/** The tools in a photo of the chat, traced on this device. */
 export function readPhotoOutlines(photo: AskPhoto | null): Promise<ReadPhotoOutlinesData> {
   if (photo === null) return Promise.resolve({ photo: null, missing: 'noPhoto' });
   const kept = traces.get(photo);
   if (kept !== undefined) return kept;
   const reading = withLimit(trace(photo).catch(() => FAILED));
   traces.set(photo, reading);
-  // A trace that did not run can run the next time, for example once the tracer's model loads.
+  // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
   void reading.then((data) => {
-    if (data.missing === 'failed') traces.delete(photo);
+    if (data.photo === null) traces.delete(photo);
   });
   return reading;
 }

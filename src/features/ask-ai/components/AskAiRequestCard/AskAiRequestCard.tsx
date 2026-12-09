@@ -23,7 +23,6 @@ export interface AskAiRequestCardProps {
    * the room keeps, and a baseplate change on the baseplate page, which shows it.
    */
   readonly toolMode?: AskAiMode | null;
-  /** What the browser does while the calls load, when one call is all that it does. */
   readonly loadingText?: string;
 }
 

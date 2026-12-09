@@ -239,10 +239,14 @@ describe('readPhotoOutlines', () => {
     expect(traceAll).toHaveBeenCalledTimes(2);
   });
 
-  it('finds no tool when the tracer finds none', async () => {
-    vi.mocked(traceAll).mockResolvedValue(err('noObject'));
+  it('finds no tool when the tracer finds none, and traces again the next time', async () => {
+    const sent = photo();
+    // The tracer gives the same result when its model did not load, which a later read can mend.
+    vi.mocked(traceAll).mockResolvedValueOnce(err('noObject'));
 
-    expect(await readPhotoOutlines(photo())).toEqual({ photo: null, missing: 'noTool' });
+    expect(await readPhotoOutlines(sent)).toEqual({ photo: null, missing: 'noTool' });
+    expect((await readPhotoOutlines(sent)).photo?.found).toBe(1);
+    expect(traceAll).toHaveBeenCalledTimes(2);
   });
 
   it('says that the trace failed, and traces again the next time', async () => {

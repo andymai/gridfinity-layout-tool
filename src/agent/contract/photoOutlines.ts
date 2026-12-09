@@ -1,10 +1,5 @@
 import { z } from 'zod';
 
-/**
- * The app door's read of the tools in the photo that the reader sent: the
- * browser traces them on the reader's device, and the model gets the size of
- * each one and its place in the photo.
- */
 export const READ_PHOTO_OUTLINES = 'read_photo_outlines';
 
 export const PHOTO_OUTLINE_LIMITS = {

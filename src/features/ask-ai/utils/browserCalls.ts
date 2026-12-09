@@ -171,7 +171,6 @@ function designElsewhere(call: BrowserCall): PreparedCall {
   };
 }
 
-/** The newest photo that a question of the chat sent, while this page still holds it. */
 export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
   exchanges.findLast((exchange) => exchange.photo !== undefined)?.photo ?? null;
 
