@@ -37,6 +37,20 @@ describe('InlineEditText', () => {
     expect(screen.getByRole('button', { name: /^Rename layout: / })).toBeInTheDocument();
   });
 
+  it('stops the Enter that commits from a click on the name, which gets the focus back', () => {
+    render(<InlineEditText {...defaultProps} onCommit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Rename layout: / }));
+    const delivered = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    expect(delivered).toBe(false);
+    expect(screen.getByRole('button', { name: /^Rename layout: / })).toHaveFocus();
+  });
+
+  it('leaves the default action of other keys alone', () => {
+    render(<InlineEditText {...defaultProps} onCommit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Rename layout: / }));
+    expect(fireEvent.keyDown(screen.getByRole('textbox'), { key: 'a' })).toBe(true);
+  });
+
   it('commits on blur', () => {
     const onCommit = vi.fn();
     render(<InlineEditText {...defaultProps} onCommit={onCommit} />);
