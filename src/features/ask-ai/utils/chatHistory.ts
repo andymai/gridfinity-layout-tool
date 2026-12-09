@@ -11,18 +11,14 @@ const MAX_TITLE_CHARS = 120;
 
 /** One chat in the history list. Its questions and answers stay in their own store until it opens. */
 export interface SavedChat {
-  /** The chat's session id. */
   readonly id: string;
-  /** The chat's first question, on one line. */
   readonly title: string;
   readonly updatedAt: number;
-  /** The size of the chat's JSON in UTF-8. */
   readonly bytes: number;
 }
 
 export interface HistoryLimits {
   readonly chats: number;
-  /** For all chats together. */
   readonly bytes: number;
 }
 
@@ -86,11 +82,6 @@ async function write(
   await tx.done;
 }
 
-/**
- * Saves the chat as the newest one, then drops the oldest chats past the
- * limits. A chat with no question, or one larger than the byte limit, leaves
- * the history.
- */
 export async function saveChat(
   conversation: Conversation,
   limits: HistoryLimits = HISTORY_LIMITS
@@ -106,7 +97,6 @@ export async function saveChat(
   }
 }
 
-/** The saved chats, newest first. */
 export async function listChats(): Promise<SavedChat[]> {
   try {
     const db = await historyDb.get();
@@ -116,7 +106,6 @@ export async function listChats(): Promise<SavedChat[]> {
   }
 }
 
-/** A saved chat, or null when the history does not hold it or its JSON is no chat. */
 export async function loadChat(id: string): Promise<Conversation | null> {
   try {
     const db = await historyDb.get();
