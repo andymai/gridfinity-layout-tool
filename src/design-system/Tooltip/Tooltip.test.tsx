@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { Tooltip } from './Tooltip';
 import { formatShortcut } from '../Kbd';
+
+// jsdom marks only real focus as `:focus-visible`, so `fireEvent.focus` alone
+// stands for the focus that a click gives.
+const tabTo = (element: HTMLElement): void => act(() => element.focus());
+const tabAway = (element: HTMLElement): void => act(() => element.blur());
 
 describe('Tooltip', () => {
   describe('rendering', () => {
@@ -87,7 +92,7 @@ describe('Tooltip', () => {
           <button type="button">Trigger</button>
         </Tooltip>
       );
-      fireEvent.focus(screen.getByRole('button'));
+      tabTo(screen.getByRole('button'));
       expect(screen.getByRole('tooltip')).toHaveClass('opacity-100');
     });
 
@@ -98,9 +103,52 @@ describe('Tooltip', () => {
         </Tooltip>
       );
       const button = screen.getByRole('button');
-      fireEvent.focus(button);
-      fireEvent.blur(button);
+      tabTo(button);
+      tabAway(button);
       expect(screen.getByRole('tooltip')).toHaveClass('opacity-0');
+    });
+
+    it('stays hidden when a click gives the trigger focus', () => {
+      render(
+        <Tooltip content="Undo">
+          <button type="button">Trigger</button>
+        </Tooltip>
+      );
+      fireEvent.focus(screen.getByRole('button'));
+      expect(screen.getByRole('tooltip')).toHaveClass('opacity-0');
+    });
+
+    it('hides at a click, and shows again when the pointer comes back', () => {
+      render(
+        <Tooltip content="Undo">
+          <button type="button">Trigger</button>
+        </Tooltip>
+      );
+      const tooltip = screen.getByRole('tooltip');
+      const wrapper = tooltip.parentElement as HTMLElement;
+      fireEvent.mouseEnter(wrapper);
+      fireEvent.click(screen.getByRole('button'));
+      expect(tooltip).toHaveClass('opacity-0');
+      fireEvent.mouseLeave(wrapper);
+      expect(tooltip).toHaveClass('opacity-0');
+      fireEvent.mouseEnter(wrapper);
+      expect(tooltip).toHaveClass('opacity-100');
+    });
+
+    it('hides when a key presses the trigger, until focus comes back', () => {
+      render(
+        <Tooltip content="Undo">
+          <button type="button">Trigger</button>
+        </Tooltip>
+      );
+      const button = screen.getByRole('button');
+      const tooltip = screen.getByRole('tooltip');
+      tabTo(button);
+      fireEvent.click(button);
+      expect(tooltip).toHaveClass('opacity-0');
+      tabAway(button);
+      tabTo(button);
+      expect(tooltip).toHaveClass('opacity-100');
     });
 
     it('becomes visible on hover and hides on leave', () => {
@@ -123,7 +171,7 @@ describe('Tooltip', () => {
         </Tooltip>
       );
       const button = screen.getByRole('button');
-      fireEvent.focus(button);
+      tabTo(button);
       fireEvent.keyDown(button, { key: 'Escape' });
       expect(screen.getByRole('tooltip')).toHaveClass('opacity-0');
     });
@@ -135,10 +183,10 @@ describe('Tooltip', () => {
         </Tooltip>
       );
       const button = screen.getByRole('button');
-      fireEvent.focus(button);
+      tabTo(button);
       fireEvent.keyDown(button, { key: 'Escape' });
-      fireEvent.blur(button);
-      fireEvent.focus(button);
+      tabAway(button);
+      tabTo(button);
       expect(screen.getByRole('tooltip')).toHaveClass('opacity-100');
     });
 
@@ -150,7 +198,7 @@ describe('Tooltip', () => {
       );
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip.getAttribute('style')).toContain('transition-delay: 0ms');
-      fireEvent.focus(screen.getByRole('button'));
+      tabTo(screen.getByRole('button'));
       expect(tooltip.getAttribute('style')).toContain('transition-delay: 500ms');
     });
   });
