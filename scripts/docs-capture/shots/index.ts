@@ -1,4 +1,5 @@
 import type { Shot } from '../session';
+import { ASK_AI } from './askAi';
 import { BASEPLATES_PRINTING } from './baseplatesPrinting';
 import { CONCEPTS } from './concepts';
 import { CUTOUTS } from './cutouts';
@@ -13,6 +14,7 @@ import { SHARING_SETTINGS } from './sharingSettings';
 export const SHOTS: readonly Shot[] = [
   ...OVERVIEW,
   ...GETTING_STARTED,
+  ...ASK_AI,
   ...CONCEPTS,
   ...LAYOUTS,
   ...DESIGNER_BODY,

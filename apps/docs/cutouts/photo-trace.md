@@ -132,7 +132,7 @@ When our GPU server is on, it can trace the photo again at up to 4096 pixels on 
 
 This device's trace shows at once. Unless you picked <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> in Settings, a band below the photo then offers the server. On a phone, the band is above the buttons at the bottom of the screen. Nothing goes to the server before you pick:
 
-- <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans. It also covers a photo that [Ask AI](../settings/labs#ask-ai-in-the-app) measures.
+- <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans. It also covers a photo that [Ask AI](../getting-started/ask-ai#send-a-photo) measures.
 - <Ui k="scan.serverTrace.ask.once" /> sends only this photo.
 - <Ui k="scan.serverTrace.ask.notNow" /> keeps this device's trace, and the next photo offers the server again. To get the offer back for this photo, click <Ui k="scan.serverTrace.askAgain" /> in the band.
 
@@ -185,5 +185,5 @@ Some values don't leave one clean pocket, for example when a mirror keeps a half
 
 - [Scan with your phone](./phone-scan): take the photo with your phone and send the outline to the computer.
 - [Arrange cutouts](./arranging): pack the traced tools in the bin.
-- [Ask AI](../settings/labs#ask-ai-in-the-app): with Ask AI on, click <Ui k="askAi.title" /> beside <Ui k="common.cancel" /> to take the photo and its tools to a question.
+- [Ask AI](../getting-started/ask-ai#send-a-photo): with Ask AI on, click <Ui k="askAi.title" /> beside <Ui k="common.cancel" /> to take the photo and its tools to a question.
 - [Check before you print](./print-checks): print a fit test before the full bin.
