@@ -10,7 +10,7 @@
  * a paragraph is easy, and adding a paragraph plus explaining the number is
  * the speed bump.
  */
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,6 +30,17 @@ export interface Baseline {
   readonly tolerance: string;
   readonly allowedMissingRefs: readonly string[];
   readonly words: Partial<Record<string, number>>;
+}
+
+/**
+ * The pre-commit hook runs this after lint-staged has formatted and stages
+ * the file as it is, so the file must leave here in the formatter's style.
+ * JSON.stringify spreads every array over several lines, and the formatter
+ * puts a short one on one line, so the Quality check would fail on it.
+ */
+function writeBaseline(baseline: Baseline): void {
+  writeFileSync(BASELINE_PATH, `${JSON.stringify(baseline, null, 2)}\n`);
+  execFileSync(join(ROOT, 'node_modules/.bin/oxfmt'), [BASELINE_PATH], { stdio: 'ignore' });
 }
 
 const args = new Set(process.argv.slice(2));
@@ -164,10 +175,7 @@ function main(): void {
   }
 
   if (UPDATE) {
-    writeFileSync(
-      BASELINE_PATH,
-      `${JSON.stringify({ ...baseline, words: Object.fromEntries(Object.entries(nextWords).sort()) }, null, 2)}\n`
-    );
+    writeBaseline({ ...baseline, words: Object.fromEntries(Object.entries(nextWords).sort()) });
     console.log(`✅ Baseline updated for ${Object.keys(nextWords).length} docs.`);
     return;
   }
@@ -176,10 +184,7 @@ function main(): void {
   const shrunk = Object.entries(nextWords).filter(([f, w]) => (baseline.words[f] ?? Infinity) > w);
   if (shrunk.length > 0 && !process.env.CI) {
     const merged = { ...baseline.words, ...Object.fromEntries(shrunk) };
-    writeFileSync(
-      BASELINE_PATH,
-      `${JSON.stringify({ ...baseline, words: Object.fromEntries(Object.entries(merged).sort()) }, null, 2)}\n`
-    );
+    writeBaseline({ ...baseline, words: Object.fromEntries(Object.entries(merged).sort()) });
   }
 
   let failed = false;
