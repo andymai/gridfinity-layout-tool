@@ -12,7 +12,14 @@ interface Fit {
 const px = (value: string): number => parseFloat(value) || 0;
 
 /**
- * Whether a toolbar is too narrow for its wide layout.
+ * `remeasure` is the wide layout for one measure of a toolbar that was narrow.
+ * The browser never paints it. A control of the narrow layout that can hold the
+ * focus must stay in the DOM through it, out of the flow.
+ */
+export type ToolbarFit = 'wide' | 'narrow' | 'remeasure';
+
+/**
+ * Which layout a toolbar shows: `narrow` when it has no room for its wide one.
  *
  * The toolbar marks its narrow layout with `data-narrow`, and in its wide
  * layout each direct child keeps its natural width (no shrink, no wrap). The
@@ -25,7 +32,7 @@ const px = (value: string): number => parseFloat(value) || 0;
 export function useToolbarFit(
   toolbarRef: RefObject<HTMLElement | null>,
   contentKey: string
-): boolean {
+): ToolbarFit {
   const [fit, setFit] = useState<Fit>({ key: contentKey, room: 0, needs: 0 });
 
   useLayoutEffect(() => {
@@ -50,5 +57,7 @@ export function useToolbarFit(
     return () => observer.disconnect();
   }, [toolbarRef, contentKey]);
 
-  return fit.key === contentKey && fit.room > 0 && fit.room < fit.needs;
+  const narrow = fit.room > 0 && fit.room < fit.needs;
+  if (fit.key !== contentKey) return narrow ? 'remeasure' : 'wide';
+  return narrow ? 'narrow' : 'wide';
 }

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useToolbarFit } from './useToolbarFit';
+import type { ToolbarFit } from './useToolbarFit';
 
 /** What a browser would lay out: the toolbar's width, and each layout's two groups. */
 const layout = {
@@ -12,7 +13,7 @@ const layout = {
 
 const watchers: { callback: ResizeObserverCallback; live: boolean }[] = [];
 const original = window.ResizeObserver;
-const renders: boolean[] = [];
+const renders: ToolbarFit[] = [];
 
 /** One pass of the browser: each live observer measures what is in the DOM. */
 function settle(): void {
@@ -25,13 +26,13 @@ function settle(): void {
 
 function Toolbar({ contentKey }: { contentKey: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const narrow = useToolbarFit(ref, contentKey);
-  renders.push(narrow);
+  const fit = useToolbarFit(ref, contentKey);
+  renders.push(fit);
   return (
     <div
       ref={ref}
       data-testid="toolbar"
-      data-narrow={narrow || undefined}
+      data-narrow={fit === 'narrow' || undefined}
       style={{ paddingLeft: 16, paddingRight: 16 }}
     >
       <div data-group="0" />
@@ -149,8 +150,27 @@ describe('useToolbarFit', () => {
 
     renders.length = 0;
     view.rerender('other');
-    expect(renders).toEqual([false, true]);
+    expect(renders).toEqual(['remeasure', 'narrow']);
     expect(isNarrow()).toBe(true);
+  });
+
+  it('names the measure of a new key apart only for a toolbar that was narrow', () => {
+    const view = mount('one');
+    expect(isNarrow()).toBe(false);
+
+    renders.length = 0;
+    view.rerender('other');
+    expect(renders).toEqual(['wide', 'wide']);
+
+    layout.wide = [445, 404];
+    renders.length = 0;
+    view.rerender('long');
+    expect(renders).toEqual(['wide', 'narrow']);
+
+    layout.wide = [245, 404];
+    renders.length = 0;
+    view.rerender('short');
+    expect(renders).toEqual(['remeasure', 'wide']);
   });
 
   it('is wide for a toolbar with no width, such as a hidden one', () => {

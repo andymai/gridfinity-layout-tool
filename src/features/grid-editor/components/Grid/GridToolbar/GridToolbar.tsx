@@ -82,7 +82,7 @@ export const GridToolbar = memo(function GridToolbar({
   const toolbarRef = useRef<HTMLDivElement>(null);
   // Each entry changes the width of the wide layout. A width that changes with
   // no entry here keeps its old measure while the toolbar is narrow.
-  const isNarrowToolbar = useToolbarFit(
+  const fit = useToolbarFit(
     toolbarRef,
     JSON.stringify([
       layers.length > 1,
@@ -93,9 +93,13 @@ export const GridToolbar = memo(function GridToolbar({
       keyboardResizeMode,
     ])
   );
+  const isNarrowToolbar = fit === 'narrow';
 
   const overflowMenuRef = useRef<HTMLDivElement>(null);
   const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
+  // The wide layout has no menu. An open state that stays would show the menu,
+  // with no focus in it, when the toolbar gets narrow again.
+  if (fit === 'wide' && overflowMenuOpen) setOverflowMenuOpen(false);
   const overflowMenuListRef = useRef<HTMLDivElement>(null);
   const closeOverflowMenu = useCallback(() => setOverflowMenuOpen(false), []);
   const onOverflowMenuKeyDown = useMenuKeyboardNav({
@@ -356,9 +360,10 @@ export const GridToolbar = memo(function GridToolbar({
           {!isNarrowToolbar && <span className="text-sm">{t('toolbar.3dView')}</span>}
         </Button>
 
-        {/* Overflow menu button - only when narrow */}
-        {isNarrowToolbar && layers.length > 1 && (
-          <div className="relative" ref={overflowMenuRef}>
+        {/* Out of the flow for a measure of the wide layout, and still in the
+            DOM: a control that leaves the DOM takes the focus in it away. */}
+        {fit !== 'wide' && layers.length > 1 && (
+          <div className={fit === 'remeasure' ? 'absolute' : 'relative'} ref={overflowMenuRef}>
             <IconButton
               size="sm"
               touchTarget={false}

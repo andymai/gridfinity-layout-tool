@@ -19,7 +19,11 @@ const room = { toolbar: 700 };
 function groupWidth(group: Element): number {
   const toolbar = group.parentElement;
   const wide = !toolbar?.hasAttribute('data-narrow');
-  if (group !== toolbar?.firstElementChild) return wide ? 404 : 260;
+  if (group !== toolbar?.firstElementChild) {
+    const menu = group.querySelector('[aria-haspopup="menu"]')?.parentElement;
+    const menuInFlow = menu && !menu.classList.contains('absolute') ? 44 : 0;
+    return (wide ? 404 : 216) + menuInFlow;
+  }
   const note = group.querySelector('[role="status"]') ? 400 : 0;
   const layerButton = (group.querySelector('button')?.textContent ?? '').length * 7;
   return (wide ? 180 : 60) + layerButton + note;
@@ -102,5 +106,66 @@ describe('GridToolbar fit', () => {
     expect(useInteractionStore.getState().gapSelectArmed).toBe(true);
     expect(toolbar().querySelector('[aria-haspopup="menu"]')).toBe(menu);
     expect(menu).toHaveFocus();
+  });
+
+  describe('a measure of the wide layout while the toolbar is narrow', () => {
+    const named = (name: string): React.ReactElement => (
+      <GridToolbar zoomState={zoomState} layers={layers} activeLayer={{ ...layers[0], name }} />
+    );
+
+    it('keeps the open menu and the focus in it when the layer name changes', () => {
+      room.toolbar = 600;
+      const view = render(named('Layer 1'));
+      fireEvent.click(toolbar().querySelector('[aria-haspopup="menu"]') as HTMLElement);
+      const item = screen.getByTestId('toolbar-overflow-find-bins-that-fit');
+      act(() => item.focus());
+
+      view.rerender(named('Layer one, renamed by a peer'));
+
+      expect(toolbar()).toHaveAttribute('data-narrow');
+      expect(screen.getByTestId('toolbar-overflow-find-bins-that-fit')).toBe(item);
+      expect(item).toHaveFocus();
+    });
+
+    it('keeps the focus on the menu button when the layer name changes', () => {
+      room.toolbar = 600;
+      const view = render(named('Layer 1'));
+      const menu = toolbar().querySelector<HTMLElement>('[aria-haspopup="menu"]');
+      act(() => menu?.focus());
+
+      view.rerender(named('Layer one, renamed by a peer'));
+
+      expect(toolbar().querySelector('[aria-haspopup="menu"]')).toBe(menu);
+      expect(menu).toHaveFocus();
+    });
+
+    it('measures the wide layout without the width of the menu button', () => {
+      room.toolbar = 640;
+      const view = render(named('A layer name of thirty-two chars'));
+      expect(toolbar()).toHaveAttribute('data-narrow');
+
+      // The wide layout needs 180 + 3 * 7 + 404 + 16 = 621. The menu button would add 44.
+      view.rerender(named('Top'));
+      expect(toolbar()).not.toHaveAttribute('data-narrow');
+      expect(toolbar().querySelector('[aria-haspopup="menu"]')).toBeNull();
+    });
+
+    it('closes the menu when the toolbar goes wide, so a later narrow layout shows it closed', () => {
+      room.toolbar = 640;
+      const view = render(named('A layer name of thirty-two chars'));
+      fireEvent.click(toolbar().querySelector('[aria-haspopup="menu"]') as HTMLElement);
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+
+      view.rerender(named('Top'));
+      expect(toolbar()).not.toHaveAttribute('data-narrow');
+
+      view.rerender(named('A layer name of thirty-two chars'));
+      expect(toolbar()).toHaveAttribute('data-narrow');
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(toolbar().querySelector('[aria-haspopup="menu"]')).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    });
   });
 });

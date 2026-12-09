@@ -16,9 +16,9 @@ vi.mock('@/shared/analytics/posthog', () => ({
 
 const fit = vi.hoisted(() => ({ narrow: false, keys: [] as string[] }));
 vi.mock('@/features/grid-editor/hooks/useToolbarFit', () => ({
-  useToolbarFit: (_toolbar: unknown, contentKey: string): boolean => {
+  useToolbarFit: (_toolbar: unknown, contentKey: string): 'narrow' | 'wide' => {
     fit.keys.push(contentKey);
-    return fit.narrow;
+    return fit.narrow ? 'narrow' : 'wide';
   },
 }));
 
