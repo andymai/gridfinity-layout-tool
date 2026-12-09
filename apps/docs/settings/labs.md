@@ -11,7 +11,6 @@ sources:
   - src/features/labs/components/
   - src/features/places/
   - src/features/ask-ai/store/askAiStore.ts
-  - src/shared/scanReview/components/AskAiScanButton/
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
   - src/features/bin-designer/components/PerfOverlay/PerfOverlay.tsx
@@ -61,31 +60,13 @@ See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboa
 
 This feature puts Ask AI beside your work in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes. You see each change before you apply it, and one Undo reverts it.
 
-A change to a layout also shows on the grid while its card waits for your answer. Dashed outlines mark the bins that the change adds, moves or edits, and each bin that leaves its place is dimmed. The grid shows one layer at a time, so switch layers to see a change on another layer. When the change adds a layer, the grid shows that layer only after you apply the change. You can still edit the layout, and the outlines follow your edits.
+When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). [Ask AI in the app](../getting-started/ask-ai) tells what it can do, its commands and its limits.
 
-When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
-
-To hide Ask AI and keep the feature on, turn off <Ui k="settings.askAi.show" /> in Settings, <Ui k="settings.tabs.general" />. The button, the shortcut and the links go away. The chat of this tab stays, and it shows again when you turn the setting on.
-
-You can also start from a search. Type a question in the command palette. When no command matches it, the palette shows an **Ask AI** row with your text, and you select that row. In Help, a search with no match shows <Ui k="help.askAiWithQuery" />. Each one puts your text in Ask AI's question field, and you send it. The <Ui k="header.moreLinks" /> menu at the top of the tool and the Help window open Ask AI too.
-
-Some warnings show an **Ask AI** link: the pocket checks, a stack that is taller than the drawer, and a baseplate that is larger than the drawer. The link puts the `/check` command in the question field. Send it, and Ask AI runs the checks of the tool and explains what they find. A bin that is larger than the print bed shows the link with a question that holds the two sizes, and `/check` in the layout editor lists each such bin. A bin or a baseplate that fails to build shows it with a question about the failure.
-
-On a computer, Ask AI opens as a column on the right of the tool. Drag its left edge to change the width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
-
-You can send a photo of your tools with a question. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper. Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With nothing for scale, Ask AI asks you for the length of one tool.
-
-In the bin designer, Ask AI can also cut a pocket with the outline of a tool from the photo. The card shows the size of the pocket before you apply it. The pocket starts with a small clearance around the outline, as a scanned outline does. The outlines stay in this tab, so send the photo again after you reload the page.
-
-You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.title" />, check the outlines of the photo, then click <Ui k="askAi.title" /> below it. The scan closes, and its photo goes in the question field with a question that you can change. Ask AI reads the outlines as you left them, so a tool that you took out of the scan stays out. A scan that a computer starts on your phone has no <Ui k="askAi.title" /> button on the phone.
-
-Check each size on the real tool before you print. [Trace a photo](../cutouts/photo-trace) tells how to take a photo that traces well.
-
-Ask AI keeps your last chats on this device, and it gives each chat a short title after its first answer. To open one again, click the title of the chat at the top of Ask AI, or type `/history`. The same list deletes one chat or all of them.
+The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
 
 Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.
 
-Ask AI in these docs can open changes in the app. If the feature is off, the changes show with a <Ui k="askAi.labsOffer.turnOn" /> button. Ask AI has one daily limit for all its users together. In the app, each maker also has a daily limit of questions. At a limit, Ask AI tells you which one it is and at what time it takes questions again. Until then, the panel has a link to these docs.
+Ask AI in these docs can open changes in the app. If the feature is off, the changes show with a <Ui k="askAi.labsOffer.turnOn" /> button.
 
 ## Sliding tray
 

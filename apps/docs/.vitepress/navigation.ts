@@ -30,6 +30,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Design your first bin', link: '/getting-started/first-bin' },
       { text: 'Make your first baseplate', link: '/getting-started/first-baseplate' },
       { text: 'A tour of the workspace', link: '/getting-started/workspace-tour' },
+      { text: 'Ask AI in the app', link: '/getting-started/ask-ai' },
     ],
   },
   {

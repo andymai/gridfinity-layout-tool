@@ -1,0 +1,175 @@
+---
+title: Ask AI in the app
+description: 'Ask AI plans a drawer, checks your work and prepares changes beside the layout editor, the bin designer and the baseplate generator.'
+questions:
+  - 'Can Ask AI fill my 450 x 380 mm drawer with bins for me?'
+  - 'Will Ask AI change my layout before I say yes?'
+  - 'My chat with Ask AI is 90% full. What happens next?'
+sources:
+  - src/features/ask-ai/
+  - src/shared/scanReview/components/AskAiScanButton/
+  - src/shell/AskAi/
+  - src/agent/contract/commands.ts
+  - src/agent/contract/cutoutChanges.ts
+  - src/core/cqrs/changeSet/schema.ts
+  - api/lib/docsAsk/tools.ts
+---
+
+# Ask AI in the app
+
+Ask AI is a chat beside your work in the layout editor, the bin designer and the baseplate generator. Ask it how to do something, or ask it to do the work. It can plan a drawer, add bins, change a bin, cut a pocket for a tool, or find a problem. It shows each change first. Nothing changes until you click <Ui k="askAi.change.apply" />.
+
+Ask AI in the app is a [Labs](../settings/labs#ask-ai-in-the-app) feature. To get it, open Settings, <Ui k="settings.tabs.labs" />, and turn on <Ui k="labs.askAi.name" />.
+
+<Screenshot id="getting-started-ask-ai-panel" alt="The layout editor with Ask AI open as a column on the right. The Ask AI button is at the top, and the column shows questions to try above the question field." spec="Layout editor, desktop 1440 x 900 px, the Workbench sample layout, Ask AI on in Labs. Click Ask AI in the header. Full window with numbered markers: 1 the Ask AI button, 2 the Ask AI column." />
+
+## Open Ask AI
+
+Click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The shortcut also puts the cursor in the question field. To close Ask AI, click **Ask AI** again.
+
+| Screen   | Where Ask AI opens                      |
+| -------- | --------------------------------------- |
+| Computer | A column on the right of the tool       |
+| Tablet   | A panel over the right side of the tool |
+| Phone    | A sheet that fills the screen           |
+
+On a computer, drag the left edge of the column to change its width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
+
+You can also start from these places:
+
+- **The command palette.** Type a question. When no command matches it, the palette shows an **Ask AI** row with your text.
+- **Help.** A search with no match shows <Ui k="help.askAiWithQuery" />. The Help window and the <Ui k="header.moreLinks" /> menu also open Ask AI.
+- **Warnings.** The pocket checks, a stack too tall for the drawer, and a baseplate too large for it show an **Ask AI** link. The link puts the `/check` command in the question field. A bin that is larger than the print bed shows the link with a question about its size. A bin or a baseplate that fails to build shows it with a question about the failure.
+
+Each of these puts its text in Ask AI's question field, and you send it.
+
+## Ask a question
+
+Type your question, then press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. A question holds up to 1,000 characters.
+
+A new chat shows questions under <Ui k="askAi.try" />. They fit the tool and the state of your work, and one of them is for a problem. Click one to send it.
+
+While Ask AI works, it shows each step, such as a search of these docs or a read of your layout. Click <Ui k="askAi.stop" /> to stop an answer.
+
+- **Answers with buttons.** Ask AI can ask you a question back, with a button for each usual answer. Click one, or type your own answer.
+- **Controls in an answer.** On a computer or a tablet, the name of a control in an answer can be a link. Click it, and the app shows you that control.
+- **Under an answer.** <Ui k="askAi.copy" /> copies the answer. Under the newest answer, <Ui k="askAi.retry" /> asks the question again. With <Ui k="settings.helpImprove" /> on in Settings, two thumbs rate the answer.
+
+Ask AI answers from these docs. It can also do the math of a drawer. It finds how many grid units fit, and which bin size holds an object. It splits a baseplate for your print bed, and it estimates the print of a bin.
+
+Answers can be wrong. Check each change before you apply it, and check each size on the real object before you print.
+
+## What Ask AI can change
+
+| Tool                | Ask AI can                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layout editor       | Plan a drawer from its size. Add, move, resize, rename and delete bins. Set what a bin holds. Put bins in the stash. Add categories and layers.             |
+| Bin designer        | Change the settings of the open design, or start a new design. Add, change, arrange and remove pockets. Add a tool set. Cut a pocket for a tool in a photo. |
+| Baseplate generator | Change the baseplate settings of the open layout.                                                                                                           |
+
+Ask AI changes only the tool on screen. For a change to a bin design, open the design in the bin designer first.
+
+## Let Ask AI read your work
+
+Ask AI doesn't see your layouts, your designs or your settings by itself. When an answer needs one of them, a card shows what Ask AI wants to read.
+
+<Screenshot id="getting-started-ask-ai-read" alt="A card in Ask AI with the title Ask AI wants to read your saved data. It lists the layout Workbench, and it has the buttons Allow for this chat, Always allow and Not now." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask which bin is the largest. Crop to the Ask AI column, with the card that asks to read the layout." />
+
+| Button                               | What it does                                                     |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| <Ui k="askAi.request.allowChat" />   | Ask AI reads it, and later reads in this chat go without a card. |
+| <Ui k="askAi.request.allowAlways" /> | Ask AI reads without a card in each chat in this browser.        |
+| <Ui k="askAi.request.notNow" />      | Ask AI doesn't read it, and it answers with what it has.         |
+
+After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
+
+Ask AI sends your questions, and what you let it read, to Anthropic. [Your data and privacy](../introduction/your-data#ask-ai) tells what each question sends.
+
+## Apply a change
+
+When you ask for a change, Ask AI shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. After you apply a change, one Undo reverts all of it.
+
+<Screenshot id="getting-started-ask-ai-change" alt="Ask AI shows a Proposed change card that adds two bins. On the grid, dashed outlines mark the two new bins in the free corner of the drawer." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask for a glue bin and a pencil bin in the free corner. Crop to the grid and the Ask AI column while the card waits." />
+
+While a card waits for your answer, the tool shows the change:
+
+- **Layout editor.** Dashed outlines on the grid mark the bins that the change adds, moves or edits. The grid dims each bin that leaves its place. The grid shows one layer at a time, so switch layers to see a change on another layer. When the change adds a layer, the grid shows that layer only after you apply the change. You can still edit the layout, and the outlines follow your edits.
+- **Bin designer.** The 3D preview shows the changed bin. For a change to pockets, the cutout editor marks the pockets as ghosts. When placed bins link to the design, the card lists the bins that resize, keep their size or unlink.
+- **Baseplate generator.** The preview shows the changed baseplate.
+
+<Screenshot id="getting-started-ask-ai-design" alt="The bin designer with a Preview badge on the 3D view. The view shows a taller bin with a label tab, and the Proposed change card lists the height and the label tab." spec="Bin designer, desktop 1440 x 900 px, a 2 x 1 bin of 6 units named Marker bin, Ask AI open. Ask for a taller bin with a label tab. Crop from the right edge of the side panel to the right edge of the window, below the header." />
+
+In the bin designer, a <Ui k="binDesigner.preview.proposedBadge" /> badge on the 3D view marks a change that waits for your answer.
+
+When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card.
+
+## Plan a drawer
+
+In the layout editor, the `/plan` command plans a drawer from its size and what it holds. For example, type `/plan 450x380 spices`. A size up to 30 without a unit is in grid units, and a larger size is in millimeters. You can also add `mm`, `cm`, `in` or `u` after the size.
+
+<Screenshot id="getting-started-ask-ai-plan" alt="An answer in Ask AI with a plan for a spice drawer: a small map of the drawer with its bins, and the Open as preview button below it." spec="Layout editor, desktop 1440 px, Ask AI open. Send /plan 450x380 spices. Crop to the Ask AI column, with the plan card in the answer." />
+
+The answer holds a map of the plan. Click <Ui k="askAi.plan.open" /> to see the plan in the layout editor. It opens as a preview, and your own layout doesn't change. Save the preview to keep it as a new layout.
+
+You don't need the command. A question such as "Fill this drawer with bins for pens, screws and tape" gives a change to the open layout.
+
+## Commands
+
+Type `/` at the start of a question to see the commands of the tool on screen.
+
+<Screenshot id="getting-started-ask-ai-commands" alt="The question field of Ask AI with a slash typed. A menu above it lists the commands new, compact, history, help, plan and check, each with a short description." spec="Layout editor, desktop 1440 px, Ask AI open. Type a slash in the question field. Crop to the lower part of the Ask AI column, with the command menu." />
+
+| Command             | Where         | What it does                                                                |
+| ------------------- | ------------- | --------------------------------------------------------------------------- |
+| `/new`              | Each tool     | Starts a new chat.                                                          |
+| `/compact [focus]`  | Each tool     | Condenses the earlier messages. Add what the summary must keep.             |
+| `/history`          | Each tool     | Shows your saved chats.                                                     |
+| `/help`             | Each tool     | Shows what Ask AI can do in this tool.                                      |
+| `/check`            | Each tool     | Runs the checks of the tool and explains what they find.                    |
+| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview.                                   |
+| `/arrange`          | Bin designer  | Packs and lines up the pockets, and finds the smallest bin that holds them. |
+| `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter.      |
+
+`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin that is larger than the print bed.
+
+## Send a photo
+
+Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper.
+
+Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With nothing for scale, Ask AI asks you for the length of one tool.
+
+In the bin designer, Ask AI can cut a pocket with the outline of a tool from the photo. The card shows the size of the pocket before you apply it. Check each size on the real tool before you print. The pocket starts with a small clearance around the outline, as a scanned outline does. The outlines stay in this tab, so send the photo again after you reload the page.
+
+You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.title" />, check the outlines of the photo, then click <Ui k="askAi.title" /> below it. The scan closes, and its photo goes in the question field with a question that you can change. Ask AI reads the outlines as you left them, so a tool that you took out of the scan stays out. A scan that a computer starts on your phone has no <Ui k="askAi.title" /> button on the phone.
+
+[Trace a photo](../cutouts/photo-trace) tells how to take a photo that traces well.
+
+## Long chats
+
+Ask AI reads the whole chat again with each question, so a chat has a size limit. From half of the limit, a meter below the question field shows how full the chat is.
+
+Past 90%, Ask AI condenses the earlier messages into a summary. It keeps your last four questions and their answers word for word. To condense sooner, click <Ui k="askAi.meter.compact" /> or type `/compact`. Text after the command tells the summary what to keep, such as `/compact the sizes of my tools`. To see the earlier messages again, click <Ui k="askAi.earlier.show" /> on the <Ui k="askAi.earlier.label" /> line.
+
+For a new subject, start a new chat with <Ui k="askAi.newChat" /> or `/new`. A new chat starts without what you shared in the old one.
+
+## Saved chats
+
+Ask AI keeps your last chats on this device, and it gives each chat a short title after its first answer. To open one again, click the title of the chat at the top of Ask AI, or type `/history`. The same list deletes one chat or all of them.
+
+## Limits
+
+Ask AI has one daily limit for all its users together, and each maker also has a daily limit of questions. At a limit, Ask AI tells you which one it is and at what time it takes questions again. Until then, the panel has a link to search these docs.
+
+## Hide Ask AI
+
+To hide Ask AI, turn off <Ui k="settings.askAi.show" /> in Settings, <Ui k="settings.tabs.general" />. The button, the shortcut and the links go away. The chat of this tab stays, and it shows again when you turn the setting on.
+
+## Ask AI in these docs
+
+These docs have Ask AI too, at the side of each page. It answers questions about the Layout Tool, and it can plan a drawer. It can also prepare changes to one of your layouts, which open in the app for you to apply.
+
+## See also
+
+- [Your data and privacy](../introduction/your-data#ask-ai): what Ask AI sends, and what stays on this device.
+- [Use the Layout Tool from an AI assistant](../reference/ai-assistants): connect your own assistant to your layouts and designs.
+- [Labs](../settings/labs): the other early features.
