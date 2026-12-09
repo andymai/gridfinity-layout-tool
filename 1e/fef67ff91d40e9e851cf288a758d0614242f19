@@ -1,0 +1,35 @@
+src/agent/reader/cutoutNew.ts
+  s_92ac8ecdf864f5::t_6642c54027ee6c 7-15,19-20,58-83,97-98,100,103
+src/features/ask-ai/utils/photoTrace.ts
+  s_92ac8ecdf864f5::t_8b398ad8bcdb44 4,10-12,63-69,71,77-97,103,106,120-136,144-150,153,157-158,164-181
+src/agent/contract/photoOutlines.ts
+  s_92ac8ecdf864f5::t_5e72f9f660ba7e 15-18,60-61
+  s_92ac8ecdf864f5::t_c191a86f3e6f03 151-157,160,170
+src/features/ask-ai/utils/pocketOutline.ts
+  s_92ac8ecdf864f5::t_4d21273d32813f 1-46
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_c4df2f2a4adc0f 7,68
+src/features/ask-ai/utils/photoOutlineStore.ts
+  s_92ac8ecdf864f5::t_af11779a4cd197 1-25
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_92ac8ecdf864f5::t_c4df2f2a4adc0f 4,13,24
+src/agent/contract/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_6642c54027ee6c 6
+  s_92ac8ecdf864f5::t_c191a86f3e6f03 319-321,331-332,339-343,346-348,479
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1efef67ff91d40e9e851cf288a758d0614242f19",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
