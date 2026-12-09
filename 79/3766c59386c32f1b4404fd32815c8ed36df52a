@@ -1,0 +1,23 @@
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_209d554945169c 111-112
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_404d6fa592f77f 149-188
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_92ac8ecdf864f5::t_0d5482eca158b2 13-23,33,99-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "793766c59386c32f1b4404fd32815c8ed36df52a",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
