@@ -7,7 +7,7 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { openBaseplate, openDesigner, partBox, saveLibraryDesign, waitBaseplate } from './apps';
-import { cellCenter, grid, gridArea, openLayouts } from './layoutEditor';
+import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 
@@ -426,7 +426,7 @@ async function openLayerPreview(s: DocsSession, layer: string): Promise<void> {
   await s.ui.preClick(
     s.page.getByRole('button', { name: label('layers.selectLayer', { name: layer }) })
   );
-  await s.ui.preClick(s.page.getByRole('button', { name: label('toolbar.show3dPreview') }).first());
+  await s.ui.preClick(previewToggle(s.page));
   await s.until(s.page.locator('canvas').first());
   await s.page.waitForTimeout(1500);
   await s.ui.warm(30);
@@ -529,9 +529,7 @@ const savedDesignsLayoutLabels: Shot = {
       [{ ...file, bins: file.bins.map((b) => ({ ...b, linkedDesignId: design })) }],
       grid
     );
-    await s.ui.preClick(
-      s.page.getByRole('button', { name: label('toolbar.show3dPreview') }).first()
-    );
+    await s.ui.preClick(previewToggle(s.page));
     await s.until(s.page.locator('canvas').first());
     await s.page.waitForTimeout(3000);
     await s.ui.warm(60);
@@ -1058,7 +1056,7 @@ const MIXED: FixtureLayout = {
 };
 
 async function openLayoutPreview(s: DocsSession): Promise<void> {
-  await s.ui.preClick(s.page.getByRole('button', { name: label('toolbar.show3dPreview') }).first());
+  await s.ui.preClick(previewToggle(s.page));
   await s.until(s.page.locator('canvas').first());
   await s.page.waitForTimeout(3000);
   await s.ui.warm(60);

@@ -7,6 +7,14 @@ import type { DocsSession, Rect } from '../session';
 
 export const grid = (page: Page): Locator => page.locator('[role="application"]').first();
 
+/** The toolbar's 3D preview button. A wide toolbar names it by its text, so the title is the stable handle. */
+export const previewToggle = (page: Page, to: 'show' | 'hide' = 'show'): Locator =>
+  page
+    .locator(
+      `button[title="${label(to === 'show' ? 'toolbar.show3dPreview' : 'toolbar.hide3dPreview')}"]:visible`
+    )
+    .first();
+
 /** Opens the layout editor on `fixtures`, the last one active. */
 export async function openLayouts(s: DocsSession, ...fixtures: FixtureLayout[]): Promise<void> {
   await s.open('/', grid);
