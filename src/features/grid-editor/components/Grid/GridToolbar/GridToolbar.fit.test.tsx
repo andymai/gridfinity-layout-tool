@@ -144,7 +144,6 @@ describe('GridToolbar fit', () => {
       const view = render(named('A layer name of thirty-two chars'));
       expect(toolbar()).toHaveAttribute('data-narrow');
 
-      // The wide layout needs 180 + 3 * 7 + 404 + 16 = 621. The menu button would add 44.
       view.rerender(named('Top'));
       expect(toolbar()).not.toHaveAttribute('data-narrow');
       expect(toolbar().querySelector('[aria-haspopup="menu"]')).toBeNull();
