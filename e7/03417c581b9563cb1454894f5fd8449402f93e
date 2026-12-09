@@ -1,0 +1,34 @@
+src/shell/AskAi/AskAiShell/useAskAiShell.tsx
+  s_92ac8ecdf864f5::t_a980a3c9259c85 147
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_92ac8ecdf864f5::t_a980a3c9259c85 590-612
+src/features/ask-ai/store/askAiStore.ts
+  s_92ac8ecdf864f5::t_f62bd1138c09af 8,51-52,68,96-98
+  s_92ac8ecdf864f5::t_8625b2504cf593 141
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_f62bd1138c09af 16,153
+src/features/ask-ai/hooks/useAttachedPhoto.test.tsx
+  s_92ac8ecdf864f5::t_a980a3c9259c85 1-93
+src/features/ask-ai/store/askAiStore.test.ts
+  s_92ac8ecdf864f5::t_a980a3c9259c85 125-139
+src/features/ask-ai/hooks/useAttachedPhoto.ts
+  s_92ac8ecdf864f5::t_a2a71c1ae99921 1-27
+src/shell/AskAi/AskAiShell/useAskAiShell.test.tsx
+  s_92ac8ecdf864f5::t_a980a3c9259c85 270,285,288,290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e703417c581b9563cb1454894f5fd8449402f93e",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
