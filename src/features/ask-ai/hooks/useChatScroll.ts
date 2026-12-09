@@ -54,22 +54,36 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
   // The chat as the panel last left it. A different position now is the reader's own move.
   const seen = useRef<Seen | null>(null);
 
-  const settle = useCallback((el: HTMLElement): void => {
+  const track = useCallback((el: HTMLElement): void => {
     const was = seen.current;
     if (!was) {
       if (!nearEnd(el)) follow.current = 'none';
-    } else if (Math.abs(el.scrollTop - was.top) > 1) {
-      // Judged against the chat as it was: the growth itself must not count as distance from the end.
-      follow.current = was.height - el.scrollTop - was.view < NEAR_END_PX ? 'end' : 'none';
+      else if (follow.current === 'none') follow.current = 'end';
+      return;
     }
-    if (follow.current === 'question') {
-      el.scrollTop = Math.min(el.scrollHeight - el.clientHeight, questionTop(el));
-    } else if (follow.current === 'end') {
-      el.scrollTop = el.scrollHeight;
+    if (Math.abs(el.scrollTop - was.top) <= 1) return;
+    if (was.top > el.scrollHeight - el.clientHeight + 1) {
+      // The chat got shorter than the old position, so the browser moved the reader to the new end.
+      if (follow.current === 'none') follow.current = 'end';
+      return;
     }
-    seen.current = seenOf(el);
-    setAtEnd(nearEnd(el));
+    // The reader's own move, judged against the chat as it was: growth since then is not distance from the end.
+    follow.current = was.height - el.scrollTop - was.view < NEAR_END_PX ? 'end' : 'none';
   }, []);
+
+  const settle = useCallback(
+    (el: HTMLElement): void => {
+      track(el);
+      if (follow.current === 'question') {
+        el.scrollTop = Math.min(el.scrollHeight - el.clientHeight, questionTop(el));
+      } else if (follow.current === 'end') {
+        el.scrollTop = el.scrollHeight;
+      }
+      seen.current = seenOf(el);
+      setAtEnd(nearEnd(el));
+    },
+    [track]
+  );
 
   // The end of an answer adds the action row or a notice, with no new text.
   const progress = exchanges
@@ -119,10 +133,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
     onScroll: () => {
       const el = scroller.current;
       if (!el) return;
-      const was = seen.current;
-      if (!was || Math.abs(el.scrollTop - was.top) > 1) {
-        follow.current = nearEnd(el) ? 'end' : 'none';
-      }
+      track(el);
       seen.current = seenOf(el);
       setAtEnd(nearEnd(el));
     },

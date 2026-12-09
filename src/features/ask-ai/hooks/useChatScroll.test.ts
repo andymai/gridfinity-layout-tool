@@ -142,6 +142,56 @@ describe('useChatScroll', () => {
     expect(state.top).toBe(2600);
   });
 
+  describe('a chat that gets shorter, as when a card closes after Apply', () => {
+    it('follows the end again after the browser moves the reader to the new end', () => {
+      const { state, rerender, result } = chatAt(1600, 2000);
+      act(() => result.current.onScroll());
+      state.height = 3000;
+      rerender({ exchanges: [exchange(1, 'A long answer. Then a tall card.')] });
+      expect(state.top).toBe(2600);
+
+      state.height = 2000;
+      state.top = 1600;
+      rerender({ exchanges: [exchange(1, 'A long answer. Applied.')] });
+      expect(state.top).toBe(1600);
+
+      state.height = 2300;
+      rerender({ exchanges: [exchange(1, 'A long answer. Applied. Then more text.')] });
+      expect(state.top).toBe(1900);
+      expect(result.current.atEnd).toBe(true);
+    });
+
+    it('keeps the question in view when the scroll event comes first', () => {
+      const { state, first, ask, rerender, result } = chatAt(1600, 2000);
+      act(() => result.current.onScroll());
+      state.height = 3000;
+      ask(2000);
+      rerender({ exchanges: [...first, exchange(2, 'A long answer.')] });
+      expect(state.top).toBe(1984);
+
+      state.height = 2300;
+      state.top = 1900;
+      act(() => result.current.onScroll());
+      state.height = 3000;
+      rerender({ exchanges: [...first, exchange(2, 'A long answer. It grows.')] });
+      expect(state.top).toBe(1984);
+    });
+
+    it('follows a reader from further up whom the shorter chat leaves at its end', () => {
+      const { state, rerender, result } = chatAt(1600, 3000);
+      act(() => result.current.onScroll());
+      state.top = 1000;
+      act(() => result.current.onScroll());
+
+      state.height = 1200;
+      state.top = 800;
+      rerender({ exchanges: [exchange(1, 'A long answer. Applied.')] });
+      state.height = 1500;
+      rerender({ exchanges: [exchange(1, 'A long answer. Applied. Then more text.')] });
+      expect(state.top).toBe(1100);
+    });
+  });
+
   describe('growth with no new text', () => {
     beforeEach(() => {
       resizes.length = 0;
