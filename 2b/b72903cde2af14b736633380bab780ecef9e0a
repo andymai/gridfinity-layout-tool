@@ -1,0 +1,28 @@
+apps/docs/reference/faq.md
+  s_92ac8ecdf864f5::t_7f170c11fae16b 54-55
+apps/docs/.vitepress/theme/askAi/commands.test.ts
+  s_92ac8ecdf864f5::t_be19ec03f36e4d 1-48,53-67
+  s_92ac8ecdf864f5::t_7f170c11fae16b 49-52
+apps/docs/.vitepress/theme/components/AskAiPanel.vue
+  s_92ac8ecdf864f5::t_c312abfee96b30 18-19,83-89,92-96,98-101,113-120,123-132,135-141,143,147-152,154-163,165-172,391-419,428-452,460-465,476-478,655,686-779
+  s_92ac8ecdf864f5::t_7f170c11fae16b 90-91,97,102-112,121-122,153,324,342,467
+apps/docs/.vitepress/theme/askAi/commands.ts
+  s_92ac8ecdf864f5::t_7f170c11fae16b 22-24,35
+  s_92ac8ecdf864f5::t_be19ec03f36e4d 1-21,25-34,36-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2bb72903cde2af14b736633380bab780ecef9e0a",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
