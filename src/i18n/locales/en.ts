@@ -7479,7 +7479,7 @@ const en: Record<string, string> = {
   'askAi.request.unavailable': 'This browser could not read it.',
   'askAi.request.whatItShares': 'What it shares',
   'askAi.request.readNote':
-    'If you allow it, this goes to Anthropic, which runs the AI model. Later answers in this chat use it too, until you start a new chat.',
+    'If you allow it, this goes to Anthropic, which runs the AI model. Later answers in this chat use it too, until you start a new chat. Your permission also covers your other layouts, designs and settings, when an answer needs them.',
   'askAi.request.privacy': 'Your data and privacy',
   'askAi.request.allowChat': 'Allow for this chat',
   'askAi.request.allowAlways': 'Always allow',

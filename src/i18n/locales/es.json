@@ -6126,7 +6126,7 @@
   "askAi.request.readHint": "Para responder, necesita esto de Layout Tool en este navegador:",
   "askAi.request.unavailable": "Este navegador no pudo leerlo.",
   "askAi.request.whatItShares": "Qué comparte",
-  "askAi.request.readNote": "Si lo permites, esto se envía a Anthropic, que ejecuta el modelo de IA. Las siguientes respuestas de este chat también lo usan, hasta que empieces un chat nuevo.",
+  "askAi.request.readNote": "Si lo permites, esto se envía a Anthropic, que ejecuta el modelo de IA. Las siguientes respuestas de este chat también lo usan, hasta que empieces un chat nuevo. Tu permiso también cubre tus otros diseños, modelos y ajustes, cuando una respuesta los necesita.",
   "askAi.request.privacy": "Tus datos y tu privacidad",
   "askAi.request.allowChat": "Permitir en este chat",
   "askAi.request.allowAlways": "Permitir siempre",

@@ -6126,7 +6126,7 @@
   "askAi.request.readHint": "Om te antwoorden heeft hij dit nodig uit de Layout Tool in deze browser:",
   "askAi.request.unavailable": "Deze browser kon het niet lezen.",
   "askAi.request.whatItShares": "Wat er wordt gedeeld",
-  "askAi.request.readNote": "Als je het toestaat, gaat dit naar Anthropic, dat het AI-model draait. Latere antwoorden in deze chat gebruiken het ook, tot je een nieuwe chat begint.",
+  "askAi.request.readNote": "Als je het toestaat, gaat dit naar Anthropic, dat het AI-model draait. Latere antwoorden in deze chat gebruiken het ook, tot je een nieuwe chat begint. Je toestemming geldt ook voor je andere layouts, ontwerpen en instellingen, als een antwoord ze nodig heeft.",
   "askAi.request.privacy": "Je gegevens en privacy",
   "askAi.request.allowChat": "Toestaan voor deze chat",
   "askAi.request.allowAlways": "Altijd toestaan",

@@ -5960,7 +5960,7 @@
   "askAi.request.readHint": "回答するには、このブラウザーの Layout Tool にある次の情報が必要です:",
   "askAi.request.unavailable": "このブラウザーでは読み取れませんでした。",
   "askAi.request.whatItShares": "共有される内容",
-  "askAi.request.readNote": "許可すると、この情報は AI モデルを運用する Anthropic に送信されます。新しいチャットを開始するまで、このチャットの以降の回答でも使用されます。",
+  "askAi.request.readNote": "許可すると、この情報は AI モデルを運用する Anthropic に送信されます。新しいチャットを開始するまで、このチャットの以降の回答でも使用されます。この許可は、回答に必要な場合、ほかのレイアウト、デザイン、設定にも適用されます。",
   "askAi.request.privacy": "データとプライバシー",
   "askAi.request.allowChat": "このチャットで許可",
   "askAi.request.allowAlways": "常に許可",
