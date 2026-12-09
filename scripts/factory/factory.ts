@@ -5,20 +5,12 @@
  *
  * Usage:
  *   node scripts/factory/factory.ts dispatch
- *   node scripts/factory/factory.ts brief <issue>
- *   node scripts/factory/factory.ts publish <issue>
+ *   node scripts/factory/factory.ts brief <issue>      (FACTORY_PR set: a fix round)
+ *   node scripts/factory/factory.ts publish <issue>    (FACTORY_PR set: a fix round)
  *   node scripts/factory/factory.ts session <execution-file>
  */
 
-import { execFileSync } from 'node:child_process';
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   LABEL,
@@ -32,6 +24,7 @@ import {
   isEligibleForWork,
   isStaleRunning,
   isTrustedAuthor,
+  normalizeLogin,
   parseConfig,
   parseResult,
   pickNext,
@@ -44,15 +37,45 @@ import {
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
-  type LabelPlan,
   type ThreadComment,
   type Outcome,
 } from './queue.core.ts';
+import {
+  ACTIONS_APP_ID,
+  GATE_CHECK,
+  buildFixBrief,
+  greptileSummary,
+  isAgentPr,
+  parseFactoryBranch,
+  reviewFindings,
+  tailOfLog,
+  type FailedJob,
+  type ReviewComment,
+} from './gate.core.ts';
+import {
+  addLabels,
+  env,
+  fetchPull,
+  gh,
+  ghJson,
+  ghLines,
+  git,
+  labeledTimes,
+  note,
+  parseJson,
+  postComment,
+  readIfExists,
+  removeLabel,
+  repo,
+  runUrl,
+  type PullDetail,
+} from './github.ts';
 
 const WORKER_WORKFLOW = 'factory-worker.yml';
 // A run's Actions cache scope is its ref. On this ref, nothing the agent job
 // writes reaches the caches that main, CI, and the self-hosted runners restore.
 const RUNNER_REF = 'factory/runner';
+const MAX_FAILED_JOBS = 4;
 
 interface RestIssue {
   readonly number: number;
@@ -77,50 +100,6 @@ interface RunSummary {
   readonly createdAt: string;
 }
 
-function env(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-}
-
-const repo = (): string => env('GITHUB_REPOSITORY');
-const runUrl = (): string =>
-  `${env('GITHUB_SERVER_URL')}/${repo()}/actions/runs/${env('GITHUB_RUN_ID')}`;
-
-function parseJson(text: string, source: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error) {
-    throw new Error(`${source} did not return valid JSON`, { cause: error });
-  }
-}
-
-function gh(args: readonly string[]): string {
-  return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
-}
-
-function git(args: readonly string[]): string {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
-}
-
-/** gh prints one JSON value per line with this jq filter, across every page. */
-function ghLines<T>(path: string, filter: string): T[] {
-  return gh(['api', '--paginate', path, '--jq', `${filter} | tojson`])
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => parseJson(line, `gh api ${path}`) as T);
-}
-
-function readIfExists(path: string): string | null {
-  return existsSync(path) ? readFileSync(path, 'utf8') : null;
-}
-
-function note(line: string): void {
-  process.stdout.write(`${line}\n`);
-  const file = process.env.GITHUB_STEP_SUMMARY;
-  if (file) appendFileSync(file, `${line}\n\n`);
-}
-
 function toSummary(issue: RestIssue): IssueSummary {
   return {
     number: issue.number,
@@ -139,13 +118,12 @@ function listIssues(label?: string): IssueSummary[] {
   );
 }
 
-function listComments(issue: number, since: string): ThreadComment[] {
-  const path = `repos/${repo()}/issues/${issue}/comments?per_page=100&since=${encodeURIComponent(since)}`;
-  return ghLines<RestComment>(path, '.[]').map((c) => ({
-    author: c.user.login,
-    body: c.body ?? '',
-    createdAt: c.created_at,
-  }));
+function listComments(issue: number, since?: string): ThreadComment[] {
+  const after = since === undefined ? '' : `&since=${encodeURIComponent(since)}`;
+  return ghLines<RestComment>(
+    `repos/${repo()}/issues/${issue}/comments?per_page=100${after}`,
+    '.[]'
+  ).map((c) => ({ author: c.user.login, body: c.body ?? '', createdAt: c.created_at }));
 }
 
 function fetchDetail(issue: number): IssueDetail {
@@ -153,67 +131,13 @@ function fetchDetail(issue: number): IssueDetail {
     gh(['api', `repos/${repo()}/issues/${issue}`]),
     'gh api issues'
   ) as RestIssue;
-  const comments = ghLines<RestComment>(
-    `repos/${repo()}/issues/${issue}/comments?per_page=100`,
-    '.[]'
-  );
   return {
     ...toSummary(raw),
     title: raw.title,
     body: raw.body ?? '',
     url: raw.html_url,
-    comments: comments.map((c) => ({
-      author: c.user.login,
-      body: c.body ?? '',
-      createdAt: c.created_at,
-    })),
+    comments: listComments(issue),
   };
-}
-
-function addLabels(issue: number, labels: readonly string[]): void {
-  if (labels.length === 0) return;
-  gh([
-    'api',
-    '-X',
-    'POST',
-    `repos/${repo()}/issues/${issue}/labels`,
-    ...labels.flatMap((l) => ['-f', `labels[]=${l}`]),
-  ]);
-}
-
-function removeLabel(issue: number, label: string): void {
-  const path = `repos/${repo()}/issues/${issue}/labels/${encodeURIComponent(label)}`;
-  try {
-    execFileSync('gh', ['api', '-X', 'DELETE', path], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch (error) {
-    if (!((error as { stderr?: string }).stderr ?? '').includes('HTTP 404')) throw error;
-  }
-}
-
-function applyPlan(issue: number, plan: LabelPlan): void {
-  for (const label of plan.remove) removeLabel(issue, label);
-  addLabels(issue, plan.add);
-  if (plan.comment !== null) {
-    gh([
-      'api',
-      '-X',
-      'POST',
-      `repos/${repo()}/issues/${issue}/comments`,
-      '-f',
-      `body=${plan.comment}`,
-    ]);
-  }
-}
-
-function lastLabeledAt(issue: number, label: string): string | null {
-  const times = ghLines<string>(
-    `repos/${repo()}/issues/${issue}/events?per_page=100`,
-    `.[] | select(.event == "labeled" and .label.name == ${JSON.stringify(label)}) | .created_at`
-  );
-  return times.at(-1) ?? null;
 }
 
 function workerRuns(config: FactoryConfig): RunSummary[] {
@@ -251,7 +175,7 @@ function reconcile(config: FactoryConfig): void {
     if (!isAwaitingReply(issue, config)) continue;
     const stoppedAt = [LABEL.blocked, LABEL.failed]
       .filter((l) => issue.labels.includes(l))
-      .map((l) => lastLabeledAt(issue.number, l) ?? issue.createdAt)
+      .map((l) => labeledTimes(issue.number, l).at(-1) ?? issue.createdAt)
       .sort()
       .at(-1);
     if (stoppedAt === undefined) continue;
@@ -266,14 +190,62 @@ function reconcile(config: FactoryConfig): void {
 
 /** A run that GitHub cancels before it starts leaves its task marked running, so the task goes back in the queue. */
 function requeueAbandoned(workerActive: boolean, now: Date, config: FactoryConfig): void {
-  for (const issue of listIssues(LABEL.running)) {
-    const labeledAt = lastLabeledAt(issue.number, LABEL.running) ?? issue.createdAt;
-    if (isStaleRunning(labeledAt, now, workerActive, config)) {
-      removeLabel(issue.number, LABEL.running);
-      addLabels(issue.number, [LABEL.queued]);
-      note(`Queued #${issue.number} again: it was marked running, and no worker run was live.`);
+  const stale = [
+    { label: LABEL.running, requeue: LABEL.queued },
+    { label: LABEL.fixing, requeue: LABEL.fix },
+  ];
+  for (const { label, requeue } of stale) {
+    for (const item of listIssues(label)) {
+      const labeledAt = labeledTimes(item.number, label).at(-1) ?? item.createdAt;
+      if (isStaleRunning(labeledAt, now, workerActive, config)) {
+        removeLabel(item.number, label);
+        addLabels(item.number, [requeue]);
+        note(`Queued #${item.number} again: it was marked ${label}, and no worker run was live.`);
+      }
     }
   }
+}
+
+function startWorker(issue: number, fix?: PullDetail): void {
+  const args = ['workflow', 'run', WORKER_WORKFLOW, '--ref', RUNNER_REF, '-f', `issue=${issue}`];
+  if (fix !== undefined) args.push('-f', `pr=${fix.number}`, '-f', `branch=${fix.headRef}`);
+  gh(args);
+}
+
+/** The next dispatch must see the new run as live, or it can start a second task. */
+async function awaitRunListed(config: FactoryConfig): Promise<void> {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await sleep(5_000);
+    if (hasActiveRun(workerRuns(config))) return;
+  }
+  note('The new worker run did not show in the run list within 60 s.');
+}
+
+/** A queued fix round goes before new work: it finishes a PR that is already open. */
+function startFixRound(config: FactoryConfig): boolean {
+  const queued = listIssues(LABEL.fix)
+    .filter((i) => i.isPullRequest)
+    .sort((a, b) => a.number - b.number);
+  for (const item of queued) {
+    const pr = fetchPull(item.number);
+    const issue = parseFactoryBranch(pr.headRef);
+    removeLabel(pr.number, LABEL.fix);
+    if (pr.state !== 'open' || issue === null || !isAgentPr(pr, repo(), config)) {
+      note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
+      continue;
+    }
+    addLabels(pr.number, [LABEL.fixing]);
+    try {
+      startWorker(issue, pr);
+    } catch (error) {
+      removeLabel(pr.number, LABEL.fixing);
+      addLabels(pr.number, [LABEL.fix]);
+      throw error;
+    }
+    note(`Started a fix round on PR #${pr.number}.`);
+    return true;
+  }
+  return false;
 }
 
 async function dispatch(config: FactoryConfig): Promise<void> {
@@ -297,6 +269,11 @@ async function dispatch(config: FactoryConfig): Promise<void> {
     return;
   }
 
+  if (startFixRound(config)) {
+    await awaitRunListed(config);
+    return;
+  }
+
   let pick = pickNext(listIssues(LABEL.queued), now, config);
   if (pick.next === null && pick.waitMs !== null) {
     note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
@@ -316,26 +293,111 @@ async function dispatch(config: FactoryConfig): Promise<void> {
   removeLabel(issue, LABEL.queued);
   addLabels(issue, [LABEL.running]);
   try {
-    gh(['workflow', 'run', WORKER_WORKFLOW, '--ref', RUNNER_REF, '-f', `issue=${issue}`]);
+    startWorker(issue);
   } catch (error) {
     removeLabel(issue, LABEL.running);
     addLabels(issue, [LABEL.queued]);
     throw error;
   }
   note(`Started the worker on #${issue}.`);
+  await awaitRunListed(config);
+}
 
-  // The next dispatch must see this run as live, or it can start a second task.
-  for (let attempt = 0; attempt < 12; attempt++) {
-    await sleep(5_000);
-    if (hasActiveRun(workerRuns(config))) return;
+const fixPr = (): number => Number(process.env.FACTORY_PR ?? '0');
+
+function fixTarget(issue: number, pr: number, config: FactoryConfig): PullDetail {
+  const target = fetchPull(pr);
+  if (
+    target.state !== 'open' ||
+    !isAgentPr(target, repo(), config) ||
+    target.headRef !== env('FACTORY_BRANCH') ||
+    parseFactoryBranch(target.headRef) !== issue
+  ) {
+    throw new Error(`PR #${pr} is not an open agent PR for #${issue} on ${env('FACTORY_BRANCH')}.`);
   }
-  note('The new worker run did not show in the run list within 60 s.');
+  return target;
+}
+
+function failedJobs(sha: string): FailedJob[] {
+  const failed = ghLines<{ name: string; detailsUrl: string | null }>(
+    `repos/${repo()}/commits/${sha}/check-runs?filter=latest&per_page=100`,
+    `.check_runs[] | select(.app.id == ${ACTIONS_APP_ID} and (.conclusion == "failure" or .conclusion == "timed_out")) | {name, detailsUrl: .details_url}`
+  )
+    .filter((c) => c.name !== GATE_CHECK)
+    // A job that only collects other jobs' results says less than the job that failed.
+    .sort((a, b) => Number(a.name.endsWith('Complete')) - Number(b.name.endsWith('Complete')))
+    .slice(0, MAX_FAILED_JOBS);
+  return failed.map((c) => {
+    const jobId = /\/job\/(\d+)/.exec(c.detailsUrl ?? '')?.[1];
+    if (jobId === undefined) return { name: c.name, logTail: '(no log)' };
+    try {
+      return {
+        name: c.name,
+        logTail: tailOfLog(gh(['api', `repos/${repo()}/actions/jobs/${jobId}/logs`])),
+      };
+    } catch {
+      return { name: c.name, logTail: '(the log could not be read)' };
+    }
+  });
+}
+
+/**
+ * Only Greptile's own review of the head commit, and text from maintainers. A
+ * comment from anyone else on a public PR must not steer the worker.
+ */
+function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryConfig): void {
+  const detail = fetchDetail(issue);
+  if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
+    throw new Error(`#${issue} is not an open issue by a trusted author.`);
+  }
+  const target = fixTarget(issue, pr, config);
+  if (!target.labels.includes(LABEL.fixing)) {
+    throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
+  }
+
+  const conversation = listComments(pr);
+  const inline = ghLines<ReviewComment>(
+    `repos/${repo()}/pulls/${pr}/comments?per_page=100`,
+    '.[] | {author: .user.login, originalCommitId: .original_commit_id, inReplyTo: (.in_reply_to_id // null), path, line: (.line // .original_line), body}'
+  );
+  const isMaintainer = (login: string): boolean =>
+    config.maintainers.includes(normalizeLogin(login));
+  const maintainerComments = [
+    ...conversation.filter((c) => isMaintainer(c.author)),
+    ...inline
+      .filter((c) => isMaintainer(c.author))
+      .map((c) => ({
+        author: `${c.author} on ${c.path}${c.line === null ? '' : `:${c.line}`}`,
+        body: c.body,
+      })),
+  ];
+
+  writeFileSync(
+    join(dir, 'brief.md'),
+    buildFixBrief({
+      pr,
+      round: labeledTimes(pr, LABEL.fixing).length,
+      maxRounds: config.fixRounds,
+      mainSha: git(['rev-parse', 'HEAD']).trim(),
+      headSha: target.headSha,
+      greptileSummary: greptileSummary(conversation, target.headSha),
+      findings: reviewFindings(inline, target.headSha),
+      failedJobs: failedJobs(target.headSha),
+      maintainerComments,
+      taskBrief: buildBrief(detail, config),
+    })
+  );
+  note(`Wrote the fix brief for PR #${pr}.`);
 }
 
 function brief(issue: number, dir: string, config: FactoryConfig): void {
   // A result.json that is already here would decide the run without the agent.
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
+  if (fixPr() > 0) {
+    writeFixBrief(issue, fixPr(), dir, config);
+    return;
+  }
   const detail = fetchDetail(issue);
   if (!isEligibleForWork(detail, config)) {
     throw new Error(
@@ -346,44 +408,102 @@ function brief(issue: number, dir: string, config: FactoryConfig): void {
   note(`Wrote the brief for #${issue}.`);
 }
 
-function openPullRequest(
-  issue: IssueDetail,
-  dir: string,
-  result: AgentResult & { status: 'ready' }
-): Outcome {
+function fetchWork(dir: string, branch: string): string | null {
   const bundle = join(dir, 'work.bundle');
-  if (!existsSync(bundle)) {
-    return {
-      status: 'failed',
-      reason: 'The worker reported the task ready, but it made no commits.',
-    };
-  }
-  const base = env('FACTORY_BASE_SHA');
-  const branch = env('FACTORY_BRANCH');
+  if (!existsSync(bundle)) return null;
   git(['fetch', '--quiet', bundle, `refs/heads/${branch}:refs/heads/${branch}`]);
+  return branch;
+}
 
+function refusal(start: string, branch: string): string | null {
   // Without --no-renames a rename lists only its new path, and without -z git
   // quotes unusual paths, so a protected path could pass the prefix check.
-  const changed = git(['diff', '--name-only', '--no-renames', '-z', base, branch])
+  const changed = git(['diff', '--name-only', '--no-renames', '-z', start, branch])
     .split('\0')
     .filter(Boolean);
   const blocked = protectedPaths(changed);
   if (blocked.length > 0) {
     const list = blocked.map((p) => `\`${p}\``).join(', ');
+    return `The change edits ${list}. The factory does not publish changes to CI, review, deploy, or agent settings, so a person must make that part.`;
+  }
+  if (hasDeployMarker(git(['log', '--format=%B', `${start}..${branch}`]))) {
+    return 'A commit message contains `[preview]` or `[deploy]`. The factory does not publish work that starts a Vercel build.';
+  }
+  return null;
+}
+
+/** Auto-merge is safe only while the ruleset makes the gate decide the merge. */
+function gateIsRequired(base: string): boolean {
+  const rules = ghJson([`repos/${repo()}/rules/branches/${encodeURIComponent(base)}`]) as {
+    type: string;
+    parameters?: { required_status_checks?: { context: string; integration_id?: number }[] };
+  }[];
+  return rules.some(
+    (r) =>
+      r.type === 'required_status_checks' &&
+      (r.parameters?.required_status_checks ?? []).some(
+        (c) => c.context === GATE_CHECK && c.integration_id === ACTIONS_APP_ID
+      )
+  );
+}
+
+const AUTO_MERGE_ATTEMPTS = 6;
+
+/**
+ * GitHub refuses auto-merge in the short time before a new PR's required
+ * checks register, so the request repeats, as in release.yml.
+ */
+async function enableAutoMerge(
+  pr: number,
+  nodeId: string,
+  base: string,
+  mention: string
+): Promise<void> {
+  if (!gateIsRequired(base)) {
+    note(`Auto-merge stays off on #${pr}: ${base} does not require the ${GATE_CHECK} check.`);
+    return;
+  }
+  for (let attempt = 1; attempt <= AUTO_MERGE_ATTEMPTS; attempt++) {
+    try {
+      gh([
+        'api',
+        'graphql',
+        '-f',
+        'query=mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { clientMutationId } }',
+        '-f',
+        `id=${nodeId}`,
+      ]);
+      note(`Turned on auto-merge for #${pr} on attempt ${attempt}.`);
+      return;
+    } catch {
+      if (attempt < AUTO_MERGE_ATTEMPTS) await sleep(10_000);
+    }
+  }
+  postComment(
+    pr,
+    `@${mention} I could not turn on auto-merge for this PR. Turn it on, or merge the PR when the ${GATE_CHECK} check and the required checks pass.`
+  );
+}
+
+async function openPullRequest(
+  issue: IssueDetail,
+  dir: string,
+  result: AgentResult & { status: 'ready' },
+  config: FactoryConfig
+): Promise<Outcome> {
+  const branch = env('FACTORY_BRANCH');
+  const start = env('FACTORY_START_SHA');
+  if (fetchWork(dir, branch) === null) {
     return {
       status: 'failed',
-      reason: `The change edits ${list}. The factory does not publish changes to CI, review, or deploy settings, so a person must make that part.`,
+      reason: 'The worker reported the task ready, but it made no commits.',
     };
   }
-  if (hasDeployMarker(git(['log', '--format=%B', `${base}..${branch}`]))) {
-    return {
-      status: 'failed',
-      reason:
-        'A commit message contains `[preview]` or `[deploy]`. The factory does not publish work that starts a Vercel build.',
-    };
-  }
+  const refused = refusal(start, branch);
+  if (refused !== null) return { status: 'failed', reason: refused };
 
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+  const base = env('FACTORY_BASE_REF');
   const pr = parseJson(
     gh([
       'api',
@@ -395,19 +515,95 @@ function openPullRequest(
       '-f',
       `head=${branch}`,
       '-f',
-      `base=${env('FACTORY_BASE_REF')}`,
+      `base=${base}`,
       '-f',
       `body=${composePrBody(readIfExists(join(dir, 'pr-body.md')), issue.number, runUrl())}`,
     ]),
     'gh api pulls'
-  ) as { number: number };
+  ) as { number: number; node_id: string };
+  // The PR exists now. A failed outcome would let a reply queue the task again
+  // and open a second PR.
+  try {
+    await enableAutoMerge(pr.number, pr.node_id, base, config.maintainers[0] ?? '');
+  } catch (error) {
+    note(
+      `Could not set up auto-merge for #${pr.number}: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
   return { status: 'pr_opened', pr: pr.number };
 }
 
-function publish(issue: number, dir: string, config: FactoryConfig): void {
+type FixOutcome =
+  | { readonly status: 'pushed'; readonly sha: string }
+  | { readonly status: 'handoff'; readonly reason: string };
+
+function pushFix(dir: string, result: AgentResult | null): FixOutcome {
+  if (result === null) {
+    return {
+      status: 'handoff',
+      reason: `The fix round ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`,
+    };
+  }
+  if (result.status === 'blocked') {
+    return { status: 'handoff', reason: `The fix round needs an answer. ${result.question}` };
+  }
+  if (result.status === 'failed') {
+    return { status: 'handoff', reason: `The fix round stopped. ${result.reason}` };
+  }
+
+  const branch = env('FACTORY_BRANCH');
+  const start = env('FACTORY_START_SHA');
+  // The bundle needs the PR's head commit, and the push must not replace work
+  // that arrived during the round.
+  git(['fetch', '--quiet', 'origin', `refs/heads/${branch}`]);
+  if (git(['rev-parse', 'FETCH_HEAD']).trim() !== start) {
+    return { status: 'handoff', reason: 'The branch moved during the fix round.' };
+  }
+  if (fetchWork(dir, branch) === null) {
+    return { status: 'handoff', reason: 'The fix round made no commits.' };
+  }
+  const refused = refusal(start, branch);
+  if (refused !== null) return { status: 'handoff', reason: refused };
+  git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+  return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
+}
+
+function publishFix(issue: number, pr: number, dir: string, config: FactoryConfig): void {
+  const target = fixTarget(issue, pr, config);
+  const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
+  let outcome: FixOutcome;
+  try {
+    outcome = pushFix(dir, parseResult(readIfExists(join(dir, 'result.json'))));
+  } catch (error) {
+    process.stderr.write(
+      `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+    );
+    outcome = { status: 'handoff', reason: 'The fix was ready, but the push failed.' };
+  }
+
+  removeLabel(target.number, LABEL.fixing);
+  const round = labeledTimes(target.number, LABEL.fixing).length;
+  const details = notes === null ? '' : `\n\n${notes}`;
+  if (outcome.status === 'pushed') {
+    postComment(target.number, `Fix round ${round}: pushed ${outcome.sha.slice(0, 7)}.${details}`);
+  } else {
+    addLabels(target.number, [LABEL.handoff]);
+    postComment(
+      target.number,
+      `@${config.maintainers[0]} I am handing this PR to you after fix round ${round}. ${outcome.reason}${details}\n\nRun log: ${runUrl()}`
+    );
+  }
+  note(`Finished fix round ${round} on PR #${target.number}: ${outcome.status}.`);
+}
+
+async function publish(issue: number, dir: string, config: FactoryConfig): Promise<void> {
   const detail = fetchDetail(issue);
   if (!isTrustedAuthor(detail.author, config)) {
     note(`#${issue} is not by a trusted author, so the factory leaves it alone.`);
+    return;
+  }
+  if (fixPr() > 0) {
+    publishFix(issue, fixPr(), dir, config);
     return;
   }
 
@@ -420,7 +616,7 @@ function publish(issue: number, dir: string, config: FactoryConfig): void {
     };
   } else if (result.status === 'ready') {
     try {
-      outcome = openPullRequest(detail, dir, result);
+      outcome = await openPullRequest(detail, dir, result, config);
     } catch (error) {
       process.stderr.write(
         `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
@@ -434,7 +630,10 @@ function publish(issue: number, dir: string, config: FactoryConfig): void {
     outcome = result;
   }
 
-  applyPlan(issue, planFinish(outcome, runUrl(), config));
+  const plan = planFinish(outcome, runUrl(), config);
+  for (const label of plan.remove) removeLabel(issue, label);
+  addLabels(issue, plan.add);
+  if (plan.comment !== null) postComment(issue, plan.comment);
   note(
     `Finished #${issue}: ${outcome.status}${outcome.status === 'pr_opened' ? ` (#${outcome.pr})` : ''}.`
   );
@@ -467,7 +666,7 @@ switch (command) {
     brief(issueArg(arg), env('FACTORY_DIR'), config);
     break;
   case 'publish':
-    publish(issueArg(arg), env('FACTORY_DIR'), config);
+    await publish(issueArg(arg), env('FACTORY_DIR'), config);
     break;
   case 'session':
     session(arg);

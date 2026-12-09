@@ -10,7 +10,7 @@ Turn the request above into one or more factory task issues. The factory worker 
 
 ## 2. Size the work
 
-- One issue is one PR that a reviewer can read in one sitting: one area, about 400 changed lines or fewer.
+- One issue is one PR that a reviewer can read in one sitting: one area, under about 200 changed lines, tests included.
 - Split a larger request into issues that each ship alone. Order them, and write `Depends on #N` in Context.
 
 ## 3. Write the spec

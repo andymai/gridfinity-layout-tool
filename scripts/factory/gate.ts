@@ -1,0 +1,249 @@
+/**
+ * The factory gate, run from .github/workflows/factory-gate.yml. It sets the
+ * Factory gate check on the head commit of every open PR, and moves each agent
+ * PR toward a merge: it reruns a failed check once, asks Greptile for a review,
+ * queues a fix round, or hands the PR to a maintainer.
+ *
+ * Every trigger runs it from the default branch. It reads PRs only through the
+ * API and never checks out their code.
+ */
+
+import { LABEL, parseConfig, type FactoryConfig } from './queue.core.ts';
+import {
+  ACTIONS_APP_ID,
+  GATE_CHECK,
+  NUDGE_AFTER_MIN,
+  REQUIRED_CHECKS,
+  ciState,
+  commitGate,
+  groupByHead,
+  greptileVerdict,
+  isAgentPr,
+  nextAction,
+  type CheckRun,
+  type GateAction,
+  type GateCheck,
+  type PullSummary,
+} from './gate.core.ts';
+import {
+  addLabels,
+  env,
+  gh,
+  ghJson,
+  ghLines,
+  labeledTimes,
+  listReviews,
+  note,
+  postComment,
+  repo,
+} from './github.ts';
+
+interface GateRun {
+  readonly id: number;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly title: string | null;
+  readonly startedAt: string;
+}
+
+interface HeadCheck extends CheckRun {
+  readonly jobId: number | null;
+}
+
+const PULL_FIELDS =
+  '{number, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name]}';
+
+function listPulls(): PullSummary[] {
+  return ghLines<PullSummary>(
+    `repos/${repo()}/pulls?state=open&per_page=100`,
+    `.[] | ${PULL_FIELDS}`
+  );
+}
+
+function gateRuns(sha: string): GateRun[] {
+  const name = encodeURIComponent(GATE_CHECK);
+  return ghLines<GateRun>(
+    `repos/${repo()}/commits/${sha}/check-runs?check_name=${name}&app_id=${ACTIONS_APP_ID}&filter=all&per_page=100`,
+    '.check_runs[] | {id, status, conclusion, title: .output.title, startedAt: .started_at}'
+  ).sort((a, b) => b.id - a.id);
+}
+
+/**
+ * The gate updates its own check in place. A second run with the same name
+ * would leave the ruleset to choose between two answers for one commit.
+ */
+function upsertCheck(sha: string, latest: GateRun | undefined, check: GateCheck): void {
+  const status = check.conclusion === null ? 'in_progress' : 'completed';
+  if (
+    latest?.status === status &&
+    latest.conclusion === check.conclusion &&
+    latest.title === check.title
+  ) {
+    return;
+  }
+  const fields = [
+    '-f',
+    `status=${status}`,
+    ...(check.conclusion === null ? [] : ['-f', `conclusion=${check.conclusion}`]),
+    '-f',
+    `output[title]=${check.title}`,
+    '-f',
+    `output[summary]=${check.summary}`,
+  ];
+  if (latest !== undefined) {
+    try {
+      gh(['api', '-X', 'PATCH', `repos/${repo()}/check-runs/${latest.id}`, ...fields]);
+      return;
+    } catch {
+      note(`Could not update check run ${latest.id}, so the gate adds a new one.`);
+    }
+  }
+  gh([
+    'api',
+    '-X',
+    'POST',
+    `repos/${repo()}/check-runs`,
+    '-f',
+    `name=${GATE_CHECK}`,
+    '-f',
+    `head_sha=${sha}`,
+    ...fields,
+  ]);
+}
+
+function headChecks(sha: string): HeadCheck[] {
+  const raw = ghLines<{
+    name: string;
+    status: string;
+    conclusion: string | null;
+    appId: number;
+    detailsUrl: string | null;
+  }>(
+    `repos/${repo()}/commits/${sha}/check-runs?filter=latest&per_page=100`,
+    '.check_runs[] | {name, status, conclusion, appId: .app.id, detailsUrl: .details_url}'
+  );
+  return raw.map((c) => {
+    const jobId = /\/job\/(\d+)/.exec(c.detailsUrl ?? '')?.[1];
+    const isFailedJob =
+      c.appId === ACTIONS_APP_ID && c.status === 'completed' && c.conclusion !== 'success';
+    const attempt =
+      jobId !== undefined && isFailedJob && REQUIRED_CHECKS.includes(c.name)
+        ? (ghJson([`repos/${repo()}/actions/jobs/${jobId}`]) as { run_attempt: number }).run_attempt
+        : null;
+    return { ...c, runAttempt: attempt, jobId: jobId === undefined ? null : Number(jobId) };
+  });
+}
+
+function rerun(checks: readonly HeadCheck[], names: readonly string[]): void {
+  const runIds = new Set<number>();
+  for (const c of checks.filter((check) => names.includes(check.name) && check.jobId !== null)) {
+    runIds.add((ghJson([`repos/${repo()}/actions/jobs/${c.jobId}`]) as { run_id: number }).run_id);
+  }
+  for (const id of runIds)
+    gh(['api', '-X', 'POST', `repos/${repo()}/actions/runs/${id}/rerun-failed-jobs`]);
+}
+
+const nudgeMarker = (sha: string): string => `<!-- factory-gate:nudge:${sha} -->`;
+
+function wasNudged(pr: number, sha: string): boolean {
+  return ghLines<string>(
+    `repos/${repo()}/issues/${pr}/comments?per_page=100`,
+    '.[] | select(.user.login == "github-actions[bot]") | .body'
+  ).some((body) => body.includes(nudgeMarker(sha)));
+}
+
+function act(
+  pr: PullSummary,
+  action: GateAction,
+  checks: readonly HeadCheck[],
+  round: number,
+  config: FactoryConfig
+): void {
+  switch (action.kind) {
+    case 'none':
+      return;
+    case 'rerun':
+      rerun(checks, action.checks);
+      note(`#${pr.number}: reran ${action.checks.join(', ')} once.`);
+      return;
+    case 'nudge':
+      postComment(pr.number, `@greptileai\n\n${nudgeMarker(pr.headSha)}`);
+      note(`#${pr.number}: asked Greptile for a review.`);
+      return;
+    case 'fix':
+      addLabels(pr.number, [LABEL.fix]);
+      postComment(
+        pr.number,
+        `Fix round ${round} of ${config.fixRounds} is queued. ${action.reason}`
+      );
+      note(`#${pr.number}: queued fix round ${round}.`);
+      return;
+    case 'handoff':
+      addLabels(pr.number, [LABEL.handoff]);
+      postComment(
+        pr.number,
+        `@${config.maintainers[0]} I am handing this PR to you. ${action.reason}\n\nThe gate still applies: the PR merges only when Greptile scores its head commit 5/5 and the required checks pass.`
+      );
+      note(`#${pr.number}: handed off. ${action.reason}`);
+      return;
+  }
+}
+
+function evaluateCommit(
+  sha: string,
+  pulls: readonly PullSummary[],
+  config: FactoryConfig,
+  enabled: boolean
+): GateAction['kind'][] {
+  const latest = gateRuns(sha).at(0);
+  const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
+  if (agents.length === 0) {
+    upsertCheck(sha, latest, commitGate(sha, []));
+    return [];
+  }
+
+  const checks = headChecks(sha);
+  const verdicts = agents.map((pr) => greptileVerdict(listReviews(pr.number), checks, sha));
+  upsertCheck(sha, latest, commitGate(sha, verdicts));
+  if (!enabled) return [];
+
+  const waitedMin = latest === undefined ? 0 : (Date.now() - Date.parse(latest.startedAt)) / 60_000;
+  const ci = ciState(checks, REQUIRED_CHECKS);
+  return agents.map((pr, i) => {
+    const greptile = verdicts[i] ?? 'none';
+    const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length;
+    const action = nextAction({
+      agent: true,
+      enabled,
+      headSha: sha,
+      labels: pr.labels,
+      greptile,
+      ci,
+      waitedMin,
+      nudged:
+        greptile === 'none' && waitedMin >= NUDGE_AFTER_MIN ? wasNudged(pr.number, sha) : false,
+      fixRoundsUsed: roundsUsed,
+      maxFixRounds: config.fixRounds,
+    });
+    act(pr, action, checks, roundsUsed + 1, config);
+    return action.kind;
+  });
+}
+
+const config = parseConfig(process.env, env('GITHUB_REPOSITORY_OWNER'));
+const enabled = process.env.FACTORY_ENABLED === 'true';
+let failures = 0;
+let queuedFix = false;
+for (const [sha, pulls] of groupByHead(listPulls())) {
+  try {
+    if (evaluateCommit(sha, pulls, config, enabled).includes('fix')) queuedFix = true;
+  } catch (error) {
+    failures++;
+    const prs = pulls.map((pr) => `#${pr.number}`).join(', ');
+    process.stderr.write(
+      `${prs}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+    );
+  }
+}
+if (queuedFix) gh(['workflow', 'run', 'factory-dispatch.yml']);
+if (failures > 0) process.exit(1);
