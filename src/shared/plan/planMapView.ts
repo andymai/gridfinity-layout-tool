@@ -78,7 +78,6 @@ export function fitLabel(label: string, chars: number): string {
   return first.length <= chars ? first : cut(label, chars);
 }
 
-/** The label on up to `rows` lines, broken at its spaces. A label that needs more room keeps one line. */
 export function fitLines(label: string, chars: number, rows: number): string[] {
   const lines: string[] = [];
   for (const word of wordsOf(label)) {
