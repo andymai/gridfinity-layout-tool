@@ -179,6 +179,42 @@ describe('the chat history in the panel', () => {
     expect(rows[1]).not.toHaveAttribute('aria-current');
   });
 
+  it('shows the end of the other line of the chat, which has the same chat id', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    await ask('Alpha?');
+    await act(() => chatsKept());
+    const there = await loadChat(chatSession().chatId());
+    if (!there) throw new Error('The chat is not in the history.');
+    await act(async () => void (await saveChat(there.conversation, { place: there.place })));
+    await ask('Gamma?');
+    await act(() => chatsKept());
+    const scroller = document.querySelector<HTMLElement>('[data-keep-scroll]');
+    if (!scroller) throw new Error('no scroll area');
+    let top = 0;
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, get: () => 400 });
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    });
+
+    fireEvent.click(titleButton('Alpha?'));
+    const other = await waitFor(() => {
+      const row = screen
+        .getAllByRole('menuitem', { name: /^Alpha\?/ })
+        .find((item) => !item.hasAttribute('aria-current'));
+      if (!row) throw new Error('The other line is not in the list.');
+      return row;
+    });
+    fireEvent.click(other);
+    await waitFor(() => expect(screen.queryByText('About Gamma?')).not.toBeInTheDocument());
+
+    expect(top).toBe(1000);
+  });
+
   it('starts a new chat when the reader deletes the one that it shows', async () => {
     const { first } = await twoChats();
     fireEvent.click(await waitFor(() => titleButton('Beta?')));

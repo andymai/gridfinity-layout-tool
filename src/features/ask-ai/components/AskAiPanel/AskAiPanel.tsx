@@ -114,9 +114,11 @@ export function AskAiPanel({
     if (focusTick > 0) input.current?.focus();
   }, [focusTick]);
 
+  // Two lines of one chat have the same chat id, so each chat that the panel shows counts too.
+  const [shows, setShows] = useState(0);
   const { scroller, atEnd, onScroll, jumpToLatest } = useChatScroll(
     chat.exchanges,
-    chatSession().chatId()
+    `${chatSession().chatId()}:${shows}`
   );
 
   // A later answer can show a plan from a condensed answer by its handle.
@@ -165,6 +167,7 @@ export function AskAiPanel({
     checkToken.current++;
     setHelpOpen(false);
     setShowEarlier(false);
+    setShows((count) => count + 1);
     useAskAiPrefs.getState().newChat();
     if (saved) chatSession().open(saved);
     else chatSession().newChat();

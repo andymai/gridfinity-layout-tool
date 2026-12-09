@@ -19,7 +19,7 @@ export interface ChatScroll {
   readonly jumpToLatest: () => void;
 }
 
-export function useChatScroll(exchanges: readonly Exchange[], chatId: string): ChatScroll {
+export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): ChatScroll {
   const scroller = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
   // The end of an answer adds the action row or a notice, with no new text.
@@ -40,7 +40,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatId: string): C
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [chatId, shown]);
+  }, [chatKey, shown]);
   // A question field that grows takes its height from the chat.
   useEffect(() => {
     const el = scroller.current;

@@ -271,6 +271,33 @@ describe('the chat history', () => {
       expect(place).toEqual({ id: 'a', updatedAt: read.updatedAt + 1 });
     });
 
+    it('gives a save the latest time of the history, so a tab whose clock is behind keeps its new chat', async () => {
+      const limits = { chats: 2, bytes: HISTORY_LIMITS.bytes };
+      await saveChat(chat('a', 'First?'), { limits });
+      await saveChat(chat('b', 'Second?'), { limits });
+      vi.resetModules();
+      const slowTab = await import('./chatHistory');
+      vi.spyOn(Date, 'now').mockReturnValue(1000);
+
+      await slowTab.saveChat(chat('c', 'Third?'), { place: { id: 'c', updatedAt: 0 }, limits });
+
+      expect(await titles()).toEqual(['Third?', 'Second?']);
+    });
+
+    it('keeps the new entry of a tab whose clock is behind, past the count limit', async () => {
+      const limits = { chats: 2, bytes: HISTORY_LIMITS.bytes };
+      await saveChat(chat('b', 'Other?'), { limits });
+      const read = (await saveChat(chat('a', 'First?'), { limits })) ?? NEW;
+      await saveChat(chat('a', 'First?', 'Theirs?'), { place: read, limits });
+      vi.resetModules();
+      const slowTab = await import('./chatHistory');
+      vi.spyOn(Date, 'now').mockReturnValue(1000);
+
+      const place = await slowTab.saveChat(chat('a', 'First?', 'Ours?'), { place: read, limits });
+
+      expect((await listChats()).map((saved) => saved.id)).toEqual([place?.id, 'a']);
+    });
+
     it('gives time zero for a chat that does not stay in the history', async () => {
       expect(await saveChat(chat('a'), { place: NEW })).toEqual(NEW);
     });

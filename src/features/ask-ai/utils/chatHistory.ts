@@ -57,11 +57,11 @@ const historyDb = createDbAccessor({
   closeOnVersionChange: true,
 });
 
-// Two saves in one millisecond still have an order, and each write of an
-// entry gets a later time than the write before it, from any tab.
+// A save is the newest entry, also from a tab whose clock is behind: the limit
+// drops the oldest entries, and a later time tells another tab that the entry changed.
 let lastTime = 0;
-function timeAfter(before: number): number {
-  lastTime = Math.max(Date.now(), lastTime + 1, before + 1);
+function timeAfter(newest: number): number {
+  lastTime = Math.max(Date.now(), lastTime + 1, newest + 1);
   return lastTime;
 }
 
@@ -95,20 +95,20 @@ async function write(
   const tx = db.transaction([CHATS, BODIES], 'readwrite');
   const chats = tx.objectStore(CHATS);
   const bodies = tx.objectStore(BODIES);
+  const before = (await chats.getAll()) as SavedChat[];
   let id = place?.id ?? conversation.sessionId;
-  let stored = (await chats.get(id)) as SavedChat | undefined;
+  const stored = before.find((chat) => chat.id === id);
   // Another tab went on with this chat after this tab last read it. A chat is
   // one signed chain, so the two lines cannot merge: each keeps its own entry.
   if (place !== undefined && stored !== undefined && stored.updatedAt !== place.updatedAt) {
     id = generateUUID();
-    stored = undefined;
   }
   let updatedAt = 0;
   if (title === null || bytes > limits.bytes) {
     await chats.delete(id);
     await bodies.delete(id);
   } else {
-    updatedAt = timeAfter(stored?.updatedAt ?? 0);
+    updatedAt = timeAfter(Math.max(0, ...before.map((chat) => chat.updatedAt)));
     const chat: SavedChat = { id, title, updatedAt, bytes };
     await chats.put(chat);
     await bodies.put(body, id);
