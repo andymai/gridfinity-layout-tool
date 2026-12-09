@@ -1,0 +1,274 @@
+export const LABEL = {
+  queued: 'factory:queued',
+  running: 'factory:running',
+  prOpen: 'factory:pr-open',
+  failed: 'factory:failed',
+  blocked: 'agent-blocked',
+  optOut: 'needs-design',
+} as const;
+
+const STATE_LABELS: ReadonlySet<string> = new Set(Object.values(LABEL));
+
+/** Unlabeled work sorts between medium and low. */
+const PRIORITY_RANK: Readonly<Record<string, number>> = {
+  'priority: critical': 0,
+  'priority: high': 1,
+  'priority: medium': 2,
+  'priority: low': 4,
+};
+const DEFAULT_PRIORITY_RANK = 3;
+
+export interface FactoryConfig {
+  /** People whose issues and comments the worker may read. */
+  readonly maintainers: readonly string[];
+  /** The App's bot login, as the REST API spells it. */
+  readonly bot: string;
+  readonly dailyCap: number;
+  /** Time after an issue opens before the worker may start, so a needs-design label can land first. */
+  readonly graceMinutes: number;
+  /** Time after which a factory:running label with no live worker run counts as abandoned. */
+  readonly staleMinutes: number;
+}
+
+export interface IssueSummary {
+  readonly number: number;
+  readonly author: string;
+  readonly labels: readonly string[];
+  readonly createdAt: string;
+  readonly state: 'open' | 'closed';
+  readonly isPullRequest: boolean;
+}
+
+export interface ThreadComment {
+  readonly author: string;
+  readonly body: string;
+  readonly createdAt: string;
+}
+
+export interface IssueDetail extends IssueSummary {
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly comments: readonly ThreadComment[];
+}
+
+export type AgentResult =
+  | { readonly status: 'ready'; readonly title: string | null }
+  | { readonly status: 'blocked'; readonly question: string }
+  | { readonly status: 'failed'; readonly reason: string };
+
+export type Outcome =
+  | { readonly status: 'pr_opened'; readonly pr: number }
+  | { readonly status: 'blocked'; readonly question: string }
+  | { readonly status: 'failed'; readonly reason: string };
+
+export interface LabelPlan {
+  readonly add: readonly string[];
+  readonly remove: readonly string[];
+  readonly comment: string | null;
+}
+
+/**
+ * GitHub names an App author `daiku-kun[bot]` in REST payloads and `app/daiku-kun`
+ * in gh's JSON. Both must match, or the App's own issues lose their trust.
+ */
+export function normalizeLogin(login: string): string {
+  return login.startsWith('app/') ? `${login.slice('app/'.length)}[bot]` : login;
+}
+
+export function isTrustedAuthor(login: string, config: FactoryConfig): boolean {
+  const normalized = normalizeLogin(login);
+  return normalized === config.bot || config.maintainers.includes(normalized);
+}
+
+export function parseConfig(
+  env: Readonly<Record<string, string | undefined>>,
+  repoOwner: string
+): FactoryConfig {
+  const list = (env.FACTORY_MAINTAINERS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return {
+    maintainers: list.length > 0 ? list : [repoOwner],
+    bot: env.FACTORY_BOT?.trim() || 'daiku-kun[bot]',
+    dailyCap: positiveInt(env.FACTORY_DAILY_CAP, 25),
+    graceMinutes: positiveInt(env.FACTORY_GRACE_MINUTES, 10),
+    staleMinutes: positiveInt(env.FACTORY_STALE_MINUTES, 15),
+  };
+}
+
+function positiveInt(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+export function shouldAutoQueue(issue: IssueSummary, config: FactoryConfig): boolean {
+  return (
+    issue.state === 'open' &&
+    !issue.isPullRequest &&
+    isTrustedAuthor(issue.author, config) &&
+    !issue.labels.some((l) => STATE_LABELS.has(l))
+  );
+}
+
+export function shouldRequeueOnComment(
+  issue: IssueSummary,
+  commentAuthor: string,
+  config: FactoryConfig
+): boolean {
+  return (
+    issue.state === 'open' &&
+    !issue.isPullRequest &&
+    isTrustedAuthor(issue.author, config) &&
+    config.maintainers.includes(normalizeLogin(commentAuthor)) &&
+    (issue.labels.includes(LABEL.blocked) || issue.labels.includes(LABEL.failed)) &&
+    !issue.labels.includes(LABEL.optOut)
+  );
+}
+
+function isReady(issue: IssueSummary, config: FactoryConfig): boolean {
+  return (
+    issue.state === 'open' &&
+    !issue.isPullRequest &&
+    isTrustedAuthor(issue.author, config) &&
+    issue.labels.includes(LABEL.queued) &&
+    !issue.labels.includes(LABEL.optOut)
+  );
+}
+
+function priorityRank(labels: readonly string[]): number {
+  const ranks = labels.flatMap((l) => (Object.hasOwn(PRIORITY_RANK, l) ? [PRIORITY_RANK[l]] : []));
+  return ranks.length > 0 ? Math.min(...ranks) : DEFAULT_PRIORITY_RANK;
+}
+
+export interface Pick {
+  readonly next: IssueSummary | null;
+  /** Milliseconds until the first queued issue leaves its grace period, when nothing is ready now. */
+  readonly waitMs: number | null;
+}
+
+export function pickNext(issues: readonly IssueSummary[], now: Date, config: FactoryConfig): Pick {
+  const graceMs = config.graceMinutes * 60_000;
+  const ready = issues.filter((i) => isReady(i, config));
+  const due = ready
+    .filter((i) => now.getTime() - Date.parse(i.createdAt) >= graceMs)
+    .sort(
+      (a, b) =>
+        priorityRank(a.labels) - priorityRank(b.labels) ||
+        Date.parse(a.createdAt) - Date.parse(b.createdAt)
+    );
+  if (due.length > 0) return { next: due[0], waitMs: null };
+  if (ready.length === 0) return { next: null, waitMs: null };
+  const soonest = Math.min(...ready.map((i) => Date.parse(i.createdAt) + graceMs));
+  return { next: null, waitMs: Math.max(0, soonest - now.getTime()) };
+}
+
+export function startOfUtcDay(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+export function isStaleRunning(
+  labeledAt: string,
+  now: Date,
+  workerActive: boolean,
+  config: FactoryConfig
+): boolean {
+  return !workerActive && now.getTime() - Date.parse(labeledAt) >= config.staleMinutes * 60_000;
+}
+
+export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): boolean {
+  return (
+    issue.state === 'open' &&
+    !issue.isPullRequest &&
+    isTrustedAuthor(issue.author, config) &&
+    issue.labels.includes(LABEL.running) &&
+    !issue.labels.includes(LABEL.optOut)
+  );
+}
+
+/**
+ * The worker's whole brief. Comments from untrusted authors are left out: on a
+ * public repo, anyone can comment, and their text must not steer the worker.
+ */
+export function buildBrief(issue: IssueDetail, config: FactoryConfig): string {
+  const thread = issue.comments
+    .filter((c) => isTrustedAuthor(c.author, config))
+    .map((c) => `### ${normalizeLogin(c.author)}, ${c.createdAt}\n\n${c.body.trim()}`);
+  const parts = [
+    `# Task #${issue.number}: ${issue.title}`,
+    `Source: ${issue.url}. Author: ${normalizeLogin(issue.author)}. Comments from other people are left out on purpose.`,
+    issue.body.trim() || '_The issue has no body._',
+  ];
+  if (thread.length > 0) parts.push('## Thread', ...thread);
+  return `${parts.join('\n\n')}\n`;
+}
+
+export function parseResult(raw: string | null): AgentResult | null {
+  if (raw === null) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (v.status === 'ready') {
+    return {
+      status: 'ready',
+      title: typeof v.title === 'string' && v.title.trim() ? v.title.trim() : null,
+    };
+  }
+  if (v.status === 'blocked' && typeof v.question === 'string' && v.question.trim()) {
+    return { status: 'blocked', question: v.question.trim() };
+  }
+  if (v.status === 'failed' && typeof v.reason === 'string' && v.reason.trim()) {
+    return { status: 'failed', reason: v.reason.trim() };
+  }
+  return null;
+}
+
+/** The same rule as the Conventional Commit check in .github/workflows/pr-title.yml. */
+const CONVENTIONAL_TITLE =
+  /^(feat|fix|perf|a11y|i18n|refactor|chore|test|docs|style|ci|build|revert)(\([^)]+\))?!?: (?![A-Z]).+$/;
+
+export function isConventionalTitle(title: string): boolean {
+  return CONVENTIONAL_TITLE.test(title);
+}
+
+export function choosePrTitle(issueTitle: string, agentTitle: string | null): string {
+  if (isConventionalTitle(issueTitle)) return issueTitle;
+  if (agentTitle !== null && isConventionalTitle(agentTitle)) return agentTitle;
+  return issueTitle;
+}
+
+export function composePrBody(agentBody: string | null, issue: number, runUrl: string): string {
+  const body = agentBody?.trim() || '_The worker wrote no PR body._';
+  return `${body}\n\nCloses #${issue}\n\n<sub>Opened by the factory worker. Run: ${runUrl}</sub>\n`;
+}
+
+/** The App has no workflows permission, so GitHub refuses a push that changes these files. */
+export function workflowPaths(paths: readonly string[]): string[] {
+  return paths.filter((p) => p.startsWith('.github/workflows/'));
+}
+
+export function planFinish(outcome: Outcome, runUrl: string, config: FactoryConfig): LabelPlan {
+  const mention = `@${config.maintainers[0]}`;
+  const retry = 'Reply here, and I will pick the task up again.';
+  if (outcome.status === 'pr_opened') {
+    return { add: [LABEL.prOpen], remove: [LABEL.running], comment: null };
+  }
+  if (outcome.status === 'blocked') {
+    return {
+      add: [LABEL.blocked],
+      remove: [LABEL.running],
+      comment: `${mention} I need an answer before I can finish this task.\n\n${outcome.question}\n\n${retry}`,
+    };
+  }
+  return {
+    add: [LABEL.failed],
+    remove: [LABEL.running],
+    comment: `${mention} I stopped without a pull request. ${outcome.reason}\n\nRun log: ${runUrl}\n\n${retry}`,
+  };
+}

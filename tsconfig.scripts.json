@@ -24,7 +24,8 @@
     "scripts/backfill-ml-ttls.ts",
     "scripts/check-toolchain-advisories.ts",
     "scripts/route-generators.ts",
-    "scripts/docs-ask-eval/**/*.ts"
+    "scripts/docs-ask-eval/**/*.ts",
+    "scripts/factory/**/*.ts"
   ],
   "exclude": ["scripts/**/*.test.ts"]
 }
