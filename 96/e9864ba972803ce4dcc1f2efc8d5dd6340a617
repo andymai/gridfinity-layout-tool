@@ -1,0 +1,42 @@
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_19a8992af7628d 1349,1359-1369
+  s_92ac8ecdf864f5::t_0b14ef6bf11e78 1370-1371
+src/agent/reader/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_d518358ae82fe2 18
+  s_92ac8ecdf864f5::t_7423849844b9b6 496-502,504
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_fbe7d3d533f4e1 928,950,952-953,955-957,1001-1002,1006
+  s_92ac8ecdf864f5::t_0d262ca79f0b5e 946
+  s_92ac8ecdf864f5::t_b173b1a62b6d09 926,943,954,986
+  s_92ac8ecdf864f5::t_19a8992af7628d 900,904,906,914-925,927,929-942,944-945,947-949,951,958-985,987-1000,1003-1005,1007-1042
+  s_92ac8ecdf864f5::t_d518358ae82fe2 115-116,1322-1328,1360
+  s_92ac8ecdf864f5::t_a086912d4df26c 1043-1044
+src/agent/reader/cutoutArrange.ts
+  s_92ac8ecdf864f5::t_b173b1a62b6d09 270,279,296-297,359-360
+  s_92ac8ecdf864f5::t_7423849844b9b6 54-55,266-269,271-278,280-295,298-358,361-369,383-384
+src/shell/AskAi/adapters/arrangeRules.test.ts
+  s_92ac8ecdf864f5::t_9d3bcbd56a2097 126-128
+  s_92ac8ecdf864f5::t_4a97e86589c26d 386-444
+  s_92ac8ecdf864f5::t_a7cfef2cb13878 132-142
+  s_92ac8ecdf864f5::t_19a8992af7628d 117,119-125,129-131,143-144,366
+src/shell/AskAi/adapters/designPockets.test.ts
+  s_92ac8ecdf864f5::t_b173b1a62b6d09 278-316
+src/features/bin-designer/utils/cutoutArrangeRules.ts
+  s_92ac8ecdf864f5::t_7423849844b9b6 321,327-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "96e9864ba972803ce4dcc1f2efc8d5dd6340a617",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
