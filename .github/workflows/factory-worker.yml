@@ -25,21 +25,39 @@ env:
   ISSUE: ${{ inputs.issue }}
   FACTORY_BRANCH: daiku/issue-${{ inputs.issue }}-${{ github.run_id }}
   FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
+  FACTORY_BASE_REF: ${{ github.event.repository.default_branch }}
 
 jobs:
   work:
     name: Work
+    # The dispatcher starts the worker on factory/runner, a ref whose Actions
+    # cache scope main and pull requests never restore. A run on another ref
+    # could write main's cache, so it does nothing.
+    if: github.ref == 'refs/heads/factory/runner'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
       contents: read
       issues: read
+    outputs:
+      base_sha: ${{ steps.base.outputs.sha }}
     env:
       FACTORY_DIR: ${{ github.workspace }}/.factory
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.FACTORY_BASE_REF }}
           persist-credentials: false
+
+      - name: Check the runner branch
+        id: base
+        run: |
+          git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          if ! git diff --quiet FETCH_HEAD HEAD -- .github/workflows/factory-worker.yml; then
+            echo "::error::factory/runner has an old factory-worker.yml. Run: git push origin $FACTORY_BASE_REF:factory/runner"
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # The agent can change the pnpm store, and a save from a run on main
       # goes into the cache that CI and the self-hosted runners restore.
@@ -119,12 +137,14 @@ jobs:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
       - name: Bundle the commits
-        if: always()
+        if: always() && steps.base.outputs.sha != ''
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
           mkdir -p "$FACTORY_DIR"
           if git rev-parse --verify --quiet "refs/heads/$FACTORY_BRANCH" >/dev/null &&
-            [ "$(git rev-list --count "$GITHUB_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
-            git bundle create "$FACTORY_DIR/work.bundle" "$GITHUB_SHA..refs/heads/$FACTORY_BRANCH"
+            [ "$(git rev-list --count "$BASE_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
+            git bundle create "$FACTORY_DIR/work.bundle" "$BASE_SHA..refs/heads/$FACTORY_BRANCH"
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -142,7 +162,7 @@ jobs:
   publish:
     name: Publish
     needs: work
-    if: always()
+    if: always() && github.ref == 'refs/heads/factory/runner'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -161,6 +181,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.work.outputs.base_sha || env.FACTORY_BASE_REF }}
           token: ${{ steps.app-token.outputs.token }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -178,4 +199,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           WORK_RESULT: ${{ needs.work.result }}
+          FACTORY_BASE_SHA: ${{ needs.work.outputs.base_sha }}
           FACTORY_DIR: ${{ runner.temp }}/factory
