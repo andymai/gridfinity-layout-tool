@@ -1,0 +1,28 @@
+src/shell/AskAi/adapters/designPockets.test.ts
+  s_92ac8ecdf864f5::t_b173b1a62b6d09 278-316
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_fbe7d3d533f4e1 928,950,952-953,955-957,1001-1002,1006
+  s_92ac8ecdf864f5::t_0d262ca79f0b5e 946
+  s_92ac8ecdf864f5::t_b173b1a62b6d09 926,943,954,986
+src/agent/reader/cutoutArrange.ts
+  s_92ac8ecdf864f5::t_b173b1a62b6d09 271-272,281,299-300,362-363
+src/shell/AskAi/adapters/arrangeRules.test.ts
+  s_92ac8ecdf864f5::t_9d3bcbd56a2097 126-128
+  s_92ac8ecdf864f5::t_a7cfef2cb13878 132-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a50f0e124c2d39b723e66e568535ee3fcbf4f784",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
