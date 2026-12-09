@@ -9,6 +9,7 @@ import {
   pruneAnalyticsData,
   isTrackingOptOut,
 } from '@/shared/analytics/posthog';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useTranslation } from '@/i18n';
 import {
   checkServerTraceDoor,
@@ -52,6 +53,7 @@ export function PrivacyTab() {
   // Shows while the trace server is on, and while the reader's yes is kept, so
   // it can always be turned off. A self-hosted copy has no server.
   const showServerTrace = traceDoor === true || traceAnswer !== null;
+  const askAiOn = useAskAiStore((s) => s.available);
   const traceChoice = TRACE_CHOICE_OF[traceAnswer ?? 'ask'];
 
   const setAnalytics = (enabled: boolean) => {
@@ -97,6 +99,11 @@ export function PrivacyTab() {
                 <p className="mt-1 text-xs text-content-disabled">
                   {t('settings.serverTraceData')}
                 </p>
+                {askAiOn && (
+                  <p className="mt-1 text-xs text-content-disabled">
+                    {t('settings.serverTraceAskAi')}
+                  </p>
+                )}
               </div>
               <SegmentedControl
                 size="sm"

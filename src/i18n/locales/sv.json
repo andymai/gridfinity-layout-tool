@@ -4164,6 +4164,7 @@
   "settings.serverTrace": "Skarpare verktygskonturer",
   "settings.serverTraceHint": "Spåra verktygsfoton i hög upplösning på vår GPU-server. Tunna spetsar och blankt stål blir oftast skarpare.",
   "settings.serverTraceData": "Skickar varje verktygsfoto till vår GPU-server hos Modal, ett molnföretag med säte i USA. Servern spårar det och sparar ingen kopia. Den här enheten spårar först, och dess spårning finns kvar när servern inte svarar.",
+  "settings.serverTraceAskAi": "Med Alltid går även ett foto som Ask AI mäter till den här servern.",
   "settings.serverTraceAsk": "Fråga vid varje skanning",
   "settings.serverTraceAlways": "Alltid",
   "settings.serverTraceNever": "Aldrig",

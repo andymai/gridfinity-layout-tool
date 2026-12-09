@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { err, ok } from '@/core/result';
 import { downscalePhoto } from '@/shared/photo';
-import { readyPhoto, toBase64 } from './askAiPhoto';
+import { originalOf, readyPhoto, toBase64 } from './askAiPhoto';
 
 vi.mock('@/shared/photo', () => ({ downscalePhoto: vi.fn() }));
 
@@ -17,7 +17,11 @@ describe('a photo for Ask AI', () => {
       ok({ bytes, size: 4, sha256: 'a'.repeat(64), width: 640, height: 480, quality: 0.9 })
     );
     const file = new Blob(['x'], { type: 'image/heic' });
-    expect(await readyPhoto(file)).toEqual({ data: '/9j/2Q==', width: 640, height: 480 });
+    const ready = await readyPhoto(file);
+    expect(ready).toEqual({ data: '/9j/2Q==', width: 640, height: 480 });
+    // The page keeps the file as picked beside the photo, for a trace at its full size.
+    expect(typeof ready === 'string' ? undefined : originalOf(ready)).toBe(file);
+    expect(originalOf({ data: '/9j/2Q==', width: 640, height: 480 })).toBeUndefined();
     vi.mocked(downscalePhoto).mockResolvedValueOnce(err({ code: 'TOO_LARGE' }));
     expect(await readyPhoto(file)).toBe('tooLarge');
     vi.mocked(downscalePhoto).mockResolvedValueOnce(err({ code: 'UNREADABLE' }));

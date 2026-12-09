@@ -4310,6 +4310,7 @@
   "settings.serverTrace": "Ostrzejsze obrysy narzędzi",
   "settings.serverTraceHint": "Obrysowuj zdjęcia narzędzi w wysokiej rozdzielczości na naszym serwerze GPU. Cienkie końcówki i błyszcząca stal zwykle wychodzą ostrzej.",
   "settings.serverTraceData": "Wysyła każde zdjęcie narzędzia na nasz serwer GPU w Modal, firmie chmurowej z siedzibą w Stanach Zjednoczonych. Serwer je obrysowuje i nie zachowuje kopii. To urządzenie obrysowuje najpierw, a jego obrys zostaje, gdy serwer nie odpowie.",
+  "settings.serverTraceAskAi": "Przy opcji Zawsze na ten serwer trafia też zdjęcie, które mierzy Ask AI.",
   "settings.serverTraceAsk": "Pytaj przy każdym skanie",
   "settings.serverTraceAlways": "Zawsze",
   "settings.serverTraceNever": "Nigdy",

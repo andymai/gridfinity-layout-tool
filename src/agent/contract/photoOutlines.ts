@@ -72,6 +72,8 @@ export const readPhotoOutlinesData = z
   .object({
     photo: photo.nullable(),
     missing: z.enum(['noPhoto', 'noTool', 'failed']).optional(),
+    // The GPU trace server of the app, where it is on. A page with no such server sends none.
+    server: z.enum(['used', 'failed', 'noTool', 'unasked']).optional(),
   })
   .strict()
   .refine((data) => (data.photo === null) === (data.missing !== undefined));
@@ -79,8 +81,32 @@ export type ReadPhotoOutlinesData = z.infer<typeof readPhotoOutlinesData>;
 export type PhotoTool = z.infer<typeof tool>;
 export type PhotoScale = z.infer<typeof scale>;
 
-const FRAME =
-  "A trace of the reader's own photo, which the app made on their device. The reader does not see it, so give the sizes that matter in your answer.";
+const UNSEEN = 'The reader does not see it, so give the sizes that matter in your answer.';
+const FRAME = `A trace of the reader's own photo, which the app made on their device. ${UNSEEN}`;
+const SERVER_FRAME = `A trace of the reader's own photo, which the GPU server of the app made from the photo at its full size, as the reader's setting allows. ${UNSEEN}`;
+
+const SETTING = 'Sharper tool outlines, in Settings, Privacy';
+
+function serverLine({ server, photo: traced }: ReadPhotoOutlinesData): string[] {
+  switch (server) {
+    case 'failed':
+      return [
+        `The reader's setting (${SETTING}) allows the GPU server of the app, which draws sharper outlines, but the server gave no trace now. So this is the trace of the device. For a sharper one, the reader can send the photo again later.`,
+      ];
+    case 'noTool':
+      return [
+        traced === null
+          ? 'The GPU server of the app looked at the photo too, and it found no tool.'
+          : 'The GPU server of the app looked at the photo too and found no tool, so each outline here is in doubt.',
+      ];
+    case 'unasked':
+      return [
+        `The GPU server of the app draws sharper outlines, and it finds tools that this trace misses. It is off for this reader. Tell the reader about it when the app found no tool or an outline is in doubt: with ${SETTING}, set to Always, the app sends each tool photo to that server, which keeps no copy. After that, a new read of this photo uses the server.`,
+      ];
+    default:
+      return [];
+  }
+}
 
 const MISSING: Record<NonNullable<ReadPhotoOutlinesData['missing']>, string> = {
   noPhoto:
@@ -155,11 +181,15 @@ function pocketLine(key: string, scaled: boolean): string {
 }
 
 export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
-  if (data.photo === null) return `${FRAME}\n${MISSING[data.missing ?? 'failed']}`;
+  const frame = data.server === 'used' ? SERVER_FRAME : FRAME;
+  if (data.photo === null) {
+    return [frame, MISSING[data.missing ?? 'failed'], ...serverLine(data)].join('\n');
+  }
   const { scale: found, tools, found: count, widthPx, heightPx, key } = data.photo;
   const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
   return [
-    FRAME,
+    frame,
+    ...serverLine(data),
     found === null
       ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. A sheet of paper under the tools gives the scale in a new photo.`
       : scaleLine(found),

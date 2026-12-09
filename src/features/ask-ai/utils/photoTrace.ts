@@ -6,9 +6,20 @@ import { isOk } from '@/core/result';
 import { base64ToBytes } from '@/shared/generation/meshAsset';
 import { DEFAULT_CARD_SIZE } from '@/shared/scanReview/cardSize';
 import { cardOptions, toolSize, traceAll } from '@/shared/scanReview/scanFlow';
+import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
+import type { ServerTraceAnswer } from '@/shared/scanReview/serverTraceConsent';
 import { decodeImageToCanvas, imageDataFromCanvas, wideHoles } from '@/shared/scanTrace';
-import type { Point, SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
+import type {
+  ImageDataLike,
+  Point,
+  SceneReference,
+  SceneShape,
+  SceneTrace,
+  SceneTraceOptions,
+} from '@/shared/scanTrace';
+import { originalOf } from './askAiPhoto';
 import { keepPhotoOutlines } from './photoOutlineStore';
+import { sharpened, wakeServer } from './photoServerTrace';
 import { alignedOutline } from './pocketOutline';
 
 export interface TraceFrame {
@@ -18,6 +29,8 @@ export interface TraceFrame {
 
 // The tracer's own model loads on the first trace, and a stalled download must not hold the answer.
 const TRACE_LIMIT_MS = 60_000;
+// Room for the device's trace and then the GPU server's, which has its own limit.
+const READ_LIMIT_MS = 2 * TRACE_LIMIT_MS;
 
 // A speck of the trace, of a few pixels, is no tool that a pocket can hold.
 const MIN_SIDE_PX = 8;
@@ -131,49 +144,90 @@ export function photoKey(data: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0').slice(0, 6);
 }
 
-async function trace(photo: AskPhoto): Promise<Traced> {
-  const bytes = new Uint8Array(base64ToBytes(photo.data));
-  const canvas = await decodeImageToCanvas(new Blob([bytes], { type: 'image/jpeg' }));
-  const traced = await traceAll(
-    canvas,
-    imageDataFromCanvas(canvas),
-    cardOptions(DEFAULT_CARD_SIZE)
-  );
-  if (!isOk(traced)) return untraced(NO_TOOL);
-  const { scene } = traced.value;
-  const outlines = pocketOutlines(scene);
-  return {
-    data: outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(photo.data) : undefined),
-    outlines,
-  };
+async function canvasOf(photo: AskPhoto): Promise<HTMLCanvasElement> {
+  const sent = new Blob([new Uint8Array(base64ToBytes(photo.data))], { type: 'image/jpeg' });
+  const original = originalOf(photo);
+  if (original === undefined) return decodeImageToCanvas(sent);
+  // The GPU server traces the file that the canvas came from, so the file at its full size goes first.
+  return decodeImageToCanvas(original).catch(() => decodeImageToCanvas(sent));
 }
 
-function withLimit(work: Promise<Traced>): Promise<Traced> {
+function within<T, L>(work: Promise<T>, ms: number, late: L): Promise<T | L> {
   let limit: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     work,
-    new Promise<Traced>((resolve) => {
-      limit = setTimeout(() => resolve(untraced(FAILED)), TRACE_LIMIT_MS);
+    new Promise<L>((resolve) => {
+      limit = setTimeout(() => resolve(late), ms);
     }),
   ]).finally(() => clearTimeout(limit));
 }
 
+/** The scene of the device's own tracer: null for no tool, 'failed' when it gave no answer in time. */
+function onDevice(
+  canvas: HTMLCanvasElement,
+  image: ImageDataLike,
+  options: SceneTraceOptions
+): Promise<SceneTrace | null | 'failed'> {
+  const scene = traceAll(canvas, image, options).then(
+    (traced) => (isOk(traced) ? traced.value.scene : null),
+    () => 'failed' as const
+  );
+  return within(scene, TRACE_LIMIT_MS, 'failed' as const);
+}
+
+async function trace(photo: AskPhoto): Promise<Traced> {
+  wakeServer();
+  const canvas = await canvasOf(photo);
+  const image = imageDataFromCanvas(canvas);
+  const options = cardOptions(DEFAULT_CARD_SIZE);
+  const device = await onDevice(canvas, image, options);
+  const { scene, server } = await sharpened(
+    canvas,
+    image,
+    device === 'failed' ? null : device,
+    options
+  );
+  const use = server === undefined ? {} : { server };
+  if (scene === null) {
+    return untraced({ ...(device === 'failed' && server !== 'noTool' ? FAILED : NO_TOOL), ...use });
+  }
+  const outlines = pocketOutlines(scene);
+  // The two tracers number their outlines apart, so each trace of one photo has its own key.
+  const named = server === 'used' ? `${photo.data}:server` : photo.data;
+  return {
+    data: { ...outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(named) : undefined), ...use },
+    outlines,
+  };
+}
+
+interface Reading {
+  readonly answer: ServerTraceAnswer | null;
+  readonly traced: Promise<Traced>;
+}
+
 // The model can read the outlines again in a later round, and the trace is slow.
-const traces = new WeakMap<AskPhoto, Promise<Traced>>();
+const traces = new WeakMap<AskPhoto, Reading>();
 
 export async function readPhotoOutlines(photo: AskPhoto | null): Promise<ReadPhotoOutlinesData> {
   if (photo === null) return { photo: null, missing: 'noPhoto' };
+  const { answer } = useServerTrace.getState();
   let reading = traces.get(photo);
-  if (reading === undefined) {
-    const started = withLimit(trace(photo).catch(() => untraced(FAILED)));
+  // A reader who changed the answer for the GPU server gets a trace by the new answer.
+  if (reading?.answer !== answer) {
+    const traced = within(
+      trace(photo).catch(() => untraced(FAILED)),
+      READ_LIMIT_MS,
+      untraced(FAILED)
+    );
+    const started: Reading = { answer, traced };
     traces.set(photo, started);
     // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
-    void started.then(({ data }) => {
-      if (data.photo === null) traces.delete(photo);
+    void started.traced.then(({ data }) => {
+      if (data.photo === null && traces.get(photo) === started) traces.delete(photo);
     });
     reading = started;
   }
-  const { data, outlines } = await reading;
+  const { data, outlines } = await reading.traced;
   // Each read keeps the outlines again, so a pocket can name them when newer photos pushed them out.
   if (data.photo?.key !== undefined) keepPhotoOutlines(data.photo.key, outlines);
   return data;

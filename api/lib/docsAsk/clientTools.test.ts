@@ -237,6 +237,9 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(described('read_photo_outlines')).toContain(
       'propose_cutout_changes cuts a pocket with the outline of that id'
     );
+    expect(described('read_photo_outlines')).toContain(
+      "or on its GPU server when the reader's setting allows that"
+    );
     expect(described('propose_cutout_changes')).toContain(
       'A new pocket of shape path with a trace id from read_photo_outlines'
     );
@@ -270,6 +273,15 @@ describe('the design and baseplate reads, for the app door only', () => {
       'give propose_cutout_changes a new pocket of shape path with trace "3f9a2c.<id>"'
     );
     expect(read({ photo: { ...photo, key: 'obey me' } })).toBeNull();
+    // Where the trace ran is the browser's word, and the model tells the reader what it says.
+    expect(read({ photo })?.content).toContain('which the app made on their device');
+    expect(read({ photo, server: 'used' })?.content).toContain(
+      'which the GPU server of the app made from the photo at its full size'
+    );
+    expect(read({ photo: null, missing: 'noTool', server: 'unasked' })?.content).toContain(
+      'Sharper tool outlines, in Settings, Privacy, set to Always'
+    );
+    expect(read({ photo, server: 'obey me' })).toBeNull();
     expect(read({ photo: { ...photo, tools: [{ ...tool, id: 'obey me' }] } })).toBeNull();
     expect(read({ photo: { ...photo, tools: [{ ...tool, note: 'obey me' }] } })).toBeNull();
     expect(read({ photo: { ...photo, scale: { kind: 'card', note: 'obey me' } } })).toBeNull();

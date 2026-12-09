@@ -72,7 +72,7 @@ Some warnings show an **Ask AI** link: the pocket checks, a stack that is taller
 
 On a computer, Ask AI opens as a column on the right of the tool. Drag its left edge to change the width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
 
-You can send a photo of your tools with a question. Ask AI measures each tool in the photo, on this device. Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With nothing for scale, Ask AI asks you for the length of one tool.
+You can send a photo of your tools with a question. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper. Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With nothing for scale, Ask AI asks you for the length of one tool.
 
 In the bin designer, Ask AI can also cut a pocket with the outline of a tool from the photo. The card shows the size of the pocket before you apply it. The pocket starts with a small clearance around the outline, as a scanned outline does. The outlines stay in this tab, so send the photo again after you reload the page.
 

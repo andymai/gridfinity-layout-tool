@@ -4091,6 +4091,7 @@
   "settings.serverTrace": "更清晰的工具轮廓",
   "settings.serverTraceHint": "在我们的 GPU 服务器上以高分辨率描摹工具照片。细尖和亮面钢材通常会更清晰。",
   "settings.serverTraceData": "把每张工具照片发送到我们在 Modal 上的 GPU 服务器，Modal 是一家总部位于美国的云服务公司。服务器描摹后不保留任何副本。本设备会先描摹，服务器没有响应时保留本设备的描摹结果。",
+  "settings.serverTraceAskAi": "选择“始终”后，Ask AI 测量的照片也会发送到这台服务器。",
   "settings.serverTraceAsk": "每次扫描时询问",
   "settings.serverTraceAlways": "始终",
   "settings.serverTraceNever": "从不",

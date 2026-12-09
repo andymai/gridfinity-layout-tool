@@ -4164,6 +4164,7 @@
   "settings.serverTrace": "Skarpere verktøyomriss",
   "settings.serverTraceHint": "Spor verktøybilder i høy oppløsning på GPU-serveren vår. Tynne spisser og blankt stål blir som regel skarpere.",
   "settings.serverTraceData": "Sender hvert verktøybilde til GPU-serveren vår hos Modal, et skyselskap med hovedkontor i USA. Serveren sporer det og beholder ingen kopi. Denne enheten sporer først, og sporingen derfra blir stående når serveren ikke svarer.",
+  "settings.serverTraceAskAi": "Med Alltid går også et bilde som Ask AI måler, til denne serveren.",
   "settings.serverTraceAsk": "Spør ved hver skanning",
   "settings.serverTraceAlways": "Alltid",
   "settings.serverTraceNever": "Aldri",

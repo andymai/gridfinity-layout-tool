@@ -165,7 +165,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   {
     name: 'read_photo_outlines',
     description:
-      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo. The read also gives each outline a trace id, and propose_cutout_changes cuts a pocket with the outline of that id.",
+      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser, or on its GPU server when the reader's setting allows that, and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo. The read also gives each outline a trace id, and propose_cutout_changes cuts a pocket with the outline of that id.",
     input_schema: inputSchema(readPhotoOutlinesInput),
   },
   {

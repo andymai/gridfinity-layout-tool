@@ -4091,6 +4091,7 @@
   "settings.serverTrace": "더 선명한 공구 윤곽선",
   "settings.serverTraceHint": "공구 사진을 저희 GPU 서버에서 고해상도로 트레이스합니다. 가는 끝부분과 반짝이는 강철이 대개 더 선명하게 나옵니다.",
   "settings.serverTraceData": "공구 사진을 하나씩 저희 GPU 서버로 보냅니다. 이 서버는 미국에 본사를 둔 클라우드 회사 Modal에서 실행됩니다. 서버는 사진을 트레이스한 뒤 사본을 남기지 않습니다. 이 기기가 먼저 트레이스하며, 서버가 응답하지 않으면 그 트레이스를 유지합니다.",
+  "settings.serverTraceAskAi": "'항상'을 선택하면 Ask AI가 측정하는 사진도 이 서버로 보냅니다.",
   "settings.serverTraceAsk": "스캔할 때마다 묻기",
   "settings.serverTraceAlways": "항상",
   "settings.serverTraceNever": "안 함",

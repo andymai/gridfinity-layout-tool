@@ -113,6 +113,9 @@ const MAX_HINTS = 32;
  */
 const DEVICE_ONLY: ReadonlySet<SceneReference['kind']> = new Set(['baseplate', 'strip']);
 
+export const serverTraces = (reference: SceneReference | null): boolean =>
+  !(reference && DEVICE_ONLY.has(reference.kind));
+
 interface Access {
   readonly token: string;
   readonly url: string;
@@ -329,7 +332,7 @@ export async function outlinesFromServer(
   onStep: (step: ServerStep) => void = () => {},
   signal?: AbortSignal
 ): Promise<FinishedOutline[] | null> {
-  if (reference && DEVICE_ONLY.has(reference.kind)) return null;
+  if (!serverTraces(reference)) return null;
   const photo = decodedPhoto(canvas);
   if (!photo) return null;
   try {

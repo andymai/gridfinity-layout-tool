@@ -132,7 +132,7 @@ When our GPU server is on, it can trace the photo again at up to 4096 pixels on 
 
 This device's trace shows at once. Unless you picked <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> in Settings, a band below the photo then offers the server. On a phone, the band is above the buttons at the bottom of the screen. Nothing goes to the server before you pick:
 
-- <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans.
+- <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans. It also covers a photo that [Ask AI](../settings/labs#ask-ai-in-the-app) measures.
 - <Ui k="scan.serverTrace.ask.once" /> sends only this photo.
 - <Ui k="scan.serverTrace.ask.notNow" /> keeps this device's trace, and the next photo offers the server again. To get the offer back for this photo, click <Ui k="scan.serverTrace.askAgain" /> in the band.
 
