@@ -4707,6 +4707,8 @@
   "scan.export.failed": "No se pudo crear el archivo. Inténtalo de nuevo.",
   "scan.title": "Escanear una herramienta",
   "scan.use": "Usar este contorno",
+  "scan.askAi.label": "Preguntar a Ask AI sobre este escaneo",
+  "scan.askAi.question": "Corta un hueco para cada herramienta de este escaneo y etiqueta cada hueco.",
   "scan.useMany": "Usar estos {count} contornos",
   "selectionToolbar.ariaLabel": "Acciones de selección",
   "selectionToolbar.deleteAll": "Eliminar bins seleccionados",

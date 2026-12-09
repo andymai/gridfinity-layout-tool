@@ -359,3 +359,29 @@ describe('the GPU server of the app, in a read', () => {
     }
   });
 });
+
+describe('a scan that the reader reviewed, in a read', () => {
+  it('takes the flag only as true', () => {
+    expect(readPhotoOutlinesData.safeParse({ ...traced(), reviewed: true }).success).toBe(true);
+    expect(readPhotoOutlinesData.safeParse({ ...traced(), reviewed: false }).success).toBe(false);
+    expect(readPhotoOutlinesData.safeParse({ ...traced(), reviewed: 'yes' }).success).toBe(false);
+  });
+
+  it('says that the reader left the trace so, and that the photo can show more than the list', () => {
+    const text = formatReadPhotoOutlines({ ...traced(), reviewed: true });
+
+    expect(text).toContain(
+      "The trace of the reader's own scan of this photo, as the reader left it in the scan review of the app."
+    );
+    expect(text).toContain(
+      'The reader can have taken outlines out there, so the photo can show things that this list leaves out on purpose.'
+    );
+    expect(text).not.toContain('which the app made on their device');
+    expect(text).toContain('- t1: 160.2 x 52.1 mm');
+  });
+
+  it('keeps the frame of the tracer for a read with no review', () => {
+    expect(formatReadPhotoOutlines(traced())).not.toContain('scan review');
+    expect(formatReadPhotoOutlines({ ...traced(), server: 'used' })).not.toContain('scan review');
+  });
+});

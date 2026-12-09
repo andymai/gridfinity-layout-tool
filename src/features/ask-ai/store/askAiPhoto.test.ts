@@ -42,6 +42,50 @@ describe('useAskAiPhoto', () => {
     expect(useAskAiPhoto.getState().photo).toEqual(second);
   });
 
+  it('lets a caller hear the photo before it shows, and only for the newest pick', async () => {
+    vi.mocked(readyPhoto).mockResolvedValueOnce(photo);
+    const ready = vi.fn(() => {
+      expect(useAskAiPhoto.getState()).toMatchObject({ photo: null, preparing: true });
+      return Promise.resolve();
+    });
+    await useAskAiPhoto.getState().attach(file, ready);
+    expect(ready).toHaveBeenCalledWith(photo);
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, preparing: false });
+
+    useAskAiPhoto.getState().remove();
+    let finish: (value: typeof photo) => void = () => undefined;
+    vi.mocked(readyPhoto).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const late = vi.fn(() => Promise.resolve());
+    const slow = useAskAiPhoto.getState().attach(file, late);
+    useAskAiPhoto.getState().remove();
+    finish(photo);
+    await slow;
+    expect(late).not.toHaveBeenCalled();
+
+    vi.mocked(readyPhoto).mockResolvedValueOnce('unreadable');
+    await useAskAiPhoto.getState().attach(file, late);
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it('shows no photo that the reader removed while the caller still worked on it', async () => {
+    vi.mocked(readyPhoto).mockResolvedValueOnce(photo);
+    const hold: { done?: () => void } = {};
+    const working = useAskAiPhoto
+      .getState()
+      .attach(file, () => new Promise<void>((resolve) => (hold.done = resolve)));
+    await vi.waitFor(() => expect(hold.done).toBeDefined());
+    useAskAiPhoto.getState().remove();
+    hold.done?.();
+    await working;
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo: null, preparing: false });
+  });
+
+  it('shows the photo when the caller fails', async () => {
+    vi.mocked(readyPhoto).mockResolvedValueOnce(photo);
+    await useAskAiPhoto.getState().attach(file, () => Promise.reject(new Error('no chunk')));
+    expect(useAskAiPhoto.getState()).toMatchObject({ photo, preparing: false, problem: null });
+  });
+
   it('gives a taken photo back, unless the reader picked or removed one since', async () => {
     useAskAiPhoto.setState({ photo });
     const taken = useAskAiPhoto.getState().take();

@@ -11,6 +11,7 @@ sources:
   - src/features/labs/components/
   - src/features/places/
   - src/features/ask-ai/store/askAiStore.ts
+  - src/shared/scanReview/components/AskAiScanButton/
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
   - src/features/bin-designer/components/PerfOverlay/PerfOverlay.tsx
@@ -75,6 +76,8 @@ On a computer, Ask AI opens as a column on the right of the tool. Drag its left 
 You can send a photo of your tools with a question. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper. Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With nothing for scale, Ask AI asks you for the length of one tool.
 
 In the bin designer, Ask AI can also cut a pocket with the outline of a tool from the photo. The card shows the size of the pocket before you apply it. The pocket starts with a small clearance around the outline, as a scanned outline does. The outlines stay in this tab, so send the photo again after you reload the page.
+
+You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.title" />, check the outlines of the photo, then click <Ui k="askAi.title" /> below it. The scan closes, and its photo goes in the question field with a question that you can change. Ask AI reads the outlines as you left them, so a tool that you took out of the scan stays out. A scan that a computer starts on your phone has no <Ui k="askAi.title" /> button on the phone.
 
 Check each size on the real tool before you print. [Trace a photo](../cutouts/photo-trace) tells how to take a photo that traces well.
 

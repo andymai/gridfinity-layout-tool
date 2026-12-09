@@ -1,6 +1,7 @@
 import { create } from 'zustand';
+import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 
-export type AskAiWay = 'button' | 'shortcut' | 'palette' | 'help' | 'menu' | 'warning';
+export type AskAiWay = 'button' | 'shortcut' | 'palette' | 'help' | 'menu' | 'warning' | 'scan';
 
 // The command lives in the Ask AI feature, which code out here cannot import.
 export const ASK_AI_CHECK = '/check';
@@ -9,6 +10,8 @@ export interface AskAiRequest {
   readonly way: AskAiWay;
   /** Text for the question field. The maker sends it. */
   readonly text?: string;
+  /** A scan for the question: its photo goes in the question field, and its trace is the one that Ask AI reads. */
+  readonly scan?: ReviewedScan;
 }
 
 interface AskAiEntryState {
@@ -18,7 +21,7 @@ interface AskAiEntryState {
 
 /**
  * The way in to Ask AI for code outside its feature, which cannot import it:
- * the command palette, the header menu, Help and a warning's link. The shell
- * sets the opener.
+ * the command palette, the header menu, Help, a warning's link and the scan
+ * review. The shell sets the opener.
  */
 export const useAskAiEntry = create<AskAiEntryState>()(() => ({ ask: null }));

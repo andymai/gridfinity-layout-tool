@@ -41,20 +41,24 @@ vi.mock('./useScanSession', () => ({
 const trace = vi.hoisted(() => ({
   onTraced: null as ((svg: string) => void) | null,
   onClose: null as (() => void) | null,
+  onAskedAi: null as (() => void) | null | undefined,
   initialPhoto: null as File | null | undefined,
 }));
 vi.mock('../../../TraceView/TraceView', () => ({
   TraceView: ({
     onTraced,
     onClose,
+    onAskedAi,
     initialPhoto,
   }: {
     onTraced: (svg: string) => void;
     onClose: () => void;
+    onAskedAi?: () => void;
     initialPhoto?: File | null;
   }) => {
     trace.onTraced = onTraced;
     trace.onClose = onClose;
+    trace.onAskedAi = onAskedAi;
     trace.initialPhoto = initialPhoto;
     return <p>trace view</p>;
   },
@@ -187,6 +191,27 @@ describe('ScanToolDialog', () => {
 
     act(() => trace.onClose?.());
     expect(onPhotoDone).toHaveBeenCalledOnce();
+  });
+
+  it('closes as a whole when the trace goes to Ask AI, and adds nothing', async () => {
+    const onClose = vi.fn();
+    render(<ScanToolDialog open source="toolbar" onClose={onClose} />);
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.open'));
+    await screen.findByText('trace view');
+
+    act(() => trace.onAskedAi?.());
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('trace view')).toBeNull();
+    expect(mockAddScanCutouts).not.toHaveBeenCalled();
+  });
+
+  it('gives a scan for the workshop no way to Ask AI, which cuts pockets', async () => {
+    render(<ScanToolDialog open source="workshop" onClose={vi.fn()} onImport={vi.fn(() => 1)} />);
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.open'));
+    await screen.findByText('trace view');
+
+    expect(trace.onAskedAi).toBeUndefined();
   });
 
   it('adds what a photo traced on this computer, as a desktop trace', async () => {

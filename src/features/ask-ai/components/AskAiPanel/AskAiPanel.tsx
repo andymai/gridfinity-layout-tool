@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
 import { CHECK_LIMITS } from '@/agent/contract';
@@ -14,6 +13,7 @@ import { useTranslation } from '@/i18n';
 import { CheckUnavailable } from '../../adapter';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
+import { useAttachedPhoto } from '../../hooks/useAttachedPhoto';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
@@ -150,9 +150,7 @@ export function AskAiPanel({
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
-  const attached = useAskAiPhoto(
-    useShallow((s) => ({ photo: s.photo, preparing: s.preparing, problem: s.problem }))
-  );
+  const attached = useAttachedPhoto();
   // The text of a question that waits for the reader's first yes to photos on this device.
   const [held, setHeld] = useState<string | null>(null);
   // A tool switch ends the card, as it ends a /check that waits.

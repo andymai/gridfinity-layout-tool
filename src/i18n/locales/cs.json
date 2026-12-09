@@ -4813,6 +4813,8 @@
   "scan.export.failed": "Soubor se nepodařilo vytvořit. Zkuste to znovu.",
   "scan.title": "Naskenovat nástroj",
   "scan.use": "Použít tento obrys",
+  "scan.askAi.label": "Zeptat se Ask AI na tento sken",
+  "scan.askAi.question": "Vyřízni kapsu pro každý nástroj z tohoto skenu a každou kapsu popiš.",
   "scan.useMany": "Použít obrysy ({count})",
   "selectionToolbar.ariaLabel": "Akce výběru",
   "selectionToolbar.deleteAll": "Smazat vybrané biny",

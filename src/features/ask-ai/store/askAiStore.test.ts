@@ -122,6 +122,21 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState()).toMatchObject({ available: false, open: false });
   });
 
+  it('drops a scan that waits for the question field when Ask AI goes off', async () => {
+    serverDoor(true);
+    await checkAskAiAvailability();
+    useLabsStore.getState().enableFeature('ask_ai');
+    const scan = {
+      file: new Blob(['scan']),
+      scene: { shapes: [], units: 'mm' as const, card: null, grid: null, reference: null },
+      width: 1280,
+      height: 960,
+    };
+    useAskAiStore.setState({ scan });
+    useLabsStore.getState().disableFeature('ask_ai');
+    expect(useAskAiStore.getState().scan).toBeNull();
+  });
+
   it('follows a Labs switch that another tab made', async () => {
     serverDoor(true);
     await checkAskAiAvailability();

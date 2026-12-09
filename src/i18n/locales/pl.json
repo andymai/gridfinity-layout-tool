@@ -4917,6 +4917,8 @@
   "scan.export.failed": "Nie udało się utworzyć pliku. Spróbuj ponownie.",
   "scan.title": "Zeskanuj narzędzie",
   "scan.use": "Użyj tego obrysu",
+  "scan.askAi.label": "Zapytaj Ask AI o ten skan",
+  "scan.askAi.question": "Wytnij kieszeń na każde narzędzie z tego skanu i dodaj etykietę do każdej kieszeni.",
   "scan.useMany": "Użyj obrysów ({count})",
   "selectionToolbar.ariaLabel": "Akcje zaznaczenia",
   "selectionToolbar.deleteAll": "Usuń zaznaczone biny",

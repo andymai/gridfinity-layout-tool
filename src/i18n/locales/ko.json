@@ -4602,6 +4602,8 @@
   "scan.export.failed": "파일을 만들지 못했습니다. 다시 시도하세요.",
   "scan.title": "공구 스캔",
   "scan.use": "이 윤곽선 사용",
+  "scan.askAi.label": "이 스캔에 대해 Ask AI에 질문",
+  "scan.askAi.question": "이 스캔의 공구마다 포켓을 파고, 포켓마다 라벨을 붙여 주세요.",
   "scan.useMany": "윤곽선 {count}개 사용",
   "selectionToolbar.ariaLabel": "선택 작업",
   "selectionToolbar.deleteAll": "선택한 수납통 삭제",

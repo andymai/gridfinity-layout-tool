@@ -150,7 +150,7 @@ export function PhoneScanDialog() {
               </div>
             }
           >
-            <ScanCaptureFlow layout="embedded" onUse={use} />
+            <ScanCaptureFlow layout="embedded" onUse={use} onAskedAi={close} />
           </Suspense>
         </div>
       )}

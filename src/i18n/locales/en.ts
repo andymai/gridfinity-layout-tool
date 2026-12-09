@@ -1899,6 +1899,8 @@ const en: Record<string, string> = {
     'Leaves plastic where the surface shows through a tool, like inside a ring. A reflection can look like a hole.',
   'scan.retake': 'Retake',
   'scan.use': 'Use this outline',
+  'scan.askAi.label': 'Ask AI about this scan',
+  'scan.askAi.question': 'Cut a pocket for each tool in this scan, and label each pocket.',
   'scan.useMany': 'Use these {count} outlines',
   'scan.sending': 'Sending…',
   'scan.sent.title': 'Outline sent!',

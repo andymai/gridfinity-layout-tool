@@ -4707,6 +4707,8 @@
   "scan.export.failed": "Impossibile creare il file. Riprova.",
   "scan.title": "Scansiona un utensile",
   "scan.use": "Usa questo contorno",
+  "scan.askAi.label": "Chiedi ad Ask AI di questa scansione",
+  "scan.askAi.question": "Ritaglia una tasca per ogni utensile di questa scansione ed etichetta ogni tasca.",
   "scan.useMany": "Usa questi {count} contorni",
   "selectionToolbar.ariaLabel": "Azioni di selezione",
   "selectionToolbar.deleteAll": "Elimina i bin selezionati",

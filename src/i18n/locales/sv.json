@@ -4707,6 +4707,8 @@
   "scan.export.failed": "Filen kunde inte skapas. Försök igen.",
   "scan.title": "Skanna ett verktyg",
   "scan.use": "Använd den här konturen",
+  "scan.askAi.label": "Fråga Ask AI om den här skanningen",
+  "scan.askAi.question": "Skär en ficka för varje verktyg i den här skanningen och ge varje ficka en etikett.",
   "scan.useMany": "Använd de här {count} konturerna",
   "selectionToolbar.ariaLabel": "Markeringsåtgärder",
   "selectionToolbar.deleteAll": "Radera markerade fack",

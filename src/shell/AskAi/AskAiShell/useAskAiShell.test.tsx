@@ -267,6 +267,29 @@ describe('useAskAiShell', () => {
     expect(ask()).toBeNull();
   });
 
+  it('leaves a scan for the question field in the same step as its question, and opens', () => {
+    const scan = {
+      file: new Blob(['scan']),
+      scene: { shapes: [], units: 'mm' as const, card: null, grid: null, reference: null },
+      width: 1280,
+      height: 960,
+    };
+    render(<App mode="designer" />);
+
+    act(() => useAskAiEntry.getState().ask?.({ way: 'scan', text: 'Cut a pocket', scan }));
+
+    expect(useAskAiStore.getState()).toMatchObject({
+      open: true,
+      way: 'scan',
+      draft: 'Cut a pocket',
+      scan,
+    });
+
+    // The field did not take the scan yet, and its photo must not go with another question.
+    act(() => useAskAiEntry.getState().ask?.({ way: 'warning', text: 'Why?' }));
+    expect(useAskAiStore.getState()).toMatchObject({ draft: 'Why?', scan: null });
+  });
+
   it('reports an open with its way in and the tool on screen', () => {
     render(<App mode="designer" />);
     expect(trackAskAiOpened).not.toHaveBeenCalled();

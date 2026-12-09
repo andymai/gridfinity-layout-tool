@@ -4707,6 +4707,8 @@
   "scan.export.failed": "Die Datei konnte nicht erstellt werden. Bitte erneut versuchen.",
   "scan.title": "Werkzeug scannen",
   "scan.use": "Diese Kontur verwenden",
+  "scan.askAi.label": "Ask AI zu diesem Scan fragen",
+  "scan.askAi.question": "Schneide für jedes Werkzeug aus diesem Scan eine Tasche und beschrifte jede Tasche.",
   "scan.useMany": "Diese {count} Konturen verwenden",
   "selectionToolbar.ariaLabel": "Auswahlaktionen",
   "selectionToolbar.deleteAll": "Ausgewählte Bins löschen",

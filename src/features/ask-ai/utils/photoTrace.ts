@@ -202,7 +202,8 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
 }
 
 interface Reading {
-  readonly answer: ServerTraceAnswer | null;
+  /** The reader's answer for the GPU server at the trace. A scan that the reader reviewed stands with each answer. */
+  readonly answer: ServerTraceAnswer | 'reviewed' | null;
   readonly traced: Promise<Traced>;
 }
 
@@ -218,7 +219,7 @@ export async function readPhotoOutlines(
   const { answer } = useServerTrace.getState();
   let reading = traces.get(photo);
   // A reader who changed the answer for the GPU server gets a trace by the new answer.
-  if (reading?.answer !== answer) {
+  if (reading === undefined || (reading.answer !== 'reviewed' && reading.answer !== answer)) {
     const traced = within(
       trace(photo, gone).catch(() => untraced(FAILED)),
       READ_LIMIT_MS,
@@ -236,4 +237,23 @@ export async function readPhotoOutlines(
   // Each read keeps the outlines again, so a pocket can name them when newer photos pushed them out.
   if (data.photo?.key !== undefined) keepPhotoOutlines(data.photo.key, outlines);
   return data;
+}
+
+/**
+ * Gives the photo of a scan the trace that the reader left in the scan review, so no tracer runs
+ * for it. A scan with no tool to keep leaves the photo to the tracers.
+ */
+export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFrame): void {
+  const outlines = pocketOutlines(scene);
+  // Two reviews of one photo can keep other tools, and a card names its outlines by this key.
+  const kept = scene.shapes
+    .map((shape) =>
+      shape.outputPoints.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+    )
+    .join('|');
+  const key = outlines.size > 0 ? photoKey(`${photo.data}:scan:${kept}`) : undefined;
+  const data = outlinesOf(scene, frame, key);
+  if (data.photo === null) return;
+  const traced = Promise.resolve({ data: { ...data, reviewed: true as const }, outlines });
+  traces.set(photo, { answer: 'reviewed', traced });
 }
