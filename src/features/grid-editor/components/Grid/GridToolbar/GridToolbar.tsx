@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef, type RefObject, useCallback } from 'react';
+import { memo, useState, useEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
@@ -7,6 +7,7 @@ import {
   Checkbox,
   IconButton,
   Kbd,
+  cn,
   ChevronDownIcon,
   MinusIcon,
   PlusIcon,
@@ -17,6 +18,7 @@ import { useTranslation } from '@/i18n';
 import { useMenuKeyboardNav } from '@/shared/hooks/useMenuKeyboardNav';
 import type { Layer } from '@/core/types';
 import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
+import { useToolbarFit } from '@/features/grid-editor/hooks/useToolbarFit';
 
 /**
  * Grid Toolbar Component
@@ -25,25 +27,22 @@ import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
  * Extracted from Grid/index.tsx as part of component decomposition.
  */
 
+// `useToolbarFit` reads the natural width of each group, so the wide layout must not shrink or wrap.
+const WIDE_GROUP = 'shrink-0 whitespace-nowrap';
+
 export interface GridToolbarProps {
   /** Fit to screen callback from useGridZoom */
   zoomState: GridZoomState;
-  /** Reference to toolbar element for width measurement */
-  toolbarRef: RefObject<HTMLDivElement | null>;
   /** All layers in the layout */
   layers: Layer[];
   /** Currently active layer */
   activeLayer: Layer | undefined;
-  /** Whether toolbar is narrow (show overflow menu) */
-  isNarrowToolbar: boolean;
 }
 
 export const GridToolbar = memo(function GridToolbar({
   zoomState,
-  toolbarRef,
   layers,
   activeLayer,
-  isNarrowToolbar,
 }: GridToolbarProps) {
   const t = useTranslation();
   const { zoom, canZoomIn, canZoomOut, zoomIn, zoomOut, fitToScreen } = zoomState;
@@ -80,8 +79,27 @@ export const GridToolbar = memo(function GridToolbar({
     }))
   );
 
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  // Each entry changes the width of the wide layout. A width that changes with
+  // no entry here keeps its old measure while the toolbar is narrow.
+  const fit = useToolbarFit(
+    toolbarRef,
+    JSON.stringify([
+      layers.length > 1,
+      activeLayer?.name,
+      activeLayer?.height,
+      leftPanelCollapsed,
+      keyboardDragMode,
+      keyboardResizeMode,
+    ])
+  );
+  const isNarrowToolbar = fit === 'narrow';
+
   const overflowMenuRef = useRef<HTMLDivElement>(null);
   const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
+  // The wide layout has no menu. An open state that stays would show the menu,
+  // with no focus in it, when the toolbar gets narrow again.
+  if (fit === 'wide' && overflowMenuOpen) setOverflowMenuOpen(false);
   const overflowMenuListRef = useRef<HTMLDivElement>(null);
   const closeOverflowMenu = useCallback(() => setOverflowMenuOpen(false), []);
   const onOverflowMenuKeyDown = useMenuKeyboardNav({
@@ -127,11 +145,12 @@ export const GridToolbar = memo(function GridToolbar({
   return (
     <div
       data-grid-toolbar
+      data-narrow={isNarrowToolbar || undefined}
       ref={toolbarRef}
       className="flex items-center justify-between px-4 h-[47px] bg-surface-secondary border-b border-stroke-subtle"
     >
       {/* Left: Layer indicator + Paint mode */}
-      <div className="flex items-center gap-3">
+      <div className={cn('flex items-center gap-3', !isNarrowToolbar && WIDE_GROUP)}>
         {layers.length > 1 && activeLayer && !(findBinsInOverflow && gapSelectArmed) && (
           <Button
             variant="secondary"
@@ -242,7 +261,7 @@ export const GridToolbar = memo(function GridToolbar({
       </div>
 
       {/* Right: View controls */}
-      <div className="flex items-center gap-4">
+      <div className={cn('flex items-center gap-4', !isNarrowToolbar && WIDE_GROUP)}>
         {/* View toggles - only show inline when not narrow */}
         {!isNarrowToolbar && layers.length > 1 && (
           <div
@@ -341,9 +360,10 @@ export const GridToolbar = memo(function GridToolbar({
           {!isNarrowToolbar && <span className="text-sm">{t('toolbar.3dView')}</span>}
         </Button>
 
-        {/* Overflow menu button - only when narrow */}
-        {isNarrowToolbar && layers.length > 1 && (
-          <div className="relative" ref={overflowMenuRef}>
+        {/* Out of the flow for a measure of the wide layout, and still in the
+            DOM: a control that leaves the DOM takes the focus in it away. */}
+        {fit !== 'wide' && layers.length > 1 && (
+          <div className={fit === 'remeasure' ? 'absolute' : 'relative'} ref={overflowMenuRef}>
             <IconButton
               size="sm"
               touchTarget={false}

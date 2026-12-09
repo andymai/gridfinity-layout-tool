@@ -66,8 +66,6 @@ export function Grid({
   const { isMobile, viewportWidth } = useResponsive();
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
-  const [toolbarWidth, setToolbarWidth] = useState(0);
 
   // Interaction store - paint mode
   const { interaction, paintSize, setPaintSize, gapSelectArmed } = useInteractionStore(
@@ -154,21 +152,6 @@ export function Grid({
       setHasEverShownPreview(true);
     }
   }, [showIsometricPreview, hasEverShownPreview]);
-
-  // Track actual toolbar width to determine when to show overflow menu
-  useEffect(() => {
-    const toolbar = toolbarRef.current;
-    if (!toolbar) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      setToolbarWidth(entry.contentRect.width);
-    });
-    observer.observe(toolbar);
-    return () => observer.disconnect();
-  }, []);
-
-  // Derive narrow state from actual toolbar width (threshold where content starts to clip)
-  const isNarrowToolbar = !isMobile && toolbarWidth > 0 && toolbarWidth < 580;
 
   // Single interaction hook instance for the entire grid
   const { startDraw, startDrag, startResize } = useInteraction(gridRef);
@@ -321,13 +304,7 @@ export function Grid({
         >
           {/* Desktop toolbar */}
           {!isMobile && (
-            <GridToolbar
-              zoomState={zoomState}
-              toolbarRef={toolbarRef}
-              layers={layers}
-              activeLayer={activeLayer}
-              isNarrowToolbar={isNarrowToolbar}
-            />
+            <GridToolbar zoomState={zoomState} layers={layers} activeLayer={activeLayer} />
           )}
 
           {/* Grid container with scroll - click background to deselect */}

@@ -1,6 +1,6 @@
 import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { GridToolbar } from './GridToolbar';
 import { useViewStore, useInteractionStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
@@ -12,6 +12,14 @@ vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
   track3DPreview: vi.fn(),
   markFeatureUsed: vi.fn(),
+}));
+
+const fit = vi.hoisted(() => ({ narrow: false, keys: [] as string[] }));
+vi.mock('@/features/grid-editor/hooks/useToolbarFit', () => ({
+  useToolbarFit: (_toolbar: unknown, contentKey: string): 'narrow' | 'wide' => {
+    fit.keys.push(contentKey);
+    return fit.narrow ? 'narrow' : 'wide';
+  },
 }));
 
 // Mock Checkbox component
@@ -43,19 +51,17 @@ describe('GridToolbar', () => {
 
   const mockActiveLayer: Layer = mockLayers[0];
 
-  const toolbarRef = { current: null };
-
   const defaultProps = {
     zoomState: mockZoomState,
-    toolbarRef,
     layers: mockLayers,
     activeLayer: mockActiveLayer,
-    isNarrowToolbar: false,
   };
 
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+    fit.narrow = false;
+    fit.keys.length = 0;
 
     useViewStore.setState({
       showOtherLayers: true,
@@ -336,9 +342,85 @@ describe('GridToolbar', () => {
     });
   });
 
+  describe('the two layouts', () => {
+    it('keeps each group at its natural width in the wide layout, which the fit measure reads', () => {
+      const { container } = render(<GridToolbar {...defaultProps} />);
+      const toolbar = container.querySelector('[data-grid-toolbar]');
+      expect(toolbar).not.toHaveAttribute('data-narrow');
+      expect(toolbar?.children).toHaveLength(2);
+      for (const group of Array.from(toolbar?.children ?? [])) {
+        expect(group).toHaveClass('shrink-0', 'whitespace-nowrap');
+      }
+    });
+
+    it('marks the narrow layout, and lets its groups shrink', () => {
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
+      const toolbar = container.querySelector('[data-grid-toolbar]');
+      expect(toolbar).toHaveAttribute('data-narrow');
+      for (const group of Array.from(toolbar?.children ?? [])) {
+        expect(group).not.toHaveClass('shrink-0');
+      }
+    });
+  });
+
+  describe('what the fit measure follows', () => {
+    const lastKey = (): string => fit.keys.at(-1) ?? '';
+
+    it('asks for a new measure when the layout gets its second layer', () => {
+      const view = render(<GridToolbar {...defaultProps} layers={[mockLayers[0]]} />);
+      const before = lastKey();
+      view.rerender(<GridToolbar {...defaultProps} />);
+      expect(lastKey()).not.toBe(before);
+    });
+
+    it.each([
+      ['name', { ...mockActiveLayer, name: 'Top drawer' }],
+      ['height', { ...mockActiveLayer, height: heightUnits(6) }],
+    ])('asks for a new measure when the active layer has another %s', (_what, layer) => {
+      const view = render(<GridToolbar {...defaultProps} />);
+      const before = lastKey();
+      view.rerender(<GridToolbar {...defaultProps} activeLayer={layer} />);
+      expect(lastKey()).not.toBe(before);
+    });
+
+    it.each([
+      ['the layers panel hides', () => useViewStore.setState({ leftPanelCollapsed: true })],
+      ['keyboard move mode starts', () => useInteractionStore.setState({ keyboardDragMode: true })],
+      [
+        'keyboard resize mode starts',
+        () => useInteractionStore.setState({ keyboardResizeMode: true }),
+      ],
+    ])('asks for a new measure when %s', (_what, change) => {
+      render(<GridToolbar {...defaultProps} />);
+      const before = lastKey();
+      act(change);
+      expect(lastKey()).not.toBe(before);
+    });
+
+    it.each([
+      ['the gap picker arms', () => useInteractionStore.setState({ gapSelectArmed: true })],
+      ['the 3D view opens', () => useViewStore.setState({ showIsometricPreview: true })],
+      ['the layers below hide', () => useViewStore.setState({ showOtherLayers: false })],
+    ])('keeps its measure when %s, which leaves the wide layout as wide', (_what, change) => {
+      render(<GridToolbar {...defaultProps} />);
+      const before = lastKey();
+      act(change);
+      expect(lastKey()).toBe(before);
+    });
+
+    it('keeps its measure when the zoom changes', () => {
+      const view = render(<GridToolbar {...defaultProps} />);
+      const before = lastKey();
+      view.rerender(<GridToolbar {...defaultProps} zoomState={{ ...mockZoomState, zoom: 1.5 }} />);
+      expect(lastKey()).toBe(before);
+    });
+  });
+
   describe('overflow menu', () => {
     it('shows overflow button when toolbar is narrow', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       // Overflow button has aria-haspopup="menu"
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
@@ -346,14 +428,15 @@ describe('GridToolbar', () => {
     });
 
     it('does not show overflow button when toolbar is wide', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={false} />);
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
       expect(overflowButton).not.toBeInTheDocument();
     });
 
     it('opens overflow menu when clicked', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
       if (overflowButton) {
@@ -363,7 +446,8 @@ describe('GridToolbar', () => {
     });
 
     it('closes overflow menu when clicking outside', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
       if (overflowButton) {
@@ -383,7 +467,8 @@ describe('GridToolbar', () => {
     // Its item carries menuitemcheckbox, which the hook must match alongside
     // menuitem.
     it('moves focus onto the item when the menu opens', async () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
       expect(overflowButton).toBeInTheDocument();
@@ -394,7 +479,8 @@ describe('GridToolbar', () => {
     });
 
     it('closes overflow menu on Escape key', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
       if (overflowButton) {
@@ -407,7 +493,8 @@ describe('GridToolbar', () => {
     });
 
     it('shows show layers toggle in overflow menu', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const overflowButton = container.querySelector('[aria-haspopup="menu"]');
       if (overflowButton) {
@@ -428,7 +515,8 @@ describe('GridToolbar', () => {
     });
 
     it('has aria-expanded on overflow menu button', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const button = container.querySelector('[aria-haspopup="menu"]');
       expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -440,7 +528,8 @@ describe('GridToolbar', () => {
     });
 
     it('has aria-haspopup on overflow menu button', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
 
       const button = container.querySelector('[aria-haspopup="menu"]');
       expect(button).toHaveAttribute('aria-haspopup', 'menu');
@@ -466,7 +555,8 @@ describe('GridToolbar', () => {
 
   describe('find bins that fit', () => {
     it('moves into the overflow menu on a narrow toolbar with several layers', () => {
-      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar />);
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} />);
       expect(screen.queryByTestId('toolbar-find-bins-that-fit')).not.toBeInTheDocument();
 
       fireEvent.click(container.querySelector('[aria-haspopup="menu"]') as HTMLElement);
@@ -482,9 +572,8 @@ describe('GridToolbar', () => {
     });
 
     it('stays inline on a narrow toolbar with one layer, which has no overflow menu', () => {
-      const { container } = render(
-        <GridToolbar {...defaultProps} layers={[mockLayers[0]]} isNarrowToolbar />
-      );
+      fit.narrow = true;
+      const { container } = render(<GridToolbar {...defaultProps} layers={[mockLayers[0]]} />);
       expect(screen.getByTestId('toolbar-find-bins-that-fit')).toBeInTheDocument();
       expect(container.querySelector('[aria-haspopup="menu"]')).not.toBeInTheDocument();
     });
