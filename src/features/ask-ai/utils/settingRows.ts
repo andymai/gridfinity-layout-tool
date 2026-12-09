@@ -75,13 +75,25 @@ export function settingValue(value: unknown, t: TFunction): string {
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
 }
 
-/** The panel's own label for a setting where it has one, or its key. */
+const words = (key: string): string => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+
+const named = (key: string): string => {
+  const text = words(key);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+function pathLabel(head: string, rest: readonly string[]): string {
+  // The row's Off and On values say what an `enabled` leaf is.
+  const shown = rest.at(-1) === 'enabled' ? rest.slice(0, -1) : rest;
+  return [head, ...shown.map(words)].join(' › ');
+}
+
+/** The panel's own label for a setting where it has one, or its key in plain words. */
 export function settingLabel(path: string, t: TFunction): string {
   const [key, ...rest] = path.split('.');
   const own = `baseplate.${key}`;
   const label = t(own);
-  const head = label === own ? key : label;
-  return rest.length > 0 ? `${head} › ${rest.join(' › ')}` : head;
+  return pathLabel(label === own ? named(key) : label, rest);
 }
 
 function groupRows(
@@ -162,6 +174,8 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   gridUnitMm: 'binDesigner.gridUnit',
   base: 'binDesigner.group.base',
   label: 'binDesigner.labelTabs',
+  scoop: 'binDesigner.fingerScoop',
+  lid: 'binDesigner.group.lid',
   handles: 'binDesigner.handles',
   pullTab: 'binDesigner.pullTab.title',
   slide: 'binDesigner.slideTray.title',
@@ -176,12 +190,11 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   splitToFitBed: 'binDesigner.splitToFitBed',
 };
 
-/** A design setting by the panel's label, in the reader's language, or by its path. */
+/** A design setting by the panel's label, in the reader's language, or by its key in plain words. */
 function designLabel(path: string, t: TFunction): string {
   const [key, ...rest] = path.split('.');
   const own = DESIGN_LABELS[key];
-  const head = own === undefined ? key : t(own);
-  return rest.length > 0 ? `${head} › ${rest.join(' › ')}` : head;
+  return pathLabel(own === undefined ? named(key) : t(own), rest);
 }
 
 /** A design change's settings, grouped by the designer page that holds them. */
