@@ -1,5 +1,4 @@
 export interface DocsCommand {
-  /** Typed after the slash. */
   readonly name: 'new' | 'compact' | 'help';
   readonly args?: string;
   readonly description: string;
@@ -11,7 +10,6 @@ export const DOCS_COMMANDS: readonly DocsCommand[] = [
   { name: 'help', description: 'Show what Ask AI can do here' },
 ];
 
-/** The commands that the menu offers while the reader types the first word after a slash. */
 export function menuCommands(text: string): DocsCommand[] {
   const typed = /^\/(\S*)$/.exec(text);
   if (!typed) return [];
@@ -26,7 +24,6 @@ export type TypedCommand =
   | { readonly command: DocsCommand; readonly args: string }
   | { readonly unknown: string };
 
-/** The command in a question that starts with a slash, or null for a plain question. */
 export function typedCommand(text: string): TypedCommand | null {
   const match = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim());
   if (!match) return null;
@@ -35,6 +32,5 @@ export function typedCommand(text: string): TypedCommand | null {
   return command ? { command, args: match[2] } : { unknown: match[1].slice(0, MAX_NAME) };
 }
 
-/** The place of the option that an arrow key moves to: past either end, it goes around. */
 export const nextOption = (at: number, step: 1 | -1, count: number): number =>
   count === 0 ? 0 : (at + step + count) % count;

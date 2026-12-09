@@ -105,6 +105,8 @@ async function showHelp(): Promise<void> {
 
 function startNewChat(): void {
   helpOpen.value = false;
+  commandError.value = '';
+  commandStatus.value = '';
   newChat();
 }
 
