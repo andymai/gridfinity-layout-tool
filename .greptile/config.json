@@ -73,6 +73,11 @@
       "id": "i18n-completeness",
       "description": "All user-facing strings must use useTranslation() with keys following feature.context.element naming. Add keys to en.ts first, then all locale JSONs. Gridfinity domain terms (bin, drawer, layer, staging, grid unit, height unit) stay in English across all locales.",
       "severity": "medium"
+    },
+    {
+      "id": "test-integrity",
+      "description": "A change must not weaken an existing test to make itself pass. Flag a PR that deletes or loosens an existing assertion, removes a test case, adds .skip/.only/.todo, widens a numeric tolerance, replaces an exact expectation with a looser matcher (toBeDefined, toBeTruthy, expect.anything), or updates a snapshot or test fixture in the same PR as the code that it checks. Accept the change only when the PR description explains why the old expectation was wrong. New tests and new assertions are always fine.",
+      "severity": "critical"
     }
   ]
 }
