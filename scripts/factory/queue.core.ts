@@ -298,3 +298,61 @@ export function planFinish(outcome: Outcome, runUrl: string, config: FactoryConf
     comment: `${mention} I stopped without a pull request. ${outcome.reason}\n\nRun log: ${runUrl}\n\n${retry}`,
   };
 }
+
+export interface SessionSummary {
+  readonly permissionMode: string | null;
+  readonly turns: number | null;
+  readonly costUsd: number | null;
+  readonly denials: readonly string[];
+}
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+function describeDenial(denial: unknown): string | null {
+  const d = asRecord(denial);
+  if (d === null || typeof d.tool_name !== 'string') return null;
+  const input = asRecord(d.tool_input);
+  const target = [input?.command, input?.file_path, input?.path].find(
+    (v): v is string => typeof v === 'string'
+  );
+  if (target === undefined) return d.tool_name;
+  const line = target.replace(/\s+/g, ' ').trim();
+  return `${d.tool_name}: ${line.length > 120 ? `${line.slice(0, 117)}...` : line}`;
+}
+
+/**
+ * The action hides the agent's transcript. Its execution file still holds the
+ * permission mode that the session started in and each tool call that was
+ * denied: a session that cannot use auto mode starts in Manual without an
+ * error, and Manual denies every edit.
+ */
+export function summarizeSession(messages: unknown): SessionSummary {
+  const list = Array.isArray(messages) ? messages.map(asRecord) : [];
+  const init = list.find((m) => m?.type === 'system' && m.subtype === 'init');
+  const result = list.filter((m) => m?.type === 'result').at(-1);
+  const denials = Array.isArray(result?.permission_denials) ? result.permission_denials : [];
+  return {
+    permissionMode: typeof init?.permissionMode === 'string' ? init.permissionMode : null,
+    turns: typeof result?.num_turns === 'number' ? result.num_turns : null,
+    costUsd: typeof result?.total_cost_usd === 'number' ? result.total_cost_usd : null,
+    denials: denials.flatMap((d: unknown) => describeDenial(d) ?? []),
+  };
+}
+
+export function formatSession(session: SessionSummary): string {
+  const cost = session.costUsd === null ? 'unknown' : `$${session.costUsd.toFixed(2)}`;
+  const lines = [
+    `Agent session: permission mode ${session.permissionMode ?? 'unknown'}, ${session.turns ?? 'unknown'} turns, cost ${cost}.`,
+  ];
+  if (session.denials.length > 0) {
+    lines.push(
+      '',
+      `Denied tool calls (${session.denials.length}):`,
+      ...session.denials.map((d) => `- ${d.replaceAll('`', "'")}`)
+    );
+  }
+  return lines.join('\n');
+}
