@@ -200,6 +200,19 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('[[reply:');
   });
 
+  // "Do it for me" as the answer to a question got the same question again.
+  it('makes the choice itself when the reader hands back a question that it asked', () => {
+    const app = contextMessage(corpus, 'app/designer', 'en', 'app');
+    expect(app).toContain('A question that you asked already is not two ways.');
+    expect(app).toContain(
+      "answers it with 'do it for me', 'you choose' or the like, they hand the choice to you"
+    );
+    expect(app).toContain('Ask nothing again.');
+    expect(app).toContain('say in the first line which one you chose');
+    expect(app).toContain('such as a measurement of their drawer');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('hand the choice to you');
+  });
+
   // A plan of generic bins ignores what the chat designed and what the drawer holds.
   it('asks what a drawer holds before a plan, and plans the designs of the chat', () => {
     const app = contextMessage(corpus, 'app/layout', 'en', 'app');

@@ -29,6 +29,22 @@ describe('DesignerSearchBar', () => {
     expect(within(listbox).getByText('Bin dimensions')).toBeInTheDocument();
   });
 
+  it('keeps the list out of the Tab order', () => {
+    open();
+    expect(screen.getByRole('listbox')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('leaves the focus in the field at a press on the list, a header or a row', () => {
+    open();
+    const listbox = screen.getByRole('listbox');
+    const header = within(listbox).getAllByRole('presentation')[0];
+    const row = within(listbox).getAllByRole('option')[0];
+    if (!header || !row) throw new Error('the list has no header or no row');
+    for (const target of [listbox, header, row]) {
+      expect(fireEvent.mouseDown(target)).toBe(false);
+    }
+  });
+
   it('filters the list as the user types', () => {
     const input = open();
     fireEvent.change(input, { target: { value: 'scoop' } });

@@ -13,6 +13,7 @@ import { importPlanLink } from '@/core/storage/planLinkImport';
 import { layoutId } from '@/core/types';
 import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useAskAiPrefs } from '../store/askAiPrefs';
 import { useOpenPlan } from './useOpenPlan';
 
 vi.mock('@/core/storage', async (importOriginal) => ({
@@ -34,6 +35,8 @@ const desk = createTestLayout({ name: 'Desk' });
 
 beforeEach(() => {
   resetAllStores();
+  localStorage.removeItem('gridfinity:ask-ai-plan-opened-once');
+  useAskAiPrefs.setState({ openedPlanOnce: false });
   vi.mocked(importPlanLink).mockResolvedValue({ layout: planLayout, errors: [], unlinked: 0 });
   useLayoutStore.getState().importLayout(desk, layoutId('desk'), 'init');
   const library = useLibraryStore.getState().library;
@@ -82,6 +85,7 @@ describe('useOpenPlan', () => {
     });
     expect(useSharedPreviewStore.getState().sharedPreview).toMatchObject({ source: 'plan' });
     expect(getCollabMode()).toEqual({ isCollaborative: false, canEdit: true, shareId: null });
+    expect(useAskAiPrefs.getState().openedPlanOnce).toBe(true);
   });
 
   it('drops the address of a cloud share, so the share does not load again over the plan', async () => {
@@ -138,5 +142,6 @@ describe('useOpenPlan', () => {
       layout: { name: 'Desk' },
     });
     expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
+    expect(useAskAiPrefs.getState().openedPlanOnce).toBe(false);
   });
 });

@@ -111,6 +111,9 @@ export function SettingsSearch({ query, onQueryChange }: SettingsSearchProps) {
           <div
             id={listboxId}
             role="listbox"
+            // Chromium makes a scroll container with no Tab stop inside a Tab stop itself.
+            // The field takes the keys of this list, so a stop here selects nothing.
+            tabIndex={-1}
             className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border border-stroke bg-surface-secondary py-1 shadow-xl scrollbar-thin"
           >
             {results.map((result, index) => (

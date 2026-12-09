@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { PlanView } from '@/agent/contract';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiPlanCard } from './AskAiPlanCard';
 
 const plan: PlanView = {
@@ -15,7 +16,39 @@ const plan: PlanView = {
   link: 'https://gridfinitylayouttool.com/#plan=v1.abc',
 };
 
+const OPENED_KEY = 'gridfinity:ask-ai-plan-opened-once';
+const HINT = 'It opens as a preview. Save it to keep it as a new layout.';
+
+beforeEach(() => {
+  localStorage.removeItem(OPENED_KEY);
+  useAskAiPrefs.setState({ openedPlanOnce: false });
+});
+
 describe('AskAiPlanCard', () => {
+  it('says in the card what the preview does, until the reader opened a plan once', () => {
+    const { unmount } = render(<AskAiPlanCard plan={plan} onOpen={vi.fn()} />);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open as preview' })).toHaveAccessibleDescription(
+      HINT
+    );
+    unmount();
+    useAskAiPrefs.setState({ openedPlanOnce: true });
+    render(<AskAiPlanCard plan={plan} onOpen={vi.fn()} />);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open as preview' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+  });
+
+  it('drops the note when a plan opens in another tab', () => {
+    render(<AskAiPlanCard plan={plan} onOpen={vi.fn()} />);
+    localStorage.setItem(OPENED_KEY, '1');
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: OPENED_KEY, newValue: '1' }));
+    });
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
   it('captions the plan once, and opens it as a preview', () => {
     const onOpen = vi.fn();
     render(<AskAiPlanCard plan={plan} onOpen={onOpen} />);
