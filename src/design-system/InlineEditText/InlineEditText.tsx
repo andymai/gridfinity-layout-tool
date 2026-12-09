@@ -142,6 +142,9 @@ export function InlineEditText({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (stopPropagation) e.stopPropagation();
+    // The commit puts the focus on the display button inside this keydown, so
+    // the key's own click would land on that button and open the edit again.
+    if (e.key === 'Enter') e.preventDefault();
     editKeyDown(e);
   };
 
