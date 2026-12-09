@@ -252,7 +252,12 @@ export function choosePrTitle(issueTitle: string, agentTitle: string | null): st
 
 export function composePrBody(agentBody: string | null, issue: number, runUrl: string): string {
   const body = agentBody?.trim() || '_The worker wrote no PR body._';
-  return `${body}\n\nCloses #${issue}\n\n<sub>Opened by the factory worker. Run: ${runUrl}</sub>\n`;
+  const closes = new RegExp(
+    `\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?::\\s*|\\s+)#${issue}\\b`,
+    'i'
+  );
+  const link = closes.test(body) ? '' : `\n\nCloses #${issue}`;
+  return `${body}${link}\n\n<sub>Opened by the factory worker. Run: ${runUrl}</sub>\n`;
 }
 
 /**
