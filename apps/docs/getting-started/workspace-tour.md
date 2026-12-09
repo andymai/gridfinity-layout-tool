@@ -35,8 +35,8 @@ From left to right, the layout editor header has these controls:
 | Layout menu                         | The button next to the name. It has <Ui k="layouts.newLayout" /> and <Ui k="header.manageLayouts" />. |
 | <Ui k="header.print" />             | Opens a paper plan of the drawer to print.                                                            |
 | <Ui k="header.export" />            | Downloads a ZIP of each linked bin and the baseplate.                                                 |
-| <Ui k="header.saved" />             | Shows that the Layout Tool saved your last change.                                                    |
-| <Ui k="header.saveFailed" />        | Shows that a save failed. The Layout Tool tries again by itself.                                      |
+| <Ui k="header.saved" />             | Shows that the Layout Tool saved your last change. In a narrower window it is a check mark.           |
+| <Ui k="header.saveFailed" />        | Shows that a save failed. The Layout Tool tries again by itself. In a narrower window it is a cross.  |
 | Undo and redo                       | Undo or redo your last change.                                                                        |
 | <Ui k="share.button.shareLayout" /> | Makes a share link for the layout.                                                                    |
 | <Ui k="header.docs" />              | Opens these docs in a new tab.                                                                        |
