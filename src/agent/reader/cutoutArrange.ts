@@ -51,6 +51,8 @@ export interface ArrangeRules {
     readonly grows: boolean;
     /** The floor holds the pockets' span as it is, so they only need to move. */
     readonly fits: boolean;
+    /** The pockets past the floor that the floor holds at another place, each with its copies. */
+    readonly movable: readonly string[];
   };
   /**
    * The editor's pocket checks that the place of the pockets decides, with
@@ -76,9 +78,12 @@ const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
 const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
-const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth}`;
+// The names of a repeat's copies move no copy.
+const repeatOf = ({ array }: Cutout): string =>
+  array === undefined ? '' : JSON.stringify({ ...array, labels: undefined });
+const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth},${repeatOf(c)}`;
 
-/** The moved pockets that end in another place or size than they had, by the op that moved them. */
+/** The moved pockets that end in another place, size or repeat than they had, by the op that moved them. */
 function changedBy(
   open: Settings,
   after: Settings,
@@ -261,6 +266,111 @@ function roomThatHolds(first: Size, replay: Replay): RoomVerdict | null {
   return null;
 }
 
+type OffFloor = ReturnType<ArrangeRules['offFloor']>;
+
+interface FloorWords {
+  readonly puts: string;
+  readonly named: (id: string, by: string) => string;
+  /** The way out when no bin size holds the pockets. */
+  readonly less: string;
+  /** The way out when the floor holds the pockets, or null to name a room for those too. */
+  readonly move: ((off: OffFloor, pushed: readonly string[]) => string | null) | null;
+}
+
+const ARRANGED: FloorWords = {
+  puts: 'The arrangement puts',
+  named: (id) => id,
+  less: 'Arrange fewer pockets at once.',
+  move: null,
+};
+
+function pastFloor(
+  after: Settings,
+  changed: ReadonlyMap<string, string>,
+  rules: ArrangeRules,
+  replay: Replay | null,
+  words: FloorWords
+): Refusal | null {
+  const off = rules.offFloor(after);
+  const pushed = off.ids.filter((id) => changed.has(id));
+  const first = pushed.at(0);
+  if (first === undefined) return null;
+  const path = changed.get(first) ?? first;
+  const names = pushed.map((id) => JSON.stringify(words.named(id, changed.get(id) ?? id)));
+  const what = `${words.puts} ${names.join(', ')} past the floor`;
+  if (!off.grows) {
+    return {
+      path,
+      reason: `${what}, and this tool cannot grow a bin with a custom footprint. ${words.less} Only the bin designer makes room in such a bin.`,
+    };
+  }
+  const move = words.move?.(off, pushed) ?? null;
+  if (move !== null) return { path, reason: `${what}. ${move}` };
+  // Inside a replay, the room is the next size to try.
+  const verdict =
+    off.room === null
+      ? null
+      : replay === null
+        ? { kind: 'room' as const, size: off.room }
+        : roomThatHolds(off.room, replay);
+  if (verdict === null) {
+    const fix = off.fits
+      ? 'The floor holds them together as they are, so center or arrange them, or move them with x and y.'
+      : `No bin size that the designer allows holds them. ${words.less}`;
+    return { path, reason: `${what}. ${fix}` };
+  }
+  const room = verdict.size;
+  if (verdict.kind === 'blocked') {
+    return {
+      path,
+      reason: `${what}. At ${room.width} x ${room.depth} grid units, which holds them, the app would still refuse it: ${verdict.reason}`,
+    };
+  }
+  return {
+    path,
+    reason: `${what}. The bin needs ${room.width} x ${room.depth} grid units, and this tool does not resize the bin.`,
+    room: [
+      { path: 'width', value: room.width },
+      { path: 'depth', value: room.depth },
+    ],
+  };
+}
+
+/**
+ * The builder clips a pocket past the floor and reports nothing, so a change
+ * that adds, moves, sizes or repeats one is refused here. An op's pockets are left to
+ * `arrangeProblem`.
+ */
+export function placedProblem(
+  open: Settings,
+  after: Settings,
+  touched: ReadonlyMap<string, string>,
+  moved: ReadonlyMap<string, string>,
+  floor: { readonly width: number; readonly depth: number },
+  rules: ArrangeRules,
+  replay: Replay | null
+): Refusal | null {
+  const placed = new Map(
+    [...touched].filter(
+      ([id, by]) => !moved.has(id) && (by.startsWith('new.') || by.startsWith(`${id}.`))
+    )
+  );
+  const changed = changedBy(open, after, placed);
+  if (changed.size === 0) return null;
+  return pastFloor(after, changed, rules, replay, {
+    puts: 'These changes put',
+    // The model knows a new pocket by its change, and not by the id that the editor gives it.
+    named: (id, by) => (by.startsWith('new.') ? by : id),
+    less: 'Make the pocket smaller, or give it another x, y or rotation.',
+    // A bigger bin for a pocket that only sits in the wrong place would cost the reader a drawer cell.
+    move: (off, pushed) => {
+      if (!pushed.every((id) => off.movable.includes(id))) return null;
+      const repeated = cutoutsOf(after).some((c) => pushed.includes(c.id) && c.array !== undefined);
+      return `The floor is ${floor.width} x ${floor.depth} mm, which holds each of them, so give x and y values that keep the whole pocket on the floor.${repeated ? ' Each copy of a repeat counts, so a smaller pitch or fewer copies also work.' : ''}`;
+    },
+  });
+}
+
 /**
  * Why the arranged pockets cannot stand, or null: an op that puts a pocket off
  * the floor, or that adds a pocket check that the floor did not have.
@@ -274,47 +384,8 @@ export function arrangeProblem(
 ): Refusal | null {
   // A pocket that ends where it was keeps the faults that it had.
   const changed = changedBy(open, after, moved);
-  const off = rules.offFloor(after);
-  const pushed = off.ids.filter((id) => changed.has(id));
-  const first = pushed.at(0);
-  if (first !== undefined) {
-    const path = changed.get(first) ?? first;
-    const what = `The arrangement puts ${pushed.map((id) => JSON.stringify(id)).join(', ')} past the floor`;
-    if (!off.grows) {
-      return {
-        path,
-        reason: `${what}, and this tool cannot grow a bin with a custom footprint. Arrange fewer pockets at once. Only the bin designer makes room in such a bin.`,
-      };
-    }
-    // Inside a replay, the room is the next size to try.
-    const verdict =
-      off.room === null
-        ? null
-        : replay === null
-          ? { kind: 'room' as const, size: off.room }
-          : roomThatHolds(off.room, replay);
-    if (verdict === null) {
-      const fix = off.fits
-        ? 'The floor holds them together as they are, so center or arrange them, or move them with x and y.'
-        : 'No bin size that the designer allows holds them. Arrange fewer pockets at once.';
-      return { path, reason: `${what}. ${fix}` };
-    }
-    const room = verdict.size;
-    if (verdict.kind === 'blocked') {
-      return {
-        path,
-        reason: `${what}. At ${room.width} x ${room.depth} grid units, which holds them, the app would still refuse it: ${verdict.reason}`,
-      };
-    }
-    return {
-      path,
-      reason: `${what}. The bin needs ${room.width} x ${room.depth} grid units, and this tool does not resize the bin.`,
-      room: [
-        { path: 'width', value: room.width },
-        { path: 'depth', value: room.depth },
-      ],
-    };
-  }
+  const floored = pastFloor(after, changed, rules, replay, ARRANGED);
+  if (floored !== null) return floored;
   const added = addedIssue(rules.issues(open), rules.issues(after), changed);
   if (added === undefined) return null;
   const by = added.ids.map((id) => changed.get(id)).find((head) => head !== undefined) ?? '';

@@ -114,8 +114,34 @@ describe('arrangeRules', () => {
       room: { width: 4, depth: 2 },
       grows: true,
       fits: false,
+      movable: ['a'],
     });
-    expect(rules.offFloor(params())).toEqual({ ids: [], room: null, grows: true, fits: false });
+    expect(rules.offFloor(params())).toEqual({
+      ids: [],
+      room: null,
+      grows: true,
+      fits: false,
+      movable: [],
+    });
+    // The pocket's own box decides, and not the span of each pocket of the floor together.
+    const apart = rules.update(rules.update(params(), 'a', { x: innerW - 4 }), 'b', { x: 0 });
+    expect(rules.offFloor(apart)).toMatchObject({ ids: ['a'], movable: ['a'] });
+    // A pocket wider than the floor, and a row of copies longer than it, fit at no place.
+    const wide = rules.update(params(), 'a', { width: innerW + 1 });
+    expect(rules.offFloor(wide).movable).toEqual([]);
+    const row = {
+      mode: 'grid' as const,
+      cols: 5,
+      rows: 1,
+      pitchX: 30,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const repeated = rules.update(params(), 'a', { x: 60, array: row });
+    expect(rules.offFloor(repeated)).toMatchObject({ ids: ['a'], movable: [] });
 
     // Half a millimetre from the locked pocket at x 100.
     const close = rules.update(params(), 'a', { x: 89.5, y: 40 });
@@ -337,6 +363,7 @@ describe('arrangeRules', () => {
       room: { width: 4, depth: 2 },
       grows: true,
       fits: false,
+      movable: ['a'],
     });
   });
 
@@ -354,6 +381,102 @@ describe('arrangeRules', () => {
       kind: 'refused',
       data: { path: 'center.1', room: [{ path: 'width' }, { path: 'depth' }] },
     });
+  });
+
+  it('refuses a new pocket that reaches past the floor, with a room that then holds it', () => {
+    useDesignerStore.getState().setParams({ cutouts: [] });
+    const rules = cutoutRules(DESIGN_RULES);
+    const input = {
+      summary: 'Add a tray',
+      set: [{ path: 'new.1', value: { shape: 'rectangle', x: 2, y: 5, width: 150, depth: 8 } }],
+    };
+    const refused = prepareCutoutChanges(params(), input, rules);
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+    expect(refused.data.path).toBe('new.1');
+    expect(refused.data.reason).toContain('past the floor. The bin needs 4 x 2 grid units');
+    const grown = prepareDesignChanges(
+      params(),
+      { summary: 'Make room', target: 'open', set: refused.data.room ?? [] },
+      DESIGN_RULES
+    );
+    if (grown.kind !== 'preview') throw new Error(JSON.stringify(grown));
+    expect(prepareCutoutChanges(grown.params, input, rules)).toMatchObject({ kind: 'preview' });
+  });
+
+  it('tells a pocket that the floor could hold to move, and names no room', () => {
+    useDesignerStore.getState().setParams({ cutouts: [] });
+    const rules = cutoutRules(DESIGN_RULES);
+    const at = (x: number) => ({
+      summary: 'Add a tray',
+      set: [{ path: 'new.1', value: { shape: 'rectangle', x, y: 5, width: 60, depth: 8 } }],
+    });
+    const refused = prepareCutoutChanges(params(), at(innerW - 20), rules);
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+    expect(refused.data).toMatchObject({ path: 'new.1' });
+    expect(refused.data.room).toBeUndefined();
+    expect(refused.data.reason).toContain(`The floor is ${innerW} x ${innerD} mm`);
+    expect(prepareCutoutChanges(params(), at(innerW - 60), rules)).toMatchObject({
+      kind: 'preview',
+    });
+  });
+
+  it('refuses a pocket that a change of its size or place puts past the floor', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const change = (path: string, value: number) =>
+      prepareCutoutChanges(params(), { summary: 'Change', set: [{ path, value }] }, rules);
+    expect(change('a.width', 200)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'a.width', room: [{ path: 'width' }, { path: 'depth' }] },
+    });
+    expect(change('a.x', innerW - 4)).toMatchObject({ kind: 'refused', data: { path: 'a.x' } });
+    expect(change('a.width', 20)).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses a repeat that puts a copy of a turned pocket past the floor', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    // Turned, the pocket spans 5 to 35 mm. The Repeat section measures it as it stands unturned.
+    useDesignerStore.getState().setParams({
+      cutouts: [{ ...createDefaultCutout('t', 'rectangle', 15, 15, 10, 30), rotation: 90 }],
+    });
+    const repeat = (pitchX: number) =>
+      prepareCutoutChanges(
+        params(),
+        {
+          summary: 'Repeat',
+          set: [
+            { path: 't.repeat', value: { mode: 'grid', cols: 2, rows: 1, pitchX, pitchY: 40 } },
+          ],
+        },
+        rules
+      );
+    expect(innerW).toBeLessThan(125);
+    const moved = repeat(90);
+    if (moved.kind !== 'refused' || moved.data.outcome !== 'refused') throw new Error('fits');
+    expect(moved.data).toMatchObject({ path: 't.repeat' });
+    expect(moved.data.room).toBeUndefined();
+    expect(moved.data.reason).toContain('"t" past the floor');
+    expect(moved.data.reason).toContain('a smaller pitch or fewer copies');
+    expect(repeat(80)).toMatchObject({ kind: 'preview' });
+    // The two copies are wider than the floor, so only a bigger bin holds them.
+    const grown = repeat(95);
+    if (grown.kind !== 'refused' || grown.data.outcome !== 'refused') throw new Error('fits');
+    expect(grown.data).toMatchObject({
+      path: 't.repeat',
+      room: [
+        { path: 'width', value: 4 },
+        { path: 'depth', value: 2 },
+      ],
+    });
+  });
+
+  it('keeps a pocket that was past the floor, while a change leaves its place and size', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    useDesignerStore.getState().setParams({ cutouts: [pocket('far', innerW - 4, 5)] });
+    const change = (path: string, value: unknown) =>
+      prepareCutoutChanges(params(), { summary: 'Change', set: [{ path, value }] }, rules);
+    expect(change('far.label', 'Tray')).toMatchObject({ kind: 'preview' });
+    expect(change('far.x', innerW - 5)).toMatchObject({ kind: 'refused', data: { path: 'far.x' } });
+    expect(change('far.x', 5)).toMatchObject({ kind: 'preview' });
   });
 
   it('measures each copy of a repeat that an op moves', () => {
