@@ -1,0 +1,33 @@
+apps/docs/.vitepress/theme/components/AskAiPanel.vue
+  s_92ac8ecdf864f5::t_b0217af1d63a4e 83-86,373-374,406
+  s_92ac8ecdf864f5::t_7f170c11fae16b 94-95,101,106-116,125-126,157,328,346,465
+  s_92ac8ecdf864f5::t_c312abfee96b30 18-19,87-93,96-100,102-105,117-124,127-136,139-145,147,151-156,158-167,169-176,392-405,407-417,426-450,458-463,474-476,653,684-777
+  s_92ac8ecdf864f5::t_303ee257a5f1d3 324
+apps/docs/.vitepress/theme/askAi/commands.test.ts
+  s_92ac8ecdf864f5::t_7f170c11fae16b 50-53
+  s_92ac8ecdf864f5::t_27b59b355d0dbb 15
+  s_92ac8ecdf864f5::t_be19ec03f36e4d 1-14,16-49,54-68
+apps/docs/reference/faq.md
+  s_92ac8ecdf864f5::t_6e1dd3d34da3a5 28
+  s_92ac8ecdf864f5::t_7f170c11fae16b 55-56
+apps/docs/.vitepress/theme/askAi/commands.ts
+  s_92ac8ecdf864f5::t_7f170c11fae16b 22-24
+  s_92ac8ecdf864f5::t_9ba2665eacfe93 35
+  s_92ac8ecdf864f5::t_be19ec03f36e4d 1-21,25-34,36-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "527f61f3a0aa2bfcbb1ade992adf0930d8067f73",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
