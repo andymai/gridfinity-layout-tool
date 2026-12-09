@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AskCommand } from './lib/agent/index.js';
@@ -26,6 +26,7 @@ import {
   userTurn,
 } from './lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
+import { pendingKey, turnKey } from './lib/docsAsk/keys.js';
 import { claimNonce, pendingCheck, pendingSignature } from './lib/docsAsk/pending.js';
 import { originAllowed } from './lib/docsAsk/origin.js';
 import { noteOf, readPhoto, resumedPhoto } from './lib/docsAsk/photo.js';
@@ -42,6 +43,7 @@ import {
   requestTokens,
   roundTokens,
 } from './lib/docsAsk/size.js';
+import { handleTitle } from './lib/docsAsk/title.js';
 import { toolDefinitions } from './lib/docsAsk/tools.js';
 import type { Door } from './lib/docsAsk/tools.js';
 import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './lib/docsAsk/traces.js';
@@ -54,18 +56,6 @@ import {
   sendError,
   serviceUnavailable,
 } from './lib/shared.js';
-
-function derivedKey(purpose: string): string | null {
-  const salt = process.env.TOKEN_SALT;
-  return salt ? createHmac('sha256', salt).update(purpose).digest('hex') : null;
-}
-
-// A key for each door, so a turn signed for one door does not replay in the
-// other, where its tools and its context differ.
-const turnKey = (door: Door): string | null =>
-  derivedKey(door === 'app' ? 'app-ask turn signature' : 'docs-ask turn signature');
-const pendingKey = (door: Door): string | null =>
-  derivedKey(door === 'app' ? 'app-ask pending signature' : 'docs-ask pending signature');
 
 // The function stops at 120 s (vercel.json). A summary call that the reader
 // left runs on, so that its true usage is charged, and ends before that limit
@@ -553,6 +543,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (op === 'feedback') return await handleFeedback(req, res);
     if (op === 'resume') return await handleResume(req, res, staff);
     if (op === 'compact') return await handleCompact(req, res, staff);
+    if (op === 'title') return await handleTitle(req, res);
     return await handleAsk(req, res, staff);
   } catch (error) {
     logger.error('Docs ask handler error', {
