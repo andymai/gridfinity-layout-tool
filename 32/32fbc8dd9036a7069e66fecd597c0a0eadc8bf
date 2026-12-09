@@ -1,0 +1,28 @@
+src/shell/Modals/SettingsModal/components/SettingsSearch/SettingsSearch.test.tsx
+  s_92ac8ecdf864f5::t_2c1b98261f053b 46-53
+src/shell/Modals/SettingsModal/components/SettingsSearch/SettingsSearch.tsx
+  s_92ac8ecdf864f5::t_8b36d0e67dedf6 114-116
+src/features/bin-designer/components/ParameterPanel/DesignerSearchBar/DesignerSearchBar.test.tsx
+  s_92ac8ecdf864f5::t_2c1b98261f053b 32-36
+  s_92ac8ecdf864f5::t_bc5adcbd49a8a5 37-47
+src/features/bin-designer/components/ParameterPanel/DesignerSearchBar/DesignerSearchBar.tsx
+  s_92ac8ecdf864f5::t_8b36d0e67dedf6 178-180
+  s_92ac8ecdf864f5::t_bc5adcbd49a8a5 181,230
+  s_92ac8ecdf864f5::t_c298ff17bfff58 182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3232fbc8dd9036a7069e66fecd597c0a0eadc8bf",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
