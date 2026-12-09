@@ -19,7 +19,6 @@ export interface TitleRequest {
   readonly chat: Conversation;
 }
 
-/** The server's title for the chat, as one plain line. Null when it gives none, for any reason. */
 export async function requestTitle({ endpoint, door, chat }: TitleRequest): Promise<string | null> {
   const turn = titleTurn(chat);
   if (turn === null) return null;

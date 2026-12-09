@@ -1,6 +1,7 @@
 import type { IDBPDatabase } from 'idb';
 import { parseConversation } from '@/agent/client/history';
 import type { Conversation } from '@/agent/client/history';
+import { titleTurn } from '@/agent/client/title';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
@@ -21,6 +22,8 @@ export interface SavedChat {
    * first question. Named: the title is the model's, and a save keeps it.
    */
   readonly naming?: 'asked' | 'named';
+  /** The signature of the turn that opens the chat. Two lines of one chat have the same one. */
+  readonly first?: string;
 }
 
 /**
@@ -105,9 +108,14 @@ async function write(
   const stored = before.find((chat) => chat.id === id);
   // Another tab went on with this chat after this tab last read it. A chat is
   // one signed chain, so the two lines cannot merge: each keeps its own entry.
-  if (place !== undefined && stored !== undefined && stored.updatedAt !== place.updatedAt) {
-    id = generateUUID();
-  }
+  const forked =
+    place !== undefined && stored !== undefined && stored.updatedAt !== place.updatedAt;
+  if (forked) id = generateUUID();
+  // A condensed chat holds no first turn, and only a line of the stored chat gets that far.
+  // A copy of the tab that asked another first question is another chat with the same id.
+  const opens = titleTurn(conversation)?.signature;
+  const line = !forked || opens === undefined || stored.first === opens ? stored : undefined;
+  const first = line?.first ?? opens;
   let updatedAt = 0;
   if (title === null || bytes > limits.bytes) {
     await chats.delete(id);
@@ -116,11 +124,11 @@ async function write(
     updatedAt = timeAfter(Math.max(0, ...before.map((chat) => chat.updatedAt)));
     const chat: SavedChat = {
       id,
-      // A new entry is the other line of the stored chat: the same first question, so the same title.
-      title: stored?.naming === 'named' ? stored.title : title,
+      title: line?.naming === 'named' ? line.title : title,
       updatedAt,
       bytes,
-      ...(stored?.naming === undefined ? {} : { naming: stored.naming }),
+      ...(line?.naming === undefined ? {} : { naming: line.naming }),
+      ...(first === undefined ? {} : { first }),
     };
     await chats.put(chat);
     await bodies.put(body, id);
@@ -157,17 +165,18 @@ export async function saveChat(
   }
 }
 
-async function update(id: string, change: (chat: SavedChat) => SavedChat | null): Promise<boolean> {
+async function update(
+  change: (chats: readonly SavedChat[]) => readonly SavedChat[]
+): Promise<boolean> {
   if (isAppDataCleared()) return false;
   try {
     return await historyDb.run(async (db) => {
       if (!db || isAppDataCleared()) return false;
       const tx = db.transaction(CHATS, 'readwrite');
-      const before = (await tx.store.get(id)) as SavedChat | undefined;
-      const next = before ? change(before) : null;
-      if (next) await tx.store.put(next);
+      const next = change((await tx.store.getAll()) as SavedChat[]);
+      for (const chat of next) await tx.store.put(chat);
       await tx.done;
-      return next !== null;
+      return next.length > 0;
     });
   } catch {
     return false;
@@ -176,16 +185,27 @@ async function update(id: string, change: (chat: SavedChat) => SavedChat | null)
 
 /** True one time for a saved chat, in one tab: that caller may ask for its title. */
 export const claimTitle = (id: string): Promise<boolean> =>
-  update(id, (chat) => (chat.naming === undefined ? { ...chat, naming: 'asked' } : null));
+  update((chats) =>
+    chats
+      .filter((chat) => chat.id === id && chat.naming === undefined)
+      .map((chat) => ({ ...chat, naming: 'asked' }))
+  );
 
-/**
- * Gives a saved chat the model's title. The time of the entry stays, so the
- * chat keeps its place in the list and each tab keeps its place in the entry.
- */
+// The time of each entry stays, so the chat keeps its place in the list and each tab its place in the entry.
 export async function renameChat(id: string, title: string): Promise<void> {
   const name = title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_CHARS);
   if (name === '') return;
-  if (await update(id, (chat) => ({ ...chat, title: name, naming: 'named' }))) changed();
+  const renamed = await update((chats) => {
+    const asked = chats.find((chat) => chat.id === id);
+    if (asked === undefined) return [];
+    // A line that another tab started while the request ran has the claim, and no request of its own.
+    const waits = (chat: SavedChat): boolean =>
+      chat.naming === 'asked' && chat.first !== undefined && chat.first === asked.first;
+    return chats
+      .filter((chat) => chat.id === id || waits(chat))
+      .map((chat) => ({ ...chat, title: name, naming: 'named' }));
+  });
+  if (renamed) changed();
 }
 
 async function remove(id: string | null): Promise<boolean> {
