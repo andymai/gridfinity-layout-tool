@@ -29,6 +29,7 @@ function chatAt(top: number, height: number) {
   const article = document.createElement('article');
   // The last exchange starts at `question` px into the chat.
   article.getBoundingClientRect = () => ({ top: (state.question ?? 0) - state.top }) as DOMRect;
+  article.getClientRects = () => [article.getBoundingClientRect()] as unknown as DOMRectList;
   el.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
   Object.defineProperty(el, 'clientHeight', { get: () => 400 });
   Object.defineProperty(el, 'scrollHeight', { get: () => state.height });
@@ -39,8 +40,9 @@ function chatAt(top: number, height: number) {
     },
   });
   const first = [exchange(1, 'A long answer.')];
-  const hook = renderHook(({ exchanges }) => useChatScroll(exchanges, 'chat'), {
-    initialProps: { exchanges: first },
+  const initialProps: { exchanges: Exchange[]; chatKey?: string } = { exchanges: first };
+  const hook = renderHook(({ exchanges, chatKey = 'chat' }) => useChatScroll(exchanges, chatKey), {
+    initialProps,
   });
   hook.result.current.scroller.current = el;
   const ask = (question: number): void => {
@@ -121,6 +123,23 @@ describe('useChatScroll', () => {
     state.height = 3200;
     rerender({ exchanges: [...first, exchange(2, 'A long answer. It grows.')] });
     expect(state.top).toBe(2800);
+  });
+
+  it('shows the end of a longer chat that opens, not its last question', () => {
+    const { state, first, ask, rerender } = chatAt(1600, 2000);
+    state.height = 3000;
+    ask(2000);
+    rerender({ exchanges: [...first, exchange(2, 'A long answer.')], chatKey: 'other' });
+    expect(state.top).toBe(2600);
+  });
+
+  it('goes to the end when the last exchange has no box', () => {
+    const { state, first, article, ask, rerender } = chatAt(1600, 2000);
+    state.height = 3000;
+    ask(2000);
+    article.getClientRects = () => [] as unknown as DOMRectList;
+    rerender({ exchanges: [...first, exchange(2, 'A long answer.')] });
+    expect(state.top).toBe(2600);
   });
 
   describe('growth with no new text', () => {

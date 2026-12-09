@@ -34,7 +34,8 @@ const seenOf = (el: HTMLElement): Seen => ({
 
 function questionTop(el: HTMLElement): number {
   const last = el.querySelector(':scope > article:last-of-type');
-  if (!last) return Infinity;
+  // No box means no position to hold, so the chat goes to its end.
+  if (!last || last.getClientRects().length === 0) return Infinity;
   const offset = last.getBoundingClientRect().top - el.getBoundingClientRect().top;
   return offset + el.scrollTop - QUESTION_GAP_PX;
 }
@@ -61,9 +62,10 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
       // Judged against the chat as it was: the growth itself must not count as distance from the end.
       follow.current = was.height - el.scrollTop - was.view < NEAR_END_PX ? 'end' : 'none';
     }
-    if (follow.current !== 'none') {
-      const end = el.scrollHeight - el.clientHeight;
-      el.scrollTop = follow.current === 'question' ? Math.min(end, questionTop(el)) : end;
+    if (follow.current === 'question') {
+      el.scrollTop = Math.min(el.scrollHeight - el.clientHeight, questionTop(el));
+    } else if (follow.current === 'end') {
+      el.scrollTop = el.scrollHeight;
     }
     seen.current = seenOf(el);
     setAtEnd(nearEnd(el));
@@ -76,11 +78,11 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
         `${e.text.length}:${e.steps.length}:${e.request?.state ?? ''}:${e.status}:${e.notice ?? ''}`
     )
     .join();
-  const asked = useRef(exchanges.length);
+  const asked = useRef({ chatKey, count: exchanges.length });
   useEffect(() => {
-    // Only a question that the maker sends makes the list longer.
-    const sent = exchanges.length > asked.current;
-    asked.current = exchanges.length;
+    // In one chat, only a question that the maker sends makes the list longer.
+    const sent = chatKey === asked.current.chatKey && exchanges.length > asked.current.count;
+    asked.current = { chatKey, count: exchanges.length };
     const el = scroller.current;
     if (!el) return;
     if (sent) {
@@ -88,7 +90,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
       seen.current = seenOf(el);
     }
     settle(el);
-  }, [progress, exchanges.length, settle]);
+  }, [progress, exchanges.length, chatKey, settle]);
 
   // A chat from the history, or the one that a reload brings back, shows its latest message.
   const shown = exchanges.length > 0;
