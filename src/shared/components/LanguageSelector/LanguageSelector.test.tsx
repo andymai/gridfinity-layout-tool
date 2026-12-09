@@ -20,6 +20,12 @@ describe('LanguageSelector', () => {
     expect(screen.getByText('EN')).toBeInTheDocument();
   });
 
+  it('shows the globe alone when asked, and keeps the language in its name', () => {
+    render(<LanguageSelector iconOnly />);
+    expect(screen.queryByText('EN')).toBeNull();
+    expect(screen.getByRole('button').getAttribute('aria-label')).toContain('EN');
+  });
+
   it('opens dropdown on click', () => {
     render(<LanguageSelector />);
     fireEvent.click(screen.getByRole('button'));

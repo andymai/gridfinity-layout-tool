@@ -18,6 +18,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
+import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
 import { Button, IconButton, isMacPlatform } from '@/design-system';
@@ -348,8 +349,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
           </Button>
         </div>
 
-        <div className="flex items-center gap-1 flex-shrink-0">
-          {isDesktop && <SaveStatusIndicator status={saveStatus} />}
+        <div className={HEADER_FIT_ROW}>
+          {isDesktop && <SaveStatusIndicator status={saveStatus} hold={!compactLinks} />}
           {/* On the narrowest phones the tools and Export fill the header, so
               Redo hides below 380px and Undo below 360px. */}
           <div className="flex items-center">
@@ -390,7 +391,6 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
               </svg>
             </IconButton>
           </div>
-          {AskAiButton && <AskAiButton iconOnly={isMobile} />}
           {isDesktop && <div aria-hidden="true" className="mx-2 h-6 w-px bg-stroke-subtle" />}
           {/* A phone has no room for the plate name and its buttons, so the
               library and New baseplate fold into the header menu. */}
@@ -398,6 +398,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             compact={compactLinks}
             keepKofi={isDesktop}
             leadingItems={isMobile ? <BaseplateMenuItems /> : undefined}
+            askAi={AskAiButton && <AskAiButton iconOnly={isMobile} />}
           />
         </div>
       </header>

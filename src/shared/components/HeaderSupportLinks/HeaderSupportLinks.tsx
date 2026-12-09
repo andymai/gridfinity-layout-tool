@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, IconButton, Menu } from '@/design-system';
+import {
+  Button,
+  IconButton,
+  Menu,
+  cn,
+  focusRing,
+  interactiveTransition,
+  variantColors,
+} from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/core/store/toast';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
+import { useHeaderFit } from '@/shared/hooks/useHeaderFit';
 import {
   ASK_AI_ICON_PATHS,
   GITHUB_ICON_PATH,
@@ -22,16 +31,13 @@ import {
 } from '@/shared/constants/links';
 
 /**
- * Shared header support links: Language selector, Feedback, Help, an overflow
- * menu (Docs, GitHub, r/gridfinity), and the Ko-fi tip button.
+ * The right end of a tool's header, in three groups and the Ko-fi button: help
+ * (Ask AI, Docs, Help), community (Feedback, GitHub, r/gridfinity) and the
+ * app (language, Settings).
  *
- * Used in the top-right of all three desktop headers (grid planner, bin designer, baseplate generator)
- * to provide a consistent set of support/engagement actions, and in `compact`
- * form below desktop wherever a header has no menu of its own to reach Settings.
- *
- * The links sit in the overflow rather than the bar: the header has to hold
- * the design name and the export controls at every width, and those are the
- * actions a user came here for. Docs is the exception, in the bar from lg up.
+ * The bar measures its row (`useHeaderFit`) and gives up room in the order of
+ * `AT`, so nothing hides while the row has room for it. The menu holds only
+ * what the bar does not show.
  */
 export interface HeaderSupportLinksProps {
   /**
@@ -56,21 +62,46 @@ export interface HeaderSupportLinksProps {
    * Extra items pinned above the links, with a divider beneath them.
    *
    * Lets the header park a secondary LAYOUT action here rather than spend a
-   * top-level slot on it. The header row already collides at 1280px, so a new
-   * button there is not free. Kept as a slot so this shared component stays
+   * top-level slot on it. Kept as a slot so this shared component stays
    * ignorant of any feature.
    */
   leadingItems?: ReactNode;
+
+  /** The Ask AI toggle, first in the help group. A slot, because the shell owns it. */
+  askAi?: ReactNode;
 }
+
+/** The form at which each part of the bar gives up room, in the order that the bar gives it up. */
+const AT = {
+  feedbackIcon: 1,
+  languageIcon: 2,
+  helpIcon: 3,
+  kofiShort: 4,
+  communityFolds: 5,
+  docsIcon: 6,
+  kofiIcon: 7,
+} as const;
+const FORMS = 8;
 
 export function HeaderSupportLinks({
   compact = false,
   keepKofi = false,
   showLanguage = true,
   leadingItems,
+  askAi,
 }: HeaderSupportLinksProps = {}) {
   const t = useTranslation();
   const ask = useAskAiEntry((s) => s.ask);
+  // The labels are what a form's width depends on, so they name the widths to keep.
+  const labels = [
+    t('header.docs'),
+    t('header.help'),
+    t('header.sendFeedback'),
+    t('header.supportOnKofi'),
+    String(showLanguage),
+  ].join('|');
+  const { part, form } = useHeaderFit(FORMS, labels);
+  const folded = compact || form >= AT.communityFolds;
   const feedbackToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overflowRef = useRef<HTMLButtonElement>(null);
   const [overflow, setOverflow] = useState<{ open: boolean; position: { x: number; y: number } }>({
@@ -139,6 +170,27 @@ export function HeaderSupportLinks({
     );
   };
 
+  const feedbackIcon = (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+      />
+    </svg>
+  );
+  const githubIcon = (
+    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={GITHUB_ICON_PATH} />
+    </svg>
+  );
+  const redditIcon = (
+    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={REDDIT_ICON_PATH} />
+    </svg>
+  );
+
   const overflowMenu = (
     <Menu.Root
       open={overflow.open}
@@ -152,58 +204,55 @@ export function HeaderSupportLinks({
           <Menu.Divider />
         </>
       )}
+      <Menu.Item onClick={handleFeedbackClick} icon={compact ? undefined : feedbackIcon}>
+        {t('header.sendFeedback')}
+      </Menu.Item>
       {compact && (
         <>
-          <Menu.Item onClick={handleFeedbackClick}>{t('header.sendFeedback')}</Menu.Item>
           <Menu.Item onClick={handleHelpClick}>{t('header.helpAndShortcuts')}</Menu.Item>
           <Menu.Item onClick={handleSettingsClick}>{t('sidebar.settings')}</Menu.Item>
+          {ask && (
+            <Menu.Item
+              onClick={() => ask({ way: 'menu' })}
+              icon={
+                <svg fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                  {ASK_AI_ICON_PATHS.map((d) => (
+                    <path key={d} d={d} />
+                  ))}
+                </svg>
+              }
+            >
+              {t('askAi.title')}
+            </Menu.Item>
+          )}
+          <Menu.Item
+            href={DOCS_URL}
+            icon={
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                {ICON_PATHS.bookOpen.map((d) => (
+                  <path
+                    key={d}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d={d}
+                  />
+                ))}
+              </svg>
+            }
+          >
+            {t('header.docs')}
+          </Menu.Item>
         </>
       )}
-      {ask && (
-        <Menu.Item
-          onClick={() => ask({ way: 'menu' })}
-          icon={
-            <svg fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-              {ASK_AI_ICON_PATHS.map((d) => (
-                <path key={d} d={d} />
-              ))}
-            </svg>
-          }
-        >
-          {t('askAi.title')}
-        </Menu.Item>
-      )}
-      <Menu.Item
-        href={DOCS_URL}
-        icon={
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            {ICON_PATHS.bookOpen.map((d) => (
-              <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
-            ))}
-          </svg>
-        }
-      >
-        {t('header.docs')}
-      </Menu.Item>
-      <Menu.Item
-        href={GITHUB_REPO_URL}
-        icon={
-          <svg fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-            <path d={GITHUB_ICON_PATH} />
-          </svg>
-        }
-      >
+      <Menu.Item href={GITHUB_REPO_URL} icon={githubIcon}>
         {t('header.starOnGithubLong')}
       </Menu.Item>
       <Menu.Item
         href={REDDIT_GRIDFINITY_URL}
         onClick={handleRedditClick}
         aria-label={t('common.redditCommunityAria')}
-        icon={
-          <svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path d={REDDIT_ICON_PATH} />
-          </svg>
-        }
+        icon={redditIcon}
       >
         {t('common.redditCommunity')}
       </Menu.Item>
@@ -234,6 +283,12 @@ export function HeaderSupportLinks({
   // Ko-fi support — the official Widget_2 button reproduced natively (the site's
   // CSP blocks the remote ko-fi script). Accent fill via btn-primary, official
   // animated cup logo, white label like the widget.
+  const kofiLabel =
+    compact || form >= AT.kofiIcon
+      ? null
+      : form >= AT.kofiShort
+        ? 'Ko-fi'
+        : t('header.supportOnKofi');
   const kofiButton = (
     <Button
       variant="primary"
@@ -244,13 +299,14 @@ export function HeaderSupportLinks({
       aria-label={t('header.supportOnKofi')}
     >
       <img src="/kofi-cup.png" alt="" aria-hidden="true" className="kofi-cup-wiggle h-4 w-auto" />
-      <span className="hidden xl:inline">{t('header.supportOnKofi')}</span>
+      {kofiLabel !== null && <span>{kofiLabel}</span>}
     </Button>
   );
 
   if (compact) {
     return (
       <>
+        {askAi}
         {showLanguage && <LanguageSelector />}
         {overflowTrigger}
         {overflowMenu}
@@ -259,79 +315,110 @@ export function HeaderSupportLinks({
     );
   }
 
+  const group = 'flex items-center gap-1 [&>*]:shrink-0';
+  const iconLink = cn(
+    'inline-flex h-8 w-8 items-center justify-center rounded-md',
+    interactiveTransition,
+    ...focusRing,
+    ...variantColors.ghost
+  );
   return (
     <>
-      {showLanguage && <LanguageSelector />}
-
-      {/* Feedback — opens GitHub Issues + thank-you toast with Ko-fi mention */}
-      <Button
-        variant="ghost"
-        onClick={handleFeedbackClick}
-        className="px-2.5 h-8 text-sm leading-none text-content-secondary flex items-center gap-1.5"
-        title={t('header.sendFeedback')}
-        aria-label={t('header.sendFeedback')}
+      <div
+        ref={part}
+        // Present at every form but the last, where the row goes rigid (HEADER_FIT_ROW).
+        data-fit-open={form < FORMS - 1 ? '' : undefined}
+        className="flex shrink-0 items-center gap-3 [&>*]:shrink-0"
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+        <div className={group}>
+          {askAi}
+          <DocsLink
+            label={t('header.docs')}
+            ariaLabel={t('header.openDocs')}
+            labelClassName={form >= AT.docsIcon ? 'hidden' : undefined}
           />
-        </svg>
-        <span className="hidden min-[1680px]:inline">{t('header.sendFeedback')}</span>
-      </Button>
+          <Button
+            variant="ghost"
+            onClick={handleHelpClick}
+            className="px-2.5 h-8 text-sm leading-none text-content-secondary flex items-center gap-1.5"
+            title={t('header.showHelp')}
+            aria-label={t('header.helpAndShortcuts')}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            {form < AT.helpIcon && <span>{t('header.help')}</span>}
+          </Button>
+        </div>
 
-      {/* Docs is an icon until 2xl and Feedback's label waits for 1680px: the
-          header has to keep room for the design name, and the Feedback label
-          gives back more width than the Docs icon takes. */}
-      <DocsLink
-        label={t('header.docs')}
-        ariaLabel={t('header.openDocs')}
-        className="hidden lg:inline-flex"
-        labelClassName="hidden 2xl:inline"
-      />
+        <div className={group}>
+          {folded ? (
+            overflowTrigger
+          ) : (
+            <>
+              {/* Feedback opens GitHub Issues, then a thank-you toast that names Ko-fi. */}
+              <Button
+                variant="ghost"
+                onClick={handleFeedbackClick}
+                className="px-2.5 h-8 text-sm leading-none text-content-secondary flex items-center gap-1.5"
+                title={t('header.sendFeedback')}
+                aria-label={t('header.sendFeedback')}
+              >
+                {feedbackIcon}
+                {form < AT.feedbackIcon && <span>{t('header.sendFeedback')}</span>}
+              </Button>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('header.starOnGithubLong')}
+                aria-label={t('header.starOnGithubLong')}
+                className={iconLink}
+              >
+                {githubIcon}
+              </a>
+              <a
+                href={REDDIT_GRIDFINITY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('common.redditCommunity')}
+                aria-label={t('common.redditCommunityAria')}
+                className={iconLink}
+                onClick={handleRedditClick}
+              >
+                {redditIcon}
+              </a>
+            </>
+          )}
+        </div>
 
-      {/* Help */}
-      <Button
-        variant="ghost"
-        onClick={handleHelpClick}
-        className="px-2.5 h-8 text-sm leading-none text-content-secondary flex items-center gap-1.5"
-        title={t('header.showHelp')}
-        aria-label={t('header.helpAndShortcuts')}
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <span className="hidden xl:inline">{t('header.help')}</span>
-      </Button>
+        <div className={group}>
+          {showLanguage && <LanguageSelector iconOnly={form >= AT.languageIcon} />}
+          {/* Settings is app-wide, so it lives here on every view. It opens the global modal by a window event. */}
+          <IconButton
+            size="sm"
+            touchTarget={false}
+            onClick={handleSettingsClick}
+            className="h-8 w-8 text-content-secondary"
+            title={t('sidebar.settings')}
+            aria-label={t('sidebar.openSettings')}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              {ICON_PATHS.settings.map((d) => (
+                <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
+              ))}
+            </svg>
+          </IconButton>
+        </div>
 
-      {/* Settings: app-wide, so it lives here on every view rather than only in
-          the layout sidebar (#4034). Opens the global modal via window event. */}
-      <IconButton
-        size="sm"
-        touchTarget={false}
-        onClick={handleSettingsClick}
-        className="h-8 w-8 text-content-secondary"
-        title={t('sidebar.settings')}
-        aria-label={t('sidebar.openSettings')}
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          {ICON_PATHS.settings.map((d) => (
-            <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
-          ))}
-        </svg>
-      </IconButton>
-
-      {overflowTrigger}
+        {kofiButton}
+      </div>
       {overflowMenu}
-
-      {kofiButton}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { useTranslation } from '@/i18n';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useResponsive } from '@/shared/hooks';
+import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { useLabelsWorkspace } from '../../hooks/useLabelsWorkspace';
 import { LabelListEditor } from '../LabelListEditor';
 import { LabelPrinterSettings } from '../LabelPrinterSettings';
@@ -16,7 +17,7 @@ export function LabelsPage() {
     <div className="flex h-dvh flex-col bg-surface text-content">
       <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-stroke-subtle bg-surface-secondary px-3 md:px-4">
         <ToolSwitcher compact={isMobile} iconOnly={isMobile} />
-        <div className="flex items-center gap-1">
+        <div className={HEADER_FIT_ROW}>
           <HeaderSupportLinks compact={isMobile} />
         </div>
       </header>

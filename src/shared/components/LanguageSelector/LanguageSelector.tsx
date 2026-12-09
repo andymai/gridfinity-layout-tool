@@ -34,7 +34,12 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
-export function LanguageSelector() {
+export interface LanguageSelectorProps {
+  /** Shows the globe alone, for a bar that is short of room. */
+  iconOnly?: boolean;
+}
+
+export function LanguageSelector({ iconOnly = false }: LanguageSelectorProps = {}) {
   const t = useTranslation();
   const { locale, setLocale, isLoading } = useLocale();
   const updateSetting = useSettingsStore((state) => state.updateSetting);
@@ -101,17 +106,26 @@ export function LanguageSelector() {
         aria-haspopup="listbox"
       >
         <GlobeIcon className="w-4 h-4" />
-        <span className="text-xs font-medium min-w-[1.5rem]">
-          {isLoading ? '...' : displayCode}
-        </span>
-        <svg
-          className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        {!iconOnly && (
+          <>
+            <span className="text-xs font-medium min-w-[1.5rem]">
+              {isLoading ? '...' : displayCode}
+            </span>
+            <svg
+              className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+          </>
+        )}
       </Button>
 
       {isOpen && (

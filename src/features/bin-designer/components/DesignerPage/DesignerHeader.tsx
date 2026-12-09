@@ -9,6 +9,7 @@ import { Button, IconButton, Input, Menu } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
+import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
@@ -145,7 +146,8 @@ export function DesignerHeader({
                 aria-label={t('binDesigner.designName')}
                 size="sm"
                 wrapperClassName="max-w-[200px] border-accent shadow-[0_0_0_3px_var(--color-primary-muted)]"
-                className="text-sm"
+                // The field takes the width of its text, as the name does, so the start of an edit moves nothing.
+                className="text-sm field-sizing-content min-w-12 flex-none max-w-full"
               />
             ) : (
               <Button
@@ -231,8 +233,8 @@ export function DesignerHeader({
             </Button>
           </div>
 
-          <div className="flex items-center gap-1 flex-shrink-0">
-            <SaveStatusIndicator status={saveStatus} />
+          <div className={HEADER_FIT_ROW}>
+            <SaveStatusIndicator status={saveStatus} hold={!compactLinks} />
 
             <div className="flex items-center">
               <IconButton
@@ -279,10 +281,12 @@ export function DesignerHeader({
                 <VersionsIcon />
               </IconButton>
             </div>
-            {AskAiButton && <AskAiButton />}
-
             <div className="w-px h-6 bg-stroke-subtle mx-2" />
-            <HeaderSupportLinks compact={compactLinks} keepKofi />
+            <HeaderSupportLinks
+              compact={compactLinks}
+              keepKofi
+              askAi={AskAiButton && <AskAiButton />}
+            />
           </div>
         </>
       ) : (
