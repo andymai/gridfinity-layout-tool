@@ -298,14 +298,24 @@ export interface FixBriefInput {
 
 const MAX_TEXT = 2000;
 
-/** Greptile wraps findings in badges, links, and a collapsed fix prompt that repeats the finding. */
+const GREPTILE_MARKUP = [
+  /<details>[\s\S]*?<\/details>/g,
+  /<!--[\s\S]*?-->/g,
+  /<\/?(?:a|img|sub|sup|br|p|summary|picture|source|b|strong|em|span|div)\b[^>]*>/g,
+];
+
+/**
+ * Greptile wraps findings in badges, links, and a collapsed fix prompt that
+ * repeats the finding. Only its own tags go, so code such as `Map<string, X>`
+ * in a finding stays, and the passes repeat until no tag is left.
+ */
 export function cleanReviewText(text: string): string {
-  const plain = text
-    .replace(/<details>[\s\S]*?<\/details>/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  let plain = text;
+  for (let previous = ''; previous !== plain;) {
+    previous = plain;
+    for (const markup of GREPTILE_MARKUP) plain = plain.replace(markup, '');
+  }
+  plain = plain.replace(/\n{3,}/g, '\n\n').trim();
   return plain.length > MAX_TEXT ? `${plain.slice(0, MAX_TEXT)}...` : plain;
 }
 

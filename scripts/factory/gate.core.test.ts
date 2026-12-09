@@ -347,6 +347,14 @@ describe('cleanReviewText and tailOfLog', () => {
     expect(cleanReviewText('x'.repeat(3000))).toHaveLength(2003);
   });
 
+  it('keeps code in a finding, and leaves no tag that one pass would rebuild', () => {
+    expect(cleanReviewText('Use `Map<string, PullSummary[]>` here.')).toBe(
+      'Use `Map<string, PullSummary[]>` here.'
+    );
+    expect(cleanReviewText('<!<!-- x -->-- y -->text')).toBe('text');
+    expect(cleanReviewText('<a<a href="x">>text</a>')).toBe('>text');
+  });
+
   it('keeps the lines up to the first error, without timestamps or colors', () => {
     const esc = String.fromCharCode(27);
     const log = [
