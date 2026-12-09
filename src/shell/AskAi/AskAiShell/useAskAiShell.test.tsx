@@ -4,7 +4,6 @@ import { act, createEvent, fireEvent, render, screen } from '@testing-library/re
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
 import { useViewStore } from '@/core/store/view';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
-import { attachScan } from '@/features/ask-ai/utils/attachScan';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import type * as PosthogEvents from '@/shared/analytics/posthog/events';
 import { trackAskAiOpened } from '@/shared/analytics/posthog/events';
@@ -45,7 +44,6 @@ function Panel({
   );
 }
 vi.mock('../AskAiMount', () => ({ LazyAskAiMount: Panel }));
-vi.mock(import('@/features/ask-ai/utils/attachScan'), () => ({ attachScan: vi.fn() }));
 vi.mock('@/shared/analytics/posthog/events', async (importOriginal) => ({
   ...(await importOriginal<typeof PosthogEvents>()),
   trackAskAiOpened: vi.fn(),
@@ -269,7 +267,7 @@ describe('useAskAiShell', () => {
     expect(ask()).toBeNull();
   });
 
-  it('takes a scan with its question: the photo goes to the composer, and Ask AI opens', async () => {
+  it('leaves a scan for the question field in the same step as its question, and opens', () => {
     const scan = {
       file: new Blob(['scan']),
       scene: { shapes: [], units: 'mm' as const, card: null, grid: null, reference: null },
@@ -284,29 +282,12 @@ describe('useAskAiShell', () => {
       open: true,
       way: 'scan',
       draft: 'Cut a pocket',
+      scan,
     });
-    await vi.waitFor(() => expect(attachScan).toHaveBeenCalledWith(scan));
 
-    vi.mocked(attachScan).mockClear();
+    // The field did not take the scan yet, and its photo must not go with another question.
     act(() => useAskAiEntry.getState().ask?.({ way: 'warning', text: 'Why?' }));
-    await Promise.resolve();
-    expect(attachScan).not.toHaveBeenCalled();
-  });
-
-  it('opens with the question when the photo code of a scan does not load', async () => {
-    vi.mocked(attachScan).mockRejectedValueOnce(new Error('no chunk'));
-    const scan = {
-      file: new Blob(['scan']),
-      scene: { shapes: [], units: 'mm' as const, card: null, grid: null, reference: null },
-      width: 1280,
-      height: 960,
-    };
-    render(<App mode="designer" />);
-
-    act(() => useAskAiEntry.getState().ask?.({ way: 'scan', text: 'Cut a pocket', scan }));
-    await vi.waitFor(() => expect(attachScan).toHaveBeenCalled());
-
-    expect(useAskAiStore.getState()).toMatchObject({ open: true, draft: 'Cut a pocket' });
+    expect(useAskAiStore.getState()).toMatchObject({ draft: 'Why?', scan: null });
   });
 
   it('reports an open with its way in and the tool on screen', () => {

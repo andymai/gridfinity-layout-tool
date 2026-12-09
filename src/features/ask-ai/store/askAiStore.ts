@@ -5,6 +5,7 @@ import { useLabsStore } from '@/core/store/labs';
 import { useSettingsStore } from '@/core/store/settings';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay } from '@/shared/askAi/askAiEntry';
+import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
 
 // The unsent question, kept per tab like the chat, so that closing the panel keeps it.
@@ -47,6 +48,8 @@ interface AskAiState {
   readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
   readonly focusTick: number;
+  /** A scan for the question field. It waits here, because the photo code loads with the panel. */
+  readonly scan: ReviewedScan | null;
   readonly setOpen: (open: boolean) => void;
   /** Opens Ask AI and puts the cursor in its question field. */
   readonly focusQuestion: (way?: AskAiWay) => void;
@@ -62,6 +65,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   open: false,
   way: 'button',
   focusTick: 0,
+  scan: null,
   draft: typeof window === 'undefined' ? '' : readDraft(),
   draftWrites: 0,
   setOpen: (open) => set({ open: open && get().available }),
@@ -89,7 +93,9 @@ function follow(): void {
     useLabsStore.getState().isFeatureEnabled('ask_ai') &&
     useSettingsStore.getState().settings.showAskAi;
   if (shown === available) return;
-  useAskAiStore.setState(shown ? { available: true } : { available: false, open: false });
+  useAskAiStore.setState(
+    shown ? { available: true } : { available: false, open: false, scan: null }
+  );
 }
 
 function followChoices(): () => void {
@@ -132,5 +138,6 @@ export function resetAskAiAvailability(): void {
     open: false,
     way: 'button',
     focusTick: 0,
+    scan: null,
   });
 }

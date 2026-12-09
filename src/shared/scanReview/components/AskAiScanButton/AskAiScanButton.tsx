@@ -13,7 +13,6 @@ export interface AskAiScanButtonProps {
   readonly size?: 'sm' | 'md';
 }
 
-/** Takes the scan on screen to Ask AI. It shows only while Ask AI does. */
 export function AskAiScanButton({
   scan,
   onAsked,

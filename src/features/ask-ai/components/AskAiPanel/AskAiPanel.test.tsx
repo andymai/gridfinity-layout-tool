@@ -587,6 +587,29 @@ describe('AskAiPanel', () => {
     });
   });
 
+  it('holds the question of a scan from the first paint, while the photo of the scan is on the way', () => {
+    const question = 'Cut a pocket for each tool in this scan.';
+    useAskAiPrefs.setState({ photosAllowed: true });
+    useAskAiStore.setState({
+      draft: question,
+      scan: {
+        file: new Blob(['scan']),
+        scene: { shapes: [], units: 'mm', card: null, grid: null, reference: null },
+        width: 1280,
+        height: 960,
+      },
+    });
+
+    render(<AskAiPanel variant="docked" mode="designer" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    expect(useAskAiStore.getState().scan).toBeNull();
+    expect(useAskAiPhoto.getState().preparing).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(field).toHaveValue(question);
+  });
+
   it('asks once on this device before a photo goes, then sends it with its question', async () => {
     const photo = { data: '/9j/AAAA', width: 640, height: 480 };
     useAskAiPrefs.setState({ photosAllowed: false });

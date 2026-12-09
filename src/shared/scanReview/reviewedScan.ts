@@ -10,7 +10,6 @@ export interface ReviewedScan {
   readonly height: number;
 }
 
-/** The scan on screen. Null with no tool on screen, or when the page holds no file for the photo. */
 export function reviewedScan(
   canvas: HTMLCanvasElement,
   scene: SceneTrace,

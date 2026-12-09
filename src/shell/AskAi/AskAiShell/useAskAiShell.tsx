@@ -144,12 +144,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
       ask: ({ way, text, scan }) => {
         const store = useAskAiStore.getState();
         if (text) store.setDraft(text);
-        if (scan) {
-          // With no photo code, the question still goes in the field, and the reader can add the photo.
-          void import('@/features/ask-ai/utils/attachScan')
-            .then(({ attachScan }) => attachScan(scan))
-            .catch(() => undefined);
-        }
+        useAskAiStore.setState({ scan: scan ?? null });
         store.focusQuestion(way);
       },
     });
