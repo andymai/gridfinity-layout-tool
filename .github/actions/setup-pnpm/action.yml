@@ -9,6 +9,13 @@ inputs:
     description: Node.js version to install.
     required: false
     default: '26'
+  save-cache:
+    description: >-
+      Save the pnpm store at the end of the job. Set 'false' in a job that runs
+      untrusted code: its cache goes into the branch's scope, and other jobs
+      restore it.
+    required: false
+    default: 'true'
 
 runs:
   using: composite
@@ -30,7 +37,18 @@ runs:
     # full cold download (~4min stalls observed). The restore-keys fallback
     # restores the most recent store and pnpm fetches only the changed packages.
     - name: Cache pnpm store
+      if: inputs.save-cache != 'false'
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: ${{ env.PNPM_STORE_PATH }}
+        key: pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: |
+          pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-
+          pnpm-store-${{ runner.os }}-
+
+    - name: Restore pnpm store
+      if: inputs.save-cache == 'false'
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
         path: ${{ env.PNPM_STORE_PATH }}
         key: pnpm-store-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('pnpm-lock.yaml') }}

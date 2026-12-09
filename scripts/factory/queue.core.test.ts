@@ -6,6 +6,8 @@ import {
   isAwaitingReply,
   choosePrTitle,
   composePrBody,
+  formatSession,
+  summarizeSession,
   isConventionalTitle,
   isEligibleForWork,
   isStaleRunning,
@@ -356,5 +358,61 @@ describe('planFinish', () => {
     expect(plan.add).toEqual([LABEL.failed]);
     expect(plan.comment).toContain('Tests do not run.');
     expect(plan.comment).toContain(runUrl);
+  });
+});
+
+describe('summarizeSession', () => {
+  const init = { type: 'system', subtype: 'init', permissionMode: 'default' };
+  const result = {
+    type: 'result',
+    num_turns: 11,
+    total_cost_usd: 0.4234,
+    permission_denials: [
+      { tool_name: 'Write', tool_input: { file_path: '.factory/result.json', content: '{}' } },
+      { tool_name: 'Bash', tool_input: { command: 'pnpm run\n  typecheck' } },
+      { tool_name: 'Bash', tool_input: { command: `node ${'x'.repeat(200)}` } },
+      { tool_name: 'TodoWrite', tool_input: { todos: [] } },
+      { tool_input: { command: 'no tool name' } },
+    ],
+  };
+
+  it('reads the mode, the turns, the cost, and each denied call', () => {
+    const summary = summarizeSession([init, { type: 'assistant' }, result]);
+    expect(summary.permissionMode).toBe('default');
+    expect(summary.turns).toBe(11);
+    expect(summary.costUsd).toBe(0.4234);
+    expect(summary.denials).toHaveLength(4);
+    expect(summary.denials[0]).toBe('Write: .factory/result.json');
+    expect(summary.denials[1]).toBe('Bash: pnpm run typecheck');
+    expect(summary.denials[2]).toHaveLength('Bash: '.length + 120);
+    expect(summary.denials[2].endsWith('...')).toBe(true);
+    expect(summary.denials[3]).toBe('TodoWrite');
+  });
+
+  it('returns unknowns for a file that is not a transcript', () => {
+    for (const input of [null, {}, 'text', [], [null, 3]]) {
+      expect(summarizeSession(input)).toEqual({
+        permissionMode: null,
+        turns: null,
+        costUsd: null,
+        denials: [],
+      });
+    }
+  });
+
+  it('formats one line, then the denied calls as a list', () => {
+    const text = formatSession(summarizeSession([init, result]));
+    expect(text).toContain('Agent session: permission mode default, 11 turns, cost $0.42.');
+    expect(text).toContain('- Write: .factory/result.json');
+    expect(formatSession(summarizeSession([]))).toBe(
+      'Agent session: permission mode unknown, unknown turns, cost unknown.'
+    );
+    const tick = summarizeSession([
+      {
+        type: 'result',
+        permission_denials: [{ tool_name: 'Bash', tool_input: { command: 'echo `x`' } }],
+      },
+    ]);
+    expect(formatSession(tick)).toContain("- Bash: echo 'x'");
   });
 });

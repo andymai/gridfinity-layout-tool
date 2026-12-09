@@ -7,6 +7,7 @@
  *   node scripts/factory/factory.ts dispatch
  *   node scripts/factory/factory.ts brief <issue>
  *   node scripts/factory/factory.ts publish <issue>
+ *   node scripts/factory/factory.ts session <execution-file>
  */
 
 import { execFileSync } from 'node:child_process';
@@ -26,6 +27,8 @@ import {
   isAwaitingReply,
   choosePrTitle,
   composePrBody,
+  formatSession,
+  summarizeSession,
   isEligibleForWork,
   isStaleRunning,
   isTrustedAuthor,
@@ -434,6 +437,16 @@ function publish(issue: number, dir: string, config: FactoryConfig): void {
   );
 }
 
+function session(file: string | undefined): void {
+  if (!file) throw new Error('Usage: factory.ts session <execution-file>');
+  const text = readIfExists(file);
+  note(
+    text === null
+      ? 'The agent left no execution file.'
+      : formatSession(summarizeSession(parseJson(text, file)))
+  );
+}
+
 function issueArg(raw: string | undefined): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Not an issue number: ${raw}`);
@@ -453,7 +466,12 @@ switch (command) {
   case 'publish':
     publish(issueArg(arg), env('FACTORY_DIR'), config);
     break;
+  case 'session':
+    session(arg);
+    break;
   default:
-    process.stderr.write('Usage: factory.ts dispatch | brief <issue> | publish <issue>\n');
+    process.stderr.write(
+      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file>\n'
+    );
     process.exit(2);
 }
