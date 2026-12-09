@@ -1,0 +1,45 @@
+src/features/ask-ai/components/AskAiButton/AskAiButton.test.tsx
+  s_92ac8ecdf864f5::t_5ed874d7ee931f 5,61-71
+  s_92ac8ecdf864f5::t_b45656534199a7 72-73
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_92ac8ecdf864f5::t_7d37e120fcbfd8 5
+  s_92ac8ecdf864f5::t_f866ba5057bbdc 108,110,112-122,224-251
+  s_92ac8ecdf864f5::t_1453532bd7c130 252-253
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_92ac8ecdf864f5::t_5ed874d7ee931f 183-199
+  s_92ac8ecdf864f5::t_f866ba5057bbdc 3
+src/shared/utils/phoneHeader.ts
+  s_92ac8ecdf864f5::t_4096b9fea7645b 1-7
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_92ac8ecdf864f5::t_dbdb51d9b005fb 22,25
+  s_92ac8ecdf864f5::t_4096b9fea7645b 353,361,379,399
+src/features/ask-ai/components/AskAiButton/AskAiButton.tsx
+  s_92ac8ecdf864f5::t_4096b9fea7645b 39,54
+src/shell/Mobile/MobileHeader/MobileHeader.tsx
+  s_92ac8ecdf864f5::t_dbdb51d9b005fb 11,13
+  s_92ac8ecdf864f5::t_4096b9fea7645b 188,263
+src/shared/utils/phoneHeader.test.ts
+  s_92ac8ecdf864f5::t_5ed874d7ee931f 1-9
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_92ac8ecdf864f5::t_dbdb51d9b005fb 8,13
+  s_92ac8ecdf864f5::t_4096b9fea7645b 344,441
+src/shell/Mobile/MobileHeader/MobileHeader.test.tsx
+  s_92ac8ecdf864f5::t_5ed874d7ee931f 3,42-48,80-93
+  s_92ac8ecdf864f5::t_b848ad8fbd2bf1 94-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "387b678924cd214e0e67758c5563e1be97e2d4bd",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
