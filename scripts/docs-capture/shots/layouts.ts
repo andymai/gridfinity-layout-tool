@@ -7,7 +7,7 @@ import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { designerReady, setDesign } from './apps';
 import type { Params } from './apps';
-import { cellCenter, grid, gridArea, openLayouts } from './layoutEditor';
+import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 /** Below the app header. */
@@ -511,10 +511,7 @@ async function binsBox(s: DocsSession): Promise<Rect> {
 }
 
 async function expandPreview(s: DocsSession): Promise<void> {
-  await s.page
-    .getByRole('button', { name: label('toolbar.show3dPreview') })
-    .first()
-    .click({ force: true });
+  await previewToggle(s.page).click({ force: true });
   await s.page.waitForTimeout(2000);
   await s.ui.warm(40);
   // Space on the focused button would close the preview instead of expanding it.

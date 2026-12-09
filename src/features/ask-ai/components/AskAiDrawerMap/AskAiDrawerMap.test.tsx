@@ -30,6 +30,26 @@ describe('AskAiDrawerMap', () => {
     expect(outlined[0]?.nextElementSibling).toHaveTextContent('M3');
   });
 
+  it('writes a long label on two lines, apart from a bin that has its first word as a name', () => {
+    render(
+      <AskAiDrawerMap
+        grid={{ width: 4, depth: 2 }}
+        label="Stationery"
+        bins={['Tape measure', 'Tape'].map((label, i) => ({
+          label,
+          x: 2 * i,
+          y: 0,
+          width: 2,
+          depth: 2,
+          layer: 1,
+          color: '#fbbf24',
+        }))}
+      />
+    );
+    const lines = screen.getByRole('img', { name: 'Stationery' }).querySelectorAll('text');
+    expect([...lines].map((line) => line.textContent)).toEqual(['Tape', 'measure', 'Tape']);
+  });
+
   it('draws a change as new bins on dimmed ones, and a mini map without labels', () => {
     const bins = [
       { label: 'Tape', x: 0, y: 0, width: 2, depth: 2, layer: 1, color: '#3b82f6' },

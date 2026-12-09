@@ -8,8 +8,9 @@ import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { DOCS_URL, GITHUB_REPO_URL, KOFI_URL } from '@/shared/constants/links';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { SaveStatus } from '@/shared/hooks';
-import { Button, IconButton, Input } from '@/design-system';
+import { Button, IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
@@ -24,6 +25,9 @@ const SAVE_STATUS_LABEL_KEYS = {
   saved: 'header.saved',
   error: 'header.saveFailed',
 } as const;
+
+// Below this room the name is a letter and an ellipsis, so only the chevron shows.
+const NAME_WITH_ROOM = 'hidden min-w-0 truncate @min-[4rem]:block';
 
 interface MobileHeaderProps {
   onMenuClick: () => void;
@@ -139,7 +143,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
         <ToolSwitcher compact iconOnly />
 
         {/* Center: Layout name - tap to open layouts panel, long press to edit */}
-        <div className="flex-1 mx-3 min-w-0">
+        <div className="@container flex-1 mx-1 min-[400px]:mx-3 min-w-0">
           {isEditing ? (
             <Input
               ref={inputRef}
@@ -165,7 +169,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
               className="text-sm px-1 py-1 rounded text-content flex items-center justify-center gap-1 hover:bg-transparent"
               aria-label={t('mobile.header.openLayoutsPanel')}
             >
-              <span className="min-w-0 truncate">{layout.name}</span>
+              <span className={NAME_WITH_ROOM}>{layout.name}</span>
               <svg
                 className="w-3 h-3 flex-shrink-0 text-content-tertiary"
                 fill="none"
@@ -184,7 +188,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
         </div>
 
         {/* Right: Save status + Undo/Redo + Settings */}
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className={cn('flex items-center gap-1 flex-shrink-0', PHONE_ACTIONS)}>
           {/* Presence indicator (only when actually in collaborative mode, inside RoomProvider) */}
           {isCollaborative && (
             <Suspense fallback={null}>
@@ -259,6 +263,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
           <IconButton
             onClick={redo}
             disabled={!canRedo}
+            className={REDO_GIVES_WAY}
             aria-label={canRedo ? t('common.redo') : t('mobile.header.nothingToRedo')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

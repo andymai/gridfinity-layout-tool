@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { MobileHeader } from './MobileHeader';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -38,6 +39,12 @@ vi.mock('@/shared/components/ToolSwitcher', () => ({
   ToolSwitcher: () => <div data-testid="tool-switcher" />,
 }));
 
+function actionsRow(redo: HTMLElement): HTMLElement | null {
+  let row = redo.parentElement;
+  while (row && !row.classList.contains(PHONE_ACTIONS)) row = row.parentElement;
+  return row;
+}
+
 describe('MobileHeader', () => {
   it('links to the docs in a new tab', () => {
     render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
@@ -67,6 +74,31 @@ describe('MobileHeader', () => {
   ] as const)('names the %s save status for screen readers', (saveStatus, label) => {
     render(<MobileHeader onMenuClick={vi.fn()} saveStatus={saveStatus} />);
     expect(screen.getByRole('status')).toHaveAttribute('aria-label', label);
+  });
+
+  it('lets Redo give way to Ask AI on the narrowest phones', () => {
+    render(
+      <MobileHeader
+        onMenuClick={vi.fn()}
+        saveStatus="idle"
+        AskAiButton={() => <button type="button">Ask AI</button>}
+      />
+    );
+    const redo = screen.getByRole('button', { name: 'mobile.header.nothingToRedo' });
+    expect(redo).toHaveClass(REDO_GIVES_WAY);
+    expect(actionsRow(redo)).toContainElement(screen.getByRole('button', { name: 'Ask AI' }));
+    expect(screen.getByRole('button', { name: 'mobile.header.nothingToUndo' })).not.toHaveClass(
+      REDO_GIVES_WAY
+    );
+  });
+
+  it('shows the layout name only where its part of the bar has room for it', () => {
+    render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
+    const name = screen.getByText('Test Layout');
+    expect(name).toHaveClass('hidden', '@min-[4rem]:block');
+    expect(name.closest('.\\@container')).toContainElement(
+      screen.getByRole('button', { name: 'mobile.header.openLayoutsPanel' })
+    );
   });
 
   it('shows no save status while idle', () => {

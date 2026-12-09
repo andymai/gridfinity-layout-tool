@@ -19,9 +19,10 @@ import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
-import { Button, IconButton, isMacPlatform } from '@/design-system';
+import { Button, IconButton, cn, isMacPlatform } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useBaseplateFirstRun } from '../../hooks/useBaseplateFirstRun';
 import { BaseplateQuickstartCard } from './BaseplateQuickstartCard';
@@ -349,17 +350,15 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
           </Button>
         </div>
 
-        <div className={HEADER_FIT_ROW}>
+        <div className={cn(HEADER_FIT_ROW, PHONE_ACTIONS)}>
           {isDesktop && <SaveStatusIndicator status={saveStatus} hold={!compactLinks} />}
-          {/* On the narrowest phones the tools and Export fill the header, so
-              Redo hides below 380px and Undo below 360px. */}
           <div className="flex items-center">
             <IconButton
               size="sm"
               touchTarget={false}
               onClick={undo}
               disabled={!canUndo}
-              className="hidden h-8 w-8 min-[360px]:inline-flex"
+              className="h-8 w-8"
               title={t('header.undoAction', { mod: modKey })}
               aria-label={t('header.undo', { mod: modKey })}
             >
@@ -377,7 +376,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
               touchTarget={false}
               onClick={redo}
               disabled={!canRedo}
-              className="hidden h-8 w-8 min-[380px]:inline-flex"
+              className={cn('h-8 w-8', REDO_GIVES_WAY)}
               title={t('header.redoAction', { mod: modKey })}
               aria-label={t('header.redo', { mod: modKey })}
             >
@@ -397,6 +396,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
           <HeaderSupportLinks
             compact={compactLinks}
             keepKofi={isDesktop}
+            showLanguage={!isMobile}
             leadingItems={isMobile ? <BaseplateMenuItems /> : undefined}
             askAi={AskAiButton && <AskAiButton iconOnly={isMobile} />}
           />

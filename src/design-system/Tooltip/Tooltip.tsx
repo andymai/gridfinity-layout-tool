@@ -10,6 +10,16 @@ function mergeDescribedBy(existing: string | undefined, id: string): string {
   return existing ? `${existing} ${id}` : id;
 }
 
+/** A click also gives its button focus, and that focus must not hold the bubble open. */
+function focusFromKeyboard(target: Element): boolean {
+  try {
+    return target.matches(':focus-visible');
+  } catch {
+    // A browser without the selector throws.
+    return true;
+  }
+}
+
 const placementClasses: Record<TooltipPlacement, string> = {
   top: 'bottom-full left-1/2 -translate-x-1/2 mb-1.5',
   bottom: 'top-full left-1/2 -translate-x-1/2 mt-1.5',
@@ -67,7 +77,7 @@ export interface TooltipProps {
 /**
  * Accessible replacement for native `title=` attributes.
  *
- * Shows on hover and keyboard focus, hides on Escape, and is announced by
+ * Shows on hover and keyboard focus, hides on Escape and on a press, and is announced by
  * screen readers via `role="tooltip"` + `aria-describedby`. Hidden entirely
  * on touch-only devices. Wraps the trigger in a span so it also works on
  * disabled buttons.
@@ -131,17 +141,20 @@ export function Tooltip({
     <span
       className="relative inline-flex"
       aria-describedby={canAnnotateChild ? undefined : id}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        setHovered(false);
+      // A dismissal ends where a new hover or focus starts, not where one ends:
+      // the other of the two can still be on the trigger.
+      onMouseEnter={() => {
+        setHovered(true);
         setDismissed(false);
       }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
+      onMouseLeave={() => setHovered(false)}
+      onFocus={(e) => {
+        setFocused(focusFromKeyboard(e.target));
         setDismissed(false);
       }}
+      onBlur={() => setFocused(false)}
       onKeyDown={handleKeyDown}
+      onClick={() => setDismissed(true)}
     >
       {trigger}
       <span

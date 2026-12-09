@@ -10,12 +10,19 @@ export function stepText(step: Step, t: TFunction): string {
   return text === key ? step.label : text;
 }
 
-type Did = Exclude<StepKind, 'read' | 'search'> | 'docs' | 'design' | 'baseplate' | 'photo';
+type Did =
+  | Exclude<StepKind, 'read' | 'search'>
+  | 'docs'
+  | 'settings'
+  | 'design'
+  | 'baseplate'
+  | 'photo';
 
 const DONE: Record<Exclude<Did, 'docs'>, string> = {
   check: 'askAi.did.check',
   plan: 'askAi.did.plan',
   yours: 'askAi.did.yours',
+  settings: 'askAi.did.settings',
   design: 'askAi.did.design',
   baseplate: 'askAi.did.baseplate',
   photo: 'askAi.did.photo',
@@ -24,6 +31,7 @@ const DONE: Record<Exclude<Did, 'docs'>, string> = {
 
 // A read of the reader's data says what it read, by the step's key.
 const YOURS: Readonly<Record<string, Did>> = {
+  readSettings: 'settings',
   listDesigns: 'design',
   readDesign: 'design',
   readCutouts: 'design',

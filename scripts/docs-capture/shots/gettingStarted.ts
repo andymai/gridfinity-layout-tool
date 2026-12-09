@@ -5,7 +5,7 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { designerReady, openBaseplate, openDesigner, partBox, waitBaseplate } from './apps';
-import { cellCenter, grid, gridArea, openLayouts } from './layoutEditor';
+import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 /** Below the app header. */
@@ -228,10 +228,7 @@ const tourOverview: Shot = {
   viewport: TOUR,
   async take(s) {
     await openLayouts(s, WORKBENCH);
-    await s.page
-      .getByRole('button', { name: label('toolbar.show3dPreview') })
-      .first()
-      .click({ force: true });
+    await previewToggle(s.page).click({ force: true });
     await s.page.waitForTimeout(2500);
     await s.ui.warm(40);
     // The preview halves the grid's room; Fit shows every cell again.
@@ -508,15 +505,12 @@ const view3d: Shot = {
   kind: 'clip',
   async take(s) {
     await openLayouts(s, FIRST_DRAWER);
-    const show = s.page.getByRole('button', { name: label('toolbar.show3dPreview') }).first();
+    const show = previewToggle(s.page);
     // Off camera, once, so the preview's code and scene are loaded before the take.
     await show.click({ force: true });
     await s.page.waitForTimeout(2500);
     await s.ui.warm(40);
-    await s.page
-      .getByRole('button', { name: label('toolbar.hide3dPreview') })
-      .first()
-      .click({ force: true });
+    await previewToggle(s.page, 'hide').click({ force: true });
     await s.page.waitForTimeout(800);
     await s.ui.warm(40);
     const left = await s.box(s.page.locator('aside').first());

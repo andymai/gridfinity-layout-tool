@@ -36,6 +36,7 @@ export function AskAiButton({ iconOnly = false }: AskAiButtonProps) {
   if (iconOnly) {
     return (
       <IconButton
+        data-ask-ai-button
         aria-label={t('askAi.title')}
         pressed={open}
         aria-controls={open ? 'ask-ai-panel' : undefined}
@@ -50,6 +51,7 @@ export function AskAiButton({ iconOnly = false }: AskAiButtonProps) {
       <Button
         variant="ghost"
         size="sm"
+        data-ask-ai-button
         aria-pressed={open}
         aria-controls={open ? 'ask-ai-panel' : undefined}
         leftIcon={SPARKLE}
