@@ -6126,7 +6126,7 @@
   "askAi.request.readHint": "För att svara behöver den det här från Layout Tool i den här webbläsaren:",
   "askAi.request.unavailable": "Den här webbläsaren kunde inte läsa det.",
   "askAi.request.whatItShares": "Vad den delar",
-  "askAi.request.readNote": "Om du tillåter det skickas detta till Anthropic, som kör AI-modellen. Senare svar i den här chatten använder det också, tills du startar en ny chatt.",
+  "askAi.request.readNote": "Om du tillåter det skickas detta till Anthropic, som kör AI-modellen. Senare svar i den här chatten använder det också, tills du startar en ny chatt. Ditt tillstånd gäller även dina andra layouter, designer och inställningar, när ett svar behöver dem.",
   "askAi.request.privacy": "Dina data och din integritet",
   "askAi.request.allowChat": "Tillåt i chatten",
   "askAi.request.allowAlways": "Tillåt alltid",

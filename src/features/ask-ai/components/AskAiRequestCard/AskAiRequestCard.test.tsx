@@ -43,6 +43,10 @@ describe('AskAiRequestCard', () => {
     );
     expect(screen.getByText('Ask AI wants to read your saved data')).toBeInTheDocument();
     expect(screen.getByText('Layout "Desk".')).toBeInTheDocument();
+    // The card names one item, and an allow covers each later read too.
+    expect(
+      screen.getByText(/Your permission also covers your other layouts, designs and settings/)
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onAnswer).toHaveBeenCalledWith({ reads: false });
   });

@@ -5960,7 +5960,7 @@
   "askAi.request.readHint": "为了回答，它需要此浏览器中布局工具的以下内容：",
   "askAi.request.unavailable": "此浏览器无法读取。",
   "askAi.request.whatItShares": "共享的内容",
-  "askAi.request.readNote": "如果你允许，这些内容会发送给运行 AI 模型的 Anthropic。在你开始新对话之前，此对话中后续的回答也会使用这些内容。",
+  "askAi.request.readNote": "如果你允许，这些内容会发送给运行 AI 模型的 Anthropic。在你开始新对话之前，此对话中后续的回答也会使用这些内容。当回答需要时，此许可也适用于你的其他布局、设计和设置。",
   "askAi.request.privacy": "你的数据与隐私",
   "askAi.request.allowChat": "在此聊天中允许",
   "askAi.request.allowAlways": "始终允许",

@@ -6294,7 +6294,7 @@
   "askAi.request.readHint": "K odpovědi potřebuje tohle z Nástroje pro rozvržení v tomto prohlížeči:",
   "askAi.request.unavailable": "Tento prohlížeč to nedokázal přečíst.",
   "askAi.request.whatItShares": "Co se sdílí",
-  "askAi.request.readNote": "Pokud to povolíš, půjde to společnosti Anthropic, která provozuje model AI. Další odpovědi v tomto chatu to použijí také, dokud nezačneš nový chat.",
+  "askAi.request.readNote": "Pokud to povolíš, půjde to společnosti Anthropic, která provozuje model AI. Další odpovědi v tomto chatu to použijí také, dokud nezačneš nový chat. Tvé povolení platí i pro tvá další rozvržení, návrhy a nastavení, když je odpověď potřebuje.",
   "askAi.request.privacy": "Tvá data a soukromí",
   "askAi.request.allowChat": "Povolit pro tento chat",
   "askAi.request.allowAlways": "Vždy povolit",
