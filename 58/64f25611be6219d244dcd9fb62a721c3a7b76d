@@ -1,0 +1,65 @@
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_984e7de00c22e0 5,98
+  s_92ac8ecdf864f5::t_8b535b1ed092df 100-103
+  s_92ac8ecdf864f5::t_247334f58ef541 1-4,6-91,93,95-97,105,107-128
+  s_92ac8ecdf864f5::t_19dd86161fe5c0 92,94,99,104,106
+src/core/storage/backends/openSingleton.ts
+  s_92ac8ecdf864f5::t_5e39b4bb9a3767 42-47,185,228
+src/core/storage/clearAppData.test.ts
+  s_92ac8ecdf864f5::t_6c8b540009dadb 148,154-165
+  s_92ac8ecdf864f5::t_16ec605fbc41c5 117-147,149-153,166-179
+src/agent/client/session.test.ts
+  s_92ac8ecdf864f5::t_d3b95fd79b5f6a 295-306
+src/core/storage/backends/openSingleton.test.ts
+  s_92ac8ecdf864f5::t_16ec605fbc41c5 134-175
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_4cf1713a9cd21e 12
+  s_92ac8ecdf864f5::t_984e7de00c22e0 103-104
+src/agent/client/session.ts
+  s_92ac8ecdf864f5::t_759d761ad36c11 122
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_b4ed6bd45144e1 6
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_9d40113b9bc001 180
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_6c8b540009dadb 73-91
+src/core/storage/dataCleared.test.ts
+  s_92ac8ecdf864f5::t_4cf1713a9cd21e 1-16
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_d7bc08bb6ce632 1-164,166,168-169,179-200,235,238-241,243-244
+  s_92ac8ecdf864f5::t_6c8b540009dadb 230-231
+  s_92ac8ecdf864f5::t_caaab3a5dd23ee 201-229
+  s_92ac8ecdf864f5::t_4c0766f255f293 237
+  s_92ac8ecdf864f5::t_05030bac893514 232-234,236,242
+  s_92ac8ecdf864f5::t_19dd86161fe5c0 165,167,170-178
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_832fa522e1e441 105
+src/core/storage/storageKeys.ts
+  s_92ac8ecdf864f5::t_5e39b4bb9a3767 34,39
+  s_92ac8ecdf864f5::t_984e7de00c22e0 31-33,35-38
+src/core/storage/clearAppData.ts
+  s_92ac8ecdf864f5::t_5e39b4bb9a3767 8,20-23,25,72-74,79-86,90
+  s_92ac8ecdf864f5::t_984e7de00c22e0 24,26,49,71,75-78
+src/agent/client/sessionTypes.ts
+  s_92ac8ecdf864f5::t_759d761ad36c11 2,165-166
+src/core/storage/dataCleared.ts
+  s_92ac8ecdf864f5::t_6c8b540009dadb 1-12
+src/agent/client/history.ts
+  s_92ac8ecdf864f5::t_16ec605fbc41c5 199-203,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5864f25611be6219d244dcd9fb62a721c3a7b76d",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
