@@ -1,0 +1,31 @@
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.titles.test.tsx
+  s_92ac8ecdf864f5::t_9df53a555fdc17 3,11-12,134-161
+  s_92ac8ecdf864f5::t_b13341b1beb3d2 162-164
+src/agent/client/title.test.ts
+  s_92ac8ecdf864f5::t_9df53a555fdc17 98
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_9df53a555fdc17 125
+src/features/ask-ai/utils/chatTitle.test.ts
+  s_92ac8ecdf864f5::t_9df53a555fdc17 5,71-82
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_d997bd75115713 31,185
+  s_92ac8ecdf864f5::t_3c4e5f0a879bfd 186
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_efb6f3ae79d69a 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b83c30ced5d1a322d8ffe556acc458e78d9e5b62",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

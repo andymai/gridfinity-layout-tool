@@ -1,0 +1,166 @@
+src/agent/client/session.test.ts
+  s_92ac8ecdf864f5::t_5e996ea4a290a0 295,300,305-380
+  s_92ac8ecdf864f5::t_e30d5b505b28d4 600-654
+src/agent/client/session.ts
+  s_92ac8ecdf864f5::t_b53e2ce6773cfb 118,122,493-495,501-504,521,524-525,528-529,554-555
+src/agent/client/sessionTypes.ts
+  s_92ac8ecdf864f5::t_c4d48988ce4298 167,203-206
+  s_92ac8ecdf864f5::t_a5c5b9ea3740a0 2,15-16
+src/features/ask-ai/hooks/useChatHistory.test.ts
+  s_92ac8ecdf864f5::t_d50e3dcb57ac7b 1-6,9-38,57-59,86-90,93-129,133-139,162-175,189-224,250-318,397-433
+  s_92ac8ecdf864f5::t_5e1b3bb93255da 39-56,130-132,140-161,225-248
+  s_92ac8ecdf864f5::t_72511efb8b9838 249
+  s_92ac8ecdf864f5::t_64569c6138fdc1 8,60-85,91-92,319-395
+  s_92ac8ecdf864f5::t_f02576740567c6 396
+  s_92ac8ecdf864f5::t_54937384ba4172 180,183,186
+  s_92ac8ecdf864f5::t_5c633a34f43344 7,176-179,181-182,184-185
+  s_92ac8ecdf864f5::t_7b2a423182c34d 187-188
+src/features/ask-ai/hooks/useChatHistory.ts
+  s_92ac8ecdf864f5::t_52272fb654826a 1-11,13-23,28-36,39-58,66-67,70,72-78,81-83,84-92,95-97,100,102-106,109-114,118-127
+  s_92ac8ecdf864f5::t_eb456d86f3dd5a 59-65,68-69,71,93,101
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 12,24-25,37-38,79,94,98-99,108,115-117
+  s_92ac8ecdf864f5::t_0caba1b09f0cb1 107
+  s_92ac8ecdf864f5::t_54937384ba4172 27,80
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 26
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_fac36c8a9b0f6b 4-5,7-10,12-14,404-480
+  s_92ac8ecdf864f5::t_df669677f2696f 15,68-76,87,104-106,116-117,120,130,137-138,140,174,187,196,208,220-275,303-307,533
+  s_92ac8ecdf864f5::t_6d52fee4c8b570 276-302
+  s_92ac8ecdf864f5::t_85f62737eef6a2 6,11,308-403,499-511
+  s_92ac8ecdf864f5::t_fe63f9a2f8ee90 512
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_b13c8e193a3bde 75-86,151,191-213
+  s_92ac8ecdf864f5::t_8e2c4d1523551d 50
+  s_92ac8ecdf864f5::t_183dfc0f7cff74 7,26-39,45-49,95-96,104,106-109,110-111,137,140,143-145,147,149-150,152-153,156,223,236-238
+  s_92ac8ecdf864f5::t_5e362c920e55e5 225-235
+  s_92ac8ecdf864f5::t_37d1c5dedf1d2b 65-66,68-69,103,105,116
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 19-23,117-124,160-189
+  s_92ac8ecdf864f5::t_ab8b1e663bc1c2 190
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_30dafe77b41979 30,48,60,174,182-186
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_ec3fb270662b9b 75-76
+src/features/ask-ai/commands/commands.test.ts
+  s_92ac8ecdf864f5::t_ba7a474a8c6ce6 8,59,67,75,101-109,155
+src/features/ask-ai/commands/commands.ts
+  s_92ac8ecdf864f5::t_2703e8109f0cbd 9-10,70-76
+src/features/ask-ai/components/AskAiHeader/AskAiHeader.test.tsx
+  s_92ac8ecdf864f5::t_8cc458ba04a25c 18-41
+src/features/ask-ai/components/AskAiHeader/AskAiHeader.tsx
+  s_92ac8ecdf864f5::t_edecf58b0fcdbd 1-2,4,16-20,36-40,48,59-61,64-90,142
+src/features/ask-ai/components/AskAiHistoryMenu/AskAiHistoryMenu.test.tsx
+  s_92ac8ecdf864f5::t_6f81abc0302626 1-180
+src/features/ask-ai/components/AskAiHistoryMenu/AskAiHistoryMenu.tsx
+  s_92ac8ecdf864f5::t_29d1ef0c804bd9 1-227
+src/features/ask-ai/components/AskAiHistoryMenu/index.ts
+  s_92ac8ecdf864f5::t_e2554ed1d33591 1-2
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.history.test.tsx
+  s_92ac8ecdf864f5::t_7dd73d45e4ac45 1-9,12-35,39-75,78-156,221-229,231-234,236-237,238-331
+  s_92ac8ecdf864f5::t_b6ccbb37a20d3c 230,235
+  s_92ac8ecdf864f5::t_64569c6138fdc1 10-11,76-77,157-182
+  s_92ac8ecdf864f5::t_ffb37e30983c03 183-184
+  s_92ac8ecdf864f5::t_b15c75c586cd1c 185-220
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 36-38
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_dedab787b70ecb 3,18-19,34,119-120,122,165,172-173,175-182,259-263,356-367,369-376,383
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 368
+  s_92ac8ecdf864f5::t_0c274f19c98b5b 117-118,121,170
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 348,350-351
+  s_92ac8ecdf864f5::t_54937384ba4172 349
+src/features/ask-ai/hooks/useChatScroll.ts
+  s_92ac8ecdf864f5::t_39d26c742e4a38 1-21,23-42,44-71
+  s_92ac8ecdf864f5::t_0c274f19c98b5b 22,43
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_0018f9e1009f72 3,48,55-59,87-95,99-118,120-124,129-131,158-159,165,169,178-179
+  s_92ac8ecdf864f5::t_18d31ba2a9cf99 53-54
+  s_92ac8ecdf864f5::t_5d5d31f02216b9 5-6,96-98,119,125-128,132-157,180-181
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 43-45
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_7c7db3e50f8393 6121-6130
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_de9a291f1e617b 5955-5964
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_a2971aaa603555 7289-7298
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_62617245e618c3 5955-5964
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_4fc66816c19693 5955-5964
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_e4cdccfdc216e6 5955-5964
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_d38163c0173e82 5791-5800
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_8a51cb1821d90d 5955-5964
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_1bd4dca3784dab 5791-5800
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_0abecb57d70dce 5955-5964
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_291c55bfc26c2f 5955-5964
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_5757233f348ede 6283-6292
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_d5584668bd0d12 5955-5964
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_cdcbae043d9da2 5955-5964
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_31f2d90273c20b 6283-6292
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_82500ab1a26264 5791-5800
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_92ac8ecdf864f5::t_a5c5b9ea3740a0 275-282
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
+  s_92ac8ecdf864f5::t_75f1525f10e6d3 80-98
+src/agent/client/exchange.ts
+  s_92ac8ecdf864f5::t_a5c5b9ea3740a0 185,190
+src/agent/client/history.ts
+  s_92ac8ecdf864f5::t_a5c5b9ea3740a0 319-343,345-346,349-351,353-360
+src/agent/client/history.test.ts
+  s_92ac8ecdf864f5::t_75f1525f10e6d3 2,5,297-355
+  s_92ac8ecdf864f5::t_23a37c2a722945 356
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_92ac8ecdf864f5::t_e30d5b505b28d4 107-130,134-139
+  s_92ac8ecdf864f5::t_a5c5b9ea3740a0 131-133
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_92ac8ecdf864f5::t_a5c5b9ea3740a0 4,18-19,31,33-40
+src/features/ask-ai/utils/chatPlace.test.ts
+  s_92ac8ecdf864f5::t_5d5d31f02216b9 1-144
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 17
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 18
+  s_92ac8ecdf864f5::t_fb5353426c13fb 1,123-128,139
+src/features/ask-ai/utils/chatPlace.ts
+  s_92ac8ecdf864f5::t_92732847637e24 1-6,11,19,26,28-30,32,38,42-43,45-47,56,58,60-65,69,72-74,76,79-82
+  s_92ac8ecdf864f5::t_dbb05bb478c950 7,9,20,39-41,55,57,59
+  s_92ac8ecdf864f5::t_a84727469e8131 8,10,12-18,21-25,27,31,33-37,44,48-54
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 66-68,70-71,75,77-78
+src/features/ask-ai/utils/chatTitle.test.ts
+  s_92ac8ecdf864f5::t_5c633a34f43344 1-120
+src/agent/client/title.ts
+  s_92ac8ecdf864f5::t_8fe0f1d6fe9634 1-46
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.titles.test.tsx
+  s_92ac8ecdf864f5::t_1bbf7217aced21 1-147
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 39-41
+src/features/ask-ai/utils/chatTitle.ts
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 1-20
+src/agent/client/title.test.ts
+  s_92ac8ecdf864f5::t_f245ded57cdbc6 61-62
+  s_92ac8ecdf864f5::t_07d8179e3af42f 1-60,63-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "854e38599c7a7399fa048d3a41a83487679f3bab",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
