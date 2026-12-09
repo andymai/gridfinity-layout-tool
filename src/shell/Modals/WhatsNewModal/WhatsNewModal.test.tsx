@@ -15,6 +15,7 @@ import {
 import { getSeenState } from '@/features/whats-new/seenState';
 import { useSettingsStore } from '@/core/store/settings';
 import { useViewStore } from '@/core/store/view';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', () => ({
@@ -89,11 +90,14 @@ describe('WhatsNewModal', () => {
     resetAllStores();
     localStorage.clear();
     reloadSeenState();
+    // An Ask AI entry has its button only while Ask AI shows.
+    useAskAiEntry.setState({ ask: vi.fn() });
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    useAskAiEntry.setState({ ask: null });
   });
 
   it('renders nothing while closed', () => {

@@ -32,7 +32,6 @@ graph TB
 | `show_generation_perf` | Per-stage generation timing overlay in the bin designer            |
 | `sliding_tray`         | Rail-and-tray sliding insert in the bin designer's Walls section   |
 | `places`               | Bin contents, Find across layouts, and folders as places           |
-| `ask_ai`               | Ask AI in the app, while the server's app door is also open        |
 
 Kernel selection priority in `BridgeManager`/`WorkerPoolManager` is `brepkit > default (occt-wasm)`.
 

@@ -33,7 +33,7 @@ const UNLISTED: Prices = { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.2
 
 export const DEFAULT_DAILY_CAP_USD = 5;
 /** The app door's own share, counted apart, so neither door can spend the other's money. */
-export const DEFAULT_APP_DAILY_CAP_USD = 5;
+export const DEFAULT_APP_DAILY_CAP_USD = 20;
 /**
  * Set aside before each round. It covers a round's full MAX_TOKENS of output
  * even at the unlisted price of a fallback model, so rounds that start

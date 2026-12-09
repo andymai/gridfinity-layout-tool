@@ -33,13 +33,6 @@ export const FEATURE_FLAGS = [
       'Say what each bin holds, then find it in any layout from the command palette (Ctrl/Cmd+K) or the layouts sheet on a phone, and jump straight to it. Folders become places, areas and storage units.',
     risk: 'low',
   },
-  {
-    // Shows only while the server's app door is open for the reader too (`useAskAiStore`).
-    id: 'ask_ai',
-    nameKey: 'labs.askAi.name',
-    descriptionKey: 'labs.askAi.description',
-    risk: 'low',
-  },
 ] as const satisfies readonly FeatureFlag[];
 
 export type FeatureId = (typeof FEATURE_FLAGS)[number]['id'];

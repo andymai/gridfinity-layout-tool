@@ -19,9 +19,9 @@ sources:
 
 Ask AI is a chat beside your work in the layout editor, the bin designer and the baseplate generator. Ask it how to do something, or ask it to do the work. It can plan a drawer, add bins, change a bin, cut a pocket for a tool, or find a problem. It shows each change first. Nothing changes until you click <Ui k="askAi.change.apply" />.
 
-Ask AI in the app is a [Labs](../settings/labs#ask-ai-in-the-app) feature. To get it, open Settings, <Ui k="settings.tabs.labs" />, and turn on <Ui k="labs.askAi.name" />.
+Ask AI has a <Ui k="askAi.beta" /> badge, because it can still change. A self-hosted copy of the Layout Tool doesn't have Ask AI.
 
-<Screenshot id="getting-started-ask-ai-panel" alt="The layout editor with Ask AI open as a column on the right. The Ask AI button is at the top, and the column shows questions to try above the question field." spec="Layout editor, desktop 1440 x 900 px, the Workbench sample layout, Ask AI on in Labs. Click Ask AI in the header. Full window with numbered markers: 1 the Ask AI button, 2 the Ask AI column." />
+<Screenshot id="getting-started-ask-ai-panel" alt="The layout editor with Ask AI open as a column on the right. The Ask AI button is at the top, and the column shows questions to try above the question field." spec="Layout editor, desktop 1440 x 900 px, the Workbench sample layout. Click Ask AI in the header. Full window with numbered markers: 1 the Ask AI button, 2 the Ask AI column." />
 
 ## Open Ask AI
 
@@ -172,4 +172,3 @@ These docs have Ask AI too, at the side of each page. It answers questions about
 
 - [Your data and privacy](../introduction/your-data#ask-ai): what Ask AI sends, and what stays on this device.
 - [Use the Layout Tool from an AI assistant](../reference/ai-assistants): connect your own assistant to your layouts and designs.
-- [Labs](../settings/labs): the other early features.

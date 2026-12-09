@@ -3,7 +3,6 @@ import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { GeneralTab } from './GeneralTab';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { captureInstallPrompt } from '@/shared/pwa/installPrompt';
-import { useLabsStore } from '@/core/store/labs';
 import { resetAskAiAvailability, useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
@@ -41,11 +40,9 @@ describe('GeneralTab', () => {
     resetAskAiAvailability();
     render(<GeneralTab />);
     const askAi = () => screen.queryByRole('switch', { name: 'settings.askAi.show' });
-    // The tab asks for the door itself: the header button does not, while the switch is off.
-    await vi.waitFor(() => expect(useAskAiStore.getState().door).toBe(true));
     expect(askAi()).toBeNull();
-    act(() => void useLabsStore.getState().enableFeature('ask_ai'));
-    expect(askAi()).toBeChecked();
+    // The tab asks for the door itself: the header button does not, while the switch is off.
+    await vi.waitFor(() => expect(askAi()).toBeChecked());
     fireEvent.click(screen.getByRole('switch', { name: 'settings.askAi.show' }));
     expect(mockUpdateSetting).toHaveBeenCalledWith('showAskAi', false);
     act(() => useAskAiStore.setState({ door: false }));

@@ -43,9 +43,7 @@ function show(source: ChangeSetSource) {
       appliedMessage="Applied"
       onClose={onClose}
       onApplied={onApplied}
-    >
-      <p>More</p>
-    </AskAiChangeSetDialog>
+    />
   );
   return { onClose, onApplied };
 }
@@ -59,7 +57,6 @@ describe('AskAiChangeSetDialog', () => {
   it('applies the set, says so with the message of its host, and then closes', () => {
     const { onClose, onApplied } = show(ready(2));
     expect(screen.getByRole('dialog', { name: 'Changes' })).toBeInTheDocument();
-    expect(screen.getByText('More')).toBeInTheDocument();
     const before = useLayoutStore.getState().layout.bins.length;
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(useLayoutStore.getState().layout.bins).toHaveLength(before + 1);

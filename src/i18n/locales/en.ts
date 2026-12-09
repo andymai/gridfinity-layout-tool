@@ -5690,9 +5690,6 @@ const en: Record<string, string> = {
   'labs.earlyAccess': 'Early access',
   'labs.enabled': 'On',
   'labs.featureToggle': 'Turn {name} {status}',
-  'labs.askAi.name': 'Ask AI in the app',
-  'labs.askAi.description':
-    "Ask AI helps in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes that you preview before you apply them. It sends your questions to Anthropic's AI model. When you allow it, it also sends a layout or a design, for example the open one, and each photo that you add.",
 
   // Labs — Experimental Kernel Badge
   'labs.experimentalKernel.title': 'Alternative 3D engine active',
@@ -6855,6 +6852,7 @@ const en: Record<string, string> = {
   'whatsNew.action.openModal.labels': 'Open labels',
   'whatsNew.action.scanTool': 'Scan a tool',
   'whatsNew.action.yearReview': 'Play Your 2026',
+  'whatsNew.action.askAi': 'Open Ask AI',
   'whatsNew.action.openLabs': 'Open Labs',
   'settings.general.showUpdateSummaries': 'Show update summaries',
   'settings.search.keywords.updateSummaries':
@@ -7642,8 +7640,6 @@ const en: Record<string, string> = {
   'askAi.proposal.designRefused': 'These changes do not fit the design now: {reason}',
   'askAi.proposal.designApplied':
     'Applied the changes from the assistant to the design. One Undo reverts them.',
-  'askAi.labsOffer.turnOn': 'Turn on Ask AI',
-  'askAi.labsOffer.on': 'Ask AI is on. Open it from the Ask AI button at the top of the page.',
 };
 
 export default en;

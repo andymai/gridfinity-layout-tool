@@ -6,6 +6,7 @@ import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useViewStore } from '@/core/store/view';
 import { resetAllStores } from '@/test/testUtils';
 import { useScanLaunchStore } from '@/core/store/scanLaunch';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 
 function entry(overrides: Partial<WhatsNewEntry> = {}): WhatsNewEntry {
   return { id: 'e', date: '2026-08-24', title: { en: 'An entry' }, ...overrides };
@@ -88,6 +89,22 @@ describe('useEntryActivation', () => {
   it('closes the modal even when an entry has nowhere to go', () => {
     expect(activateWith(entry()).closed).toBe(true);
   });
+
+  it('opens Ask AI after the modal closes, and names the way in', async () => {
+    const ask = vi.fn();
+    useAskAiEntry.setState({ ask });
+    const state = activateWith(entry({ action: { kind: 'askAi' } }));
+    expect(state.closed).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledWith({ way: 'whatsNew' }));
+    useAskAiEntry.setState({ ask: null });
+  });
+
+  it('does nothing for an Ask AI entry while Ask AI does not show', async () => {
+    useAskAiEntry.setState({ ask: null });
+    expect(activateWith(entry({ action: { kind: 'askAi' } })).closed).toBe(true);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
 });
 
 describe('useDestinationLabel', () => {
@@ -108,6 +125,16 @@ describe('useDestinationLabel', () => {
       useDestinationLabel(entry({ action: { kind: 'openModal', modal: 'labels' } }))
     );
     expect(result.current).toBe('Open labels');
+  });
+
+  it('offers Ask AI when Ask AI shows after the entry is on screen', () => {
+    const subject = entry({ action: { kind: 'askAi' } });
+    const { result } = renderHook(() => useDestinationLabel(subject));
+    expect(result.current).toBeNull();
+    act(() => useAskAiEntry.setState({ ask: vi.fn() }));
+    expect(result.current).toBe('Open Ask AI');
+    act(() => useAskAiEntry.setState({ ask: null }));
+    expect(result.current).toBeNull();
   });
 
   it('labels a Labs entry for Labs, not for its action', () => {

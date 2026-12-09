@@ -1,6 +1,6 @@
 ---
 title: Labs
-description: 'Try early features in Settings > Labs: bin contents search, Ask AI in the app, a sliding tray, a second 3D engine and a speed overlay.'
+description: 'Try early features in Settings > Labs: bin contents search, a sliding tray, a second 3D engine and a speed overlay.'
 questions:
   - 'Can I search all 30 of my drawers for the one with my hex keys?'
   - 'My wall pattern export runs out of memory. Try the second 3D engine?'
@@ -10,7 +10,6 @@ sources:
   - src/shell/Modals/SettingsModal/tabs/LabsTab/LabsTab.tsx
   - src/features/labs/components/
   - src/features/places/
-  - src/features/ask-ai/store/askAiStore.ts
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
   - src/features/bin-designer/components/PerfOverlay/PerfOverlay.tsx
@@ -55,18 +54,6 @@ Forgot which drawer holds the hex keys? With this feature, you write down what e
 To change the kind, click the swap button (<Ui k="places.kind.change" />) next to the folder. On a computer, the header of the layout editor shows where the open layout is.
 
 See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboard and command palette](./keyboard-and-command-palette) for the palette.
-
-## Ask AI in the app
-
-This feature puts Ask AI beside your work in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes. You see each change before you apply it, and one Undo reverts it.
-
-When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). [Ask AI in the app](../getting-started/ask-ai) tells what it can do, its commands and its limits.
-
-The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
-
-Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.
-
-Ask AI in these docs can open changes in the app. If the feature is off, the changes show with a <Ui k="askAi.labsOffer.turnOn" /> button.
 
 ## Sliding tray
 

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLabsStore } from '@/core/store/labs';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { checkAskAiAvailability, resetAskAiAvailability, useAskAiStore } from './askAiStore';
@@ -22,18 +21,7 @@ afterEach(() => {
 });
 
 describe('Ask AI availability', () => {
-  it('stays off with the door open while the Labs flag is off, and refuses to open', async () => {
-    serverDoor(true);
-    await checkAskAiAvailability();
-    expect(useAskAiStore.getState().door).toBe(true);
-    expect(useAskAiStore.getState().available).toBe(false);
-    useAskAiStore.getState().setOpen(true);
-    useAskAiStore.getState().focusQuestion();
-    expect(useAskAiStore.getState().open).toBe(false);
-  });
-
-  it('shows with the door open and the Labs flag on', async () => {
-    useLabsStore.getState().enableFeature('ask_ai');
+  it('shows with the door open', async () => {
     serverDoor(true);
     await checkAskAiAvailability();
     expect(useAskAiStore.getState().available).toBe(true);
@@ -43,7 +31,6 @@ describe('Ask AI availability', () => {
 
   it('hides each way in while Show Ask AI is off, closes an open panel, and shows again when it is on', async () => {
     const show = (on: boolean) => useSettingsStore.getState().updateSetting('showAskAi', on);
-    useLabsStore.getState().enableFeature('ask_ai');
     serverDoor(true);
     await checkAskAiAvailability();
     useAskAiStore.getState().setOpen(true);
@@ -103,29 +90,18 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState()).toMatchObject({ resting: false, rest: null });
   });
 
-  it('stays off with the Labs flag on while the door is closed', async () => {
-    useLabsStore.getState().enableFeature('ask_ai');
+  it('stays off while the door is closed, and refuses to open', async () => {
     serverDoor(false);
     await checkAskAiAvailability();
     expect(useAskAiStore.getState().available).toBe(false);
     useAskAiStore.getState().setOpen(true);
+    useAskAiStore.getState().focusQuestion();
     expect(useAskAiStore.getState().open).toBe(false);
-  });
-
-  it('follows the Labs flag after the check, and closes an open Ask AI when it goes off', async () => {
-    serverDoor(true);
-    await checkAskAiAvailability();
-    useLabsStore.getState().enableFeature('ask_ai');
-    expect(useAskAiStore.getState().available).toBe(true);
-    useAskAiStore.getState().setOpen(true);
-    useLabsStore.getState().disableFeature('ask_ai');
-    expect(useAskAiStore.getState()).toMatchObject({ available: false, open: false });
   });
 
   it('drops a scan that waits for the question field when Ask AI goes off', async () => {
     serverDoor(true);
     await checkAskAiAvailability();
-    useLabsStore.getState().enableFeature('ask_ai');
     const scan = {
       file: new Blob(['scan']),
       scene: { shapes: [], units: 'mm' as const, card: null, grid: null, reference: null },
@@ -133,15 +109,7 @@ describe('Ask AI availability', () => {
       height: 960,
     };
     useAskAiStore.setState({ scan });
-    useLabsStore.getState().disableFeature('ask_ai');
+    useSettingsStore.getState().updateSetting('showAskAi', false);
     expect(useAskAiStore.getState().scan).toBeNull();
-  });
-
-  it('follows a Labs switch that another tab made', async () => {
-    serverDoor(true);
-    await checkAskAiAvailability();
-    const { preferences } = useLabsStore.getState();
-    useLabsStore.getState().syncFromStorage({ ...preferences, enabledFeatures: { ask_ai: true } });
-    expect(useAskAiStore.getState().available).toBe(true);
   });
 });

@@ -39,6 +39,7 @@ From left to right, the layout editor header has these controls:
 | <Ui k="header.saveFailed" />        | Shows that a save failed. The Layout Tool tries again by itself. In a narrower window it is a cross.  |
 | Undo and redo                       | Undo or redo your last change.                                                                        |
 | <Ui k="share.button.shareLayout" /> | Makes a share link for the layout.                                                                    |
+| **Ask AI**                          | Opens [Ask AI](./ask-ai), a chat beside your work that answers questions and can make changes.        |
 | <Ui k="header.docs" />              | Opens these docs in a new tab.                                                                        |
 | <Ui k="header.help" />              | Opens help and the list of keyboard shortcuts.                                                        |
 | <Ui k="header.sendFeedback" />      | Opens the issue tracker to report a bug or another problem.                                           |

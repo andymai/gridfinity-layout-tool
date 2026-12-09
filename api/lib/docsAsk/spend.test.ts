@@ -76,9 +76,9 @@ describe('dailyCapUsd', () => {
   });
 });
 
-it('gives the app door a default cap of 5 dollars a day', () => {
-  expect(DEFAULT_APP_DAILY_CAP_USD).toBe(5);
-  expect(dailyCapUsd('app')).toBe(5);
+it('gives the app door a default cap of 20 dollars a day', () => {
+  expect(DEFAULT_APP_DAILY_CAP_USD).toBe(20);
+  expect(dailyCapUsd('app')).toBe(20);
 });
 
 it('holds more for a round with a larger request, enough to write it all to the cache', () => {

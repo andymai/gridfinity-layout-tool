@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { ASK_AI_ON, standInForAskAi } from '../askAi';
+import { standInForAskAi } from '../askAi';
 import type { StandInReply, StandInRequest } from '../askAi';
 import { WORKBENCH } from '../fixtures';
 import { label } from '../labels';
@@ -48,7 +48,6 @@ const DESIGNER_PANEL_EDGE = 320;
 const askAiPanel: Shot = {
   id: 'getting-started-ask-ai-panel',
   kind: 'still',
-  storage: ASK_AI_ON,
   async take(s) {
     await openAskAi(s, 'Workbench', () => ({ text: '' }));
     const button = await s.box(
@@ -68,7 +67,6 @@ const askAiRead: Shot = {
   id: 'getting-started-ask-ai-read',
   kind: 'still',
   viewport: READ_VIEWPORT,
-  storage: ASK_AI_ON,
   async take(s) {
     await openAskAi(s, 'The largest bin', () => ({
       calls: [{ id: 'read-layout', name: 'read_my_layout', input: {} }],
@@ -95,7 +93,6 @@ const askAiChange: Shot = {
   id: 'getting-started-ask-ai-change',
   kind: 'still',
   viewport: CHANGE_VIEWPORT,
-  storage: ASK_AI_ON,
   async take(s) {
     const layerId = (): Promise<string> =>
       s.page.evaluate(async () => {
@@ -159,7 +156,6 @@ const askAiChange: Shot = {
 const askAiDesign: Shot = {
   id: 'getting-started-ask-ai-design',
   kind: 'still',
-  storage: ASK_AI_ON,
   async take(s) {
     await standInForAskAi(s.page, 'A taller marker bin', () => ({
       calls: [
@@ -222,7 +218,6 @@ const askAiPlan: Shot = {
   id: 'getting-started-ask-ai-plan',
   kind: 'still',
   viewport: PLAN_VIEWPORT,
-  storage: ASK_AI_ON,
   async take(s) {
     await openAskAi(s, 'Spice drawer plan', async () => {
       // The app's own planner, as the server runs it, so the card shows a real plan.
@@ -266,7 +261,6 @@ const askAiPlan: Shot = {
 const askAiCommands: Shot = {
   id: 'getting-started-ask-ai-commands',
   kind: 'still',
-  storage: ASK_AI_ON,
   async take(s) {
     await openAskAi(s, 'Workbench', () => ({ text: '' }));
     await question(s.page).fill('/');

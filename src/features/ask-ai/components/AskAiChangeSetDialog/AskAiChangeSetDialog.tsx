@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { prepareChanges } from '@/agent/reader/changes';
 import { isOk } from '@/core/result';
@@ -25,7 +24,6 @@ interface AskAiChangeSetDialogProps {
   readonly onClose: () => void;
   /** Runs after the changes are in the layout, before the close. */
   readonly onApplied?: () => void;
-  readonly children?: ReactNode;
 }
 
 /**
@@ -39,7 +37,6 @@ export function AskAiChangeSetDialog({
   appliedMessage,
   onClose,
   onApplied,
-  children,
 }: AskAiChangeSetDialogProps) {
   const t = useTranslation();
   const { locale } = useLocale();
@@ -123,7 +120,6 @@ export function AskAiChangeSetDialog({
             )}
           </>
         )}
-        {children}
       </Dialog.Body>
       <Dialog.Footer>
         {source.kind === 'ready' && preview?.kind === 'preview' ? (

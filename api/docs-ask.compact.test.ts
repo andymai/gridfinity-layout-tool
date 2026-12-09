@@ -287,7 +287,7 @@ describe('compaction in place', () => {
     expect(mocks.reserveSpend).toHaveBeenCalledWith(
       expect.anything(),
       expect.any(Number),
-      5,
+      20,
       expect.any(String),
       'app'
     );

@@ -21,7 +21,9 @@ export type WhatsNewAction =
   | { kind: 'openModal'; modal: 'baseplateLibrary' | 'print' | 'designGallery' | 'labels' }
   | { kind: 'scanTool' }
   /** Your 2026. Its label shows only while the year review is open. */
-  | { kind: 'yearReview' };
+  | { kind: 'yearReview' }
+  /** Its label shows only while Ask AI shows. */
+  | { kind: 'askAi' };
 
 export interface WhatsNewEntry {
   /** Stable, never reused. Doubles as the seen-marker written to localStorage. */

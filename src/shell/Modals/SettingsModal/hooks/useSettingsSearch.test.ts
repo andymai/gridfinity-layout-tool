@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { useLabsStore } from '@/core/store/labs';
 import { resetAskAiAvailability, useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useSettingsSearch } from './useSettingsSearch';
 
@@ -43,10 +42,7 @@ describe('useSettingsSearch', () => {
     const found = () => result.current.some((r) => r.id === 'ask-ai');
     const { result } = renderHook(() => useSettingsSearch('settings.askAi'));
     expect(found()).toBe(false);
-    act(() => {
-      useAskAiStore.setState({ door: true });
-      useLabsStore.getState().enableFeature('ask_ai');
-    });
+    act(() => useAskAiStore.setState({ door: true }));
     expect(found()).toBe(true);
     act(() => useAskAiStore.setState({ door: false }));
     expect(found()).toBe(false);
