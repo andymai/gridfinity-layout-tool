@@ -52,13 +52,13 @@ With analytics disabled, Ask AI sends no questions, answers, tool inputs or feed
 
 ### Page View Counts
 
-The app and the [docs](/docs) count page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), a service of the company that hosts this site. Each page view records:
+The [docs](/docs) count page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), a service of the company that hosts this site. The app doesn't send these counts. Each page view of the docs records:
 
 - The page address and the page that linked to it
 - Approximate location (country, region and city)
 - Browser, operating system and device type
 
-Vercel Web Analytics sets no cookie and stores no ID in your browser. It groups one visitor's page views with a value made from the request, and discards that value after 24 hours. The analytics setting above doesn't turn these counts off. Self-hosted copies of the app don't send them.
+Vercel Web Analytics sets no cookie and stores no ID in your browser. It groups one visitor's page views with a value made from the request, and discards that value after 24 hours. The analytics setting above doesn't turn these counts off. Self-hosted copies of the docs don't send them.
 
 ### Server Error Logs
 

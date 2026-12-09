@@ -168,8 +168,8 @@ VITE_SELF_HOSTED=1 GIT_SHA=$(git rev-parse HEAD) GIT_COMMIT_TIME=$(git log -1 --
 find dist -name '*.map' -delete
 ```
 
-`VITE_SELF_HOSTED=1` drops the Vercel analytics script, ML telemetry and the
-sign-in check, none of which have a backend off the public site. The two git
+`VITE_SELF_HOSTED=1` drops the docs' Vercel analytics script, ML telemetry and
+the sign-in check, none of which have a backend off the public site. The two git
 values feed `version.json`; without them it reports an unknown commit. The
 source maps are for error-tracking upload and nothing serves them.
 
