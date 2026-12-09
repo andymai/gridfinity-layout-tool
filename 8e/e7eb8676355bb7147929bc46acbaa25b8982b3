@@ -1,0 +1,31 @@
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.test.tsx
+  s_92ac8ecdf864f5::t_780341b90f21aa 33-52
+apps/docs/.vitepress/theme/components/PlanMap.vue
+  s_92ac8ecdf864f5::t_10e226c743038b 53-54,56,63
+src/shared/plan/planMapSvg.test.ts
+  s_92ac8ecdf864f5::t_780341b90f21aa 54-61
+src/shared/plan/planMapView.ts
+  s_92ac8ecdf864f5::t_80e53c43c1b7b9 17-18,23-28,37,70-74,78-91,101-114,120-141
+src/shared/plan/planMapView.test.ts
+  s_92ac8ecdf864f5::t_0649fd73056aea 2,13-28,43-61
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.tsx
+  s_92ac8ecdf864f5::t_80e53c43c1b7b9 87-106
+src/shared/plan/planMapSvg.ts
+  s_92ac8ecdf864f5::t_80e53c43c1b7b9 43-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8ee7eb8676355bb7147929bc46acbaa25b8982b3",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
