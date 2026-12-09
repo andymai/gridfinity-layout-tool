@@ -432,6 +432,43 @@ describe('arrangeRules', () => {
     expect(change('a.width', 20)).toMatchObject({ kind: 'preview' });
   });
 
+  it('refuses a repeat that puts a copy of a turned pocket past the floor', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    // Turned, the pocket spans 5 to 35 mm. The Repeat section measures it as it stands unturned.
+    useDesignerStore.getState().setParams({
+      cutouts: [{ ...createDefaultCutout('t', 'rectangle', 15, 15, 10, 30), rotation: 90 }],
+    });
+    const repeat = (pitchX: number) =>
+      prepareCutoutChanges(
+        params(),
+        {
+          summary: 'Repeat',
+          set: [
+            { path: 't.repeat', value: { mode: 'grid', cols: 2, rows: 1, pitchX, pitchY: 40 } },
+          ],
+        },
+        rules
+      );
+    expect(innerW).toBeLessThan(125);
+    const moved = repeat(90);
+    if (moved.kind !== 'refused' || moved.data.outcome !== 'refused') throw new Error('fits');
+    expect(moved.data).toMatchObject({ path: 't.repeat' });
+    expect(moved.data.room).toBeUndefined();
+    expect(moved.data.reason).toContain('"t" past the floor');
+    expect(moved.data.reason).toContain('a smaller pitch or fewer copies');
+    expect(repeat(80)).toMatchObject({ kind: 'preview' });
+    // The two copies are wider than the floor, so only a bigger bin holds them.
+    const grown = repeat(95);
+    if (grown.kind !== 'refused' || grown.data.outcome !== 'refused') throw new Error('fits');
+    expect(grown.data).toMatchObject({
+      path: 't.repeat',
+      room: [
+        { path: 'width', value: 4 },
+        { path: 'depth', value: 2 },
+      ],
+    });
+  });
+
   it('keeps a pocket that was past the floor, while a change leaves its place and size', () => {
     const rules = cutoutRules(DESIGN_RULES);
     useDesignerStore.getState().setParams({ cutouts: [pocket('far', innerW - 4, 5)] });

@@ -974,6 +974,65 @@ describe('a pocket that a change places', () => {
     });
   });
 
+  it('refuses a repeat whose copy reaches past the floor, while the pocket keeps its place', () => {
+    type Repeated = Pocket & { array?: { pitchX: number; labels?: string[] } };
+    const copies = (params: Settings) => list(params) as Repeated[];
+    // An editor whose repeat makes one copy at its pitch, on a floor that ends at 70 mm.
+    const repeating: CutoutRules = {
+      ...rules,
+      option: (params, id, field, value) =>
+        field === 'repeat'
+          ? ok({
+              ...params,
+              cutouts: copies(params).map((p) => (p.id === id ? { ...p, array: value } : p)),
+            })
+          : rules.option(params, id, field, value),
+      offFloor: (params) => {
+        const ids = copies(params)
+          .filter((p) => p.x + (p.array?.pitchX ?? 0) > 70)
+          .map((p) => p.id);
+        return { ...rules.offFloor(params), ids, movable: ids };
+      },
+    };
+    const repeat = (pitchX: number, from: Settings = open, labels?: string[]) =>
+      prepareCutoutChanges(
+        from,
+        {
+          summary: 'Repeat',
+          set: [{ path: 'p1.repeat', value: labels ? { pitchX, labels } : { pitchX } }],
+        },
+        repeating
+      );
+    expect(repeat(70)).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'p1.repeat',
+        reason:
+          'These changes put "p1" past the floor. The floor is 80 x 40 mm, which holds each of them, so give x and y values that keep the whole pocket on the floor. Each copy of a repeat counts, so a smaller pitch or fewer copies also work.',
+      },
+    });
+    expect(repeat(60)).toMatchObject({ kind: 'preview' });
+    // Names for the copies of a repeat that was past the floor move no copy.
+    const far = repeat(60);
+    if (far.kind !== 'preview') throw new Error('refused');
+    const kept = {
+      cutouts: copies(far.params).map((p) => (p.id === 'p1' ? { ...p, array: { pitchX: 70 } } : p)),
+    };
+    expect(repeat(70, kept, ['M3', 'M4'])).toMatchObject({ kind: 'preview' });
+    // The repeat of a pocket on the floor is no way out for another pocket.
+    expect(
+      prepareCutoutChanges(
+        far.params,
+        { summary: 'Move', set: [{ path: 'k1.x', value: 75 }] },
+        repeating
+      )
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'k1.x', reason: expect.not.stringContaining('repeat') },
+    });
+  });
+
   it('names a way out that fits a bin that cannot grow, and a pocket that no bin holds', () => {
     const masked: CutoutRules = {
       ...rules,

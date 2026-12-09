@@ -78,9 +78,12 @@ const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
 const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
-const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth}`;
+// The names of a repeat's copies move no copy.
+const repeatOf = ({ array }: Cutout): string =>
+  array === undefined ? '' : JSON.stringify({ ...array, labels: undefined });
+const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth},${repeatOf(c)}`;
 
-/** The moved pockets that end in another place or size than they had, by the op that moved them. */
+/** The moved pockets that end in another place, size or repeat than they had, by the op that moved them. */
 function changedBy(
   open: Settings,
   after: Settings,
@@ -335,7 +338,7 @@ function pastFloor(
 
 /**
  * The builder clips a pocket past the floor and reports nothing, so a change
- * that adds, moves or sizes one is refused here. An op's pockets are left to
+ * that adds, moves, sizes or repeats one is refused here. An op's pockets are left to
  * `arrangeProblem`.
  */
 export function placedProblem(
@@ -360,10 +363,11 @@ export function placedProblem(
     named: (id, by) => (by.startsWith('new.') ? by : id),
     less: 'Make the pocket smaller, or give it another x, y or rotation.',
     // A bigger bin for a pocket that only sits in the wrong place would cost the reader a drawer cell.
-    move: (off, pushed) =>
-      pushed.every((id) => off.movable.includes(id))
-        ? `The floor is ${floor.width} x ${floor.depth} mm, which holds each of them, so give x and y values that keep the whole pocket on the floor.`
-        : null,
+    move: (off, pushed) => {
+      if (!pushed.every((id) => off.movable.includes(id))) return null;
+      const repeated = cutoutsOf(after).some((c) => pushed.includes(c.id) && c.array !== undefined);
+      return `The floor is ${floor.width} x ${floor.depth} mm, which holds each of them, so give x and y values that keep the whole pocket on the floor.${repeated ? ' Each copy of a repeat counts, so a smaller pitch or fewer copies also work.' : ''}`;
+    },
   });
 }
 
