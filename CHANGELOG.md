@@ -1,5 +1,60 @@
 # Changelog
 
+## [4.566.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.565.0...gridfinity-layout-tool-v4.566.0) (2026-12-09)
+
+
+### Features
+
+* **ask-ai:** add a command menu to Ask AI in the docs ([#5645](https://github.com/andymai/gridfinity-layout-tool/issues/5645)) ([39b833f](https://github.com/andymai/gridfinity-layout-tool/commit/39b833fec634318446fd6c5d3bb7f4df005d9929))
+* **ask-ai:** add a Show Ask AI switch to Settings ([#5629](https://github.com/andymai/gridfinity-layout-tool/issues/5629)) ([d44535b](https://github.com/andymai/gridfinity-layout-tool/commit/d44535b53375234fd0bae1f36a7530827c6edc51))
+* **ask-ai:** add a title op that names a chat from its first signed turn ([#5643](https://github.com/andymai/gridfinity-layout-tool/issues/5643)) ([24dfa0f](https://github.com/andymai/gridfinity-layout-tool/commit/24dfa0f20fb3bba39139f0f73c51c42f52718062))
+* **ask-ai:** add an Ask AI link to warnings and failed checks ([#5621](https://github.com/andymai/gridfinity-layout-tool/issues/5621)) ([1877fa5](https://github.com/andymai/gridfinity-layout-tool/commit/1877fa552c66fb0fcc06ebb196f777a0784a3ac2))
+* **ask-ai:** add the chat history store, and end the open chat with Clear all data ([#5638](https://github.com/andymai/gridfinity-layout-tool/issues/5638)) ([56a44d1](https://github.com/andymai/gridfinity-layout-tool/commit/56a44d16d4c75da7c79274f292f253e84906123d))
+* **ask-ai:** ask what was wrong after a thumbs down ([#5627](https://github.com/andymai/gridfinity-layout-tool/issues/5627)) ([3738eda](https://github.com/andymai/gridfinity-layout-tool/commit/3738eda87681d1a6de738078fc0b2339101e8e85))
+* **ask-ai:** cut a pocket with the outline of a tool from a photo ([#5648](https://github.com/andymai/gridfinity-layout-tool/issues/5648)) ([671065a](https://github.com/andymai/gridfinity-layout-tool/commit/671065accb91ad6871f4c170372f4af714091136))
+* **ask-ai:** dock Ask AI beside the work at every desktop width ([#5619](https://github.com/andymai/gridfinity-layout-tool/issues/5619)) ([c4e487c](https://github.com/andymai/gridfinity-layout-tool/commit/c4e487ccc351d49ed4a33d765284d429824bb9ff))
+* **ask-ai:** fit the starters to the state of the tool ([#5626](https://github.com/andymai/gridfinity-layout-tool/issues/5626)) ([c576e15](https://github.com/andymai/gridfinity-layout-tool/commit/c576e1579a20500d675979d17b4d49ab4dd220e8))
+* **ask-ai:** give each saved chat a short title after its first answer ([#5644](https://github.com/andymai/gridfinity-layout-tool/issues/5644)) ([41f29c8](https://github.com/andymai/gridfinity-layout-tool/commit/41f29c8356bcdb7c8ceff52e676cfd41cfa533b5))
+* **ask-ai:** limit each maker's questions for one day, and say when Ask AI is back ([#5628](https://github.com/andymai/gridfinity-layout-tool/issues/5628)) ([34677b1](https://github.com/andymai/gridfinity-layout-tool/commit/34677b1d1b704be01befe66a91463e46e500b6ef))
+* **ask-ai:** list the saved chats under the chat title ([#5640](https://github.com/andymai/gridfinity-layout-tool/issues/5640)) ([2da62e6](https://github.com/andymai/gridfinity-layout-tool/commit/2da62e62f041e25e6b90c69b22b6925d28f2d52c))
+* **ask-ai:** measure the tools in a sent photo, on the device ([#5646](https://github.com/andymai/gridfinity-layout-tool/issues/5646)) ([6f8742f](https://github.com/andymai/gridfinity-layout-tool/commit/6f8742fb792a351993bac824ffa88eb3e892062f))
+* **ask-ai:** open a saved chat in the session, and delete chats from the history ([#5639](https://github.com/andymai/gridfinity-layout-tool/issues/5639)) ([f87b16c](https://github.com/andymai/gridfinity-layout-tool/commit/f87b16cc994ff9a5b8d6953dd2dc5bc694216886))
+* **ask-ai:** open Ask AI from the palette, the More menu and Help ([#5620](https://github.com/andymai/gridfinity-layout-tool/issues/5620)) ([804cda0](https://github.com/andymai/gridfinity-layout-tool/commit/804cda0c5e6a218125f66e640fa76365502598d6))
+* **ask-ai:** polish the answers, the notices and the question field ([#5624](https://github.com/andymai/gridfinity-layout-tool/issues/5624)) ([0400518](https://github.com/andymai/gridfinity-layout-tool/commit/0400518c3ceada0fec8cad4c2eabaa53a9d8d368))
+* **ask-ai:** show a proposed layout change on the grid as ghost bins ([#5635](https://github.com/andymai/gridfinity-layout-tool/issues/5635)) ([3ded2ab](https://github.com/andymai/gridfinity-layout-tool/commit/3ded2ab8cdc01cbc06e2101863385fd05cace35e))
+* **ask-ai:** take a tool scan to Ask AI with the outlines that the maker kept ([#5650](https://github.com/andymai/gridfinity-layout-tool/issues/5650)) ([c98253d](https://github.com/andymai/gridfinity-layout-tool/commit/c98253d7bc0adb7db7ced735b4738c30e15e1849))
+* **ask-ai:** trace a sent photo on the GPU server for a maker who allows it ([#5649](https://github.com/andymai/gridfinity-layout-tool/issues/5649)) ([5af5836](https://github.com/andymai/gridfinity-layout-tool/commit/5af58368d209d66eac0fd1d153923bc2c58d43d2))
+* **bin-designer:** use an STL imprint as an outline ([#5632](https://github.com/andymai/gridfinity-layout-tool/issues/5632)) ([7e9e102](https://github.com/andymai/gridfinity-layout-tool/commit/7e9e10254bf692eda06c8bcf8fd22f4fbf4df433))
+* **shell:** show every header link in the bar while it has room ([#5658](https://github.com/andymai/gridfinity-layout-tool/issues/5658)) ([3c64555](https://github.com/andymai/gridfinity-layout-tool/commit/3c64555950b22355635121e6cbe222a98c87a3e2))
+
+
+### Bug Fixes
+
+* **a11y:** keep Tab off the results list of a settings search ([#5671](https://github.com/andymai/gridfinity-layout-tool/issues/5671)) ([9eea4fe](https://github.com/andymai/gridfinity-layout-tool/commit/9eea4fe5749ea09256bf1896e822e633cab0aa49))
+* **analytics:** drop the abort of work that nothing waits for ([#5631](https://github.com/andymai/gridfinity-layout-tool/issues/5631)) ([9c6c790](https://github.com/andymai/gridfinity-layout-tool/commit/9c6c7901af964112b656a644bb5ca5384efbf425))
+* **ask-ai:** keep a card that asks whole in view ([#5664](https://github.com/andymai/gridfinity-layout-tool/issues/5664)) ([2d552db](https://github.com/andymai/gridfinity-layout-tool/commit/2d552dbf65be168f3f7b0cc56848f4a1301739d7))
+* **ask-ai:** keep the answers of two tabs that go on with one saved chat ([#5642](https://github.com/andymai/gridfinity-layout-tool/issues/5642)) ([51fc904](https://github.com/andymai/gridfinity-layout-tool/commit/51fc90481f963ebfccbe7a5099ac92be700f4d92))
+* **ask-ai:** make /check see shaped cutout groups, bins larger than the bed, and keep-apart overlaps ([#5630](https://github.com/andymai/gridfinity-layout-tool/issues/5630)) ([5dd8eda](https://github.com/andymai/gridfinity-layout-tool/commit/5dd8eda3b05488bfddf207892ac18a296928d1d3))
+* **ask-ai:** make the choice when the maker says do it for me ([#5670](https://github.com/andymai/gridfinity-layout-tool/issues/5670)) ([6eb5d47](https://github.com/andymai/gridfinity-layout-tool/commit/6eb5d47952051106147778eaae02be981bbc4e99))
+* **ask-ai:** name each setting on a change card in plain words ([#5654](https://github.com/andymai/gridfinity-layout-tool/issues/5654)) ([512c011](https://github.com/andymai/gridfinity-layout-tool/commit/512c011276344b859b449984b6fd266d09f1bc54))
+* **ask-ai:** refuse a pocket that reaches past the floor, with the bin size that holds it ([#5651](https://github.com/andymai/gridfinity-layout-tool/issues/5651)) ([1a6614e](https://github.com/andymai/gridfinity-layout-tool/commit/1a6614ed244df85382801f4bb723128be9f1d8ac))
+* **ask-ai:** say in the plan card what Open as preview does ([#5669](https://github.com/andymai/gridfinity-layout-tool/issues/5669)) ([1f2c226](https://github.com/andymai/gridfinity-layout-tool/commit/1f2c22603e5bf9620e6d8436d4d289aa4602d6bf))
+* **ask-ai:** say on the read card that the permission covers other data ([#5668](https://github.com/andymai/gridfinity-layout-tool/issues/5668)) ([80dfca6](https://github.com/andymai/gridfinity-layout-tool/commit/80dfca6666a60f6ce0364478ae6ea327cf0051a6))
+* **ask-ai:** say that Ask AI read the printer settings, not the layout ([#5662](https://github.com/andymai/gridfinity-layout-tool/issues/5662)) ([7d153a5](https://github.com/andymai/gridfinity-layout-tool/commit/7d153a5e3e95a893f2bfb4677e67d391f0d9a236))
+* **ask-ai:** say when a manual compaction fails, and give the command back ([#5647](https://github.com/andymai/gridfinity-layout-tool/issues/5647)) ([574653b](https://github.com/andymai/gridfinity-layout-tool/commit/574653bbc7eada1f86a96ed56c07afc6ab6bfe3b))
+* **ask-ai:** show a new answer whole, or from its question when it is tall ([#5660](https://github.com/andymai/gridfinity-layout-tool/issues/5660)) ([5ee8823](https://github.com/andymai/gridfinity-layout-tool/commit/5ee8823ed3ef56bf17360a0e40bd9ce7e75ee428))
+* **ask-ai:** show a question that the maker sends from further up the chat ([#5657](https://github.com/andymai/gridfinity-layout-tool/issues/5657)) ([7ae762a](https://github.com/andymai/gridfinity-layout-tool/commit/7ae762adba582d06b467d299c33540cd10a317eb))
+* **ask-ai:** show the row of each change again after a reload, and in a chat from the history ([#5641](https://github.com/andymai/gridfinity-layout-tool/issues/5641)) ([22df3cc](https://github.com/andymai/gridfinity-layout-tool/commit/22df3cc031d8cfd5983073e3bc09f1e04692aba7))
+* **ask-ai:** stop a /smooth cleanup that finds no fit, and clean the combs that it refused ([#5633](https://github.com/andymai/gridfinity-layout-tool/issues/5633)) ([99fb76f](https://github.com/andymai/gridfinity-layout-tool/commit/99fb76f1a1fcde178d60f80ba5da2af8e2a9ea82))
+* **bin-designer:** keep the wall thickness beside a short finger scoop ([#5618](https://github.com/andymai/gridfinity-layout-tool/issues/5618)) ([a95c38c](https://github.com/andymai/gridfinity-layout-tool/commit/a95c38cbe46dc7cf6d34664c9c5953498c7f2d0b))
+* **design-system:** hide a tooltip after a click on its button ([#5667](https://github.com/andymai/gridfinity-layout-tool/issues/5667)) ([39d9819](https://github.com/andymai/gridfinity-layout-tool/commit/39d98195385edf01eb18f6029df75cfc2203f818))
+* **layout:** keep the grid toolbar on one line when its controls do not fit ([#5636](https://github.com/andymai/gridfinity-layout-tool/issues/5636)) ([ded2cdd](https://github.com/andymai/gridfinity-layout-tool/commit/ded2cdd70cc2ff7730c81a075cb1b1a756bb889c))
+* **layout:** mark a slanted bin that is too large for the bed as one piece, not as a split ([#5634](https://github.com/andymai/gridfinity-layout-tool/issues/5634)) ([c89f8ce](https://github.com/andymai/gridfinity-layout-tool/commit/c89f8ce4591230ff3727a1d15a481f93ab699d9e))
+* **plan:** write a long bin name on two lines of the plan map ([#5665](https://github.com/andymai/gridfinity-layout-tool/issues/5665)) ([49b838f](https://github.com/andymai/gridfinity-layout-tool/commit/49b838f9756c7161a7f4d1cb729cd83bebea0b44))
+* **shell:** fit the phone headers with Ask AI in the bar ([#5663](https://github.com/andymai/gridfinity-layout-tool/issues/5663)) ([66cded9](https://github.com/andymai/gridfinity-layout-tool/commit/66cded9bfddf3d4aee3859503bcb314428c93f8f))
+* **ui:** close the name field when Enter commits a rename ([#5659](https://github.com/andymai/gridfinity-layout-tool/issues/5659)) ([e619212](https://github.com/andymai/gridfinity-layout-tool/commit/e619212f4702254fb3b62f86e7c650c5002e51ff))
+* **ui:** show a confirm dialog above the dialog that opens it ([#5637](https://github.com/andymai/gridfinity-layout-tool/issues/5637)) ([5fb1f7c](https://github.com/andymai/gridfinity-layout-tool/commit/5fb1f7c2ab3576560297fbcd80da9772b4cb83f5))
+
 ## [4.565.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.564.0...gridfinity-layout-tool-v4.565.0) (2026-12-08)
 
 
