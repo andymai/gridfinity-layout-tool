@@ -1,0 +1,49 @@
+src/core/storage/clearAppData.ts
+  s_92ac8ecdf864f5::t_5e39b4bb9a3767 8,20-25,69-81,85
+src/core/storage/backends/openSingleton.test.ts
+  s_92ac8ecdf864f5::t_16ec605fbc41c5 134-175
+src/agent/client/sessionTypes.ts
+  s_92ac8ecdf864f5::t_759d761ad36c11 2,165-166
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_b4ed6bd45144e1 6
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_19dd86161fe5c0 91,93,97-99,101
+  s_92ac8ecdf864f5::t_247334f58ef541 1-90,92,94-96,100,102-123
+src/core/storage/backends/openSingleton.ts
+  s_92ac8ecdf864f5::t_5e39b4bb9a3767 42-47,185,228
+src/core/storage/clearAppData.test.ts
+  s_92ac8ecdf864f5::t_16ec605fbc41c5 117-166
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_832fa522e1e441 180
+src/agent/client/session.test.ts
+  s_92ac8ecdf864f5::t_d3b95fd79b5f6a 295-306
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_832fa522e1e441 105
+src/agent/client/history.ts
+  s_92ac8ecdf864f5::t_16ec605fbc41c5 199-203,205
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_d7bc08bb6ce632 1-164,166,168-169,179-200,204,207-210,212-213
+  s_92ac8ecdf864f5::t_19dd86161fe5c0 165,167,170-178
+  s_92ac8ecdf864f5::t_05030bac893514 201-203,205,211
+  s_92ac8ecdf864f5::t_4c0766f255f293 206
+src/agent/client/session.ts
+  s_92ac8ecdf864f5::t_759d761ad36c11 122
+src/core/storage/storageKeys.ts
+  s_92ac8ecdf864f5::t_5e39b4bb9a3767 31-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8160d103336db917c882306b6353de7535686ffe",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
