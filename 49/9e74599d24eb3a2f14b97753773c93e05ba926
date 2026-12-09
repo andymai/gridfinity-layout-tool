@@ -1,0 +1,69 @@
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.tsx
+  s_92ac8ecdf864f5::t_436989aa0db572 95-103
+  s_92ac8ecdf864f5::t_815552fa73af21 207-209
+  s_92ac8ecdf864f5::t_54de4bdf6dea9d 3-11,18,34-36,38-40,65,69-71,74-85,91,104
+  s_92ac8ecdf864f5::t_6d34859212910c 173-193,214-245,248,255,286,302,309,318,327-331,333-338,340-357,359-380,382-390,392-398,400-417,419-420
+  s_92ac8ecdf864f5::t_afe9e852ebb10c 287-291
+  s_92ac8ecdf864f5::t_5ca7ad0df57927 319-324,381,391
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_92ac8ecdf864f5::t_d0090eee3bd7a4 352,401
+  s_92ac8ecdf864f5::t_b34b0bd5cf540e 353
+  s_92ac8ecdf864f5::t_afe9e852ebb10c 21
+src/shared/components/LanguageSelector/LanguageSelector.tsx
+  s_92ac8ecdf864f5::t_bc72fac1ac804d 37-42,109-128
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_92ac8ecdf864f5::t_b34b0bd5cf540e 237
+  s_92ac8ecdf864f5::t_d0090eee3bd7a4 12,236,285-289
+  s_92ac8ecdf864f5::t_d8c813398615cb 149-150
+apps/docs/getting-started/ask-ai.md
+  s_92ac8ecdf864f5::t_29072cfc0abe86 41
+apps/docs/getting-started/workspace-tour.md
+  s_92ac8ecdf864f5::t_3bd652aceaf06c 42,44-47
+  s_92ac8ecdf864f5::t_29072cfc0abe86 51
+src/shared/hooks/useHeaderFit.test.tsx
+  s_92ac8ecdf864f5::t_5ca7ad0df57927 1-168
+src/shared/components/SaveStatusIndicator/SaveStatusIndicator.tsx
+  s_92ac8ecdf864f5::t_1dae2c00d842f1 56,128-131
+  s_92ac8ecdf864f5::t_b34b0bd5cf540e 3,16-22,26,30-34,44-46,48-55,57-65,67-76,78
+  s_92ac8ecdf864f5::t_f3dfb97159afea 37-43
+src/shared/README.md
+  s_92ac8ecdf864f5::t_a21c74e4b51db4 44
+src/shell/Header/Header.tsx
+  s_92ac8ecdf864f5::t_b34b0bd5cf540e 10,189
+  s_92ac8ecdf864f5::t_d0090eee3bd7a4 9,188,240-244
+  s_92ac8ecdf864f5::t_d93a6a95c9aba3 128-129
+src/shared/components/SaveStatusIndicator/SaveStatusIndicator.test.tsx
+  s_92ac8ecdf864f5::t_1dae2c00d842f1 26,28
+  s_92ac8ecdf864f5::t_5f85de84d22a70 29-37,39-54
+  s_92ac8ecdf864f5::t_f3dfb97159afea 38
+src/shared/components/LanguageSelector/LanguageSelector.test.tsx
+  s_92ac8ecdf864f5::t_5eb572cd24757b 23-28
+src/shared/hooks/useHeaderFit.ts
+  s_92ac8ecdf864f5::t_da5ad1ca2aedff 1-64,69-89,91-101
+  s_92ac8ecdf864f5::t_fdc709978f41a8 65-68,90
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.test.tsx
+  s_92ac8ecdf864f5::t_862922118266d3 162
+  s_92ac8ecdf864f5::t_bd961652f99da8 2,10-12,15-17,20-22,30-37,42,48,51-68,71-79,82-83,87-89,91-94,97-127,130-135,137-142,145,147,149-151,154-159,163-166,222-241
+src/features/labels/components/LabelsPage/LabelsPage.tsx
+  s_92ac8ecdf864f5::t_afe9e852ebb10c 5
+  s_92ac8ecdf864f5::t_d0090eee3bd7a4 20
+src/features/community/components/CommunityPage/CommunityPage.tsx
+  s_92ac8ecdf864f5::t_d0090eee3bd7a4 170
+  s_92ac8ecdf864f5::t_afe9e852ebb10c 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "499e74599d24eb3a2f14b97753773c93e05ba926",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
