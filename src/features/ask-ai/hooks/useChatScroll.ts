@@ -31,7 +31,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
     .join();
   const asked = useRef(exchanges.length);
   useEffect(() => {
-    // The maker's own question shows, also from further up the chat.
+    // Only a question that the maker sends makes the list longer.
     const sent = exchanges.length > asked.current;
     asked.current = exchanges.length;
     const el = scroller.current;
