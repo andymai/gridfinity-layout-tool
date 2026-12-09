@@ -16,7 +16,6 @@ const L_OUTLINE = {
   ],
 };
 
-/** The scenario: a 4 x 3 drawer, 6 units high, two layers. */
 function drawer(bins: Bin[], shaped = false): Layout {
   const layout = createTestLayout({
     drawer: { width: gridUnits(4), depth: gridUnits(3), height: heightUnits(6) },
