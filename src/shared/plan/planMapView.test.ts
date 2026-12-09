@@ -52,6 +52,16 @@ describe('the plan map view', () => {
     expect(texts(pair(1))).toEqual([['Tape meas…'], ['Tape']]);
   });
 
+  it('drops a line that the renderer cannot draw, and puts the others in the middle', () => {
+    const source: PlanMapSource = {
+      grid: { width: 2, depth: 2 },
+      bins: [{ ...pair(2).bins[0], label: 'Tape measure ねじ' }],
+    };
+    const [bin] = planMapView(source, (line) => !line.includes('ねじ')).bins;
+    expect(bin.lines).toEqual([{ text: 'Tape', y: CELL }]);
+    expect(texts(source)).toEqual([['Tape', 'measure ねじ']]);
+  });
+
   it('breaks a label at its spaces, and keeps one line when a word is too long', () => {
     expect(fitLines('Tape measure', 10, 2)).toEqual(['Tape', 'measure']);
     expect(fitLines('AA and AAA batteries', 10, 2)).toEqual(['AA and AAA', 'batteries']);

@@ -94,7 +94,10 @@ export function fitLines(label: string, chars: number, rows: number): string[] {
 // The grid's origin is the front-left corner, so the front of the drawer is at
 // the bottom of the map, as in the layout editor. Lines sit on whole units from
 // that corner, so a half unit shows at the back and the right.
-export function planMapView(plan: PlanMapSource): PlanMapView {
+export function planMapView(
+  plan: PlanMapSource,
+  canDraw: (line: string) => boolean = () => true
+): PlanMapView {
   const { width, depth } = plan.grid;
   const inside = (size: number): number[] =>
     Array.from({ length: Math.ceil(size) - 1 }, (_, i) => i + 1);
@@ -104,7 +107,7 @@ export function planMapView(plan: PlanMapSource): PlanMapView {
     .map(({ bin, key }) => {
       const chars = Math.max(0, Math.floor((bin.width * CELL - 4) / (FONT * 0.55)));
       const rows = Math.max(1, Math.min(MAX_LINES, Math.floor((bin.depth * CELL - 6) / LINE)));
-      const texts = fitLines(bin.label, chars, rows);
+      const texts = fitLines(bin.label, chars, rows).filter(canDraw);
       return { bin, key, chars, texts, name: wordsOf(bin.label).join(' ') };
     });
   const namesOf = new Map<string, Set<string>>();
@@ -121,7 +124,9 @@ export function planMapView(plan: PlanMapSource): PlanMapView {
       const shown = texts.join(' ');
       // A first word alone can be the whole name of another bin, so the two would read as one thing.
       const clash = shown !== name && (namesOf.get(shown)?.size ?? 0) > 1;
-      const kept = clash ? [cut(name, chars)].filter((text) => text !== '') : texts;
+      const kept = clash
+        ? [cut(name, chars)].filter((text) => text !== '' && canDraw(text))
+        : texts;
       const y = (depth - bin.y - bin.depth) * CELL;
       const h = bin.depth * CELL;
       return {
