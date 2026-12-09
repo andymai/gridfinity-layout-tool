@@ -26,6 +26,9 @@ const SAVE_STATUS_LABEL_KEYS = {
   error: 'header.saveFailed',
 } as const;
 
+// Below this room the name is a letter and an ellipsis, so only the chevron shows.
+const NAME_WITH_ROOM = 'hidden min-w-0 truncate @min-[4rem]:block';
+
 interface MobileHeaderProps {
   onMenuClick: () => void;
   saveStatus: SaveStatus;
@@ -140,7 +143,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
         <ToolSwitcher compact iconOnly />
 
         {/* Center: Layout name - tap to open layouts panel, long press to edit */}
-        <div className="flex-1 mx-3 min-w-0">
+        <div className="@container flex-1 mx-1 min-[400px]:mx-3 min-w-0">
           {isEditing ? (
             <Input
               ref={inputRef}
@@ -166,7 +169,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
               className="text-sm px-1 py-1 rounded text-content flex items-center justify-center gap-1 hover:bg-transparent"
               aria-label={t('mobile.header.openLayoutsPanel')}
             >
-              <span className="min-w-0 truncate">{layout.name}</span>
+              <span className={NAME_WITH_ROOM}>{layout.name}</span>
               <svg
                 className="w-3 h-3 flex-shrink-0 text-content-tertiary"
                 fill="none"

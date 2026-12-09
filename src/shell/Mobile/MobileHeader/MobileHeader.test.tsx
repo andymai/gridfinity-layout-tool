@@ -39,7 +39,6 @@ vi.mock('@/shared/components/ToolSwitcher', () => ({
   ToolSwitcher: () => <div data-testid="tool-switcher" />,
 }));
 
-/** The row that Redo reads for the Ask AI button. */
 function actionsRow(redo: HTMLElement): HTMLElement | null {
   let row = redo.parentElement;
   while (row && !row.classList.contains(PHONE_ACTIONS)) row = row.parentElement;
@@ -90,6 +89,15 @@ describe('MobileHeader', () => {
     expect(actionsRow(redo)).toContainElement(screen.getByRole('button', { name: 'Ask AI' }));
     expect(screen.getByRole('button', { name: 'mobile.header.nothingToUndo' })).not.toHaveClass(
       REDO_GIVES_WAY
+    );
+  });
+
+  it('shows the layout name only where its part of the bar has room for it', () => {
+    render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
+    const name = screen.getByText('Test Layout');
+    expect(name).toHaveClass('hidden', '@min-[4rem]:block');
+    expect(name.closest('.\\@container')).toContainElement(
+      screen.getByRole('button', { name: 'mobile.header.openLayoutsPanel' })
     );
   });
 
