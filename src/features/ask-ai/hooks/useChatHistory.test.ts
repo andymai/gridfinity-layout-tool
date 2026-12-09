@@ -35,6 +35,24 @@ function mount(working = false) {
   return { show, afterClose, ...view };
 }
 
+/** As another tab does: straight to the database, with no notice to this page. */
+function fromAnotherTab(
+  run: (chats: IDBObjectStore, bodies: IDBObjectStore) => void
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(ASK_AI_HISTORY_DB_NAME);
+    request.onerror = () => reject(new Error('open'));
+    request.onsuccess = () => {
+      const tx = request.result.transaction(['chats', 'bodies'], 'readwrite');
+      run(tx.objectStore('chats'), tx.objectStore('bodies'));
+      tx.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
 const titles = (result: { current: ReturnType<typeof useChatHistory> }): string[] =>
   result.current.chats.map((saved) => saved.title);
 
@@ -80,23 +98,35 @@ describe('useChatHistory', () => {
     await saveChat(chat('a', 'First?'));
     const { result } = mount();
     await waitFor(() => expect(titles(result)).toEqual(['First?']));
-    // As another tab does: straight to the database, with no notice to this page.
-    await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open(ASK_AI_HISTORY_DB_NAME);
-      request.onerror = () => reject(new Error('open'));
-      request.onsuccess = () => {
-        const tx = request.result.transaction(['chats', 'bodies'], 'readwrite');
-        tx.objectStore('chats').delete('a');
-        tx.objectStore('bodies').delete('a');
-        tx.oncomplete = () => {
-          request.result.close();
-          resolve();
-        };
-      };
+    await fromAnotherTab((chats, bodies) => {
+      chats.delete('a');
+      bodies.delete('a');
     });
     expect(titles(result)).toEqual(['First?']);
 
     act(() => void result.current.showMenu());
+    await waitFor(() => expect(titles(result)).toEqual([]));
+  });
+
+  it('reads the list again when the reader comes back to the tab, so a first chat from another tab shows', async () => {
+    const { result } = mount();
+    await act(async () => void (await listChats()));
+    expect(result.current.showMenu()).toBe(false);
+    const saved = chat('z', 'From the other tab?');
+    await fromAnotherTab((chats, bodies) => {
+      chats.put({ id: 'z', title: 'From the other tab?', updatedAt: Date.now(), bytes: 10 });
+      bodies.put(JSON.stringify(saved), 'z');
+    });
+    expect(titles(result)).toEqual([]);
+
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await waitFor(() => expect(titles(result)).toEqual(['From the other tab?']));
+
+    await fromAnotherTab((chats, bodies) => {
+      chats.delete('z');
+      bodies.delete('z');
+    });
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
     await waitFor(() => expect(titles(result)).toEqual([]));
   });
 
@@ -148,6 +178,31 @@ describe('useChatHistory', () => {
       await Promise.all([first, second]);
     });
     expect(show).toHaveBeenCalledExactlyOnceWith(chat('b', 'Second?'));
+  });
+
+  it('ends an earlier pick when the reader then picks the chat in the panel', async () => {
+    await saveChat(chat('a', 'First?'));
+    await saveChat(chat('b', 'Second?'));
+    const { result, show } = mount();
+    await act(() => result.current.open('a'));
+    show.mockClear();
+    await act(async () => {
+      const first = result.current.open('b');
+      const second = result.current.open('a');
+      await Promise.all([first, second]);
+    });
+    expect(show).not.toHaveBeenCalled();
+    expect(chatSession().chatId()).toBe('a');
+  });
+
+  it('opens no chat after the panel closed', async () => {
+    await saveChat(chat('a', 'First?'));
+    const { result, show, unmount } = mount();
+    const opening = result.current.open('a');
+    unmount();
+    await opening;
+    expect(show).not.toHaveBeenCalled();
+    expect(chatSession().chatId()).not.toBe('a');
   });
 
   it('opens no chat while an answer runs', async () => {

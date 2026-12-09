@@ -49,11 +49,19 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
 
   useEffect(() => {
     const counter = reads;
-    void read(counter, setChats);
-    const stop = subscribeHistory(() => void read(counter, setChats));
+    const picks = opens;
+    const refresh = (): void => void read(counter, setChats);
+    refresh();
+    const stop = subscribeHistory(refresh);
+    // Another tab can change the history, and this page hears only its own changes.
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       stop();
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
       counter.current++;
+      picks.current++;
     };
   }, []);
 
@@ -64,7 +72,6 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
     menuOpen,
     showMenu: () => {
       if (chats.length === 0 || working) return false;
-      // Another tab can change the history, and this page hears only its own changes.
       void reload();
       setMenuOpen(true);
       return true;
@@ -74,13 +81,13 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
       setMenuOpen(false);
       const session = chatSession();
       const before = session.chatId();
+      const mine = ++opens.current;
       if (id === before || session.busy()) {
         afterClose();
         return;
       }
-      const mine = ++opens.current;
       const saved = await loadChat(id);
-      // The reader picked another chat, started a new one or asked while this one loaded.
+      // While this one loaded, the reader picked again, started a new chat, asked, or closed the panel.
       if (mine !== opens.current || session.chatId() !== before || session.busy()) return;
       if (saved === null) {
         void reload();
