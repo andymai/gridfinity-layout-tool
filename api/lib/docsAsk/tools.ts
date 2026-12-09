@@ -16,6 +16,7 @@ import {
   proposeChangesInput,
   readMyBaseplateInput,
   readMyCutoutsInput,
+  readPhotoOutlinesInput,
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
@@ -160,6 +161,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     name: 'read_my_cutouts',
     description: `Read the pockets on the floor of the bin design open in the bin designer: each pocket's id, shape, label, position and size in mm, its depth and its group, and the floor's size inside the walls. x and y are a pocket's lower-left corner from the left and the front inner walls. Only a solid bin cuts pockets. Use it when the reader asks about the pockets or cutouts of the open design, before you suggest where a new one fits. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyCutoutsInput),
+  },
+  {
+    name: 'read_photo_outlines',
+    description:
+      "Measure the tools in the photo that the reader sent in this chat. The app traces the photo in the reader's browser and returns each outline that it finds: the long and the short side, and where the outline lies in the photo. The sizes are in mm when the photo shows something that gives a scale: a sheet of paper under the tools, a bank card next to them or the app's calibration sheet. Use it before you size a pocket for a tool in a photo.",
+    input_schema: inputSchema(readPhotoOutlinesInput),
   },
   {
     name: 'propose_baseplate_changes',

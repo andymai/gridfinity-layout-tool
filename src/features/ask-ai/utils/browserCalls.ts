@@ -5,6 +5,7 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   READER_TOOL_NAMES,
+  READ_PHOTO_OUTLINES,
   formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
@@ -12,6 +13,7 @@ import {
   formatReadMyCutouts,
   formatReadMyDesign,
   formatReadMyLayout,
+  readPhotoOutlinesInput,
 } from '@/agent/contract';
 import type {
   DesignReaderToolName,
@@ -28,7 +30,7 @@ import type {
   ReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
-import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
 import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
@@ -169,11 +171,27 @@ function designElsewhere(call: BrowserCall): PreparedCall {
   };
 }
 
+/** The newest photo that a question of the chat sent, while this page still holds it. */
+export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
+  exchanges.findLast((exchange) => exchange.photo !== undefined)?.photo ?? null;
+
+async function preparePhotoRead(
+  call: BrowserCall,
+  photo: AskPhoto | null
+): Promise<PreparedCall | null> {
+  if (!readPhotoOutlinesInput.safeParse(call.input).success) return null;
+  const { readPhotoOutlines } = await import('./photoTrace');
+  const data = await readPhotoOutlines(photo);
+  // The reader sent the photo to Ask AI, so its trace goes with no second question and no card.
+  return { id: call.id, title: '', preview: null, data, unavailable: false, settled: data };
+}
+
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
   openDesign: () => OpenDesign | null,
-  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>
+  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
+  photo: () => AskPhoto | null = () => null
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -201,6 +219,9 @@ async function prepareCall(
       return { ...change, unavailable: false, settled: prepared.data };
     return { ...change, unavailable: false };
   }
+  if (call.name === READ_PHOTO_OUTLINES) {
+    return (await preparePhotoRead(call, photo()).catch(() => null)) ?? unavailable;
+  }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
   try {
@@ -224,7 +245,8 @@ export function prepareCalls(
   calls: readonly BrowserCall[],
   t: TFunction,
   openDesign: () => OpenDesign | null = () => null,
-  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>
+  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
+  photo?: () => AskPhoto | null
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -258,7 +280,7 @@ export function prepareCalls(
             unavailable: false,
             settled: several[call.name],
           })
-        : prepareCall(call, t, openDesign, prepareChange)
+        : prepareCall(call, t, openDesign, prepareChange, photo)
     )
   );
 }

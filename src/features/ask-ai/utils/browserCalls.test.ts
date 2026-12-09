@@ -9,7 +9,12 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
-import { applyChange, prepareCalls } from './browserCalls';
+import type { Exchange } from '@/agent/client/session';
+import type { ReadPhotoOutlinesData } from '@/agent/contract';
+import { applyChange, newestPhoto, prepareCalls } from './browserCalls';
+import { readPhotoOutlines } from './photoTrace';
+
+vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
@@ -368,5 +373,87 @@ describe('the design and baseplate reads', () => {
       title: 'askAi.read.noDesign',
       data: { design: null, missing: 'notOpen' },
     });
+  });
+});
+
+describe('the read of the tools in a photo', () => {
+  const photo = { data: '/9j/', width: 640, height: 480 };
+  const traced: ReadPhotoOutlinesData = {
+    photo: {
+      widthPx: 640,
+      heightPx: 480,
+      scale: { kind: 'paper' },
+      tools: [
+        {
+          id: 't1',
+          longPx: 400,
+          shortPx: 100,
+          longMm: 160,
+          shortMm: 52,
+          box: [10, 40, 50, 60],
+          holes: 0,
+        },
+      ],
+      found: 3,
+    },
+  };
+  const read = (input: unknown, sent: typeof photo | null = photo) =>
+    prepareCalls(
+      [{ id: 'p', name: 'read_photo_outlines', input }],
+      t,
+      undefined,
+      undefined,
+      () => sent
+    ).then(([call]) => call);
+
+  beforeEach(() => {
+    vi.mocked(readPhotoOutlines).mockReset().mockResolvedValue(traced);
+  });
+
+  it('traces the photo of the chat, and sends the trace with no question to the reader', async () => {
+    const call = await read({});
+
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo);
+    expect(call).toEqual({
+      id: 'p',
+      title: '',
+      preview: null,
+      data: traced,
+      unavailable: false,
+      settled: traced,
+    });
+  });
+
+  it('says so when the page holds no photo, also with no source of one', async () => {
+    vi.mocked(readPhotoOutlines).mockResolvedValue({ photo: null, missing: 'noPhoto' });
+
+    const call = await read({}, null);
+
+    expect(readPhotoOutlines).toHaveBeenCalledWith(null);
+    expect(call).toMatchObject({ settled: { photo: null, missing: 'noPhoto' } });
+    vi.mocked(readPhotoOutlines).mockClear();
+    await prepareCalls([{ id: 'p', name: 'read_photo_outlines', input: {} }], t);
+    expect(readPhotoOutlines).toHaveBeenCalledWith(null);
+  });
+
+  it('is unavailable for an input that the read does not take, and for a tracer that throws', async () => {
+    expect(await read({ photo: 'other' })).toMatchObject({ unavailable: true, data: null });
+    expect(readPhotoOutlines).not.toHaveBeenCalled();
+
+    vi.mocked(readPhotoOutlines).mockRejectedValue(new Error('no tracer'));
+    const thrown = await read({});
+
+    expect(thrown).toMatchObject({ unavailable: true, data: null });
+    expect(thrown).not.toHaveProperty('settled');
+  });
+
+  it('takes the newest photo of the chat, also from a question behind the divider', () => {
+    const asked = (sent?: typeof photo): Exchange => ({ photo: sent }) as Exchange;
+    const older = { ...photo, width: 320 };
+
+    expect(newestPhoto([asked(older), asked(photo), asked()])).toBe(photo);
+    expect(newestPhoto([asked(older), asked()])).toBe(older);
+    expect(newestPhoto([asked()])).toBeNull();
+    expect(newestPhoto([])).toBeNull();
   });
 });

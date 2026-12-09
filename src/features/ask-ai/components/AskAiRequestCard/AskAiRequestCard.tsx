@@ -23,6 +23,8 @@ export interface AskAiRequestCardProps {
    * the room keeps, and a baseplate change on the baseplate page, which shows it.
    */
   readonly toolMode?: AskAiMode | null;
+  /** What the browser does while the calls load, when one call is all that it does. */
+  readonly loadingText?: string;
 }
 
 const toolOf = (call: PreparedCall): AskAiMode =>
@@ -52,13 +54,17 @@ export function AskAiRequestCard({
   request,
   onAnswer,
   toolMode = 'layout',
+  loadingText,
 }: AskAiRequestCardProps) {
   const t = useTranslation();
   const headingId = useId();
   const card = useRef<HTMLElement>(null);
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   const record = useAskAiDecisions((s) => s.record);
-  const reads = request.calls.filter((call) => call.kind !== 'change');
+  // A read that the app answered at once, such as the trace of a sent photo, is not the reader's to allow.
+  const reads = request.calls.filter(
+    (call) => call.kind !== 'change' && call.settled === undefined
+  );
   // A change that the app answered at once goes back with the reads; the reader decides nothing.
   const changes = request.calls.filter(
     (call) => call.kind === 'change' && call.settled === undefined
@@ -118,10 +124,11 @@ export function AskAiRequestCard({
   if (request.state === 'loading') {
     return (
       <section className="rounded-xl border border-stroke-subtle bg-surface/50 p-3 text-sm text-content-secondary">
-        {t('askAi.request.loading')}
+        {loadingText ?? t('askAi.request.loading')}
       </section>
     );
   }
+  if (reads.length === 0 && changes.length === 0) return null;
 
   const title = change === 'none' ? t('askAi.request.readTitle') : (changes[0]?.title ?? '');
   return (

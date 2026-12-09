@@ -24,6 +24,7 @@ import {
   formatReadMyCutouts,
   formatReadMyDesign,
   formatReadMyLayout,
+  formatReadPhotoOutlines,
   myDesignsData,
   proposeBaseplateChangesData,
   proposeCutoutChangesData,
@@ -35,6 +36,7 @@ import {
   readMyCutoutsData,
   readMyDesignData,
   readMyLayoutData,
+  readPhotoOutlinesData,
 } from '../agent/index.js';
 import type {
   MyDesignsData,
@@ -48,6 +50,7 @@ import type {
   ReadMyCutoutsData,
   ReadMyDesignData,
   ReadMyLayoutData,
+  ReadPhotoOutlinesData,
 } from '../agent/index.js';
 import type { Door, StepKind, StepText, ToolRun } from './tools.js';
 
@@ -195,6 +198,18 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       step: { key: 'readCutouts' },
       output: readMyCutoutsData,
       format: (data) => formatReadMyCutouts(data as ReadMyCutoutsData),
+    },
+  ],
+  [
+    'read_photo_outlines',
+    {
+      kind: 'yours',
+      label: () => 'Tracing the tools in your photo',
+      step: { key: 'readPhotoOutlines' },
+      output: readPhotoOutlinesData,
+      format: (data) => formatReadPhotoOutlines(data as ReadPhotoOutlinesData),
+      unavailable:
+        'The app could not trace the photo in this browser. Ask the reader for the sizes of the tool.',
     },
   ],
 ];

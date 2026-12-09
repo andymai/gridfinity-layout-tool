@@ -461,6 +461,49 @@ describe('AskAiRequestCard', () => {
     expect(onAnswer).toHaveBeenCalledWith({ reads: true });
   });
 
+  describe('a read that the app answered at once', () => {
+    const trace = {
+      id: 'p',
+      title: 'The tools in your photo (2)',
+      preview: 'A trace.',
+      data: {},
+      unavailable: false,
+      settled: {},
+    };
+
+    it('shows no card while the answer goes back', () => {
+      const onAnswer = vi.fn();
+      const asking = request([trace]);
+      const { container, rerender } = render(
+        <AskAiRequestCard request={asking} onAnswer={onAnswer} />
+      );
+      expect(container).toBeEmptyDOMElement();
+      rerender(<AskAiRequestCard request={{ ...asking, state: 'sending' }} onAnswer={onAnswer} />);
+      expect(container).toBeEmptyDOMElement();
+      expect(onAnswer).not.toHaveBeenCalled();
+    });
+
+    it('is not in the list that the reader allows', () => {
+      render(
+        <AskAiRequestCard
+          request={request([
+            trace,
+            {
+              id: 'r',
+              title: 'Your layout “Desk”',
+              preview: 'Layout.',
+              data: {},
+              unavailable: false,
+            },
+          ])}
+          onAnswer={vi.fn()}
+        />
+      );
+      expect(screen.getByText('Your layout “Desk”')).toBeInTheDocument();
+      expect(screen.queryByText('The tools in your photo (2)')).not.toBeInTheDocument();
+    });
+  });
+
   describe('a request that reads data and proposes changes', () => {
     const mixed = request([
       { id: 'r', title: 'Your layout “Desk”', preview: 'Layout.', data: {}, unavailable: false },

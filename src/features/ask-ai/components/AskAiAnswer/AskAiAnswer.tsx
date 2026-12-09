@@ -105,6 +105,7 @@ export function AskAiAnswer({
   const [copied, setCopied] = useState(false);
   const [asksWhy, setAsksWhy] = useState(false);
   const live = isLive(exchange);
+  const waiting = exchange.steps.filter((step) => step.state === 'waiting');
   const mode = modeOf(exchange.page);
   // A request that failed without a connection says so, and what to do.
   const notice =
@@ -266,7 +267,12 @@ export function AskAiAnswer({
       )}
 
       {exchange.request && (
-        <AskAiRequestCard request={exchange.request} onAnswer={onAnswer} toolMode={toolMode} />
+        <AskAiRequestCard
+          request={exchange.request}
+          onAnswer={onAnswer}
+          toolMode={toolMode}
+          loadingText={waiting.length === 1 ? stepText(waiting[0], t) : undefined}
+        />
       )}
       {/* While a card asks, it is the live answer; the row it leaves comes after. */}
       {!exchange.request &&

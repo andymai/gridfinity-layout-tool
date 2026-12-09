@@ -45,6 +45,33 @@ const props = {
 };
 
 describe('AskAiAnswer', () => {
+  it('names the one call that the browser prepares, and no single one of several', () => {
+    const loading = { pending: {}, messages: [], calls: [], state: 'loading' as const };
+    const step = (id: string, key: string) => ({
+      id,
+      kind: 'yours' as const,
+      state: 'waiting' as const,
+      label: key,
+      key,
+    });
+    const asking = (steps: Exchange['steps']) =>
+      exchange({ text: '', status: 'asking', request: loading, steps });
+    const { rerender } = render(
+      <AskAiAnswer {...props} exchange={asking([step('p', 'readPhotoOutlines')])} />
+    );
+    expect(screen.getByText('Tracing the tools in your photo')).toBeInTheDocument();
+    expect(screen.queryByText('Reading your data in this browser…')).not.toBeInTheDocument();
+
+    rerender(
+      <AskAiAnswer
+        {...props}
+        exchange={asking([step('p', 'readPhotoOutlines'), step('c', 'readCutouts')])}
+      />
+    );
+    expect(screen.getByText('Reading your data in this browser…')).toBeInTheDocument();
+    expect(screen.queryByText('Tracing the tools in your photo')).not.toBeInTheDocument();
+  });
+
   it('turns a label with a target into a button that shows it', () => {
     const onShowMe = vi.fn();
     render(

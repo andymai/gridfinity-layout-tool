@@ -110,6 +110,13 @@ export {
   readMyCutoutsInput,
 } from './contract/cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './contract/cutoutReader';
+export {
+  READ_PHOTO_OUTLINES,
+  formatReadPhotoOutlines,
+  readPhotoOutlinesData,
+  readPhotoOutlinesInput,
+} from './contract/photoOutlines';
+export type { ReadPhotoOutlinesData } from './contract/photoOutlines';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
 export { askCommand } from './contract/commands';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';

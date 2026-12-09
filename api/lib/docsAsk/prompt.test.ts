@@ -317,6 +317,29 @@ describe('contextMessage on the app door', () => {
     expect(clean).toContain("pockets closer than the bin's keep-apart gap");
   });
 
+  it('adds the photo guidance to a question with a photo, on the app door only', () => {
+    const plain = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app');
+    const photo = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', undefined, true);
+
+    expect(plain).not.toContain('read_photo_outlines');
+    expect(photo).toBe(
+      `${plain}\n\nPhoto: the reader sent a photo with this question. When they want a pocket or a bin for a tool in it, call read_photo_outlines before you give a size: the app traces the photo on their device and measures each tool. The read also works in a later question of this chat, while the page still holds the photo. Give no size from the look of the photo when the read can measure it.`
+    );
+    expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, true)).toBe(
+      contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')
+    );
+  });
+
+  it('puts the photo guidance after the guidance of a command', () => {
+    const command = { name: 'smooth' } as const;
+    const both = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', command, true);
+
+    expect(
+      both.startsWith(contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', command))
+    ).toBe(true);
+    expect(both.endsWith('when the read can measure it.')).toBe(true);
+  });
+
   it('leaves the docs context as it was', () => {
     const docs = contextMessage(corpus, '/designer/size-and-shape', 'en');
     expect(docs).toBe(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs'));

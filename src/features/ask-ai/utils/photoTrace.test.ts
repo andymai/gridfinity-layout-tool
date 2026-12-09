@@ -1,0 +1,269 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
+import { err, ok } from '@/core/result';
+import { traceAll } from '@/shared/scanReview/scanFlow';
+import { decodeImageToCanvas } from '@/shared/scanTrace';
+import type { Point, SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
+import { outlinesOf, readPhotoOutlines } from './photoTrace';
+
+vi.mock(import('@/shared/scanReview/scanFlow'), async (original) => ({
+  ...(await original()),
+  traceAll: vi.fn(),
+}));
+vi.mock(import('@/shared/scanTrace'), async (original) => ({
+  ...(await original()),
+  decodeImageToCanvas: vi.fn(),
+  imageDataFromCanvas: vi.fn(),
+}));
+
+const FRAME = { width: 1000, height: 500 };
+const box = (x: number, y: number, w: number, h: number): Point[] => [
+  { x, y },
+  { x: x + w, y },
+  { x: x + w, y: y + h },
+  { x, y: y + h },
+];
+const PAPER_SHEET = {
+  corners: box(0, 0, 1000, 500) as [Point, Point, Point, Point],
+  widthMm: 297,
+  heightMm: 210,
+};
+const PAPER: SceneReference = { kind: 'paper', paper: PAPER_SHEET };
+/** A tool whose outline is `w` by `h` in the scene's unit, at a place in the picture. */
+const tool = (w: number, h: number, at: Point[] = box(100, 200, 400, 100)): SceneShape => ({
+  imagePoints: at,
+  outputPoints: box(0, 0, w, h),
+});
+const scene = (shapes: SceneShape[], reference: SceneReference | null = PAPER): SceneTrace => ({
+  shapes,
+  units: reference === null ? 'px' : 'mm',
+  card: null,
+  grid: null,
+  reference,
+});
+
+describe('outlinesOf', () => {
+  it('gives each tool its sides in mm and in pixels, and its place in percent of the photo', () => {
+    const data = outlinesOf(
+      scene([tool(160.24, 52.06), tool(20, 30, box(700, 50, 60, 40))]),
+      FRAME
+    );
+
+    expect(data).toEqual({
+      photo: {
+        widthPx: 1000,
+        heightPx: 500,
+        scale: { kind: 'paper', box: [0, 0, 100, 100], paperMm: [297, 210] },
+        tools: [
+          {
+            id: 't1',
+            longPx: 400,
+            shortPx: 100,
+            longMm: 160.2,
+            shortMm: 52.1,
+            box: [10, 40, 50, 60],
+            holes: 0,
+          },
+          {
+            id: 't2',
+            longPx: 60,
+            shortPx: 40,
+            longMm: 30,
+            shortMm: 20,
+            box: [70, 10, 76, 18],
+            holes: 0,
+          },
+        ],
+        found: 2,
+      },
+    });
+    expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+  });
+
+  it('gives the sides in pixels alone when nothing in the photo gives a scale', () => {
+    const data = outlinesOf(scene([tool(812.4, 240.6, box(100, 100, 812.4, 240.6))], null), FRAME);
+
+    expect(data.photo?.scale).toBeNull();
+    expect(data.photo?.tools).toEqual([
+      { id: 't1', longPx: 812, shortPx: 241, box: [10, 20, 91.2, 68.1], holes: 0 },
+    ]);
+    expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+  });
+
+  it('says where the bank card lies, and names a scale with no place by its kind alone', () => {
+    const corners = box(480, 100, 90, 60) as [Point, Point, Point, Point];
+    const card: SceneReference = { kind: 'card', card: { corners, fitness: 0.95 } };
+    const ruler: SceneReference = {
+      kind: 'ruler',
+      ruler: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 50 },
+    };
+
+    expect(outlinesOf(scene([tool(40, 10)], card), FRAME).photo?.scale).toEqual({
+      kind: 'card',
+      box: [48, 20, 57, 32],
+    });
+    expect(outlinesOf(scene([tool(40, 10)], ruler), FRAME).photo?.scale).toEqual({ kind: 'ruler' });
+  });
+
+  it('gives the paper its long side first, as the app read it', () => {
+    const upright: SceneReference = {
+      kind: 'paper',
+      paper: { ...PAPER_SHEET, widthMm: 215.9, heightMm: 279.4 },
+    };
+
+    expect(outlinesOf(scene([tool(40, 10)], upright), FRAME).photo?.scale).toMatchObject({
+      paperMm: [279.4, 215.9],
+    });
+  });
+
+  it('keeps the largest tools up to the limit, and says how many it found', () => {
+    const many = Array.from({ length: PHOTO_OUTLINE_LIMITS.TOOLS + 3 }, (_, index) =>
+      tool(100 - index, 10)
+    );
+
+    const data = outlinesOf(scene(many), FRAME);
+
+    expect(data.photo?.tools).toHaveLength(PHOTO_OUTLINE_LIMITS.TOOLS);
+    expect(data.photo?.tools.at(-1)).toMatchObject({ id: 't12', longMm: 89 });
+    expect(data.photo?.found).toBe(PHOTO_OUTLINE_LIMITS.TOOLS + 3);
+  });
+
+  it('counts the holes that are wide enough for a pocket, and marks an outline cut at the paper', () => {
+    const ring: SceneShape = {
+      ...tool(60, 60),
+      holes: [
+        { imagePoints: box(0, 0, 1, 1), outputPoints: box(10, 10, 30, 30) },
+        { imagePoints: box(0, 0, 1, 1), outputPoints: box(50, 50, 1, 1) },
+      ],
+      offSheet: true,
+    };
+
+    const [cut, whole] = outlinesOf(scene([ring, tool(40, 10)]), FRAME).photo?.tools ?? [];
+
+    expect(cut).toMatchObject({ holes: 1, cutAtSheet: true });
+    expect(whole).not.toHaveProperty('cutAtSheet');
+  });
+
+  it('holds each number in the bounds of the read', () => {
+    const data = outlinesOf(
+      scene([tool(PHOTO_OUTLINE_LIMITS.SIZE_MM * 3, 10, box(-50, -20, 2000, 900))]),
+      FRAME
+    );
+
+    expect(data.photo?.tools[0]).toMatchObject({
+      longMm: PHOTO_OUTLINE_LIMITS.SIZE_MM,
+      box: [0, 0, 100, 100],
+    });
+    expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+  });
+
+  it('leaves out an outline with no area or of a few pixels, and finds no tool when each one is such', () => {
+    const flat = [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+    ];
+    const line: SceneShape = { imagePoints: box(0, 0, 10, 10), outputPoints: flat };
+    const dot: SceneShape = { imagePoints: flat, outputPoints: box(0, 0, 10, 10) };
+
+    const speck = tool(0.4, 0.1, box(210, 310, 7, 1));
+    const small = tool(3, 1, box(210, 310, 8, 2));
+
+    expect(outlinesOf(scene([line, dot, speck, tool(40, 10)]), FRAME).photo).toMatchObject({
+      tools: [{ id: 't1', longMm: 40 }],
+      found: 1,
+    });
+    expect(outlinesOf(scene([small]), FRAME).photo?.tools).toHaveLength(1);
+    expect(outlinesOf(scene([line]), FRAME)).toEqual({ photo: null, missing: 'noTool' });
+    expect(outlinesOf(scene([]), FRAME)).toEqual({ photo: null, missing: 'noTool' });
+  });
+
+  it('gives no sizes for a scene whose unit and scale disagree', () => {
+    const failed = { photo: null, missing: 'failed' };
+
+    expect(outlinesOf({ ...scene([tool(40, 10)], null), units: 'mm' }, FRAME)).toEqual(failed);
+    expect(outlinesOf({ ...scene([tool(40, 10)]), units: 'px' }, FRAME)).toEqual(failed);
+  });
+
+  it('gives no trace for a picture with no size', () => {
+    expect(outlinesOf(scene([tool(40, 10)]), { width: 0, height: 0 })).toEqual({
+      photo: null,
+      missing: 'failed',
+    });
+  });
+});
+
+describe('readPhotoOutlines', () => {
+  const canvas = { width: 1000, height: 500 } as HTMLCanvasElement;
+  const photo = () => ({ data: btoa('jpeg bytes'), width: 1000, height: 500 });
+  const traced = ok({ scene: scene([tool(160, 52)]), canRefine: false });
+
+  beforeEach(() => {
+    vi.mocked(decodeImageToCanvas).mockReset().mockResolvedValue(canvas);
+    vi.mocked(traceAll).mockReset().mockResolvedValue(traced);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('says that the page holds no photo, with no trace', async () => {
+    expect(await readPhotoOutlines(null)).toEqual({ photo: null, missing: 'noPhoto' });
+    expect(decodeImageToCanvas).not.toHaveBeenCalled();
+  });
+
+  it('traces the bytes of the photo as a JPEG', async () => {
+    const data = await readPhotoOutlines(photo());
+
+    const [blob] = vi.mocked(decodeImageToCanvas).mock.calls[0];
+    expect(blob.type).toBe('image/jpeg');
+    expect(await blob.text()).toBe('jpeg bytes');
+    expect(vi.mocked(traceAll).mock.calls[0][0]).toBe(canvas);
+    expect(data.photo?.tools).toEqual([
+      {
+        id: 't1',
+        longPx: 400,
+        shortPx: 100,
+        longMm: 160,
+        shortMm: 52,
+        box: [10, 40, 50, 60],
+        holes: 0,
+      },
+    ]);
+  });
+
+  it('traces one photo one time, and each other photo by itself', async () => {
+    const first = photo();
+
+    const [once, again] = await Promise.all([readPhotoOutlines(first), readPhotoOutlines(first)]);
+    await readPhotoOutlines(first);
+    await readPhotoOutlines(photo());
+
+    expect(again).toBe(once);
+    expect(traceAll).toHaveBeenCalledTimes(2);
+  });
+
+  it('finds no tool when the tracer finds none', async () => {
+    vi.mocked(traceAll).mockResolvedValue(err('noObject'));
+
+    expect(await readPhotoOutlines(photo())).toEqual({ photo: null, missing: 'noTool' });
+  });
+
+  it('says that the trace failed, and traces again the next time', async () => {
+    const sent = photo();
+    vi.mocked(decodeImageToCanvas).mockRejectedValueOnce(new Error('no decoder'));
+
+    expect(await readPhotoOutlines(sent)).toEqual({ photo: null, missing: 'failed' });
+    expect((await readPhotoOutlines(sent)).photo?.found).toBe(1);
+    expect(decodeImageToCanvas).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the wait for a trace that does not end', async () => {
+    vi.useFakeTimers();
+    vi.mocked(traceAll).mockReturnValue(new Promise(() => undefined));
+
+    const reading = readPhotoOutlines(photo());
+    await vi.advanceTimersByTimeAsync(59_000);
+    const early = await Promise.race([reading, Promise.resolve('still waits')]);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(early).toBe('still waits');
+    expect(await reading).toEqual({ photo: null, missing: 'failed' });
+  });
+});

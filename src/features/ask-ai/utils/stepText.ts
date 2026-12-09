@@ -10,7 +10,7 @@ export function stepText(step: Step, t: TFunction): string {
   return text === key ? step.label : text;
 }
 
-type Did = Exclude<StepKind, 'read' | 'search'> | 'docs' | 'design' | 'baseplate';
+type Did = Exclude<StepKind, 'read' | 'search'> | 'docs' | 'design' | 'baseplate' | 'photo';
 
 const DONE: Record<Exclude<Did, 'docs'>, string> = {
   check: 'askAi.did.check',
@@ -18,6 +18,7 @@ const DONE: Record<Exclude<Did, 'docs'>, string> = {
   yours: 'askAi.did.yours',
   design: 'askAi.did.design',
   baseplate: 'askAi.did.baseplate',
+  photo: 'askAi.did.photo',
   change: 'askAi.did.change',
 };
 
@@ -27,6 +28,7 @@ const YOURS: Readonly<Record<string, Did>> = {
   readDesign: 'design',
   readCutouts: 'design',
   readBaseplate: 'baseplate',
+  readPhotoOutlines: 'photo',
 };
 
 function didOf(step: Step): Did {
