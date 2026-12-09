@@ -157,14 +157,14 @@ describe('the chat history in the panel', () => {
     await waitFor(() => expect(screen.queryByText('About Beta?')).not.toBeInTheDocument());
     await waitFor(async () => expect((await listChats()).map((chat) => chat.id)).toEqual([first]));
     expect(titleButton('New chat')).toBeInTheDocument();
+    // The delete question has two items too, so the wait reads their text.
     const rows = await waitFor(() => {
       const items = screen
         .getAllByRole('menuitem')
         .filter((item) => !item.getAttribute('aria-label'));
-      expect(items).toHaveLength(2);
+      expect(items.map((row) => row.textContent)).toEqual(['Alpha?Just now', 'Clear history']);
       return items;
     });
-    expect(rows[0]).toHaveTextContent('Alpha?');
     expect(rows[0]).not.toHaveAttribute('aria-current');
   });
 
