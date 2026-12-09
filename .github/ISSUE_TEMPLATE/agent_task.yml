@@ -1,0 +1,41 @@
+name: Agent task
+description: A spec that the factory worker can finish without questions.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The worker reads this issue as its whole brief. Describe the result, not the steps.
+        Use a conventional commit subject as the title, for example `fix(grid-editor): keep the selection after undo`.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What is true when the task is done, and why it matters to a user.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checks that are true or false, one per line. Include the test that must exist.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Scenario
+      description: The steps that a user takes and what they see after each step. The worker turns this into a test.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Related changes that this task must not make.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Files, skills, issues, and decisions to read first. List each assumption that the spec makes.
