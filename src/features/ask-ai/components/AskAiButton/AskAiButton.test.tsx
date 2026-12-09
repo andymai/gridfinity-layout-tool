@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLabsStore } from '@/core/store/labs';
 import { useSettingsStore } from '@/core/store/settings';
+import { REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { resetAllStores } from '@/test/testUtils';
 import {
   checkAskAiAvailability,
@@ -55,6 +56,19 @@ describe('AskAiButton', () => {
     act(() => show(true));
     expect(await screen.findByRole('button', { name: 'Ask AI' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['with its label', false],
+    ['as an icon', true],
+  ])('carries the mark that the phone headers read, %s', async (_form, iconOnly) => {
+    useLabsStore.getState().enableFeature('ask_ai');
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false }));
+    render(<AskAiButton iconOnly={iconOnly} />);
+    const button = await screen.findByRole('button', { name: 'Ask AI' });
+    const mark = /group-has-\[(.+)\]\/actions/.exec(REDO_GIVES_WAY)?.[1] ?? '';
+    expect(mark).not.toBe('');
+    expect(button.matches(mark)).toBe(true);
   });
 
   it('stays hidden with the Labs flag on while the door is closed', async () => {

@@ -8,8 +8,9 @@ import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { DOCS_URL, GITHUB_REPO_URL, KOFI_URL } from '@/shared/constants/links';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { SaveStatus } from '@/shared/hooks';
-import { Button, IconButton, Input } from '@/design-system';
+import { Button, IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
@@ -184,7 +185,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
         </div>
 
         {/* Right: Save status + Undo/Redo + Settings */}
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className={cn('flex items-center gap-1 flex-shrink-0', PHONE_ACTIONS)}>
           {/* Presence indicator (only when actually in collaborative mode, inside RoomProvider) */}
           {isCollaborative && (
             <Suspense fallback={null}>
@@ -259,6 +260,7 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
           <IconButton
             onClick={redo}
             disabled={!canRedo}
+            className={REDO_GIVES_WAY}
             aria-label={canRedo ? t('common.redo') : t('mobile.header.nothingToRedo')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
