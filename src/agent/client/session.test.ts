@@ -597,6 +597,61 @@ describe('createSession', () => {
     ]);
   });
 
+  it('restores the change sets of each change tool, with what the reader decided on each', () => {
+    const call = (id: string, name: string, summary: string): unknown => ({
+      type: 'tool_use',
+      id,
+      name,
+      input: { summary },
+    });
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'session-0010',
+        turns: [
+          {
+            question: 'Change it',
+            page: 'app/designer',
+            locale: 'en',
+            signature: 'a'.repeat(64),
+            messages: [
+              [
+                call('toolu_l', 'propose_changes', 'Layout'),
+                call('toolu_b', 'propose_baseplate_changes', 'Baseplate'),
+                call('toolu_d', 'propose_design_changes', 'Design'),
+                call('toolu_p', 'propose_cutout_changes', 'Pockets'),
+                call('toolu_n', 'propose_design_changes', 'New design'),
+                call('toolu_r', 'propose_changes', 'Refused'),
+                call('toolu_o', 'propose_changes', 'Opened'),
+                { type: 'tool_use', id: 'toolu_x', name: 'read_layout', input: {} },
+              ],
+              [{ type: 'text', text: 'Done.' }],
+            ],
+            results: [
+              { callId: 'toolu_l', status: 'shared', data: { outcome: 'applied' } },
+              { callId: 'toolu_b', status: 'declined' },
+              { callId: 'toolu_d', status: 'shared', data: { outcome: 'applied', created: false } },
+              { callId: 'toolu_n', status: 'shared', data: { outcome: 'applied', created: true } },
+              { callId: 'toolu_r', status: 'shared', data: { outcome: 'refused' } },
+              { callId: 'toolu_o', status: 'shared', data: { outcome: 'opened' } },
+              { callId: 'toolu_x', status: 'shared', data: { outcome: 'applied' } },
+            ],
+          },
+        ],
+      })
+    );
+    start().restore();
+    expect(state.exchanges[0].steps).toEqual([
+      { id: 'toolu_l', kind: 'change', state: 'done', label: 'Layout', decided: 'applied' },
+      { id: 'toolu_b', kind: 'change', state: 'done', label: 'Baseplate', decided: 'declined' },
+      { id: 'toolu_d', kind: 'change', state: 'done', label: 'Design', decided: 'applied' },
+      { id: 'toolu_p', kind: 'change', state: 'done', label: 'Pockets' },
+      { id: 'toolu_n', kind: 'change', state: 'done', label: 'New design', decided: 'created' },
+      { id: 'toolu_r', kind: 'change', state: 'done', label: 'Refused' },
+      { id: 'toolu_o', kind: 'change', state: 'done', label: 'Opened' },
+    ]);
+  });
+
   it('sends the reason and the note of a thumbs down after the thumb, and not without it', async () => {
     fetchMock.mockResolvedValueOnce(answer());
     await session.ask('Q?', '/');

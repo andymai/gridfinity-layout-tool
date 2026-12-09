@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { Button, cn } from '@/design-system';
+import type { Decided } from '@/agent/client/history';
 import { useTranslation } from '@/i18n';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { changeOwnerOf } from '../../adapter';
@@ -14,6 +15,8 @@ export interface AskAiDecisionRowProps {
   readonly callId: string;
   /** The tool on screen. A design change's Undo shows only in the bin designer. */
   readonly toolMode?: AskAiMode | null;
+  /** What the stored chat tells about the call, for a tab that holds no decision of its own. */
+  readonly stored?: { readonly decided: Decided; readonly summary: string };
 }
 
 const noop = (): void => undefined;
@@ -25,9 +28,16 @@ const UNDO = ['M4 6h6a3 3 0 0 1 0 6H7', 'M6 3.5L3.5 6 6 8.5'];
  * What a change card leaves after the reader decides: the applied set, with
  * Undo while it is the last undo step, or a set that did not apply.
  */
-export function AskAiDecisionRow({ callId, toolMode = 'layout' }: AskAiDecisionRowProps) {
+export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiDecisionRowProps) {
   const t = useTranslation();
-  const decision = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
+  const own = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
+  const decision: Decision | undefined =
+    own ??
+    (stored && {
+      outcome: stored.decided === 'declined' ? 'declined' : 'applied',
+      summary: stored.summary,
+      ...(stored.decided === 'created' ? { created: true } : {}),
+    });
   const step = undoStepOf(callId);
   const layoutOnTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
   // A design change is on top of the designer's own history, in that design.

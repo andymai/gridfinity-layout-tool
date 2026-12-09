@@ -316,14 +316,48 @@ export function messageText(content: unknown): string {
     .join('');
 }
 
+// The contract owns these names. Its modules carry their schemas, which the docs panel does not load.
+const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
+  'propose_changes',
+  'propose_baseplate_changes',
+  'propose_design_changes',
+  'propose_cutout_changes',
+]);
+
+/** What the reader did with a change set. Created: the set made a new design. */
+export type Decided = 'applied' | 'created' | 'declined';
+
+export interface StoredChange {
+  readonly id: string;
+  readonly summary: string;
+  /** Absent for a set that the app refused, or that the docs handed to the app. */
+  readonly decided?: Decided;
+}
+
+function decidedOf(result: Record<string, unknown> | undefined): Decided | undefined {
+  if (result?.status === 'declined') return 'declined';
+  if (result?.status !== 'shared' || !isRecord(result.data)) return undefined;
+  if (result.data.outcome !== 'applied') return undefined;
+  return result.data.created === true ? 'created' : 'applied';
+}
+
 /** The change sets that a stored turn proposed, so a reload can show what became of each. */
-export function changeCalls(turn: Pick<StoredTurn, 'messages'>): { id: string; summary: string }[] {
+export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): StoredChange[] {
+  const results = (turn.results ?? []).filter(isRecord);
   return turn.messages.flatMap((content) =>
     contentBlocks(content).flatMap((block) => {
-      if (block.type !== 'tool_use' || block.name !== 'propose_changes') return [];
-      if (typeof block.id !== 'string') return [];
+      const { id } = block;
+      if (block.type !== 'tool_use' || !CHANGE_TOOLS.has(block.name)) return [];
+      if (typeof id !== 'string') return [];
       const summary = isRecord(block.input) ? block.input.summary : undefined;
-      return [{ id: block.id, summary: typeof summary === 'string' ? summary : '' }];
+      const decided = decidedOf(results.find((result) => result.callId === id));
+      return [
+        {
+          id,
+          summary: typeof summary === 'string' ? summary : '',
+          ...(decided === undefined ? {} : { decided }),
+        },
+      ];
     })
   );
 }

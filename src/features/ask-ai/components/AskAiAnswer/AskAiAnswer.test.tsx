@@ -77,6 +77,25 @@ describe('AskAiAnswer', () => {
     expect(screen.getByText('Reading Layouts › Half grid')).toBeInTheDocument();
   });
 
+  it('shows the row of a stored change set in a tab that has no decision for it', () => {
+    useAskAiDecisions.setState({ decisions: {} });
+    const steps = [
+      { id: 'a', kind: 'change' as const, state: 'done' as const, label: 'Spice drawer' },
+      { id: 'b', kind: 'change' as const, state: 'done' as const, label: 'Deeper floor' },
+      { id: 'c', kind: 'change' as const, state: 'done' as const, label: 'Refused set' },
+    ];
+    const decided = [
+      { ...steps[0], decided: 'applied' as const },
+      { ...steps[1], decided: 'declined' as const },
+      steps[2],
+    ];
+    render(<AskAiAnswer {...props} exchange={exchange({ steps: decided, applied: true })} />);
+    expect(screen.getByRole('region', { name: 'Applied' })).toHaveTextContent('Spice drawer');
+    expect(screen.getByRole('region', { name: 'Not applied' })).toHaveTextContent('Deeper floor');
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
   it('leaves an Applied row with Undo while the set is the top undo step', () => {
     const history = useHistoryStore.getState();
     history.clear();
