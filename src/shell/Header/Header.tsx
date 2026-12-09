@@ -6,6 +6,8 @@ import { useMutations } from '@/shared/contexts';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useResponsive } from '@/shared/hooks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
+import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { activePress, Button, IconButton, InlineEditText, Tooltip } from '@/design-system';
@@ -123,6 +125,8 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
             displayClassName={
               showPlacePath ? 'h-7 max-w-[200px] py-0 text-left' : 'h-8 max-w-[200px]'
             }
+            // The field takes the width of its text, as the name does, so the start of an edit moves nothing.
+            inputClassName="field-sizing-content min-w-12 max-w-[200px]"
           />
         </div>
 
@@ -181,89 +185,8 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
         </Tooltip>
       </div>
 
-      <div className="flex items-center gap-1 flex-shrink-0">
-        {/* Save status indicator */}
-        {saveStatus === 'saving' && (
-          <div
-            className="flex items-center gap-1.5 px-2 py-1 text-micro mr-2 text-content-tertiary"
-            aria-live="polite"
-            role="status"
-          >
-            <svg
-              className="w-3 h-3 animate-spin motion-reduce:animate-none"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <circle
-                className="opacity-20"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-              <path
-                className="opacity-70"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span className="sr-only xl:not-sr-only">{t('header.saving')}</span>
-          </div>
-        )}
-        {saveStatus === 'saved' && (
-          <div
-            className="flex items-center gap-1.5 px-2 py-1 text-micro mr-2 text-content-secondary animate-fade-in"
-            aria-live="polite"
-            role="status"
-          >
-            <svg
-              className="w-3 h-3 text-success"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              {ICON_PATHS.check.map((d) => (
-                <path
-                  key={d}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.5}
-                  d={d}
-                />
-              ))}
-            </svg>
-            <span className="sr-only xl:not-sr-only">{t('header.saved')}</span>
-          </div>
-        )}
-        {saveStatus === 'error' && (
-          <div
-            className="flex items-center gap-1.5 px-2 py-1 text-micro mr-2 text-error"
-            aria-live="polite"
-            role="status"
-          >
-            <svg
-              className="w-3 h-3"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              {ICON_PATHS.close.map((d) => (
-                <path
-                  key={d}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.5}
-                  d={d}
-                />
-              ))}
-            </svg>
-            <span className="sr-only xl:not-sr-only">{t('header.saveFailed')}</span>
-          </div>
-        )}
+      <div className={HEADER_FIT_ROW}>
+        <SaveStatusIndicator status={saveStatus} hold={!compactLinks} />
 
         <div className="flex items-center">
           <IconButton
@@ -312,12 +235,13 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
           </Suspense>
         )}
 
-        {/* The last control before the divider in each tool's header, so it keeps one place. */}
-        {AskAiButton && <AskAiButton />}
-
         <div className="w-px h-6 bg-stroke-subtle mx-2" />
 
-        <HeaderSupportLinks compact={compactLinks} keepKofi={!isTablet} />
+        <HeaderSupportLinks
+          compact={compactLinks}
+          keepKofi={!isTablet}
+          askAi={AskAiButton && <AskAiButton />}
+        />
       </div>
 
       {/* Lazy-loaded modals - only load chunks when modal is opened */}

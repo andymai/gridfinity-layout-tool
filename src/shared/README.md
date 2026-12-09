@@ -41,7 +41,7 @@ graph TB
 | `ContextMenu*`             | Framework for consistent right-click menus                                             |
 | `CollapsibleSection`       | Expandable container with arrow indicator                                              |
 | `ToolSwitcher`             | Segmented nav across Layout / Bins / Baseplate / Community                             |
-| `HeaderSupportLinks`       | Shared top-right cluster; outbound links in its overflow, `compact` folds all of it in |
+| `HeaderSupportLinks`       | Shared top-right bar that `useHeaderFit` fits to its row; `compact` folds it in a menu |
 | `SupporterBadge`           | Accent pill marking a Ko-fi supporter beside an author name; links to `/supporters`    |
 | `PanelErrorBoundary`       | Panel-level error boundary with inline retry                                           |
 | `LayoutThumbnail`          | SVG mini preview of layout bins                                                        |

@@ -23,6 +23,7 @@ import type { CommunityGalleryTabProps } from '@/shared/types/communityGalleryTa
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useResponsive } from '@/shared/hooks';
+import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import {
   getCommunityDesignIdFromUrl,
   syncCommunityGalleryQuery,
@@ -166,7 +167,7 @@ export function CommunityPage({
 
       <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-stroke-subtle bg-surface-secondary px-3 md:px-4">
         <ToolSwitcher compact={isMobile} iconOnly={isMobile} />
-        <div className="flex items-center gap-1">
+        <div className={HEADER_FIT_ROW}>
           {/* Compact on mobile rather than absent: this route has no other
               chrome, so hiding the cluster left Help, Feedback and the
               language selector unreachable here. */}

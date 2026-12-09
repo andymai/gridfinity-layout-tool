@@ -39,15 +39,16 @@ From left to right, the layout editor header has these controls:
 | <Ui k="header.saveFailed" />        | Shows that a save failed. The Layout Tool tries again by itself.                                      |
 | Undo and redo                       | Undo or redo your last change.                                                                        |
 | <Ui k="share.button.shareLayout" /> | Makes a share link for the layout.                                                                    |
-| <Ui k="header.changeLanguage" />    | Sets the language of the Layout Tool.                                                                 |
-| <Ui k="header.sendFeedback" />      | Opens the issue tracker to report a bug or another problem.                                           |
-| <Ui k="header.docs" />              | Opens these docs in a new tab. On most screens it shows as a book icon.                               |
+| <Ui k="header.docs" />              | Opens these docs in a new tab.                                                                        |
 | <Ui k="header.help" />              | Opens help and the list of keyboard shortcuts.                                                        |
+| <Ui k="header.sendFeedback" />      | Opens the issue tracker to report a bug or another problem.                                           |
+| <Ui k="header.starOnGithubLong" />  | Opens the source code on GitHub.                                                                      |
+| <Ui k="common.redditCommunity" />   | Opens the Gridfinity community on Reddit.                                                             |
+| <Ui k="header.changeLanguage" />    | Sets the language of the Layout Tool.                                                                 |
 | <Ui k="sidebar.settings" />         | Opens the settings window (the gear icon).                                                            |
-| <Ui k="header.moreLinks" />         | Links to these docs, the source code and the Gridfinity community.                                    |
 | <Ui k="header.supportOnKofi" />     | Opens the page to support the project.                                                                |
 
-On narrow screens, some buttons show only an icon. Hover over an icon to see its name.
+In a narrow window, some buttons show only an icon. Hover over an icon to see its name. When the window is narrower still, the feedback, GitHub and Reddit links move into the <Ui k="header.moreLinks" /> menu.
 
 ## The left sidebar
 

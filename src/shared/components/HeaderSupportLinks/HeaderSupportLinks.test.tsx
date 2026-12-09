@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { HeaderSupportLinks } from './HeaderSupportLinks';
 
@@ -7,12 +7,18 @@ import { HeaderSupportLinks } from './HeaderSupportLinks';
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 vi.mock('@/shared/components/LanguageSelector', () => ({
-  LanguageSelector: () => <div data-testid="language-selector" />,
+  LanguageSelector: ({ iconOnly }: { iconOnly?: boolean }) => (
+    <div data-testid="language-selector" data-icon-only={String(iconOnly ?? false)} />
+  ),
 }));
 
-vi.mock('@/shared/analytics/posthog', () => ({
-  trackEvent: vi.fn(),
+const fit = vi.hoisted(() => ({ form: 0 }));
+vi.mock('@/shared/hooks/useHeaderFit', () => ({
+  useHeaderFit: () => ({ part: { current: null }, form: fit.form }),
 }));
+
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', () => ({ trackEvent }));
 
 const mockAddToast = vi.fn();
 vi.mock('@/core/store/toast', () => ({
@@ -21,117 +27,143 @@ vi.mock('@/core/store/toast', () => ({
   },
 }));
 
+const GITHUB = 'https://github.com/andymai/gridfinity-layout-tool';
+const REDDIT = 'https://www.reddit.com/r/gridfinity/';
+
+function barAt(form: number): void {
+  fit.form = form;
+  render(<HeaderSupportLinks askAi={<button type="button">Ask AI</button>} />);
+}
+
 describe('HeaderSupportLinks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
+    fit.form = 0;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
-  });
-
-  it('renders language selector', () => {
-    render(<HeaderSupportLinks />);
-    expect(screen.getByTestId('language-selector')).toBeInTheDocument();
-  });
-
-  it('renders feedback button', () => {
-    render(<HeaderSupportLinks />);
-    expect(screen.getByLabelText('header.sendFeedback')).toBeInTheDocument();
-  });
-
-  it('renders help button, with its label from xl', () => {
-    render(<HeaderSupportLinks />);
-    expect(screen.getByLabelText('header.helpAndShortcuts')).toBeInTheDocument();
-    expect(screen.getByText('header.help')).toHaveClass('hidden', 'xl:inline');
-  });
-
-  it('shows the docs icon in the bar on desktop, and its label from 2xl', () => {
-    render(<HeaderSupportLinks />);
-    const docs = screen.getByRole('link', { name: 'header.openDocs' });
-    expect(docs).toHaveAttribute('href', '/docs');
-    expect(docs).toHaveAttribute('target', '_blank');
-    expect(docs).toHaveClass('hidden', 'lg:inline-flex');
-    expect(docs).not.toHaveClass('inline-flex');
-    expect(screen.getByText('header.docs')).toHaveClass('hidden', '2xl:inline');
-  });
-
-  it('keeps the Feedback label for the widest screens, where the docs label also fits', () => {
-    render(<HeaderSupportLinks />);
-    expect(screen.getByLabelText('header.sendFeedback')).toHaveTextContent('header.sendFeedback');
-    expect(screen.getByLabelText('header.sendFeedback').querySelector('span')).toHaveClass(
-      'hidden',
-      'min-[1680px]:inline'
-    );
-  });
-
-  it('renders the settings cog and opens settings via the global event (#4034)', () => {
-    const dispatch = vi.spyOn(window, 'dispatchEvent');
-    render(<HeaderSupportLinks />);
-    fireEvent.click(screen.getByLabelText('sidebar.openSettings'));
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'open-settings-modal' }));
-  });
-
-  it('renders Ko-fi support button', () => {
-    render(<HeaderSupportLinks />);
-    expect(screen.getByLabelText('header.supportOnKofi')).toBeInTheDocument();
-  });
-
-  it('keeps the outbound links out of the bar until the overflow is opened', () => {
-    render(<HeaderSupportLinks />);
-    expect(screen.queryByText('header.starOnGithubLong')).not.toBeInTheDocument();
-    expect(screen.queryByText('common.redditCommunity')).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'header.docs' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('header.moreLinks')).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('renders Docs, GitHub and r/gridfinity as real links inside the overflow', () => {
-    render(<HeaderSupportLinks />);
-
-    fireEvent.click(screen.getByLabelText('header.moreLinks'));
-
-    expect(screen.getByRole('menuitem', { name: 'header.docs' })).toHaveAttribute('href', '/docs');
-    expect(screen.getByText('header.starOnGithubLong').closest('a')).toHaveAttribute(
-      'href',
-      'https://github.com/andymai/gridfinity-layout-tool'
-    );
-    expect(screen.getByText('common.redditCommunity').closest('a')).toHaveAttribute(
-      'href',
-      'https://www.reddit.com/r/gridfinity/'
-    );
-  });
-
-  it('lists Ask AI above the docs while Ask AI shows, and opens it from there', () => {
-    const ask = vi.fn();
-    useAskAiEntry.setState({ ask });
-    render(<HeaderSupportLinks />);
-    fireEvent.click(screen.getByLabelText('header.moreLinks'));
-    const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items.indexOf('askAi.title')).toBe(items.indexOf('header.docs') - 1);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'askAi.title' }));
-    expect(ask).toHaveBeenCalledWith({ way: 'menu' });
     useAskAiEntry.setState({ ask: null });
   });
 
-  it('leaves Ask AI out of the overflow while it does not show', () => {
-    render(<HeaderSupportLinks />);
-    fireEvent.click(screen.getByLabelText('header.moreLinks'));
-    expect(screen.getByRole('menuitem', { name: 'header.docs' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'askAi.title' })).not.toBeInTheDocument();
+  it('puts the bar in the order help, community, app, Ko-fi', () => {
+    barAt(0);
+    const order = [
+      ...document.body.querySelectorAll<HTMLElement>(
+        'button, a, [data-testid="language-selector"]'
+      ),
+    ].map((el) => el.getAttribute('aria-label') ?? el.dataset.testid ?? el.textContent);
+    expect(order).toEqual([
+      'Ask AI',
+      'header.openDocs',
+      'header.helpAndShortcuts',
+      'header.sendFeedback',
+      'header.starOnGithubLong',
+      'common.redditCommunityAria',
+      'language-selector',
+      'sidebar.openSettings',
+      'header.supportOnKofi',
+    ]);
   });
 
-  it('closes the overflow on a second click of the trigger', () => {
-    render(<HeaderSupportLinks />);
+  it('shows each label and no menu while the row has room', () => {
+    barAt(0);
+    expect(screen.getByRole('link', { name: 'header.openDocs' })).toHaveTextContent('header.docs');
+    expect(screen.getByText('header.docs')).not.toHaveClass('hidden');
+    expect(screen.getByLabelText('header.helpAndShortcuts')).toHaveTextContent('header.help');
+    expect(screen.getByLabelText('header.sendFeedback')).toHaveTextContent('header.sendFeedback');
+    expect(screen.getByLabelText('header.supportOnKofi')).toHaveTextContent('header.supportOnKofi');
+    expect(screen.getByTestId('language-selector')).toHaveAttribute('data-icon-only', 'false');
+    expect(screen.queryByLabelText('header.moreLinks')).toBeNull();
+  });
+
+  it('opens the docs, GitHub and r/gridfinity as real links in a new tab', () => {
+    barAt(0);
+    const docs = screen.getByRole('link', { name: 'header.openDocs' });
+    expect(docs).toHaveAttribute('href', '/docs');
+    expect(docs).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'header.starOnGithubLong' })).toHaveAttribute(
+      'href',
+      GITHUB
+    );
+    const reddit = screen.getByRole('link', { name: 'common.redditCommunityAria' });
+    expect(reddit).toHaveAttribute('href', REDDIT);
+    fireEvent.click(reddit);
+    expect(trackEvent).toHaveBeenCalledWith('reddit_link_clicked', { source: 'header' });
+  });
+
+  it('gives up room one part at a time, in a set order', () => {
+    const seen: string[] = [];
+    for (let form = 0; form < 8; form++) {
+      fit.form = form;
+      const { unmount } = render(<HeaderSupportLinks />);
+      seen.push(
+        [
+          screen.queryByLabelText('header.sendFeedback')?.textContent === 'header.sendFeedback'
+            ? 'Feedback'
+            : '',
+          screen.getByTestId('language-selector').dataset.iconOnly === 'false' ? 'code' : '',
+          screen.getByLabelText('header.helpAndShortcuts').textContent === 'header.help'
+            ? 'Help'
+            : '',
+          screen.getByLabelText('header.supportOnKofi').textContent,
+          screen.queryByRole('link', { name: 'header.starOnGithubLong' }) ? 'links' : 'menu',
+          screen.getByText('header.docs').classList.contains('hidden') ? '' : 'Docs',
+        ].join(' ')
+      );
+      unmount();
+    }
+    expect(seen).toEqual([
+      'Feedback code Help header.supportOnKofi links Docs',
+      ' code Help header.supportOnKofi links Docs',
+      '  Help header.supportOnKofi links Docs',
+      '   header.supportOnKofi links Docs',
+      '   Ko-fi links Docs',
+      '   Ko-fi menu Docs',
+      '   Ko-fi menu ',
+      '    menu ',
+    ]);
+  });
+
+  it('lists in the menu only the three links that left the bar', () => {
+    useAskAiEntry.setState({ ask: vi.fn() });
+    barAt(5);
+    expect(screen.queryByLabelText('header.sendFeedback')).toBeNull();
     const trigger = screen.getByLabelText('header.moreLinks');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'header.sendFeedback',
+      'header.starOnGithubLong',
+      'common.redditCommunity',
+    ]);
+    expect(screen.getByText('header.starOnGithubLong').closest('a')).toHaveAttribute(
+      'href',
+      GITHUB
+    );
+    expect(screen.getByText('common.redditCommunity').closest('a')).toHaveAttribute('href', REDDIT);
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('header.starOnGithubLong')).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).toBeNull();
+  });
+
+  it('lets its row take the room that is left, at each form but the last', () => {
+    barAt(6);
+    expect(document.querySelector('[data-fit-open]')).not.toBeNull();
+    cleanup();
+    barAt(7);
+    expect(document.querySelector('[data-fit-open]')).toBeNull();
+  });
+
+  it('opens settings via the global event', () => {
+    const dispatch = vi.spyOn(window, 'dispatchEvent');
+    barAt(0);
+    fireEvent.click(screen.getByLabelText('sidebar.openSettings'));
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'open-settings-modal' }));
   });
 
   it('opens GitHub Issues on feedback click', () => {
@@ -187,6 +219,26 @@ describe('HeaderSupportLinks', () => {
   });
 
   describe('compact', () => {
+    it('puts the Ask AI toggle first, and lists Ask AI in the menu above the docs', () => {
+      const ask = vi.fn();
+      useAskAiEntry.setState({ ask });
+      render(<HeaderSupportLinks compact askAi={<button type="button">Ask AI</button>} />);
+      expect(document.body.querySelector('button')).toHaveTextContent('Ask AI');
+
+      fireEvent.click(screen.getByLabelText('header.moreLinks'));
+      const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
+      expect(items.indexOf('askAi.title')).toBe(items.indexOf('header.docs') - 1);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'askAi.title' }));
+      expect(ask).toHaveBeenCalledWith({ way: 'menu' });
+    });
+
+    it('leaves Ask AI out of the menu while it does not show', () => {
+      render(<HeaderSupportLinks compact />);
+      fireEvent.click(screen.getByLabelText('header.moreLinks'));
+      expect(screen.getByRole('menuitem', { name: 'header.docs' })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'askAi.title' })).toBeNull();
+    });
+
     it('leaves only the language selector and the overflow in the bar', () => {
       render(<HeaderSupportLinks compact />);
       expect(screen.getByTestId('language-selector')).toBeInTheDocument();
