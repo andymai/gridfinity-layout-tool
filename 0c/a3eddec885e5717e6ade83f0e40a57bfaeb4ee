@@ -1,0 +1,27 @@
+vite.config.ts
+  s_92ac8ecdf864f5::t_328fd537825308 14-18,120-129,619,626,631,633
+  s_92ac8ecdf864f5::t_33ccd8fdcdb2e1 117,130,613,629-630,632,634-635
+  s_92ac8ecdf864f5::t_4f8e1d5e94919f 94-112
+  s_92ac8ecdf864f5::t_0a6bb921f1549f 118-119
+  s_92ac8ecdf864f5::t_b8c8804e6a0df4 13
+scripts/vite-chunk-groups.ts
+  s_92ac8ecdf864f5::t_2ad1f2a38ba66f 1-125
+scripts/vite-chunk-groups.test.ts
+  s_92ac8ecdf864f5::t_621d5860bf3fca 1-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0ca3eddec885e5717e6ade83f0e40a57bfaeb4ee",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
