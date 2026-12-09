@@ -22,8 +22,6 @@ interface VersionJson {
 }
 
 const IGNORED_CONSOLE_PATTERNS: RegExp[] = [
-  // Vercel Analytics in dev/preview
-  /vercel.*analytics/i,
   // PostHog blocked or not configured (smoke mode skips init)
   /posthog/i,
   // React DevTools nag
