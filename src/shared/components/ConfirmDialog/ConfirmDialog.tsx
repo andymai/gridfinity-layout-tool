@@ -1,6 +1,6 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useId, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@/design-system';
+import { Button, useDialogStack } from '@/design-system';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -26,6 +26,8 @@ export function ConfirmDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogId = useId();
+  const { depth } = useDialogStack(dialogId, isOpen);
 
   // Restore focus to the element that was focused before the dialog opened
   const restoreFocus = useCallback(() => {
@@ -49,6 +51,10 @@ export function ConfirmDialog({
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A dialog under this one also listens on the document, and it is the
+        // top dialog again when this one closes, which can occur before the
+        // key press gets to it.
+        e.stopPropagation();
         onCancel();
       }
     };
@@ -91,7 +97,9 @@ export function ConfirmDialog({
   // Use portal to escape parent stacking contexts (e.g., BottomSheet with transform)
   return createPortal(
     <div
-      className="fixed inset-0 flex items-center justify-center z-50 animate-fade-in bg-overlay-dark"
+      className="fixed inset-0 flex items-center justify-center animate-fade-in bg-overlay-dark"
+      // Above the panel of a design-system dialog under this one: 51, plus 2 for each level.
+      style={{ zIndex: 50 + depth * 2 }}
       onClick={onCancel}
       role="presentation"
     >

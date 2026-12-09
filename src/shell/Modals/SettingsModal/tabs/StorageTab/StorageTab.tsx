@@ -144,7 +144,7 @@ export function StorageTab() {
       </section>
 
       <SettingSection id="storage-danger" title={t('settings.storage.dangerZone')} tone="danger">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div className="text-sm">
             <span className="text-content">{t('settings.storage.clearAllData')}</span>
             <p className="mt-0.5 text-xs text-content-disabled">
@@ -176,7 +176,13 @@ function ClearAllDataButton() {
 
   return (
     <>
-      <Button type="button" variant="danger" size="sm" onClick={() => setShowConfirm(true)}>
+      <Button
+        type="button"
+        variant="danger"
+        size="sm"
+        className="shrink-0 whitespace-nowrap"
+        onClick={() => setShowConfirm(true)}
+      >
         {t('settings.storage.clearAllData')}
       </Button>
       <ConfirmDialog

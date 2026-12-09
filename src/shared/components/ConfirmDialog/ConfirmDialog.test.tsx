@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { Dialog } from '@/design-system';
 
 describe('ConfirmDialog', () => {
   const defaultProps = {
@@ -59,6 +62,89 @@ describe('ConfirmDialog', () => {
       render(<ConfirmDialog {...defaultProps} />);
       const confirmButton = screen.getByText('Confirm');
       expect(confirmButton.className).toContain('to-accent');
+    });
+  });
+
+  describe('stacking', () => {
+    const layerOf = (element: Element | null): number =>
+      Number((element as HTMLElement | null)?.style.zIndex);
+    const confirmLayer = (): number =>
+      layerOf(screen.getByText('Confirm Action').closest('[role="presentation"]'));
+
+    // As in the app: the dialog is open first, and a click in it opens the confirm dialog.
+    function Settings({ confirming, inner = false }: { confirming: boolean; inner?: boolean }) {
+      return (
+        <Dialog.Root open onClose={vi.fn()} aria-label="Settings">
+          <ConfirmDialog {...defaultProps} isOpen={confirming} />
+          <Dialog.Root open={inner} onClose={vi.fn()} aria-label="Inner">
+            Inner
+          </Dialog.Root>
+        </Dialog.Root>
+      );
+    }
+
+    it('opens above the dialog that it opens from', () => {
+      const view = render(<Settings confirming={false} />);
+      view.rerender(<Settings confirming />);
+
+      const settings = screen.getByRole('dialog', { name: 'Settings' });
+      expect(layerOf(settings)).toBe(51);
+      expect(confirmLayer()).toBeGreaterThan(layerOf(settings));
+    });
+
+    it('keeps its layer with no dialog under it', () => {
+      render(<ConfirmDialog {...defaultProps} />);
+      expect(confirmLayer()).toBe(50);
+    });
+
+    it('gives its place back when it closes, so the next dialog opens at the same layer', () => {
+      const view = render(<Settings confirming={false} />);
+      view.rerender(<Settings confirming />);
+      view.rerender(<Settings confirming={false} />);
+
+      view.rerender(<Settings confirming={false} inner />);
+      expect(layerOf(screen.getByRole('dialog', { name: 'Inner' }))).toBe(53);
+    });
+  });
+
+  describe('Escape in a confirm dialog that a dialog opens', () => {
+    // A browser renders the close between two listeners of one key press.
+    // `flushSync` gives the test that order.
+    function Settings({ onClose }: { onClose: () => void }) {
+      const [confirming, setConfirming] = useState(false);
+      return (
+        <Dialog.Root open onClose={onClose} aria-label="Settings">
+          <button type="button" onClick={() => setConfirming(true)}>
+            Clear
+          </button>
+          <ConfirmDialog
+            {...defaultProps}
+            isOpen={confirming}
+            onCancel={() => flushSync(() => setConfirming(false))}
+          />
+        </Dialog.Root>
+      );
+    }
+
+    it('closes the confirm dialog only', () => {
+      const closeSettings = vi.fn();
+      render(<Settings onClose={closeSettings} />);
+      fireEvent.click(screen.getByText('Clear'));
+
+      fireEvent.keyDown(screen.getByText('Cancel'), { key: 'Escape' });
+
+      expect(screen.queryByText('Confirm Action')).toBeNull();
+      expect(closeSettings).not.toHaveBeenCalled();
+    });
+
+    it('lets the next Escape close the dialog under it', () => {
+      const closeSettings = vi.fn();
+      render(<Settings onClose={closeSettings} />);
+      fireEvent.click(screen.getByText('Clear'));
+      fireEvent.keyDown(screen.getByText('Cancel'), { key: 'Escape' });
+
+      fireEvent.keyDown(screen.getByText('Clear'), { key: 'Escape' });
+      expect(closeSettings).toHaveBeenCalledTimes(1);
     });
   });
 
