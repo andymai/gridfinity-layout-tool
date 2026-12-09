@@ -128,8 +128,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-    env:
-      FACTORY_DIR: ${{ github.workspace }}/.factory
     steps:
       - name: Mint the App token
         id: app-token
@@ -154,10 +152,11 @@ jobs:
         continue-on-error: true
         with:
           name: factory-work
-          path: ${{ env.FACTORY_DIR }}
+          path: ${{ runner.temp }}/factory
 
       - name: Open the PR and report on the issue
         run: node scripts/factory/factory.ts publish "$ISSUE"
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           WORK_RESULT: ${{ needs.work.result }}
+          FACTORY_DIR: ${{ runner.temp }}/factory

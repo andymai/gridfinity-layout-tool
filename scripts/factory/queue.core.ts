@@ -256,12 +256,17 @@ export function composePrBody(agentBody: string | null, issue: number, runUrl: s
 }
 
 /**
- * CI, review, and deploy settings. A branch in this repository runs its own
- * copy of these, so agent work that changes them goes to a person instead.
+ * CI, review, and deploy settings, and the worker's own scratch folder. A
+ * branch in this repository runs its own copy of the settings, so agent work
+ * that changes them goes to a person instead.
  */
 export function protectedPaths(paths: readonly string[]): string[] {
   return paths.filter(
-    (p) => p.startsWith('.github/') || p === 'vercel.json' || /^scripts\/vercel-[^/]*$/.test(p)
+    (p) =>
+      p.startsWith('.github/') ||
+      p.startsWith('.factory/') ||
+      p === 'vercel.json' ||
+      /^scripts\/vercel-[^/]*$/.test(p)
   );
 }
 
