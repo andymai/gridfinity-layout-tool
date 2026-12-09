@@ -1,7 +1,10 @@
+import { useId } from 'react';
 import type { PlanView } from '@/agent/contract';
-import { Button, Tooltip } from '@/design-system';
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
+import { AskAiNote } from '../AskAiNote';
 
 export interface AskAiPlanCardProps {
   readonly plan: PlanView;
@@ -11,6 +14,8 @@ export interface AskAiPlanCardProps {
 /** A plan from plan_layout. Open shows it in the editor as a preview that the reader can save. */
 export function AskAiPlanCard({ plan, onOpen }: AskAiPlanCardProps) {
   const t = useTranslation();
+  const hintId = useId();
+  const openedOnce = useAskAiPrefs((s) => s.openedPlanOnce);
   const empty = plan.bins.length === 0 && plan.stashed.length === 0;
   const caption = [
     t('askAi.plan.grid', { width: String(plan.grid.width), depth: String(plan.grid.depth) }),
@@ -45,21 +50,27 @@ export function AskAiPlanCard({ plan, onOpen }: AskAiPlanCardProps) {
           className="max-w-[300px]"
         />
       </div>
-      <figcaption className="flex items-center gap-3 border-t border-stroke-subtle px-3.5 py-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-content">{plan.title}</p>
-          <p className="mt-0.5 font-mono text-xs text-content-tertiary">{caption}</p>
-        </div>
-        <Tooltip content={t('askAi.plan.openHint')}>
+      <figcaption className="border-t border-stroke-subtle px-3.5 py-3">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-content">{plan.title}</p>
+            <p className="mt-0.5 font-mono text-xs text-content-tertiary">{caption}</p>
+          </div>
           <Button
             size="sm"
             variant="secondary"
             className="h-8 flex-none px-3"
+            aria-describedby={openedOnce ? undefined : hintId}
             onClick={() => onOpen(plan)}
           >
             {t('askAi.plan.open')}
           </Button>
-        </Tooltip>
+        </div>
+        {!openedOnce && (
+          <AskAiNote id={hintId} className="mt-2.5">
+            {t('askAi.plan.openHint')}
+          </AskAiNote>
+        )}
       </figcaption>
       {lines.length > 0 && (
         <ul className="sr-only">

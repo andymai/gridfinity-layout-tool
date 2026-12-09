@@ -8,6 +8,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
+import { useAskAiPrefs } from '../store/askAiPrefs';
 
 const PLAN_HASH = '#plan=';
 
@@ -53,6 +54,7 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
         return false;
       }
       if (unlinked > 0) addToast(t('askAi.plan.unlinked'), 'info');
+      useAskAiPrefs.getState().markPlanOpened();
       return true;
     },
     [activateLayout, setSharedLayoutPreview, addToast, t]

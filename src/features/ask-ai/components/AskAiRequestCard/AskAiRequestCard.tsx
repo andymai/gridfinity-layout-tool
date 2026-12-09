@@ -13,6 +13,7 @@ import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 import { AskAiDesignChanges } from '../AskAiDesignChanges';
 import { AskAiLayoutChanges } from '../AskAiLayoutChanges';
+import { AskAiNote } from '../AskAiNote';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
 
 export interface AskAiRequestCardProps {
@@ -210,13 +211,7 @@ export function AskAiRequestCard({
           </p>
         )}
         {change === 'ok' && !appliedOnce && (readsAnswer !== null || !readable) && (
-          <p className="mb-2.5 flex items-start gap-2 rounded-lg bg-surface-elevated px-2.5 py-2 text-xs leading-4 text-content-secondary">
-            <Glyph
-              paths={['M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2z', 'M8 7.2v3.6M8 5h.01']}
-              className="mt-px h-3.5 w-3.5 flex-none text-content-tertiary"
-            />
-            {t('askAi.change.firstTime')}
-          </p>
+          <AskAiNote className="mb-2.5">{t('askAi.change.firstTime')}</AskAiNote>
         )}
         <div className="flex flex-wrap gap-2">
           {readable && readsAnswer === null ? (
