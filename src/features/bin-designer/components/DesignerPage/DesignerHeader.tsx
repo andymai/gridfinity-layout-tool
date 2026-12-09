@@ -5,11 +5,12 @@
  * Mobile/Tablet: Compact ToolSwitcher + name (tap=list, long-press=rename) | save status + action buttons
  */
 
-import { Button, IconButton, Input, Menu } from '@/design-system';
+import { Button, IconButton, Input, Menu, cn } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
@@ -340,7 +341,7 @@ export function DesignerHeader({
             </Button>
           )}
 
-          <div className="flex items-center gap-0.5 flex-shrink-0">
+          <div className={cn('flex items-center gap-0.5 flex-shrink-0', PHONE_ACTIONS)}>
             <SaveStatusIndicator status={saveStatus} compact />
 
             {!isMobile && (
@@ -437,6 +438,7 @@ export function DesignerHeader({
               variant="ghost"
               onClick={redo}
               disabled={!canRedo}
+              className={REDO_GIVES_WAY}
               aria-label={t('header.redo', { mod: MOD_KEY })}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
