@@ -1,0 +1,38 @@
+src/features/grid-editor/hooks/useToolbarFit.ts
+  s_92ac8ecdf864f5::t_0f7c0c9b086469 1,20-23,31,46
+  s_92ac8ecdf864f5::t_7c26e1cd71765c 19
+src/features/grid-editor/hooks/useToolbarFit.test.tsx
+  s_92ac8ecdf864f5::t_b18d4a90a8361e 121
+  s_92ac8ecdf864f5::t_1aca03a8b33b65 2,15,29,52,69-75,123,133-137,141,145,150,152
+  s_92ac8ecdf864f5::t_d008c34d75a5a0 90,129,131-132
+  s_92ac8ecdf864f5::t_350066d0382f8e 79
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_92ac8ecdf864f5::t_f33458f25da68f 307
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.fit.test.tsx
+  s_92ac8ecdf864f5::t_09d54cce441f6e 1-106
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.tsx
+  s_92ac8ecdf864f5::t_4402513adc179a 82-96
+  s_92ac8ecdf864f5::t_f33458f25da68f 1,21
+src/features/grid-editor/components/Grid/Grid.test.tsx
+  s_92ac8ecdf864f5::t_4402513adc179a 51,88,145,147
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.test.tsx
+  s_92ac8ecdf864f5::t_09d54cce441f6e 3,367-417
+  s_92ac8ecdf864f5::t_850e7603aaf85c 17-24,63-64,347,357-358,422-423,431,438-439,449-450,470-471,482-483,496-497,518-519,531-532,558-559,575-576
+  s_92ac8ecdf864f5::t_9244a425008f12 418-419
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1022213ad73683c5eafdb5da32c1e3e4d5659510",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
