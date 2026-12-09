@@ -141,16 +141,18 @@ export function Tooltip({
     <span
       className="relative inline-flex"
       aria-describedby={canAnnotateChild ? undefined : id}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        setHovered(false);
+      // A dismissal ends where a new hover or focus starts, not where one ends:
+      // the other of the two can still be on the trigger.
+      onMouseEnter={() => {
+        setHovered(true);
         setDismissed(false);
       }}
-      onFocus={(e) => setFocused(focusFromKeyboard(e.target))}
-      onBlur={() => {
-        setFocused(false);
+      onMouseLeave={() => setHovered(false)}
+      onFocus={(e) => {
+        setFocused(focusFromKeyboard(e.target));
         setDismissed(false);
       }}
+      onBlur={() => setFocused(false)}
       onKeyDown={handleKeyDown}
       onClick={() => setDismissed(true)}
     >

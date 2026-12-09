@@ -135,6 +135,24 @@ describe('Tooltip', () => {
       expect(tooltip).toHaveClass('opacity-100');
     });
 
+    it('stays hidden after a click on a trigger that has keyboard focus, when the pointer leaves', () => {
+      render(
+        <Tooltip content="Undo">
+          <button type="button">Trigger</button>
+        </Tooltip>
+      );
+      const button = screen.getByRole('button');
+      const tooltip = screen.getByRole('tooltip');
+      const wrapper = tooltip.parentElement as HTMLElement;
+      tabTo(button);
+      fireEvent.mouseEnter(wrapper);
+      fireEvent.click(button);
+      fireEvent.mouseLeave(wrapper);
+      expect(tooltip).toHaveClass('opacity-0');
+      fireEvent.mouseEnter(wrapper);
+      expect(tooltip).toHaveClass('opacity-100');
+    });
+
     it('hides when a key presses the trigger, until focus comes back', () => {
       render(
         <Tooltip content="Undo">
