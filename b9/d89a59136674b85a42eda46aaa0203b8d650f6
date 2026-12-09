@@ -1,0 +1,40 @@
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_177690193f897a 4,106-122
+  s_92ac8ecdf864f5::t_34fb42549babce 123
+src/features/ask-ai/utils/photoServerTrace.test.ts
+  s_92ac8ecdf864f5::t_1718c81f3e22a3 156-189
+src/features/ask-ai/utils/photoTrace.test.ts
+  s_92ac8ecdf864f5::t_1718c81f3e22a3 498-506
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_1718c81f3e22a3 4,87-128,149-150
+  s_92ac8ecdf864f5::t_0e0515220bb1b1 129-148,151
+  s_92ac8ecdf864f5::t_14447af9c67d64 152-153
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_92ac8ecdf864f5::t_1718c81f3e22a3 400,407-408,418,434,438
+src/features/ask-ai/utils/photoTrace.ts
+  s_92ac8ecdf864f5::t_177690193f897a 178,188-189,212-216,223
+src/features/ask-ai/utils/browserCalls.ts
+  s_92ac8ecdf864f5::t_177690193f897a 179-180,184,194-195,224,250-251,285
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_92ac8ecdf864f5::t_177690193f897a 8,53-54
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_92ac8ecdf864f5::t_1718c81f3e22a3 7,89-94
+src/features/ask-ai/utils/photoServerTrace.ts
+  s_92ac8ecdf864f5::t_177690193f897a 8,23-24,30-31,38,40-42,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b9d89a59136674b85a42eda46aaa0203b8d650f6",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
