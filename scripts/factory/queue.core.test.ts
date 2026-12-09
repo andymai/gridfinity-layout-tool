@@ -308,6 +308,7 @@ describe('protectedPaths', () => {
       '.github/CODEOWNERS',
       'vercel.json',
       'scripts/vercel-ignore.sh',
+      '.factory/result.json',
       'scripts/vercel/x.ts',
       'apps/docs/vercel.json',
       'package.json',
@@ -318,6 +319,7 @@ describe('protectedPaths', () => {
       '.github/CODEOWNERS',
       'vercel.json',
       'scripts/vercel-ignore.sh',
+      '.factory/result.json',
     ]);
   });
 });

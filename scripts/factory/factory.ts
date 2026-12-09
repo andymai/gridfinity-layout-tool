@@ -10,7 +10,14 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import {
   LABEL,
@@ -320,6 +327,8 @@ async function dispatch(config: FactoryConfig): Promise<void> {
 }
 
 function brief(issue: number, dir: string, config: FactoryConfig): void {
+  // A result.json that is already here would decide the run without the agent.
+  rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const detail = fetchDetail(issue);
   if (!isEligibleForWork(detail, config)) {
