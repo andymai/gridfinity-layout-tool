@@ -31,7 +31,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 - A new issue from a trusted author gets `factory:queued`, unless it has `needs-design`. Trusted authors are the `FACTORY_MAINTAINERS` variable (default: the repo owner) and `daiku-kun[bot]`. The worker reads only their text.
 - The dispatcher starts the queued issue with the highest `priority:` label, oldest first, after a 10-minute grace period. One worker runs at a time, and at most `FACTORY_DAILY_CAP` (default 25) runs start in a UTC day.
-- The agent job has a read-only token and no web or `gh` access. A second job with the App token pushes the commits from a git bundle and opens the PR. It refuses a change under `.github/`, to the Vercel config, or with `[preview]` or `[deploy]` in a commit message, because a Vercel build gets secrets.
+- The agent job has a read-only token, no web or `gh` access, and no secrets in its subprocesses. A second job with the App token pushes the commits from a git bundle and opens the PR. It refuses a change under `.github/`, to the Vercel config, or with `[preview]` or `[deploy]` in a commit message, because a Vercel build gets secrets.
 - A run ends with `factory:pr-open`, with `agent-blocked` and a question, or with `factory:failed` and a reason. A reply from a maintainer queues the task again.
 - To stop the factory, set the `FACTORY_ENABLED` variable to any value but `true`.
 

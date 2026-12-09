@@ -54,10 +54,22 @@ jobs:
       - name: Start the work branch
         run: git switch -c "$FACTORY_BRANCH"
 
+      # The action installs bubblewrap only when allowed_non_write_users is set.
+      # With it, the scrub below also puts the agent's commands in their own PID
+      # namespace, so they cannot read the OAuth token from the Claude process.
+      - name: Install subprocess isolation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap socat
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       - name: Run the agent
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
           CLAUDE_BRANCH: ${{ env.FACTORY_BRANCH }}
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}

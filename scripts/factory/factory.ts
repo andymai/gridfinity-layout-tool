@@ -340,7 +340,11 @@ function openPullRequest(
   const branch = env('FACTORY_BRANCH');
   git(['fetch', '--quiet', bundle, `refs/heads/${branch}:refs/heads/${branch}`]);
 
-  const changed = git(['diff', '--name-only', base, branch]).split('\n').filter(Boolean);
+  // Without --no-renames a rename lists only its new path, and without -z git
+  // quotes unusual paths, so a protected path could pass the prefix check.
+  const changed = git(['diff', '--name-only', '--no-renames', '-z', base, branch])
+    .split('\0')
+    .filter(Boolean);
   const blocked = protectedPaths(changed);
   if (blocked.length > 0) {
     const list = blocked.map((p) => `\`${p}\``).join(', ');
