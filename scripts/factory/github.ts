@@ -81,7 +81,6 @@ export function postComment(issue: number, body: string): void {
   gh(['api', '-X', 'POST', `repos/${repo()}/issues/${issue}/comments`, '-f', `body=${body}`]);
 }
 
-/** Every time the label went on, oldest first. */
 export function labeledTimes(issue: number, label: string): string[] {
   return ghLines<string>(
     `repos/${repo()}/issues/${issue}/events?per_page=100`,

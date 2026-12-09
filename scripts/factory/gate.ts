@@ -15,7 +15,8 @@ import {
   NUDGE_AFTER_MIN,
   REQUIRED_CHECKS,
   ciState,
-  gateCheck,
+  commitGate,
+  groupByHead,
   greptileVerdict,
   isAgentPr,
   nextAction,
@@ -157,18 +158,18 @@ function act(
   checks: readonly HeadCheck[],
   round: number,
   config: FactoryConfig
-): boolean {
+): void {
   switch (action.kind) {
     case 'none':
-      return false;
+      return;
     case 'rerun':
       rerun(checks, action.checks);
       note(`#${pr.number}: reran ${action.checks.join(', ')} once.`);
-      return false;
+      return;
     case 'nudge':
       postComment(pr.number, `@greptileai\n\n${nudgeMarker(pr.headSha)}`);
       note(`#${pr.number}: asked Greptile for a review.`);
-      return false;
+      return;
     case 'fix':
       addLabels(pr.number, [LABEL.fix]);
       postComment(
@@ -176,7 +177,7 @@ function act(
         `Fix round ${round} of ${config.fixRounds} is queued. ${action.reason}`
       );
       note(`#${pr.number}: queued fix round ${round}.`);
-      return true;
+      return;
     case 'handoff':
       addLabels(pr.number, [LABEL.handoff]);
       postComment(
@@ -184,55 +185,63 @@ function act(
         `@${config.maintainers[0]} I am handing this PR to you. ${action.reason}\n\nThe gate still applies: the PR merges only when Greptile scores its head commit 5/5 and the required checks pass.`
       );
       note(`#${pr.number}: handed off. ${action.reason}`);
-      return false;
+      return;
   }
 }
 
-/** Returns true when it queues a fix round. */
-function evaluate(pr: PullSummary, config: FactoryConfig, enabled: boolean): boolean {
-  const latest = gateRuns(pr.headSha).at(0);
-  const agent = isAgentPr(pr, repo(), config);
-  if (!agent) {
-    upsertCheck(pr.headSha, latest, gateCheck({ agent, headSha: pr.headSha, greptile: 'none' }));
-    return false;
+function evaluateCommit(
+  sha: string,
+  pulls: readonly PullSummary[],
+  config: FactoryConfig,
+  enabled: boolean
+): GateAction['kind'][] {
+  const latest = gateRuns(sha).at(0);
+  const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
+  if (agents.length === 0) {
+    upsertCheck(sha, latest, commitGate(sha, []));
+    return [];
   }
 
-  const checks = headChecks(pr.headSha);
-  const greptile = greptileVerdict(listReviews(pr.number), checks, pr.headSha);
-  upsertCheck(pr.headSha, latest, gateCheck({ agent, headSha: pr.headSha, greptile }));
-  if (!enabled) return false;
+  const checks = headChecks(sha);
+  const verdicts = agents.map((pr) => greptileVerdict(listReviews(pr.number), checks, sha));
+  upsertCheck(sha, latest, commitGate(sha, verdicts));
+  if (!enabled) return [];
 
   const waitedMin = latest === undefined ? 0 : (Date.now() - Date.parse(latest.startedAt)) / 60_000;
-  const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length;
-  const action = nextAction({
-    agent,
-    enabled,
-    headSha: pr.headSha,
-    labels: pr.labels,
-    greptile,
-    ci: ciState(checks, REQUIRED_CHECKS),
-    waitedMin,
-    nudged:
-      greptile === 'none' && waitedMin >= NUDGE_AFTER_MIN
-        ? wasNudged(pr.number, pr.headSha)
-        : false,
-    fixRoundsUsed: roundsUsed,
-    maxFixRounds: config.fixRounds,
+  const ci = ciState(checks, REQUIRED_CHECKS);
+  return agents.map((pr, i) => {
+    const greptile = verdicts[i] ?? 'none';
+    const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length;
+    const action = nextAction({
+      agent: true,
+      enabled,
+      headSha: sha,
+      labels: pr.labels,
+      greptile,
+      ci,
+      waitedMin,
+      nudged:
+        greptile === 'none' && waitedMin >= NUDGE_AFTER_MIN ? wasNudged(pr.number, sha) : false,
+      fixRoundsUsed: roundsUsed,
+      maxFixRounds: config.fixRounds,
+    });
+    act(pr, action, checks, roundsUsed + 1, config);
+    return action.kind;
   });
-  return act(pr, action, checks, roundsUsed + 1, config);
 }
 
 const config = parseConfig(process.env, env('GITHUB_REPOSITORY_OWNER'));
 const enabled = process.env.FACTORY_ENABLED === 'true';
 let failures = 0;
 let queuedFix = false;
-for (const pr of listPulls()) {
+for (const [sha, pulls] of groupByHead(listPulls())) {
   try {
-    if (evaluate(pr, config, enabled)) queuedFix = true;
+    if (evaluateCommit(sha, pulls, config, enabled).includes('fix')) queuedFix = true;
   } catch (error) {
     failures++;
+    const prs = pulls.map((pr) => `#${pr.number}`).join(', ');
     process.stderr.write(
-      `#${pr.number}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+      `${prs}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
     );
   }
 }

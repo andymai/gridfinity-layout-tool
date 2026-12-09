@@ -11,9 +11,11 @@ import {
   buildFixBrief,
   ciState,
   cleanReviewText,
+  commitGate,
   gateCheck,
   greptileSummary,
   greptileVerdict,
+  groupByHead,
   isAgentPr,
   nextAction,
   parseFactoryBranch,
@@ -223,6 +225,35 @@ describe('gateCheck', () => {
     const waiting = gateCheck({ agent: true, headSha: HEAD, greptile: 'none' });
     expect(waiting.conclusion).toBeNull();
     expect(waiting.title).toBe('Waiting for Greptile to review abcdef1');
+  });
+});
+
+describe('groupByHead and commitGate', () => {
+  it("gives a fork PR on an agent PR's head commit the agent PR's verdict", () => {
+    const agentPr = pull({ number: 7 });
+    const forkPr = pull({
+      number: 8,
+      author: 'stranger',
+      headRef: 'main',
+      headRepo: 'stranger/fork',
+    });
+    const groups = groupByHead([
+      agentPr,
+      forkPr,
+      pull({ number: 9, author: 'andymai', headSha: 'other' }),
+    ]);
+    expect(groups.get(HEAD)?.map((pr) => pr.number)).toEqual([7, 8]);
+
+    const agents = (groups.get(HEAD) ?? []).filter((pr) => isAgentPr(pr, REPO, config));
+    expect(agents.map((pr) => pr.number)).toEqual([7]);
+    expect(commitGate(HEAD, ['none']).conclusion).toBeNull();
+    expect(commitGate(HEAD, []).conclusion).toBe('success');
+  });
+
+  it('passes a commit only when every agent PR on it is approved', () => {
+    expect(commitGate(HEAD, ['approved', 'approved']).conclusion).toBe('success');
+    expect(commitGate(HEAD, ['approved', 'none']).conclusion).toBeNull();
+    expect(commitGate(HEAD, ['approved', 'rejected']).conclusion).toBe('failure');
   });
 });
 

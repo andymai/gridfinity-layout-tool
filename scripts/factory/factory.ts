@@ -305,7 +305,6 @@ async function dispatch(config: FactoryConfig): Promise<void> {
 
 const fixPr = (): number => Number(process.env.FACTORY_PR ?? '0');
 
-/** The PR of a fix round, checked against everything the dispatcher promised. */
 function fixTarget(issue: number, pr: number, config: FactoryConfig): PullDetail {
   const target = fetchPull(pr);
   if (
@@ -409,7 +408,6 @@ function brief(issue: number, dir: string, config: FactoryConfig): void {
   note(`Wrote the brief for #${issue}.`);
 }
 
-/** Takes the agent's commits from the bundle; null when it made none. */
 function fetchWork(dir: string, branch: string): string | null {
   const bundle = join(dir, 'work.bundle');
   if (!existsSync(bundle)) return null;
@@ -417,7 +415,6 @@ function fetchWork(dir: string, branch: string): string | null {
   return branch;
 }
 
-/** The reason the factory must not publish these commits, or null. */
 function refusal(start: string, branch: string): string | null {
   // Without --no-renames a rename lists only its new path, and without -z git
   // quotes unusual paths, so a protected path could pass the prefix check.
@@ -450,33 +447,50 @@ function gateIsRequired(base: string): boolean {
   );
 }
 
-function enableAutoMerge(pr: number, nodeId: string, base: string): void {
+const AUTO_MERGE_ATTEMPTS = 6;
+
+/**
+ * GitHub refuses auto-merge in the short time before a new PR's required
+ * checks register, so the request repeats, as in release.yml.
+ */
+async function enableAutoMerge(
+  pr: number,
+  nodeId: string,
+  base: string,
+  mention: string
+): Promise<void> {
   if (!gateIsRequired(base)) {
     note(`Auto-merge stays off on #${pr}: ${base} does not require the ${GATE_CHECK} check.`);
     return;
   }
-  try {
-    gh([
-      'api',
-      'graphql',
-      '-f',
-      'query=mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { clientMutationId } }',
-      '-f',
-      `id=${nodeId}`,
-    ]);
-    note(`Turned on auto-merge for #${pr}.`);
-  } catch (error) {
-    note(
-      `Could not turn on auto-merge for #${pr}: ${error instanceof Error ? error.message : String(error)}`
-    );
+  for (let attempt = 1; attempt <= AUTO_MERGE_ATTEMPTS; attempt++) {
+    try {
+      gh([
+        'api',
+        'graphql',
+        '-f',
+        'query=mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { clientMutationId } }',
+        '-f',
+        `id=${nodeId}`,
+      ]);
+      note(`Turned on auto-merge for #${pr} on attempt ${attempt}.`);
+      return;
+    } catch {
+      if (attempt < AUTO_MERGE_ATTEMPTS) await sleep(10_000);
+    }
   }
+  postComment(
+    pr,
+    `@${mention} I could not turn on auto-merge for this PR. Turn it on, or merge the PR when the ${GATE_CHECK} check and the required checks pass.`
+  );
 }
 
-function openPullRequest(
+async function openPullRequest(
   issue: IssueDetail,
   dir: string,
-  result: AgentResult & { status: 'ready' }
-): Outcome {
+  result: AgentResult & { status: 'ready' },
+  config: FactoryConfig
+): Promise<Outcome> {
   const branch = env('FACTORY_BRANCH');
   const start = env('FACTORY_START_SHA');
   if (fetchWork(dir, branch) === null) {
@@ -507,7 +521,7 @@ function openPullRequest(
     ]),
     'gh api pulls'
   ) as { number: number; node_id: string };
-  enableAutoMerge(pr.number, pr.node_id, base);
+  await enableAutoMerge(pr.number, pr.node_id, base, config.maintainers[0] ?? '');
   return { status: 'pr_opened', pr: pr.number };
 }
 
@@ -574,7 +588,7 @@ function publishFix(issue: number, pr: number, dir: string, config: FactoryConfi
   note(`Finished fix round ${round} on PR #${target.number}: ${outcome.status}.`);
 }
 
-function publish(issue: number, dir: string, config: FactoryConfig): void {
+async function publish(issue: number, dir: string, config: FactoryConfig): Promise<void> {
   const detail = fetchDetail(issue);
   if (!isTrustedAuthor(detail.author, config)) {
     note(`#${issue} is not by a trusted author, so the factory leaves it alone.`);
@@ -594,7 +608,7 @@ function publish(issue: number, dir: string, config: FactoryConfig): void {
     };
   } else if (result.status === 'ready') {
     try {
-      outcome = openPullRequest(detail, dir, result);
+      outcome = await openPullRequest(detail, dir, result, config);
     } catch (error) {
       process.stderr.write(
         `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
@@ -644,7 +658,7 @@ switch (command) {
     brief(issueArg(arg), env('FACTORY_DIR'), config);
     break;
   case 'publish':
-    publish(issueArg(arg), env('FACTORY_DIR'), config);
+    await publish(issueArg(arg), env('FACTORY_DIR'), config);
     break;
   case 'session':
     session(arg);

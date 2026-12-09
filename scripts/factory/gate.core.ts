@@ -10,7 +10,6 @@ export const ACTIONS_APP_ID = 15368;
 /** The main ruleset's required checks, apart from the gate itself. */
 export const REQUIRED_CHECKS = ['Conventional Commit', 'Build', 'Unit Tests Complete', 'Quality'];
 
-/** Greptile's first review lands within 5 minutes for 9 PRs in 10. */
 export const NUDGE_AFTER_MIN = 15;
 export const HANDOFF_AFTER_MIN = 60;
 export const CHECKS_STALL_MIN = 120;
@@ -25,7 +24,6 @@ const FAILED: ReadonlySet<string> = new Set([
 
 const FACTORY_BRANCH = /^daiku\/issue-(\d+)-\d+$/;
 
-/** The issue that a worker branch belongs to, or null for any other branch. */
 export function parseFactoryBranch(branch: string): number | null {
   const match = FACTORY_BRANCH.exec(branch);
   return match === null ? null : Number(match[1]);
@@ -121,7 +119,6 @@ export interface CheckRun {
   readonly status: string;
   readonly conclusion: string | null;
   readonly appId: number;
-  /** The workflow run attempt, for a check from a workflow job. */
   readonly runAttempt: number | null;
 }
 
@@ -134,7 +131,7 @@ export type CiState =
       readonly retryable: readonly string[];
     };
 
-/** The state of the required checks. A check that another app posts under the same name counts for nothing. */
+/** A check that another app posts under a required name counts for nothing. */
 export function ciState(checks: readonly CheckRun[], required: readonly string[]): CiState {
   const own = required.map((name) =>
     checks.find((c) => c.name === name && c.appId === ACTIONS_APP_ID)
@@ -211,6 +208,27 @@ export function gateCheck(input: Pick<GateInput, 'agent' | 'headSha' | 'greptile
   };
 }
 
+export function groupByHead(pulls: readonly PullSummary[]): Map<string, PullSummary[]> {
+  const groups = new Map<string, PullSummary[]>();
+  for (const pr of pulls) groups.set(pr.headSha, [...(groups.get(pr.headSha) ?? []), pr]);
+  return groups;
+}
+
+/**
+ * A check belongs to a commit, not to a PR, and anyone can open a PR from a
+ * fork whose head is an agent PR's commit. So a commit that any agent PR points
+ * at gets the agent PRs' verdict, whatever other PRs point at it.
+ */
+export function commitGate(headSha: string, agentVerdicts: readonly GreptileVerdict[]): GateCheck {
+  if (agentVerdicts.length === 0) return gateCheck({ agent: false, headSha, greptile: 'none' });
+  const greptile = agentVerdicts.every((v) => v === 'approved')
+    ? 'approved'
+    : agentVerdicts.includes('rejected')
+      ? 'rejected'
+      : 'none';
+  return gateCheck({ agent: true, headSha, greptile });
+}
+
 export function nextAction(input: GateInput): GateAction {
   if (!input.agent || !input.enabled || input.labels.some((l) => BUSY.has(l))) return NONE;
   const { ci, greptile, waitedMin } = input;
@@ -275,7 +293,6 @@ export interface FixBriefInput {
   readonly findings: readonly InlineFinding[];
   readonly failedJobs: readonly FailedJob[];
   readonly maintainerComments: readonly { readonly author: string; readonly body: string }[];
-  /** The task's own brief, from buildBrief. */
   readonly taskBrief: string;
 }
 
@@ -295,7 +312,6 @@ export function cleanReviewText(text: string): string {
 const LOG_LINES = 80;
 const ANSI_COLOR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
-/** The lines before the first error marker, without timestamps or colors. */
 export function tailOfLog(log: string): string {
   const lines = log
     .split('\n')
