@@ -39,6 +39,12 @@ export interface DbAccessorOptions {
    * failure sticks: later `get()` calls resolve `null` without retrying.
    */
   readonly onUnavailable?: (error: unknown) => null;
+  /**
+   * Close the connection when another connection asks to delete or upgrade
+   * the database, so an open connection never blocks that request. The next
+   * `get()` opens a new connection.
+   */
+  readonly closeOnVersionChange?: boolean;
 }
 
 export interface DbAccessor<TDb extends IDBPDatabase | null = IDBPDatabase> {
@@ -176,7 +182,7 @@ export function createDbAccessor(
 ): DbAccessor<IDBPDatabase | null>;
 export function createDbAccessor(options: DbAccessorOptions): DbAccessor;
 export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDatabase | null> {
-  const { name, version, upgrade, onUnavailable } = options;
+  const { name, version, upgrade, onUnavailable, closeOnVersionChange } = options;
 
   let instance: IDBPDatabase | null = null;
   let pending: Promise<IDBPDatabase | null> | null = null;
@@ -219,6 +225,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     db.addEventListener('close', () => {
       if (instance === db) instance = null;
     });
+    if (closeOnVersionChange) db.addEventListener('versionchange', () => invalidate(db));
     if (openedAt === generation) instance = db;
     return db;
   }

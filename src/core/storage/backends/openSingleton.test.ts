@@ -131,6 +131,48 @@ describe('createDbAccessor', () => {
     accessor.close();
   });
 
+  it('does not block a delete of its database when it closes on a version change', async () => {
+    const name = nextDbName();
+    const accessor = createDbAccessor({
+      name,
+      version: 1,
+      upgrade: withStore,
+      closeOnVersionChange: true,
+    });
+    const first = await accessor.get();
+    await first.put('things', 'value', 'key');
+
+    const blocked = vi.fn();
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(name);
+      request.onblocked = blocked;
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(new Error('the delete failed'));
+    });
+    expect(blocked).not.toHaveBeenCalled();
+
+    const second = await accessor.get();
+    expect(second).not.toBe(first);
+    expect(await second.get('things', 'key')).toBeUndefined();
+
+    accessor.close();
+  });
+
+  it('blocks a delete of its database while its connection is open, by default', async () => {
+    const name = nextDbName();
+    const accessor = createDbAccessor({ name, version: 1, upgrade: withStore });
+    await accessor.get();
+
+    const blocked = await new Promise<boolean>((resolve) => {
+      const request = indexedDB.deleteDatabase(name);
+      request.onblocked = () => resolve(true);
+      request.onsuccess = () => resolve(false);
+    });
+    expect(blocked).toBe(true);
+
+    accessor.close();
+  });
+
   it('invalidate() drops only the connection it is given', async () => {
     const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
 

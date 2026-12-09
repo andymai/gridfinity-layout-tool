@@ -3,6 +3,7 @@ import { restOf } from '@/agent/client/rest';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useLabsStore } from '@/core/store/labs';
 import { useSettingsStore } from '@/core/store/settings';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_ENDPOINT } from '../constants';
 
@@ -18,6 +19,7 @@ function readDraft(): string {
 }
 
 function keepDraft(draft: string): void {
+  if (isAppDataCleared()) return;
   try {
     if (draft === '') window.sessionStorage.removeItem(DRAFT_KEY);
     else window.sessionStorage.setItem(DRAFT_KEY, draft);

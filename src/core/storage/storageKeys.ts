@@ -28,6 +28,15 @@ export const LIBRARY_INDEX_KEY = 'index';
 // (core must not depend on features).
 export const BASEPLATE_EXPORT_DB_NAME = 'gridfinity-baseplate-export-v1';
 
+// The Ask AI chat history (own IndexedDB database), and the prefixes of the
+// sessionStorage keys that hold the open chat of a tab, in the app and on
+// /docs. Defined here for the same reason: the full-data-clear path removes them.
+export const ASK_AI_HISTORY_DB_NAME = 'gridfinity-ask-ai-history-v1';
+export const ASK_AI_SESSION_KEY_PREFIXES: readonly string[] = [
+  'gridfinity:ask-ai',
+  'gridfinity-docs:ask-ai',
+];
+
 // Migration flags
 export const MIGRATION_FLAG_KEY = 'gridfinity-indexeddb-migrated';
 export const CLEANUP_FLAG_KEY = 'gridfinity-localstorage-cleaned';

@@ -119,6 +119,7 @@ export function createSession(host: SessionHost): Session {
     conversation = next;
     state.fill = chatFill(next);
     saveConversation(host.storage(), host.storageKey, next);
+    host.kept?.(next);
   }
 
   // A full chat of a few huge turns condenses too: the server keeps fewer of them.

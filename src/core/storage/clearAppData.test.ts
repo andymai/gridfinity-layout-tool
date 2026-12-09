@@ -114,6 +114,69 @@ describe('clearAllAppData', () => {
     });
   });
 
+  describe('Ask AI chats', () => {
+    const HISTORY_DB = 'gridfinity-ask-ai-history-v1';
+    const databaseNames = async (): Promise<(string | undefined)[]> =>
+      (await indexedDB.databases()).map((database) => database.name);
+
+    afterEach(() => {
+      sessionStorage.clear();
+    });
+
+    it('deletes the chat history database', async () => {
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(HISTORY_DB, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('chats');
+        request.onsuccess = () => {
+          request.result.close();
+          resolve();
+        };
+        request.onerror = () => reject(new Error('the open failed'));
+      });
+      expect(await databaseNames()).toContain(HISTORY_DB);
+
+      await clearAllAppData();
+
+      expect(await databaseNames()).not.toContain(HISTORY_DB);
+    });
+
+    it('removes the open chat of this tab, and keeps the other session keys', async () => {
+      sessionStorage.setItem('gridfinity:ask-ai', '{"sessionId":"a","turns":[]}');
+      sessionStorage.setItem('gridfinity:ask-ai-decisions', '{}');
+      sessionStorage.setItem('gridfinity:ask-ai-reads-chat', '1');
+      sessionStorage.setItem('gridfinity:ask-ai-draft', 'a question');
+      sessionStorage.setItem('gridfinity-docs:ask-ai', '{"sessionId":"b","turns":[]}');
+      sessionStorage.setItem('gridfinity-other', 'stays');
+
+      await clearAllAppData();
+
+      expect(Object.keys(sessionStorage)).toEqual(['gridfinity-other']);
+    });
+
+    it('marks the data as cleared from its start, and until the page reloads', async () => {
+      vi.resetModules();
+      const fresh = await import('./clearAppData');
+      const { isAppDataCleared } = await import('./dataCleared');
+      expect(isAppDataCleared()).toBe(false);
+
+      const done = fresh.clearAllAppData();
+      expect(isAppDataCleared()).toBe(true);
+      await done;
+      expect(isAppDataCleared()).toBe(true);
+    });
+
+    it('does not throw when sessionStorage is blocked', async () => {
+      const key = vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      sessionStorage.setItem('gridfinity:ask-ai', '{}');
+
+      await expect(clearAllAppData()).resolves.toBeUndefined();
+
+      key.mockRestore();
+    });
+  });
+
   describe('localStorage error handling', () => {
     it('does not throw when localStorage.key throws', async () => {
       const originalKey = localStorage.key.bind(localStorage);

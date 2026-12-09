@@ -196,9 +196,13 @@ export function loadConversation(
   key: string,
   newId: () => string
 ): Conversation {
-  const stored = readStored(storage, key);
+  return parseConversation(readStored(storage, key)) ?? newConversation(newId);
+}
+
+/** A stored chat with each part that has another shape left out, or null when it is no chat. */
+export function parseConversation(stored: unknown): Conversation | null {
   if (!isRecord(stored) || typeof stored.sessionId !== 'string' || !Array.isArray(stored.turns))
-    return newConversation(newId);
+    return null;
   const size = sizeOf(stored.size);
   return {
     sessionId: stored.sessionId,

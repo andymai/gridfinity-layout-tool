@@ -177,7 +177,7 @@ When a chat gets long, Ask AI condenses its earlier messages into a short summar
 
 A plan that Ask AI draws travels in its link, after the `#`. The browser never sends that part to a server.
 
-The chat stays in this browser tab, and it ends when you close the tab.
+The chat stays in this browser tab, and it ends when you close the tab. <Ui k="settings.storage.clearAllData" /> in Settings ends the chat in this tab too.
 
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 

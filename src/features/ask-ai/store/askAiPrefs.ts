@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 // Always: on this device, in localStorage. For this chat: per tab, in
 // sessionStorage, like the chat itself, and gone with New chat.
@@ -16,6 +17,7 @@ function read(store: () => Storage, key: string): boolean {
 }
 
 function write(store: () => Storage, key: string, on: boolean): void {
+  if (isAppDataCleared()) return;
   try {
     if (on) store().setItem(key, '1');
     else store().removeItem(key);

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { Layout } from '@/core/types';
 import type { PreviewBin } from '../utils/changePreview';
 
@@ -32,6 +33,7 @@ function readDecisions(): Record<string, Decision> {
 }
 
 function keepDecisions(decisions: Record<string, Decision>): void {
+  if (isAppDataCleared()) return;
   try {
     window.sessionStorage.setItem(DECISIONS_KEY, JSON.stringify(decisions));
   } catch {

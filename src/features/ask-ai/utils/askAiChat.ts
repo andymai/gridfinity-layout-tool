@@ -9,6 +9,7 @@ import type {
 import type { Rest } from '@/agent/client/sessionTypes';
 import type { FeedbackDetail } from '@/agent/contract';
 
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
@@ -99,6 +100,8 @@ export function subscribeChat(listener: () => void): () => void {
 export const chatSnapshot = (): ChatSnapshot => snapshot;
 
 function sessionStore(): Storage | null {
+  // The chat in memory outlives a full data clear until the page reloads.
+  if (isAppDataCleared()) return null;
   try {
     return window.sessionStorage;
   } catch {
