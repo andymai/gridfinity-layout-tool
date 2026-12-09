@@ -521,7 +521,15 @@ async function openPullRequest(
     ]),
     'gh api pulls'
   ) as { number: number; node_id: string };
-  await enableAutoMerge(pr.number, pr.node_id, base, config.maintainers[0] ?? '');
+  // The PR exists now. A failed outcome would let a reply queue the task again
+  // and open a second PR.
+  try {
+    await enableAutoMerge(pr.number, pr.node_id, base, config.maintainers[0] ?? '');
+  } catch (error) {
+    note(
+      `Could not set up auto-merge for #${pr.number}: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
   return { status: 'pr_opened', pr: pr.number };
 }
 
