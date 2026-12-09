@@ -50,6 +50,9 @@ import {
 } from './queue.core.ts';
 
 const WORKER_WORKFLOW = 'factory-worker.yml';
+// A run's Actions cache scope is its ref. On this ref, nothing the agent job
+// writes reaches the caches that main, CI, and the self-hosted runners restore.
+const RUNNER_REF = 'factory/runner';
 
 interface RestIssue {
   readonly number: number;
@@ -313,7 +316,7 @@ async function dispatch(config: FactoryConfig): Promise<void> {
   removeLabel(issue, LABEL.queued);
   addLabels(issue, [LABEL.running]);
   try {
-    gh(['workflow', 'run', WORKER_WORKFLOW, '-f', `issue=${issue}`]);
+    gh(['workflow', 'run', WORKER_WORKFLOW, '--ref', RUNNER_REF, '-f', `issue=${issue}`]);
   } catch (error) {
     removeLabel(issue, LABEL.running);
     addLabels(issue, [LABEL.queued]);
@@ -355,7 +358,7 @@ function openPullRequest(
       reason: 'The worker reported the task ready, but it made no commits.',
     };
   }
-  const base = env('GITHUB_SHA');
+  const base = env('FACTORY_BASE_SHA');
   const branch = env('FACTORY_BRANCH');
   git(['fetch', '--quiet', bundle, `refs/heads/${branch}:refs/heads/${branch}`]);
 
@@ -392,7 +395,7 @@ function openPullRequest(
       '-f',
       `head=${branch}`,
       '-f',
-      `base=${env('GITHUB_REF_NAME')}`,
+      `base=${env('FACTORY_BASE_REF')}`,
       '-f',
       `body=${composePrBody(readIfExists(join(dir, 'pr-body.md')), issue.number, runUrl())}`,
     ]),
