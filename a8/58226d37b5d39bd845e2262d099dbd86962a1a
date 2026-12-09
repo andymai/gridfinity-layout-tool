@@ -1,0 +1,22 @@
+src/shell/Mobile/MobileHeader/MobileHeader.test.tsx
+  s_92ac8ecdf864f5::t_a1de70565a5b4d 95-100
+  s_92ac8ecdf864f5::t_d678dd22a5835d 101-103
+src/shell/Mobile/MobileHeader/MobileHeader.tsx
+  s_92ac8ecdf864f5::t_9d22f7cdc5af93 29-31,146,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a858226d37b5d39bd845e2262d099dbd86962a1a",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
