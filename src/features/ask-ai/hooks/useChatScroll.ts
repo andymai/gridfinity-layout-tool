@@ -29,12 +29,16 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
         `${e.text.length}:${e.steps.length}:${e.request?.state ?? ''}:${e.status}:${e.notice ?? ''}`
     )
     .join();
+  const asked = useRef(exchanges.length);
   useEffect(() => {
+    // Only a question that the maker sends makes the list longer.
+    const sent = exchanges.length > asked.current;
+    asked.current = exchanges.length;
     const el = scroller.current;
     if (!el) return;
-    if (nearEnd(el)) el.scrollTop = el.scrollHeight;
+    if (sent || nearEnd(el)) el.scrollTop = el.scrollHeight;
     setAtEnd(nearEnd(el));
-  }, [progress]);
+  }, [progress, exchanges.length]);
   // A chat from the history, or the one that a reload brings back, shows its latest message.
   const shown = exchanges.length > 0;
   useLayoutEffect(() => {
