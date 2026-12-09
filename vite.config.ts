@@ -11,6 +11,12 @@ import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
 import { minifyJsonAssets } from './scripts/vite-plugin-minify-json-assets';
 import { posthogSourcemaps } from './scripts/vite-plugin-posthog-sourcemaps';
 import {
+  DESIGNER_CHUNKS,
+  designerChunks,
+  startupModules,
+  type DesignerChunkRule,
+} from './scripts/vite-chunk-groups';
+import {
   CONTENT_LOCALES,
   CONTENT_SLUGS,
   DOCS_NAVIGATION,
@@ -85,33 +91,43 @@ const collectPrecachedChunks = (): PluginOption => ({
         walk(owner.fileName);
       }
     }
+
+    const phoneShell = new Set<string>();
+    const walkPhoneShell = (fileName: string): void => {
+      if (phoneShell.has(fileName) || !Object.hasOwn(bundle, fileName)) return;
+      const chunk = bundle[fileName];
+      if (chunk.type !== 'chunk') return;
+      phoneShell.add(fileName);
+      for (const imported of chunk.imports) walkPhoneShell(imported);
+    };
+    for (const chunk of chunks) {
+      if (chunk.moduleIds.includes(PHONE_SHELL)) walkPhoneShell(chunk.fileName);
+    }
+    if (phoneShell.size === 0) this.error(`${PHONE_SHELL} is in no chunk. Update PHONE_SHELL.`);
+    const leaked = [...precachedChunks, ...phoneShell].find((file) =>
+      DESIGNER_ONLY_CHUNKS.test(file)
+    );
+    if (leaked) {
+      this.error(`${leaked} is in the precache or in the phone shell's graph. See designerChunks.`);
+    }
   },
 });
 
-// Every module that the entry imports statically runs on first paint, so
-// splitting those modules apart saves no bytes. It only adds requests, and
-// Vercel bills each request, a CDN cache hit too. Left to automatic chunking,
-// they split into one file for each set of lazy routes that share them.
-// The set is cached on the entry's ModuleInfo, which the chunking context
-// reuses for one chunking pass only.
 const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
-const startupModuleSets = new WeakMap<Rolldown.ModuleInfo, Set<string>>();
-
-function startupModules(ctx: Rolldown.ChunkingContext): Set<string> {
-  const entry = ctx.getModuleInfo(APP_ENTRY);
-  if (!entry) return new Set();
-  const cached = startupModuleSets.get(entry);
-  if (cached) return cached;
-  const modules = new Set<string>();
-  const queue = [APP_ENTRY];
-  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
-    if (modules.has(id)) continue;
-    modules.add(id);
-    queue.push(...(ctx.getModuleInfo(id)?.importedIds ?? []));
-  }
-  startupModuleSets.set(entry, modules);
-  return modules;
-}
+const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx', import.meta.url));
+const THREE_STACK =
+  /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/;
+const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
+  entry: APP_ENTRY,
+  designerRoots: [
+    'src/shell/DesignerRoute/DesignerRoute.tsx',
+    'src/features/bin-designer/components/DesignerPage/index.ts',
+  ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
+  shellRoots: [...PRECACHED_LAZY_MODULES, PHONE_SHELL],
+  threeStack: THREE_STACK,
+  lightSurfaceBytes: 200_000,
+};
+const DESIGNER_ONLY_CHUNKS = /^assets\/designer-(?:light|shared)-/;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -594,22 +610,29 @@ export default defineConfig({
             {
               name: 'three-render',
               priority: 90,
-              test: /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/,
+              test: THREE_STACK,
             },
             // The rest of the startup code (see startupModules), as two files:
             // libraries, whose hash survives most releases, and app code.
             {
               name: (id: string, ctx: Rolldown.ChunkingContext) =>
-                id.includes('/node_modules/') && startupModules(ctx).has(id)
+                id.includes('/node_modules/') && startupModules(ctx, APP_ENTRY).has(id)
                   ? 'startup-vendor'
                   : null,
               priority: 85,
             },
             {
               name: (id: string, ctx: Rolldown.ChunkingContext) =>
-                startupModules(ctx).has(id) ? 'startup' : null,
+                startupModules(ctx, APP_ENTRY).has(id) ? 'startup' : null,
               priority: 80,
             },
+            // The designer's shared modules (see designerChunks). The priorities
+            // keep a module in the first of the three files that takes it.
+            ...DESIGNER_CHUNKS.map((chunk, index) => ({
+              name: (id: string, ctx: Rolldown.ChunkingContext) =>
+                designerChunks(ctx, DESIGNER_CHUNK_RULE).get(id) === chunk ? chunk : null,
+              priority: 76 - index * 2,
+            })),
             // Liveblocks deliberately has NO group. Pinning it to a named chunk made
             // that chunk a static import of the entry, so index.html modulepreloaded
             // 240 kB of collaboration client on every first paint even though nothing

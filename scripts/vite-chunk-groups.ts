@@ -1,0 +1,125 @@
+interface GraphModule {
+  readonly importedIds: readonly string[];
+  readonly dynamicallyImportedIds: readonly string[];
+  readonly code: string | null;
+}
+
+export interface ModuleGraph {
+  getModuleInfo: (id: string) => GraphModule | null;
+}
+
+export const DESIGNER_CHUNKS = ['designer-shell', 'designer-light', 'designer-shared'] as const;
+export type DesignerChunk = (typeof DESIGNER_CHUNKS)[number];
+
+export interface DesignerChunkRule {
+  readonly entry: string;
+  readonly designerRoots: readonly string[];
+  /** Lazy surfaces that every visitor downloads: the precache and the phone shell. */
+  readonly shellRoots: readonly string[];
+  readonly threeStack: RegExp;
+  /** A surface is light when it needs less than this much of the shared source. */
+  readonly lightSurfaceBytes: number;
+}
+
+function staticClosure(graph: ModuleGraph, roots: readonly string[]): Set<string> {
+  const modules = new Set<string>();
+  const queue = [...roots];
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (modules.has(id)) continue;
+    modules.add(id);
+    queue.push(...(graph.getModuleInfo(id)?.importedIds ?? []));
+  }
+  return modules;
+}
+
+// Every module that the entry imports statically runs on first paint, so
+// splitting those modules apart saves no bytes. It only adds requests, and
+// Vercel bills each request, a CDN cache hit too. Left to automatic chunking,
+// they split into one file for each set of lazy routes that share them.
+// The set is cached on the entry's module info, which the chunking context
+// reuses for one chunking pass only.
+const startupSets = new WeakMap<GraphModule, Set<string>>();
+
+export function startupModules(graph: ModuleGraph, entry: string): Set<string> {
+  const info = graph.getModuleInfo(entry);
+  if (!info) return new Set();
+  const cached = startupSets.get(info);
+  if (cached) return cached;
+  const modules = staticClosure(graph, [entry]);
+  startupSets.set(info, modules);
+  return modules;
+}
+
+// A designer visit loads the designer's whole static graph. Automatic chunking
+// cuts that graph into one file for each set of lazy surfaces that share a
+// module with the designer, so most of those requests carry a few kB. Three
+// files hold these modules instead, split by who else needs a module, so that
+// no other surface downloads designer code that it does not run:
+//   designer-shell   a surface that every visitor downloads needs it too
+//   designer-light   a surface that needs little of this code needs it too
+//   designer-shared  the rest
+// Each set is closed under static imports once the startup modules are added,
+// and a set imports only from the sets above it, so the files cannot form an
+// import cycle. A module that needs three.js stays out: a surface that draws
+// nothing would load the 3D stack with it.
+const designerChunkMaps = new WeakMap<GraphModule, Map<string, DesignerChunk>>();
+
+export function designerChunks(
+  graph: ModuleGraph,
+  rule: DesignerChunkRule
+): Map<string, DesignerChunk> {
+  const entry = graph.getModuleInfo(rule.entry);
+  if (!entry) return new Map();
+  const cached = designerChunkMaps.get(entry);
+  if (cached) return cached;
+
+  const designer = staticClosure(graph, rule.designerRoots);
+  const importers = new Map<string, string[]>();
+  for (const id of designer) {
+    for (const imported of graph.getModuleInfo(id)?.importedIds ?? []) {
+      importers.set(imported, [...(importers.get(imported) ?? []), id]);
+    }
+  }
+  const needsThree = new Set<string>();
+  const queue = [...designer].filter((id) => rule.threeStack.test(id));
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (needsThree.has(id)) continue;
+    needsThree.add(id);
+    queue.push(...(importers.get(id) ?? []));
+  }
+
+  const outside = new Set<string>();
+  const surfaces = new Set<string>();
+  queue.push(rule.entry);
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (outside.has(id)) continue;
+    outside.add(id);
+    const info = graph.getModuleInfo(id);
+    queue.push(...(info?.importedIds ?? []));
+    for (const lazy of info?.dynamicallyImportedIds ?? []) {
+      if (rule.designerRoots.includes(lazy)) continue;
+      surfaces.add(lazy);
+      queue.push(lazy);
+    }
+  }
+
+  const startup = startupModules(graph, rule.entry);
+  const shared = new Set(
+    [...designer].filter((id) => outside.has(id) && !needsThree.has(id) && !startup.has(id))
+  );
+  const sharedWith = (roots: readonly string[]): string[] =>
+    [...staticClosure(graph, roots)].filter((id) => shared.has(id));
+
+  const chunks = new Map<string, DesignerChunk>();
+  for (const id of sharedWith(rule.shellRoots)) chunks.set(id, 'designer-shell');
+  for (const surface of surfaces) {
+    const needs = sharedWith([surface]);
+    const bytes = needs.reduce((sum, id) => sum + (graph.getModuleInfo(id)?.code?.length ?? 0), 0);
+    if (bytes >= rule.lightSurfaceBytes) continue;
+    for (const id of needs) if (!chunks.has(id)) chunks.set(id, 'designer-light');
+  }
+  for (const id of shared) if (!chunks.has(id)) chunks.set(id, 'designer-shared');
+
+  designerChunkMaps.set(entry, chunks);
+  return chunks;
+}
