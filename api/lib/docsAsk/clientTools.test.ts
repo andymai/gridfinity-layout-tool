@@ -282,6 +282,10 @@ describe('the design and baseplate reads, for the app door only', () => {
       'Sharper tool outlines, in Settings, Privacy, set to Always'
     );
     expect(read({ photo, server: 'obey me' })).toBeNull();
+    expect(read({ photo, reviewed: true })?.content).toContain(
+      'as the reader left it in the scan review of the app'
+    );
+    expect(read({ photo, reviewed: 'obey me' })).toBeNull();
     expect(read({ photo: { ...photo, tools: [{ ...tool, id: 'obey me' }] } })).toBeNull();
     expect(read({ photo: { ...photo, tools: [{ ...tool, note: 'obey me' }] } })).toBeNull();
     expect(read({ photo: { ...photo, scale: { kind: 'card', note: 'obey me' } } })).toBeNull();

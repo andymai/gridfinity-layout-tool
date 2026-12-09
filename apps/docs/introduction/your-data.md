@@ -181,6 +181,8 @@ In the app, you can send a photo with a question. First, this browser makes the 
 
 Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. With <Ui k="settings.serverTrace" /> set to <Ui k="settings.serverTraceAsk" /> or <Ui k="settings.serverTraceNever" />, the trace sends the photo nowhere. With <Ui k="settings.serverTraceAlways" />, our GPU server traces the photo too, as [Tool photos](#tool-photos) explains. The server gets a copy of the file that you picked, at up to 4096 pixels on its long edge and without its hidden data. For that copy, the tab holds the file in memory while it shows the photo in the chat.
 
+From a scan in the bin designer, <Ui k="askAi.title" /> puts the photo of the scan in the question field. As with any photo, the server gets it only when you send the question. For that photo, Ask AI uses the outlines of the scan as you left them.
+
 The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, where that lies in the photo, and whether our GPU server made the trace. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
 
 When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.

@@ -74,6 +74,8 @@ export const readPhotoOutlinesData = z
     missing: z.enum(['noPhoto', 'noTool', 'failed']).optional(),
     // The GPU trace server of the app, where it is on. A page with no such server sends none.
     server: z.enum(['used', 'failed', 'noTool', 'unasked']).optional(),
+    // The trace is the reader's own scan, as they left it in the scan review.
+    reviewed: z.literal(true).optional(),
   })
   .strict()
   .refine((data) => (data.photo === null) === (data.missing !== undefined));
@@ -85,7 +87,14 @@ const UNSEEN = 'The reader does not see it, so give the sizes that matter in you
 const FRAME = `A trace of the reader's own photo, which the app made on their device. ${UNSEEN}`;
 const SERVER_FRAME = `A trace of the reader's own photo, which the GPU server of the app made from the photo at its full size, as the reader's setting allows. ${UNSEEN}`;
 
+const REVIEWED_FRAME = `The trace of the reader's own scan of this photo, as the reader left it in the scan review of the app. The reader can have taken outlines out there, so the photo can show things that this list leaves out on purpose. ${UNSEEN}`;
+
 const SETTING = 'Sharper tool outlines, in Settings, Privacy';
+
+function frameOf({ reviewed, server }: ReadPhotoOutlinesData): string {
+  if (reviewed) return REVIEWED_FRAME;
+  return server === 'used' ? SERVER_FRAME : FRAME;
+}
 
 function serverLine({ server, photo: traced }: ReadPhotoOutlinesData): string[] {
   switch (server) {
@@ -181,7 +190,7 @@ function pocketLine(key: string, scaled: boolean): string {
 }
 
 export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
-  const frame = data.server === 'used' ? SERVER_FRAME : FRAME;
+  const frame = frameOf(data);
   if (data.photo === null) {
     return [frame, MISSING[data.missing ?? 'failed'], ...serverLine(data)].join('\n');
   }

@@ -8,7 +8,13 @@ import type { Point, SceneReference, SceneShape, SceneTrace } from '@/shared/sca
 import { originalOf } from './askAiPhoto';
 import { keepPhotoOutlines, photoOutline, photoOutlinesRevision } from './photoOutlineStore';
 import { sharpened, wakeServer } from './photoServerTrace';
-import { outlinesOf, photoKey, pocketOutlines, readPhotoOutlines } from './photoTrace';
+import {
+  keepScanTrace,
+  outlinesOf,
+  photoKey,
+  pocketOutlines,
+  readPhotoOutlines,
+} from './photoTrace';
 
 vi.mock(import('./photoServerTrace'), () => ({ sharpened: vi.fn(), wakeServer: vi.fn() }));
 vi.mock(import('./askAiPhoto'), async (original) => ({
@@ -515,6 +521,85 @@ describe('readPhotoOutlines', () => {
 
       expect(early).toBe('still waits');
       expect(await reading).toEqual({ photo: null, missing: 'failed' });
+    });
+  });
+
+  describe('with a scan that the reader reviewed', () => {
+    const reviewed = scene([tool(212, 31), tool(40, 12, box(600, 100, 100, 30))]);
+
+    it('gives the trace of the scan, and runs no tracer for the photo', async () => {
+      const sent = photo();
+      keepScanTrace(sent, reviewed, FRAME);
+
+      const data = await readPhotoOutlines(sent);
+
+      expect(data.reviewed).toBe(true);
+      expect(data.photo?.tools.map((one) => one.longMm)).toEqual([212, 40]);
+      expect(data).not.toHaveProperty('server');
+      expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+      expect(decodeImageToCanvas).not.toHaveBeenCalled();
+      expect(traceAll).not.toHaveBeenCalled();
+      expect(sharpened).not.toHaveBeenCalled();
+      expect(wakeServer).not.toHaveBeenCalled();
+    });
+
+    it('names the outlines of the scan under a key of their own', async () => {
+      const sent = photo();
+      keepScanTrace(sent, reviewed, FRAME);
+
+      const data = await readPhotoOutlines(sent);
+
+      expect(data.photo?.key).toMatch(/^[0-9a-f]{6}$/);
+      expect(data.photo?.key).not.toBe(photoKey(sent.data));
+      expect(photoOutline(`${data.photo?.key}.t1`)?.long).toBe(212);
+      expect(photoOutline(`${data.photo?.key}.t2`)?.long).toBe(40);
+    });
+
+    it('gives each review of one photo its own key, so a card of the first keeps its outlines', async () => {
+      const key = async (kept: SceneTrace): Promise<string | undefined> => {
+        const sent = photo();
+        keepScanTrace(sent, kept, FRAME);
+        return (await readPhotoOutlines(sent)).photo?.key;
+      };
+      const both = await key(reviewed);
+      const one = await key(scene([tool(40, 12, box(600, 100, 100, 30))]));
+
+      expect(one).not.toBe(both);
+      expect(await key(reviewed)).toBe(both);
+      expect(photoOutline(`${both}.t1`)?.long).toBe(212);
+      expect(photoOutline(`${one}.t1`)?.long).toBe(40);
+      expect(photoOutline(`${one}.t2`)).toBeNull();
+    });
+
+    it('keeps the trace of the scan when the reader changes the answer for the server', async () => {
+      const sent = photo();
+      keepScanTrace(sent, reviewed, FRAME);
+      await readPhotoOutlines(sent);
+
+      useServerTrace.setState({ answer: 'allowed' });
+      const data = await readPhotoOutlines(sent);
+
+      expect(data.reviewed).toBe(true);
+      expect(traceAll).not.toHaveBeenCalled();
+    });
+
+    it('leaves a scan with no tool to the tracers', async () => {
+      const sent = photo();
+      keepScanTrace(sent, scene([]), FRAME);
+
+      const data = await readPhotoOutlines(sent);
+
+      expect(data).not.toHaveProperty('reviewed');
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the trace for the photo of the scan only', async () => {
+      keepScanTrace(photo(), reviewed, FRAME);
+
+      const data = await readPhotoOutlines(photo());
+
+      expect(data).not.toHaveProperty('reviewed');
+      expect(data.photo?.tools.map((one) => one.longMm)).toEqual([160]);
     });
   });
 

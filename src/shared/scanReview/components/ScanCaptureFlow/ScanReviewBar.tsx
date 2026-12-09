@@ -4,6 +4,8 @@ import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { outlineKey } from '../../outlineKey';
 import { toolSize } from '../../scanFlow';
+import { reviewedScan } from '../../reviewedScan';
+import { AskAiScanButton } from '../AskAiScanButton';
 import { ToolLengthField } from '../ToolLengthField';
 import { CardStatusIcon } from './ScanCaptureGuide';
 
@@ -21,6 +23,8 @@ interface ScanReviewBarProps {
   /** Marks the tool the length question is about on the photo. */
   readonly onAskedTool?: (asking: boolean) => void;
   readonly onUndo?: () => void;
+  /** The way to Ask AI with the scan on screen: the canvas of its photo, and what closes the scan after. */
+  readonly askAi?: { readonly canvas: HTMLCanvasElement; readonly onAsked: () => void };
   /** A redraw or an upload is under way. */
   readonly disabled?: boolean;
 }
@@ -38,6 +42,7 @@ export function ScanReviewBar({
   onSetLength,
   onAskedTool,
   onUndo,
+  askAi,
   disabled = false,
 }: ScanReviewBarProps) {
   const t = useTranslation();
@@ -99,6 +104,14 @@ export function ScanReviewBar({
           <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onUndo}>
             {t('scan.review.undo')}
           </Button>
+        )}
+        {askAi && first && (
+          <AskAiScanButton
+            size="sm"
+            disabled={disabled}
+            scan={() => reviewedScan(askAi.canvas, scene, shown)}
+            onAsked={askAi.onAsked}
+          />
         )}
         <Button
           type="button"

@@ -8,6 +8,8 @@ import { ScalePanel } from './ScalePanel';
 import { ToolsPanel } from './ToolsPanel';
 import { OutlineCleanupControls } from '../OutlineCleanup/OutlineCleanupControls';
 import { NO_CLEANUP } from '@/shared/outlineCleanup';
+import { AskAiScanButton } from '@/shared/scanReview/components/AskAiScanButton';
+import { reviewedScan } from '@/shared/scanReview/reviewedScan';
 import {
   ServerTraceLayer,
   ServerTraceStatus,
@@ -25,6 +27,8 @@ export interface TraceViewProps {
   readonly onTraced: (svg: string) => void;
   /** A photo dropped or pasted on the editor, loaded on open. */
   readonly initialPhoto?: File | null;
+  /** Closes the scan after Ask AI took it. The way to Ask AI shows only with it. */
+  readonly onAskedAi?: () => void;
 }
 
 const isImage = (file: File): boolean => file.type.startsWith('image/') || hasHeicName(file.name);
@@ -77,7 +81,7 @@ function DropZone({
  * from what is in frame or by hand, find and fix the tools, and add them.
  * Runs the phone's pipeline and hands back the same SVG it uploads.
  */
-export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewProps) {
+export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: TraceViewProps) {
   const t = useTranslation();
   const session = useTraceSession();
   // The listed tool the reader points at, which the photo draws with its size.
@@ -331,6 +335,13 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('common.cancel')}
         </Button>
+        {onAskedAi && (
+          <AskAiScanButton
+            scan={() => (photo && scene ? reviewedScan(photo.canvas, scene, session.shapes) : null)}
+            onAsked={onAskedAi}
+            disabled={busy || mode !== 'tap' || count === 0}
+          />
+        )}
         <TraceExportMenu
           tools={mode === 'tap' ? session.exportTools : null}
           source="trace_view"

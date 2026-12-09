@@ -6,6 +6,7 @@ import type * as ScanFlow from '@/shared/scanReview/scanFlow';
 import type * as Consent from '@/shared/scanReview/serverTraceConsent';
 import type * as ScanTrace from '@/shared/scanTrace';
 import type { SceneShape, SceneTrace, SoftMask } from '@/shared/scanTrace';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { InfoDot } from '@/shared/components/InfoDot';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
 import { TraceView } from './TraceView';
@@ -49,6 +50,10 @@ vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
   serverTraceAllowed: server.allowed,
   serverTraceUnasked: server.unasked,
 }));
+
+// The canvas of a test has no file behind it, so the scan for Ask AI comes from here.
+const reviewed = vi.hoisted(() => ({ scan: vi.fn() }));
+vi.mock('@/shared/scanReview/reviewedScan', () => ({ reviewedScan: reviewed.scan }));
 
 const box = (x0: number, y0: number, x1: number, y1: number): SceneShape => {
   const points = [
@@ -148,6 +153,53 @@ describe('TraceView', () => {
     serverAsk.upload = true;
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
     expect(screen.getByText('scan.capture.privacyServer')).toBeInTheDocument();
+  });
+
+  describe('with a way to Ask AI', () => {
+    const ask = vi.fn();
+    const askAi = () => screen.queryByRole('button', { name: 'scan.askAi.label' });
+    beforeEach(() => useAskAiEntry.setState({ ask }));
+    afterEach(() => useAskAiEntry.setState({ ask: null }));
+
+    it('takes the tools on screen to Ask AI, with no scale too, and tells the host', async () => {
+      const scan = { file: new Blob(['photo']), scene: SCENE, width: W, height: H };
+      reviewed.scan.mockReturnValue(scan);
+      const onAskedAi = vi.fn();
+      render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} onAskedAi={onAskedAi} />);
+      expect(askAi()).toBeDisabled();
+
+      choosePhoto();
+      await screen.findAllByText('scan.review.toolLabel');
+      expect(screen.getByText('binDesigner.cutouts.traceView.addMany')).toBeDisabled();
+      await waitFor(() => expect(askAi()).toBeEnabled());
+      fireEvent.click(askAi() as HTMLElement);
+
+      const [canvas, scene, shapes] = reviewed.scan.mock.calls[0] as [unknown, SceneTrace, unknown];
+      expect(canvas).toBe(await mockDecode.mock.results[0].value);
+      expect(scene.units).toBe('px');
+      expect(shapes).toHaveLength(2);
+      expect(ask).toHaveBeenCalledWith({ way: 'scan', text: 'scan.askAi.question', scan });
+      expect(onAskedAi).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds Ask AI back while the reader marks the photo', async () => {
+      render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} onAskedAi={vi.fn()} />);
+      choosePhoto();
+      await screen.findAllByText('scan.review.toolLabel');
+      await waitFor(() => expect(askAi()).toBeEnabled());
+
+      fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
+
+      expect(askAi()).toBeDisabled();
+    });
+
+    it('shows no Ask AI in a host that does not take the scan there', async () => {
+      render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+      choosePhoto();
+      await screen.findAllByText('scan.review.toolLabel');
+
+      expect(askAi()).toBeNull();
+    });
   });
 
   it('starts from a drop zone and holds Add back', () => {

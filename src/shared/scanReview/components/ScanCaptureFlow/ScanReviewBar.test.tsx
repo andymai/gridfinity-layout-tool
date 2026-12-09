@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
+import { reviewedScan } from '../../reviewedScan';
 import { ScanReviewBar } from './ScanReviewBar';
+
+vi.mock(import('../../reviewedScan'), () => ({ reviewedScan: vi.fn() }));
 
 const tool = (x: number): SceneShape => {
   const points = [
@@ -111,6 +115,64 @@ describe('ScanReviewBar', () => {
 
     fireEvent.click(details);
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with a way to Ask AI', () => {
+    const canvas = document.createElement('canvas');
+    const askAi = () => screen.queryByRole('button', { name: 'Ask AI about this scan' });
+    const withAskAi = (shown: SceneShape[], disabled = false) => {
+      const onAsked = vi.fn();
+      const view = scene('mm');
+      render(
+        <ScanReviewBar
+          scene={view}
+          shown={shown}
+          open={false}
+          detailsId="details"
+          onToggle={vi.fn()}
+          onSetLength={vi.fn()}
+          askAi={{ canvas, onAsked }}
+          disabled={disabled}
+        />
+      );
+      return { onAsked, view };
+    };
+    afterEach(() => useAskAiEntry.setState({ ask: null }));
+
+    it('takes the photo and the tools on screen to Ask AI, then tells the host', () => {
+      const ask = vi.fn();
+      useAskAiEntry.setState({ ask });
+      const scan = { file: new Blob(['photo']), scene: scene('mm'), width: 1280, height: 960 };
+      vi.mocked(reviewedScan).mockReturnValue(scan);
+      const shown = [tool(10), tool(100)];
+      const { onAsked, view } = withAskAi(shown);
+
+      fireEvent.click(askAi() as HTMLElement);
+
+      expect(reviewedScan).toHaveBeenCalledWith(canvas, view, shown);
+      expect(ask).toHaveBeenCalledWith(expect.objectContaining({ way: 'scan', scan }));
+      expect(onAsked).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no Ask AI with no tool on screen, in a host with no Ask AI, or with no way given', () => {
+      useAskAiEntry.setState({ ask: vi.fn() });
+      const empty = withAskAi([]);
+      expect(askAi()).toBeNull();
+      expect(empty.onAsked).not.toHaveBeenCalled();
+
+      bar('mm', [tool(10)]);
+      expect(askAi()).toBeNull();
+
+      useAskAiEntry.setState({ ask: null });
+      withAskAi([tool(10)]);
+      expect(askAi()).toBeNull();
+    });
+
+    it('holds Ask AI back while the scan is busy', () => {
+      useAskAiEntry.setState({ ask: vi.fn() });
+      withAskAi([tool(10)], true);
+      expect(askAi()).toBeDisabled();
+    });
   });
 
   it('undoes the last change', () => {

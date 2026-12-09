@@ -4602,6 +4602,8 @@
   "scan.export.failed": "ファイルを作成できませんでした。もう一度お試しください。",
   "scan.title": "道具をスキャン",
   "scan.use": "この輪郭を使う",
+  "scan.askAi.label": "このスキャンについて Ask AI に質問",
+  "scan.askAi.question": "このスキャンの工具ごとにポケットを切り、各ポケットにラベルを付けてください。",
   "scan.useMany": "この{count}個の輪郭を使う",
   "selectionToolbar.ariaLabel": "選択操作",
   "selectionToolbar.deleteAll": "選択中のビンを削除",

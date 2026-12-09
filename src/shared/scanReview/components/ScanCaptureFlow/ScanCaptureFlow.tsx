@@ -84,9 +84,11 @@ interface ScanCaptureFlowProps {
   readonly layout: 'page' | 'embedded';
   /** Hears each step of the scan as the flow reaches it, for a second device that follows along. */
   readonly onStep?: (step: ScanPhoneStep) => void;
+  /** Closes the flow after Ask AI took the scan. The way to Ask AI shows only with it. */
+  readonly onAskedAi?: () => void;
 }
 
-export function ScanCaptureFlow({ onUse, layout, onStep }: ScanCaptureFlowProps) {
+export function ScanCaptureFlow({ onUse, layout, onStep, onAskedAi }: ScanCaptureFlowProps) {
   const t = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -419,6 +421,7 @@ export function ScanCaptureFlow({ onUse, layout, onStep }: ScanCaptureFlowProps)
             onSetLength={(mm) => handleSetLength(0, mm)}
             onAskedTool={(asking) => onPoint(asking ? 0 : null)}
             onUndo={status.previous ? handleUndo : undefined}
+            askAi={onAskedAi && { canvas: status.canvas, onAsked: onAskedAi }}
             disabled={busy(status)}
           />
           {details && (

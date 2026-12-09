@@ -4707,6 +4707,8 @@
   "scan.export.failed": "Impossible de créer le fichier. Réessayez.",
   "scan.title": "Scanner un outil",
   "scan.use": "Utiliser ce contour",
+  "scan.askAi.label": "Interroger Ask AI sur ce scan",
+  "scan.askAi.question": "Découpe une poche pour chaque outil de ce scan et étiquette chaque poche.",
   "scan.useMany": "Utiliser ces {count} contours",
   "selectionToolbar.ariaLabel": "Actions de sélection",
   "selectionToolbar.deleteAll": "Supprimer les bacs sélectionnés",

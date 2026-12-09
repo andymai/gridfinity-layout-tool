@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { err, ok } from '@/core/result';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from '../../scanFlow';
 import { ScanCaptureFlow } from './ScanCaptureFlow';
@@ -48,6 +49,9 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   withCardSize: (scene: unknown) => scene,
 }));
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+// The canvas of a test has no file behind it, so the scan for Ask AI comes from here.
+const reviewed = vi.hoisted(() => ({ scan: vi.fn() }));
+vi.mock('../../reviewedScan', () => ({ reviewedScan: reviewed.scan }));
 
 // Whether the line under the camera says the photo goes to the server.
 const serverAsk = vi.hoisted(() => ({ upload: false }));
@@ -255,6 +259,36 @@ describe('ScanCaptureFlow', () => {
       'false'
     );
     expect(screen.queryByRole('region', { name: 'scan.review.details' })).toBeNull();
+  });
+
+  it('takes the scan in review to Ask AI, in a host that closes the scan after', async () => {
+    const ask = vi.fn();
+    useAskAiEntry.setState({ ask });
+    const scan = { file: new Blob(['photo']), scene: SIZED, width: 100, height: 80 };
+    reviewed.scan.mockReturnValue(scan);
+    mockTrace.mockReturnValue(ok(SIZED));
+    const onAskedAi = vi.fn();
+    const { unmount } = render(
+      <ScanCaptureFlow layout="embedded" onUse={vi.fn()} onAskedAi={onAskedAi} />
+    );
+    await review();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'scan.askAi.label' }));
+
+    const [canvas, scene, shown] = reviewed.scan.mock.calls[0] as [unknown, unknown, unknown[]];
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+    expect(scene).toMatchObject({ units: 'mm' });
+    expect(shown).toHaveLength(1);
+    expect(ask).toHaveBeenCalledWith({ way: 'scan', text: 'scan.askAi.question', scan });
+    expect(onAskedAi).toHaveBeenCalledTimes(1);
+
+    // The phone page gives no way to close the scan, and it has no Ask AI.
+    unmount();
+    render(<ScanCaptureFlow layout="page" onUse={vi.fn()} />);
+    await review();
+    await screen.findByText('scan.use');
+    expect(screen.queryByRole('button', { name: 'scan.askAi.label' })).toBeNull();
+    useAskAiEntry.setState({ ask: null });
   });
 
   it('hands the outline on and starts over once the caller has taken it', async () => {

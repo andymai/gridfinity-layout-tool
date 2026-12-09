@@ -11,10 +11,12 @@ import { PhoneScanDialog } from './PhoneScanDialog';
 
 const flow = vi.hoisted(() => ({
   onUse: null as ((svg: string, count: number) => Promise<ScanUseOutcome>) | null,
+  onAskedAi: null as (() => void) | null | undefined,
 }));
 vi.mock('@/shared/scanReview/components/ScanCaptureFlow', () => ({
-  ScanCaptureFlow: ({ onUse }: { onUse: typeof flow.onUse }) => {
+  ScanCaptureFlow: ({ onUse, onAskedAi }: { onUse: typeof flow.onUse; onAskedAi?: () => void }) => {
     flow.onUse = onUse;
+    flow.onAskedAi = onAskedAi;
     return <p>capture flow</p>;
   },
 }));
@@ -62,6 +64,15 @@ describe('PhoneScanDialog', () => {
     expect(outcome).toEqual({ kind: 'taken' });
     expect(mockAdd).toHaveBeenCalledWith(expect.any(Array), undefined, { pack: true });
     expect(useDesignerStore.getState().ui.phoneScanSource).toBeNull();
+  });
+
+  it('closes when the scan goes to Ask AI, and adds no pocket by itself', async () => {
+    await openFlow();
+
+    act(() => flow.onAskedAi?.());
+
+    expect(useDesignerStore.getState().ui.phoneScanSource).toBeNull();
+    expect(mockAdd).not.toHaveBeenCalled();
   });
 
   it('asks for one real measurement before adding a pixel scan', async () => {

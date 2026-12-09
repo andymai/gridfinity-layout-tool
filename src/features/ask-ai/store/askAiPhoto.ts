@@ -8,7 +8,8 @@ interface AskAiPhotoState {
   readonly preparing: boolean;
   /** Why the last file that the reader picked cannot go. */
   readonly problem: 'unreadable' | 'tooLarge' | null;
-  readonly attach: (file: Blob) => Promise<void>;
+  /** `ready` hears the photo before the composer shows it, and only for a pick that is still the newest. */
+  readonly attach: (file: Blob, ready?: (photo: AskPhoto) => Promise<void>) => Promise<void>;
   readonly remove: () => void;
   /** Takes the photo out of the composer for a question, with the pick it was. */
   readonly take: () => { readonly photo: AskPhoto; readonly pick: number } | null;
@@ -23,16 +24,18 @@ export const useAskAiPhoto = create<AskAiPhotoState>()((set, get) => ({
   photo: null,
   preparing: false,
   problem: null,
-  attach: async (file) => {
+  attach: async (file, ready) => {
     const pick = ++picks;
     set({ preparing: true, problem: null });
-    const ready = await readyPhoto(file).catch(() => 'unreadable' as const);
+    const photo = await readyPhoto(file).catch(() => 'unreadable' as const);
     if (pick !== picks) return;
-    set(
-      typeof ready === 'string'
-        ? { preparing: false, problem: ready }
-        : { preparing: false, photo: ready }
-    );
+    if (typeof photo === 'string') {
+      set({ preparing: false, problem: photo });
+      return;
+    }
+    // The photo goes on with no extra when the extra fails.
+    await ready?.(photo).catch(() => undefined);
+    if (pick === picks) set({ preparing: false, photo });
   },
   remove: () => {
     picks++;

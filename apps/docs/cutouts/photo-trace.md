@@ -185,4 +185,5 @@ Some values don't leave one clean pocket, for example when a mirror keeps a half
 
 - [Scan with your phone](./phone-scan): take the photo with your phone and send the outline to the computer.
 - [Arrange cutouts](./arranging): pack the traced tools in the bin.
+- [Ask AI](../settings/labs#ask-ai-in-the-app): with Ask AI on, click <Ui k="askAi.title" /> beside <Ui k="common.cancel" /> to take the photo and its tools to a question.
 - [Check before you print](./print-checks): print a fit test before the full bin.

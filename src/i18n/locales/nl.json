@@ -4707,6 +4707,8 @@
   "scan.export.failed": "Het bestand kon niet worden gemaakt. Probeer het opnieuw.",
   "scan.title": "Een gereedschap scannen",
   "scan.use": "Deze omtrek gebruiken",
+  "scan.askAi.label": "Ask AI over deze scan vragen",
+  "scan.askAi.question": "Snijd een uitsparing voor elk gereedschap in deze scan en geef elke uitsparing een label.",
   "scan.useMany": "Deze {count} omtrekken gebruiken",
   "selectionToolbar.ariaLabel": "Selectieacties",
   "selectionToolbar.deleteAll": "Geselecteerde bins verwijderen",

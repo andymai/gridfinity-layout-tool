@@ -406,6 +406,7 @@ export function ScanToolDialog({
               onPhotoDone?.();
             }}
             onTraced={(svg) => ingestSvg(svg, 'desktop')}
+            onAskedAi={onImport ? undefined : handleClose}
           />
         </Suspense>
       )}

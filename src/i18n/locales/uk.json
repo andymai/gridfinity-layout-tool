@@ -4917,6 +4917,8 @@
   "scan.export.failed": "Не вдалося створити файл. Спробуйте ще раз.",
   "scan.title": "Сканувати інструмент",
   "scan.use": "Використати цей контур",
+  "scan.askAi.label": "Запитати Ask AI про цей скан",
+  "scan.askAi.question": "Виріж кишеню для кожного інструмента з цього скану й додай мітку до кожної кишені.",
   "scan.useMany": "Використати контури ({count})",
   "selectionToolbar.ariaLabel": "Дії з виділенням",
   "selectionToolbar.deleteAll": "Видалити виділені біни",
