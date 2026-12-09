@@ -7,6 +7,7 @@ const ALWAYS_KEY = 'gridfinity:ask-ai-reads-always';
 const CHAT_KEY = 'gridfinity:ask-ai-reads-chat';
 const APPLIED_KEY = 'gridfinity:ask-ai-applied-once';
 const PHOTOS_KEY = 'gridfinity:ask-ai-photos';
+const PLAN_OPENED_KEY = 'gridfinity:ask-ai-plan-opened-once';
 
 function read(store: () => Storage, key: string): boolean {
   try {
@@ -38,6 +39,8 @@ interface AskAiPrefs {
   readonly appliedOnce: boolean;
   /** The reader agreed once, on this device, that photos go to Ask AI with their questions. */
   readonly photosAllowed: boolean;
+  /** The reader opened a plan once, so the plan card no longer explains the preview. */
+  readonly openedPlanOnce: boolean;
   readonly allowReadsForChat: () => void;
   readonly allowReadsAlways: () => void;
   /** Back to a card for each read. */
@@ -46,6 +49,7 @@ interface AskAiPrefs {
   readonly newChat: () => void;
   readonly markApplied: () => void;
   readonly allowPhotos: () => void;
+  readonly markPlanOpened: () => void;
 }
 
 export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
@@ -53,6 +57,7 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
   readsChat: read(session, CHAT_KEY),
   appliedOnce: read(local, APPLIED_KEY),
   photosAllowed: read(local, PHOTOS_KEY),
+  openedPlanOnce: read(local, PLAN_OPENED_KEY),
   allowReadsForChat: () => {
     write(session, CHAT_KEY, true);
     set({ readsChat: true });
@@ -78,17 +83,23 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
     write(local, PHOTOS_KEY, true);
     set({ photosAllowed: true });
   },
+  markPlanOpened: () => {
+    write(local, PLAN_OPENED_KEY, true);
+    set({ openedPlanOnce: true });
+  },
 }));
 
 // Always allow holds for the whole browser, so another tab's choice, or a
 // cleared store, reaches this tab too. For this chat stays with this tab.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== null && ![ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY].includes(event.key)) return;
+    const keys = [ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY, PLAN_OPENED_KEY];
+    if (event.key !== null && !keys.includes(event.key)) return;
     useAskAiPrefs.setState({
       readsAlways: read(local, ALWAYS_KEY),
       appliedOnce: read(local, APPLIED_KEY),
       photosAllowed: read(local, PHOTOS_KEY),
+      openedPlanOnce: read(local, PLAN_OPENED_KEY),
     });
   });
 }
