@@ -7424,6 +7424,7 @@ const en: Record<string, string> = {
   'askAi.did.check': 'checked the drawer',
   'askAi.did.plan': 'planned it',
   'askAi.did.yours': 'read your layout',
+  'askAi.did.settings': 'read your printer settings',
   'askAi.did.design': 'read your design',
   'askAi.did.baseplate': 'read your baseplate',
   'askAi.did.photo': 'traced your photo',
