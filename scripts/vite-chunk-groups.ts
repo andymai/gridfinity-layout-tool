@@ -50,18 +50,14 @@ export function startupModules(graph: ModuleGraph, entry: string): Set<string> {
   return modules;
 }
 
-// A designer visit loads the designer's whole static graph. Automatic chunking
-// cuts that graph into one file for each set of lazy surfaces that share a
-// module with the designer, so most of those requests carry a few kB. Three
-// files hold these modules instead, split by who else needs a module, so that
-// no other surface downloads designer code that it does not run:
-//   designer-shell   a surface that every visitor downloads needs it too
-//   designer-light   a surface that needs little of this code needs it too
-//   designer-shared  the rest
+// A designer visit loads the designer's whole static graph, and automatic
+// chunking makes one file for each set of lazy surfaces that share a module
+// with the designer. The split by who else needs a module keeps designer code
+// away from a surface that does not run it.
 // Each set is closed under static imports once the startup modules are added,
-// and a set imports only from the sets above it, so the files cannot form an
-// import cycle. A module that needs three.js stays out: a surface that draws
-// nothing would load the 3D stack with it.
+// and a set imports only from the sets before it in DESIGNER_CHUNKS, so the
+// files cannot form an import cycle. A module that needs three.js stays out:
+// a surface that draws nothing would load the 3D stack with it.
 const designerChunkMaps = new WeakMap<GraphModule, Map<string, DesignerChunk>>();
 
 export function designerChunks(
