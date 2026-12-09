@@ -1,0 +1,22 @@
+src/features/ask-ai/hooks/useChatHistory.test.ts
+  s_92ac8ecdf864f5::t_5e1b3bb93255da 38-55,101-103,111-132,183-206
+  s_92ac8ecdf864f5::t_72511efb8b9838 207
+src/features/ask-ai/hooks/useChatHistory.ts
+  s_92ac8ecdf864f5::t_eb456d86f3dd5a 52-58,61-62,64,84,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9f14bd5cbe9dc95a30f7da031b234ec2b41ddcd6",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
