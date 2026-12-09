@@ -27,6 +27,7 @@ sources:
   - api/lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
+  - src/features/ask-ai/utils/chatHistory.ts
   - api/mcp.ts
   - api/lib/mcp/telemetry.ts
 ---
@@ -44,6 +45,7 @@ When you don't sign in, all of your work stays in your browser on this device:
 - your saved baseplates
 - your [cutout library](../cutouts/library)
 - your settings
+- your last [Ask AI](#ask-ai) chats in the app
 
 Each change saves automatically. Most data goes into the database in your browser. If your browser has no database, the Layout Tool falls back to the smaller local storage of about 5 MB. To see which one your browser uses, click <Ui k="sidebar.settings" /> (the gear icon in the header), then click <Ui k="settings.tabs.storage" />.
 
@@ -55,7 +57,7 @@ To delete the data in this browser:
 2. Click <Ui k="settings.tabs.storage" />.
 3. Click <Ui k="settings.storage.clearAllData" />, then confirm.
 
-This deletes your layouts, their history, the usage data, and the cached data. It keeps your settings, your saved bin designs, your saved baseplates and your cutout library. To remove everything, also clear the site data for gridfinitylayouttool.com in your browser settings.
+This deletes your layouts, their history, your Ask AI chats, the usage data, and the cached data. It keeps your settings, your saved bin designs, your saved baseplates and your cutout library. To remove everything, also clear the site data for gridfinitylayouttool.com in your browser settings.
 
 ## Sign-in and sync
 
@@ -169,7 +171,7 @@ Ask AI in the app can also read your bin designs and the baseplate settings of t
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.
 
-In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat** or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
+In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
 
 When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.
 
@@ -177,7 +179,11 @@ When a chat gets long, Ask AI condenses its earlier messages into a short summar
 
 A plan that Ask AI draws travels in its link, after the `#`. The browser never sends that part to a server.
 
-The chat stays in this browser tab, and it ends when you close the tab. <Ui k="settings.storage.clearAllData" /> in Settings ends the chat in this tab too.
+In the app, Ask AI keeps up to your last 20 chats in this browser, so you can open one again. A saved chat holds its questions, its answers and the data that you shared in it, but no photo. It stays on this device, and sync does not copy it to your account. When you ask in a saved chat, this browser sends that chat to the server again, as it does for each question.
+
+To see the saved chats, click the title of the chat at the top of Ask AI, or type `/history`. In that list, you can delete one chat, or click <Ui k="askAi.history.clear" /> to delete them all. <Ui k="settings.storage.clearAllData" /> in Settings deletes them too, and it ends the chat in this tab. After 20 chats, each new chat replaces the chat with the oldest last answer.
+
+In these docs, the chat stays in this browser tab, and it ends when you close the tab.
 
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 

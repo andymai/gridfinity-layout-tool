@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { AskCommand } from '@/agent/contract';
@@ -14,6 +15,8 @@ import { CheckUnavailable } from '../../adapter';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useChangePreview } from '../../hooks/useChangePreview';
+import { useChatHistory } from '../../hooks/useChatHistory';
+import { useChatScroll } from '../../hooks/useChatScroll';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useRest } from '../../hooks/useRest';
 import { useSituation } from '../../hooks/useSituation';
@@ -28,6 +31,7 @@ import { AskAiComposer } from '../AskAiComposer';
 import { AskAiEmpty } from '../AskAiEmpty';
 import { AskAiHeader } from '../AskAiHeader';
 import { AskAiHelpCard } from '../AskAiHelpCard';
+import { AskAiHistoryMenu } from '../AskAiHistoryMenu';
 import { AskAiPhotoConsent } from '../AskAiPhotoConsent';
 import { AskAiRest } from '../AskAiRest';
 import { ASK_AI_COMMANDS, menuCommands, parseCommand } from '../../commands/commands';
@@ -50,13 +54,6 @@ export interface AskAiPanelProps {
 }
 
 type PlanMap = Record<string, PlanView>;
-
-// Near the end, the panel follows a streaming answer; further up, it offers to jump there.
-const NEAR_END_PX = 160;
-
-const reduceMotion = (): boolean =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The small arrow after a Show me label: markup of the app's own, never of an answer.
 const SHOW_ME_ICON =
@@ -100,7 +97,6 @@ export function AskAiPanel({
       tokens.current++;
     };
   }, [mode]);
-  const scroller = useRef<HTMLDivElement>(null);
   // Stop also ends a compaction, which holds the chat until it ends.
   const working = chat.exchanges.some(isLive) || chat.compacting;
   const last = chat.exchanges.at(-1);
@@ -118,43 +114,10 @@ export function AskAiPanel({
     if (focusTick > 0) input.current?.focus();
   }, [focusTick]);
 
-  // Follow a streaming answer while the reader is near the bottom. Its end adds
-  // the action row or a notice, with no new text.
-  const progress = chat.exchanges
-    .map(
-      (e) =>
-        `${e.text.length}:${e.steps.length}:${e.request?.state ?? ''}:${e.status}:${e.notice ?? ''}`
-    )
-    .join();
-  const [atEnd, setAtEnd] = useState(true);
-  const nearEnd = (el: HTMLElement): boolean =>
-    el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END_PX;
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    if (nearEnd(el)) el.scrollTop = el.scrollHeight;
-    setAtEnd(nearEnd(el));
-  }, [progress]);
-  // A question field that grows takes its height from the chat.
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let height = el.clientHeight;
-    const observer = new ResizeObserver(() => {
-      const wasNearEnd = el.scrollHeight - el.scrollTop - height < NEAR_END_PX;
-      height = el.clientHeight;
-      if (wasNearEnd) el.scrollTop = el.scrollHeight;
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  function jumpToLatest(): void {
-    scroller.current?.scrollTo({
-      top: scroller.current.scrollHeight,
-      behavior: reduceMotion() ? 'auto' : 'smooth',
-    });
-  }
+  const { scroller, atEnd, onScroll, jumpToLatest } = useChatScroll(
+    chat.exchanges,
+    chatSession().chatId()
+  );
 
   // A later answer can show a plan from a condensed answer by its handle.
   const earlierPlans = useMemo(
@@ -197,14 +160,23 @@ export function AskAiPanel({
     setHeld(null);
   }
 
-  function newChat(): void {
+  function showChat(saved?: Conversation): void {
     setHeld(null);
     checkToken.current++;
     setHelpOpen(false);
     setShowEarlier(false);
     useAskAiPrefs.getState().newChat();
-    chatSession().newChat();
+    if (saved) chatSession().open(saved);
+    else chatSession().newChat();
   }
+  const newChat = (): void => showChat();
+  const titleButton = useRef<HTMLButtonElement>(null);
+  const history = useChatHistory({
+    show: showChat,
+    working,
+    // On a phone, focus would raise the keyboard over half of the sheet.
+    afterClose: () => variant !== 'sheet' && input.current?.focus(),
+  });
 
   // A tap owns no part of the composer, so the replies wait while it holds the reader's own words or photo.
   const composerFree =
@@ -280,6 +252,11 @@ export function AskAiPanel({
       showHelp: () => {
         setDraft('');
         setHelpOpen(true);
+      },
+      showHistory: () => {
+        if (!history.showMenu()) return false;
+        setDraft('');
+        return true;
       },
       compact: (focus) => {
         if (!chatSession().canCompact()) return false;
@@ -370,14 +347,34 @@ export function AskAiPanel({
         newChatDisabled={working}
         onClose={onClose}
         touch={variant === 'sheet'}
-      />
+        onTitle={
+          history.chats.length === 0
+            ? undefined
+            : () => (history.menuOpen ? history.closeMenu() : history.showMenu())
+        }
+        titleOpen={history.menuOpen}
+        titleDisabled={working}
+        titleRef={titleButton}
+      >
+        {history.menuOpen && (
+          <AskAiHistoryMenu
+            chats={history.chats}
+            currentId={chatSession().chatId()}
+            anchor={titleButton}
+            onOpen={(id) => void history.open(id)}
+            onDelete={history.remove}
+            onClose={history.closeMenu}
+            touch={variant === 'sheet'}
+          />
+        )}
+      </AskAiHeader>
 
       <div className="relative min-h-0 flex-1">
         <div
           ref={scroller}
           data-keep-scroll
           className="h-full overflow-y-auto overscroll-contain px-4 py-4"
-          onScroll={(event) => setAtEnd(nearEnd(event.currentTarget))}
+          onScroll={onScroll}
         >
           {/* The help card says what the start text says, so it takes its place. */}
           {!started && !helpOpen && (

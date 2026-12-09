@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import { chatSession, chatSnapshot, liveExchange } from './askAiChat';
+import { listChats, loadChat } from './chatHistory';
 
 const sse = (events: [string, unknown][]): Response =>
   new Response(events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join(''), {
@@ -39,11 +41,16 @@ const condensed = (kept: string[]): Response =>
 
 const fetchMock = vi.fn<typeof fetch>();
 
-beforeEach(() => {
+beforeEach(async () => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
   chatSession().newChat();
+  await listChats();
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase(ASK_AI_HISTORY_DB_NAME);
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  });
 });
 
 describe('the chat snapshot', () => {
@@ -71,14 +78,61 @@ describe('the chat snapshot', () => {
   });
 });
 
+describe('the chat history', () => {
+  it('saves a chat with each answer, and keeps it when a new chat starts', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
+    await chatSession().ask('Q1?', 'app/layout');
+    await vi.waitFor(async () => expect((await listChats()).map((c) => c.title)).toEqual(['Q0?']));
+    const [saved] = await listChats();
+    expect(saved?.id).toBe(chatSession().chatId());
+    expect((await loadChat(saved?.id ?? ''))?.turns.map((turn) => turn.question)).toEqual([
+      'Q0?',
+      'Q1?',
+    ]);
+
+    chatSession().newChat();
+    fetchMock.mockResolvedValueOnce(answered('Q2?', 2));
+    await chatSession().ask('Q2?', 'app/layout');
+    await vi.waitFor(async () =>
+      expect((await listChats()).map((c) => c.title)).toEqual(['Q2?', 'Q0?'])
+    );
+  });
+
+  it('goes on with a saved chat that opens, under the same entry', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+    const first = chatSession().chatId();
+    await vi.waitFor(async () => expect(await listChats()).toHaveLength(1));
+    chatSession().newChat();
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
+    await chatSession().ask('Q1?', 'app/layout');
+    await vi.waitFor(async () => expect(await listChats()).toHaveLength(2));
+
+    const saved = await loadChat(first);
+    if (saved) chatSession().open(saved);
+    expect(chatSnapshot().exchanges.map((e) => e.question)).toEqual(['Q0?']);
+    fetchMock.mockResolvedValueOnce(answered('Q2?', 2));
+    await chatSession().ask('Q2?', 'app/layout');
+
+    await vi.waitFor(async () =>
+      expect((await loadChat(first))?.turns.map((turn) => turn.question)).toEqual(['Q0?', 'Q2?'])
+    );
+    expect((await listChats()).map((c) => c.title)).toEqual(['Q0?', 'Q1?']);
+  });
+});
+
 describe('a full data clear', () => {
   it('stops the saves of the chat in this tab, so an answer that ends after it leaves nothing', async () => {
     vi.resetModules();
     const { markAppDataCleared } = await import('@/core/storage/dataCleared');
     const fresh = await import('./askAiChat');
+    const history = await import('./chatHistory');
     fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
     await fresh.chatSession().ask('Q0?', 'app/layout');
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toContain('Q0?');
+    await vi.waitFor(async () => expect(await history.listChats()).toHaveLength(1));
 
     markAppDataCleared();
     sessionStorage.clear();
@@ -87,5 +141,8 @@ describe('a full data clear', () => {
 
     expect(fresh.chatSnapshot().exchanges.map((e) => e.question)).toEqual(['Q0?', 'Q1?']);
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const kept = await history.loadChat(fresh.chatSession().chatId());
+    expect(kept?.turns.map((turn) => turn.question)).toEqual(['Q0?']);
   });
 });

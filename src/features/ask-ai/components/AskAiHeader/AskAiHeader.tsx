@@ -1,5 +1,7 @@
-import { IconButton, cn } from '@/design-system';
+import type { ReactNode, RefObject } from 'react';
+import { Button, ChevronDownIcon, IconButton, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { COARSE_TARGET } from '../../utils/coarseTarget';
 
 export interface AskAiHeaderProps {
   /** The conversation's title: its first question, or "New chat". */
@@ -11,6 +13,11 @@ export interface AskAiHeaderProps {
   readonly onClose?: () => void;
   /** Touch: 44 px targets and the sparkle, as on a phone. */
   readonly touch?: boolean;
+  readonly onTitle?: () => void;
+  readonly titleOpen?: boolean;
+  readonly titleDisabled?: boolean;
+  readonly titleRef?: RefObject<HTMLButtonElement | null>;
+  readonly children?: ReactNode;
 }
 
 const SPARKLE = 'M8 1.2l1.55 4.25L13.8 7 9.55 8.55 8 12.8 6.45 8.55 2.2 7l4.25-1.55z';
@@ -26,6 +33,11 @@ export function AskAiHeader({
   newChatDisabled,
   onClose,
   touch = false,
+  onTitle,
+  titleOpen = false,
+  titleDisabled,
+  titleRef,
+  children,
 }: AskAiHeaderProps) {
   const t = useTranslation();
   const icon = touch ? 'h-[18px] w-[18px]' : 'h-[15px] w-[15px]';
@@ -33,7 +45,7 @@ export function AskAiHeader({
   return (
     <header
       className={cn(
-        'flex flex-none items-center border-b border-stroke-subtle',
+        'relative flex flex-none items-center border-b border-stroke-subtle',
         touch ? 'h-[52px] gap-1.5 pr-1 pl-4' : 'h-12 gap-2 pr-3 pl-4'
       )}
     >
@@ -44,11 +56,38 @@ export function AskAiHeader({
       )}
       <h2
         className={cn(
-          'min-w-0 truncate font-semibold tracking-[-0.01em] text-content',
-          touch ? 'text-base' : 'text-sm'
+          'min-w-0 font-semibold tracking-[-0.01em] text-content',
+          touch ? 'text-base' : 'text-sm',
+          onTitle ? 'flex' : 'truncate'
         )}
       >
-        {title}
+        {onTitle ? (
+          <Button
+            ref={titleRef}
+            variant="ghost"
+            aria-haspopup="menu"
+            aria-expanded={titleOpen}
+            title={t('askAi.history.title')}
+            disabled={titleDisabled}
+            className={cn(
+              'h-8 min-w-0 gap-1 px-2 font-semibold tracking-[-0.01em] text-content',
+              touch ? '-ml-1 text-base' : '-ml-2 text-sm',
+              COARSE_TARGET
+            )}
+            onClick={onTitle}
+          >
+            <span className="min-w-0 truncate">{title}</span>
+            <ChevronDownIcon
+              size="xs"
+              className={cn(
+                'text-content-tertiary transition-transform motion-reduce:transition-none',
+                titleOpen && 'rotate-180'
+              )}
+            />
+          </Button>
+        ) : (
+          title
+        )}
       </h2>
       <span className="flex-none rounded border border-stroke px-[5px] py-px text-[10px] font-medium tracking-[0.04em] text-content-secondary uppercase">
         {t('askAi.beta')}
@@ -100,6 +139,7 @@ export function AskAiHeader({
           </svg>
         </IconButton>
       )}
+      {children}
     </header>
   );
 }

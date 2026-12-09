@@ -6,6 +6,8 @@ import type { AskAiMode } from '../utils/askAiMode';
 export interface CommandHost {
   readonly newChat: () => void;
   readonly showHelp: () => void;
+  /** Opens the list of saved chats; false when the history holds none. */
+  readonly showHistory: () => boolean;
   /** Condenses the earlier messages, with what to keep in focus; false when there is nothing to condense. */
   readonly compact: (focus: string) => boolean;
   readonly ask: (question: string, command?: AskCommand) => void;
@@ -64,6 +66,13 @@ export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
     descriptionKey: 'askAi.command.compact',
     run: (args, _typed, host) =>
       host.compact(args.trim()) ? null : 'askAi.command.compactNothing',
+  },
+  {
+    name: 'history',
+    modes: EVERY_TOOL,
+    kind: 'chat',
+    descriptionKey: 'askAi.command.history',
+    run: (_args, _typed, host) => (host.showHistory() ? null : 'askAi.command.historyNothing'),
   },
   {
     name: 'help',
