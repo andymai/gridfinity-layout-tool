@@ -1,0 +1,27 @@
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_6d52fee4c8b570 274-300
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_0c274f19c98b5b 117-118,121,170
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_37d1c5dedf1d2b 60-61,63-64,98,100,111
+src/features/ask-ai/hooks/useChatScroll.ts
+  s_92ac8ecdf864f5::t_0c274f19c98b5b 22,43
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.history.test.tsx
+  s_92ac8ecdf864f5::t_b15c75c586cd1c 182-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6e33aab94aed0839916a9d66464a4226b3d6c41c",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
