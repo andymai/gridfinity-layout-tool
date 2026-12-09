@@ -13,6 +13,10 @@ const QUESTION_GAP_PX = 16;
  */
 type Follow = 'question' | 'end' | 'none';
 
+/** A card that waits for the maker's answer carries this, and the chat keeps it whole in view. */
+export const KEEP_IN_VIEW = 'data-keep-in-view';
+const ASKING_CARD = `:scope > article:last-of-type [${KEEP_IN_VIEW}]`;
+
 interface Seen {
   top: number;
   height: number;
@@ -40,6 +44,22 @@ function questionTop(el: HTMLElement): number {
   return offset + el.scrollTop - QUESTION_GAP_PX;
 }
 
+/** The position nearest to `base` that shows the whole card, or the top of a card taller than the chat. */
+function withCard(el: HTMLElement, card: Element | null, base: number): number {
+  if (!card || card.getClientRects().length === 0) return base;
+  const box = card.getBoundingClientRect();
+  const origin = el.getBoundingClientRect().top - el.scrollTop;
+  const top = box.top - origin - QUESTION_GAP_PX;
+  const bottom = box.bottom - origin + QUESTION_GAP_PX;
+  return Math.min(top, Math.max(base, bottom - el.clientHeight));
+}
+
+/** The buttons of a card are at its bottom, so a card that runs past the edge hides them. */
+function cardCut(el: HTMLElement, card: Element | null): boolean {
+  if (!card || card.getClientRects().length === 0) return false;
+  return card.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1;
+}
+
 export interface ChatScroll {
   readonly scroller: RefObject<HTMLDivElement | null>;
   readonly atEnd: boolean;
@@ -53,6 +73,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
   const follow = useRef<Follow>('end');
   // The chat as the panel last left it. A different position now is the reader's own move.
   const seen = useRef<Seen | null>(null);
+  const shownCard = useRef<Element | null>(null);
 
   const track = useCallback((el: HTMLElement): void => {
     const was = seen.current;
@@ -74,13 +95,19 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
   const settle = useCallback(
     (el: HTMLElement): void => {
       track(el);
+      const card = el.querySelector(ASKING_CARD);
+      // A card that starts to ask needs an answer, so it brings the reader to it from any place.
+      // Only the question mode holds it after that: a reader who goes to its end stays there.
+      if (card && card !== shownCard.current) follow.current = 'question';
+      shownCard.current = card;
       if (follow.current === 'question') {
-        el.scrollTop = Math.min(el.scrollHeight - el.clientHeight, questionTop(el));
+        const end = el.scrollHeight - el.clientHeight;
+        el.scrollTop = withCard(el, card, Math.min(end, questionTop(el)));
       } else if (follow.current === 'end') {
         el.scrollTop = el.scrollHeight;
       }
       seen.current = seenOf(el);
-      setAtEnd(nearEnd(el));
+      setAtEnd(nearEnd(el) && !cardCut(el, card));
     },
     [track]
   );
@@ -135,7 +162,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
       if (!el) return;
       track(el);
       seen.current = seenOf(el);
-      setAtEnd(nearEnd(el));
+      setAtEnd(nearEnd(el) && !cardCut(el, shownCard.current));
     },
     jumpToLatest: () => {
       scroller.current?.scrollTo({

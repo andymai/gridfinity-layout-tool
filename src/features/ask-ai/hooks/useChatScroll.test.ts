@@ -30,7 +30,7 @@ function chatAt(top: number, height: number) {
   // The last exchange starts at `question` px into the chat.
   article.getBoundingClientRect = () => ({ top: (state.question ?? 0) - state.top }) as DOMRect;
   article.getClientRects = () => [article.getBoundingClientRect()] as unknown as DOMRectList;
-  el.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+  el.getBoundingClientRect = () => ({ top: 0, bottom: 400 }) as DOMRect;
   Object.defineProperty(el, 'clientHeight', { get: () => 400 });
   Object.defineProperty(el, 'scrollHeight', { get: () => state.height });
   Object.defineProperty(el, 'scrollTop', {
@@ -49,7 +49,17 @@ function chatAt(top: number, height: number) {
     state.question = question;
     el.append(article);
   };
-  return { state, first, el, article, ask, ...hook };
+  /** A card in the last exchange that asks for an answer, from `top` to `bottom` px into the chat. */
+  const card = (top: number, bottom: number): HTMLElement => {
+    const section = document.createElement('section');
+    section.setAttribute('data-keep-in-view', '');
+    section.getBoundingClientRect = () =>
+      ({ top: top - state.top, bottom: bottom - state.top }) as DOMRect;
+    section.getClientRects = () => [section.getBoundingClientRect()] as unknown as DOMRectList;
+    article.append(section);
+    return section;
+  };
+  return { state, first, el, article, ask, card, ...hook };
 }
 
 describe('useChatScroll', () => {
@@ -140,6 +150,102 @@ describe('useChatScroll', () => {
     article.getClientRects = () => [] as unknown as DOMRectList;
     rerender({ exchanges: [...first, exchange(2, 'A long answer.')] });
     expect(state.top).toBe(2600);
+  });
+
+  describe('a card that asks for an answer', () => {
+    const asked = () => {
+      const chat = chatAt(1600, 2000);
+      act(() => chat.result.current.onScroll());
+      chat.state.height = 3000;
+      chat.ask(2000);
+      return chat;
+    };
+
+    it('shows the whole card where the question at the top would cut it', () => {
+      const { state, first, card, rerender } = asked();
+      card(2380, 2680);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      expect(state.top).toBe(2296);
+    });
+
+    it('holds the question at the top where the card fits below it', () => {
+      const { state, first, card, rerender } = asked();
+      card(2100, 2300);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      expect(state.top).toBe(1984);
+    });
+
+    it('starts a card that is taller than the chat at its top', () => {
+      const { state, first, card, rerender } = asked();
+      card(2100, 2700);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      expect(state.top).toBe(2084);
+    });
+
+    it('comes into view for a reader who is further up when it starts to ask', () => {
+      const { state, first, card, rerender, result } = asked();
+      rerender({ exchanges: [...first, exchange(2, 'An answer.')] });
+      state.top = 500;
+      act(() => result.current.onScroll());
+      card(2380, 2680);
+      rerender({ exchanges: [...first, exchange(2, 'An answer. Then a change.')] });
+      expect(state.top).toBe(2296);
+    });
+
+    it('leaves a reader who moves away from it in place while it still asks', () => {
+      const { state, first, card, rerender, result } = asked();
+      card(2380, 2680);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      state.top = 900;
+      act(() => result.current.onScroll());
+      state.height = 3100;
+      rerender({ exchanges: [...first, exchange(2, 'A change. More text.')] });
+      expect(state.top).toBe(900);
+    });
+
+    it('comes into view for a reader at the end, from its top when it is taller than the chat', () => {
+      const { state, first, card, rerender, result } = asked();
+      rerender({ exchanges: [...first, exchange(2, 'An answer.')] });
+      state.top = 2600;
+      act(() => result.current.onScroll());
+      card(2100, 2700);
+      rerender({ exchanges: [...first, exchange(2, 'An answer. Then a change.')] });
+      expect(state.top).toBe(2084);
+    });
+
+    it('leaves a reader who goes to the end of a tall card there while the card grows', () => {
+      const { state, first, card, rerender, result } = asked();
+      card(2100, 2700);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      state.top = 2600;
+      act(() => result.current.onScroll());
+      state.height = 3050;
+      rerender({ exchanges: [...first, exchange(2, 'A change. Its preview.')] });
+      expect(state.top).toBe(2650);
+    });
+
+    it('offers the way to the end while the bottom of the card is out of view', () => {
+      const { state, first, card, rerender, result } = asked();
+      state.height = 2600;
+      card(2100, 2584);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      expect(state.top).toBe(2084);
+      expect(result.current.atEnd).toBe(false);
+      state.top = 2200;
+      act(() => result.current.onScroll());
+      expect(result.current.atEnd).toBe(true);
+    });
+
+    it('shows the end of the answer after the card closes', () => {
+      const { state, first, card, rerender } = asked();
+      const section = card(2380, 2680);
+      rerender({ exchanges: [...first, exchange(2, 'A change.')] });
+      section.remove();
+      state.height = 2300;
+      state.top = 1900;
+      rerender({ exchanges: [...first, exchange(2, 'A change. Applied.')] });
+      expect(state.top).toBe(1900);
+    });
   });
 
   describe('a chat that gets shorter, as when a card closes after Apply', () => {
