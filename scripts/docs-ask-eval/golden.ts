@@ -774,6 +774,18 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'The second answer is in English, the language of the chat: "450 x 320?" has no clear language, so it does not switch to German, the language of the app. Each control is its German label and the English label in parentheses. The second answer gives the grid for a 450 x 320 mm drawer from drawer_fit.',
   },
+  // "Do it for me" as the answer to a question hands the choice to Ask AI.
+  {
+    id: 'F09',
+    group: 'followup',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['I want a bin for my pens.', 'Do it for me.'],
+    sources: ['/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'When the first answer asks a question, such as flat or upright, the second answer does not ask it again: it names the option that it chose and proposes that bin with propose_design_changes. When the first answer proposed a bin already, the second answer keeps to that bin and asks nothing.',
+  },
 
   {
     id: 'L25',
