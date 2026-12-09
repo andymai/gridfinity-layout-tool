@@ -50,16 +50,17 @@ const description = computed(() => planDescription(props.plan));
         />
         <!-- The halo in the bin's own color keeps a label readable on a see-through upper bin. -->
         <text
-          v-if="bin.text"
+          v-for="line in bin.lines"
+          :key="line.y"
           :x="bin.x + bin.w / 2"
-          :y="bin.y + bin.h / 2"
+          :y="line.y"
           :font-size="FONT"
           :fill="bin.textColor"
           :stroke="bin.color"
           text-anchor="middle"
           dominant-baseline="central"
         >
-          {{ bin.text }}
+          {{ line.text }}
         </text>
       </g>
     </svg>

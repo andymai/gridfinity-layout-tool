@@ -14,9 +14,17 @@ export interface PlanMapSource {
 // Viewbox units per grid unit. A label character is about 0.55 of the font size.
 export const CELL = 24;
 export const FONT = 8;
+const LINE = 10;
+const MAX_LINES = 3;
 
 const DARK_TEXT = '#1b1b1f';
 const LIGHT_TEXT = '#ffffff';
+
+export interface MapLine {
+  readonly text: string;
+  /** The middle of the line. */
+  readonly y: number;
+}
 
 export interface MapBin {
   readonly key: number;
@@ -26,7 +34,7 @@ export interface MapBin {
   readonly h: number;
   readonly color: string;
   readonly upper: boolean;
-  readonly text: string;
+  readonly lines: readonly MapLine[];
   readonly textColor: string;
 }
 
@@ -59,11 +67,28 @@ export function labelColor(fill: string): string {
   return onDark >= onLight ? DARK_TEXT : LIGHT_TEXT;
 }
 
+const wordsOf = (label: string): string[] => label.split(/\s+/).filter((word) => word !== '');
+
+const cut = (label: string, chars: number): string =>
+  chars >= 2 ? `${label.slice(0, chars - 1).trimEnd()}…` : '';
+
 export function fitLabel(label: string, chars: number): string {
   if (label.length <= chars) return label;
   const first = label.split(/\s+/)[0];
-  if (first.length <= chars) return first;
-  return chars >= 2 ? `${label.slice(0, chars - 1).trimEnd()}…` : '';
+  return first.length <= chars ? first : cut(label, chars);
+}
+
+/** The label on up to `rows` lines, broken at its spaces. A label that needs more room keeps one line. */
+export function fitLines(label: string, chars: number, rows: number): string[] {
+  const lines: string[] = [];
+  for (const word of wordsOf(label)) {
+    const joined = `${lines.at(-1) ?? ''} ${word}`;
+    if (lines.length > 0 && joined.length <= chars) lines[lines.length - 1] = joined;
+    else lines.push(word);
+  }
+  if (lines.length <= rows && lines.every((line) => line.length <= chars)) return lines;
+  const one = fitLabel(label, chars);
+  return one === '' ? [] : [one];
 }
 
 // The grid's origin is the front-left corner, so the front of the drawer is at
@@ -73,27 +98,46 @@ export function planMapView(plan: PlanMapSource): PlanMapView {
   const { width, depth } = plan.grid;
   const inside = (size: number): number[] =>
     Array.from({ length: Math.ceil(size) - 1 }, (_, i) => i + 1);
+  const labeled = plan.bins
+    .map((bin, key) => ({ bin, key }))
+    .sort((a, b) => a.bin.layer - b.bin.layer || a.key - b.key)
+    .map(({ bin, key }) => {
+      const chars = Math.max(0, Math.floor((bin.width * CELL - 4) / (FONT * 0.55)));
+      const rows = Math.max(1, Math.min(MAX_LINES, Math.floor((bin.depth * CELL - 6) / LINE)));
+      const texts = fitLines(bin.label, chars, rows);
+      return { bin, key, chars, texts, name: wordsOf(bin.label).join(' ') };
+    });
+  const namesOf = new Map<string, Set<string>>();
+  for (const { texts, name } of labeled) {
+    const shown = texts.join(' ');
+    namesOf.set(shown, (namesOf.get(shown) ?? new Set<string>()).add(name));
+  }
   return {
     width: width * CELL,
     height: depth * CELL,
     columns: inside(width).map((x) => x * CELL),
     rows: inside(depth).map((y) => (depth - y) * CELL),
-    bins: plan.bins
-      .map((bin, key) => ({ bin, key }))
-      .sort((a, b) => a.bin.layer - b.bin.layer || a.key - b.key)
-      .map(({ bin, key }) => {
-        const w = bin.width * CELL;
-        return {
-          key,
-          x: bin.x * CELL,
-          y: (depth - bin.y - bin.depth) * CELL,
-          w,
-          h: bin.depth * CELL,
-          color: bin.color,
-          upper: bin.layer > 1,
-          text: fitLabel(bin.label, Math.max(0, Math.floor((w - 4) / (FONT * 0.55)))),
-          textColor: labelColor(bin.color),
-        };
-      }),
+    bins: labeled.map(({ bin, key, chars, texts, name }) => {
+      const shown = texts.join(' ');
+      // A first word alone can be the whole name of another bin, so the two would read as one thing.
+      const clash = shown !== name && (namesOf.get(shown)?.size ?? 0) > 1;
+      const kept = clash ? [cut(name, chars)].filter((text) => text !== '') : texts;
+      const y = (depth - bin.y - bin.depth) * CELL;
+      const h = bin.depth * CELL;
+      return {
+        key,
+        x: bin.x * CELL,
+        y,
+        w: bin.width * CELL,
+        h,
+        color: bin.color,
+        upper: bin.layer > 1,
+        lines: kept.map((text, i) => ({
+          text,
+          y: y + h / 2 + (i - (kept.length - 1) / 2) * LINE,
+        })),
+        textColor: labelColor(bin.color),
+      };
+    }),
   };
 }

@@ -51,6 +51,14 @@ describe('planMapSvg', () => {
     expect(svg).toContain('fill="#f87171"');
   });
 
+  it('writes a long label on two lines in a bin that is deep enough for them', () => {
+    const { svg } = planMapSvg({
+      grid: { width: 2, depth: 2 },
+      bins: [bin('Tape measure', { depth: 2 })],
+    });
+    expect(svg).toMatch(/ y="21.8" [^>]*>Tape<\/text><text [^>]* y="31.8" [^>]*>measure<\/text>/);
+  });
+
   it('draws a neutral fill for a color that is not a hex value', () => {
     const { svg } = planMapSvg({
       grid: { width: 2, depth: 1 },

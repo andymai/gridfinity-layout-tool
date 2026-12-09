@@ -40,10 +40,14 @@ export function planMapSvg(plan: PlanMapSource): PlanMapSvg {
   ];
   const bins = map.bins.map((bin) => {
     const fill = safeColor(bin.color);
-    const text =
-      bin.text !== '' && DRAWABLE.test(bin.text)
-        ? `<text x="${bin.x + bin.w / 2}" y="${bin.y + bin.h / 2 + FONT * 0.35}" fill="${bin.textColor}" stroke="${fill}" stroke-width="2" paint-order="stroke">${escapeXml(bin.text)}</text>`
-        : '';
+    const text = bin.lines.every((line) => DRAWABLE.test(line.text))
+      ? bin.lines
+          .map(
+            (line) =>
+              `<text x="${bin.x + bin.w / 2}" y="${line.y + FONT * 0.35}" fill="${bin.textColor}" stroke="${fill}" stroke-width="2" paint-order="stroke">${escapeXml(line.text)}</text>`
+          )
+          .join('')
+      : '';
     const outline = bin.upper ? ` stroke="${UPPER_LINE}" stroke-width="1"` : '';
     return `<g><rect x="${bin.x + 1}" y="${bin.y + 1}" width="${bin.w - 2}" height="${bin.h - 2}" rx="3" fill="${fill}"${outline}/>${text}</g>`;
   });
