@@ -162,7 +162,7 @@ export interface SessionHost {
   /** The sessionStorage key of this panel's chat. */
   readonly storageKey: string;
   readonly storage: () => Pick<Storage, 'getItem' | 'setItem'> | null;
-  /** Called with each chat as the session stores it, for a host that keeps a history. */
+  /** Called with a chat each time it changes, for a host that keeps a history. A chat that only opens did not change. */
   readonly kept?: (conversation: Conversation) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
   /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
@@ -198,6 +198,10 @@ export interface Session {
   stop(): void;
   retry(page: string): Promise<void>;
   newChat(): void;
+  /** Shows another chat in place of this one, such as one from a history, and goes on with it. */
+  open(conversation: Conversation): void;
+  /** The id of the chat that it shows, which a history knows it by. */
+  chatId(): string;
   /**
    * Condenses all but the last few questions and answers into one summary
    * that the server writes. True when the chat was condensed.

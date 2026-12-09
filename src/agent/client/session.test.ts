@@ -292,16 +292,92 @@ describe('createSession', () => {
     });
   });
 
-  it('gives the host each chat as it stores it, so the host can keep a history', async () => {
+  it('gives the host a chat each time it changes, so the host can keep a history', async () => {
     const kept: unknown[] = [];
     session = start({ kept: (conversation) => void kept.push(conversation) });
     fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
     await session.ask('Q?', '/');
+    expect(kept).toHaveLength(1);
     expect(kept.at(-1)).toMatchObject({ sessionId: 'session-0001', turns: [{ question: 'Q?' }] });
     expect(kept.at(-1)).toEqual(JSON.parse(storage.getItem(KEY) ?? 'null'));
 
     session.newChat();
-    expect(kept.at(-1)).toEqual({ sessionId: 'session-0001', turns: [] });
+    expect(kept).toHaveLength(1);
+    expect(JSON.parse(storage.getItem(KEY) ?? 'null')).toMatchObject({ turns: [] });
+  });
+
+  describe('a chat from the history', () => {
+    const saved = {
+      sessionId: 'session-saved',
+      turns: [
+        {
+          question: 'How deep is a 3u bin?',
+          page: 'app/layout',
+          locale: 'en',
+          signature: 'b'.repeat(64),
+          messages: [[{ type: 'text', text: 'It is 21 mm.' }]],
+        },
+      ],
+      earlier: [{ question: 'The first one?', text: 'An older answer.' }],
+    };
+
+    it('opens with its answers, in the tab, and goes on with its turns', async () => {
+      const kept: unknown[] = [];
+      session = start({ kept: (conversation) => void kept.push(conversation) });
+      fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+      await session.ask('Q?', '/');
+
+      const first = session.chatId();
+      session.open(saved);
+      expect(first).not.toBe('session-saved');
+      expect(session.chatId()).toBe('session-saved');
+      expect(state.earlier.map((e) => e.question)).toEqual(['The first one?']);
+      expect(state.exchanges.map((e) => [e.question, e.text, e.status])).toEqual([
+        ['How deep is a 3u bin?', 'It is 21 mm.', 'done'],
+      ]);
+      expect(JSON.parse(storage.getItem(KEY) ?? 'null')).toEqual(saved);
+      // A history that heard of it would count the chat as changed, and list it first.
+      expect(kept).toHaveLength(1);
+
+      fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+      await session.ask('And a 6u bin?', '/');
+      expect(bodyOf(1)).toMatchObject({ sessionId: 'session-saved', turns: saved.turns });
+      expect(kept).toHaveLength(2);
+      expect(kept.at(-1)).toMatchObject({ sessionId: 'session-saved' });
+    });
+
+    it('gives each shown answer an id that no other answer of the page has', async () => {
+      fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+      await session.ask('Q?', '/');
+      const before = state.exchanges.map((e) => e.id);
+
+      session.open(saved);
+      const ids = [...state.earlier, ...state.exchanges].map((e) => e.id);
+      expect(new Set([...before, ...ids]).size).toBe(before.length + ids.length);
+    });
+
+    it('stops the answer that streams, so it does not land in the opened chat', async () => {
+      let release: (response: Response) => void = () => undefined;
+      fetchMock.mockImplementationOnce(
+        (_url, init) =>
+          new Promise<Response>((resolve, reject) => {
+            release = resolve;
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Stopped', 'AbortError'))
+            );
+          })
+      );
+      const asked = session.ask('Q?', '/');
+      await vi.waitFor(() => expect(session.busy()).toBe(true));
+
+      session.open(saved);
+      release(answer(undefined, 'Late.'));
+      await asked;
+
+      expect(session.busy()).toBe(false);
+      expect(state.exchanges.map((e) => e.question)).toEqual(['How deep is a 3u bin?']);
+      expect(JSON.parse(storage.getItem(KEY) ?? 'null')).toEqual(saved);
+    });
   });
 
   it('records where each question was asked, and asks it there again on Retry', async () => {

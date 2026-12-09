@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Conversation, StoredTurn } from '@/agent/client/history';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
-import { HISTORY_LIMITS, listChats, loadChat, saveChat } from './chatHistory';
+import {
+  HISTORY_LIMITS,
+  clearChats,
+  deleteChat,
+  listChats,
+  loadChat,
+  saveChat,
+  subscribeHistory,
+} from './chatHistory';
 
 const turn = (question: string, answer = `About ${question}`): StoredTurn => ({
   question,
@@ -196,6 +204,83 @@ describe('the chat history', () => {
 
     await saveChat(chat('b', 'After the clear?'));
     expect(await titles()).toEqual(['After the clear?']);
+  });
+
+  describe('a delete', () => {
+    it('takes one chat out, with its questions and answers, and keeps the others', async () => {
+      await saveChat(chat('a', 'First?'));
+      await saveChat(chat('b', 'Second?'));
+
+      expect(await deleteChat('a')).toBe(true);
+
+      expect(await titles()).toEqual(['Second?']);
+      expect(await loadChat('a')).toBeNull();
+      expect(await loadChat('b')).not.toBeNull();
+    });
+
+    it('is done for a chat that the history does not hold', async () => {
+      await saveChat(chat('a', 'First?'));
+      expect(await deleteChat('missing')).toBe(true);
+      expect(await titles()).toEqual(['First?']);
+    });
+
+    it('takes each chat out on a clear of the history', async () => {
+      await saveChat(chat('a', 'First?'));
+      await saveChat(chat('b', 'Second?'));
+
+      expect(await clearChats()).toBe(true);
+
+      expect(await listChats()).toEqual([]);
+      expect(await loadChat('a')).toBeNull();
+      expect(await loadChat('b')).toBeNull();
+    });
+
+    it('tells when it could not write, so the list can keep its row', async () => {
+      await saveChat(chat('a', 'First?'));
+      const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+        throw new DOMException('The store is full.', 'QuotaExceededError');
+      });
+
+      expect(await deleteChat('a')).toBe(false);
+      expect(await clearChats()).toBe(false);
+
+      transaction.mockRestore();
+      expect(await titles()).toEqual(['First?']);
+    });
+  });
+
+  describe('a listener', () => {
+    it('hears each save, delete and clear after the database holds it', async () => {
+      const seen: string[][] = [];
+      const stop = subscribeHistory(() => void titles().then((list) => seen.push(list)));
+
+      await saveChat(chat('a', 'First?'));
+      await saveChat(chat('b', 'Second?'));
+      await deleteChat('a');
+      await clearChats();
+      await vi.waitFor(() => expect(seen).toHaveLength(4));
+
+      expect(seen).toEqual([['First?'], ['Second?', 'First?'], ['Second?'], []]);
+      stop();
+    });
+
+    it('hears nothing after it stops, and nothing from a change that failed', async () => {
+      const heard = vi.fn();
+      const stop = subscribeHistory(heard);
+      // The open comes first: fake-indexeddb makes its upgrade through `transaction` too.
+      await listChats();
+      const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+        throw new DOMException('The store is full.', 'QuotaExceededError');
+      });
+      await saveChat(chat('a', 'First?'));
+      await deleteChat('a');
+      transaction.mockRestore();
+      expect(heard).not.toHaveBeenCalled();
+
+      stop();
+      await saveChat(chat('a', 'First?'));
+      expect(heard).not.toHaveBeenCalled();
+    });
   });
 
   describe('after a full data clear, which leaves the chat in memory until the reload', () => {
