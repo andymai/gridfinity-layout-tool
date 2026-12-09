@@ -787,7 +787,7 @@ describe('the chat size', () => {
   it('condenses all but the last four turns, and keeps the rest on the device for display', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
     fetchMock.mockResolvedValueOnce(condensedChat(['C?', 'D?', 'E?', 'F?']));
-    expect(await session.compact('the drawer')).toBe(true);
+    expect(await session.compact('the drawer')).toBe('done');
     expect(bodyOf(6)).toMatchObject({ op: 'compact', focus: 'the drawer' });
     expect((bodyOf(6).turns as unknown[]).length).toBe(6);
     expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
@@ -858,7 +858,7 @@ describe('the chat size', () => {
     await session.ask('B?', '/');
     expect(bodyOf(1).op).toBe('ask');
     expect(session.canCompact()).toBe(false);
-    expect(await session.compact()).toBe(false);
+    expect(await session.compact()).toBe('none');
     await chat(['C?', 'D?'], 120_000);
     await chat(['E?'], 190_000);
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
@@ -902,6 +902,16 @@ describe('the chat size', () => {
     expect(state.exchanges.at(-1)).toMatchObject({ question: 'F?', status: 'done', notice: null });
   });
 
+  it('asks one time when the compaction for a too-long chat fails', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+    await session.ask('F?', '/');
+    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect([bodyOf(5).op, bodyOf(6).op]).toEqual(['ask', 'compact']);
+    expect(state.exchanges.at(-1)).toMatchObject({ status: 'error', notice: 'tooLong' });
+  });
+
   it('ends a card that waits for an answer before it condenses, which signs the chain again', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(pending());
@@ -909,7 +919,7 @@ describe('the chat size', () => {
     await asking();
     expect(session.canCompact()).toBe(true);
     fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
-    expect(await session.compact()).toBe(true);
+    expect(await session.compact()).toBe('done');
     expect(bodyOf(6).op).toBe('compact');
     expect(state.exchanges.at(-1)).toMatchObject({
       question: 'Show me?',
@@ -997,7 +1007,7 @@ describe('the chat size', () => {
         headers: { 'content-type': 'application/json' },
       })
     );
-    expect(await session.compact()).toBe(false);
+    expect(await session.compact()).toBe('ended');
     expect(state.exchanges).toEqual([]);
     expect(state.earlier).toHaveLength(5);
     expect(session.canCompact()).toBe(false);
@@ -1035,7 +1045,7 @@ describe('the chat size', () => {
   it('shows each exchange once when the server condenses all of a chat that lost a turn', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
     fetchMock.mockResolvedValueOnce(condensedChat([]));
-    expect(await session.compact()).toBe(true);
+    expect(await session.compact()).toBe('done');
     expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
     expect(state.exchanges).toEqual([]);
     state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
@@ -1084,8 +1094,34 @@ describe('the chat size', () => {
         headers: { 'content-type': 'application/json' },
       })
     );
-    expect(await session.compact()).toBe(false);
+    expect(await session.compact()).toBe('ended');
     expect(state.resting).toBe(true);
+  });
+
+  it('says that a compaction failed when nothing else tells the reader', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    const json = { headers: { 'content-type': 'application/json' } };
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502, ...json }));
+    expect(await session.compact()).toBe('failed');
+    fetchMock.mockResolvedValueOnce(new Response('{"summary":"not signed"}', json));
+    expect(await session.compact()).toBe('failed');
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await session.compact('the drawer')).toBe('failed');
+    expect(state).toMatchObject({ compacting: false, resting: false, earlier: [] });
+    expect(state.exchanges).toHaveLength(5);
+    expect(session.canCompact()).toBe(true);
+  });
+
+  it('ends a compaction with no failure when New chat comes during it', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const compacting = session.compact();
+    await vi.waitFor(() => expect(state.compacting).toBe(true));
+    session.newChat();
+    answer(new Response('{}', { status: 502 }));
+    expect(await compacting).toBe('ended');
+    expect(state.exchanges).toEqual([]);
   });
 
   it('ends a compaction on Stop', async () => {
@@ -1101,7 +1137,7 @@ describe('the chat size', () => {
     const compacting = session.compact();
     await vi.waitFor(() => expect(state.compacting).toBe(true));
     session.stop();
-    expect(await compacting).toBe(false);
+    expect(await compacting).toBe('ended');
     expect(state).toMatchObject({ compacting: false, earlier: [] });
     expect(session.busy()).toBe(false);
   });
@@ -1329,7 +1365,7 @@ describe('the app door', () => {
       await applyThenFail(503);
       expect(state.exchanges.at(-1)).toMatchObject({ notice: 'appliedRetry' });
       fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
-      expect(await session.compact()).toBe(false);
+      expect(await session.compact()).toBe('failed');
       expect(bodyOf(2).op).toBe('compact');
       expect(state.exchanges.at(-1)).toMatchObject({ applied: true, notice: 'appliedNoAnswer' });
       await session.retry('app/layout');

@@ -223,6 +223,14 @@ export function AskAiPanel({
       });
   }
 
+  async function condense(focus?: string, typed?: string): Promise<void> {
+    const cleared = useAskAiStore.getState().draftWrites;
+    if ((await chatSession().compact(focus)) !== 'failed') return;
+    setCommandError(t('askAi.command.compactFailed'));
+    // The typed command goes back unless the reader typed or picked since.
+    if (typed !== undefined && useAskAiStore.getState().draftWrites === cleared) setDraft(typed);
+  }
+
   function submit(question: string = draft, allowPhotos = false): void {
     if (!question.trim() || chatSession().busy()) return;
     // A photo that is still being made ready would miss its question, which a menu pick took from the field.
@@ -264,7 +272,7 @@ export function AskAiPanel({
       compact: (focus) => {
         if (!chatSession().canCompact()) return false;
         setDraft('');
-        void chatSession().compact(focus || undefined);
+        void condense(focus || undefined, question.trim());
         return true;
       },
       ask,
@@ -535,7 +543,7 @@ export function AskAiPanel({
             touch={variant === 'sheet'}
             placeholder={t(PLACEHOLDERS[mode])}
             fill={chat.fill}
-            onCompact={chatSession().canCompact() ? () => void chatSession().compact() : undefined}
+            onCompact={chatSession().canCompact() ? () => void condense() : undefined}
           />
         )}
       </footer>

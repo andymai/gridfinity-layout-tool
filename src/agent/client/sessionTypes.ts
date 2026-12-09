@@ -181,6 +181,13 @@ export interface SessionHost {
  * yes, so Apply on a change never shares the reader's data with the model.
  * A kind without a yes goes back declined.
  */
+/**
+ * How a compaction ended. `none`: the chat had nothing to condense. `ended`: Stop, New chat, a
+ * restart or a resting server ended it, and the panel shows that by itself. `failed`: nothing
+ * else tells the reader, so the panel must.
+ */
+export type CompactEnd = 'done' | 'none' | 'ended' | 'failed';
+
 export interface RequestAnswer {
   /** Allow: send the reads that the panel showed. */
   readonly reads?: boolean;
@@ -204,11 +211,8 @@ export interface Session {
   open(conversation: Conversation): void;
   /** The id of the chat that it shows, which a history knows it by. */
   chatId(): string;
-  /**
-   * Condenses all but the last few questions and answers into one summary
-   * that the server writes. True when the chat was condensed.
-   */
-  compact(focus?: string): Promise<boolean>;
+  /** Condenses all but the last few questions and answers into one summary that the server writes. */
+  compact(focus?: string): Promise<CompactEnd>;
   /** The chat has questions and answers that compaction would condense. */
   canCompact(): boolean;
   /** With a detail: why the thumb went down, which goes only after that thumb. */

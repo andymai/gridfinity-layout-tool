@@ -220,7 +220,7 @@ describe('the chat size on the docs door', () => {
     await chat(['E?']);
     expect(canCompact()).toBe(true);
     fetchMock.mockResolvedValueOnce(condensed(['B?', 'C?', 'D?', 'E?']));
-    expect(await compact()).toBe(true);
+    expect(await compact()).toBe('done');
     expect(askAi.earlier.map((e) => e.question)).toEqual(['A?']);
     expect(askAi.exchanges.map((e) => e.question)).toEqual(['B?', 'C?', 'D?', 'E?']);
   });

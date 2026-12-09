@@ -958,6 +958,72 @@ describe('AskAiPanel', () => {
       expect(bodyOf(5)).toMatchObject({ op: 'compact', focus: 'the drawer size' });
     });
 
+    it('says when a compaction failed, and gives the typed command back', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+      fireEvent.change(field, { target: { value: '/compact the drawer size' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(field).toHaveValue('');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Ask AI could not condense this chat. Make sure that you are online, then try again.'
+      );
+      expect(field).toHaveValue('/compact the drawer size');
+      expect(screen.queryByText('Earlier messages condensed')).not.toBeInTheDocument();
+
+      fireEvent.change(field, { target: { value: '' } });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+      fireEvent.click(screen.getByRole('button', { name: 'Chat 60% full' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Compact now' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Ask AI could not condense this chat. Make sure that you are online, then try again.'
+      );
+      expect(field).toHaveValue('');
+    });
+
+    it('keeps what the reader typed during a compaction that fails', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      let answer: (response: Response) => void = () => undefined;
+      fetchMock.mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (answer = resolve))
+      );
+      fireEvent.change(field, { target: { value: '/compact the drawer size' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await screen.findByRole('button', { name: 'Stop' });
+      fireEvent.change(field, { target: { value: 'How tall can a bin be?' } });
+      await act(async () => {
+        answer(new Response('{}', { status: 502 }));
+        await Promise.resolve();
+      });
+      expect(await screen.findByRole('alert')).toHaveTextContent('could not condense');
+      expect(field).toHaveValue('How tall can a bin be?');
+    });
+
+    it('says nothing when the reader stops a compaction', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fetchMock.mockImplementationOnce(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError'))
+            );
+          })
+      );
+      fireEvent.change(field, { target: { value: '/compact the drawer size' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Stop' }));
+      await waitFor(() => expect(chatSession().busy()).toBe(false));
+      await screen.findByRole('button', { name: 'Send' });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(field).toHaveValue('');
+    });
+
     it('shows the chat, not the starters, when only condensed messages are left', async () => {
       render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
       await chatOf(5);

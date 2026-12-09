@@ -5952,6 +5952,7 @@
   "askAi.command.compact": "Resumir los mensajes anteriores",
   "askAi.command.compactArgs": "[enfoque]",
   "askAi.command.compactNothing": "Todavía no hay nada que resumir.",
+  "askAi.command.compactFailed": "Ask AI no pudo resumir este chat. Asegúrate de estar en línea y vuelve a intentarlo.",
   "askAi.command.history": "Mostrar tus chats guardados",
   "askAi.command.historyNothing": "Todavía no hay chats guardados.",
   "askAi.history.title": "Tus chats",

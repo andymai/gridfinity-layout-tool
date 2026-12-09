@@ -49,6 +49,7 @@ import {
 import { readEvents } from './stream';
 import type {
   AskPhoto,
+  CompactEnd,
   Exchange,
   HeldResume,
   NoticeCode,
@@ -150,7 +151,7 @@ export function createSession(host: SessionHost): Session {
     unanswered.clear();
   }
 
-  async function condense(focus: string | undefined, signal: AbortSignal): Promise<boolean> {
+  async function condense(focus: string | undefined, signal: AbortSignal): Promise<CompactEnd> {
     const started = generation;
     abandonOpen();
     const before = chat();
@@ -171,27 +172,27 @@ export function createSession(host: SessionHost): Session {
         signal
       );
       const body: unknown = await response.json().catch(() => null);
-      if (started !== generation || chat() !== before) return false;
+      if (started !== generation || chat() !== before) return 'ended';
       noteRest(state, body);
       if (response.status === 409 && (body as { code?: unknown } | null)?.code === 'UNVERIFIED') {
         restart();
-        return false;
+        return 'ended';
       }
       const next = response.ok ? condensedOf(body) : null;
-      if (next === null) return false;
+      if (next === null) return state.resting ? 'ended' : 'failed';
       moveEarlier(state, before.turns.length - next.turns.length);
       keep(condensed(before, next));
-      return true;
+      return 'done';
     } catch {
-      return false;
+      return signal.aborted ? 'ended' : 'failed';
     } finally {
       state.compacting = false;
       changed();
     }
   }
 
-  async function compact(focus?: string): Promise<boolean> {
-    if (!canCompact()) return false;
+  async function compact(focus?: string): Promise<CompactEnd> {
+    if (!canCompact()) return 'none';
     const abort = new AbortController();
     controller = abort;
     try {
@@ -391,7 +392,7 @@ export function createSession(host: SessionHost): Session {
       if (
         response.status === 413 &&
         chat().turns.length > 0 &&
-        (await condense(undefined, abort.signal))
+        (await condense(undefined, abort.signal)) === 'done'
       )
         response = await send();
       if (!response.ok || !response.body) {

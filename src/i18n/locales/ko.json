@@ -5788,6 +5788,7 @@
   "askAi.command.compact": "이전 메시지 압축",
   "askAi.command.compactArgs": "[초점]",
   "askAi.command.compactNothing": "아직 압축할 내용이 없습니다.",
+  "askAi.command.compactFailed": "Ask AI가 이 채팅을 압축하지 못했습니다. 온라인 상태인지 확인한 후 다시 시도하세요.",
   "askAi.command.history": "저장된 채팅 보기",
   "askAi.command.historyNothing": "저장된 채팅이 아직 없습니다.",
   "askAi.history.title": "내 채팅",

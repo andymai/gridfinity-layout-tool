@@ -7,6 +7,7 @@ import type {
   PreparedCall,
   RequestAnswer,
 } from '@/agent/client/session';
+import type { CompactEnd } from '@/agent/client/sessionTypes';
 import { readerSettings } from './consent';
 import { forgetReadsForChat } from './readsConsent';
 import { ASK_AI_PUBLIC, DOCKED_CLASS, DOCK_QUERY, OFF_KEY, PREVIEW_KEY } from './flags';
@@ -201,7 +202,7 @@ export const newChat = (): void => {
   forgetReadsForChat();
   chat.newChat();
 };
-export const compact = (focus?: string): Promise<boolean> => chat.compact(focus);
+export const compact = (focus?: string): Promise<CompactEnd> => chat.compact(focus);
 export const canCompact = (): boolean => chat.canCompact();
 export const sendFeedback = (target: Exchange, value: 1 | -1): void => {
   void chat.sendFeedback(target, value);
