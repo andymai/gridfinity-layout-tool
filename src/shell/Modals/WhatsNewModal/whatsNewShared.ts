@@ -31,6 +31,8 @@ export type Activate = (entry: WhatsNewEntry) => void;
  */
 export function useDestinationLabel(entry: WhatsNewEntry): string | null {
   const t = useTranslation();
+  // What's New can open before the server says that Ask AI is on.
+  const askAiShows = useAskAiEntry((state) => state.ask !== null);
   if (entry.labs !== undefined) return t('whatsNew.action.openLabs');
   const action = entry.action;
   if (!action) return null;
@@ -46,7 +48,7 @@ export function useDestinationLabel(entry: WhatsNewEntry): string | null {
       // offers no button rather than one that goes nowhere.
       return isYearReviewOpen() ? t('whatsNew.action.yearReview') : null;
     case 'askAi':
-      return useAskAiEntry.getState().ask ? t('whatsNew.action.askAi') : null;
+      return askAiShows ? t('whatsNew.action.askAi') : null;
     default: {
       const _exhaustive: never = action;
       throw new Error(`whats-new: unknown action ${JSON.stringify(_exhaustive)}`);

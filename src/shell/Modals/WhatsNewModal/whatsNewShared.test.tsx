@@ -127,13 +127,14 @@ describe('useDestinationLabel', () => {
     expect(result.current).toBe('Open labels');
   });
 
-  it('offers Ask AI only while Ask AI shows', () => {
-    const label = () =>
-      renderHook(() => useDestinationLabel(entry({ action: { kind: 'askAi' } }))).result.current;
-    expect(label()).toBeNull();
-    useAskAiEntry.setState({ ask: vi.fn() });
-    expect(label()).toBe('Open Ask AI');
-    useAskAiEntry.setState({ ask: null });
+  it('offers Ask AI when Ask AI shows after the entry is on screen', () => {
+    const subject = entry({ action: { kind: 'askAi' } });
+    const { result } = renderHook(() => useDestinationLabel(subject));
+    expect(result.current).toBeNull();
+    act(() => useAskAiEntry.setState({ ask: vi.fn() }));
+    expect(result.current).toBe('Open Ask AI');
+    act(() => useAskAiEntry.setState({ ask: null }));
+    expect(result.current).toBeNull();
   });
 
   it('labels a Labs entry for Labs, not for its action', () => {
