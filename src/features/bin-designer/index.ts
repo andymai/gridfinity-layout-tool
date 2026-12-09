@@ -43,7 +43,7 @@ export {
 export type { DesignPreviewSession, DesignPreviewPhase } from './store/designPreview';
 
 // --- Constants ---
-// The client copy of the dimension limits that api/lib/designerValidationConstants.ts enforces.
+// The client copy of the dimension limits that api/_lib/designerValidationConstants.ts enforces.
 export { DESIGNER_CONSTRAINTS } from './constants';
 
 // --- Storage ---

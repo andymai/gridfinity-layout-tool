@@ -102,7 +102,7 @@ Keyed by client IP (hashed). All four endpoints are rate-limited:
 Mutating endpoints (`POST /logout`, future sync `PUT/DELETE`) layer three checks:
 
 1. **`SameSite=Lax`** on the session cookie blocks cross-site form-POSTs by default.
-2. **Origin / Sec-Fetch-Site** header check rejects cross-site fetches — see `lib/session.ts:checkCsrfDefense`.
+2. **Origin / Sec-Fetch-Site** header check rejects cross-site fetches — see `_lib/session.ts:checkCsrfDefense`.
 3. **`X-Requested-With: gflt`** custom header set by the client `apiFetch`. Cross-origin attackers can't set custom headers without a CORS preflight, which the deployment never grants.
 
 `GET /me` is read-only, so only checks (1) and (2) apply; (3) is enforced for non-safe methods.
@@ -113,7 +113,7 @@ Mutating endpoints (`POST /logout`, future sync `PUT/DELETE`) layer three checks
 identity:{sha256(`${TOKEN_SALT}:identity:${provider}:${providerSubject}`).slice(0, 32)} -> userId
 ```
 
-The id is a **random** 32-hex value, not a derivation, resolved through that salted map (`lib/userId.ts:resolveUserId`). Stable across re-logins; the raw provider subject lives in `users:{uid}:profile` for support/debugging and is never a primary key.
+The id is a **random** 32-hex value, not a derivation, resolved through that salted map (`_lib/userId.ts:resolveUserId`). Stable across re-logins; the raw provider subject lives in `users:{uid}:profile` for support/debugging and is never a primary key.
 
 It used to be `sha256(`${provider}:${providerSubject}`)` with no salt. GitHub's `providerSubject` is a public, sequential, bounded (~2^28) account id, so that whole output space was precomputable: anyone holding one Redis key of these ids (a `community:reports:{id}` set from a backup, say) could match every member against a rainbow table and name the account behind each pseudonymous reporter, liker and publisher. A random id has no input to recover, so it is unreversible even to someone who holds `TOKEN_SALT`.
 
@@ -134,7 +134,7 @@ Sign-in now **fails closed without `TOKEN_SALT`** (503) rather than writing an u
 ## Testing
 
 - `auth.test.ts` mocks Arctic + Redis and covers all four endpoints.
-- `lib/session.test.ts` and `lib/cookies.test.ts` unit-test the underlying primitives.
+- `_lib/session.test.ts` and `_lib/cookies.test.ts` unit-test the underlying primitives.
 - Manual verification flow:
   1. Visit `/api/auth/login/google` in an unauthenticated browser.
   2. Complete the consent screen → land back at `/`.

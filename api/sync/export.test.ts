@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { communityDesignBlobPath } from '../lib/communityStore';
+import { communityDesignBlobPath } from '../_lib/communityStore';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -43,7 +43,7 @@ const mockRedis = {
   }),
 };
 
-vi.mock('../lib/rateLimit', () => ({
+vi.mock('../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -53,7 +53,7 @@ vi.mock('../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../lib/session', () => ({
+vi.mock('../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -62,7 +62,7 @@ vi.mock('../lib/session', () => ({
   })),
 }));
 
-vi.mock('../lib/blobStore', () => ({
+vi.mock('../_lib/blobStore', () => ({
   putJson: vi.fn(),
   getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
   deleteBlob: vi.fn(),
@@ -145,7 +145,7 @@ async function seedItem(
   envelope: unknown,
   opts: { tombstone?: boolean } = {}
 ): Promise<void> {
-  const userIndex = await import('../lib/userIndex');
+  const userIndex = await import('../_lib/userIndex');
   if (opts.tombstone) {
     await userIndex.tombstone(mockRedis as never, 'user-1', kind, id, modifiedAt);
   } else {
@@ -351,7 +351,7 @@ describe('GET /api/sync/export', () => {
   });
 
   it('returns 429 when rate-limited', async () => {
-    const rateLimit = await import('../lib/rateLimit');
+    const rateLimit = await import('../_lib/rateLimit');
     (rateLimit.checkRateLimit as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       allowed: false,
       remaining: 0,

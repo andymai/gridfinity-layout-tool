@@ -1,4 +1,4 @@
-import { communityDenylistKey } from '../../../api/lib/redisKeys.js';
+import { communityDenylistKey } from '../../../api/_lib/redisKeys.js';
 import type { Args } from '../lib/args.js';
 import { colors } from '../lib/output.js';
 import { connect } from '../lib/redis.js';

@@ -17,7 +17,7 @@
  * prints reference it (`printerLabel` falls back to the raw id).
  *
  * MIRROR: the id list must match `COMMUNITY_PRINTER_IDS` in
- * `api/lib/communityPrinters.ts` (api/ cannot import from src/). The
+ * `api/_lib/communityPrinters.ts` (api/ cannot import from src/). The
  * cross-boundary equality test in `communityPrint.test.ts` guards against drift.
  */
 

@@ -2,7 +2,7 @@
  * Tag normalization for saved designs.
  *
  * This MUST stay byte-for-byte equivalent to the server's `sanitizeTags` in
- * `api/lib/designerValidation.ts`: the same `MAX_TAGS` / `MAX_TAG_LENGTH` caps
+ * `api/_lib/designerValidation.ts`: the same `MAX_TAGS` / `MAX_TAG_LENGTH` caps
  * AND the same control-char stripping. If they diverge, a tag the client keeps
  * but the server rewrites would flicker back on the next sync pull.
  */

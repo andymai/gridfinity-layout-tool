@@ -3,9 +3,9 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { sidebar } from '../apps/docs/.vitepress/navigation';
 import { UI_TAG, resolveUiLabel } from '../apps/docs/.vitepress/uiLabels';
-import { CORPUS_PATH, labelsPath } from '../api/lib/docsAsk/corpus';
-import type { AskCorpus, AskLabels } from '../api/lib/docsAsk/corpus';
-import { HEADING, plainText } from '../api/lib/docsAsk/search';
+import { CORPUS_PATH, labelsPath } from '../api/_lib/docsAsk/corpus';
+import type { AskCorpus, AskLabels } from '../api/_lib/docsAsk/corpus';
+import { HEADING, plainText } from '../api/_lib/docsAsk/search';
 import { pageMarkdown, pageUrl, sidebarLinks } from './build-docs-llms';
 import type { DocsContext } from './build-docs-llms';
 

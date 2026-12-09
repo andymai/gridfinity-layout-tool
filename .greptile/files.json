@@ -20,19 +20,19 @@
     "description": "Public storage facade — atomic operations, layout CRUD, library management, import/export"
   },
   {
-    "path": "api/lib/shared.ts",
+    "path": "api/_lib/shared.ts",
     "description": "API error codes, token hashing, ID validation, constant-time comparison utilities"
   },
   {
-    "path": "api/lib/validation.ts",
+    "path": "api/_lib/validation.ts",
     "description": "Layout share validation — size limits, bin constraints, custom property validation, prototype pollution prevention"
   },
   {
-    "path": "api/lib/rateLimit.ts",
+    "path": "api/_lib/rateLimit.ts",
     "description": "Rate limiting implementation — Redis sliding window, action tiers, fail-closed production behavior"
   },
   {
-    "path": "api/lib/contentFilter.ts",
+    "path": "api/_lib/contentFilter.ts",
     "description": "Content moderation — blocklist, XSS detection, URL filtering, spam detection"
   }
 ]

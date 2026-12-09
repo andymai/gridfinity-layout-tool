@@ -7,7 +7,7 @@ import {
   SCHEMA_VERSION as DESIGN_SCHEMA_VERSION,
 } from '../../sync/designs/[id].js';
 import { resource as layouts, SCHEMA_VERSION } from '../../sync/layouts/[id].js';
-import type { SyncEnvelope, SyncResourceConfig } from '../../sync/lib/resourceHandler.js';
+import type { SyncEnvelope, SyncResourceConfig } from '../../sync/_lib/resourceHandler.js';
 import {
   deleteBlobIfMatch,
   getJsonVersion,

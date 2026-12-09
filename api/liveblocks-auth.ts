@@ -1,6 +1,6 @@
 import { Liveblocks } from '@liveblocks/node';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
 import {
   rateLimited,
   ErrorCode,
@@ -9,8 +9,8 @@ import {
   sendError,
   loadShare,
   resolveSharePermission,
-} from './lib/shared.js';
-import { logger } from './lib/logger.js';
+} from './_lib/shared.js';
+import { logger } from './_lib/logger.js';
 
 /**
  * Liveblocks authentication endpoint.

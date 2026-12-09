@@ -14,7 +14,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { TYPE_BOUNDS } from '@/features/bin-designer/components/panel/TypeSection/useTypeSection';
-import { validateCutouts } from '../../../../api/lib/designerCutoutValidation.js';
+import { validateCutouts } from '../../../../api/_lib/designerCutoutValidation.js';
 import {
   ROUND_MAX_MM,
   ROUND_STEP_MM,

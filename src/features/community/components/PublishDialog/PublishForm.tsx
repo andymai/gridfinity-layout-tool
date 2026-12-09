@@ -17,7 +17,7 @@ import { PublisherIdentity } from './PublisherIdentity';
 import { presentPublishError } from './publishErrors';
 import type { PublishErrorField } from './publishErrors';
 
-/** Mirrors COMMUNITY_NAME_MAX_LENGTH / COMMUNITY_DESCRIPTION_MAX_LENGTH in api/lib/communityValidation.ts. */
+/** Mirrors COMMUNITY_NAME_MAX_LENGTH / COMMUNITY_DESCRIPTION_MAX_LENGTH in api/_lib/communityValidation.ts. */
 const PUBLISH_NAME_MAX_LENGTH = 60;
 const PUBLISH_DESCRIPTION_MAX_LENGTH = 500;
 

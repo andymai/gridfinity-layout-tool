@@ -1,7 +1,7 @@
-import { ErrorCode, MAX_NAME_LENGTH } from '../../lib/shared.js';
-import { isValidBaseplateId, validateBaseplateShare } from '../../lib/baseplateValidation.js';
-import { sanitizeString } from '../../lib/validation.js';
-import { createSyncResourceHandler, type SyncResourceConfig } from '../lib/resourceHandler.js';
+import { ErrorCode, MAX_NAME_LENGTH } from '../../_lib/shared.js';
+import { isValidBaseplateId, validateBaseplateShare } from '../../_lib/baseplateValidation.js';
+import { sanitizeString } from '../../_lib/validation.js';
+import { createSyncResourceHandler, type SyncResourceConfig } from '../_lib/resourceHandler.js';
 
 export const SCHEMA_VERSION = 1 as const;
 

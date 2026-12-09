@@ -8,16 +8,16 @@ const mocks = vi.hoisted(() => ({
   restore: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getClientIP: () => '198.51.100.7',
 }));
-vi.mock('../lib/session.js', () => ({ requireSession: mocks.requireSession }));
-vi.mock('../lib/mcp/versionStore.js', () => ({
+vi.mock('../_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('../_lib/mcp/versionStore.js', () => ({
   VERSION_LIMITS: { KEPT_DAYS: 30 },
   redisVersions: { list: mocks.list },
 }));
-vi.mock('../lib/mcp/accountStore.js', () => ({
+vi.mock('../_lib/mcp/accountStore.js', () => ({
   syncStore: { restoreVersion: mocks.restore },
 }));
 

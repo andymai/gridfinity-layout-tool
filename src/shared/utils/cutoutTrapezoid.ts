@@ -17,7 +17,7 @@ export const DEFAULT_TRAPEZOID_TAPER = 0.5;
 
 /**
  * Largest `Cutout.taper` either way, so the narrow end keeps a twentieth of the
- * width. Mirrored in `api/lib/designerValidationConstants.ts`.
+ * width. Mirrored in `api/_lib/designerValidationConstants.ts`.
  */
 export const MAX_TRAPEZOID_TAPER = 0.95;
 

@@ -2,7 +2,7 @@
  * Cross-boundary equality test for the low-effort predicate mirror.
  *
  * The client copy (`src/shared/utils/communityLowEffort.ts`, used to disable
- * the Publish button) and the server copy (`api/lib/communityLowEffort.ts`, the
+ * the Publish button) and the server copy (`api/_lib/communityLowEffort.ts`, the
  * authority) MUST agree on every input, or the button would enable a submission
  * the server then rejects. This is the node-env `unit` vitest project, which
  * also picks up `api/**\/*.test.ts`, so both sides are importable from one run.
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyCommunityDescription as serverClassifyDescription,
   classifyCommunityName as serverClassifyName,
-} from '../../../api/lib/communityLowEffort.js';
+} from '../../../api/_lib/communityLowEffort.js';
 
 import {
   classifyCommunityDescription as clientClassifyDescription,

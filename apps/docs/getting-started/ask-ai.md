@@ -12,7 +12,7 @@ sources:
   - src/agent/contract/commands.ts
   - src/agent/contract/cutoutChanges.ts
   - src/core/cqrs/changeSet/schema.ts
-  - api/lib/docsAsk/tools.ts
+  - api/_lib/docsAsk/tools.ts
 ---
 
 # Ask AI in the app

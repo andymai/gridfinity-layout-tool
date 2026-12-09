@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from '../../lib/method.js';
-import { rateLimited, ErrorCode, sendError } from '../../lib/shared.js';
-import { logger } from '../../lib/logger.js';
-import { checkRateLimit, getClientIP } from '../../lib/rateLimit.js';
-import { setOAuthStateCookie, setOAuthVerifierCookie } from '../../lib/cookies.js';
-import { createOAuthState, getProvider, isSupportedProvider } from '../providers/index.js';
+import { requireMethod } from '../../_lib/method.js';
+import { rateLimited, ErrorCode, sendError } from '../../_lib/shared.js';
+import { logger } from '../../_lib/logger.js';
+import { checkRateLimit, getClientIP } from '../../_lib/rateLimit.js';
+import { setOAuthStateCookie, setOAuthVerifierCookie } from '../../_lib/cookies.js';
+import { createOAuthState, getProvider, isSupportedProvider } from '../_providers/index.js';
 
 /**
  * GET /api/auth/login/{google|github}

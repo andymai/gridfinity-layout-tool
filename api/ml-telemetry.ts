@@ -121,10 +121,10 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
-import { logger } from './lib/logger.js';
-import type { Increments } from './lib/mlTelemetry/aggregators.js';
-import { ML_AGGREGATE_TTL_SECONDS } from './lib/mlTelemetry/retention.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
+import { logger } from './_lib/logger.js';
+import type { Increments } from './_lib/mlTelemetry/aggregators.js';
+import { ML_AGGREGATE_TTL_SECONDS } from './_lib/mlTelemetry/retention.js';
 import {
   aggregateBinAbandonment,
   aggregateBinDeletion,
@@ -145,9 +145,9 @@ import {
   aggregateQualitySignal,
   aggregateSessionSummary,
   aggregateUndo,
-} from './lib/mlTelemetry/aggregators.js';
-import { validateEvent } from './lib/mlTelemetry/validators.js';
-import { KNOWN_EVENT_TYPES } from './lib/mlTelemetry/validators.constants.js';
+} from './_lib/mlTelemetry/aggregators.js';
+import { validateEvent } from './_lib/mlTelemetry/validators.js';
+import { KNOWN_EVENT_TYPES } from './_lib/mlTelemetry/validators.constants.js';
 
 // ============================================
 // HANDLER

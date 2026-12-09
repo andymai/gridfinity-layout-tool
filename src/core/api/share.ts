@@ -72,7 +72,7 @@ export interface FetchShareResponse {
 const SHARE_HEADERS = { 'X-Requested-With': 'gflt' };
 
 /**
- * Mirrors MAX_LINKED_DESIGNS_BYTES in api/lib/sharedDesignsValidation.ts.
+ * Mirrors MAX_LINKED_DESIGNS_BYTES in api/_lib/sharedDesignsValidation.ts.
  * Trimming here keeps an oversized design set (realistically: imported-mesh
  * designs carrying base64 geometry) from turning the whole share into a 400.
  */
@@ -80,8 +80,8 @@ const LINKED_DESIGNS_BUDGET_BYTES = 512 * 1024;
 
 /**
  * Mirror the server's per-design caps: MAX_ASSEMBLY_DESIGN_BYTES in
- * api/lib/sharedDesignsValidation.ts, and CONSTRAINTS.MAX_PAYLOAD_BYTES in
- * api/lib/designerValidationConstants.ts for a bin without inline mesh assets
+ * api/_lib/sharedDesignsValidation.ts, and CONSTRAINTS.MAX_PAYLOAD_BYTES in
+ * api/_lib/designerValidationConstants.ts for a bin without inline mesh assets
  * (a bin carrying them is bounded by the total). One entry over either fails
  * the whole share, so it is skipped instead.
  */

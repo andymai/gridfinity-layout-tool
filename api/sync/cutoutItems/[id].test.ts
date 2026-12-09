@@ -54,7 +54,7 @@ function makePipeline() {
   return pipe;
 }
 
-vi.mock('../../lib/rateLimit', () => ({
+vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -64,7 +64,7 @@ vi.mock('../../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../../lib/session', () => ({
+vi.mock('../../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -73,7 +73,7 @@ vi.mock('../../lib/session', () => ({
   })),
 }));
 
-vi.mock('../../lib/blobStore', () => ({
+vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
     blobStore.set(path, value);
     return { url: `https://blob/${path}` };

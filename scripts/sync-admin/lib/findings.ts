@@ -1,4 +1,4 @@
-import { TOMBSTONE_RETENTION_MS } from '../../../api/lib/userIndex.js';
+import { TOMBSTONE_RETENTION_MS } from '../../../api/_lib/userIndex.js';
 import { storedDesignBytes } from '../../../api/sync/designs/[id].js';
 import { pMap } from './concurrency.js';
 import { expectedEnvelopeDelta } from './delta.js';

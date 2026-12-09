@@ -2,7 +2,7 @@
  * Community design showcase data model ( §5.2).
  *
  * MIRROR: `COMMUNITY_CATEGORIES`/`CommunityCategory` here must match the
- * identically-named runtime tuple/type in `api/lib/communityValidation.ts`
+ * identically-named runtime tuple/type in `api/_lib/communityValidation.ts`
  * (api/ cannot import from src/, so the members are duplicated, not shared).
  * Update both sides together; the cross-boundary equality test in
  * `community.test.ts` guards against drift.
@@ -27,7 +27,7 @@ export type CommunityCategory = (typeof COMMUNITY_CATEGORIES)[number];
 
 /**
  * MIRROR: must match `COMMUNITY_INDEX_SORTS`/`CommunityIndexSort` in
- * `api/lib/redisKeys.ts` (one Redis sorted-set index per mode). Guarded by
+ * `api/_lib/redisKeys.ts` (one Redis sorted-set index per mode). Guarded by
  * the cross-boundary equality test in `community.test.ts`.
  */
 export const COMMUNITY_INDEX_SORTS = ['newest', 'remixes', 'likes', 'prints'] as const;
@@ -45,14 +45,14 @@ export type CommunityDesignStatus = 'live' | 'hidden' | 'removed';
  * Why a hidden design is hidden; owner-only, served on `mine=1` list items
  * and owner detail fetches so the Mine view can badge a report auto-hide
  * differently from a deny-list sweep or a manual moderation takedown.
- * MIRROR: must match `CommunityHiddenReason` in `api/lib/communityStore.ts`.
+ * MIRROR: must match `CommunityHiddenReason` in `api/_lib/communityStore.ts`.
  * Registered in scripts/check-union-exhaustiveness.sh.
  */
 export type CommunityHiddenReason = 'reports' | 'denylist' | 'moderation';
 
 /**
  * MIRROR: must match `COMMUNITY_REPORT_REASONS`/`CommunityReportReason` and
- * `COMMUNITY_REPORT_NOTE_MAX_LENGTH` in `api/lib/communityValidation.ts`
+ * `COMMUNITY_REPORT_NOTE_MAX_LENGTH` in `api/_lib/communityValidation.ts`
  * (api/ cannot import from src/, so the members are duplicated, not shared).
  * Registered in scripts/check-union-exhaustiveness.sh.
  */
@@ -86,7 +86,7 @@ export type CommunityMilestoneKind = (typeof COMMUNITY_MILESTONE_KINDS)[number];
  * legible signal in the feature.
  *
  * MIRROR: must match `COMMUNITY_FEATURE_REASONS` in
- * `api/lib/communityValidation.ts`. Registered in
+ * `api/_lib/communityValidation.ts`. Registered in
  * scripts/check-union-exhaustiveness.sh.
  */
 export const COMMUNITY_FEATURE_REASONS = [
@@ -145,7 +145,7 @@ export interface CommunityDesignCounts {
  * detail/`meshUrl`/`photos`, which only the detail fetch needs.
  *
  * MIRROR: field-for-field the server's `CommunityListItem`
- * (`api/lib/communityList.ts` `toListItem`); note `thumbnailUrl` is the first
+ * (`api/_lib/communityList.ts` `toListItem`); note `thumbnailUrl` is the first
  * capture angle only, unlike the detail record's `thumbnails` array.
  */
 export interface CommunityCard {

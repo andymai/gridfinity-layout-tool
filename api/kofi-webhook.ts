@@ -1,16 +1,20 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
-import { logger } from './lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
+import { logger } from './_lib/logger.js';
 import {
   rateLimited,
   serviceUnavailable,
   ErrorCode,
   methodNotAllowed,
   sendError,
-} from './lib/shared.js';
-import { supportersDonorsKey, supportersMessageKey, supportersTotalsKey } from './lib/redisKeys.js';
+} from './_lib/shared.js';
+import {
+  supportersDonorsKey,
+  supportersMessageKey,
+  supportersTotalsKey,
+} from './_lib/redisKeys.js';
 import {
   MESSAGE_DEDUPE_TTL_SECONDS,
   deriveDonorId,
@@ -23,7 +27,7 @@ import {
   parseKofiPayload,
   recordDonor,
   serializeDonorRecord,
-} from './lib/supporters.js';
+} from './_lib/supporters.js';
 
 /** Cheap liveness probe used to tell a rate-limit rejection from a Redis outage. */
 async function isRedisReachable(redis: Redis): Promise<boolean> {

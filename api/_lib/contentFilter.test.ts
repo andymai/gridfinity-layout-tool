@@ -9,7 +9,7 @@ import {
   filterLayoutContent,
   filterSharedDesignsContent,
   filterDesignParamsContent,
-} from '../../api/lib/contentFilter.js';
+} from './contentFilter.js';
 
 describe('filterLayoutContent', () => {
   describe('clean content', () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type * as Store from '../lib/oauth/store.js';
+import type * as Store from '../_lib/oauth/store.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -9,13 +9,13 @@ const mocks = vi.hoisted(() => ({
   refreshTokens: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('../lib/oauth/store.js', async (original) => ({
+vi.mock('../_lib/oauth/store.js', async (original) => ({
   ...(await original<typeof Store>()),
   exchangeCode: mocks.exchangeCode,
   refreshTokens: mocks.refreshTokens,

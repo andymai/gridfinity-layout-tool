@@ -16,24 +16,24 @@ sources:
   - src/shared/scanReview/serverTrace.ts
   - src/shared/scanReview/serverTraceConsent.ts
   - api/trace-token.ts
-  - api/lib/rateLimit.ts
+  - api/_lib/rateLimit.ts
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
   - src/shell/Modals/SettingsModal/tabs/AccountTab/
   - src/core/api/share.ts
-  - api/auth/providers/github.ts
-  - api/lib/posthogLogSink.ts
-  - api/lib/serverEvents.ts
+  - api/auth/_providers/github.ts
+  - api/_lib/posthogLogSink.ts
+  - api/_lib/serverEvents.ts
   - api/docs-ask.ts
-  - api/lib/docsAsk/traces.ts
+  - api/_lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
   - src/features/ask-ai/utils/chatHistory.ts
   - src/features/ask-ai/utils/chatTitle.ts
   - src/features/ask-ai/utils/photoTrace.ts
   - src/features/ask-ai/utils/photoServerTrace.ts
-  - api/lib/docsAsk/title.ts
+  - api/_lib/docsAsk/title.ts
   - api/mcp.ts
-  - api/lib/mcp/telemetry.ts
+  - api/_lib/mcp/telemetry.ts
 ---
 
 # Your data and privacy

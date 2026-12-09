@@ -3,8 +3,8 @@ import {
   cutoutLibrarySyncEnabled,
   validateLibraryItem,
   type StoredLibraryItem,
-} from '../../lib/cutoutLibraryValidation.js';
-import { createSyncResourceHandler, type SyncResourceConfig } from '../lib/resourceHandler.js';
+} from '../../_lib/cutoutLibraryValidation.js';
+import { createSyncResourceHandler, type SyncResourceConfig } from '../_lib/resourceHandler.js';
 
 export const SCHEMA_VERSION = 1 as const;
 

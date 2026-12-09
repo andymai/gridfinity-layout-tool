@@ -7,11 +7,11 @@ import type { AddressInfo } from 'node:net';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_READ_TOOL_NAMES } from '../lib/mcp/accountTools.js';
-import { ACCOUNT_WRITE_TOOL_NAMES } from '../lib/mcp/accountWriteTools.js';
-import { ACCOUNT_EDIT_TOOL_NAMES } from '../lib/mcp/editTools.js';
-import { ACCOUNT_PROPOSAL_TOOL_NAMES } from '../lib/mcp/proposalTools.js';
-import { needsAccess } from '../lib/mcp/scopeGate.js';
+import { ACCOUNT_READ_TOOL_NAMES } from '../_lib/mcp/accountTools.js';
+import { ACCOUNT_WRITE_TOOL_NAMES } from '../_lib/mcp/accountWriteTools.js';
+import { ACCOUNT_EDIT_TOOL_NAMES } from '../_lib/mcp/editTools.js';
+import { ACCOUNT_PROPOSAL_TOOL_NAMES } from '../_lib/mcp/proposalTools.js';
+import { needsAccess } from '../_lib/mcp/scopeGate.js';
 
 const TOKEN = 'A'.repeat(43);
 const ORIGIN = 'https://gridfinitylayouttool.com';
@@ -24,12 +24,12 @@ const mocks = vi.hoisted(() => ({
   scopes: ['library:read'] as string[],
 }));
 
-vi.mock('../lib/serverEvents.js', () => ({
+vi.mock('../_lib/serverEvents.js', () => ({
   captureServerEvent: () => undefined,
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: (_who: string, action: string) =>
     Promise.resolve({ allowed: !mocks.limited.has(action), retryAfterSeconds: 30 }),
   getClientIP: () => '203.0.113.9',
@@ -52,7 +52,7 @@ vi.mock('../lib/rateLimit.js', () => ({
       : null,
 }));
 
-vi.mock('../lib/oauth/store.js', async (actual) => ({
+vi.mock('../_lib/oauth/store.js', async (actual) => ({
   ...(await actual<Record<string, unknown>>()),
   readAccessToken: (_redis: unknown, token: string, resource: string) => {
     mocks.read.push({ token, resource });

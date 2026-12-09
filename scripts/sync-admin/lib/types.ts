@@ -1,4 +1,4 @@
-import type { IndexEntry, SyncItemKind } from '../../../api/lib/userIndex.js';
+import type { IndexEntry, SyncItemKind } from '../../../api/_lib/userIndex.js';
 
 export type Kind = SyncItemKind;
 

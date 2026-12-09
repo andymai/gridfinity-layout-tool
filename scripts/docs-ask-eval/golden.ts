@@ -9,7 +9,7 @@ import type {
   MyLayoutsData,
   MySettingsData,
   PlanLayoutInput,
-} from '../../api/lib/agent/index.js';
+} from '../../api/_lib/agent/index.js';
 import { SCREW_BIN, WORKBENCH } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';

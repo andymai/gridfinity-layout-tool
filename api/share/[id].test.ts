@@ -17,11 +17,11 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type * as Validation from '../lib/validation.js';
-import type * as ContentFilter from '../lib/contentFilter.js';
+import type * as Validation from '../_lib/validation.js';
+import type * as ContentFilter from '../_lib/contentFilter.js';
 import type * as Blob from '@vercel/blob';
 import { BlobPreconditionFailedError } from '@vercel/blob';
-import { hashToken } from '../lib/shared.js';
+import { hashToken } from '../_lib/shared.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -45,10 +45,10 @@ const mocks = vi.hoisted(() => ({
   holdShareMeshes: vi.fn(),
 }));
 
-vi.mock('../lib/shareMeshes.js', () => ({ resolveShareMeshFiles: mocks.resolveShareMeshFiles }));
-vi.mock('../lib/meshIndex.js', () => ({ holdShareMeshes: mocks.holdShareMeshes }));
+vi.mock('../_lib/shareMeshes.js', () => ({ resolveShareMeshFiles: mocks.resolveShareMeshFiles }));
+vi.mock('../_lib/meshIndex.js', () => ({ holdShareMeshes: mocks.holdShareMeshes }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
@@ -61,13 +61,13 @@ vi.mock('@vercel/blob', async (importOriginal) => ({
   del: mocks.del,
 }));
 
-vi.mock('../lib/validation.js', async (importOriginal) => ({
+vi.mock('../_lib/validation.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Validation>()),
   validateShareLayout: mocks.validateShareLayout,
   isValidationError: mocks.isValidationError,
 }));
 
-vi.mock('../lib/contentFilter.js', async (importOriginal) => ({
+vi.mock('../_lib/contentFilter.js', async (importOriginal) => ({
   ...(await importOriginal<typeof ContentFilter>()),
   filterLayoutContent: mocks.filterLayoutContent,
 }));

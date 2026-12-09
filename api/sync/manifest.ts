@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { serverError } from '../lib/shared.js';
-import { logger } from '../lib/logger.js';
-import { getIndex, getIndexUpdatedAt } from '../lib/userIndex.js';
-import { cutoutLibrarySyncEnabled } from '../lib/cutoutLibraryValidation.js';
-import { settingsSyncEnabled } from '../lib/settingsSyncValidation.js';
-import { requireSyncContext } from './lib/requireSyncContext.js';
+import { serverError } from '../_lib/shared.js';
+import { logger } from '../_lib/logger.js';
+import { getIndex, getIndexUpdatedAt } from '../_lib/userIndex.js';
+import { cutoutLibrarySyncEnabled } from '../_lib/cutoutLibraryValidation.js';
+import { settingsSyncEnabled } from '../_lib/settingsSyncValidation.js';
+import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 /**
  * GET /api/sync/manifest

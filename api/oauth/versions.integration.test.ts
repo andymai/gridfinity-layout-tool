@@ -38,15 +38,15 @@ const holder = vi.hoisted((): Holder => {
   };
 });
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   getRedis: () => holder.redis,
   checkRateLimit: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
   getClientIP: () => '198.51.100.7',
 }));
-vi.mock('../lib/session.js', () => ({
+vi.mock('../_lib/session.js', () => ({
   requireSession: () => Promise.resolve({ userId: holder.userId }),
 }));
-vi.mock('../lib/blobStore.js', () => ({
+vi.mock('../_lib/blobStore.js', () => ({
   getJson: (path: string) =>
     Promise.resolve(structuredClone(holder.blobs.get(path)?.value) ?? null),
   getJsonVersion: (path: string) =>
@@ -68,17 +68,17 @@ vi.mock('../lib/blobStore.js', () => ({
     return Promise.resolve({});
   },
 }));
-vi.mock('../lib/serverEvents.js', () => ({
+vi.mock('../_lib/serverEvents.js', () => ({
   recordSyncCommit: () => undefined,
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
-import { syncSource } from '../lib/mcp/accountSource.js';
-import { syncStore } from '../lib/mcp/accountStore.js';
-import { registerEditTools } from '../lib/mcp/editTools.js';
-import { createMcpServer } from '../lib/mcp/server.js';
-import { userProfileKey } from '../lib/redisKeys.js';
-import { getEntry, upsertEntry } from '../lib/userIndex.js';
+import { syncSource } from '../_lib/mcp/accountSource.js';
+import { syncStore } from '../_lib/mcp/accountStore.js';
+import { registerEditTools } from '../_lib/mcp/editTools.js';
+import { createMcpServer } from '../_lib/mcp/server.js';
+import { userProfileKey } from '../_lib/redisKeys.js';
+import { getEntry, upsertEntry } from '../_lib/userIndex.js';
 import handler from './versions.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;

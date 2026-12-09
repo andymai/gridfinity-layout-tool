@@ -8,8 +8,8 @@ questions:
 sources:
   - src/features/community/
   - src/shared/utils/communityLowEffort.ts
-  - api/lib/communityQuota.ts
-  - api/lib/communityDesignActions.ts
+  - api/_lib/communityQuota.ts
+  - api/_lib/communityDesignActions.ts
   - src/shell/Modals/DesignGalleryModal/
   - src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
 ---

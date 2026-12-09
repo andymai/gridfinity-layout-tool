@@ -1,6 +1,6 @@
 ---
 name: ask-ai
-description: 'Ask AI in the app and on /docs. Paths are src/shell/AskAi/ (the dock), src/features/ask-ai/ (the panel), src/agent/, api/docs-ask.ts, api/lib/docsAsk/ and scripts/docs-ask-eval/ (the eval). Topics are signed chats, compaction, spend, /check, the layout, baseplate and design previews, and ghost pockets. Load it before you open an Ask AI PR. Symptoms: a preview that differs from Apply, a false all-clear, a chat stuck at 413, a wrong Undo, a proposal that freezes the tab.'
+description: 'Ask AI in the app and on /docs. Paths are src/shell/AskAi/ (the dock), src/features/ask-ai/ (the panel), src/agent/, api/docs-ask.ts, api/_lib/docsAsk/ and scripts/docs-ask-eval/ (the eval). Topics are signed chats, compaction, spend, /check, the layout, baseplate and design previews, and ghost pockets. Load it before you open an Ask AI PR. Symptoms: a preview that differs from Apply, a false all-clear, a chat stuck at 413, a wrong Undo, a proposal that freezes the tab.'
 ---
 
 # Ask AI
@@ -48,12 +48,12 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 
 - **One session, two panels.** `src/agent/client/session.ts` runs the app panel (`src/features/ask-ai/utils/askAiChat.ts`) and the docs panel (`apps/docs/.vitepress/theme/askAi/useAskAi.ts`). Test both after a session change.
 - **One endpoint, two doors.** `api/docs-ask.ts` serves the docs door and `door: 'app'`, each with its own keys, rate buckets and daily cap. `api/README.md` has the limits and the env. The app door stays off unless `APP_ASSISTANT_ENABLED=true`, or `staff` for the user ids in `APP_ASSISTANT_STAFF` (`access.ts`). Each entry point also needs the `showAskAi` setting: they all read `available` in `askAiStore.ts`. Code outside the feature opens Ask AI through `useAskAiEntry`.
-- **One asker's day.** The app door counts each ask (`takeQuestion` in `api/lib/docsAsk/dayLimits.ts`) as its last gate, so a refusal by another gate uses nothing. A signed-out ask counts on its address, and `addressGroup` makes an IPv6 /64 one address. A signed-in ask counts on its account and on its address, with a ceiling of `ADDRESS_ACCOUNTS` days for the address, so a new account is no new day. Staff accounts have no limit. A turn that records no model call gives its ask back, to the day that took it, unless the reader stopped it. Resume, compact and feedback do not count. Each refusal that lasts the day carries `backAt`, and the panel ends its rest at that time (`useRest`).
+- **One asker's day.** The app door counts each ask (`takeQuestion` in `api/_lib/docsAsk/dayLimits.ts`) as its last gate, so a refusal by another gate uses nothing. A signed-out ask counts on its address, and `addressGroup` makes an IPv6 /64 one address. A signed-in ask counts on its account and on its address, with a ceiling of `ADDRESS_ACCOUNTS` days for the address, so a new account is no new day. Staff accounts have no limit. A turn that records no model call gives its ask back, to the day that took it, unless the reader stopped it. Resume, compact and feedback do not count. Each refusal that lasts the day carries `backAt`, and the panel ends its rest at that time (`useRest`).
 - **The server keeps no chat.** Each request carries the signed turns. The server checks the chain, rebuilds the history to the same bytes and runs the tools again. A browser tool ends the request with a signed `pending` envelope, and `resume` continues it.
-- **One contract.** `src/agent/contract/` holds the zod schemas and formatters that the browser, the server and the eval share. The readers and preparers in `src/agent/reader/` run in the browser on the app's stores. The design change engine in `src/agent/changes/` holds no data, so a server tool can load it too. `src/agent/server.ts` bundles to `api/lib/agent` with `build:agent-server`.
+- **One contract.** `src/agent/contract/` holds the zod schemas and formatters that the browser, the server and the eval share. The readers and preparers in `src/agent/reader/` run in the browser on the app's stores. The design change engine in `src/agent/changes/` holds no data, so a server tool can load it too. `src/agent/server.ts` bundles to `api/_lib/agent` with `build:agent-server`.
 - **The shell owns each tool's code.** `src/shell/AskAi/adapters/` holds one `AskAiAdapter` per tool (`src/features/ask-ai/adapter.ts`), because only the shell may import those features. The designer and baseplate adapters load apart (`lazyAdapter.ts`).
 - **The prompt prefix is fixed.** `SYSTEM_PROMPT` stays byte-identical, and each door lists one constant tool set (`toolDefinitions`). Per-question rules, `APP_RULES` and command guidance go in `contextMessage`.
-- **A photo rides with one question.** The app door takes one JPEG with an ask and each resume of its turn (`api/lib/docsAsk/photo.ts`). The turn and the `pending` envelope sign only its hash and size, and later turns rebuild with a note. The size gate counts an image by its pixels, not by its base64 (`size.ts`).
+- **A photo rides with one question.** The app door takes one JPEG with an ask and each resume of its turn (`api/_lib/docsAsk/photo.ts`). The turn and the `pending` envelope sign only its hash and size, and later turns rebuild with a note. The size gate counts an image by its pixels, not by its base64 (`size.ts`).
 - **A photo read stays in the tab.** `read_photo_outlines` traces the newest photo that the page holds (`photoTrace.ts`) and answers itself. The GPU step runs only with the standing answer `allowed` (`photoServerTrace.ts`), and `photoGone` stops it when the photo leaves the chat. A scan from Scan a tool waits in `useAskAiStore.scan` with its reviewed trace (`keepScanTrace`). A path pocket names its outline as `trace: '<photo key>.<outline id>'`, which `photoOutlineStore.ts` resolves for the last 4 traced photos.
 - **A pocket past the floor is refused.** `placedProblem` (`src/agent/reader/cutoutArrange.ts`) gives the bin size that holds it, so one card grows the bin and adds the pocket.
 - **A saved chat's id is not always its session id.** A copy of a tab forks to a new id (`chatHistory.ts`).
@@ -70,17 +70,17 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 ## Recipe: add a command
 
 1. Add its schema to `askCommand` in `src/agent/contract/commands.ts`, and its entry to `src/features/ask-ai/commands/commands.ts`.
-2. Word its guidance on the server in `api/lib/docsAsk/prompt.ts`. Name it in `commandLine` (`api/lib/docsAsk/summary.ts`), so a condensed chat keeps it.
+2. Word its guidance on the server in `api/_lib/docsAsk/prompt.ts`. Name it in `commandLine` (`api/_lib/docsAsk/summary.ts`), so a condensed chat keeps it.
 3. Carry `command` through the turn, the `pending` envelope, the restore, Retry and the eval's stored turns.
 
 ## Verification
 
 ```bash
 pnpm run typecheck
-pnpm run test:run src/agent src/features/ask-ai src/shell/AskAi api/lib/docsAsk api/docs-ask apps/docs/.vitepress/theme/askAi
+pnpm run test:run src/agent src/features/ask-ai src/shell/AskAi api/_lib/docsAsk api/docs-ask apps/docs/.vitepress/theme/askAi
 ```
 
-Don't run the paid eval. Andy reviews PostHog LLM traces (`api/lib/docsAsk/traces.ts`). Cover a prompt change with deterministic tests: the prompt assembly, the tool lists for each door, and the refusal paths.
+Don't run the paid eval. Andy reviews PostHog LLM traces (`api/_lib/docsAsk/traces.ts`). Cover a prompt change with deterministic tests: the prompt assembly, the tool lists for each door, and the refusal paths.
 
 For bundle size, build main and the branch in two fresh worktrees and compare the startup output of `pnpm run size`. A local build in the main checkout reads high.
 

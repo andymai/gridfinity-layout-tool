@@ -7,12 +7,12 @@ import {
   communityReportReasonKey,
   communityReportsKey,
   COMMUNITY_INDEX_SORTS,
-} from '../../../api/lib/redisKeys.js';
-import { communityDesignBlobPath } from '../../../api/lib/communityStore.js';
+} from '../../../api/_lib/redisKeys.js';
+import { communityDesignBlobPath } from '../../../api/_lib/communityStore.js';
 import type {
   CommunityCardRecord,
   CommunityDesignRecord,
-} from '../../../api/lib/communityStore.js';
+} from '../../../api/_lib/communityStore.js';
 
 export interface PurgeCleanupPlan {
   /** Blob paths/URLs to delete: the design JSON, then any known thumbnails and mesh. */

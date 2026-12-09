@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
-import { logger } from './lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
+import { logger } from './_lib/logger.js';
 import {
   rateLimited,
   serviceUnavailable,
@@ -9,9 +9,9 @@ import {
   getBaseUrl,
   methodNotAllowed,
   sendError,
-} from './lib/shared.js';
-import { scanSessionKey } from './lib/redisKeys.js';
-import { SCAN_SESSION_TTL_SECONDS, type ScanSessionRecord } from './lib/scanSession.js';
+} from './_lib/shared.js';
+import { scanSessionKey } from './_lib/redisKeys.js';
+import { SCAN_SESSION_TTL_SECONDS, type ScanSessionRecord } from './_lib/scanSession.js';
 
 /**
  * POST handler that opens a phone-scan handoff session.

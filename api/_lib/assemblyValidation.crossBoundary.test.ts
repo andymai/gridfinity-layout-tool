@@ -1,7 +1,7 @@
 /**
  * Cross-boundary equality tests for the Workshop assembly mirror.
  *
- * `api/lib/assemblyValidation.ts` is a hand-written restatement of the zod
+ * `api/_lib/assemblyValidation.ts` is a hand-written restatement of the zod
  * schema in `src/shared/items/assembly/descriptor.ts`, because api/ cannot
  * import from src/. Every fixture below is fed to BOTH and only their verdicts
  * are compared, so a limit the two sides move together stays green and a limit

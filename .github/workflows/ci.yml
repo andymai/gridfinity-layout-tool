@@ -527,7 +527,7 @@ jobs:
             eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'pnpm-lock.yaml') }}-
 
       - name: Generate the agent server bundle
-        # api/lib/agent imports it, and type-aware lint rules read its types.
+        # api/_lib/agent imports it, and type-aware lint rules read its types.
         run: pnpm run build:agent-server
 
       - name: Lint

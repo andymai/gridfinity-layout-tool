@@ -1,4 +1,4 @@
-import { userIndexKey, userIndexUpdatedAtKey } from '../../../api/lib/redisKeys.js';
+import { userIndexKey, userIndexUpdatedAtKey } from '../../../api/_lib/redisKeys.js';
 import type { Finding } from './types.js';
 
 export type SuggestCategory = 'drift' | 'orphans' | 'stale-tombstones' | 'malformed';

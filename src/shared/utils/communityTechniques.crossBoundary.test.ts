@@ -2,7 +2,7 @@
  * Cross-boundary equality test for the technique-derivation mirror.
  *
  * `deriveTechniques` (client, typed on `BinParams`) and `deriveCommunityTechniques`
- * (server, `api/lib/communityValidation.ts`, typed on sanitized `Record<string,
+ * (server, `api/_lib/communityValidation.ts`, typed on sanitized `Record<string,
  * unknown>` params) MUST agree on every input: derivation drift is silent
  * (unlike validation drift, which 400s). This is the node-env `unit` vitest
  * project, which also picks up `api/**\/*.test.ts`, so both sides are importable
@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { deriveCommunityTechniques } from '../../../api/lib/communityValidation.js';
+import { deriveCommunityTechniques } from '../../../api/_lib/communityValidation.js';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 

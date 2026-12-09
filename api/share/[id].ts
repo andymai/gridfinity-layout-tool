@@ -1,6 +1,6 @@
 import { put, del, BlobPreconditionFailedError } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import {
   validateShareLayout,
   withoutLibraryPlacement,
@@ -8,14 +8,14 @@ import {
   validateSharedDesigns,
   isSharedDesignsError,
   sharedDesignMeshHashes,
-} from '../lib/validation.js';
-import { holdShareMeshes } from '../lib/meshIndex.js';
-import { reserveShareRevision, verifyShareRevision } from '../lib/shareRevision.js';
-import { recordSharePermission, recordedPermissionOf } from '../lib/sharePermission.js';
-import { sharePermissionVersionKey } from '../lib/redisKeys.js';
-import { resolveShareMeshFiles } from '../lib/shareMeshes.js';
-import { filterLayoutContent, filterSharedDesignsContent } from '../lib/contentFilter.js';
-import { logger } from '../lib/logger.js';
+} from '../_lib/validation.js';
+import { holdShareMeshes } from '../_lib/meshIndex.js';
+import { reserveShareRevision, verifyShareRevision } from '../_lib/shareRevision.js';
+import { recordSharePermission, recordedPermissionOf } from '../_lib/sharePermission.js';
+import { sharePermissionVersionKey } from '../_lib/redisKeys.js';
+import { resolveShareMeshFiles } from '../_lib/shareMeshes.js';
+import { filterLayoutContent, filterSharedDesignsContent } from '../_lib/contentFilter.js';
+import { logger } from '../_lib/logger.js';
 import {
   isValidShareId,
   hashToken,
@@ -35,7 +35,7 @@ import {
   contentBlocked,
   loadShare,
   loadShareVersion,
-} from '../lib/shared.js';
+} from '../_lib/shared.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { id } = req.query;

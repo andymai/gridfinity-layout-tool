@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from './lib/method.js';
-import { singleParam } from './lib/shared.js';
-import { communityRequiresDescription } from './lib/communityValidation.js';
-import { communityPrintsEnabled } from './lib/communityPrintValidation.js';
-import { handlePublish } from './lib/communityPublish.js';
-import { handleList } from './lib/communityList.js';
+import { requireMethod } from './_lib/method.js';
+import { singleParam } from './_lib/shared.js';
+import { communityRequiresDescription } from './_lib/communityValidation.js';
+import { communityPrintsEnabled } from './_lib/communityPrintValidation.js';
+import { handlePublish } from './_lib/communityPublish.js';
+import { handleList } from './_lib/communityList.js';
 
 /**
  * The three server switches the client cannot otherwise observe. Without this

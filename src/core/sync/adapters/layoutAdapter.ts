@@ -107,7 +107,7 @@ function restoreDrawerFields(remote: Layout, local: Layout): Layout {
 
 /**
  * Default missing `notes`/`label` to '' so the 3D view's `bin.notes.trim()`
- * doesn't crash on legacy cloud blobs written before `api/lib/validation.ts`
+ * doesn't crash on legacy cloud blobs written before `api/_lib/validation.ts`
  * began emitting both as required strings.
  */
 export function normalizeIncomingLayout(layout: Layout): Layout {

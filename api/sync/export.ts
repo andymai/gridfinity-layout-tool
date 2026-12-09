@@ -1,18 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Zip, ZipDeflate, strToU8 } from 'fflate';
-import { serverError } from '../lib/shared.js';
-import { logger } from '../lib/logger.js';
-import { getJson } from '../lib/blobStore.js';
+import { serverError } from '../_lib/shared.js';
+import { logger } from '../_lib/logger.js';
+import { getJson } from '../_lib/blobStore.js';
 import {
   getIndex,
   getIndexUpdatedAt,
   type IndexEntry,
   type SyncItemKind,
-} from '../lib/userIndex.js';
-import { readCommunityDesignBlob } from '../lib/communityStore.js';
-import { listHeldMeshes, type HeldMesh } from '../lib/meshIndex.js';
-import { communityPublishedKey } from '../lib/redisKeys.js';
-import { requireSyncContext } from './lib/requireSyncContext.js';
+} from '../_lib/userIndex.js';
+import { readCommunityDesignBlob } from '../_lib/communityStore.js';
+import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
+import { communityPublishedKey } from '../_lib/redisKeys.js';
+import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 /**
  * GET /api/sync/export

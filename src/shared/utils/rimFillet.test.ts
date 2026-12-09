@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveRimFilletRadius } from './rimFillet';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { validateBase } from '../../../api/lib/designerBaseValidation';
+import { validateBase } from '../../../api/_lib/designerBaseValidation';
 
 describe('rim settings', () => {
   it('keeps older designs unchanged and caps imported oversized radii', () => {

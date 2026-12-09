@@ -105,13 +105,13 @@ version is saved locally either way.
 
 ### Cutout library
 
-`cutoutItems` and `cutoutFolders` (validated in `api/lib/cutoutLibraryValidation.ts`)
+`cutoutItems` and `cutoutFolders` (validated in `api/_lib/cutoutLibraryValidation.ts`)
 answer `503`, and drop out of the manifest, unless `CUTOUT_LIBRARY_SYNC_ENABLED`
 is `true`. The auth-and-sync skill covers how the client reads that.
 
 ### Settings
 
-One item per group in `SETTINGS_IDS` (`api/lib/settingsSyncValidation.ts`), gated like the cutout library. The client side is `src/core/store/syncedSettings.ts`.
+One item per group in `SETTINGS_IDS` (`api/_lib/settingsSyncValidation.ts`), gated like the cutout library. The client side is `src/core/store/syncedSettings.ts`.
 
 ## LWW + tombstone semantics (PUT)
 
@@ -125,7 +125,7 @@ Every write supplies a `modifiedAt` (ms epoch) representing the client's view of
 
 ## Quotas
 
-`api/lib/quota.ts` enforces:
+`api/_lib/quota.ts` enforces:
 
 | Resource               | Cap                   |
 | ---------------------- | --------------------- |
@@ -170,7 +170,7 @@ Idempotent: each step uses unconditional `DEL`, so a partial-failure replay is s
 Each endpoint has a sibling test that mocks Redis + Blob and exercises the full state-write path. The tests don't mock `userIndex` or `quota` — they run against the in-memory Redis stub, so the tests double as integration coverage for those modules.
 
 ```bash
-pnpm exec vitest run api/sync api/lib/userIndex api/lib/quota
+pnpm exec vitest run api/sync api/_lib/userIndex api/_lib/quota
 ```
 
 ## Manual verification (post-deploy, with PR 2 cookie)

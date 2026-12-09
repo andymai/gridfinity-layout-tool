@@ -60,7 +60,7 @@ function makePipeline() {
   return pipe;
 }
 
-vi.mock('../../lib/rateLimit', () => ({
+vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -70,7 +70,7 @@ vi.mock('../../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../../lib/session', () => ({
+vi.mock('../../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -79,7 +79,7 @@ vi.mock('../../lib/session', () => ({
   })),
 }));
 
-vi.mock('../../lib/blobStore', () => ({
+vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
     blobStore.set(path, value);
     return { url: `https://blob/${path}` };
@@ -512,7 +512,7 @@ describe('DELETE', () => {
 
   it('is idempotent on repeated DELETE: skips deleteBlob on already-tombstoned entries', async () => {
     const { default: handler } = await import('./[id]');
-    const blobStoreMod = await import('../../lib/blobStore');
+    const blobStoreMod = await import('../../_lib/blobStore');
     const deleteBlobMock = blobStoreMod.deleteBlob as ReturnType<typeof vi.fn>;
 
     // First delete (live → tombstone) hits deleteBlob once.
@@ -555,7 +555,7 @@ describe('id validation', () => {
 
 describe('rate limiting', () => {
   it('returns 429 when the limiter rejects', async () => {
-    const rateLimit = await import('../../lib/rateLimit');
+    const rateLimit = await import('../../_lib/rateLimit');
     (rateLimit.checkRateLimit as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       allowed: false,
       remaining: 0,
@@ -571,7 +571,7 @@ describe('rate limiting', () => {
 
 describe('auth', () => {
   it('does nothing when requireSession returns null (handler returns)', async () => {
-    const session = await import('../../lib/session');
+    const session = await import('../../_lib/session');
     (session.requireSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
     const { default: handler } = await import('./[id]');
     const res = makeRes();

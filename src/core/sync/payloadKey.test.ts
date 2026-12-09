@@ -33,7 +33,7 @@ import { PAYLOAD_KEY as API_CUTOUT_ITEMS_PAYLOAD_KEY } from '../../../api/sync/c
 import { PAYLOAD_KEY as API_CUTOUT_FOLDERS_PAYLOAD_KEY } from '../../../api/sync/cutoutFolders/[id].js';
 import { PAYLOAD_KEY as API_SETTINGS_PAYLOAD_KEY } from '../../../api/sync/settings/[id].js';
 import { FOLDER_KINDS } from '@/core/types';
-import { MESH_MISSING_STATUS } from '../../../api/lib/shared.js';
+import { MESH_MISSING_STATUS } from '../../../api/_lib/shared.js';
 
 const ALL_SYNC_KINDS: readonly SyncKind[] = [
   'layouts',

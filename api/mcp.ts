@@ -1,5 +1,5 @@
-import { mcpDoor } from './lib/mcp/door.js';
-import { withRequestMetrics } from './lib/serverEvents.js';
+import { mcpDoor } from './_lib/mcp/door.js';
+import { withRequestMetrics } from './_lib/serverEvents.js';
 
 export default withRequestMetrics(
   'mcp',

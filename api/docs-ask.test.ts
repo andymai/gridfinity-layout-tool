@@ -11,13 +11,13 @@ const mocks = vi.hoisted(() => ({
   sendAskFeedback: vi.fn(),
 }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./lib/docsAsk/traces.js', () => ({
+vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: mocks.sendAskFeedback,
   sendAskTrace: vi.fn(),
 }));

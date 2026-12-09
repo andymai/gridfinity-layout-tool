@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as server from '../../../api/lib/supporters.js';
+import * as server from '../../../api/_lib/supporters.js';
 import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_MESSAGE_LENGTH,

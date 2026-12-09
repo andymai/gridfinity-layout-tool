@@ -1,7 +1,7 @@
 /**
  * Bundles src/agent/server.ts for the Vercel functions in api/, which cannot
  * resolve the app's `@/` imports. The output is gitignored and rebuilt by
- * `build`, `typecheck` and `dev`; Vitest aliases api/lib/agent to the source.
+ * `build`, `typecheck` and `dev`; Vitest aliases api/_lib/agent to the source.
  *
  *   tsx scripts/build-agent-server.ts
  */
@@ -13,7 +13,7 @@ import { dts } from 'rolldown-plugin-dts';
 import pkg from '../package.json' with { type: 'json' };
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const OUT_DIR = path.join(ROOT, 'api/lib/agent/_generated');
+const OUT_DIR = path.join(ROOT, 'api/_lib/agent/_generated');
 
 // npm packages resolve from node_modules at runtime; workspace packages and
 // `@/` code are bundled, so the function needs nothing outside api/.

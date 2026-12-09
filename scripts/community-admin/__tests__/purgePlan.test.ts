@@ -1,8 +1,8 @@
-import { COMMUNITY_INDEX_SORTS } from '../../../api/lib/redisKeys.js';
+import { COMMUNITY_INDEX_SORTS } from '../../../api/_lib/redisKeys.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { planPurgeCleanup } from '../lib/purgePlan';
-import { communityDesignBlobPath } from '../../../api/lib/communityStore';
-import type { CommunityCardRecord, CommunityDesignRecord } from '../../../api/lib/communityStore';
+import { communityDesignBlobPath } from '../../../api/_lib/communityStore';
+import type { CommunityCardRecord, CommunityDesignRecord } from '../../../api/_lib/communityStore';
 
 beforeEach(() => {
   vi.stubEnv('TOKEN_SALT', 'test-salt');

@@ -1,7 +1,7 @@
 /**
  * Cross-boundary tests for the imported-mesh mirror.
  *
- * `api/lib/importedMeshValidation.ts` restates `importedMeshSchema` and the
+ * `api/_lib/importedMeshValidation.ts` restates `importedMeshSchema` and the
  * item envelope by hand, because api/ cannot import from src/. A field the
  * client writes that the server does not know makes an honest design 400 on
  * every push; a bound only one side moves makes the server store a design the

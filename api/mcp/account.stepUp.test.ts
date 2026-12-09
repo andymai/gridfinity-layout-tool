@@ -15,15 +15,15 @@ const CLIENT_ID = 'https://helper.example/client.json';
 
 const mocks = vi.hoisted(() => ({ origin: '', scopes: [] as string[], count: 0 }));
 
-vi.mock('../lib/docsAsk/origin.js', () => ({
+vi.mock('../_lib/docsAsk/origin.js', () => ({
   appOrigin: () => mocks.origin,
   originAllowed: () => true,
 }));
-vi.mock('../lib/serverEvents.js', () => ({
+vi.mock('../_lib/serverEvents.js', () => ({
   captureServerEvent: () => undefined,
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
   getClientIP: () => '203.0.113.9',
   getRedis: () => {
@@ -39,7 +39,7 @@ vi.mock('../lib/rateLimit.js', () => ({
     return { multi: () => chain };
   },
 }));
-vi.mock('../lib/oauth/store.js', async (actual) => ({
+vi.mock('../_lib/oauth/store.js', async (actual) => ({
   ...(await actual<Record<string, unknown>>()),
   readAccessToken: (_redis: unknown, token: string) =>
     Promise.resolve(

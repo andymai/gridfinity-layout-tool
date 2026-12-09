@@ -1,6 +1,6 @@
 import { waitUntil } from '@vercel/functions';
 import { PostHog } from 'posthog-node';
-import type { SyncResourceKind } from '../sync/lib/resourceHandler.js';
+import type { SyncResourceKind } from '../sync/_lib/resourceHandler.js';
 
 const POSTHOG_HOST = 'https://us.i.posthog.com';
 const CAPTURE_URL = `${POSTHOG_HOST}/i/v0/e/`;

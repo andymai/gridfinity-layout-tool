@@ -4,7 +4,7 @@
  * Uses console.warn/console.debug under the hood. All log calls include
  * a `[tag]` prefix and optional structured context for filtering.
  *
- * This is the client-side counterpart to `api/lib/logger.ts`.
+ * This is the client-side counterpart to `api/_lib/logger.ts`.
  */
 
 type LogContext = Record<string, unknown>;

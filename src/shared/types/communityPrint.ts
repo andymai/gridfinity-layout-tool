@@ -7,7 +7,7 @@
  * "utility over engagement" framing.
  *
  * MIRROR: every tuple/constant here must match the identically-named export in
- * `api/lib/communityPrintValidation.ts` (api/ cannot import from src/, so the
+ * `api/_lib/communityPrintValidation.ts` (api/ cannot import from src/, so the
  * members are duplicated, not shared). Update both sides together; the
  * cross-boundary equality test in `communityPrint.test.ts` guards against drift.
  */

@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { serverError } from '../lib/shared.js';
-import { logger } from '../lib/logger.js';
-import { clearSessionCookie } from '../lib/cookies.js';
-import { deleteBlob } from '../lib/blobStore.js';
+import { serverError } from '../_lib/shared.js';
+import { logger } from '../_lib/logger.js';
+import { clearSessionCookie } from '../_lib/cookies.js';
+import { deleteBlob } from '../_lib/blobStore.js';
 import {
   COMMUNITY_INDEX_SORTS,
   communityAuthorKey,
@@ -28,25 +28,25 @@ import {
   userProposalsKey,
   userSessionsKey,
   userTombstoneSweptAtKey,
-} from '../lib/redisKeys.js';
-import { releaseAllAccountMeshes } from '../lib/meshIndex.js';
+} from '../_lib/redisKeys.js';
+import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
   adjustRemixCredit,
   communityDesignBlobPath,
   readCommunityDesignBlob,
   type CommunityDesignRecord,
-} from '../lib/communityStore.js';
+} from '../_lib/communityStore.js';
 import {
   clearCommunityCoverIfFromPhotos,
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
-} from '../lib/communityPrintStore.js';
-import { deriveAuthorPublicId } from '../lib/communityIds.js';
-import { dropAccountVersions } from '../lib/mcp/versionStore.js';
-import { revokeAllGrants } from '../lib/oauth/store.js';
-import { unlinkSupporterAccount } from '../lib/supporterLink.js';
-import { requireSyncContext } from './lib/requireSyncContext.js';
+} from '../_lib/communityPrintStore.js';
+import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
+import { revokeAllGrants } from '../_lib/oauth/store.js';
+import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
+import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 /**
  * DELETE /api/sync/account

@@ -18,13 +18,13 @@ const mocks = vi.hoisted(() => ({
   events: [] as { event: string; properties: Record<string, unknown> }[],
 }));
 
-vi.mock('./lib/serverEvents.js', () => ({
+vi.mock('./_lib/serverEvents.js', () => ({
   captureServerEvent: (event: string, _id: string, properties: Record<string, unknown>) =>
     mocks.events.push({ event, properties }),
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: () => Promise.resolve({ allowed: mocks.allowed, retryAfterSeconds: 30 }),
   getClientIP: () => '203.0.113.9',
   getRedis: () => ({

@@ -69,7 +69,7 @@ export async function saveImportedFootprint(
       ? orientation.turned
       : isTransposed(orientation.previous, orientation.designBefore ?? before);
   const { MIN_DIMENSION, MAX_DIMENSION } = DESIGNER_CONSTRAINTS;
-  // Sync refuses an imported footprint outside these (api/lib/importedMeshValidation.ts).
+  // Sync refuses an imported footprint outside these (api/_lib/importedMeshValidation.ts).
   const width = clamp(turned ? size.depth : size.width, MIN_DIMENSION, MAX_DIMENSION);
   const depth = clamp(turned ? size.width : size.depth, MIN_DIMENSION, MAX_DIMENSION);
   const heightUnits = clamp(Math.round(size.height), 1, MAX_IMPORTED_MESH_HEIGHT_UNITS);

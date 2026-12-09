@@ -23,7 +23,7 @@
 import { readFileSync } from 'node:fs';
 import { Redis } from 'ioredis';
 import supporters from '../src/features/supporters/data/supporters.json' with { type: 'json' };
-import { supportersDonorsKey, supportersTotalsKey } from '../api/lib/redisKeys.js';
+import { supportersDonorsKey, supportersTotalsKey } from '../api/_lib/redisKeys.js';
 import {
   buildSeedEntries,
   parseTransactionCsv,

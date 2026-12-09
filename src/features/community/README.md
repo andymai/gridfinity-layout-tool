@@ -1,12 +1,12 @@
 # Community
 
-Community design showcase (issue #3050): publishing bin designs, browsing them, and remixing them. This slice owns the client side of the publish flow; the backend lives in `api/community.ts`, `api/community/[id].ts`, and `api/lib/community*.ts`.
+Community design showcase (issue #3050): publishing bin designs, browsing them, and remixing them. This slice owns the client side of the publish flow; the backend lives in `api/community.ts`, `api/community/[id].ts`, and `api/_lib/community*.ts`.
 
 ## Boundary rules
 
 - No cross-feature imports. This slice must never import from `features/bin-designer` (or any other slice), and bin-designer must never import from here.
 - Composition with the designer goes through `@/core/store/communityPublish`: the designer opens the publish dialog by calling that core store with a design context and capture payload. The dialog component is mounted at the shell level.
-- Shared vocabulary (`CommunityCategory`, `CommunityDesign`, `CommunityDesignLineage`, techniques) lives in `@/shared/types/community` and `@/shared/types/exampleTechniques`, mirrored on the server in `api/lib/communityValidation.ts` (api/ cannot import from src/). Cross-boundary equality tests guard the mirrors.
+- Shared vocabulary (`CommunityCategory`, `CommunityDesign`, `CommunityDesignLineage`, techniques) lives in `@/shared/types/community` and `@/shared/types/exampleTechniques`, mirrored on the server in `api/_lib/communityValidation.ts` (api/ cannot import from src/). Cross-boundary equality tests guard the mirrors.
 - Capture (thumbnails, GLB export) stays inside bin-designer; this slice only receives the finished captures via the core store.
 - The supporter badge is `@/shared/components/SupporterBadge`, not a local component: `features/supporters` renders it too, and a cross-feature import would be a boundary violation.
 
@@ -118,7 +118,7 @@ Swapping `og:image` also strips the shell's `og:image:width`/`height`: those des
 Proof that a published design was actually printed: photos, the settings that worked, and whether it fit as designed. The merit signal the showcase ranks on, chosen over engagement metrics because it cannot be produced without having printed the thing.
 
 - **One record per user per design, editable.** Posting again replaces the existing record, so "printed by N" is a distinct-printer count by construction. `(designId, authorPublicId)` is the identity, so nothing needs a reverse index to address a print.
-- **Vocabulary** lives in `@/shared/types/communityPrint` and `@/shared/types/communityPrinters`, mirrored server-side in `api/lib/communityPrintValidation.ts` and `api/lib/communityPrinters.ts`. The cross-boundary test in `communityPrint.test.ts` guards every tuple, limit and range.
+- **Vocabulary** lives in `@/shared/types/communityPrint` and `@/shared/types/communityPrinters`, mirrored server-side in `api/_lib/communityPrintValidation.ts` and `api/_lib/communityPrinters.ts`. The cross-boundary test in `communityPrint.test.ts` guards every tuple, limit and range.
 - **`fitVerdict`** (`as-designed` / `adjusted` / `did-not-fit`) is the field worth the most: it tells the next printer what to expect, and no amount of posting can fake it.
 - **Every print setting is optional.** Material, printer, nozzle, layer height, print time and filament are all `undefined` when the reporter did not say. Demanding a slicer's numbers before accepting a photo turned a 15-second contribution into a data-entry chore. What is demanded instead is the verdict plus a photo or a note, so a record carries more than a bare vote. The floor lives in the PUT handler rather than in `validateCommunityPrint`, because it is the one rule that depends on what is already stored: records written before it existed can carry neither (the old validator said so explicitly), and their owners must still be able to fix a typo rather than finding delete is the only way out. What it does guarantee is that a record never drops BELOW the floor. `validatePrintDraft` mirrors both halves.
 
@@ -156,7 +156,7 @@ A photo slot is either `kept` (a URL already on the record) or `new` (a fresh da
 
 `ReportDialog` takes an optional `submit` and `title`, so reporting a print reuses the same reason union, note field and error handling as reporting a design.
 
-Backend lives in `api/community/prints.ts` (`GET`/`PUT`/`DELETE`/`POST report`), `api/lib/communityPrintStore.ts`, and `api/lib/communityPrintValidation.ts`. `prints` is a member of `COMMUNITY_INDEX_SORTS`, so the `community:index:prints` ZSET is maintained alongside the others and its scores need no backfill.
+Backend lives in `api/community/prints.ts` (`GET`/`PUT`/`DELETE`/`POST report`), `api/_lib/communityPrintStore.ts`, and `api/_lib/communityPrintValidation.ts`. `prints` is a member of `COMMUNITY_INDEX_SORTS`, so the `community:index:prints` ZSET is maintained alongside the others and its scores need no backfill.
 
 ### Surfacing
 

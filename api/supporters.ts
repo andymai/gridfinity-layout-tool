@@ -1,14 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
-import { logger } from './lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
+import { logger } from './_lib/logger.js';
 import {
   rateLimited,
   serviceUnavailable,
   ErrorCode,
   methodNotAllowed,
   sendError,
-} from './lib/shared.js';
-import { readSupporters } from './lib/supporters.js';
+} from './_lib/shared.js';
+import { readSupporters } from './_lib/supporters.js';
 
 /**
  * Public supporter list for the /supporters page.

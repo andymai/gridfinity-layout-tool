@@ -39,7 +39,7 @@ const mockRedis = {
   }),
 };
 
-vi.mock('../lib/rateLimit', () => ({
+vi.mock('../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -49,7 +49,7 @@ vi.mock('../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../lib/session', () => ({
+vi.mock('../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -107,7 +107,7 @@ async function seedEntry(
   id: string,
   modifiedAt: number
 ): Promise<void> {
-  const userIndex = await import('../lib/userIndex');
+  const userIndex = await import('../_lib/userIndex');
   await userIndex.upsertEntry(mockRedis as never, 'user-1', kind, id, {
     modifiedAt,
     sizeBytes: 100,
@@ -255,7 +255,7 @@ describe('GET /api/sync/manifest', () => {
   });
 
   it('returns 429 when rate-limited', async () => {
-    const rateLimit = await import('../lib/rateLimit');
+    const rateLimit = await import('../_lib/rateLimit');
     (rateLimit.checkRateLimit as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       allowed: false,
       remaining: 0,

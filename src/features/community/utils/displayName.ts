@@ -1,6 +1,6 @@
 const DISPLAY_NAME_STORAGE_KEY = 'gridfinity-community-display-name-v1';
 
-/** Mirrors COMMUNITY_AUTHOR_NAME_MAX_LENGTH in api/lib/communityValidation.ts. */
+/** Mirrors COMMUNITY_AUTHOR_NAME_MAX_LENGTH in api/_lib/communityValidation.ts. */
 export const DISPLAY_NAME_MAX_LENGTH = 32;
 
 export function loadDisplayName(): string {

@@ -3,8 +3,8 @@
  *
  * This is the single source of truth for translating server error codes
  * into the client-side Result error system. Covers codes from the shared
- * ErrorCode enum (api/lib/shared.ts) and validation-specific codes
- * (api/lib/validation.ts). All API clients should use this instead of
+ * ErrorCode enum (api/_lib/shared.ts) and validation-specific codes
+ * (api/_lib/validation.ts). All API clients should use this instead of
  * rolling their own switch statements.
  */
 
@@ -24,7 +24,7 @@ import {
 
 /**
  * Shape of an error response from any API endpoint.
- * Mirrors the server's ApiErrorResponse in api/lib/shared.ts.
+ * Mirrors the server's ApiErrorResponse in api/_lib/shared.ts.
  */
 export interface ApiErrorResponseBody {
   error: string;
@@ -51,8 +51,8 @@ export function isApiErrorResponse(data: unknown): data is ApiErrorResponseBody 
 /**
  * Map an API error response to a domain ApiError.
  *
- * Covers all codes from the server's ErrorCode enum (api/lib/shared.ts)
- * and validation-specific codes (e.g. INVALID_EXPIRATION from api/lib/validation.ts).
+ * Covers all codes from the server's ErrorCode enum (api/_lib/shared.ts)
+ * and validation-specific codes (e.g. INVALID_EXPIRATION from api/_lib/validation.ts).
  * Unknown codes fall through to apiServerError() as a safe default.
  */
 export function mapApiErrorResponse(response: ApiErrorResponseBody): ApiError {

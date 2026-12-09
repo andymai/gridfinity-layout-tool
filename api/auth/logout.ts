@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from '../lib/method.js';
-import { rateLimited } from '../lib/shared.js';
-import { logger } from '../lib/logger.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { clearSessionCookie, readSessionCookie } from '../lib/cookies.js';
-import { checkCsrfDefense, deleteSession } from '../lib/session.js';
+import { requireMethod } from '../_lib/method.js';
+import { rateLimited } from '../_lib/shared.js';
+import { logger } from '../_lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { clearSessionCookie, readSessionCookie } from '../_lib/cookies.js';
+import { checkCsrfDefense, deleteSession } from '../_lib/session.js';
 
 /**
  * POST /api/auth/logout

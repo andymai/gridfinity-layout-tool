@@ -90,7 +90,7 @@ pnpm --silent sync-admin users --json | jq '.[0]'
 
 List tombstones across all users (or `--user=<uid>`), with age and stale
 status. Default stale threshold: 90 days (matches `TOMBSTONE_RETENTION_MS` in
-`api/lib/userIndex.ts`).
+`api/_lib/userIndex.ts`).
 
 ```bash
 pnpm sync-admin tombstones

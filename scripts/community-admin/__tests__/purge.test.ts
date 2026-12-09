@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { CommunityCardRecord, CommunityDesignRecord } from '../../../api/lib/communityStore';
-import type * as CommunityStoreModule from '../../../api/lib/communityStore.js';
+import type { CommunityCardRecord, CommunityDesignRecord } from '../../../api/_lib/communityStore';
+import type * as CommunityStoreModule from '../../../api/_lib/communityStore.js';
 import type { Args } from '../lib/args';
 
 const mocks = vi.hoisted(() => ({
@@ -11,11 +11,11 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
 }));
 
-vi.mock('../../../api/lib/blobStore.js', () => ({
+vi.mock('../../../api/_lib/blobStore.js', () => ({
   deleteBlob: mocks.deleteBlob,
 }));
 
-vi.mock('../../../api/lib/communityStore.js', async (importOriginal) => {
+vi.mock('../../../api/_lib/communityStore.js', async (importOriginal) => {
   const actual = await importOriginal<typeof CommunityStoreModule>();
   return {
     ...actual,
@@ -24,7 +24,7 @@ vi.mock('../../../api/lib/communityStore.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../../../api/lib/logger.js', () => ({
+vi.mock('../../../api/_lib/logger.js', () => ({
   logger: { error: mocks.loggerError, warn: vi.fn(), info: vi.fn() },
 }));
 
@@ -33,7 +33,7 @@ vi.mock('../lib/redis.js', () => ({
 }));
 
 const { purge } = await import('../commands/purge.js');
-const { communityDesignBlobPath } = await import('../../../api/lib/communityStore.js');
+const { communityDesignBlobPath } = await import('../../../api/_lib/communityStore.js');
 
 interface PipelineCommand {
   op: string;

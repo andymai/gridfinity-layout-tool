@@ -16,11 +16,11 @@ import {
   COMMUNITY_PRINT_THUMB_MAX_EDGE_PX as API_THUMB_MAX_EDGE_PX,
   COMMUNITY_PRINT_PRINTER_OTHER_MAX_LENGTH as API_PRINTER_OTHER_MAX_LENGTH,
   COMMUNITY_PRINT_RANGES as API_RANGES,
-} from '../../../api/lib/communityPrintValidation.js';
+} from '../../../api/_lib/communityPrintValidation.js';
 import {
   COMMUNITY_PRINTER_IDS as API_PRINTER_IDS,
   COMMUNITY_PRINTER_OTHER as API_PRINTER_OTHER,
-} from '../../../api/lib/communityPrinters.js';
+} from '../../../api/_lib/communityPrinters.js';
 
 import {
   COMMUNITY_PRINT_FIT_VERDICTS,

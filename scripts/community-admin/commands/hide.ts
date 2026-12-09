@@ -1,10 +1,10 @@
-import { isValidShareId } from '../../../api/lib/shared.js';
+import { isValidShareId } from '../../../api/_lib/shared.js';
 import {
   readCommunityCards,
   recordModerationTombstone,
   setCommunityDesignStatus,
-} from '../../../api/lib/communityStore.js';
-import { communityDesignKey } from '../../../api/lib/redisKeys.js';
+} from '../../../api/_lib/communityStore.js';
+import { communityDesignKey } from '../../../api/_lib/redisKeys.js';
 import type { Args } from '../lib/args.js';
 import { purgeCommunityAssets } from '../lib/assets.js';
 import { colors } from '../lib/output.js';

@@ -14,13 +14,13 @@ const mocks = vi.hoisted(() => ({
   readSupporters: vi.fn(),
 }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./lib/supporters.js', () => ({
+vi.mock('./_lib/supporters.js', () => ({
   readSupporters: mocks.readSupporters,
 }));
 

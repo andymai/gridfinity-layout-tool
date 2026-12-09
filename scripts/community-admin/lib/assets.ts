@@ -1,5 +1,5 @@
-import { deleteBlob } from '../../../api/lib/blobStore.js';
-import { readCommunityDesignBlob } from '../../../api/lib/communityStore.js';
+import { deleteBlob } from '../../../api/_lib/blobStore.js';
+import { readCommunityDesignBlob } from '../../../api/_lib/communityStore.js';
 
 /**
  * Delete a community design's public CDN assets (thumbnails + mesh) as part of

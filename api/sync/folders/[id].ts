@@ -1,6 +1,6 @@
-import { ErrorCode } from '../../lib/shared.js';
-import { sanitizeString } from '../../lib/validation.js';
-import { createSyncResourceHandler, type SyncResourceConfig } from '../lib/resourceHandler.js';
+import { ErrorCode } from '../../_lib/shared.js';
+import { sanitizeString } from '../../_lib/validation.js';
+import { createSyncResourceHandler, type SyncResourceConfig } from '../_lib/resourceHandler.js';
 
 /**
  * A version-1 envelope predates `kind`, so a missing kind there is unknown, not

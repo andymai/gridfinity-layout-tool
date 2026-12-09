@@ -1,9 +1,9 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import * as z from 'zod';
-import { pageAt } from '../../api/lib/docsAsk/corpus.js';
-import type { AskCorpus } from '../../api/lib/docsAsk/corpus.js';
-import { costUsd } from '../../api/lib/docsAsk/spend.js';
+import { pageAt } from '../../api/_lib/docsAsk/corpus.js';
+import type { AskCorpus } from '../../api/_lib/docsAsk/corpus.js';
+import { costUsd } from '../../api/_lib/docsAsk/spend.js';
 import { GROUP_RULES } from './golden';
 import type { GoldenCase } from './golden';
 

@@ -1,7 +1,7 @@
-import { authorizeAccount } from '../lib/mcp/accountAuth.js';
-import { mcpDoor } from '../lib/mcp/door.js';
-import { accountAccessEnabled } from '../lib/oauth/metadata.js';
-import { withRequestMetrics } from '../lib/serverEvents.js';
+import { authorizeAccount } from '../_lib/mcp/accountAuth.js';
+import { mcpDoor } from '../_lib/mcp/door.js';
+import { accountAccessEnabled } from '../_lib/oauth/metadata.js';
+import { withRequestMetrics } from '../_lib/serverEvents.js';
 
 export default withRequestMetrics(
   'mcp_account',

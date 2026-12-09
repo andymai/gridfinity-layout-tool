@@ -27,7 +27,7 @@ vi.mock('../blobStore.js', () => ({
 
 import { resource as folders } from '../../sync/folders/[id].js';
 import { resource as layouts } from '../../sync/layouts/[id].js';
-import type { SyncEnvelope, SyncResourceConfig } from '../../sync/lib/resourceHandler.js';
+import type { SyncEnvelope, SyncResourceConfig } from '../../sync/_lib/resourceHandler.js';
 import { tombstone, upsertEntry } from '../userIndex.js';
 import { syncSource } from './accountSource.js';
 import { registerAccountTools } from './accountTools.js';

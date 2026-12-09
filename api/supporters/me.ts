@@ -1,12 +1,12 @@
 import type { Redis } from 'ioredis';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from '../lib/method.js';
-import { logger } from '../lib/logger.js';
-import { rateLimited, serviceUnavailable, ErrorCode, sendError } from '../lib/shared.js';
-import { checkRateLimit, getRedis } from '../lib/rateLimit.js';
-import { checkCsrfDefense, readSession, requireSession } from '../lib/session.js';
-import { readSessionCookie } from '../lib/cookies.js';
-import { supportersDonorsKey, userProfileKey } from '../lib/redisKeys.js';
+import { requireMethod } from '../_lib/method.js';
+import { logger } from '../_lib/logger.js';
+import { rateLimited, serviceUnavailable, ErrorCode, sendError } from '../_lib/shared.js';
+import { checkRateLimit, getRedis } from '../_lib/rateLimit.js';
+import { checkCsrfDefense, readSession, requireSession } from '../_lib/session.js';
+import { readSessionCookie } from '../_lib/cookies.js';
+import { supportersDonorsKey, userProfileKey } from '../_lib/redisKeys.js';
 import {
   filterMessage,
   normalizeDisplayName,
@@ -14,13 +14,13 @@ import {
   serializeDonorRecord,
   withDepartment,
   type SupporterRecord,
-} from '../lib/supporters.js';
+} from '../_lib/supporters.js';
 import {
   linkSupporterAccount,
   readSupporterLink,
   setSupporterBadgePublic,
   type SupporterLink,
-} from '../lib/supporterLink.js';
+} from '../_lib/supporterLink.js';
 
 /**
  * The caller's own supporter record: whether they are recognized, and what the

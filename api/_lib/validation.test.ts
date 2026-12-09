@@ -10,7 +10,7 @@ import {
   validateSharedDesigns,
   sharedDesignMeshHashes,
   withoutLibraryPlacement,
-} from '../../api/lib/validation.js';
+} from './validation.js';
 
 interface TestBin {
   id: string;

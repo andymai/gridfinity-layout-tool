@@ -9,13 +9,13 @@ const mocks = vi.hoisted(() => ({
   rateLimited: vi.fn(),
   serviceUnavailable: vi.fn(),
 }));
-vi.mock('../../lib/method.js', () => ({ requireMethod: mocks.requireMethod }));
-vi.mock('../../lib/session.js', () => ({ requireSession: mocks.requireSession }));
-vi.mock('../../lib/rateLimit.js', () => ({
+vi.mock('../../_lib/method.js', () => ({ requireMethod: mocks.requireMethod }));
+vi.mock('../../_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('../../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
 }));
-vi.mock('../../lib/shared.js', () => ({
+vi.mock('../../_lib/shared.js', () => ({
   rateLimited: mocks.rateLimited,
   serviceUnavailable: mocks.serviceUnavailable,
 }));

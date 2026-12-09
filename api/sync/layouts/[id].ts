@@ -1,6 +1,6 @@
-import { isValidShareId } from '../../lib/shared.js';
-import { isValidationError, validateShareLayout } from '../../lib/validation.js';
-import { createSyncResourceHandler, type SyncResourceConfig } from '../lib/resourceHandler.js';
+import { isValidShareId } from '../../_lib/shared.js';
+import { isValidationError, validateShareLayout } from '../../_lib/validation.js';
+import { createSyncResourceHandler, type SyncResourceConfig } from '../_lib/resourceHandler.js';
 
 /**
  * A field the server kept only from version N on is unknown, not cleared, in an

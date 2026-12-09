@@ -6,25 +6,25 @@ import {
   serverError,
   serviceUnavailable,
   singleParam,
-} from '../lib/shared.js';
-import { logger } from '../lib/logger.js';
-import { putContentAddressed } from '../lib/blobStore.js';
-import { checkMeshQuota, type QuotaError } from '../lib/quota.js';
+} from '../_lib/shared.js';
+import { logger } from '../_lib/logger.js';
+import { putContentAddressed } from '../_lib/blobStore.js';
+import { checkMeshQuota, type QuotaError } from '../_lib/quota.js';
 import {
   acquireAccountMesh,
   getHeldMesh,
   getMeshUsage,
   meshStoreEnabled,
-} from '../lib/meshIndex.js';
-import { readSessionCookie } from '../lib/cookies.js';
+} from '../_lib/meshIndex.js';
+import { readSessionCookie } from '../_lib/cookies.js';
 import {
   MAX_MESH_UPLOAD_BYTES,
   isMeshHash,
   meshBlobPath,
   meshFileHash,
   validateMeshFile,
-} from '../lib/meshFile.js';
-import { requireSyncContext } from '../sync/lib/requireSyncContext.js';
+} from '../_lib/meshFile.js';
+import { requireSyncContext } from '../sync/_lib/requireSyncContext.js';
 
 export const MESH_URL_HEADER = 'X-Mesh-Url';
 

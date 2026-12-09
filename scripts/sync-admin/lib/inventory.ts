@@ -1,7 +1,7 @@
 import { list } from '@vercel/blob';
 import type Redis from 'ioredis';
-import { userIndexKey } from '../../../api/lib/redisKeys.js';
-import type { IndexEntry } from '../../../api/lib/userIndex.js';
+import { userIndexKey } from '../../../api/_lib/redisKeys.js';
+import type { IndexEntry } from '../../../api/_lib/userIndex.js';
 import { createProgress, type Progress } from './progress.js';
 import { ALL_KINDS, isKind } from './kinds.js';
 import { hgetallMany, scanKeys } from './redis.js';

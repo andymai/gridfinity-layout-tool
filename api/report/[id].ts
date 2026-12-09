@@ -1,7 +1,7 @@
 import { head } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { REPORT_THRESHOLD } from '../lib/contentFilter.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
 import {
   rateLimited,
   isValidShareId,
@@ -9,8 +9,8 @@ import {
   methodNotAllowed,
   shareReportKey,
   sendError,
-} from '../lib/shared.js';
-import { logger } from '../lib/logger.js';
+} from '../_lib/shared.js';
+import { logger } from '../_lib/logger.js';
 
 /**
  * SECURITY: report counter inflation.

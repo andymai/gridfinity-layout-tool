@@ -13,12 +13,12 @@
     },
     {
       "id": "api-input-validation",
-      "description": "Validate all input at the boundary: size limits (500KB layout, 100KB designer), bin count (2500 max), string lengths, custom property constraints. Use validators from api/lib/validation.ts and api/lib/designerValidation.ts.",
+      "description": "Validate all input at the boundary: size limits (500KB layout, 100KB designer), bin count (2500 max), string lengths, custom property constraints. Use validators from api/_lib/validation.ts and api/_lib/designerValidation.ts.",
       "severity": "critical"
     },
     {
       "id": "api-content-filtering",
-      "description": "User-generated content (names, labels, notes, categories) must pass through filterLayoutContent() from api/lib/contentFilter.ts before storage. Check for XSS, blocklisted terms, URL injection, spam patterns.",
+      "description": "User-generated content (names, labels, notes, categories) must pass through filterLayoutContent() from api/_lib/contentFilter.ts before storage. Check for XSS, blocklisted terms, URL injection, spam patterns.",
       "severity": "critical"
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "id": "api-error-responses",
-      "description": "Use standardized error codes from api/lib/shared.ts (VALIDATION_ERROR, RATE_LIMITED, NOT_FOUND, etc.). Never leak internal details in error messages. Log with console.error for server errors only.",
+      "description": "Use standardized error codes from api/_lib/shared.ts (VALIDATION_ERROR, RATE_LIMITED, NOT_FOUND, etc.). Never leak internal details in error messages. Log with console.error for server errors only.",
       "severity": "high"
     },
     {

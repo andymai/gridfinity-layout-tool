@@ -2,7 +2,7 @@
  * Client mirrors of the supporter text caps.
  *
  * KEEP IN LOCKSTEP with `MAX_DISPLAY_NAME_LENGTH` / `MAX_MESSAGE_LENGTH` in
- * `api/lib/supporters.ts`. The server is the authority — it truncates and
+ * `api/_lib/supporters.ts`. The server is the authority — it truncates and
  * content-filters every write regardless of what arrives — so a drift here
  * costs a confusing edit (typing past a limit that silently trims), never a
  * bypass. The client can't import from `api/`, hence the duplication.
@@ -15,7 +15,7 @@ export const MAX_DISPLAY_NAME_LENGTH = 32;
 export const MAX_MESSAGE_LENGTH = 280;
 
 /**
- * KEEP IN LOCKSTEP with `SUPPORTER_DEPARTMENT_COUNT` in `api/lib/supporters.ts`.
+ * KEEP IN LOCKSTEP with `SUPPORTER_DEPARTMENT_COUNT` in `api/_lib/supporters.ts`.
  * A drift here rejects the live list as malformed and falls back to the bundle.
  */
 export const SUPPORTER_DEPARTMENT_COUNT = 8;

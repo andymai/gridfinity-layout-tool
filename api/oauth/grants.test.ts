@@ -9,13 +9,13 @@ const mocks = vi.hoisted(() => ({
   revokeGrant: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '198.51.100.7',
 }));
-vi.mock('../lib/session.js', () => ({ requireSession: mocks.requireSession }));
-vi.mock('../lib/oauth/store.js', () => ({
+vi.mock('../_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('../_lib/oauth/store.js', () => ({
   listGrants: mocks.listGrants,
   revokeGrant: mocks.revokeGrant,
 }));

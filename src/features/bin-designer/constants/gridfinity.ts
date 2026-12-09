@@ -58,7 +58,7 @@ export const DESIGNER_CONSTRAINTS = {
   // ceiling without also raising `BASE_TIMEOUT_MS`.
   MAX_COMPARTMENT_GRID: 12,
   // Bento stash cap. Server mirror rejects over this (CONSTRAINTS.MAX_STASH_ENTRIES
-  // in api/lib/designerValidationConstants.ts); client actions refuse past it so
+  // in api/_lib/designerValidationConstants.ts); client actions refuse past it so
   // honest payloads are never silently dropped. Each entry can carry a label,
   // so the cap also keeps stash text well under the moderation traversal's
   // MAX_TEXT_FIELDS budget.
@@ -197,7 +197,7 @@ export const DESIGNER_CONSTRAINTS = {
  * The single source of truth for that floor: the stepper bound, the client
  * validator and the base toggles' clamp all read it, so none can let through a
  * height another rejects. Mirrored server-side in
- * `api/lib/designerValidation.ts` (which cannot import from `src/`).
+ * `api/_lib/designerValidation.ts` (which cannot import from `src/`).
  *
  * The relaxed 1u floor tracks the EFFECTIVE spacer, matching `deriveDimensions`
  * (`isSpacer = base.spacer && !isFlat`) — a spacer needs a socket to shell

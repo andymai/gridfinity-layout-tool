@@ -8,8 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { Redis } from 'ioredis';
 import supporters from '../src/features/supporters/data/supporters.json' with { type: 'json' };
-import { supportersDonorsKey } from '../api/lib/redisKeys.js';
-import { deriveDonorId, parseDonorRecord } from '../api/lib/supporters.js';
+import { supportersDonorsKey } from '../api/_lib/redisKeys.js';
+import { deriveDonorId, parseDonorRecord } from '../api/_lib/supporters.js';
 import { buildSeedEntries, parseTransactionCsv } from './seed-supporters.core.js';
 import { planBackfill, type RecordFix } from './restore-supporter-messages.core.js';
 

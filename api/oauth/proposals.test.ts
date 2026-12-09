@@ -8,12 +8,12 @@ const mocks = vi.hoisted(() => ({
   decide: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getClientIP: () => '198.51.100.7',
 }));
-vi.mock('../lib/session.js', () => ({ requireSession: mocks.requireSession }));
-vi.mock('../lib/mcp/proposalStore.js', () => ({
+vi.mock('../_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('../_lib/mcp/proposalStore.js', () => ({
   redisProposals: { list: mocks.list, decide: mocks.decide },
 }));
 

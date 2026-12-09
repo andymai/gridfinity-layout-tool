@@ -17,7 +17,7 @@ export function clampNumber(raw: unknown, min: number, max: number, fallback: nu
 /**
  * Sanitize a persisted surface-text style override field-by-field: unknown
  * keys drop, enums must match, numbers must be finite and in the same ranges
- * the share/sync validator enforces (`api/lib/designerValidation.ts`
+ * the share/sync validator enforces (`api/_lib/designerValidation.ts`
  * `validateTextDefaults`). Locally persisted or imported designs bypass that
  * server mirror, and a malformed depth/size here would flow straight into the
  * BREP worker via `resolveLidInputs`.

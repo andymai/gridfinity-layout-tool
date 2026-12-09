@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { appOrigin } from '../lib/docsAsk/origin.js';
-import { logger } from '../lib/logger.js';
-import { accountAccessEnabled, accountResource } from '../lib/oauth/metadata.js';
-import { OAUTH_SCOPES, exchangeCode, refreshTokens } from '../lib/oauth/store.js';
-import type { OAuthScope, TokenResult } from '../lib/oauth/store.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
+import { appOrigin } from '../_lib/docsAsk/origin.js';
+import { logger } from '../_lib/logger.js';
+import { accountAccessEnabled, accountResource } from '../_lib/oauth/metadata.js';
+import { OAUTH_SCOPES, exchangeCode, refreshTokens } from '../_lib/oauth/store.js';
+import type { OAuthScope, TokenResult } from '../_lib/oauth/store.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 
 type TokenError =
   | 'invalid_request'

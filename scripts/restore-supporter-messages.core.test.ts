@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseDonorRecord, serializeDonorRecord } from '../api/lib/supporters.js';
+import { parseDonorRecord, serializeDonorRecord } from '../api/_lib/supporters.js';
 import { PREVIOUS_MESSAGE_LENGTH, planBackfill } from './restore-supporter-messages.core.js';
 import type { TransactionRow } from './seed-supporters.core.js';
 

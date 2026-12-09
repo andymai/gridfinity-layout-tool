@@ -367,7 +367,7 @@ const baseplateParamsSchema = z.object({
     })
     .optional(),
   splitOverride: z.object({ cols: splitChunkSizes, rows: splitChunkSizes }).optional(),
-  // Paired with `api/lib/baseplateValidation.ts`, which is deliberately no
+  // Paired with `api/_lib/baseplateValidation.ts`, which is deliberately no
   // tighter than this: a value the client accepts but the server rejects fails
   // the whole cloud sync rather than the one field.
   screwHoles: z

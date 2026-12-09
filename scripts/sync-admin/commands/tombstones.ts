@@ -1,4 +1,4 @@
-import { TOMBSTONE_RETENTION_MS } from '../../../api/lib/userIndex.js';
+import { TOMBSTONE_RETENTION_MS } from '../../../api/_lib/userIndex.js';
 import { buildInventory } from '../lib/inventory.js';
 import { colors, formatTable } from '../lib/output.js';
 import { createProgress } from '../lib/progress.js';

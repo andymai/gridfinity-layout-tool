@@ -13,7 +13,7 @@ import {
 import type { SettingsAdapter, SyncableItem } from './types';
 import { syncPersistError } from './persistError';
 
-/** The one group of synced settings; mirrors `SETTINGS_IDS` in api/lib/settingsSyncValidation.ts. */
+/** The one group of synced settings; mirrors `SETTINGS_IDS` in api/_lib/settingsSyncValidation.ts. */
 export const PRINT_SETTINGS_ID = 'print';
 
 /**

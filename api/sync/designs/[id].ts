@@ -1,10 +1,10 @@
-import { ErrorCode, isValidDesignId, isValidShareId, MAX_NAME_LENGTH } from '../../lib/shared.js';
-import { validateDesignerShare, sanitizeTags } from '../../lib/designerValidation.js';
-import { meshRefHashes } from '../../lib/designerCutoutValidation.js';
-import { validateAssemblyContent } from '../../lib/assemblyValidation.js';
-import { validateImportedMeshContent } from '../../lib/importedMeshValidation.js';
-import { sanitizeString } from '../../lib/validation.js';
-import { createSyncResourceHandler, type SyncResourceConfig } from '../lib/resourceHandler.js';
+import { ErrorCode, isValidDesignId, isValidShareId, MAX_NAME_LENGTH } from '../../_lib/shared.js';
+import { validateDesignerShare, sanitizeTags } from '../../_lib/designerValidation.js';
+import { meshRefHashes } from '../../_lib/designerCutoutValidation.js';
+import { validateAssemblyContent } from '../../_lib/assemblyValidation.js';
+import { validateImportedMeshContent } from '../../_lib/importedMeshValidation.js';
+import { sanitizeString } from '../../_lib/validation.js';
+import { createSyncResourceHandler, type SyncResourceConfig } from '../_lib/resourceHandler.js';
 
 /**
  * A version-1 envelope predates the server keeping `params.overhang`, so a

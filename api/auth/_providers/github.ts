@@ -1,5 +1,5 @@
 import { GitHub } from 'arctic';
-import { getBaseUrl } from '../../lib/shared.js';
+import { getBaseUrl } from '../../_lib/shared.js';
 import type { OAuthProvider, ProviderProfile } from './types.js';
 
 const SCOPES = ['read:user', 'user:email'] as const;
@@ -37,7 +37,7 @@ function client(): GitHub {
  * `/user` omits `email` if the user has hidden it, so `/user/emails` is
  * fetched unconditionally rather than as a fallback for those users: the full
  * verified list is what lets a Ko-fi donor record be matched to this account
- * (`api/lib/supporterLink.ts`) when
+ * (`api/_lib/supporterLink.ts`) when
  * someone paid from a different address than their public one — which is the
  * common case, not the exotic one. A failure there is soft: sign-in still
  * succeeds on `/user`'s address alone, it just matches fewer supporters.

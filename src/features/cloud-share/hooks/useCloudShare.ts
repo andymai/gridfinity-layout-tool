@@ -56,7 +56,7 @@ interface CloudShareActions {
   reset: () => void;
 }
 
-// MIRROR: `ContentField` in `api/lib/contentFilter.ts`.
+// MIRROR: `ContentField` in `api/_lib/contentFilter.ts`.
 const BLOCKED_FIELD_KEYS = new Map<string, string>([
   ['layoutName', 'cloudShare.error.blockedLayoutName'],
   ['category', 'cloudShare.error.blockedCategory'],
