@@ -1,0 +1,25 @@
+src/shared/plan/planMapView.test.ts
+  s_92ac8ecdf864f5::t_1fb77ae7d8bb7c 55-64
+src/shared/plan/planMapView.ts
+  s_92ac8ecdf864f5::t_1fb77ae7d8bb7c 97-100,110,127-129
+src/shared/plan/planMapSvg.test.ts
+  s_92ac8ecdf864f5::t_e40b8482a98ac1 54-71
+src/shared/plan/planMapSvg.ts
+  s_92ac8ecdf864f5::t_1fb77ae7d8bb7c 31,43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2a269ee9a14001764cbdbcff41c80822e04924fc",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
