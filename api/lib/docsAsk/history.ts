@@ -533,7 +533,10 @@ export function userTurn(
 ): MessageParam[] {
   return [
     { role: 'user', content: questionContent(question, photo) },
-    { role: 'system', content: contextMessage(corpus, page, locale, door, command) },
+    {
+      role: 'system',
+      content: contextMessage(corpus, page, locale, door, command, photo !== undefined),
+    },
   ];
 }
 

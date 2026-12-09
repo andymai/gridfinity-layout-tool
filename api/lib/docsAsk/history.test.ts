@@ -239,6 +239,17 @@ describe('a photo in a turn', () => {
     expect(JSON.stringify(rebuilt)).not.toContain('image');
   });
 
+  it('gives a turn with a photo the same context when it is sent and when it rebuilds', () => {
+    const sent = { ...note, data: '/9j/AAAA' };
+    const context = (photo?: typeof note | typeof sent) =>
+      userTurn(corpus, 'What is this tool?', 'app/layout', 'en', 'app', undefined, photo)[1]
+        ?.content;
+
+    expect(context(sent)).toContain('call read_photo_outlines');
+    expect(context(note)).toBe(context(sent));
+    expect(context()).not.toContain('read_photo_outlines');
+  });
+
   it('takes a photo note in a turn and an envelope, and never its bytes', () => {
     const stored = { ...fields, photo: note, signature: 'c'.repeat(64) };
     const ask = { op: 'ask', sessionId: SESSION, question: 'Q?', page: '', locale: 'en' };

@@ -87,6 +87,15 @@ export {
 } from './cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutReader';
 export {
+  PHOTO_OUTLINE_LIMITS,
+  PHOTO_SCALES,
+  READ_PHOTO_OUTLINES,
+  formatReadPhotoOutlines,
+  readPhotoOutlinesData,
+  readPhotoOutlinesInput,
+} from './photoOutlines';
+export type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from './photoOutlines';
+export {
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
   ARRANGE_OPS,

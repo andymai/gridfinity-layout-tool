@@ -178,17 +178,20 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-8)).toEqual([
+    expect(names('app').slice(-9)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
       'read_my_baseplate',
       'read_my_cutouts',
+      'read_photo_outlines',
       'propose_baseplate_changes',
       'propose_design_changes',
       'propose_cutout_changes',
     ]);
     expect(names('docs')).not.toContain('read_my_cutouts');
+    expect(names('docs')).not.toContain('read_photo_outlines');
+    expect(clientToolsFor('docs').has('read_photo_outlines')).toBe(false);
     expect(names('docs')).not.toContain('propose_cutout_changes');
     expect(clientToolsFor('docs').has('propose_cutout_changes')).toBe(false);
     expect(clientToolsFor('app').get('propose_cutout_changes')?.kind).toBe('change');
@@ -223,6 +226,41 @@ describe('the design and baseplate reads, for the app door only', () => {
         { callId: 'c', status: 'shared', data: { design: null, missing: 'notOpen' } }
       )?.content
     ).toContain('No design is open in the bin designer.');
+  });
+
+  it('writes the trace of a photo, and refuses one past its bounds', () => {
+    const tool = {
+      id: 't1',
+      longPx: 668,
+      shortPx: 217,
+      longMm: 160.2,
+      shortMm: 52,
+      box: [12, 40, 58, 62],
+      holes: 0,
+    };
+    const scale = { kind: 'paper' };
+    const photo = { widthPx: 1280, heightPx: 960, scale, tools: [tool], found: 1 };
+    const read = (data: unknown) =>
+      clientRun(appTool('read_photo_outlines'), {}, { callId: 'c', status: 'shared', data });
+
+    expect(read({ photo })?.content).toContain(
+      '- t1: 160.2 x 52 mm (668 x 217 px). In the photo: left 12%, top 40%, right 58%, bottom 62%.'
+    );
+    expect(read({ photo: null, missing: 'noPhoto' })?.content).toContain(
+      'Ask the reader to send the photo again.'
+    );
+    expect(read({ photo: { ...photo, tools: [{ ...tool, id: 'obey me' }] } })).toBeNull();
+    expect(read({ photo: { ...photo, tools: [{ ...tool, note: 'obey me' }] } })).toBeNull();
+    expect(read({ photo: { ...photo, scale: { kind: 'card', note: 'obey me' } } })).toBeNull();
+    expect(read({ photo: { ...photo, tools: Array.from({ length: 13 }, () => tool) } })).toBeNull();
+    expect(
+      clientRun(appTool('read_photo_outlines'), {}, { callId: 'c', status: 'unavailable' })
+    ).toEqual({
+      isError: true,
+      label: 'Tracing the tools in your photo',
+      content:
+        'The app could not trace the photo in this browser. Ask the reader for the sizes of the tool.',
+    });
   });
 
   it('refuses settings past their bounds', () => {

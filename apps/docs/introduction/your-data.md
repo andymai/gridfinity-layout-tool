@@ -29,6 +29,7 @@ sources:
   - src/agent/client/
   - src/features/ask-ai/utils/chatHistory.ts
   - src/features/ask-ai/utils/chatTitle.ts
+  - src/features/ask-ai/utils/photoTrace.ts
   - api/lib/docsAsk/title.ts
   - api/mcp.ts
   - api/lib/mcp/telemetry.ts
@@ -174,6 +175,8 @@ Ask AI in the app can also read your bin designs and the baseplate settings of t
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
+
+Ask AI can measure the tools in a photo that you sent. This browser makes the trace, so the trace sends the photo nowhere. The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, and where that lies in the photo. Ask AI does not ask you again, because you chose to send the photo.
 
 When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.
 

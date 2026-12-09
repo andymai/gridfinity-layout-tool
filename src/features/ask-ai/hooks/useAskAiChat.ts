@@ -9,7 +9,7 @@ import { chatSnapshot, setChatBridge, subscribeChat } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
-import { applyChange, openLayout, prepareCalls } from '../utils/browserCalls';
+import { applyChange, newestPhoto, openLayout, prepareCalls } from '../utils/browserCalls';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { ProposeDesignChangesData } from '@/agent/contract';
@@ -46,7 +46,11 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
           () => adapter?.openDesign() ?? null,
           tool?.prepareChange === undefined
             ? undefined
-            : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null)
+            : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),
+          () => {
+            const { earlier, exchanges } = chatSnapshot();
+            return newestPhoto([...earlier, ...exchanges]);
+          }
         );
       },
       apply: async (call: PreparedCall) => {
