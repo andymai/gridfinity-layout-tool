@@ -1,0 +1,19 @@
+src/features/ask-ai/utils/chatTitle.test.ts
+  s_92ac8ecdf864f5::t_6c5c0fae9afe66 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e10fb63f8f5535814edd5055ec8ce003760e434a",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
