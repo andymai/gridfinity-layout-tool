@@ -8,9 +8,9 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { supportersDonorsKey, userProfileKey } from '../lib/redisKeys.js';
-import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../lib/supporters.js';
-import { supportersUserKey } from '../lib/redisKeys.js';
+import { supportersDonorsKey, userProfileKey } from '../_lib/redisKeys.js';
+import { deriveDonorId, serializeDonorRecord, supporterDepartment } from '../_lib/supporters.js';
+import { supportersUserKey } from '../_lib/redisKeys.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -20,19 +20,19 @@ const mocks = vi.hoisted(() => ({
   readSessionCookie: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('../lib/session.js', () => ({
+vi.mock('../_lib/session.js', () => ({
   readSession: mocks.readSession,
   requireSession: mocks.requireSession,
   checkCsrfDefense: () => true,
 }));
 
-vi.mock('../lib/cookies.js', () => ({
+vi.mock('../_lib/cookies.js', () => ({
   readSessionCookie: mocks.readSessionCookie,
 }));
 

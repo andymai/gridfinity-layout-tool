@@ -1,8 +1,8 @@
-import { isValidShareId } from '../../../api/lib/shared.js';
-import { deleteBlob } from '../../../api/lib/blobStore.js';
-import { readCommunityCards, readCommunityDesignBlob } from '../../../api/lib/communityStore.js';
-import { communityLikedKey } from '../../../api/lib/redisKeys.js';
-import { logger } from '../../../api/lib/logger.js';
+import { isValidShareId } from '../../../api/_lib/shared.js';
+import { deleteBlob } from '../../../api/_lib/blobStore.js';
+import { readCommunityCards, readCommunityDesignBlob } from '../../../api/_lib/communityStore.js';
+import { communityLikedKey } from '../../../api/_lib/redisKeys.js';
+import { logger } from '../../../api/_lib/logger.js';
 import type { Args } from '../lib/args.js';
 import { colors } from '../lib/output.js';
 import { planPurgeCleanup } from '../lib/purgePlan.js';

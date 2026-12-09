@@ -194,7 +194,7 @@ export async function fetchCommunityCapabilities(
 }
 
 /**
- * MIRROR: `CONSTRAINTS.MAX_PAYLOAD_BYTES` in api/lib/designerValidationConstants.ts,
+ * MIRROR: `CONSTRAINTS.MAX_PAYLOAD_BYTES` in api/_lib/designerValidationConstants.ts,
  * the cap on a design whose meshes are all refs; inline meshes lift it. Sent
  * over it, a design would spend a publish of the daily budget being refused.
  */

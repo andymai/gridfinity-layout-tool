@@ -146,7 +146,7 @@ ingest rules. `data/supporters.json` is only the offline fallback (see below).
   record. Never throws: an anonymous visitor, an expired session, and a failed
   request all mean the same thing to the page (show the ask).
 - `constants.ts`: client mirrors of the server's name/message caps and
-  department count, pinned to `api/lib/supporters.ts` by `constants.test.ts`;
+  department count, pinned to `api/_lib/supporters.ts` by `constants.test.ts`;
   the server is the authority.
 
 ## Gotchas
@@ -201,7 +201,7 @@ ingest rules. `data/supporters.json` is only the offline fallback (see below).
   every supporter badge in the community gallery (`supporters_page_opened`).
 - Badge component: `src/shared/components/SupporterBadge/` (shared, because both
   this slice and `features/community` render it).
-- Match + badge storage: `api/lib/supporterLink.ts`, wired into the OAuth
+- Match + badge storage: `api/_lib/supporterLink.ts`, wired into the OAuth
   callback, `api/supporters/me.ts`, the community list/detail/prints responses,
   and the account-deletion cascade.
 - Mesh bake script: `scripts/gen-supporters-meshes.ts` (headless OCCT, same

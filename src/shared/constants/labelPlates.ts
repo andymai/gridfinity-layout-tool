@@ -400,7 +400,7 @@ export function resolveLabelShelfTopMm(
 /**
  * User-tunable fit offset bounds (mm, signed, added to the TOTAL socket
  * clearance). Range keeps the effective clearance within [0.1, 0.8] at the
- * 0.4mm nozzle baseline. Mirrored in `api/lib/designerValidationConstants.ts`.
+ * 0.4mm nozzle baseline. Mirrored in `api/_lib/designerValidationConstants.ts`.
  */
 export const LABEL_PLATE_FIT_OFFSET_MIN = -0.2;
 export const LABEL_PLATE_FIT_OFFSET_MAX = 0.5;

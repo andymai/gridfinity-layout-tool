@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { SCAN_SESSION_TTL_SECONDS } from './lib/scanSession.js';
+import { SCAN_SESSION_TTL_SECONDS } from './_lib/scanSession.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   set: vi.fn(),
 }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',

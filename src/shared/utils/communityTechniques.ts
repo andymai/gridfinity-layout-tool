@@ -3,7 +3,7 @@
  * community-published designs (curated bin-designer examples stay
  * hand-authored; see `src/features/bin-designer/types/exampleGallery.ts`).
  *
- * MIRROR: `deriveCommunityTechniques` in `api/lib/communityValidation.ts`
+ * MIRROR: `deriveCommunityTechniques` in `api/_lib/communityValidation.ts`
  * duplicates this logic (api/ cannot import from src/) over
  * sanitized-but-untyped params, after `validateDesignerShare`. Update both
  * sides together, in the same predicate order; the cross-boundary equality

@@ -6,28 +6,28 @@ import {
   communityLikesKey,
   communityReportReasonKey,
   communityViewedKey,
-} from '../lib/redisKeys.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { readOptionalSession } from '../lib/session.js';
-import { logger } from '../lib/logger.js';
-import { ErrorCode, methodNotAllowed, rateLimited, sendError } from '../lib/shared.js';
+} from '../_lib/redisKeys.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { readOptionalSession } from '../_lib/session.js';
+import { logger } from '../_lib/logger.js';
+import { ErrorCode, methodNotAllowed, rateLimited, sendError } from '../_lib/shared.js';
 import {
   COMMUNITY_DEDUPE_TTL_SECONDS,
   communityDedupeBucket,
   readCommunityDesignBlob,
-} from '../lib/communityStore.js';
-import type { CommunityHiddenReason } from '../lib/communityStore.js';
-import { COMMUNITY_REPORT_REASONS } from '../lib/communityValidation.js';
-import type { CommunityReportReason } from '../lib/communityValidation.js';
-import { resolveSupporterAuthors } from '../lib/supporterLink.js';
+} from '../_lib/communityStore.js';
+import type { CommunityHiddenReason } from '../_lib/communityStore.js';
+import { COMMUNITY_REPORT_REASONS } from '../_lib/communityValidation.js';
+import type { CommunityReportReason } from '../_lib/communityValidation.js';
+import { resolveSupporterAuthors } from '../_lib/supporterLink.js';
 import {
   designNotFound,
   isPublishedBy,
   readModerationStatus,
   COMMUNITY_DEDUPE_MAX_MEMBERS,
-} from '../lib/communityDesignShared.js';
-import { handlePost } from '../lib/communityDesignActions.js';
-import { handlePut, handleDelete } from '../lib/communityDesignMutations.js';
+} from '../_lib/communityDesignShared.js';
+import { handlePost } from '../_lib/communityDesignActions.js';
+import { handlePut, handleDelete } from '../_lib/communityDesignMutations.js';
 
 const COMMUNITY_DESIGN_ID_REGEX = /^[a-zA-Z0-9]{12}$/;
 

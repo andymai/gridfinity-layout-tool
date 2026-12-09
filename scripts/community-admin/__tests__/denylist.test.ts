@@ -156,7 +156,7 @@ describe('denylist command', () => {
   });
 
   it('bars the user and hides only their live designs', async () => {
-    const { deriveAuthorPublicId } = await import('../../../api/lib/communityIds.js');
+    const { deriveAuthorPublicId } = await import('../../../api/_lib/communityIds.js');
     const authorPublicId = String(deriveAuthorPublicId('user-1'));
 
     const redis = createFakeRedis();

@@ -6,18 +6,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
-import type { AskCommand } from './lib/agent/index.js';
+import type { AskCommand } from './_lib/agent/index.js';
 import {
   checkChain,
   summarySignature,
   summarySigned,
   turnSignature,
-} from './lib/docsAsk/history.js';
-import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
-import { photoNoteText } from './lib/docsAsk/photo.js';
-import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
-import type * as Spend from './lib/docsAsk/spend.js';
-import type * as Summary from './lib/docsAsk/summary.js';
+} from './_lib/docsAsk/history.js';
+import type { ChatSummary, StoredTurn } from './_lib/docsAsk/history.js';
+import { photoNoteText } from './_lib/docsAsk/photo.js';
+import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
+import type * as Spend from './_lib/docsAsk/spend.js';
+import type * as Summary from './_lib/docsAsk/summary.js';
 
 const mocks = vi.hoisted(() => ({
   writeSummary: vi.fn(),
@@ -30,18 +30,18 @@ const mocks = vi.hoisted(() => ({
   sessions: new Map<string, string>(),
 }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: () => ({ get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null) }),
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./lib/docsAsk/summary.js', async (importOriginal) => ({
+vi.mock('./_lib/docsAsk/summary.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Summary>()),
   writeSummary: mocks.writeSummary,
 }));
 
-vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
+vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Spend>()),
   readSpend: mocks.readSpend,
   reserveSpend: mocks.reserveSpend,
@@ -49,13 +49,13 @@ vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
   addSpend: mocks.addSpend,
 }));
 
-vi.mock('./lib/docsAsk/traces.js', () => ({
+vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: vi.fn(),
   sendCompactionTrace: mocks.sendCompactionTrace,
 }));
 
-vi.mock('./lib/docsAsk/source.js', () => ({
+vi.mock('./_lib/docsAsk/source.js', () => ({
   docsSource: () =>
     Promise.resolve({
       corpus: { version: 'test', map: '', pages: {} },

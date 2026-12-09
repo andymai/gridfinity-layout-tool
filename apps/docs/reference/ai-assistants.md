@@ -8,10 +8,10 @@ questions:
 sources:
   - api/mcp.ts
   - api/mcp/account.ts
-  - api/lib/mcp/scopeGate.ts
-  - api/lib/mcp/versionStore.ts
-  - api/lib/mcp/server.ts
-  - api/lib/mcp/telemetry.ts
+  - api/_lib/mcp/scopeGate.ts
+  - api/_lib/mcp/versionStore.ts
+  - api/_lib/mcp/server.ts
+  - api/_lib/mcp/telemetry.ts
   - skills/gridfinity-layout-tool/SKILL.md
   - src/agent/tools/
   - src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx

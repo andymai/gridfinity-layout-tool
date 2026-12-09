@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { PendingRequest } from '../lib/oauth/request.js';
+import type { PendingRequest } from '../_lib/oauth/request.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -10,17 +10,17 @@ const mocks = vi.hoisted(() => ({
   createAuthorizationCode: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '198.51.100.7',
 }));
-vi.mock('../lib/oauth/client.js', async (original) => ({
+vi.mock('../_lib/oauth/client.js', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   resolveClient: mocks.resolveClient,
 }));
-vi.mock('../lib/session.js', () => ({ requireSession: mocks.requireSession }));
-vi.mock('../lib/oauth/store.js', async (original) => ({
+vi.mock('../_lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('../_lib/oauth/store.js', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   createAuthorizationCode: mocks.createAuthorizationCode,
 }));

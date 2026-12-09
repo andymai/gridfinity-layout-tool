@@ -15,7 +15,7 @@ import type {
   ProposeBaseplateChangesData,
   ProposeChangesData,
   ProposeDesignChangesData,
-} from '../../api/lib/agent/index.js';
+} from '../../api/_lib/agent/index.js';
 
 /** A layout as the app stores it; the eval only passes it between these calls. */
 export type AppLayout = { readonly __layout: unique symbol };

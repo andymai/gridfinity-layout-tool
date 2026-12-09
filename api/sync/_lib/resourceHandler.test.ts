@@ -12,10 +12,10 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ErrorCode } from '../../lib/shared';
-import { logger } from '../../lib/logger';
+import { ErrorCode } from '../../_lib/shared';
+import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
-import type * as ServerEvents from '../../lib/serverEvents';
+import type * as ServerEvents from '../../_lib/serverEvents';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -66,7 +66,7 @@ function makePipeline() {
   return pipe;
 }
 
-vi.mock('../../lib/rateLimit', () => ({
+vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -76,7 +76,7 @@ vi.mock('../../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../../lib/session', () => ({
+vi.mock('../../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -86,12 +86,12 @@ vi.mock('../../lib/session', () => ({
 }));
 
 const recordSyncCommit = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/serverEvents', async (importOriginal) => ({
+vi.mock('../../_lib/serverEvents', async (importOriginal) => ({
   ...(await importOriginal<typeof ServerEvents>()),
   recordSyncCommit,
 }));
 
-vi.mock('../../lib/blobStore', () => ({
+vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
     blobStore.set(path, value);
     return { url: `https://blob/${path}` };
@@ -393,7 +393,7 @@ describe('DELETE and tombstone protection', () => {
     await handler(makeReq({ method: 'DELETE' }), res as unknown as VercelResponse);
     expect(res._status).toBe(204);
 
-    const blobStoreMod = await import('../../lib/blobStore');
+    const blobStoreMod = await import('../../_lib/blobStore');
     expect(blobStoreMod.deleteBlob).toHaveBeenCalledTimes(1);
   });
 
@@ -408,7 +408,7 @@ describe('DELETE and tombstone protection', () => {
   });
 
   it('is idempotent on repeated DELETE and skips deleteBlob when already tombstoned', async () => {
-    const blobStoreMod = await import('../../lib/blobStore');
+    const blobStoreMod = await import('../../_lib/blobStore');
     const deleteBlobMock = blobStoreMod.deleteBlob as ReturnType<typeof vi.fn>;
 
     await handler(
@@ -485,7 +485,7 @@ describe('DELETE and tombstone protection', () => {
 describe('PUT — quota enforcement', () => {
   it('rejects 413 with a bytes reason when a single write exceeds the per-kind byte cap', async () => {
     const res = makeRes();
-    // fakeConfig.kind is 'layouts': maxBytes is 10 * 1024 * 1024 (api/lib/quota.ts).
+    // fakeConfig.kind is 'layouts': maxBytes is 10 * 1024 * 1024 (api/_lib/quota.ts).
     await handler(
       putReq({ value: 'x', modifiedAt: 1000, sizeBytes: 11 * 1024 * 1024 }),
       res as unknown as VercelResponse
@@ -524,7 +524,7 @@ describe('PUT — quota enforcement', () => {
 
 describe('PUT — blob write failure', () => {
   it('does not create an index entry when the blob write fails on first write', async () => {
-    const blobStoreMod = await import('../../lib/blobStore');
+    const blobStoreMod = await import('../../_lib/blobStore');
     (blobStoreMod.putJson as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
       new Error('blob store unavailable')
     );
@@ -544,7 +544,7 @@ describe('PUT — blob write failure', () => {
       makeRes() as unknown as VercelResponse
     );
 
-    const blobStoreMod = await import('../../lib/blobStore');
+    const blobStoreMod = await import('../../_lib/blobStore');
     (blobStoreMod.putJson as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
       new Error('blob store unavailable')
     );
@@ -585,7 +585,7 @@ describe('sync commit metrics', () => {
       asRes(makeRes())
     );
     await handler(putReq({ value: 'stale', modifiedAt: 1000 }), asRes(makeRes()));
-    const blobStoreMod = await import('../../lib/blobStore');
+    const blobStoreMod = await import('../../_lib/blobStore');
     (blobStoreMod.putJson as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
       new Error('blob store unavailable')
     );

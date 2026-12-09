@@ -13,7 +13,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import type { Tool } from '@modelcontextprotocol/server';
 import { zipSync } from 'fflate';
 import type { Zippable } from 'fflate';
-import { createMcpServer } from '../api/lib/mcp/server.js';
+import { createMcpServer } from '../api/_lib/mcp/server.js';
 import { formatWithRepoConfig } from './lib/formatWithRepoConfig.js';
 
 // fflate writes zip times from local clock fields, so the zip bytes would

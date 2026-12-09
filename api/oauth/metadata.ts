@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { appOrigin } from '../lib/docsAsk/origin.js';
+import { appOrigin } from '../_lib/docsAsk/origin.js';
 import {
   accountAccessEnabled,
   authorizationServerMetadata,
   protectedResourceMetadata,
-} from '../lib/oauth/metadata.js';
+} from '../_lib/oauth/metadata.js';
 
 /**
  * The two OAuth discovery documents. `vercel.json` rewrites the `/.well-known/` paths to

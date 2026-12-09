@@ -5,7 +5,7 @@ import pytest
 
 from trace_service import tokens
 
-# The same literal sits in api/lib/traceToken.test.ts: if either side changes
+# The same literal sits in api/_lib/traceToken.test.ts: if either side changes
 # the format, one of the two tests fails.
 PARITY_TOKEN = (
     'v1.eyJleHAiOjE3MDAwMDAzMDAsIm5vbmNlIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAwIn0'

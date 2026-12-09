@@ -23,7 +23,7 @@ import type { Cutout } from './cutout';
  *
  * A lid's plate is one face, and past a couple of dozen shapes the boolean cost
  * dominates the build for no design any lid needs. Mirrored server-side in
- * `api/lib/designerValidationConstants.ts`; the client actions refuse past it so
+ * `api/_lib/designerValidationConstants.ts`; the client actions refuse past it so
  * an honest oversized payload is rejected rather than silently truncated.
  */
 export const MAX_LID_CUTOUTS = 24;
@@ -1877,7 +1877,7 @@ export function resolveLidGripDepth(params: LidGeometrySource): LidGripDepthPlan
  * `chamfer` and `scallop` cut above the seam without moving the registration
  * surface, so they compose with a stackable top freely.
  *
- * The server mirrors this rule in `api/lib/designerValidation.ts`; a synced
+ * The server mirrors this rule in `api/_lib/designerValidation.ts`; a synced
  * design that violated it would be rejected there, so the UI must not offer it
  * and the geometry must not build it.
  */

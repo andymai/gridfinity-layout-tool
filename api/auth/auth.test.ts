@@ -8,8 +8,8 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { OAuthProvider, ProviderProfile } from './providers/index';
-import type * as ProvidersModule from './providers/index';
+import type { OAuthProvider, ProviderProfile } from './_providers/index';
+import type * as ProvidersModule from './_providers/index';
 import { createHash } from 'node:crypto';
 
 const mockGoogleProvider = {
@@ -22,7 +22,7 @@ const mockGitHubProvider = {
   exchangeCode: vi.fn(),
 } satisfies OAuthProvider;
 
-vi.mock('./providers/index', async (importOriginal) => {
+vi.mock('./_providers/index', async (importOriginal) => {
   const actual = await importOriginal<typeof ProvidersModule>();
   return {
     ...actual,
@@ -92,7 +92,7 @@ function makeAuthPipelineMock() {
   return pipe;
 }
 
-vi.mock('../lib/rateLimit', () => ({
+vi.mock('../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -246,7 +246,7 @@ describe('login/[provider]', () => {
   });
 
   it('returns 429 when rate limit is exceeded', async () => {
-    const rateLimit = await import('../lib/rateLimit');
+    const rateLimit = await import('../_lib/rateLimit');
     (rateLimit.checkRateLimit as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       allowed: false,
       remaining: 0,

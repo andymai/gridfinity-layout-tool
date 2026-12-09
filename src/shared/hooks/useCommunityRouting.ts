@@ -18,7 +18,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { dispatchSyntheticPopstate } from './useDesignerRouting';
 
 // Kept in lockstep with the "/community/d/:id([a-zA-Z0-9]{12})" rewrite in
-// vercel.json and the 12-char ids from api/lib/communityIds.ts.
+// vercel.json and the 12-char ids from api/_lib/communityIds.ts.
 const COMMUNITY_DETAIL_RE = /^\/community\/d\/([a-zA-Z0-9]{12})\/?$/;
 
 /** History-state marker on detail entries this hook pushed over the gallery. */

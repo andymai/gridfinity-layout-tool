@@ -1,30 +1,30 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from '../../lib/method.js';
+import { requireMethod } from '../../_lib/method.js';
 import {
   rateLimited,
   serviceUnavailable,
   singleParam,
   ErrorCode,
   sendError,
-} from '../../lib/shared.js';
-import { logger } from '../../lib/logger.js';
-import { checkRateLimit, getClientIP, getRedis } from '../../lib/rateLimit.js';
+} from '../../_lib/shared.js';
+import { logger } from '../../_lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from '../../_lib/rateLimit.js';
 import {
   clearOAuthCookies,
   readOAuthStateCookie,
   readOAuthVerifierCookie,
   setSessionCookie,
-} from '../../lib/cookies.js';
+} from '../../_lib/cookies.js';
 import {
   createSession,
   generateSessionToken,
   SESSION_TTL_SECONDS,
   type SessionRecord,
-} from '../../lib/session.js';
-import { resolveUserId, type AuthProvider } from '../../lib/userId.js';
-import { userProfileKey } from '../../lib/redisKeys.js';
-import { deriveDonorCandidates, linkSupporterAccount } from '../../lib/supporterLink.js';
-import { getProvider, isSupportedProvider, type ProviderProfile } from '../providers/index.js';
+} from '../../_lib/session.js';
+import { resolveUserId, type AuthProvider } from '../../_lib/userId.js';
+import { userProfileKey } from '../../_lib/redisKeys.js';
+import { deriveDonorCandidates, linkSupporterAccount } from '../../_lib/supporterLink.js';
+import { getProvider, isSupportedProvider, type ProviderProfile } from '../_providers/index.js';
 
 interface UserProfileRecord {
   userId: string;

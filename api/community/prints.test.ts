@@ -11,13 +11,13 @@ const mocks = vi.hoisted(() => ({
   del: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('../lib/session.js', () => ({
+vi.mock('../_lib/session.js', () => ({
   requireSession: mocks.requireSession,
   readSession: mocks.readSession,
   readOptionalSession: async (req: VercelRequest) => {
@@ -31,7 +31,7 @@ vi.mock('../lib/session.js', () => ({
   },
 }));
 
-vi.mock('../lib/cookies.js', () => ({
+vi.mock('../_lib/cookies.js', () => ({
   readSessionCookie: mocks.readSessionCookie,
 }));
 
@@ -49,9 +49,9 @@ import {
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
-} from '../lib/redisKeys.js';
-import { deriveAuthorPublicId } from '../lib/communityIds.js';
-import { REPORT_THRESHOLD } from '../lib/contentFilter.js';
+} from '../_lib/redisKeys.js';
+import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
 
 const DESIGN_ID = 'abc123def456';
 const USER_ID = 'user-1';

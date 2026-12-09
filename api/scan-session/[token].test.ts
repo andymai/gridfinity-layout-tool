@@ -25,13 +25,13 @@ const mocks = vi.hoisted(() => ({
   validateScanSvg: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('../lib/scanSession.js', async (importOriginal) => ({
+vi.mock('../_lib/scanSession.js', async (importOriginal) => ({
   ...(await importOriginal()),
   validateScanSvg: mocks.validateScanSvg,
 }));

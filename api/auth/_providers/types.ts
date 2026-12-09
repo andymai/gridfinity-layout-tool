@@ -1,4 +1,4 @@
-import type { AuthProvider } from '../../lib/userId.js';
+import type { AuthProvider } from '../../_lib/userId.js';
 
 export type { AuthProvider };
 
@@ -14,7 +14,7 @@ export interface ProviderProfile {
   /**
    * Every address the provider has VERIFIED for this account, including
    * `email`. Only ever used to match a Ko-fi donor record by salted hash — see
-   * `api/lib/supporterLink.ts`, where provider verification is what stands in
+   * `api/_lib/supporterLink.ts`, where provider verification is what stands in
    * for proof of ownership.
    */
   verifiedEmails: string[];

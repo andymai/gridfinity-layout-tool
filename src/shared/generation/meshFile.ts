@@ -19,8 +19,8 @@
  * (JSON turns -0 into 0, so a design that went through JSON would otherwise
  * hash differently).
  *
- * MIRROR: `api/lib/meshFile.ts` validates this layout on upload (api/ cannot
- * import from src/). `api/lib/meshFile.crossBoundary.test.ts` pins the two.
+ * MIRROR: `api/_lib/meshFile.ts` validates this layout on upload (api/ cannot
+ * import from src/). `api/_lib/meshFile.crossBoundary.test.ts` pins the two.
  */
 
 import { err, isErr, ok, validationImportFailed } from '@/core/result';
@@ -48,7 +48,7 @@ const POINT_BYTES = 16;
 export const MAX_MESH_FILE_GEOMETRY_BYTES = (MAX_MESH_ASSET_DATA_LENGTH / 4) * 3;
 /** Every ring has at least 3 points, so the point budget bounds the ring count. */
 export const MAX_MESH_FILE_RINGS = Math.floor(MAX_MESH_OUTLINE_POINTS / 3);
-/** MIRROR: `CONSTRAINTS.MAX_MESH_SIZE_MM` in `api/lib/designerValidationConstants.ts`. */
+/** MIRROR: `CONSTRAINTS.MAX_MESH_SIZE_MM` in `api/_lib/designerValidationConstants.ts`. */
 export const MAX_MESH_OUTLINE_COORD_MM = 1000;
 
 export interface ParsedMeshFile {

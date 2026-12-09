@@ -12,7 +12,7 @@ import {
   filterMessage,
   serializeDonorRecord,
   type SupporterRecord,
-} from '../api/lib/supporters.js';
+} from '../api/_lib/supporters.js';
 
 export interface TransactionRow {
   dateTime: string;

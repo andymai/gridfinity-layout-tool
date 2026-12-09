@@ -133,7 +133,7 @@ function coverageScore(card: CommunityCard, bounds: BestFitBounds): number {
 }
 
 // Must order every CommunityIndexSort exactly like compareCards in
-// api/lib/communityList.ts, ties included; browseFilters.crossBoundary.test.ts
+// api/_lib/communityList.ts, ties included; browseFilters.crossBoundary.test.ts
 // fails when the two drift.
 function compareCards(
   a: CommunityCard,

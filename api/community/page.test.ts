@@ -10,7 +10,7 @@ import handler, {
   truncate,
 } from './page.js';
 import type { DesignMeta } from './page.js';
-import type { CommunityCardRecord } from '../lib/communityStore.js';
+import type { CommunityCardRecord } from '../_lib/communityStore.js';
 
 const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
@@ -18,8 +18,8 @@ const mocks = vi.hoisted(() => ({
   readCommunityDesignBlob: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({ getRedis: mocks.getRedis }));
-vi.mock('../lib/communityStore.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({ getRedis: mocks.getRedis }));
+vi.mock('../_lib/communityStore.js', () => ({
   readCommunityCards: mocks.readCommunityCards,
   readCommunityDesignBlob: mocks.readCommunityDesignBlob,
 }));

@@ -6,17 +6,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
-import { EFFORT } from './lib/docsAsk/agent.js';
-import type * as AgentModule from './lib/docsAsk/agent.js';
-import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
-import { checkChain, summarySignature, turnSignature, turnSigned } from './lib/docsAsk/history.js';
-import type { StoredTurn } from './lib/docsAsk/history.js';
-import type * as Spend from './lib/docsAsk/spend.js';
-import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
-import { pendingSignature } from './lib/docsAsk/pending.js';
-import { SYSTEM_PROMPT } from './lib/docsAsk/prompt.js';
-import { SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
-import { photoTokens } from './lib/docsAsk/photo.js';
+import { EFFORT } from './_lib/docsAsk/agent.js';
+import type * as AgentModule from './_lib/docsAsk/agent.js';
+import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
+import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
+import type { StoredTurn } from './_lib/docsAsk/history.js';
+import type * as Spend from './_lib/docsAsk/spend.js';
+import type * as ClientToolsModule from './_lib/docsAsk/clientTools.js';
+import { pendingSignature } from './_lib/docsAsk/pending.js';
+import { SYSTEM_PROMPT } from './_lib/docsAsk/prompt.js';
+import { SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
+import { photoTokens } from './_lib/docsAsk/photo.js';
 import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js';
 
 const mocks = vi.hoisted(() => {
@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: () => Promise.resolve({ allowed: true }),
   getRedis: () => ({
     set: mocks.set,
@@ -58,7 +58,7 @@ vi.mock('./lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./lib/docsAsk/clientTools.js', async (importOriginal) => {
+vi.mock('./_lib/docsAsk/clientTools.js', async (importOriginal) => {
   const actual = await importOriginal<typeof ClientToolsModule>();
   const { z } = await import('zod');
   const layoutTool: ClientToolsModule.ClientTool = {
@@ -79,17 +79,17 @@ vi.mock('./lib/docsAsk/clientTools.js', async (importOriginal) => {
   };
 });
 
-vi.mock('./lib/docsAsk/traces.js', () => ({
+vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: mocks.sendAskTrace,
 }));
 
-vi.mock('./lib/docsAsk/agent.js', async (importOriginal) => ({
+vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
   ...(await importOriginal<typeof AgentModule>()),
   runAgent: mocks.runAgent,
 }));
 
-vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
+vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Spend>()),
   readSpend: () => Promise.resolve(0),
   reserveSpend: mocks.reserveSpend,
@@ -97,7 +97,7 @@ vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
   addSpend: () => Promise.resolve(),
 }));
 
-vi.mock('./lib/docsAsk/source.js', () => ({
+vi.mock('./_lib/docsAsk/source.js', () => ({
   docsSource: () =>
     Promise.resolve({
       corpus: { version: 'test', map: '', pages: {} },

@@ -5,7 +5,7 @@
  * reason before a request is ever sent; the server re-runs the same predicates
  * as the authority.
  *
- * MIRROR: `api/lib/communityLowEffort.ts` duplicates this logic (api/ cannot
+ * MIRROR: `api/_lib/communityLowEffort.ts` duplicates this logic (api/ cannot
  * import from src/). Update both sides together; the cross-boundary equality
  * test in `communityLowEffort.crossBoundary.test.ts` guards against drift.
  */

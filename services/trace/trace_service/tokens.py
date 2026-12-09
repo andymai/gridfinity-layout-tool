@@ -1,6 +1,6 @@
 """Checks the short-lived trace tokens that the app's API hands out.
 
-Format, as `api/lib/traceToken.ts` signs it: `v1.<payload>.<signature>`, both
+Format, as `api/_lib/traceToken.ts` signs it: `v1.<payload>.<signature>`, both
 base64url without padding. The payload is JSON `{"exp": <unix seconds>,
 "nonce": <uuid>}`; the signature is HMAC-SHA256 over `v1.<payload>` with the
 secret the two sides share. Keep the two files in step.

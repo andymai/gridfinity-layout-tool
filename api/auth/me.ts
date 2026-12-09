@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from '../lib/method.js';
-import { logger } from '../lib/logger.js';
-import { rateLimited, serviceUnavailable, ErrorCode, sendError } from '../lib/shared.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { checkCsrfDefense, readSession } from '../lib/session.js';
-import { readSessionCookie } from '../lib/cookies.js';
-import { userProfileKey } from '../lib/redisKeys.js';
-import type { AuthProvider } from '../lib/userId.js';
+import { requireMethod } from '../_lib/method.js';
+import { logger } from '../_lib/logger.js';
+import { rateLimited, serviceUnavailable, ErrorCode, sendError } from '../_lib/shared.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { checkCsrfDefense, readSession } from '../_lib/session.js';
+import { readSessionCookie } from '../_lib/cookies.js';
+import { userProfileKey } from '../_lib/redisKeys.js';
+import type { AuthProvider } from '../_lib/userId.js';
 
 interface UserProfileRecord {
   userId: string;

@@ -52,7 +52,7 @@ Delete token: random secret, hashed server-side, required for mutations.
 5. **Bin designs travel with the layout** - `bin.linkedDesignId` names a design in the
    _sharer's_ IndexedDB, so the payload carries a sibling `linkedDesigns` array and the
    recipient materializes local copies (`restoreSharedDesigns`). Any new `Bin` field must be
-   added explicitly to the server sanitizer (`api/lib/validation.ts`) AND both client import
+   added explicitly to the server sanitizer (`api/_lib/validation.ts`) AND both client import
    paths (`validationImport.ts`, `validationSalvage.ts`) — all three rebuild bins
    field-by-field and silently drop anything unlisted.
    A signed-in sharer's designs name their meshes by file, and `meshFiles` gives each file's

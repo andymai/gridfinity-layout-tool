@@ -10,13 +10,13 @@ const mocks = vi.hoisted(() => ({
   head: vi.fn(),
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('../lib/session.js', () => ({
+vi.mock('../_lib/session.js', () => ({
   requireSession: mocks.requireSession,
 }));
 
@@ -31,10 +31,10 @@ import { unwrap } from '../../src/core/result/index.js';
 import { encodeMeshData } from '../../src/shared/generation/meshAsset.js';
 import { encodeMeshFile } from '../../src/shared/generation/meshFile.js';
 import type { MeshFileContent } from '../../src/shared/generation/meshFile.js';
-import { meshHoldersKey, sessionKey, userMeshesKey, userMeshUsageKey } from '../lib/redisKeys.js';
-import { getSessionCookieName } from '../lib/cookies.js';
-import { MAX_MESH_UPLOAD_BYTES, meshBlobPath, meshFileHash } from '../lib/meshFile.js';
-import { MESH_QUOTA_BYTES, MESH_QUOTA_COUNT } from '../lib/quota.js';
+import { meshHoldersKey, sessionKey, userMeshesKey, userMeshUsageKey } from '../_lib/redisKeys.js';
+import { getSessionCookieName } from '../_lib/cookies.js';
+import { MAX_MESH_UPLOAD_BYTES, meshBlobPath, meshFileHash } from '../_lib/meshFile.js';
+import { MESH_QUOTA_BYTES, MESH_QUOTA_COUNT } from '../_lib/quota.js';
 import handler, { MESH_URL_HEADER } from './[hash].js';
 
 const USER_ID = 'user-1';

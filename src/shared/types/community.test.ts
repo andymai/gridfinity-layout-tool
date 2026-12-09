@@ -1,16 +1,16 @@
 /**
  * Cross-boundary equality tests for the community mirrors: api/ cannot
  * import from src/, so `COMMUNITY_CATEGORIES` (duplicated in
- * `api/lib/communityValidation.ts`) and `COMMUNITY_INDEX_SORTS` (duplicated
- * in `api/lib/redisKeys.ts`) only stay in lockstep via these tests.
+ * `api/_lib/communityValidation.ts`) and `COMMUNITY_INDEX_SORTS` (duplicated
+ * in `api/_lib/redisKeys.ts`) only stay in lockstep via these tests.
  */
 import { describe, expect, it } from 'vitest';
 
 import {
   COMMUNITY_CATEGORIES as API_COMMUNITY_CATEGORIES,
   COMMUNITY_FEATURE_REASONS as API_COMMUNITY_FEATURE_REASONS,
-} from '../../../api/lib/communityValidation.js';
-import { COMMUNITY_INDEX_SORTS as API_COMMUNITY_INDEX_SORTS } from '../../../api/lib/redisKeys.js';
+} from '../../../api/_lib/communityValidation.js';
+import { COMMUNITY_INDEX_SORTS as API_COMMUNITY_INDEX_SORTS } from '../../../api/_lib/redisKeys.js';
 
 import {
   COMMUNITY_CATEGORIES,

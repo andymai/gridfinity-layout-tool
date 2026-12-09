@@ -96,7 +96,7 @@ pnpm community-admin purge abc123DEF456 --yes
 
 **Known limitation:** `community:published:{userId}` (the quota set) cannot
 be cleaned up from a design id alone. `authorPublicId` is deliberately a
-one-way hash of `userId` (see `api/lib/communityIds.ts`) so no stored record
+one-way hash of `userId` (see `api/_lib/communityIds.ts`) so no stored record
 lets a purge walk back to the owning account. A purged design leaves a
 phantom slot in the former owner's quota until they either republish (same
 content hash reuses the slot) or the account is looked up out of band.
@@ -141,7 +141,7 @@ pnpm community-admin unfeature abc123DEF456
 
 - Imports key builders (`communityDesignKey`, `communityIndexKey`, etc.) and
   storage helpers (`readCommunityDesignBlob`, `setCommunityDesignStatus`, ...)
-  directly from `api/lib/`, the same way `sync-admin` imports
+  directly from `api/_lib/`, the same way `sync-admin` imports
   `validateShareLayout` and `userIndexKey`: production logic changes are
   reflected automatically rather than drifting from a duplicated copy.
 - `lib/purgePlan.ts` enumerates every blob path and Redis key a purge must

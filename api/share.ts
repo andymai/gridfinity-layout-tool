@@ -1,7 +1,7 @@
 import { put, head, del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
-import { logger } from './lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
+import { logger } from './_lib/logger.js';
 import {
   validateShareLayout,
   withoutLibraryPlacement,
@@ -10,19 +10,19 @@ import {
   isSharedDesignsError,
   sharedDesignMeshHashes,
   type SharedDesignShape,
-} from './lib/validation.js';
-import { holdShareMeshes } from './lib/meshIndex.js';
-import { reserveShareRevision, verifyShareRevision } from './lib/shareRevision.js';
-import { recordSharePermission } from './lib/sharePermission.js';
-import { resolveShareMeshFiles } from './lib/shareMeshes.js';
-import { validateDesignerShare } from './lib/designerValidation.js';
+} from './_lib/validation.js';
+import { holdShareMeshes } from './_lib/meshIndex.js';
+import { reserveShareRevision, verifyShareRevision } from './_lib/shareRevision.js';
+import { recordSharePermission } from './_lib/sharePermission.js';
+import { resolveShareMeshFiles } from './_lib/shareMeshes.js';
+import { validateDesignerShare } from './_lib/designerValidation.js';
 import {
   filterDesignParamsContent,
   filterDisplayName,
   filterLayoutContent,
   filterSharedDesignsContent,
-} from './lib/contentFilter.js';
-import { sanitizeString } from './lib/validation.js';
+} from './_lib/contentFilter.js';
+import { sanitizeString } from './_lib/validation.js';
 import {
   isValidShareId,
   hashToken,
@@ -36,7 +36,7 @@ import {
   serviceUnavailable,
   sendError,
   contentBlocked,
-} from './lib/shared.js';
+} from './_lib/shared.js';
 
 /**
  * HTTP POST handler that creates a share (designer or layout) and stores its data in Vercel Blob.

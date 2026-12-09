@@ -1,28 +1,28 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { clearConsentBrowserCookie, readConsentBrowserCookie } from '../lib/cookies.js';
-import { appOrigin } from '../lib/docsAsk/origin.js';
-import { logger } from '../lib/logger.js';
-import { accountAccessEnabled, accountAccessFor } from '../lib/oauth/metadata.js';
+import { clearConsentBrowserCookie, readConsentBrowserCookie } from '../_lib/cookies.js';
+import { appOrigin } from '../_lib/docsAsk/origin.js';
+import { logger } from '../_lib/logger.js';
+import { accountAccessEnabled, accountAccessFor } from '../_lib/oauth/metadata.js';
 import {
   browserCookieTag,
   clientRedirect,
   fromBrowser,
   readPendingRequest,
   takePendingRequest,
-} from '../lib/oauth/request.js';
-import type { PendingRequest } from '../lib/oauth/request.js';
-import { OPT_IN_SCOPES, createAuthorizationCode } from '../lib/oauth/store.js';
-import type { OAuthScope } from '../lib/oauth/store.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { requireSession } from '../lib/session.js';
+} from '../_lib/oauth/request.js';
+import type { PendingRequest } from '../_lib/oauth/request.js';
+import { OPT_IN_SCOPES, createAuthorizationCode } from '../_lib/oauth/store.js';
+import type { OAuthScope } from '../_lib/oauth/store.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { requireSession } from '../_lib/session.js';
 import {
   ErrorCode,
   rateLimited,
   sendError,
   serverError,
   serviceUnavailable,
-} from '../lib/shared.js';
+} from '../_lib/shared.js';
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
 

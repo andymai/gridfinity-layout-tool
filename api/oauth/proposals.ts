@@ -1,16 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { isOk } from '../lib/agent/index.js';
-import { logger } from '../lib/logger.js';
-import { redisProposals } from '../lib/mcp/proposalStore.js';
-import { checkRateLimit, getClientIP } from '../lib/rateLimit.js';
-import { requireSession } from '../lib/session.js';
+import { isOk } from '../_lib/agent/index.js';
+import { logger } from '../_lib/logger.js';
+import { redisProposals } from '../_lib/mcp/proposalStore.js';
+import { checkRateLimit, getClientIP } from '../_lib/rateLimit.js';
+import { requireSession } from '../_lib/session.js';
 import {
   ErrorCode,
   rateLimited,
   sendError,
   serverError,
   serviceUnavailable,
-} from '../lib/shared.js';
+} from '../_lib/shared.js';
 
 const PROPOSAL_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 

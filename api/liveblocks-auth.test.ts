@@ -93,7 +93,7 @@ describe('liveblocks-auth handler', () => {
         prepareSession = mockPrepareSession;
       },
     }));
-    vi.doMock('./lib/rateLimit.js', () => ({
+    vi.doMock('./_lib/rateLimit.js', () => ({
       checkRateLimit: vi.fn().mockResolvedValue({ allowed: true }),
       getClientIP: vi.fn().mockReturnValue('127.0.0.1'),
       getRedis: vi.fn().mockReturnValue({ get: mockRedisGet }),

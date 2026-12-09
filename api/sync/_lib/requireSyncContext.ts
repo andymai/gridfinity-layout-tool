@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { requireMethod } from '../../lib/method.js';
-import { rateLimited, serviceUnavailable } from '../../lib/shared.js';
-import { checkRateLimit, getRedis } from '../../lib/rateLimit.js';
-import { requireSession, type SessionRecord } from '../../lib/session.js';
+import { requireMethod } from '../../_lib/method.js';
+import { rateLimited, serviceUnavailable } from '../../_lib/shared.js';
+import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
+import { requireSession, type SessionRecord } from '../../_lib/session.js';
 
 export interface SyncContext {
   readonly session: SessionRecord;

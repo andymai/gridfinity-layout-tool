@@ -27,7 +27,7 @@ const written = (): Record<string, unknown> => {
   return JSON.parse([...donors.values()][0]) as Record<string, unknown>;
 };
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',

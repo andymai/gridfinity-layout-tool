@@ -3,7 +3,7 @@ import {
   parseDonorRecord,
   serializeDonorRecord,
   sliceWhole,
-} from '../api/lib/supporters.js';
+} from '../api/_lib/supporters.js';
 import { parseCsvDate, type TransactionRow } from './seed-supporters.core.js';
 
 export const PREVIOUS_MESSAGE_LENGTH = 140;

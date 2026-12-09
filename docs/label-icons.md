@@ -96,7 +96,7 @@ extrusion where the boolean has no such gap.
    `domain`, which is the group it appears under in the picker), the id to
    `LABEL_PLATE_ICONS` in [`labelPlates.ts`](../src/shared/constants/labelPlates.ts),
    the same id to `VALID_LABEL_PLATE_ICONS` in
-   [`designerValidationConstants.ts`](../api/lib/designerValidationConstants.ts),
+   [`designerValidationConstants.ts`](../api/_lib/designerValidationConstants.ts),
    and a display name to `binDesigner.plateIcon.<id>` in
    [`src/i18n/locales/en.ts`](../src/i18n/locales/en.ts). Miss the server list
    and the picker offers an icon that makes the whole design 400 on sync.

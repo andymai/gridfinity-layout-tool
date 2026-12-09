@@ -5,7 +5,7 @@
  * checks it exactly as production would accept it today.
  */
 
-import type { BuildPutResult, SyncEnvelope } from '../../../api/sync/lib/resourceHandler.js';
+import type { BuildPutResult, SyncEnvelope } from '../../../api/sync/_lib/resourceHandler.js';
 import * as layouts from '../../../api/sync/layouts/[id].js';
 import * as designs from '../../../api/sync/designs/[id].js';
 import * as baseplates from '../../../api/sync/baseplates/[id].js';

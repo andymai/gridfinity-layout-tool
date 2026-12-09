@@ -1,14 +1,14 @@
-import { deriveAuthorPublicId } from '../../../api/lib/communityIds.js';
+import { deriveAuthorPublicId } from '../../../api/_lib/communityIds.js';
 import {
   readCommunityCards,
   recordModerationTombstone,
   setCommunityDesignStatus,
-} from '../../../api/lib/communityStore.js';
+} from '../../../api/_lib/communityStore.js';
 import {
   communityAuthorKey,
   communityDenylistKey,
   communityDesignKey,
-} from '../../../api/lib/redisKeys.js';
+} from '../../../api/_lib/redisKeys.js';
 import type { Args } from '../lib/args.js';
 import { purgeCommunityAssets } from '../lib/assets.js';
 import { colors } from '../lib/output.js';

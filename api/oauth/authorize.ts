@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { setConsentBrowserCookie } from '../lib/cookies.js';
-import { appOrigin } from '../lib/docsAsk/origin.js';
-import { logger } from '../lib/logger.js';
-import { redirectUriAllowed, resolveClient } from '../lib/oauth/client.js';
-import { accountAccessEnabled, accountResource } from '../lib/oauth/metadata.js';
+import { setConsentBrowserCookie } from '../_lib/cookies.js';
+import { appOrigin } from '../_lib/docsAsk/origin.js';
+import { logger } from '../_lib/logger.js';
+import { redirectUriAllowed, resolveClient } from '../_lib/oauth/client.js';
+import { accountAccessEnabled, accountResource } from '../_lib/oauth/metadata.js';
 import {
   STATE_MAX_LENGTH,
   browserCookieTag,
@@ -11,9 +11,9 @@ import {
   createPendingRequest,
   isCodeChallenge,
   parseScopes,
-} from '../lib/oauth/request.js';
-import { hashSecret } from '../lib/oauth/store.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
+} from '../_lib/oauth/request.js';
+import { hashSecret } from '../_lib/oauth/store.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 
 type PageError =
   | 'unavailable'

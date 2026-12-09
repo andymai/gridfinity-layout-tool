@@ -1,4 +1,4 @@
-import type { MyLayoutData, MyLayoutsData, MySettingsData } from '../../api/lib/agent/index.js';
+import type { MyLayoutData, MyLayoutsData, MySettingsData } from '../../api/_lib/agent/index.js';
 
 type Bin = MyLayoutData['bins'][number];
 const bin = (

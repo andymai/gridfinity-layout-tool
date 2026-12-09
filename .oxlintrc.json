@@ -1497,7 +1497,7 @@
       }
     },
     // api/ cannot resolve the app's `@/` alias at runtime. App code reaches the
-    // functions only through the agent bundle (api/lib/agent). The cross-boundary
+    // functions only through the agent bundle (api/_lib/agent). The cross-boundary
     // tests import both sides on purpose, to compare them.
     {
       "files": ["api/**/*.ts"],
@@ -1516,7 +1516,7 @@
             "patterns": [
               {
                 "group": ["@/*", "@/*/**"],
-                "message": "api/ cannot import src/ at runtime. Export what you need from src/agent/server.ts and import it from api/lib/agent."
+                "message": "api/ cannot import src/ at runtime. Export what you need from src/agent/server.ts and import it from api/_lib/agent."
               }
             ]
           }
@@ -1570,9 +1570,9 @@
         "src/shared/analytics/labelVocabulary/catalogDisplay.ts", // pure per-locale display data
         "src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx",
         "src/shell/Mobile/MobileLayoutsPanel/MobileLayoutsPanel.tsx",
-        "api/lib/mlTelemetry/aggregators.ts",
+        "api/_lib/mlTelemetry/aggregators.ts",
         // Cohesive single-concern modules:
-        "api/lib/assemblyValidation.ts", // one hand-written mirror of the client assembly schema; its bounds, validators and sanitizer must move together
+        "api/_lib/assemblyValidation.ts", // one hand-written mirror of the client assembly schema; its bounds, validators and sanitizer must move together
         "src/features/generation/bridge/GenerationBridge.ts", // single GenerationBridge class with the full worker-message protocol
         "src/features/generation/worker/generators/baseplateGenerator.ts", // single linear generation pipeline
         "src/features/generation/worker/generators/wallPatternBuilder.ts", // single per-wall pattern builder

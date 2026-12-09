@@ -1,6 +1,6 @@
 import { list } from '@vercel/blob';
 import type Redis from 'ioredis';
-import { userIndexKey } from '../../../api/lib/redisKeys.js';
+import { userIndexKey } from '../../../api/_lib/redisKeys.js';
 import { pMap } from './concurrency.js';
 import { parseRow } from './inventory.js';
 import { isSchemaVersionOf } from './kinds.js';

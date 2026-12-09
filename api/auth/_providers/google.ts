@@ -1,5 +1,5 @@
 import { Google, generateCodeVerifier } from 'arctic';
-import { getBaseUrl } from '../../lib/shared.js';
+import { getBaseUrl } from '../../_lib/shared.js';
 import type { OAuthProvider, ProviderProfile } from './types.js';
 
 const SCOPES = ['openid', 'profile', 'email'] as const;

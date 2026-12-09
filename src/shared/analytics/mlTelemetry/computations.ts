@@ -89,7 +89,7 @@ export function computeLayoutHash(layout: Layout): string {
 }
 
 /**
- * Entry caps mirroring `api/lib/mlTelemetry/validators.constants.ts`. The
+ * Entry caps mirroring `api/_lib/mlTelemetry/validators.constants.ts`. The
  * server REJECTS a whole snapshot whose distribution exceeds its cap, so a
  * client that emitted an oversized map would lose the event entirely and
  * silently. Truncating here keeps the highest-count (highest-signal) entries

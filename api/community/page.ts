@@ -37,12 +37,12 @@
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { requireMethod } from '../lib/method.js';
-import { getRedis } from '../lib/rateLimit.js';
-import { logger } from '../lib/logger.js';
-import { getBaseUrl, singleParam } from '../lib/shared.js';
-import { readCommunityCards } from '../lib/communityStore.js';
-import { readCommunityDesignBlob } from '../lib/communityStore.js';
+import { requireMethod } from '../_lib/method.js';
+import { getRedis } from '../_lib/rateLimit.js';
+import { logger } from '../_lib/logger.js';
+import { getBaseUrl, singleParam } from '../_lib/shared.js';
+import { readCommunityCards } from '../_lib/communityStore.js';
+import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 
 const DESIGN_ID_REGEX = /^[a-zA-Z0-9]{12}$/;
 

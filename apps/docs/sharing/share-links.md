@@ -8,13 +8,13 @@ questions:
 sources:
   - src/features/cloud-share/
   - src/shared/hooks/useCollabMode.ts
-  - api/lib/shareConstraints.ts
+  - api/_lib/shareConstraints.ts
   - src/core/result/catalog.ts
   - src/core/storage/ShareService.ts
   - src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
   - api/liveblocks-auth.ts
   - api/share.ts
-  - api/lib/contentFilter.ts
+  - api/_lib/contentFilter.ts
 ---
 
 # Share a layout

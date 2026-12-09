@@ -33,10 +33,10 @@ export interface CutoutLibraryFolder {
   readonly updatedAt: string;
 }
 
-/** Mirrored by the sync quota in `api/lib/quota.ts`. */
+/** Mirrored by the sync quota in `api/_lib/quota.ts`. */
 export const MAX_LIBRARY_ITEMS = 1000;
 export const MAX_LIBRARY_FOLDERS = 200;
-/** Mirrored in `api/lib/cutoutLibraryValidation.ts`. */
+/** Mirrored in `api/_lib/cutoutLibraryValidation.ts`. */
 export const MAX_LIBRARY_NAME_LENGTH = 80;
 /** Folders nest at most this deep, so a tree from another device stays drawable. */
 export const MAX_LIBRARY_FOLDER_DEPTH = 6;

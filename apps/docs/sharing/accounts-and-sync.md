@@ -10,7 +10,7 @@ sources:
   - src/shell/sync/
   - src/shared/components/UserDock/
   - src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
-  - api/lib/quota.ts
+  - api/_lib/quota.ts
   - api/sync/account.ts
   - src/core/store/syncedSettings.ts
   - src/core/storage/clearAppData.ts

@@ -1,15 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { logger } from '../lib/logger.js';
-import { listGrants, revokeGrant } from '../lib/oauth/store.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { requireSession } from '../lib/session.js';
+import { logger } from '../_lib/logger.js';
+import { listGrants, revokeGrant } from '../_lib/oauth/store.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { requireSession } from '../_lib/session.js';
 import {
   ErrorCode,
   rateLimited,
   sendError,
   serverError,
   serviceUnavailable,
-} from '../lib/shared.js';
+} from '../_lib/shared.js';
 
 const GRANT_ID = /^[0-9a-f]{32}$/;
 

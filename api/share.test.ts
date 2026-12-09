@@ -11,8 +11,8 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type * as ValidationModule from './lib/validation.js';
-import type * as ContentFilterModule from './lib/contentFilter.js';
+import type * as ValidationModule from './_lib/validation.js';
+import type * as ContentFilterModule from './_lib/contentFilter.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const mocks = vi.hoisted(() => ({
@@ -36,10 +36,10 @@ const mocks = vi.hoisted(() => ({
   holdShareMeshes: vi.fn(),
 }));
 
-vi.mock('./lib/shareMeshes.js', () => ({ resolveShareMeshFiles: mocks.resolveShareMeshFiles }));
-vi.mock('./lib/meshIndex.js', () => ({ holdShareMeshes: mocks.holdShareMeshes }));
+vi.mock('./_lib/shareMeshes.js', () => ({ resolveShareMeshFiles: mocks.resolveShareMeshFiles }));
+vi.mock('./_lib/meshIndex.js', () => ({ holdShareMeshes: mocks.holdShareMeshes }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
@@ -53,7 +53,7 @@ vi.mock('@vercel/blob', () => ({
 
 // sanitizeString stays real: it is the control-character half of the
 // authorName fix, so mocking it away would hollow out those assertions.
-vi.mock('./lib/validation.js', async (importOriginal) => {
+vi.mock('./_lib/validation.js', async (importOriginal) => {
   const actual = await importOriginal<typeof ValidationModule>();
   return {
     ...actual,
@@ -64,14 +64,14 @@ vi.mock('./lib/validation.js', async (importOriginal) => {
   };
 });
 
-vi.mock('./lib/designerValidation.js', () => ({
+vi.mock('./_lib/designerValidation.js', () => ({
   validateDesignerShare: mocks.validateDesignerShare,
 }));
 
 // The layout-side filters stay mocked (the layout tests assert on the branch,
 // not the blocklist), but the designer-params and display-name filters run for
 // real: they are the controls under test in the designer/authorName cases.
-vi.mock('./lib/contentFilter.js', async (importOriginal) => {
+vi.mock('./_lib/contentFilter.js', async (importOriginal) => {
   const actual = await importOriginal<typeof ContentFilterModule>();
   return {
     ...actual,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToRegexp } from 'path-to-regexp';
 import { describe, expect, it } from 'vitest';
-import { ErrorCode } from '../api/lib/shared';
+import { ErrorCode } from '../api/_lib/shared';
 import { CONTENT_LOCALES, CONTENT_SLUGS, DOCS_PREFIX } from './contentRoutes';
 
 const ROOT = join(import.meta.dirname, '..');

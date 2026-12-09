@@ -49,7 +49,7 @@ function isFiniteNumber(value: unknown): value is number {
 /**
  * Validate a remote params blob against the always-present v1 fields of
  * StoredBaseplateParams before trusting it. Mirrors the required-field posture
- * of `api/lib/baseplateValidation.ts` (server code can't be imported across the
+ * of `api/_lib/baseplateValidation.ts` (server code can't be imported across the
  * module boundary); numeric ranges stay a server concern. A malformed object —
  * missing or mistyped required field, or an array — is rejected so a corrupt
  * remote record is dropped rather than persisted.

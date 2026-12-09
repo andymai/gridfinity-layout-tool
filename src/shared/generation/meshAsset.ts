@@ -97,7 +97,7 @@ export const MAX_MESH_ASSET_TRIANGLES = 50_000;
  * count, which makes the sum binding.
  *
  * MIRROR: `CONSTRAINTS.MAX_MESH_TRIANGLES_TOTAL` in
- * `api/lib/designerValidationConstants.ts`.
+ * `api/_lib/designerValidationConstants.ts`.
  */
 export const MAX_MESH_TRIANGLES_PER_DESIGN = 400_000;
 /** Max total silhouette points across all outlines of one asset. */
@@ -107,7 +107,7 @@ export const MAX_MESH_OUTLINE_POINTS = 4000;
  * Max base64 length of one asset's `data`.
  *
  * MIRROR: `CONSTRAINTS.MAX_MESH_DATA_LENGTH` in
- * `api/lib/designerValidationConstants.ts`. The server has always enforced this
+ * `api/_lib/designerValidationConstants.ts`. The server has always enforced this
  * on the share/publish paths; the local-import path stored `meshAssets`
  * verbatim, so a hand-crafted file was the one route by which an asset far
  * outside the codec's own budget could reach the decoder.

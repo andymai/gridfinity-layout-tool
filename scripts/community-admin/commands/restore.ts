@@ -1,14 +1,14 @@
-import { isValidShareId } from '../../../api/lib/shared.js';
+import { isValidShareId } from '../../../api/_lib/shared.js';
 import {
   clearModerationTombstone,
   readCommunityCards,
   setCommunityDesignStatus,
-} from '../../../api/lib/communityStore.js';
+} from '../../../api/_lib/communityStore.js';
 import {
   communityDesignKey,
   communityReportReasonKey,
   communityReportsKey,
-} from '../../../api/lib/redisKeys.js';
+} from '../../../api/_lib/redisKeys.js';
 import type { Args } from '../lib/args.js';
 import { colors } from '../lib/output.js';
 import { connect } from '../lib/redis.js';

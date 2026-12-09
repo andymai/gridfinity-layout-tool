@@ -50,9 +50,9 @@ Gallery thumbnails are the same workflow: `pnpm run gen:example-thumbnails` (fil
 
 ## Scan-session (why an API file lives in this skill's scope)
 
-`api/scan-session.ts` has nothing to do with SEO — it shares the `scan` PR scope. It is the phone-scan handoff for the bin designer's cutout scan import: desktop `POST /api/scan-session` mints a UUID token, stores `{status:'pending'}` in Redis (`SCAN_SESSION_TTL_SECONDS = 600` in `api/lib/scanSession.ts`), and renders `/scan/<token>` as a QR code. The phone opens that URL (SPA rewrite in `vercel.json` → `src/features/scan-capture/components/ScanPage/`), traces the object, and `POST`s an SVG outline to `api/scan-session/[token].ts`; the desktop polls `GET` on the same route (`useScanSession.ts` under `src/features/bin-designer/components/panel/CutoutsSection/scanImport/`).
+`api/scan-session.ts` has nothing to do with SEO — it shares the `scan` PR scope. It is the phone-scan handoff for the bin designer's cutout scan import: desktop `POST /api/scan-session` mints a UUID token, stores `{status:'pending'}` in Redis (`SCAN_SESSION_TTL_SECONDS = 600` in `api/_lib/scanSession.ts`), and renders `/scan/<token>` as a QR code. The phone opens that URL (SPA rewrite in `vercel.json` → `src/features/scan-capture/components/ScanPage/`), traces the object, and `POST`s an SVG outline to `api/scan-session/[token].ts`; the desktop polls `GET` on the same route (`useScanSession.ts` under `src/features/bin-designer/components/panel/CutoutsSection/scanImport/`).
 
-Invariants when touching it: the uploaded SVG is validated but **never injected into a live DOM** (documented in `api/lib/scanSession.ts` — keep it that way); GET delivery is idempotent until TTL expiry (consuming on read would lose the scan on a transient desktop error); uploads use Redis `KEEPTTL` so retries cannot extend a session; no Redis → 503 so the client falls back to manual upload. The phone also posts `{ step }`: it has its own key (`scanSessionStepKey`), so it never overwrites an outline, and GET derives `sent` (`shownScanStep`). Rate limits (`api/lib/rateLimit.ts`): `scan.create` and `scan.upload` 30/min, `scan.step` 60/min, `scan.poll` 240/min. For the shared Redis/rate-limit/local-API-dev setup, see the **share-api-collab** skill.
+Invariants when touching it: the uploaded SVG is validated but **never injected into a live DOM** (documented in `api/_lib/scanSession.ts` — keep it that way); GET delivery is idempotent until TTL expiry (consuming on read would lose the scan on a transient desktop error); uploads use Redis `KEEPTTL` so retries cannot extend a session; no Redis → 503 so the client falls back to manual upload. The phone also posts `{ step }`: it has its own key (`scanSessionStepKey`), so it never overwrites an outline, and GET derives `sent` (`shownScanStep`). Rate limits (`api/_lib/rateLimit.ts`): `scan.create` and `scan.upload` 30/min, `scan.step` 60/min, `scan.poll` 240/min. For the shared Redis/rate-limit/local-API-dev setup, see the **share-api-collab** skill.
 
 ## Verification
 
@@ -61,7 +61,7 @@ pnpm run build:content     # per-page "✓ Generated ..." + any ⚠ SERP warning
 pnpm run dev               # open http://localhost:5173/<slug> and /de/<slug>
 pnpm run build             # proves build-route-entries still matches index.html
 pnpm vitest run scripts/check-csp-hashes.test.ts   # after editing index.html inline scripts
-pnpm vitest run api/lib/scanSession.test.ts        # after scan-session changes
+pnpm vitest run api/_lib/scanSession.test.ts        # after scan-session changes
 ```
 
 ## Traps

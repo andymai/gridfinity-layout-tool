@@ -1,9 +1,9 @@
 import { inflateRawSync } from 'node:zlib';
-import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/lib/agent/index.js';
-import type { PlanLayoutInput, PlanView } from '../../api/lib/agent/index.js';
-import { pageAt } from '../../api/lib/docsAsk/corpus.js';
-import type { AskCorpus, AskLabels } from '../../api/lib/docsAsk/corpus.js';
-import { DISCUSSIONS_URL } from '../../api/lib/docsAsk/prompt.js';
+import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/_lib/agent/index.js';
+import type { PlanLayoutInput, PlanView } from '../../api/_lib/agent/index.js';
+import { pageAt } from '../../api/_lib/docsAsk/corpus.js';
+import type { AskCorpus, AskLabels } from '../../api/_lib/docsAsk/corpus.js';
+import { DISCUSSIONS_URL } from '../../api/_lib/docsAsk/prompt.js';
 
 const DOCS_ORIGIN = 'https://gridfinitylayouttool.com';
 const LINK = /\]\(([^)\s]+)\)/g;

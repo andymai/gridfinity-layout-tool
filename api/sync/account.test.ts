@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { communityDesignBlobPath } from '../lib/communityStore';
+import { communityDesignBlobPath } from '../_lib/communityStore';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -153,7 +153,7 @@ const mockRedis = {
   }),
 };
 
-vi.mock('../lib/rateLimit', () => ({
+vi.mock('../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -163,7 +163,7 @@ vi.mock('../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../lib/session', () => ({
+vi.mock('../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -176,7 +176,7 @@ const deleteBlobMock = vi.fn(async (path: string) => {
   blobStore.delete(path);
 });
 
-vi.mock('../lib/blobStore', () => ({
+vi.mock('../_lib/blobStore', () => ({
   putJson: vi.fn(),
   getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
   deleteBlob: (path: string) => deleteBlobMock(path),
@@ -457,7 +457,7 @@ describe('DELETE /api/sync/account', () => {
   });
 
   it('removes every community key for a user with published designs and likes', async () => {
-    const { deriveAuthorPublicId } = await import('../lib/communityIds');
+    const { deriveAuthorPublicId } = await import('../_lib/communityIds');
     const authorPublicId = deriveAuthorPublicId('user-1');
     expect(authorPublicId).not.toBeNull();
     const authorKey = `community:author:${String(authorPublicId)}`;
@@ -530,7 +530,7 @@ describe('DELETE /api/sync/account', () => {
   });
 
   it('removes the deleted designs from every liker reverse liked set', async () => {
-    const { deriveAuthorPublicId } = await import('../lib/communityIds');
+    const { deriveAuthorPublicId } = await import('../_lib/communityIds');
     const authorPublicId = String(deriveAuthorPublicId('user-1'));
     seedCommunityDesign('cd-1', authorPublicId, { likes: ['user-2', 'user-3'] });
     setSet('community:published:user-1', ['cd-1']);
@@ -547,7 +547,7 @@ describe('DELETE /api/sync/account', () => {
   });
 
   it('removes a deleted remix from its parent design children set', async () => {
-    const { deriveAuthorPublicId } = await import('../lib/communityIds');
+    const { deriveAuthorPublicId } = await import('../_lib/communityIds');
     const authorPublicId = String(deriveAuthorPublicId('user-1'));
     seedCommunityDesign('remix-1', authorPublicId, { parentId: 'parent-1' });
     setSet('community:published:user-1', ['remix-1']);
@@ -697,7 +697,7 @@ describe('DELETE /api/sync/account', () => {
     }
 
     it('purges the print record, its list membership, and its photo blobs', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       const author = deriveAuthorPublicId('user-1');
       expect(author).not.toBeNull();
       seedOwnPrint('design-a', String(author));
@@ -712,7 +712,7 @@ describe('DELETE /api/sync/account', () => {
     });
 
     it('resyncs the surviving design print count', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       seedOwnPrint('design-a', String(deriveAuthorPublicId('user-1')));
 
       await runCascade();
@@ -721,7 +721,7 @@ describe('DELETE /api/sync/account', () => {
     });
 
     it('clears a design cover promoted from a deleted print photo', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       seedOwnPrint('design-a', String(deriveAuthorPublicId('user-1')));
       redisHashes.get('community:design:design-a')?.set('coverPhotoUrl', PHOTO);
 
@@ -747,7 +747,7 @@ describe('DELETE /api/sync/account', () => {
     // HSET creates the key — so resyncing unconditionally resurrected the just
     // deleted design as a malformed, never-expiring hash holding only `prints`.
     it('does not resurrect the card of a design the user published and printed', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       const author = String(deriveAuthorPublicId('user-1'));
       seedCommunityDesign('own-design', author);
       setSet('community:published:user-1', ['own-design']);
@@ -759,7 +759,7 @@ describe('DELETE /api/sync/account', () => {
     });
 
     it('still resyncs the count on someone else design', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       seedOwnPrint('design-a', String(deriveAuthorPublicId('user-1')));
       setSet('community:published:user-2', ['design-a']);
 
@@ -781,7 +781,7 @@ describe('DELETE /api/sync/account', () => {
     });
 
     it('drops the reverse index once the prints are actually purged', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       seedOwnPrint('design-a', String(deriveAuthorPublicId('user-1')));
 
       await runCascade();
@@ -792,7 +792,7 @@ describe('DELETE /api/sync/account', () => {
     // Partial success still leaves unreadable records with photos on the CDN,
     // and dropping the reverse index removes the only handle on them.
     it('keeps the reverse index when only some prints resolve', async () => {
-      const { deriveAuthorPublicId } = await import('../lib/communityIds');
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       const author = String(deriveAuthorPublicId('user-1'));
       seedOwnPrint('design-a', author);
       // A second indexed design with no readable record under this author id.
@@ -829,7 +829,7 @@ describe('DELETE /api/sync/account', () => {
   });
 
   it('returns 429 when rate-limited', async () => {
-    const rateLimit = await import('../lib/rateLimit');
+    const rateLimit = await import('../_lib/rateLimit');
     (rateLimit.checkRateLimit as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       allowed: false,
       remaining: 0,

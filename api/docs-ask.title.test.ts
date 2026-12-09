@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
 import type * as Sdk from '@anthropic-ai/sdk';
-import { turnSignature } from './lib/docsAsk/history.js';
-import type { StoredTurn } from './lib/docsAsk/history.js';
-import type * as Spend from './lib/docsAsk/spend.js';
-import { titleCeilingUsd } from './lib/docsAsk/title.js';
+import { turnSignature } from './_lib/docsAsk/history.js';
+import type { StoredTurn } from './_lib/docsAsk/history.js';
+import type * as Spend from './_lib/docsAsk/spend.js';
+import { titleCeilingUsd } from './_lib/docsAsk/title.js';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock('@anthropic-ai/sdk', async (importOriginal) => {
   return { ...real, default: Fake };
 });
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: () =>
     mocks.redis
@@ -46,7 +46,7 @@ vi.mock('./lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
+vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Spend>()),
   readSpend: mocks.readSpend,
   reserveSpend: mocks.reserveSpend,
@@ -54,7 +54,7 @@ vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
   addSpend: mocks.addSpend,
 }));
 
-vi.mock('./lib/docsAsk/traces.js', () => ({
+vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: vi.fn(),
   sendCompactionTrace: vi.fn(),

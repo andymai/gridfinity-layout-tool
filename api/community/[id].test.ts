@@ -23,9 +23,9 @@ import {
   communityDedupeBucket,
   communityMeshBlobPath,
   communityThumbBlobPath,
-} from '../lib/communityStore.js';
-import type { CommunityDesignRecord } from '../lib/communityStore.js';
-import type { SessionRecord } from '../lib/session.js';
+} from '../_lib/communityStore.js';
+import type { CommunityDesignRecord } from '../_lib/communityStore.js';
+import type { SessionRecord } from '../_lib/session.js';
 import {
   communityAuthorKey,
   communityChildrenKey,
@@ -41,7 +41,7 @@ import {
   communityReportedKey,
   communityReportsKey,
   communityViewedKey,
-} from '../lib/redisKeys.js';
+} from '../_lib/redisKeys.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -64,22 +64,22 @@ const mocks = vi.hoisted(() => ({
   holdCommunityMeshes: vi.fn(),
 }));
 
-vi.mock('../lib/shareMeshes.js', async (importOriginal) => ({
+vi.mock('../_lib/shareMeshes.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   resolveHeldMeshFiles: mocks.resolveHeldMeshFiles,
 }));
-vi.mock('../lib/meshIndex.js', async (importOriginal) => ({
+vi.mock('../_lib/meshIndex.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   holdCommunityMeshes: mocks.holdCommunityMeshes,
 }));
 
-vi.mock('../lib/rateLimit.js', () => ({
+vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('../lib/session.js', () => ({
+vi.mock('../_lib/session.js', () => ({
   requireSession: mocks.requireSession,
   readSession: mocks.readSession,
   readOptionalSession: async (req: VercelRequest) => {
@@ -93,7 +93,7 @@ vi.mock('../lib/session.js', () => ({
   },
 }));
 
-vi.mock('../lib/cookies.js', () => ({
+vi.mock('../_lib/cookies.js', () => ({
   readSessionCookie: mocks.readSessionCookie,
 }));
 
@@ -102,7 +102,7 @@ vi.mock('@vercel/blob', () => ({
   del: mocks.del,
 }));
 
-vi.mock('../lib/communityValidation.js', async (importOriginal) => {
+vi.mock('../_lib/communityValidation.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
@@ -110,14 +110,14 @@ vi.mock('../lib/communityValidation.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../lib/communityQuota.js', () => ({
+vi.mock('../_lib/communityQuota.js', () => ({
   checkCommunityPublishQuota: mocks.checkCommunityPublishQuota,
 }));
 
 const printStoreMocks = vi.hoisted(() => ({ readCommunityPrints: vi.fn() }));
-vi.mock('../lib/communityPrintStore.js', () => printStoreMocks);
+vi.mock('../_lib/communityPrintStore.js', () => printStoreMocks);
 
-vi.mock('../lib/communityStore.js', async (importOriginal) => {
+vi.mock('../_lib/communityStore.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,

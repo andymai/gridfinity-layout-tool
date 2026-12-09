@@ -6,9 +6,9 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { userIndexKey, userMeshesKey } from '../../lib/redisKeys';
-import { MESH_MISSING_STATUS } from '../lib/resourceHandler';
-import { logger } from '../../lib/logger';
+import { userIndexKey, userMeshesKey } from '../../_lib/redisKeys';
+import { MESH_MISSING_STATUS } from '../_lib/resourceHandler';
+import { logger } from '../../_lib/logger';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -61,7 +61,7 @@ function makePipeline() {
   return pipe;
 }
 
-vi.mock('../../lib/rateLimit', () => ({
+vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
   getClientIP: () => '127.0.0.1',
   checkRateLimit: vi.fn(async () => ({
@@ -71,7 +71,7 @@ vi.mock('../../lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../../lib/session', () => ({
+vi.mock('../../_lib/session', () => ({
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
@@ -80,7 +80,7 @@ vi.mock('../../lib/session', () => ({
   })),
 }));
 
-vi.mock('../../lib/blobStore', () => ({
+vi.mock('../../_lib/blobStore', () => ({
   putJson: vi.fn(async (path: string, value: unknown) => {
     blobStore.set(path, value);
     return { url: `https://blob/${path}` };

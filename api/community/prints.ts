@@ -14,11 +14,11 @@
 import { del, put } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { logger } from '../lib/logger.js';
-import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
-import { readOptionalSession, requireSession } from '../lib/session.js';
-import type { SessionRecord } from '../lib/session.js';
-import { REPORT_THRESHOLD } from '../lib/contentFilter.js';
+import { logger } from '../_lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { readOptionalSession, requireSession } from '../_lib/session.js';
+import type { SessionRecord } from '../_lib/session.js';
+import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
 import {
   ErrorCode,
   methodNotAllowed,
@@ -26,10 +26,10 @@ import {
   sendError,
   serviceUnavailable,
   singleParam,
-} from '../lib/shared.js';
-import { isObject, isString } from '../lib/validationUtils.js';
-import { deriveAuthorPublicId } from '../lib/communityIds.js';
-import { resolveSupporterAuthors } from '../lib/supporterLink.js';
+} from '../_lib/shared.js';
+import { isObject, isString } from '../_lib/validationUtils.js';
+import { deriveAuthorPublicId } from '../_lib/communityIds.js';
+import { resolveSupporterAuthors } from '../_lib/supporterLink.js';
 import {
   communityDenylistKey,
   communityDesignKey,
@@ -38,13 +38,13 @@ import {
   communityPrintReportsKey,
   communityPrintedKey,
   communityPrintsKey,
-} from '../lib/redisKeys.js';
-import { parseReportBody } from '../lib/communityValidation.js';
+} from '../_lib/redisKeys.js';
+import { parseReportBody } from '../_lib/communityValidation.js';
 import {
   communityPrintsEnabled,
   hasPrintSubstance,
   validateCommunityPrint,
-} from '../lib/communityPrintValidation.js';
+} from '../_lib/communityPrintValidation.js';
 import {
   clearCommunityCoverIfFromPhotos,
   communityPrintPhotoBlobPath,
@@ -57,10 +57,10 @@ import {
   summarizeCommunityPrints,
   syncCommunityPrintCount,
   writeCommunityPrint,
-} from '../lib/communityPrintStore.js';
-import type { CommunityPrintRecord, CommunityPrintStatus } from '../lib/communityPrintStore.js';
-import { toPrintResponse } from '../lib/communityPrintResponse.js';
-import type { PrintResponse } from '../lib/communityPrintResponse.js';
+} from '../_lib/communityPrintStore.js';
+import type { CommunityPrintRecord, CommunityPrintStatus } from '../_lib/communityPrintStore.js';
+import { toPrintResponse } from '../_lib/communityPrintResponse.js';
+import type { PrintResponse } from '../_lib/communityPrintResponse.js';
 
 const COMMUNITY_DESIGN_ID_REGEX = /^[a-zA-Z0-9]{12}$/;
 const AUTHOR_PUBLIC_ID_REGEX = /^[a-f0-9]{32}$/;

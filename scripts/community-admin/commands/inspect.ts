@@ -1,6 +1,6 @@
-import { isValidShareId } from '../../../api/lib/shared.js';
-import { readCommunityCards, readCommunityDesignBlob } from '../../../api/lib/communityStore.js';
-import { communityReportsKey } from '../../../api/lib/redisKeys.js';
+import { isValidShareId } from '../../../api/_lib/shared.js';
+import { readCommunityCards, readCommunityDesignBlob } from '../../../api/_lib/communityStore.js';
+import { communityReportsKey } from '../../../api/_lib/redisKeys.js';
 import type { Args } from '../lib/args.js';
 import { colors, sanitizeForTerminal } from '../lib/output.js';
 import { connect } from '../lib/redis.js';

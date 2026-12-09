@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
-import { readCommunityCards } from '../../../api/lib/communityStore.js';
-import type { CommunityCardRecord } from '../../../api/lib/communityStore.js';
-import { communityReportsKey } from '../../../api/lib/redisKeys.js';
+import { readCommunityCards } from '../../../api/_lib/communityStore.js';
+import type { CommunityCardRecord } from '../../../api/_lib/communityStore.js';
+import { communityReportsKey } from '../../../api/_lib/redisKeys.js';
 import type { Args } from '../lib/args.js';
 import { colors, formatTable } from '../lib/output.js';
 import { connect, scanKeys } from '../lib/redis.js';

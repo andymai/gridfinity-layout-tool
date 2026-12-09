@@ -12,14 +12,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
-import { EFFORT, MODEL, runAgent } from '../../api/lib/docsAsk/agent.js';
+import { EFFORT, MODEL, runAgent } from '../../api/_lib/docsAsk/agent.js';
 import type {
   AgentProgress,
   AgentResult,
   BrowserCall,
   Effort,
   RoundBudget,
-} from '../../api/lib/docsAsk/agent.js';
+} from '../../api/_lib/docsAsk/agent.js';
 import {
   DESIGN_READER_TOOL_NAMES,
   READER_TOOL_NAMES,
@@ -29,27 +29,27 @@ import {
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
-} from '../../api/lib/agent/index.js';
-import type { PlanView } from '../../api/lib/agent/index.js';
-import { clientRun, clientToolsFor } from '../../api/lib/docsAsk/clientTools.js';
-import type { ClientResult } from '../../api/lib/docsAsk/clientTools.js';
-import { KEEP_TURNS, withoutThinking } from '../../api/lib/docsAsk/compact.js';
-import { signedCopy } from '../../api/lib/docsAsk/copies.js';
-import { pageAt } from '../../api/lib/docsAsk/corpus.js';
+} from '../../api/_lib/agent/index.js';
+import type { PlanView } from '../../api/_lib/agent/index.js';
+import { clientRun, clientToolsFor } from '../../api/_lib/docsAsk/clientTools.js';
+import type { ClientResult } from '../../api/_lib/docsAsk/clientTools.js';
+import { KEEP_TURNS, withoutThinking } from '../../api/_lib/docsAsk/compact.js';
+import { signedCopy } from '../../api/_lib/docsAsk/copies.js';
+import { pageAt } from '../../api/_lib/docsAsk/corpus.js';
 import {
   TURN_VERSION,
   pendingMessages,
   rebuildMessages,
   summaryMessages,
   userTurn,
-} from '../../api/lib/docsAsk/history.js';
-import type { ChatSummary, PendingTurn, StoredTurn } from '../../api/lib/docsAsk/history.js';
-import { SIZE_BUDGET_TOKENS, estimateTokens, roundTokens } from '../../api/lib/docsAsk/size.js';
-import { docsSource } from '../../api/lib/docsAsk/source.js';
-import { roundReserveUsd } from '../../api/lib/docsAsk/spend.js';
-import { transcriptOf, writeSummary } from '../../api/lib/docsAsk/summary.js';
-import { createToolRunner, toolDefinitions } from '../../api/lib/docsAsk/tools.js';
-import type { ToolRunner } from '../../api/lib/docsAsk/tools.js';
+} from '../../api/_lib/docsAsk/history.js';
+import type { ChatSummary, PendingTurn, StoredTurn } from '../../api/_lib/docsAsk/history.js';
+import { SIZE_BUDGET_TOKENS, estimateTokens, roundTokens } from '../../api/_lib/docsAsk/size.js';
+import { docsSource } from '../../api/_lib/docsAsk/source.js';
+import { roundReserveUsd } from '../../api/_lib/docsAsk/spend.js';
+import { transcriptOf, writeSummary } from '../../api/_lib/docsAsk/summary.js';
+import { createToolRunner, toolDefinitions } from '../../api/_lib/docsAsk/tools.js';
+import type { ToolRunner } from '../../api/_lib/docsAsk/tools.js';
 import { OPEN_LAYOUT_ID, appCode } from './appFixtures';
 import type { AppDesign, AppLayout } from './appFixtures';
 import { checkAnswer, checkPlans, chipLabels } from './checks';

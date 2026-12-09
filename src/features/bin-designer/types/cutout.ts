@@ -174,11 +174,11 @@ export const MAX_CUTOUT_CLEARANCE = 5;
 export const MAX_CUTOUT_CHAMFER = 5;
 
 /** Highest {@link Cutout.floorMm} a file may carry: the tallest bin's height
- *  (MAX_HEIGHT units at 7mm). Mirrored in `api/lib/designerValidationConstants.ts`. */
+ *  (MAX_HEIGHT units at 7mm). Mirrored in `api/_lib/designerValidationConstants.ts`. */
 export const MAX_CUTOUT_FLOOR_MM = 350;
 
 /** Farthest a split line's point may sit from its pocket's centre (mm). Only
- *  stops absurd values. Mirrored in `api/lib/designerValidationConstants.ts`. */
+ *  stops absurd values. Mirrored in `api/_lib/designerValidationConstants.ts`. */
 export const MAX_SPLIT_POINT_MM = 1000;
 
 /** Straight wall (mm) that must remain below the bevel, so a chamfer never
@@ -404,7 +404,7 @@ export const GROUP_OPS: readonly GroupOp[] = ['union', 'subtract', 'intersect', 
  * Nothing breaks past it — {@link Cutout.parentGroups} is a path, so a cycle is
  * unrepresentable — but the shape list indents per level and the server has to
  * bound a hand-authored payload somewhere. Mirror in
- * `api/lib/designerValidationConstants.ts`.
+ * `api/_lib/designerValidationConstants.ts`.
  */
 export const MAX_GROUP_DEPTH = 10;
 
@@ -421,7 +421,7 @@ export const MAX_GROUP_NAME_LENGTH = 60;
 /**
  * Ceiling on how many groups a design may name. No product rule caps the group
  * count, so this only has to stop an unbounded map reaching storage. Mirror in
- * `api/lib/designerValidationConstants.ts`.
+ * `api/_lib/designerValidationConstants.ts`.
  */
 export const MAX_CUTOUT_GROUP_NAMES = 1000;
 
@@ -857,7 +857,7 @@ export interface Cutout {
   readonly toolSetPart?: ToolSetPart;
 }
 
-/** Longest {@link Cutout.libraryItemId}. Mirrored in `api/lib/designerValidationConstants.ts`. */
+/** Longest {@link Cutout.libraryItemId}. Mirrored in `api/_lib/designerValidationConstants.ts`. */
 export const MAX_LIBRARY_ITEM_ID_LENGTH = 64;
 
 /**

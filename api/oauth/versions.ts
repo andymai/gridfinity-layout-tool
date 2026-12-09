@@ -1,19 +1,19 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { MAKER_IN_APP, appVersionOf, isOk } from '../lib/agent/index.js';
-import { logger } from '../lib/logger.js';
-import { syncStore } from '../lib/mcp/accountStore.js';
-import type { SaveRefusal } from '../lib/mcp/accountStore.js';
-import { VERSION_LIMITS, redisVersions } from '../lib/mcp/versionStore.js';
-import { checkRateLimit, getClientIP } from '../lib/rateLimit.js';
-import { requireSession } from '../lib/session.js';
-import type { ErrorCodeType } from '../lib/shared.js';
+import { MAKER_IN_APP, appVersionOf, isOk } from '../_lib/agent/index.js';
+import { logger } from '../_lib/logger.js';
+import { syncStore } from '../_lib/mcp/accountStore.js';
+import type { SaveRefusal } from '../_lib/mcp/accountStore.js';
+import { VERSION_LIMITS, redisVersions } from '../_lib/mcp/versionStore.js';
+import { checkRateLimit, getClientIP } from '../_lib/rateLimit.js';
+import { requireSession } from '../_lib/session.js';
+import type { ErrorCodeType } from '../_lib/shared.js';
 import {
   ErrorCode,
   rateLimited,
   sendError,
   serverError,
   serviceUnavailable,
-} from '../lib/shared.js';
+} from '../_lib/shared.js';
 
 const VERSION_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 

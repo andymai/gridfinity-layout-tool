@@ -1,15 +1,15 @@
 import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { AskCommand } from './lib/agent/index.js';
-import { changesOn, doorAccess, doorOf } from './lib/docsAsk/access.js';
-import { askStatus, rests, takeQuestion } from './lib/docsAsk/dayLimits.js';
-import { runAgent, turnEffort } from './lib/docsAsk/agent.js';
-import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
-import { resting, roundBudget } from './lib/docsAsk/budget.js';
-import { clientToolsFor, type ClientResult } from './lib/docsAsk/clientTools.js';
-import { condenseChat, keptTurns } from './lib/docsAsk/condense.js';
-import { signedCopy } from './lib/docsAsk/copies.js';
+import type { AskCommand } from './_lib/agent/index.js';
+import { changesOn, doorAccess, doorOf } from './_lib/docsAsk/access.js';
+import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
+import { runAgent, turnEffort } from './_lib/docsAsk/agent.js';
+import type { AgentEvent, AgentProgress, AgentResult } from './_lib/docsAsk/agent.js';
+import { resting, roundBudget } from './_lib/docsAsk/budget.js';
+import { clientToolsFor, type ClientResult } from './_lib/docsAsk/clientTools.js';
+import { condenseChat, keptTurns } from './_lib/docsAsk/condense.js';
+import { signedCopy } from './_lib/docsAsk/copies.js';
 import {
   MAX_CHAT_TURNS,
   TURN_VERSION,
@@ -24,16 +24,16 @@ import {
   resumeRequestSchema,
   turnSignature,
   userTurn,
-} from './lib/docsAsk/history.js';
-import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
-import { pendingKey, turnKey } from './lib/docsAsk/keys.js';
-import { claimNonce, pendingCheck, pendingSignature } from './lib/docsAsk/pending.js';
-import { originAllowed } from './lib/docsAsk/origin.js';
-import { noteOf, readPhoto, resumedPhoto } from './lib/docsAsk/photo.js';
-import type { SentPhoto } from './lib/docsAsk/photo.js';
-import { prepareChat, toolRunner } from './lib/docsAsk/prepare.js';
-import type { PreparedChat } from './lib/docsAsk/prepare.js';
-import { DISCUSSIONS_URL } from './lib/docsAsk/prompt.js';
+} from './_lib/docsAsk/history.js';
+import type { ChatSummary, StoredTurn } from './_lib/docsAsk/history.js';
+import { pendingKey, turnKey } from './_lib/docsAsk/keys.js';
+import { claimNonce, pendingCheck, pendingSignature } from './_lib/docsAsk/pending.js';
+import { originAllowed } from './_lib/docsAsk/origin.js';
+import { noteOf, readPhoto, resumedPhoto } from './_lib/docsAsk/photo.js';
+import type { SentPhoto } from './_lib/docsAsk/photo.js';
+import { prepareChat, toolRunner } from './_lib/docsAsk/prepare.js';
+import type { PreparedChat } from './_lib/docsAsk/prepare.js';
+import { DISCUSSIONS_URL } from './_lib/docsAsk/prompt.js';
 import {
   SIZE_BUDGET_TOKENS,
   bodyBytes,
@@ -42,20 +42,20 @@ import {
   overBodyCap,
   requestTokens,
   roundTokens,
-} from './lib/docsAsk/size.js';
-import { handleTitle } from './lib/docsAsk/title.js';
-import { toolDefinitions } from './lib/docsAsk/tools.js';
-import type { Door } from './lib/docsAsk/tools.js';
-import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './lib/docsAsk/traces.js';
-import { logger } from './lib/logger.js';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
+} from './_lib/docsAsk/size.js';
+import { handleTitle } from './_lib/docsAsk/title.js';
+import { toolDefinitions } from './_lib/docsAsk/tools.js';
+import type { Door } from './_lib/docsAsk/tools.js';
+import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './_lib/docsAsk/traces.js';
+import { logger } from './_lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
 import {
   ErrorCode,
   methodNotAllowed,
   rateLimited,
   sendError,
   serviceUnavailable,
-} from './lib/shared.js';
+} from './_lib/shared.js';
 
 // The function stops at 120 s (vercel.json). A summary call that the reader
 // left runs on, so that its true usage is charged, and ends before that limit

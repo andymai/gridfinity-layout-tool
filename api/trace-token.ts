@@ -1,17 +1,17 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { capFromEnv, countToday } from './lib/dailyCount.js';
-import { checkRateLimit, getClientIP } from './lib/rateLimit.js';
-import { logger } from './lib/logger.js';
-import { originAllowed } from './lib/docsAsk/origin.js';
-import { traceTokensKey } from './lib/redisKeys.js';
+import { capFromEnv, countToday } from './_lib/dailyCount.js';
+import { checkRateLimit, getClientIP } from './_lib/rateLimit.js';
+import { logger } from './_lib/logger.js';
+import { originAllowed } from './_lib/docsAsk/origin.js';
+import { traceTokensKey } from './_lib/redisKeys.js';
 import {
   ErrorCode,
   methodNotAllowed,
   rateLimited,
   sendError,
   serviceUnavailable,
-} from './lib/shared.js';
-import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken } from './lib/traceToken.js';
+} from './_lib/shared.js';
+import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken } from './_lib/traceToken.js';
 
 const DEFAULT_DAILY_CAP = 2_000;
 

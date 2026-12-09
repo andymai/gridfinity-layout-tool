@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type * as DesignerValidationModule from './lib/designerValidation.js';
+import type * as DesignerValidationModule from './_lib/designerValidation.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
 
@@ -18,22 +18,22 @@ const mocks = vi.hoisted(() => ({
   holdCommunityMeshes: vi.fn(),
 }));
 
-vi.mock('./lib/shareMeshes.js', async (importOriginal) => ({
+vi.mock('./_lib/shareMeshes.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   resolveHeldMeshFiles: mocks.resolveHeldMeshFiles,
 }));
-vi.mock('./lib/meshIndex.js', async (importOriginal) => ({
+vi.mock('./_lib/meshIndex.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   holdCommunityMeshes: mocks.holdCommunityMeshes,
 }));
 
-vi.mock('./lib/rateLimit.js', () => ({
+vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('./lib/session.js', () => ({
+vi.mock('./_lib/session.js', () => ({
   requireSession: mocks.requireSession,
   readSession: mocks.readSession,
   readOptionalSession: async (req: VercelRequest) => {
@@ -47,11 +47,11 @@ vi.mock('./lib/session.js', () => ({
   },
 }));
 
-vi.mock('./lib/cookies.js', () => ({
+vi.mock('./_lib/cookies.js', () => ({
   readSessionCookie: mocks.readSessionCookie,
 }));
 
-vi.mock('./lib/designerValidation.js', () => ({
+vi.mock('./_lib/designerValidation.js', () => ({
   validateDesignerShare: mocks.validateDesignerShare,
 }));
 
@@ -64,7 +64,7 @@ vi.mock('@vercel/blob', () => ({
 
 // Blob reads (lineage parent records) come from a seedable map; writes keep
 // going through the real putJson so the design-blob assertions see them.
-vi.mock('./lib/blobStore.js', async (importOriginal) => {
+vi.mock('./_lib/blobStore.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, getJson: mocks.getJson };
 });
@@ -78,7 +78,7 @@ import {
   writeCommunityCard,
   type CommunityCardMetadata,
   type CommunityDesignRecord,
-} from './lib/communityStore.js';
+} from './_lib/communityStore.js';
 import {
   communityAuthorKey,
   communityChildrenKey,
@@ -90,7 +90,7 @@ import {
   communityParamsHashKey,
   communityPublishedKey,
   communityPublishLockKey,
-} from './lib/redisKeys.js';
+} from './_lib/redisKeys.js';
 
 class FakeRedis {
   hashes = new Map<string, Map<string, string>>();
@@ -955,7 +955,7 @@ describe('POST /api/community — hardening guards', () => {
 
   it("does not treat the author's own live design as a duplicate (B3)", async () => {
     const fp = communityParamsFingerprint(publishBody().params as Record<string, unknown>);
-    const authorPublicId = (await import('./lib/communityIds.js')).deriveAuthorPublicId(
+    const authorPublicId = (await import('./_lib/communityIds.js')).deriveAuthorPublicId(
       'user-1'
     ) as string;
     await fake.set(communityParamsHashKey(fp), 'ownDesign000');
@@ -973,7 +973,7 @@ describe('POST /api/community — hardening guards', () => {
     // fingerprint matches the committed example-hash set (built from
     // real-sanitized params).
     const { validateDesignerShare } = await vi.importActual<typeof DesignerValidationModule>(
-      './lib/designerValidation.js'
+      './_lib/designerValidation.js'
     );
     mocks.validateDesignerShare.mockImplementation(
       (body: { params: Record<string, unknown> }, size: number) =>

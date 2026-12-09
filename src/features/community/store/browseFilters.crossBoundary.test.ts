@@ -1,14 +1,14 @@
 /**
  * Cross-boundary equality test for the card-order mirror: the gallery fetches
  * the index once and re-sorts it locally, so the client's order for every
- * server sort must match `compareCards` in `api/lib/communityList.ts`,
+ * server sort must match `compareCards` in `api/_lib/communityList.ts`,
  * tie-breaks included. api/ cannot import from src/, so only this test holds
  * the two copies together.
  */
 import { describe, expect, it } from 'vitest';
 
-import { compareCards as compareServerCards } from '../../../../api/lib/communityList.js';
-import type { CommunityCardRecord } from '../../../../api/lib/communityStore.js';
+import { compareCards as compareServerCards } from '../../../../api/_lib/communityList.js';
+import type { CommunityCardRecord } from '../../../../api/_lib/communityStore.js';
 import { COMMUNITY_INDEX_SORTS } from '@/shared/types/community';
 import type { CommunityCard, CommunityDesignCounts } from '@/shared/types/community';
 

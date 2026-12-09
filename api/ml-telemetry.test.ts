@@ -2,14 +2,14 @@
  * Tests for the ML telemetry ingest endpoint's degradation contract:
  * telemetry must NEVER fail the client — without Redis it discards events
  * with a 200, and only genuine rate limiting produces a non-200. The
- * aggregation/validation internals are covered by the api/lib/mlTelemetry
+ * aggregation/validation internals are covered by the api/_lib/mlTelemetry
  * tests; this file pins the handler's entry behavior and its TTL policy.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ML_AGGREGATE_TTL_SECONDS, ML_LIFETIME_KEYS } from './lib/mlTelemetry/retention.js';
-import { KNOWN_EVENT_TYPES } from './lib/mlTelemetry/validators.constants.js';
+import { ML_AGGREGATE_TTL_SECONDS, ML_LIFETIME_KEYS } from './_lib/mlTelemetry/retention.js';
+import { KNOWN_EVENT_TYPES } from './_lib/mlTelemetry/validators.constants.js';
 
 interface Recorded {
   cmd: string;

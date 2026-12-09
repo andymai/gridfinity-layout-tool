@@ -12,7 +12,7 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireMethod } from '../../lib/method.js';
+import { requireMethod } from '../../_lib/method.js';
 import {
   rateLimited,
   serviceUnavailable,
@@ -22,16 +22,16 @@ import {
   sendJson,
   ErrorCode,
   MESH_MISSING_STATUS,
-} from '../../lib/shared.js';
-import { logger } from '../../lib/logger.js';
-import { checkRateLimit, getRedis } from '../../lib/rateLimit.js';
-import { requireSession } from '../../lib/session.js';
-import { deleteBlob, getJson, putJson } from '../../lib/blobStore.js';
-import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../lib/userIndex.js';
-import { checkQuota } from '../../lib/quota.js';
-import { compareForTiebreaker } from '../../lib/lwwTiebreaker.js';
-import { unheldMeshes } from '../../lib/meshIndex.js';
-import { recordSyncCommit, withRequestMetrics } from '../../lib/serverEvents.js';
+} from '../../_lib/shared.js';
+import { logger } from '../../_lib/logger.js';
+import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
+import { requireSession } from '../../_lib/session.js';
+import { deleteBlob, getJson, putJson } from '../../_lib/blobStore.js';
+import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
+import { checkQuota } from '../../_lib/quota.js';
+import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
+import { unheldMeshes } from '../../_lib/meshIndex.js';
+import { recordSyncCommit, withRequestMetrics } from '../../_lib/serverEvents.js';
 
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
 

@@ -11,7 +11,10 @@
  *   pnpm backfill-ml-ttls --apply    # set TTLs
  */
 
-import { ML_AGGREGATE_TTL_SECONDS, isExpiringAggregate } from '../api/lib/mlTelemetry/retention.js';
+import {
+  ML_AGGREGATE_TTL_SECONDS,
+  isExpiringAggregate,
+} from '../api/_lib/mlTelemetry/retention.js';
 import { loadEnv } from './sync-admin/lib/env.js';
 import { connect, scanKeys } from './sync-admin/lib/redis.js';
 

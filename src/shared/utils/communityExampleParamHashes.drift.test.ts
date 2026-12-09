@@ -1,7 +1,7 @@
 /**
  * Drift guard for the committed built-in-example fingerprint set.
  *
- * `api/lib/communityExampleParamHashes.ts` is a generated constant (api/ cannot
+ * `api/_lib/communityExampleParamHashes.ts` is a generated constant (api/ cannot
  * import the example gallery from src/). This test recomputes the set from the
  * live `EXAMPLE_DESIGNS`, through the same sanitizer + fingerprint the publish
  * path uses, and fails if the committed set drifts. On failure, copy the
@@ -11,10 +11,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { EXAMPLE_DESIGNS } from '@/features/bin-designer/data/examples';
-import { validateDesignerShare } from '../../../api/lib/designerValidation.js';
-import { communityParamsFingerprint } from '../../../api/lib/communityStore.js';
-import { publishableParams } from '../../../api/lib/communityValidation.js';
-import { COMMUNITY_EXAMPLE_PARAM_HASHES } from '../../../api/lib/communityExampleParamHashes.js';
+import { validateDesignerShare } from '../../../api/_lib/designerValidation.js';
+import { communityParamsFingerprint } from '../../../api/_lib/communityStore.js';
+import { publishableParams } from '../../../api/_lib/communityValidation.js';
+import { COMMUNITY_EXAMPLE_PARAM_HASHES } from '../../../api/_lib/communityExampleParamHashes.js';
 
 function recomputeExampleHashes(): string[] {
   const hashes = new Set<string>();

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/lib/agent/index.js';
-import type { PlanView } from '../../api/lib/agent/index.js';
-import type { AskCorpus } from '../../api/lib/docsAsk/corpus.js';
-import { DISCUSSIONS_URL } from '../../api/lib/docsAsk/prompt.js';
+import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/_lib/agent/index.js';
+import type { PlanView } from '../../api/_lib/agent/index.js';
+import type { AskCorpus } from '../../api/_lib/docsAsk/corpus.js';
+import { DISCUSSIONS_URL } from '../../api/_lib/docsAsk/prompt.js';
 import { checkAnswer, checkPlans, docsPage } from './checks';
 import type { OpenDrawer } from './checks';
 import { GOLDEN } from './golden';
