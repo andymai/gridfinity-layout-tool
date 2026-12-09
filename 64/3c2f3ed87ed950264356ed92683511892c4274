@@ -1,0 +1,21 @@
+src/features/ask-ai/hooks/useChatScroll.test.ts
+  s_92ac8ecdf864f5::t_d68d7801b3fa1e 1-2,24-25,28-32,46-50,76-198
+src/features/ask-ai/hooks/useChatScroll.ts
+  s_92ac8ecdf864f5::t_accd9370c52bc7 1,7-20,29-41,52-71,86-92,97-100,102-104,108,110,112,118-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "643c2f3ed87ed950264356ed92683511892c4274",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
