@@ -1,0 +1,27 @@
+scripts/docs-capture/shots/recipes.ts
+  s_92ac8ecdf864f5::t_5072fecf8272cf 16,339
+scripts/docs-capture/shots/concepts.ts
+  s_92ac8ecdf864f5::t_5072fecf8272cf 10,429,532,1059
+scripts/docs-capture/shots/gettingStarted.ts
+  s_92ac8ecdf864f5::t_5072fecf8272cf 8,231,508,513
+scripts/docs-capture/shots/layoutEditor.ts
+  s_92ac8ecdf864f5::t_5072fecf8272cf 10-17
+scripts/docs-capture/shots/layouts.ts
+  s_92ac8ecdf864f5::t_5072fecf8272cf 10,514
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b6798e48112ec252a1a7624e225ea67181347091",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
