@@ -15,7 +15,6 @@ import {
   useGridRowColumnSelection,
   useAlignBins,
   useGridCoords,
-  useToolbarFit,
 } from '@/features/grid-editor/hooks';
 import { useResponsive } from '@/shared/hooks';
 import { getBaseCellSize, getCellSizeY, HALF_BIN_SCALE } from '@/core/constants';
@@ -67,7 +66,6 @@ export function Grid({
   const { isMobile, viewportWidth } = useResponsive();
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Interaction store - paint mode
   const { interaction, paintSize, setPaintSize, gapSelectArmed } = useInteractionStore(
@@ -154,9 +152,6 @@ export function Grid({
       setHasEverShownPreview(true);
     }
   }, [showIsometricPreview, hasEverShownPreview]);
-
-  // The phone has no toolbar, so its part of the key starts the measure when the toolbar mounts.
-  const isNarrowToolbar = useToolbarFit(toolbarRef, `${layers.length > 1}:${isMobile}`);
 
   // Single interaction hook instance for the entire grid
   const { startDraw, startDrag, startResize } = useInteraction(gridRef);
@@ -309,13 +304,7 @@ export function Grid({
         >
           {/* Desktop toolbar */}
           {!isMobile && (
-            <GridToolbar
-              zoomState={zoomState}
-              toolbarRef={toolbarRef}
-              layers={layers}
-              activeLayer={activeLayer}
-              isNarrowToolbar={isNarrowToolbar}
-            />
+            <GridToolbar zoomState={zoomState} layers={layers} activeLayer={activeLayer} />
           )}
 
           {/* Grid container with scroll - click background to deselect */}

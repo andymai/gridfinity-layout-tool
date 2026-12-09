@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useToolbarFit } from './useToolbarFit';
 
@@ -12,6 +12,7 @@ const layout = {
 
 const watchers: { callback: ResizeObserverCallback; live: boolean }[] = [];
 const original = window.ResizeObserver;
+const renders: boolean[] = [];
 
 /** One pass of the browser: each live observer measures what is in the DOM. */
 function settle(): void {
@@ -25,6 +26,7 @@ function settle(): void {
 function Toolbar({ contentKey }: { contentKey: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const narrow = useToolbarFit(ref, contentKey);
+  renders.push(narrow);
   return (
     <div
       ref={ref}
@@ -42,20 +44,12 @@ const isNarrow = (): boolean => screen.getByTestId('toolbar').hasAttribute('data
 
 function mount(contentKey = 'en'): { rerender: (key: string) => void } {
   const view = render(<Toolbar contentKey={contentKey} />);
-  const toolbar = screen.getByTestId('toolbar');
-  Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => layout.toolbar });
-  for (const group of Array.from(toolbar.children)) {
-    group.getBoundingClientRect = () => {
-      const widths = toolbar.hasAttribute('data-narrow') ? layout.narrow : layout.wide;
-      return { width: widths[Number((group as HTMLElement).dataset.group)] } as DOMRect;
-    };
-  }
-  settle();
   return { rerender: (key) => view.rerender(<Toolbar contentKey={key} />) };
 }
 
 beforeEach(() => {
   watchers.length = 0;
+  renders.length = 0;
   layout.toolbar = 800;
   layout.wide = [245, 404];
   layout.narrow = [110, 260];
@@ -72,9 +66,17 @@ beforeEach(() => {
     }
   }
   window.ResizeObserver = WatchedResizeObserver;
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+    return (this as HTMLElement).dataset.testid === 'toolbar' ? layout.toolbar : 0;
+  });
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const widths = this.parentElement?.hasAttribute('data-narrow') ? layout.narrow : layout.wide;
+    return { width: widths[Number((this as HTMLElement).dataset.group)] ?? 0 } as DOMRect;
+  });
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   window.ResizeObserver = original;
 });
 
@@ -85,7 +87,7 @@ describe('useToolbarFit', () => {
     expect(isNarrow()).toBe(false);
   });
 
-  it('is narrow when the wide layout needs one pixel more than the toolbar has', () => {
+  it('is narrow from its first measure, with no pass of the observer, when the wide layout needs one pixel more', () => {
     layout.toolbar = 245 + 404 + 16 + 32 - 1;
     mount();
     expect(isNarrow()).toBe(true);
@@ -116,36 +118,38 @@ describe('useToolbarFit', () => {
     expect(isNarrow()).toBe(true);
   });
 
-  it('measures the wide layout again for a new content key', () => {
+  it('keeps the measure of the wide layout while the toolbar is narrow and its key stays', () => {
     layout.toolbar = 600;
-    const view = mount('en:two layers');
-    settle();
+    mount();
     expect(isNarrow()).toBe(true);
 
     layout.wide = [125, 260];
     settle();
     expect(isNarrow()).toBe(true);
+  });
 
-    view.rerender('en:one layer');
-    expect(isNarrow()).toBe(false);
-    settle();
+  it('measures the wide layout again for a new content key, with no pass of the observer', () => {
+    layout.toolbar = 600;
+    const view = mount('move mode');
+    expect(isNarrow()).toBe(true);
+
+    layout.wide = [125, 260];
+    view.rerender('no mode');
     expect(isNarrow()).toBe(false);
 
     layout.wide = [245, 404];
-    view.rerender('en:two layers');
-    settle();
+    view.rerender('move mode');
     expect(isNarrow()).toBe(true);
   });
 
-  it('goes narrow again for a new key whose wide layout has the same widths', () => {
+  it('renders the wide layout for the measure of a new key, then goes narrow again', () => {
     layout.toolbar = 600;
     const view = mount('one');
-    settle();
     expect(isNarrow()).toBe(true);
 
+    renders.length = 0;
     view.rerender('other');
-    expect(isNarrow()).toBe(false);
-    settle();
+    expect(renders).toEqual([false, true]);
     expect(isNarrow()).toBe(true);
   });
 

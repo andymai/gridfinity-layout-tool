@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { RefObject } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
@@ -49,18 +48,7 @@ vi.mock('./QuickLabelPopover', () => ({
 }));
 
 vi.mock('./GridToolbar', () => ({
-  GridToolbar: ({
-    toolbarRef,
-    isNarrowToolbar,
-  }: {
-    toolbarRef: RefObject<HTMLDivElement | null>;
-    isNarrowToolbar: boolean;
-  }) => (
-    <div data-testid="grid-toolbar" ref={toolbarRef} data-narrow={isNarrowToolbar || undefined}>
-      <div>Toolbar</div>
-      <div />
-    </div>
-  ),
+  GridToolbar: () => <div data-testid="grid-toolbar">Toolbar</div>,
 }));
 
 vi.mock('./GridAxisLabels', () => ({
@@ -97,8 +85,7 @@ vi.mock('@/shared/components/PanelErrorBoundary', () => ({
   PanelErrorBoundary: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock('@/features/grid-editor/hooks', async () => ({
-  useToolbarFit: (await import('@/features/grid-editor/hooks/useToolbarFit')).useToolbarFit,
+vi.mock('@/features/grid-editor/hooks', () => ({
   useRevealGridBin: () => undefined,
   useInteraction: () => ({
     startDraw: vi.fn(),
@@ -153,12 +140,11 @@ vi.mock('@/shared/hooks/useSelectionActions', () => ({
   }),
 }));
 
-const responsive = vi.hoisted(() => ({ isMobile: false }));
 vi.mock('@/shared/hooks', () => ({
   useResponsive: () => ({
-    isMobile: responsive.isMobile,
+    isMobile: false,
     isTablet: false,
-    isDesktop: !responsive.isMobile,
+    isDesktop: true,
     viewportWidth: 1200,
   }),
 }));
@@ -286,84 +272,6 @@ describe('Grid', () => {
       render(<Grid />);
 
       expect(screen.getByTestId('drawer-resize-handles')).toBeInTheDocument();
-    });
-  });
-
-  describe('toolbar fit', () => {
-    const original = window.ResizeObserver;
-    const watchers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
-
-    beforeEach(() => {
-      watchers.length = 0;
-      class WatchedResizeObserver {
-        private readonly watcher: { callback: ResizeObserverCallback; targets: Element[] };
-        constructor(callback: ResizeObserverCallback) {
-          this.watcher = { callback, targets: [] };
-          watchers.push(this.watcher);
-        }
-        observe(target: Element): void {
-          this.watcher.targets.push(target);
-        }
-        unobserve(): void {}
-        disconnect(): void {}
-      }
-      window.ResizeObserver = WatchedResizeObserver;
-    });
-
-    afterEach(() => {
-      window.ResizeObserver = original;
-      responsive.isMobile = false;
-    });
-
-    /** Lays the toolbar out at 650 px with controls that need more, and lets its observers see it. */
-    const crowd = (toolbar: HTMLElement): void => {
-      Object.defineProperty(toolbar, 'clientWidth', { configurable: true, value: 650 });
-      const [left, right] = Array.from(toolbar.children);
-      left.getBoundingClientRect = () => ({ width: 245 }) as DOMRect;
-      right.getBoundingClientRect = () => ({ width: 404 }) as DOMRect;
-      act(() => {
-        for (const { callback, targets } of watchers) {
-          if (!targets.includes(toolbar)) continue;
-          callback([{ contentRect: { width: 650 } } as ResizeObserverEntry], {} as ResizeObserver);
-        }
-      });
-    };
-
-    it('goes narrow when its controls need more room than it has, at a width past the old fixed limit', () => {
-      render(<Grid />);
-      const toolbar = screen.getByTestId('grid-toolbar');
-      crowd(toolbar);
-      expect(toolbar).toHaveAttribute('data-narrow');
-    });
-
-    it('measures a toolbar that mounts later, when a phone-width window grows', () => {
-      responsive.isMobile = true;
-      const view = render(<Grid />);
-      expect(screen.queryByTestId('grid-toolbar')).toBeNull();
-
-      responsive.isMobile = false;
-      view.rerender(<Grid />);
-      const toolbar = screen.getByTestId('grid-toolbar');
-      crowd(toolbar);
-      expect(toolbar).toHaveAttribute('data-narrow');
-    });
-
-    it('measures again when the layout gets its second layer', () => {
-      render(<Grid />);
-      const toolbar = screen.getByTestId('grid-toolbar');
-      const count = (): number =>
-        watchers.filter(({ targets }) => targets.includes(toolbar)).length;
-      const before = count();
-      const layout = useLayoutStore.getState().layout;
-      act(() => {
-        useLayoutStore.setState({
-          layout: {
-            ...layout,
-            layers: [...layout.layers, { ...layout.layers[0], id: layerId('layer2') }],
-          },
-        });
-      });
-      expect(count()).toBe(before + 1);
     });
   });
 

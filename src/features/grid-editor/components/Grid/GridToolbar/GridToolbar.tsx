@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef, type RefObject, useCallback } from 'react';
+import { memo, useState, useEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
@@ -18,6 +18,7 @@ import { useTranslation } from '@/i18n';
 import { useMenuKeyboardNav } from '@/shared/hooks/useMenuKeyboardNav';
 import type { Layer } from '@/core/types';
 import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
+import { useToolbarFit } from '@/features/grid-editor/hooks/useToolbarFit';
 
 /**
  * Grid Toolbar Component
@@ -32,22 +33,16 @@ const WIDE_GROUP = 'shrink-0 whitespace-nowrap';
 export interface GridToolbarProps {
   /** Fit to screen callback from useGridZoom */
   zoomState: GridZoomState;
-  /** Reference to toolbar element for width measurement */
-  toolbarRef: RefObject<HTMLDivElement | null>;
   /** All layers in the layout */
   layers: Layer[];
   /** Currently active layer */
   activeLayer: Layer | undefined;
-  /** Whether toolbar is narrow (show overflow menu) */
-  isNarrowToolbar: boolean;
 }
 
 export const GridToolbar = memo(function GridToolbar({
   zoomState,
-  toolbarRef,
   layers,
   activeLayer,
-  isNarrowToolbar,
 }: GridToolbarProps) {
   const t = useTranslation();
   const { zoom, canZoomIn, canZoomOut, zoomIn, zoomOut, fitToScreen } = zoomState;
@@ -82,6 +77,21 @@ export const GridToolbar = memo(function GridToolbar({
       showIsometricPreview: state.showIsometricPreview,
       toggleIsometricPreview: state.toggleIsometricPreview,
     }))
+  );
+
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  // Each entry changes the width of the wide layout. A width that changes with
+  // no entry here keeps its old measure while the toolbar is narrow.
+  const isNarrowToolbar = useToolbarFit(
+    toolbarRef,
+    JSON.stringify([
+      layers.length > 1,
+      activeLayer?.name,
+      activeLayer?.height,
+      leftPanelCollapsed,
+      keyboardDragMode,
+      keyboardResizeMode,
+    ])
   );
 
   const overflowMenuRef = useRef<HTMLDivElement>(null);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { RefObject } from 'react';
 
 const GROUP_GAP_PX = 16;
@@ -16,10 +16,11 @@ const px = (value: string): number => parseFloat(value) || 0;
  *
  * The toolbar marks its narrow layout with `data-narrow`, and in its wide
  * layout each direct child keeps its natural width (no shrink, no wrap). The
- * width that the wide layout needs is known only while that layout is in the
- * DOM, so the last measure stays while the toolbar is narrow. `contentKey` names
- * what can change the wide layout while it is off screen: a new key measures
- * again.
+ * width that the wide layout needs can be read only while that layout is in the
+ * DOM, so the last measure stays while the toolbar is narrow. `contentKey` must
+ * change with each thing that changes that width. A new key renders the wide
+ * layout for one measure, and the layout effect decides before the browser
+ * paints.
  */
 export function useToolbarFit(
   toolbarRef: RefObject<HTMLElement | null>,
@@ -27,7 +28,7 @@ export function useToolbarFit(
 ): boolean {
   const [fit, setFit] = useState<Fit>({ key: contentKey, room: 0, needs: 0 });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
     if (!toolbar) return;
     const groups = Array.from(toolbar.children);
@@ -42,6 +43,7 @@ export function useToolbarFit(
         return same ? prior : { key: contentKey, room, needs };
       });
     };
+    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(toolbar);
     for (const group of groups) observer.observe(group);
