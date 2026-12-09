@@ -1,0 +1,46 @@
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_df669677f2696f 13,66-74,85,102-104,114-115,118,128,135-136,138,172,185,194,206,218-278,394
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_18d31ba2a9cf99 50-51
+  s_92ac8ecdf864f5::t_5d5d31f02216b9 5-6,93-95,116,122-125,129-154,177-178
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.history.test.tsx
+  s_92ac8ecdf864f5::t_64569c6138fdc1 10-11,73-74,154-179
+  s_92ac8ecdf864f5::t_ffb37e30983c03 180-181
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 362
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_8e2c4d1523551d 45
+  s_92ac8ecdf864f5::t_183dfc0f7cff74 7,21-34,40-44,90-91,98-106,112,125,128,131-133,135,137-138,140-141,144,180,193-195
+  s_92ac8ecdf864f5::t_80fe6310766cac 60-61,63-64,111
+  s_92ac8ecdf864f5::t_5e362c920e55e5 182-192
+src/features/ask-ai/utils/chatPlace.test.ts
+  s_92ac8ecdf864f5::t_5d5d31f02216b9 1-144
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 16,131
+src/features/ask-ai/hooks/useChatHistory.ts
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 12,24-25,35-36,77,91,95-96,105,112-114
+  s_92ac8ecdf864f5::t_0caba1b09f0cb1 104
+src/features/ask-ai/hooks/useChatHistory.test.ts
+  s_92ac8ecdf864f5::t_64569c6138fdc1 8,60-85,91-92,306-382
+  s_92ac8ecdf864f5::t_f02576740567c6 383
+src/features/ask-ai/utils/chatPlace.ts
+  s_92ac8ecdf864f5::t_92732847637e24 1-6,11,19,26,28-30,32,38,42-43,45-47,56,58,60-79
+  s_92ac8ecdf864f5::t_dbb05bb478c950 7,9,20,39-41,55,57,59
+  s_92ac8ecdf864f5::t_a84727469e8131 8,10,12-18,21-25,27,31,33-37,44,48-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8e31ed046b2fe7da4f12ddfcede4560ab68041c7",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
