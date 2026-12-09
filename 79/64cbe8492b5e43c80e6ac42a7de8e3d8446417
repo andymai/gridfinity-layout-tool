@@ -1,0 +1,24 @@
+apps/docs/.vitepress/theme/components/AskAiPanel.vue
+  s_92ac8ecdf864f5::t_c79822e0651895 61
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_c79822e0651895 167,228
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_92ac8ecdf864f5::t_c79822e0651895 1056
+  s_92ac8ecdf864f5::t_3ceca735b8aeef 1027-1055,1057-1059
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7964cbe8492b5e43c80e6ac42a7de8e3d8446417",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
