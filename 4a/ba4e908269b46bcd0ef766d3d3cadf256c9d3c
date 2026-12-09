@@ -1,0 +1,46 @@
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_92ac8ecdf864f5::t_4dd8bce387738d 5
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 52-54,264-291
+  s_92ac8ecdf864f5::t_666baf9c0dfb36 292-293
+apps/docs/cutouts/photo-trace.md
+  s_92ac8ecdf864f5::t_7b0518b0640586 188
+src/shared/scanReview/reviewedScan.test.ts
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 33
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewBar.test.tsx
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 2-3,5,8-9,120-175
+  s_92ac8ecdf864f5::t_0efce10729e2ea 176-177
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_7b0518b0640586 184-185
+src/features/bin-designer/components/TraceView/TraceView.test.tsx
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 9,54-57,158-202
+  s_92ac8ecdf864f5::t_92bf5940c7cb8c 203-204
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
+  s_92ac8ecdf864f5::t_d8079a048e3c34 206
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 44,51,56,61,196-205,207-215
+  s_92ac8ecdf864f5::t_af66b3fe20fc76 216
+src/features/bin-designer/components/PhoneScanDialog/PhoneScanDialog.test.tsx
+  s_92ac8ecdf864f5::t_4dd8bce387738d 17
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 14,19,69-75
+  s_92ac8ecdf864f5::t_c2519940f2b3cc 76-77
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_7b0518b0640586 14,80
+  s_92ac8ecdf864f5::t_d28f895a84bd8c 81
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
+  s_92ac8ecdf864f5::t_4c9c0ed64fe3a2 409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4aba4e908269b46bcd0ef766d3d3cadf256c9d3c",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
