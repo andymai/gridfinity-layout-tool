@@ -27,7 +27,8 @@ import {
   shouldAutoQueue,
   shouldRequeueOnComment,
   startOfUtcDay,
-  workflowPaths,
+  hasDeployMarker,
+  protectedPaths,
   type AgentResult,
   type FactoryConfig,
   type IssueDetail,
@@ -340,12 +341,19 @@ function openPullRequest(
   git(['fetch', '--quiet', bundle, `refs/heads/${branch}:refs/heads/${branch}`]);
 
   const changed = git(['diff', '--name-only', base, branch]).split('\n').filter(Boolean);
-  const blocked = workflowPaths(changed);
+  const blocked = protectedPaths(changed);
   if (blocked.length > 0) {
     const list = blocked.map((p) => `\`${p}\``).join(', ');
     return {
       status: 'failed',
-      reason: `The change edits ${list}. The App cannot push workflow files, so a person must make that part.`,
+      reason: `The change edits ${list}. The factory does not publish changes to CI, review, or deploy settings, so a person must make that part.`,
+    };
+  }
+  if (hasDeployMarker(git(['log', '--format=%B', `${base}..${branch}`]))) {
+    return {
+      status: 'failed',
+      reason:
+        'A commit message contains `[preview]` or `[deploy]`. The factory does not publish work that starts a Vercel build.',
     };
   }
 

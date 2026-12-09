@@ -63,7 +63,9 @@ jobs:
           github_token: ${{ github.token }}
           bot_id: '367112255'
           bot_name: daiku-kun[bot]
-          claude_args: --model claude-opus-5-5 --max-turns 250
+          claude_args: >-
+            --model claude-opus-5-5 --max-turns 250
+            --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(curl:*),Bash(wget:*)"
           prompt: |
             You are daiku-kun, the worker of this repository's software factory. No person watches this run, and nobody can answer a question during it.
 
@@ -71,11 +73,12 @@ jobs:
 
             1. Read CLAUDE.md, the software-factory skill, and each skill in .claude/skills that matches the task.
             2. Work on the current branch, ${{ env.FACTORY_BRANCH }}. Do not fetch, merge, rebase, or push, and do not open a pull request. A later job publishes your commits.
-            3. Reproduce a bug before you fix it. Write each test that the acceptance criteria name, and make sure that it fails before your change and passes after it.
-            4. Do not weaken an existing test, snapshot, or fixture to make your change pass. If an old expectation is wrong, give the reason in the PR body.
-            5. Run pnpm run typecheck, pnpm run lint, and the test files for the code that you changed (pnpm run test:run <path>).
-            6. Commit with conventional commit messages. Do not use --no-verify. When the pre-commit hook fails, fix the cause.
-            7. Do not change files under .github/workflows. The factory cannot push them.
+            3. Use only the brief, this repository, and its installed packages. You have no web or GitHub access.
+            4. Reproduce a bug before you fix it. Write each test that the acceptance criteria name, and make sure that it fails before your change and passes after it.
+            5. Do not weaken an existing test, snapshot, or fixture to make your change pass. If an old expectation is wrong, give the reason in the PR body.
+            6. Run pnpm run typecheck, pnpm run lint, and the test files for the code that you changed (pnpm run test:run <path>).
+            7. Commit with conventional commit messages. Do not use --no-verify. When the pre-commit hook fails, fix the cause.
+            8. Do not change files under .github/, vercel.json, or scripts/vercel-*. Do not write [preview] or [deploy] in a commit message. The factory does not publish such work.
 
             End with exactly one result in .factory/result.json:
             - {"status": "ready"} when the work is committed. Also write the PR body to .factory/pr-body.md, with the headings of .github/pull_request_template.md. If the issue title is not a conventional commit, add "title" with one.

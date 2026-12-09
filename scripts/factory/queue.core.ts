@@ -248,9 +248,23 @@ export function composePrBody(agentBody: string | null, issue: number, runUrl: s
   return `${body}\n\nCloses #${issue}\n\n<sub>Opened by the factory worker. Run: ${runUrl}</sub>\n`;
 }
 
-/** The App has no workflows permission, so GitHub refuses a push that changes these files. */
-export function workflowPaths(paths: readonly string[]): string[] {
-  return paths.filter((p) => p.startsWith('.github/workflows/'));
+/**
+ * CI, review, and deploy settings. A branch in this repository runs its own
+ * copy of these, so agent work that changes them goes to a person instead.
+ */
+export function protectedPaths(paths: readonly string[]): string[] {
+  return paths.filter(
+    (p) => p.startsWith('.github/') || p === 'vercel.json' || /^scripts\/vercel-[^/]*$/.test(p)
+  );
+}
+
+/**
+ * scripts/vercel-ignore.sh builds a branch for `[preview]` and main for `[deploy]`,
+ * and squash merges keep the commit messages. A Vercel build gets secrets, so
+ * agent work must not start one before a person reviews it.
+ */
+export function hasDeployMarker(commitMessages: string): boolean {
+  return commitMessages.includes('[preview]') || commitMessages.includes('[deploy]');
 }
 
 export function planFinish(outcome: Outcome, runUrl: string, config: FactoryConfig): LabelPlan {

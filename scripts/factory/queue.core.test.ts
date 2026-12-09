@@ -16,7 +16,8 @@ import {
   shouldAutoQueue,
   shouldRequeueOnComment,
   startOfUtcDay,
-  workflowPaths,
+  hasDeployMarker,
+  protectedPaths,
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
@@ -297,11 +298,34 @@ describe('composePrBody', () => {
   });
 });
 
-describe('workflowPaths', () => {
-  it('finds changes the App cannot push', () => {
-    expect(
-      workflowPaths(['src/a.ts', '.github/workflows/ci.yml', '.github/actions/x/action.yml'])
-    ).toEqual(['.github/workflows/ci.yml']);
+describe('protectedPaths', () => {
+  it('finds CI, review, and deploy settings', () => {
+    const paths = [
+      'src/a.ts',
+      '.github/workflows/ci.yml',
+      '.github/actions/setup-pnpm/action.yml',
+      '.github/CODEOWNERS',
+      'vercel.json',
+      'scripts/vercel-ignore.sh',
+      'scripts/vercel/x.ts',
+      'apps/docs/vercel.json',
+      'package.json',
+    ];
+    expect(protectedPaths(paths)).toEqual([
+      '.github/workflows/ci.yml',
+      '.github/actions/setup-pnpm/action.yml',
+      '.github/CODEOWNERS',
+      'vercel.json',
+      'scripts/vercel-ignore.sh',
+    ]);
+  });
+});
+
+describe('hasDeployMarker', () => {
+  it('finds the markers that start a Vercel build', () => {
+    expect(hasDeployMarker('fix: a\n\nbody [preview]\n')).toBe(true);
+    expect(hasDeployMarker('fix: a [deploy]')).toBe(true);
+    expect(hasDeployMarker('fix: a\n\npreview the deploy\n')).toBe(false);
   });
 });
 
