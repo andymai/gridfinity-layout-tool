@@ -33,6 +33,9 @@ const answered = (question: string): Response =>
     ],
   ]);
 
+// The title of a chat is one more request, and these tests count the requests.
+vi.mock('../../utils/chatTitle', () => ({ nameChat: () => Promise.resolve() }));
+
 const fetchMock = vi.fn<typeof fetch>();
 const bodyOf = (n: number): Record<string, unknown> =>
   JSON.parse(fetchMock.mock.calls[n]?.[1]?.body as string) as Record<string, unknown>;

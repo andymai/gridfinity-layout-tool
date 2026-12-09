@@ -16,6 +16,11 @@ export interface SavedChat {
   readonly title: string;
   readonly updatedAt: number;
   readonly bytes: number;
+  /**
+   * Asked: the one request for a title went out, and the title is still the
+   * first question. Named: the title is the model's, and a save keeps it.
+   */
+  readonly naming?: 'asked' | 'named';
 }
 
 /**
@@ -109,7 +114,14 @@ async function write(
     await bodies.delete(id);
   } else {
     updatedAt = timeAfter(Math.max(0, ...before.map((chat) => chat.updatedAt)));
-    const chat: SavedChat = { id, title, updatedAt, bytes };
+    const chat: SavedChat = {
+      id,
+      // A new entry is the other line of the stored chat: the same first question, so the same title.
+      title: stored?.naming === 'named' ? stored.title : title,
+      updatedAt,
+      bytes,
+      ...(stored?.naming === undefined ? {} : { naming: stored.naming }),
+    };
     await chats.put(chat);
     await bodies.put(body, id);
   }
@@ -143,6 +155,37 @@ export async function saveChat(
     // A full or blocked database keeps the chat for its tab only.
     return null;
   }
+}
+
+async function update(id: string, change: (chat: SavedChat) => SavedChat | null): Promise<boolean> {
+  if (isAppDataCleared()) return false;
+  try {
+    return await historyDb.run(async (db) => {
+      if (!db || isAppDataCleared()) return false;
+      const tx = db.transaction(CHATS, 'readwrite');
+      const before = (await tx.store.get(id)) as SavedChat | undefined;
+      const next = before ? change(before) : null;
+      if (next) await tx.store.put(next);
+      await tx.done;
+      return next !== null;
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** True one time for a saved chat, in one tab: that caller may ask for its title. */
+export const claimTitle = (id: string): Promise<boolean> =>
+  update(id, (chat) => (chat.naming === undefined ? { ...chat, naming: 'asked' } : null));
+
+/**
+ * Gives a saved chat the model's title. The time of the entry stays, so the
+ * chat keeps its place in the list and each tab keeps its place in the entry.
+ */
+export async function renameChat(id: string, title: string): Promise<void> {
+  const name = title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_CHARS);
+  if (name === '') return;
+  if (await update(id, (chat) => ({ ...chat, title: name, naming: 'named' }))) changed();
 }
 
 async function remove(id: string | null): Promise<boolean> {

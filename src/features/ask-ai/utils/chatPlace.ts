@@ -63,16 +63,19 @@ export function setChatPlace(chatId: string, place: ChatPlace): void {
 let saves: Promise<void> = Promise.resolve();
 
 /**
- * Saves a chat of this tab to its entry. The saves run one at a time, because
- * each one needs the place that the save before it left.
+ * Saves a chat of this tab to its entry, and gives the place of the chat after
+ * the write: null when no write ran. The saves run one at a time, because each
+ * one needs the place that the save before it left.
  */
-export function keepChat(conversation: Conversation): Promise<void> {
-  saves = saves.then(async () => {
+export function keepChat(conversation: Conversation): Promise<ChatPlace | null> {
+  const kept = saves.then(async () => {
     const chatId = conversation.sessionId;
     const place = await saveChat(conversation, { place: chatPlace(chatId) });
     if (place) setChatPlace(chatId, place);
+    return place;
   });
-  return saves;
+  saves = kept.then(() => undefined);
+  return kept;
 }
 
 /** Resolves when each save that this tab started is in the history. */

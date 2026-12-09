@@ -28,6 +28,8 @@ sources:
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
   - src/features/ask-ai/utils/chatHistory.ts
+  - src/features/ask-ai/utils/chatTitle.ts
+  - api/lib/docsAsk/title.ts
   - api/mcp.ts
   - api/lib/mcp/telemetry.ts
 ---
@@ -180,6 +182,8 @@ When a chat gets long, Ask AI condenses its earlier messages into a short summar
 A plan that Ask AI draws travels in its link, after the `#`. The browser never sends that part to a server.
 
 In the app, Ask AI keeps up to your last 20 chats in this browser, so you can open one again. A saved chat holds its questions, its answers and the data that you shared in it, but no photo. It stays on this device, and sync does not copy it to your account. When you ask in a saved chat, this browser sends that chat to the server again, as it does for each question.
+
+A saved chat gets a short title after its first answer. To write the title, the server sends your first question and the start of that answer to Anthropic one more time. The title stays in this browser with the chat, and the server keeps no copy of it.
 
 To see the saved chats, click the title of the chat at the top of Ask AI, or type `/history`. In that list, you can delete one chat, or click <Ui k="askAi.history.clear" /> to delete them all. <Ui k="settings.storage.clearAllData" /> in Settings deletes them too, and it ends the chat in this tab. After 20 chats, each new chat replaces the chat with the oldest last answer.
 

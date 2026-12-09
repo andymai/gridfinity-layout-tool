@@ -345,7 +345,10 @@ export function AskAiPanel({
       )}
     >
       <AskAiHeader
-        title={(chat.earlier.at(0) ?? chat.exchanges.at(0))?.question.trim() || t('askAi.newChat')}
+        title={
+          history.title() ??
+          ((chat.earlier.at(0) ?? chat.exchanges.at(0))?.question.trim() || t('askAi.newChat'))
+        }
         onNewChat={started ? newChat : undefined}
         newChatDisabled={working}
         onClose={onClose}
