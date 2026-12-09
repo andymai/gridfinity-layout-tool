@@ -196,6 +196,7 @@ jobs:
           # The size of the test-selfhosted matrix.
           SELF_HOSTED_SHARDS: '2'
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.head_ref }}
         run: node scripts/route-generators.ts
 
   # The cloud pool for a PR's generator shards. Main runs the generators inside
@@ -273,8 +274,9 @@ jobs:
   # `route` sends every new run to the cloud, no code change needed. The
   # head_repo comparison is the security boundary — a fork PR must never execute
   # on self-hosted hardware, where it would run as a real user on a real machine
-  # with a persistent workspace. It stays here as well as in `route`, because
-  # the route script comes from the PR under test.
+  # with a persistent workspace. The `daiku/` check keeps the factory worker's
+  # agent code off it for the same reason. Both stay here as well as in
+  # `route`, because the route script comes from the PR under test.
   test-selfhosted:
     name: Unit Tests SH (${{ matrix.name }})
     needs: [route]
@@ -282,7 +284,8 @@ jobs:
       ${{ needs.route.outputs.target == 'self'
       && !startsWith(github.head_ref, 'release-please--')
       && github.event_name == 'pull_request'
-      && github.event.pull_request.head.repo.full_name == github.repository }}
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !startsWith(github.head_ref, 'daiku/') }}
     runs-on: [self-hosted, gflt-ci]
     # A wedged WASM kernel would otherwise hold a runner indefinitely, and the
     # pool is two, so every PR behind it waits on the one that is left.

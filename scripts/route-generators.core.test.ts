@@ -179,6 +179,16 @@ describe('routeGenerators', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('routes a factory worker branch to the cloud without an API call', async () => {
+    const fetch = fakeGitHub({});
+    const decision = await routeGenerators({ ...PR, headRef: 'daiku/issue-12-345' }, fetch);
+    expect(decision).toMatchObject({
+      target: 'cloud',
+      reason: 'the pull request comes from the factory worker',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('routes a push to the cloud', async () => {
     const fetch = fakeGitHub({});
     const decision = await routeGenerators(

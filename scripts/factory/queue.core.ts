@@ -112,18 +112,25 @@ export function shouldAutoQueue(issue: IssueSummary, config: FactoryConfig): boo
   );
 }
 
-export function shouldRequeueOnComment(
-  issue: IssueSummary,
-  commentAuthor: string,
-  config: FactoryConfig
-): boolean {
+export function isAwaitingReply(issue: IssueSummary, config: FactoryConfig): boolean {
   return (
     issue.state === 'open' &&
     !issue.isPullRequest &&
     isTrustedAuthor(issue.author, config) &&
-    config.maintainers.includes(normalizeLogin(commentAuthor)) &&
     (issue.labels.includes(LABEL.blocked) || issue.labels.includes(LABEL.failed)) &&
     !issue.labels.includes(LABEL.optOut)
+  );
+}
+
+export function hasMaintainerReplyAfter(
+  comments: readonly ThreadComment[],
+  since: string,
+  config: FactoryConfig
+): boolean {
+  const sinceMs = Date.parse(since);
+  return comments.some(
+    (c) =>
+      config.maintainers.includes(normalizeLogin(c.author)) && Date.parse(c.createdAt) > sinceMs
   );
 }
 

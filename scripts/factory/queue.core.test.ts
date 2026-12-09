@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   LABEL,
   buildBrief,
+  hasMaintainerReplyAfter,
+  isAwaitingReply,
   choosePrTitle,
   composePrBody,
   isConventionalTitle,
@@ -14,7 +16,6 @@ import {
   pickNext,
   planFinish,
   shouldAutoQueue,
-  shouldRequeueOnComment,
   startOfUtcDay,
   hasDeployMarker,
   protectedPaths,
@@ -101,40 +102,40 @@ describe('shouldAutoQueue', () => {
   });
 });
 
-describe('shouldRequeueOnComment', () => {
-  it('requeues a blocked or failed task when a maintainer replies', () => {
-    expect(shouldRequeueOnComment(issue({ labels: [LABEL.blocked] }), 'andymai', config)).toBe(
-      true
-    );
-    expect(shouldRequeueOnComment(issue({ labels: [LABEL.failed] }), 'andymai', config)).toBe(true);
+describe('isAwaitingReply', () => {
+  it('waits on a blocked or failed task from a trusted author', () => {
+    expect(isAwaitingReply(issue({ labels: [LABEL.blocked] }), config)).toBe(true);
+    expect(isAwaitingReply(issue({ labels: [LABEL.failed] }), config)).toBe(true);
   });
 
-  it('ignores replies from the bot and from strangers', () => {
-    expect(
-      shouldRequeueOnComment(issue({ labels: [LABEL.blocked] }), 'daiku-kun[bot]', config)
-    ).toBe(false);
-    expect(shouldRequeueOnComment(issue({ labels: [LABEL.blocked] }), 'stranger', config)).toBe(
+  it('ignores tasks that are not waiting, opted-out tasks, and stranger issues', () => {
+    expect(isAwaitingReply(issue({ labels: [LABEL.prOpen] }), config)).toBe(false);
+    expect(isAwaitingReply(issue({ labels: [LABEL.blocked, LABEL.optOut] }), config)).toBe(false);
+    expect(isAwaitingReply(issue({ author: 'stranger', labels: [LABEL.blocked] }), config)).toBe(
+      false
+    );
+    expect(isAwaitingReply(issue({ labels: [LABEL.blocked], state: 'closed' }), config)).toBe(
       false
     );
   });
+});
 
-  it('ignores tasks that are not waiting, and opted-out tasks', () => {
-    expect(shouldRequeueOnComment(issue({ labels: [LABEL.prOpen] }), 'andymai', config)).toBe(
-      false
-    );
-    expect(
-      shouldRequeueOnComment(issue({ labels: [LABEL.blocked, LABEL.optOut] }), 'andymai', config)
-    ).toBe(false);
+describe('hasMaintainerReplyAfter', () => {
+  const since = minutesAgo(30);
+  const reply = (author: string, minutes: number) => ({
+    author,
+    body: 'x',
+    createdAt: minutesAgo(minutes),
   });
 
-  it('does not let a maintainer reply promote a stranger issue', () => {
-    expect(
-      shouldRequeueOnComment(
-        issue({ author: 'stranger', labels: [LABEL.blocked] }),
-        'andymai',
-        config
-      )
-    ).toBe(false);
+  it('finds a maintainer reply after the task stopped', () => {
+    expect(hasMaintainerReplyAfter([reply('andymai', 10)], since, config)).toBe(true);
+  });
+
+  it('ignores older replies, the bot, and strangers', () => {
+    expect(hasMaintainerReplyAfter([reply('andymai', 40)], since, config)).toBe(false);
+    expect(hasMaintainerReplyAfter([reply('app/daiku-kun', 10)], since, config)).toBe(false);
+    expect(hasMaintainerReplyAfter([reply('stranger', 10)], since, config)).toBe(false);
   });
 });
 

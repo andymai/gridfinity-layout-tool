@@ -15,6 +15,8 @@ import { join } from 'node:path';
 import {
   LABEL,
   buildBrief,
+  hasMaintainerReplyAfter,
+  isAwaitingReply,
   choosePrTitle,
   composePrBody,
   isEligibleForWork,
@@ -25,7 +27,6 @@ import {
   pickNext,
   planFinish,
   shouldAutoQueue,
-  shouldRequeueOnComment,
   startOfUtcDay,
   hasDeployMarker,
   protectedPaths,
@@ -34,6 +35,7 @@ import {
   type IssueDetail,
   type IssueSummary,
   type LabelPlan,
+  type ThreadComment,
   type Outcome,
 } from './queue.core.ts';
 
@@ -55,13 +57,6 @@ interface RestComment {
   readonly user: { readonly login: string };
   readonly body: string | null;
   readonly created_at: string;
-}
-
-interface EventPayload {
-  readonly action?: string;
-  readonly issue?: RestIssue;
-  readonly label?: { readonly name: string };
-  readonly comment?: { readonly user: { readonly login: string } };
 }
 
 interface RunSummary {
@@ -108,7 +103,7 @@ function readIfExists(path: string): string | null {
 }
 
 function note(line: string): void {
-  console.log(line);
+  process.stdout.write(`${line}\n`);
   const file = process.env.GITHUB_STEP_SUMMARY;
   if (file) appendFileSync(file, `${line}\n\n`);
 }
@@ -124,9 +119,20 @@ function toSummary(issue: RestIssue): IssueSummary {
   };
 }
 
-function listIssues(label: string): IssueSummary[] {
-  const path = `repos/${repo()}/issues?state=open&per_page=100&labels=${encodeURIComponent(label)}`;
-  return ghLines<RestIssue>(path, '.[]').map(toSummary);
+function listIssues(label?: string): IssueSummary[] {
+  const filter = label === undefined ? '' : `&labels=${encodeURIComponent(label)}`;
+  return ghLines<RestIssue>(`repos/${repo()}/issues?state=open&per_page=100${filter}`, '.[]').map(
+    toSummary
+  );
+}
+
+function listComments(issue: number, since: string): ThreadComment[] {
+  const path = `repos/${repo()}/issues/${issue}/comments?per_page=100&since=${encodeURIComponent(since)}`;
+  return ghLines<RestComment>(path, '.[]').map((c) => ({
+    author: c.user.login,
+    body: c.body ?? '',
+    createdAt: c.created_at,
+  }));
 }
 
 function fetchDetail(issue: number): IssueDetail {
@@ -217,25 +223,26 @@ const hasActiveRun = (runs: readonly RunSummary[]): boolean =>
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function handleEvent(config: FactoryConfig): void {
-  const path = process.env.GITHUB_EVENT_PATH;
-  if (!path || !existsSync(path)) return;
-  const payload = parseJson(readFileSync(path, 'utf8'), 'The event payload') as EventPayload;
-  if (!payload.issue) return;
-  const issue = toSummary(payload.issue);
-  const name = process.env.GITHUB_EVENT_NAME;
-
-  if (name === 'issues') {
-    const opened = payload.action === 'opened' || payload.action === 'reopened';
-    const optedBackIn = payload.action === 'unlabeled' && payload.label?.name === LABEL.optOut;
-    if ((opened || optedBackIn) && shouldAutoQueue(issue, config)) {
+/**
+ * GitHub keeps one pending run in a concurrency group and drops the rest, so a
+ * dispatch must not depend on the event that started it. It reads the state of
+ * every open issue instead.
+ */
+function reconcile(config: FactoryConfig): void {
+  for (const issue of listIssues()) {
+    if (shouldAutoQueue(issue, config)) {
       addLabels(issue.number, [LABEL.queued]);
       note(`Queued #${issue.number}.`);
+      continue;
     }
-  }
-
-  if (name === 'issue_comment' && payload.comment) {
-    if (shouldRequeueOnComment(issue, payload.comment.user.login, config)) {
+    if (!isAwaitingReply(issue, config)) continue;
+    const stoppedAt = [LABEL.blocked, LABEL.failed]
+      .filter((l) => issue.labels.includes(l))
+      .map((l) => lastLabeledAt(issue.number, l) ?? issue.createdAt)
+      .sort()
+      .at(-1);
+    if (stoppedAt === undefined) continue;
+    if (hasMaintainerReplyAfter(listComments(issue.number, stoppedAt), stoppedAt, config)) {
       removeLabel(issue.number, LABEL.blocked);
       removeLabel(issue.number, LABEL.failed);
       addLabels(issue.number, [LABEL.queued]);
@@ -257,7 +264,7 @@ function requeueAbandoned(workerActive: boolean, now: Date, config: FactoryConfi
 }
 
 async function dispatch(config: FactoryConfig): Promise<void> {
-  handleEvent(config);
+  reconcile(config);
 
   const now = new Date();
   const runs = workerRuns(config);
@@ -400,7 +407,9 @@ function publish(issue: number, dir: string, config: FactoryConfig): void {
     try {
       outcome = openPullRequest(detail, dir, result);
     } catch (error) {
-      console.error(error);
+      process.stderr.write(
+        `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
+      );
       outcome = {
         status: 'failed',
         reason: 'The work was ready, but the push or the PR request failed.',
@@ -436,6 +445,6 @@ switch (command) {
     publish(issueArg(arg), env('FACTORY_DIR'), config);
     break;
   default:
-    console.error('Usage: factory.ts dispatch | brief <issue> | publish <issue>');
+    process.stderr.write('Usage: factory.ts dispatch | brief <issue> | publish <issue>\n');
     process.exit(2);
 }
