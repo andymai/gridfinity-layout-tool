@@ -6,9 +6,24 @@ import type { Point } from '@/shared/scanTrace/types';
 
 // How far the outline may stray at first, as a part of its long side: 0.2 mm on a 200 mm tool.
 const FIRST_TOLERANCE = 0.001;
-const MOST_STEPS = 16;
+// The outlines of real traces fit one ring by the second doubling. One that needs more is too rough to be the edge of a tool.
+const MOST_STEPS = 2;
 
 const hundredth = (value: number): number => Math.round(value * 100) / 100;
+
+function distanceTo(ring: readonly Point[], point: Point): number {
+  let least = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const along = ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1);
+    const t = Math.max(0, Math.min(1, along));
+    least = Math.min(least, Math.hypot(a.x + dx * t - point.x, a.y + dy * t - point.y));
+  }
+  return least;
+}
 
 export function alignedOutline(points: readonly Point[], units: 'mm' | 'px'): TracedOutline | null {
   const box = minAreaRect(points);
@@ -38,6 +53,8 @@ export function alignedOutline(points: readonly Point[], units: 'mm' | 'px'): Tr
     units,
     // The length of the ring as kept, so a length that the model gives is the width of the pocket.
     long: Math.max(...xs) - left,
+    // A chord across a curve of the tool lies inside the tool. The thinning's own limit is to the line of a chord, past its ends too, so the distance is measured.
+    slack: turned.reduce((worst, point) => Math.max(worst, distanceTo(ring, point)), 0),
     points: ring.map((point) => [hundredth(point.x - left), hundredth(point.y - bottom)]),
   };
 }

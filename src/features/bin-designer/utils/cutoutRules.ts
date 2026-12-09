@@ -12,6 +12,8 @@ import {
 import type { Draft } from 'immer';
 import type { DesignerState } from '../types/designerState';
 import type { Cutout } from '../types';
+import { MAX_CUTOUT_CLEARANCE } from '../types';
+import { withScanFit } from '../components/panel/CutoutsSection/scanImport/scanLanding';
 import { withTextFootprint } from '@/shared/utils/cutoutLabel';
 import { cutoutInterior } from './binDimensions';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
@@ -27,6 +29,17 @@ import { checkPockets } from '../components/panel/CutoutsSection/pocketChecks';
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 
 type Settings = Record<string, unknown>;
+
+const CLEARANCE_STEP_MM = 0.05;
+
+/** The fit of a scanned outline, with more clearance by what the trace can lie outside the points. */
+function withTraceFit(cutout: Cutout, slackMm: number): Cutout {
+  const scanned = withScanFit(cutout, cutout.cutDepth);
+  // The small part keeps a sum that lies on a step at that step, against the rounding of the sum.
+  const steps = Math.ceil(((scanned.clearance ?? 0) + slackMm) / CLEARANCE_STEP_MM - 1e-9);
+  const clearance = Math.round(steps * CLEARANCE_STEP_MM * 100) / 100;
+  return { ...scanned, clearance: Math.min(MAX_CUTOUT_CLEARANCE, clearance) };
+}
 
 const listOf = (params: Settings): Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
@@ -78,11 +91,11 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
       // A depth held from the floor follows the floor only once the designer writes the design.
       return ok(design.write(update(params, id, patch.value), {}));
     },
-    addPath: (params, pocket, id) => {
+    addPath: (params, pocket, id, traced) => {
       const list = listOf(params);
       const made = pathPocketCutout(pocket, id);
       if (isErr(made)) return made;
-      const drawn = made.value;
+      const drawn = traced ? withTraceFit(made.value, traced.slackMm) : made.value;
       const extra: Partial<Cutout> = {
         ...(pocket.rotation === undefined ? {} : { rotation: pocket.rotation }),
         ...(pocket.label === undefined ? {} : { label: pocket.label }),

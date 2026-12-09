@@ -39,6 +39,8 @@ import type { Pt } from '@/shared/outlineCleanup';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import { cutoutRules } from './cutoutRules';
 import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
+import { withScanFit } from '@/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding';
+import { SCAN_CLEARANCE_MM } from '@/shared/scanReview';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
 import { timeBudget } from '@/test/timeBudget';
@@ -1326,7 +1328,40 @@ describe('a pocket from a photo trace, through the editor', () => {
       base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
       cutouts: [],
     } as never);
-    keepPhotoOutlines('3f9a2c', new Map([['t1', { units: 'mm', long: 60, points: hook }]]));
+    keepPhotoOutlines(
+      '3f9a2c',
+      new Map([['t1', { units: 'mm', long: 60, slack: 0.12, points: hook }]])
+    );
+  });
+
+  it('starts with the fit of a scanned outline, with room for what the thinning cut off', () => {
+    const cutout = added({ trace: '3f9a2c.t1', cutDepth: 10 });
+    const scanned = withScanFit(pocket('s', { shape: 'path', width: 60, depth: 20 }), 10);
+
+    expect(scanned.clearance).toBe(SCAN_CLEARANCE_MM);
+    // 0.12 mm of the trace can lie outside the points: the clearance goes up to the next 0.05 mm.
+    expect(cutout?.clearance).toBe(0.55);
+    expect(cutout?.chamferWidth).toBe(scanned.chamferWidth);
+    expect(cutout?.chamferWidth).toBeGreaterThan(0);
+  });
+
+  it('sizes that room with the outline', () => {
+    expect(added({ trace: '3f9a2c.t1', lengthMm: 120 })?.clearance).toBe(0.65);
+  });
+
+  it('keeps the fit that the model gives', () => {
+    expect(added({ trace: '3f9a2c.t1', clearance: 1, chamferWidth: 0 })).toMatchObject({
+      clearance: 1,
+      chamferWidth: 0,
+    });
+  });
+
+  it('gives an outline that the model draws no fit of its own', () => {
+    const drawn = added({ points: hook });
+
+    expect(drawn).toMatchObject({ shape: 'path', width: 60, depth: 20 });
+    expect(drawn?.clearance).toBeUndefined();
+    expect(drawn?.chamferWidth).toBeUndefined();
   });
 
   it('cuts the outline that the tab keeps, at its size and where the change puts it', () => {

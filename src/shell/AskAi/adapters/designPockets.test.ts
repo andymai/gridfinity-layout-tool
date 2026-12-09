@@ -129,7 +129,10 @@ describe('a design change with pockets', () => {
       [120, 10],
       [0, 10],
     ];
-    keepPhotoOutlines('3f9a2c', new Map([['t1', { units: 'mm', long: 150, points: hook }]]));
+    keepPhotoOutlines(
+      '3f9a2c',
+      new Map([['t1', { units: 'mm', long: 150, slack: 0, points: hook }]])
+    );
 
     const card = await prepared(
       call(

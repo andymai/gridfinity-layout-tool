@@ -268,6 +268,7 @@ describe('the key of a photo, and the id of a trace', () => {
     expect(text).toContain('trace "3f9a2c.<id>", such as "3f9a2c.t1"');
     expect(text).toContain('propose_cutout_changes');
     expect(text).toContain('only when the reader measured the tool or the scale is wrong');
+    expect(text).toContain('a small clearance around the tool and an entry chamfer');
     expect(text).toContain(
       'propose_design_changes can make the bin bigger and add the pocket in its pockets list'
     );

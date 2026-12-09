@@ -5,6 +5,7 @@ import type * as Store from './photoOutlineStore';
 const outline = (long: number): TracedOutline => ({
   units: 'mm',
   long,
+  slack: 0,
   points: [
     [0, 0],
     [long, 0],

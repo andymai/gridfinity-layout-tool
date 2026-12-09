@@ -151,7 +151,7 @@ function pocketLine(key: string, scaled: boolean): string {
   const length = scaled
     ? 'Give lengthMm, the real length of the long side in mm, only when the reader measured the tool or the scale is wrong.'
     : 'These outlines have no scale, so also give lengthMm, the real length of the long side of the tool in mm.';
-  return `To cut a pocket with the outline of a tool, give propose_cutout_changes a new pocket of shape path with trace "${key}.<id>", such as "${key}.t1". The pocket takes the outer outline, turned so that its long side lies along x. ${length} read_my_cutouts gives the size of the floor. When the floor is too small for the pocket, propose_design_changes can make the bin bigger and add the pocket in its pockets list, in one call.`;
+  return `To cut a pocket with the outline of a tool, give propose_cutout_changes a new pocket of shape path with trace "${key}.<id>", such as "${key}.t1". The pocket takes the outer outline, turned so that its long side lies along x. It starts with the fit that the editor gives a scanned outline: a small clearance around the tool and an entry chamfer. Give clearance or chamferWidth only when the reader wants another fit. ${length} read_my_cutouts gives the size of the floor. When the floor is too small for the pocket, propose_design_changes can make the bin bigger and add the pocket in its pockets list, in one call.`;
 }
 
 export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {

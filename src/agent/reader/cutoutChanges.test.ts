@@ -6,7 +6,7 @@ import type { NewPathPocket } from '@/agent/contract';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { prepareCutoutChanges } from './cutoutChanges';
 import type { CutoutRules, ToolSetStep } from './cutoutChanges';
-import type { TracedOutline } from './cutoutNew';
+import type { TraceFit, TracedOutline } from './cutoutNew';
 
 type Settings = Record<string, unknown>;
 type Pocket = {
@@ -1350,16 +1350,18 @@ describe('a pocket with the outline of a photo trace', () => {
     [0, 12],
   ];
   const kept: Record<string, TracedOutline> = {
-    'aaaaaa.t1': { units: 'mm', long: 120, points: hook },
-    'aaaaaa.t2': { units: 'px', long: 120, points: hook },
-    'aaaaaa.t3': { units: 'px', long: 10, points: hook },
+    'aaaaaa.t1': { units: 'mm', long: 120, slack: 0.3, points: hook },
+    'aaaaaa.t2': { units: 'px', long: 120, slack: 0.3, points: hook },
+    'aaaaaa.t3': { units: 'px', long: 10, slack: 0, points: hook },
   };
   const cut: NewPathPocket[] = [];
+  const fits: (TraceFit | undefined)[] = [];
   const tracing: CutoutRules = {
     ...rules,
     tracedOutline: (trace) => kept[trace] ?? null,
-    addPath: (params, pocket, id) => {
+    addPath: (params, pocket, id, traced) => {
       cut.push(pocket);
+      fits.push(traced);
       return rules.addPath(params, pocket, id);
     },
   };
@@ -1383,6 +1385,16 @@ describe('a pocket with the outline of a photo trace', () => {
 
   beforeEach(() => {
     cut.length = 0;
+    fits.length = 0;
+  });
+
+  it('tells the editor how far the trace can lie outside the points, at the size of the pocket', () => {
+    add({ trace: 'aaaaaa.t1' });
+    add({ trace: 'aaaaaa.t1', lengthMm: 60 });
+    add({ trace: 'aaaaaa.t2', lengthMm: 240 });
+    add({ points: hook });
+
+    expect(fits).toEqual([{ slackMm: 0.3 }, { slackMm: 0.15 }, { slackMm: 0.6 }, undefined]);
   });
 
   it('gives the editor the points of the trace at their size, and no trace id', () => {
@@ -1409,7 +1421,10 @@ describe('a pocket with the outline of a photo trace', () => {
   });
 
   it('refuses a trace that the app does not hold, and says how to get it again', () => {
-    expect(refusal({ trace: 'bbbbbb.t1' })).toContain('call read_photo_outlines again');
+    const reason = refusal({ trace: 'bbbbbb.t1' });
+    expect(reason).toContain('call read_photo_outlines again');
+    // An outline that was too rough to keep has no id that works, and a new photo does not help.
+    expect(reason).toContain('too rough');
     expect(cut).toEqual([]);
   });
 
