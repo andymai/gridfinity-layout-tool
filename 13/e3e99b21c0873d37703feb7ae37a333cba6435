@@ -1,0 +1,122 @@
+scripts/docs-capture/shots/concepts.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 10,429,532,1059
+src/features/ask-ai/hooks/useChatScroll.test.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1-2,24-25,28-33,43-45,48-62,88-373
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+src/features/ask-ai/hooks/useChatScroll.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1,7-24,33-62,73-114,122,124-126,129-135,140-143,145-147,151,153,155,161-165
+src/shell/Mobile/MobileHeader/MobileHeader.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 3,42-47,79-102
+  s_92ac8ecdf864f5::t_f5567fb9ad447b 103
+.greptile/config.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 76-80
+scripts/docs-capture/shots/recipes.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 16,339
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 22,25,353,361,379,399
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6241,6296
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+apps/docs/.vitepress/theme/components/PlanMap.vue
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 53-54,56,63
+.claude/skills/software-factory/SKILL.md
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1-31
+src/features/ask-ai/components/AskAiButton/AskAiButton.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 39,54
+src/features/ask-ai/utils/stepText.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 13-19,25,34
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 5,108,110,112-122,224-251
+  s_92ac8ecdf864f5::t_ede7f20cbc9d82 252-253
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6404,6460
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 33-52
+src/shared/plan/planMapSvg.test.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 54-79
+src/design-system/Tooltip/Tooltip.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 13-22,80,144-147,150-152,155,157
+scripts/docs-capture/shots/layouts.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 10,514
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 5909,5962
+src/features/ask-ai/components/AskAiButton/AskAiButton.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 4,45-56
+.github/ISSUE_TEMPLATE/agent_task.yml
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1-41
+src/shared/plan/planMapView.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 17-18,23-28,37,70-74,78-90,96-99,103-116,122-145
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+.claude/commands/queue.md
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1-45
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 3,183-197
+  s_92ac8ecdf864f5::t_27314771fee680 198-199
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 5909,5962
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 87-106
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 8,13,344,441
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6404,6460
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 5909,5962
+src/shell/Mobile/MobileHeader/MobileHeader.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 11,13,29-31,146,172,191,266
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+src/shared/utils/phoneHeader.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1-7
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+scripts/docs-capture/shots/layoutEditor.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 10-17
+src/shared/plan/planMapView.test.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 2,13-28,43-71
+src/shared/utils/phoneHeader.test.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 1-9
+scripts/docs-capture/shots/gettingStarted.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 8,231,508,513
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6,124
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 25
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 7425,7480
+src/design-system/Tooltip/Tooltip.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 2,6-10,95,106-117,121-171,192,204,206-207,219
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 7,46-49,322-333
+src/features/ask-ai/utils/stepText.test.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 49-56
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 6074,6128
+src/shared/plan/planMapSvg.ts
+  s_92ac8ecdf864f5::t_a23fda8fc07bd4 31,43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "13e3e99b21c0873d37703feb7ae37a333cba6435",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
