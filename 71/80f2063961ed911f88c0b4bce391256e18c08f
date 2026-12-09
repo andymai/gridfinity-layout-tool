@@ -1,0 +1,24 @@
+src/shared/hooks/useHeaderFit.test.tsx
+  s_92ac8ecdf864f5::t_0ac0bb261bfa85 51,58,162-179
+  s_92ac8ecdf864f5::t_04c11a1c3c1666 180
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.test.tsx
+  s_92ac8ecdf864f5::t_b04823e7fe7e12 17
+src/shared/hooks/useHeaderFit.ts
+  s_92ac8ecdf864f5::t_b04823e7fe7e12 2,14-15,53,98,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7180f2063961ed911f88c0b4bce391256e18c08f",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
