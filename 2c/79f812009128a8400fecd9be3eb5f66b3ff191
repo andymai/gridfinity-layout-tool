@@ -1,0 +1,29 @@
+.env.example
+  s_92ac8ecdf864f5::t_2676466bc61f4a 22-23
+content/privacy.md
+  s_92ac8ecdf864f5::t_2676466bc61f4a 55,61
+public/privacy/index.html
+  s_92ac8ecdf864f5::t_2676466bc61f4a 124,129
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_56ffcbf1dedcbc 3-7,74
+docs/self-hosting.md
+  s_92ac8ecdf864f5::t_2676466bc61f4a 171-172
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_2676466bc61f4a 137,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c79f812009128a8400fecd9be3eb5f66b3ff191",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
