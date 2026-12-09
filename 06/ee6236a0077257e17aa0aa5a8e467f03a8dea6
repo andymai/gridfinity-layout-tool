@@ -1,0 +1,45 @@
+src/features/ask-ai/utils/pocketOutline.ts
+  s_92ac8ecdf864f5::t_18f900f4d9348d 9-10,14-27,56-57
+src/features/bin-designer/utils/cutoutRules.ts
+  s_92ac8ecdf864f5::t_59d6df58ee6102 15-16,33-43,94,98
+src/features/ask-ai/utils/pocketOutline.test.ts
+  s_92ac8ecdf864f5::t_d3a5598085872d 94-96,98,101-103,107-152,154,160-165,168
+  s_92ac8ecdf864f5::t_cfe1b9a1593ab5 153,155-159,166-167
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_2b5a557127c92d 77
+src/agent/contract/photoOutlines.test.ts
+  s_92ac8ecdf864f5::t_2b5a557127c92d 271
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_92ac8ecdf864f5::t_d7bb6d9e20e0b7 111-127
+src/shell/AskAi/adapters/designPockets.test.ts
+  s_92ac8ecdf864f5::t_59d6df58ee6102 132-135
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_d3a5598085872d 42-43,1331-1364
+src/features/ask-ai/utils/pocketRows.ts
+  s_92ac8ecdf864f5::t_d7bb6d9e20e0b7 106-122,126
+src/agent/contract/photoOutlines.ts
+  s_92ac8ecdf864f5::t_2b5a557127c92d 154
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_d3a5598085872d 1353-1355,1358,1362,1364,1388-1397,1424-1427
+  s_92ac8ecdf864f5::t_0d70d79ac44539 9
+src/features/ask-ai/utils/photoOutlineStore.test.ts
+  s_92ac8ecdf864f5::t_0cdcc3f17e30d9 8
+src/agent/reader/cutoutNew.ts
+  s_92ac8ecdf864f5::t_18f900f4d9348d 14-15,19-23,30-39,75,80-85,87,98,117,119,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "06ee6236a0077257e17aa0aa5a8e467f03a8dea6",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
