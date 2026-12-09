@@ -319,8 +319,9 @@ describe('ScanToolDialog', () => {
     expect(mockAddScanCutouts).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('binDesigner.cutouts.scanImport.scaleLabel')).toBeNull();
-    // Focus is on the preview, not on the button that adds it.
-    expect(screen.getByTestId('landing').parentElement).toHaveFocus();
+    // Focus is on the preview, not on the button that adds it. It moves in an
+    // effect, which can run after the preview is on screen.
+    await waitFor(() => expect(screen.getByTestId('landing').parentElement).toHaveFocus());
   });
 
   it('adds the previewed scan on Add to bin, and lets the bin grow for it', async () => {
