@@ -43,6 +43,14 @@ describe('SettingsSearch', () => {
     expect(onQueryChange).toHaveBeenCalledWith('theme');
   });
 
+  it('keeps the results list out of the Tab order', () => {
+    mockResults.value = [
+      { id: 'theme', tabId: 'appearance', label: 'Theme', tabLabel: 'Appearance' },
+    ];
+    renderSearch(vi.fn(), 'theme');
+    expect(screen.getByRole('listbox')).toHaveAttribute('tabindex', '-1');
+  });
+
   it('shows a results list and navigates on select', () => {
     mockResults.value = [
       { id: 'theme', tabId: 'appearance', label: 'Theme', tabLabel: 'Appearance' },

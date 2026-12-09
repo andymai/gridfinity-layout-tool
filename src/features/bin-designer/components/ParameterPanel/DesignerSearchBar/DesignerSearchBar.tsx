@@ -175,6 +175,11 @@ export function DesignerSearchBar({ viewMode, bedFitShown }: DesignerSearchBarPr
             <div
               id={listboxId}
               role="listbox"
+              // Chromium makes a scroll container with no Tab stop inside a Tab stop itself.
+              // Tab from the field would land here, and the list unmounts when the field loses focus.
+              tabIndex={-1}
+              // A press on a row, or on the scrollbar of a list that can take focus, must leave the focus in the field.
+              onMouseDown={(e) => e.preventDefault()}
               className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-lg border border-stroke bg-surface-secondary py-1 shadow-xl scrollbar-thin"
             >
               {results.map((result, index) => (
@@ -222,12 +227,7 @@ function ResultRow({
   return (
     <>
       {showCategoryHeader && (
-        <div
-          role="presentation"
-          // Hold input focus so a click on the header doesn't blur-close the list.
-          onMouseDown={(e) => e.preventDefault()}
-          className="px-3 pb-1 pt-2"
-        >
+        <div role="presentation" className="px-3 pb-1 pt-2">
           <SubHeader>{result.categoryLabel}</SubHeader>
         </div>
       )}
@@ -237,8 +237,6 @@ function ResultRow({
         role="option"
         aria-selected={active}
         tabIndex={-1}
-        // Hold input focus so the click lands before blur would close the list.
-        onMouseDown={(e) => e.preventDefault()}
         onClick={onChoose}
         onMouseEnter={onHover}
         className={`flex w-full cursor-pointer flex-col px-3 py-1.5 text-left ${
