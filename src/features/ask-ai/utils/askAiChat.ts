@@ -13,7 +13,7 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
-import { saveChat } from './chatHistory';
+import { keepChat } from './chatPlace';
 
 const CHAT_KEY = 'gridfinity:ask-ai';
 
@@ -128,7 +128,7 @@ export function chatSession(): Session {
     endpoint: ASK_AI_ENDPOINT,
     storageKey: CHAT_KEY,
     storage: sessionStore,
-    kept: (conversation) => void saveChat(conversation),
+    kept: (conversation) => void keepChat(conversation),
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
     prepareCalls: (calls) =>
       bridge ? bridge.prepareCalls(calls) : Promise.resolve(calls.map(unavailable)),

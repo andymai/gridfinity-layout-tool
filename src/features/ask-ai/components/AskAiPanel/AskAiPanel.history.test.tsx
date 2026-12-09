@@ -7,7 +7,8 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession } from '../../utils/askAiChat';
-import { listChats } from '../../utils/chatHistory';
+import { listChats, loadChat, saveChat } from '../../utils/chatHistory';
+import { chatsKept } from '../../utils/chatPlace';
 import { AskAiPanel } from './AskAiPanel';
 
 const sse = (events: [string, unknown][]): Response =>
@@ -69,6 +70,8 @@ beforeEach(async () => {
   act(() => chatSession().newChat());
   useAskAiStore.setState({ draft: '', resting: false, rest: null });
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
+  // A save of the test before would land in the history of this one.
+  await chatsKept();
   await listChats();
   await new Promise<void>((resolve) => {
     const request = indexedDB.deleteDatabase(ASK_AI_HISTORY_DB_NAME);
@@ -146,6 +149,70 @@ describe('the chat history in the panel', () => {
           .map((row) => row.textContent)
       ).toEqual(['Alpha?Just now', 'Beta?Just now', 'Clear history'])
     );
+  });
+
+  it('keeps both lines when another tab goes on with the chat, and marks the line of this tab', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    await ask('Alpha?');
+    await act(() => chatsKept());
+    const there = await loadChat(chatSession().chatId());
+    if (!there) throw new Error('The chat is not in the history.');
+    // What another tab does after its own next answer: it writes the entry again.
+    await act(async () => void (await saveChat(there.conversation, { place: there.place })));
+
+    await ask('Gamma?');
+    await act(() => chatsKept());
+    fireEvent.click(titleButton('Alpha?'));
+
+    const rows = await waitFor(() => {
+      const items = screen
+        .getAllByRole('menuitem')
+        .filter((item) => !item.getAttribute('aria-label'));
+      expect(items.map((row) => row.textContent)).toEqual([
+        'Alpha?Just now',
+        'Alpha?Just now',
+        'Clear history',
+      ]);
+      return items;
+    });
+    expect(rows[0]).toHaveAttribute('aria-current', 'true');
+    expect(rows[1]).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows the end of the other line of the chat, which has the same chat id', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    await ask('Alpha?');
+    await act(() => chatsKept());
+    const there = await loadChat(chatSession().chatId());
+    if (!there) throw new Error('The chat is not in the history.');
+    await act(async () => void (await saveChat(there.conversation, { place: there.place })));
+    await ask('Gamma?');
+    await act(() => chatsKept());
+    const scroller = document.querySelector<HTMLElement>('[data-keep-scroll]');
+    if (!scroller) throw new Error('no scroll area');
+    let top = 0;
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, get: () => 400 });
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    });
+
+    fireEvent.click(titleButton('Alpha?'));
+    const other = await waitFor(() => {
+      const row = screen
+        .getAllByRole('menuitem', { name: /^Alpha\?/ })
+        .find((item) => !item.hasAttribute('aria-current'));
+      if (!row) throw new Error('The other line is not in the list.');
+      return row;
+    });
+    fireEvent.click(other);
+    await waitFor(() => expect(screen.queryByText('About Gamma?')).not.toBeInTheDocument());
+
+    expect(top).toBe(1000);
   });
 
   it('starts a new chat when the reader deletes the one that it shows', async () => {

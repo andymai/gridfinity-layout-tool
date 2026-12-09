@@ -4,6 +4,7 @@ import type { Conversation } from '@/agent/client/history';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
+import { generateUUID } from '@/shared/utils/uuid';
 
 const CHATS = 'chats';
 const BODIES = 'bodies';
@@ -17,9 +18,29 @@ export interface SavedChat {
   readonly bytes: number;
 }
 
+/**
+ * Where a tab keeps its chat in the history: the entry, and the entry's time
+ * when the tab last read or wrote it. Zero: the entry was not there.
+ */
+export interface ChatPlace {
+  readonly id: string;
+  readonly updatedAt: number;
+}
+
+export interface LoadedChat {
+  readonly conversation: Conversation;
+  readonly place: ChatPlace;
+}
+
 export interface HistoryLimits {
   readonly chats: number;
   readonly bytes: number;
+}
+
+export interface SaveOptions {
+  /** Without it the chat goes to the entry of its own id, whatever that entry holds. */
+  readonly place?: ChatPlace;
+  readonly limits?: HistoryLimits;
 }
 
 export const HISTORY_LIMITS: HistoryLimits = { chats: 20, bytes: 8 * 1024 * 1024 };
@@ -36,11 +57,11 @@ const historyDb = createDbAccessor({
   closeOnVersionChange: true,
 });
 
-// Two saves in one millisecond still have an order.
+// A save is the newest entry, also from a tab whose clock is behind: the limit
+// drops the oldest entries, and a later time tells another tab that the entry changed.
 let lastTime = 0;
-function nextTime(): number {
-  const now = Date.now();
-  lastTime = now > lastTime ? now : lastTime + 1;
+function timeAfter(newest: number): number {
+  lastTime = Math.max(Date.now(), lastTime + 1, newest + 1);
   return lastTime;
 }
 
@@ -66,20 +87,29 @@ function titleOf(conversation: Conversation): string | null {
 async function write(
   db: IDBPDatabase,
   conversation: Conversation,
-  limits: HistoryLimits
-): Promise<void> {
-  const id = conversation.sessionId;
+  { place, limits = HISTORY_LIMITS }: SaveOptions
+): Promise<ChatPlace> {
   const title = titleOf(conversation);
   const body = JSON.stringify(conversation);
   const bytes = new TextEncoder().encode(body).byteLength;
   const tx = db.transaction([CHATS, BODIES], 'readwrite');
   const chats = tx.objectStore(CHATS);
   const bodies = tx.objectStore(BODIES);
+  const before = (await chats.getAll()) as SavedChat[];
+  let id = place?.id ?? conversation.sessionId;
+  const stored = before.find((chat) => chat.id === id);
+  // Another tab went on with this chat after this tab last read it. A chat is
+  // one signed chain, so the two lines cannot merge: each keeps its own entry.
+  if (place !== undefined && stored !== undefined && stored.updatedAt !== place.updatedAt) {
+    id = generateUUID();
+  }
+  let updatedAt = 0;
   if (title === null || bytes > limits.bytes) {
     await chats.delete(id);
     await bodies.delete(id);
   } else {
-    const chat: SavedChat = { id, title, updatedAt: nextTime(), bytes };
+    updatedAt = timeAfter(Math.max(0, ...before.map((chat) => chat.updatedAt)));
+    const chat: SavedChat = { id, title, updatedAt, bytes };
     await chats.put(chat);
     await bodies.put(body, id);
   }
@@ -92,23 +122,26 @@ async function write(
     await bodies.delete(chat.id);
   }
   await tx.done;
+  return { id, updatedAt };
 }
 
+/** Where the chat is after the write. Null when no write ran. */
 export async function saveChat(
   conversation: Conversation,
-  limits: HistoryLimits = HISTORY_LIMITS
-): Promise<void> {
-  if (isAppDataCleared()) return;
+  options: SaveOptions = {}
+): Promise<ChatPlace | null> {
+  if (isAppDataCleared()) return null;
   try {
-    const wrote = await historyDb.run(async (db) => {
+    const place = await historyDb.run(async (db) => {
       // Again here: the open, or a second run on a new connection, can end after the clear.
-      if (!db || isAppDataCleared()) return false;
-      await write(db, conversation, limits);
-      return true;
+      if (!db || isAppDataCleared()) return null;
+      return write(db, conversation, options);
     });
-    if (wrote) changed();
+    if (place) changed();
+    return place;
   } catch {
     // A full or blocked database keeps the chat for its tab only.
+    return null;
   }
 }
 
@@ -144,11 +177,22 @@ export async function listChats(): Promise<SavedChat[]> {
   }
 }
 
-export async function loadChat(id: string): Promise<Conversation | null> {
+export async function loadChat(id: string): Promise<LoadedChat | null> {
   try {
-    const db = await historyDb.get();
-    const body: unknown = db ? await db.get(BODIES, id) : undefined;
-    return typeof body === 'string' ? parseConversation(JSON.parse(body) as unknown) : null;
+    // One transaction, so the time is that of the questions and answers that come with it.
+    const [chat, body] = await historyDb.run(async (db) => {
+      if (!db) return [undefined, undefined];
+      const tx = db.transaction([CHATS, BODIES], 'readonly');
+      const read = await Promise.all([
+        tx.objectStore(CHATS).get(id) as Promise<SavedChat | undefined>,
+        tx.objectStore(BODIES).get(id) as Promise<unknown>,
+      ]);
+      await tx.done;
+      return read;
+    });
+    const conversation =
+      typeof body === 'string' ? parseConversation(JSON.parse(body) as unknown) : null;
+    return chat && conversation ? { conversation, place: { id, updatedAt: chat.updatedAt } } : null;
   } catch {
     return null;
   }
