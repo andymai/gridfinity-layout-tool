@@ -295,6 +295,14 @@ describe('composePrBody', () => {
     expect(body).toContain('https://run');
   });
 
+  it('adds no second closing line when the body already closes the issue', () => {
+    for (const line of ['Closes #42', 'fixes #42', 'Resolved #42']) {
+      const body = composePrBody(`## Why\n\n${line}. More.`, 42, 'https://run');
+      expect(body.match(/#42\b/g)).toHaveLength(1);
+    }
+    expect(composePrBody('Closes #420', 42, 'https://run')).toContain('\n\nCloses #42\n');
+  });
+
   it('says so when the worker wrote no body', () => {
     expect(composePrBody(null, 42, 'https://run')).toContain('_The worker wrote no PR body._');
     expect(composePrBody('  ', 42, 'https://run')).toContain('_The worker wrote no PR body._');
