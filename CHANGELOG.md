@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.567.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.566.0...gridfinity-layout-tool-v4.567.0) (2026-12-09)
+
+
+### Features
+
+* **ask-ai:** take Ask AI out of Labs ([#5655](https://github.com/andymai/gridfinity-layout-tool/issues/5655)) ([b5f8b56](https://github.com/andymai/gridfinity-layout-tool/commit/b5f8b56559967cc4eaf67b9d8064b161a4170f9d))
+
 ## [4.566.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.565.0...gridfinity-layout-tool-v4.566.0) (2026-12-09)
 
 
