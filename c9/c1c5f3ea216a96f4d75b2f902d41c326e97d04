@@ -1,0 +1,44 @@
+api/lib/rateLimit.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 42-43,158-160
+api/lib/redisKeys.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 21,218-220
+  s_92ac8ecdf864f5::t_9c351c4dc2204b 221-222
+api/docs-ask.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 1,29,46,546
+api/lib/docsAsk/title.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 1-161
+api/README.md
+  s_92ac8ecdf864f5::t_5e6cb2ace97db2 54
+  s_92ac8ecdf864f5::t_baf0d7ceb491a9 109
+  s_92ac8ecdf864f5::t_6c69d2d72f1c2c 110
+api/lib/docsAsk/title.test.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 1-195
+api/lib/docsAsk/summary.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 29
+api/lib/docsAsk/keys.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 1-14
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_baf0d7ceb491a9 30
+api/lib/docsAsk/budget.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 28-31,38
+api/lib/docsAsk/history.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 175-182
+api/docs-ask.title.test.ts
+  s_92ac8ecdf864f5::t_2cbc0d584a9503 1-241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c9c1c5f3ea216a96f4d75b2f902d41c326e97d04",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
