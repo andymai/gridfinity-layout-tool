@@ -182,11 +182,12 @@ export function restoredExchanges(
     ...exchange(nextId(), turn.question, turn.page, storedCommand(turn.command)),
     ...(turn.photo === undefined ? {} : { photoGone: true as const }),
     text: answerText(turn),
-    steps: changeCalls(turn).map(({ id, summary }) => ({
+    steps: changeCalls(turn).map(({ id, summary, decided }) => ({
       id,
       kind: 'change' as const,
       state: 'done' as const,
       label: summary,
+      ...(decided === undefined ? {} : { decided }),
     })),
     plans: { ...turn.plans },
     personal: (shared ||= sharedData(turn)),

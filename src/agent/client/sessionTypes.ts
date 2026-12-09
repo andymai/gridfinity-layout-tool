@@ -1,5 +1,5 @@
 import type { AskCommand, FeedbackDetail, PlanView } from '@/agent/contract';
-import type { Conversation } from './history';
+import type { Conversation, Decided } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
 
@@ -12,6 +12,8 @@ export interface Step {
   /** The label as a key and its values, for a panel that translates it. */
   readonly key?: string;
   readonly vars?: Readonly<Record<string, string>>;
+  /** For a change set of a stored turn: what the reader did with it, as the turn tells. */
+  readonly decided?: Decided;
 }
 
 /**

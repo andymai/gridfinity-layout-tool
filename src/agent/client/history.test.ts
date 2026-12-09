@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as contract from '@/agent/contract';
 import {
   answerText,
+  changeCalls,
   condensed,
   restarted,
   hasToolCall,
@@ -290,5 +292,65 @@ describe('the conversation store', () => {
       ])
     ).toBe('AB');
     expect(messageText('nope')).toBe('');
+  });
+});
+
+describe('the change sets of a stored turn', () => {
+  const call = (id: string, name: string): unknown => ({
+    type: 'tool_use',
+    id,
+    name,
+    input: { summary: `Set ${id}` },
+  });
+
+  it('lists a call of each change tool that the contract names', () => {
+    const names = Object.entries(contract)
+      .filter(([key]) => key.startsWith('PROPOSE_'))
+      .map(([, name]) => name as string);
+    expect(names).toHaveLength(4);
+    const messages = [names.map((name, index) => call(`toolu_${index}`, name))];
+    expect(changeCalls({ messages })).toEqual(
+      names.map((_, index) => ({ id: `toolu_${index}`, summary: `Set toolu_${index}` }))
+    );
+  });
+
+  it('leaves out a read, a call with no id, and blocks that are no tool call', () => {
+    const messages = [
+      [
+        { type: 'text', text: 'propose_changes' },
+        { type: 'tool_use', id: 'toolu_r', name: 'read_layout', input: {} },
+        { type: 'tool_use', name: 'propose_changes', input: { summary: 'No id' } },
+        { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input: null },
+      ],
+      'not a list',
+    ];
+    expect(changeCalls({ messages })).toEqual([{ id: 'toolu_c', summary: '' }]);
+  });
+
+  it('tells what the reader did with a set from the result of its own call only', () => {
+    const messages = [
+      [call('toolu_a', 'propose_changes'), call('toolu_b', 'propose_design_changes')],
+    ];
+    const decidedWith = (results: unknown[]): unknown[] =>
+      changeCalls({ messages, results }).map((change) => change.decided);
+    expect(decidedWith([{ callId: 'toolu_b', status: 'declined' }])).toEqual([
+      undefined,
+      'declined',
+    ]);
+    expect(
+      decidedWith([
+        { callId: 'toolu_a', status: 'shared', data: { outcome: 'applied', ids: ['b1'] } },
+        { callId: 'toolu_b', status: 'shared', data: { outcome: 'applied', created: true } },
+      ])
+    ).toEqual(['applied', 'created']);
+    expect(
+      decidedWith([
+        { callId: 'toolu_a', status: 'shared', data: { outcome: 'refused', reason: 'No room' } },
+        { callId: 'toolu_b', status: 'unavailable' },
+        { callId: 'toolu_a2', status: 'declined' },
+        'junk',
+        { callId: 'toolu_b', status: 'shared', data: null },
+      ])
+    ).toEqual([undefined, undefined]);
   });
 });
