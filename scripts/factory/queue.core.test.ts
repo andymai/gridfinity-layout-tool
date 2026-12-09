@@ -33,6 +33,7 @@ const config: FactoryConfig = {
   graceMinutes: 10,
   staleMinutes: 15,
   fixRounds: 2,
+  intakeDailyCap: 10,
 };
 
 const NOW = new Date('2026-12-09T12:00:00Z');
@@ -46,6 +47,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
     createdAt: minutesAgo(60),
     state: 'open',
     isPullRequest: false,
+    intakeSource: null,
     ...overrides,
   };
 }
@@ -75,6 +77,7 @@ describe('parseConfig', () => {
       graceMinutes: 10,
       staleMinutes: 15,
       fixRounds: 2,
+      intakeDailyCap: 10,
     });
   });
 
@@ -103,6 +106,12 @@ describe('shouldAutoQueue', () => {
     for (const label of Object.values(LABEL)) {
       expect(shouldAutoQueue(issue({ labels: [label] }), config)).toBe(false);
     }
+  });
+
+  it('never queues an intake task, which waits for approval', () => {
+    expect(shouldAutoQueue(issue({ author: 'daiku-kun[bot]', intakeSource: 5685 }), config)).toBe(
+      false
+    );
   });
 });
 
@@ -303,6 +312,12 @@ describe('composePrBody', () => {
       expect(body.match(/#42\b/g)).toHaveLength(1);
     }
     expect(composePrBody('Closes #420', 42, 'https://run')).toContain('\n\nCloses #42\n');
+  });
+
+  it('also closes the outside report that an intake task came from', () => {
+    const body = composePrBody('Done.', 42, 'https://run', 7);
+    expect(body).toContain('\n\nCloses #42\n\nCloses #7\n');
+    expect(composePrBody('Fixes #7.', 42, 'https://run', 7).match(/#7\b/g)).toHaveLength(1);
   });
 
   it('says so when the worker wrote no body', () => {

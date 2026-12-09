@@ -1,8 +1,9 @@
 name: Factory dispatch
 
-# Keeps the factory queue moving: queues new issues from trusted authors,
-# requeues a blocked task when a maintainer replies, and starts the worker on
-# the next task. Each run is idempotent, so any trigger can start it.
+# Keeps the factory queue moving: queues new issues from trusted authors and
+# approved intake tasks, requeues a blocked task when a maintainer replies,
+# starts triage on an outside report, and starts the worker on the next task.
+# Each run is idempotent, so any trigger can start it.
 #
 # Off unless the repository variable FACTORY_ENABLED is 'true'.
 
@@ -53,3 +54,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
           FACTORY_DAILY_CAP: ${{ vars.FACTORY_DAILY_CAP }}
+          FACTORY_INTAKE_DAILY_CAP: ${{ vars.FACTORY_INTAKE_DAILY_CAP }}

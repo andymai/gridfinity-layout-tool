@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import type { PullSummary, Review } from './gate.core.ts';
+import { intakeSource } from './intake.core.ts';
+import type { FactoryConfig, IssueDetail, IssueSummary, ThreadComment } from './queue.core.ts';
 
 export function env(name: string): string {
   const value = process.env[name];
@@ -106,4 +108,63 @@ export function fetchPull(pr: number): PullDetail {
     '--jq',
     '{number, state, nodeId: .node_id, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name]}',
   ]) as PullDetail;
+}
+
+interface RestIssue {
+  readonly number: number;
+  readonly title: string;
+  readonly body: string | null;
+  readonly html_url: string;
+  readonly user: { readonly login: string };
+  readonly labels: readonly { readonly name: string }[];
+  readonly created_at: string;
+  readonly state: string;
+  readonly pull_request?: unknown;
+}
+
+interface RestComment {
+  readonly user: { readonly login: string };
+  readonly body: string | null;
+  readonly created_at: string;
+}
+
+function toSummary(issue: RestIssue, bot: string): IssueSummary {
+  return {
+    number: issue.number,
+    author: issue.user.login,
+    labels: issue.labels.map((l) => l.name),
+    createdAt: issue.created_at,
+    state: issue.state === 'closed' ? 'closed' : 'open',
+    isPullRequest: issue.pull_request !== undefined,
+    intakeSource: intakeSource(issue.user.login, issue.body ?? '', bot),
+  };
+}
+
+export function listIssues(config: FactoryConfig, label?: string): IssueSummary[] {
+  const filter = label === undefined ? '' : `&labels=${encodeURIComponent(label)}`;
+  return ghLines<RestIssue>(`repos/${repo()}/issues?state=open&per_page=100${filter}`, '.[]').map(
+    (issue) => toSummary(issue, config.bot)
+  );
+}
+
+export function listComments(issue: number, since?: string): ThreadComment[] {
+  const after = since === undefined ? '' : `&since=${encodeURIComponent(since)}`;
+  return ghLines<RestComment>(
+    `repos/${repo()}/issues/${issue}/comments?per_page=100${after}`,
+    '.[]'
+  ).map((c) => ({ author: c.user.login, body: c.body ?? '', createdAt: c.created_at }));
+}
+
+export function fetchDetail(issue: number, config: FactoryConfig): IssueDetail {
+  const raw = parseJson(
+    gh(['api', `repos/${repo()}/issues/${issue}`]),
+    'gh api issues'
+  ) as RestIssue;
+  return {
+    ...toSummary(raw, config.bot),
+    title: raw.title,
+    body: raw.body ?? '',
+    url: raw.html_url,
+    comments: listComments(issue),
+  };
 }

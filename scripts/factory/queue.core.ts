@@ -8,9 +8,16 @@ export const LABEL = {
   fix: 'factory:fix',
   fixing: 'factory:fixing',
   handoff: 'factory:handoff',
+  triaging: 'factory:triaging',
+  asked: 'factory:asked',
+  triaged: 'factory:triaged',
+  proposed: 'factory:proposed',
 } as const;
 
 const STATE_LABELS: ReadonlySet<string> = new Set(Object.values(LABEL));
+
+export const hasFactoryLabel = (labels: readonly string[]): boolean =>
+  labels.some((l) => STATE_LABELS.has(l));
 
 /** Unlabeled work sorts between medium and low. */
 const PRIORITY_RANK: Readonly<Record<string, number>> = {
@@ -33,6 +40,7 @@ export interface FactoryConfig {
   readonly staleMinutes: number;
   /** Fix rounds on an agent PR before the factory hands it to a maintainer. */
   readonly fixRounds: number;
+  readonly intakeDailyCap: number;
 }
 
 export interface IssueSummary {
@@ -42,6 +50,8 @@ export interface IssueSummary {
   readonly createdAt: string;
   readonly state: 'open' | 'closed';
   readonly isPullRequest: boolean;
+  /** For a task that intake wrote from an outside report: that report's issue. */
+  readonly intakeSource: number | null;
 }
 
 export interface ThreadComment {
@@ -101,6 +111,7 @@ export function parseConfig(
     graceMinutes: positiveInt(env.FACTORY_GRACE_MINUTES, 10),
     staleMinutes: positiveInt(env.FACTORY_STALE_MINUTES, 15),
     fixRounds: positiveInt(env.FACTORY_FIX_ROUNDS, 2),
+    intakeDailyCap: positiveInt(env.FACTORY_INTAKE_DAILY_CAP, 10),
   };
 }
 
@@ -109,12 +120,17 @@ function positiveInt(raw: string | undefined, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
+/**
+ * An intake task never queues by itself: a model wrote it from a stranger's
+ * text, so it waits for a maintainer's approval (see intake.core.ts).
+ */
 export function shouldAutoQueue(issue: IssueSummary, config: FactoryConfig): boolean {
   return (
     issue.state === 'open' &&
     !issue.isPullRequest &&
     isTrustedAuthor(issue.author, config) &&
-    !issue.labels.some((l) => STATE_LABELS.has(l))
+    issue.intakeSource === null &&
+    !hasFactoryLabel(issue.labels)
   );
 }
 
@@ -256,15 +272,22 @@ export function choosePrTitle(issueTitle: string, agentTitle: string | null): st
   return issueTitle;
 }
 
-export function composePrBody(agentBody: string | null, issue: number, runUrl: string): string {
+export function composePrBody(
+  agentBody: string | null,
+  issue: number,
+  runUrl: string,
+  intakeSource: number | null = null
+): string {
   const body = agentBody?.trim() || '_The worker wrote no PR body._';
-  const closes = new RegExp(
-    `\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?::\\s*|\\s+)#${issue}\\b`,
-    'i'
-  );
-  const link = closes.test(body) ? '' : `\n\nCloses #${issue}`;
-  return `${body}${link}\n\n<sub>Opened by the factory worker. Run: ${runUrl}</sub>\n`;
+  const links = [issue, ...(intakeSource === null ? [] : [intakeSource])]
+    .filter((n) => !closingPattern(n).test(body))
+    .map((n) => `\n\nCloses #${n}`)
+    .join('');
+  return `${body}${links}\n\n<sub>Opened by the factory worker. Run: ${runUrl}</sub>\n`;
 }
+
+const closingPattern = (issue: number): RegExp =>
+  new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?::\\s*|\\s+)#${issue}\\b`, 'i');
 
 /**
  * CI, review, deploy, and agent settings, and the worker's own scratch folder.
