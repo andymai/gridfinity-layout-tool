@@ -1,0 +1,21 @@
+src/design-system/Tooltip/Tooltip.tsx
+  s_92ac8ecdf864f5::t_6641daa7a7a148 13-22,80,149,155
+src/design-system/Tooltip/Tooltip.test.tsx
+  s_92ac8ecdf864f5::t_6641daa7a7a148 2,6-10,95,106-117,121-153,174,186,188-189,201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11176684e0dfd4193c4b47c9eeb1b5530aa191f5",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
