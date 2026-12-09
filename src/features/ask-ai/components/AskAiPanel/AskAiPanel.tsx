@@ -164,6 +164,7 @@ export function AskAiPanel({
 
   function showChat(saved?: Conversation): void {
     setHeld(null);
+    setCommandError(null);
     checkToken.current++;
     setHelpOpen(false);
     setShowEarlier(false);
@@ -224,6 +225,7 @@ export function AskAiPanel({
   }
 
   async function condense(focus?: string, typed?: string): Promise<void> {
+    setCommandError(null);
     const cleared = useAskAiStore.getState().draftWrites;
     if ((await chatSession().compact(focus)) !== 'failed') return;
     setCommandError(t('askAi.command.compactFailed'));

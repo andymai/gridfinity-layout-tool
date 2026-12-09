@@ -1024,6 +1024,39 @@ describe('AskAiPanel', () => {
       expect(field).toHaveValue('');
     });
 
+    it('takes the line of a failed compaction away when the next one starts, and on New chat', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      const compactNow = async (): Promise<void> => {
+        fireEvent.click(screen.getByRole('button', { name: 'Chat 60% full' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Compact now' }));
+      };
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+      await compactNow();
+      await screen.findByRole('alert');
+
+      fetchMock.mockImplementationOnce(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError'))
+            );
+          })
+      );
+      await compactNow();
+      const stop = await screen.findByRole('button', { name: 'Stop' });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      fireEvent.click(stop);
+      await waitFor(() => expect(chatSession().busy()).toBe(false));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+      await compactNow();
+      await screen.findByRole('alert');
+      fireEvent.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('shows the chat, not the starters, when only condensed messages are left', async () => {
       render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
       await chatOf(5);

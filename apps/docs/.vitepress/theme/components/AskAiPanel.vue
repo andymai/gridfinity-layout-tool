@@ -58,6 +58,7 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 async function condense(focus?: string, typed?: string): Promise<void> {
+  commandError.value = '';
   if ((await compact(focus)) !== 'failed') return;
   commandError.value =
     'Ask AI could not condense this chat. Make sure that you are online, then try again.';
