@@ -129,7 +129,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FACTORY_DIR: ${{ runner.temp }}/factory
+      FACTORY_DIR: ${{ github.workspace }}/.factory
     steps:
       - name: Mint the App token
         id: app-token
