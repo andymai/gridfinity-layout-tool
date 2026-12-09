@@ -1,0 +1,55 @@
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 19-23,117-124,160-189
+  s_92ac8ecdf864f5::t_ab8b1e663bc1c2 190
+src/features/ask-ai/utils/chatTitle.test.ts
+  s_92ac8ecdf864f5::t_5c633a34f43344 1-120
+src/agent/client/title.ts
+  s_92ac8ecdf864f5::t_8fe0f1d6fe9634 1-46
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.titles.test.tsx
+  s_92ac8ecdf864f5::t_1bbf7217aced21 1-147
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 43-45
+src/features/ask-ai/hooks/useChatHistory.ts
+  s_92ac8ecdf864f5::t_54937384ba4172 27,80
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 26
+src/features/ask-ai/utils/chatPlace.ts
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 66-68,70-71,75,77-78
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 39-41
+src/features/ask-ai/utils/chatTitle.ts
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 1-20
+src/agent/client/title.test.ts
+  s_92ac8ecdf864f5::t_f245ded57cdbc6 61-62
+  s_92ac8ecdf864f5::t_07d8179e3af42f 1-60,63-115
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 348,350-351
+  s_92ac8ecdf864f5::t_54937384ba4172 349
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_ff1f1e75d33926 18
+  s_92ac8ecdf864f5::t_fb5353426c13fb 1,123-128,139
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_85f62737eef6a2 6,11,308-403,499-511
+  s_92ac8ecdf864f5::t_fe63f9a2f8ee90 512
+src/features/ask-ai/hooks/useChatHistory.test.ts
+  s_92ac8ecdf864f5::t_54937384ba4172 180,183,186
+  s_92ac8ecdf864f5::t_5c633a34f43344 7,176-179,181-182,184-185
+  s_92ac8ecdf864f5::t_7b2a423182c34d 187-188
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.history.test.tsx
+  s_92ac8ecdf864f5::t_8c7ed06bd8e45f 36-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "822b6691783f0ab1776a5b5708c4c1a4e72ce49d",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
