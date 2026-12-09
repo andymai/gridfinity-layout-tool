@@ -1,0 +1,34 @@
+src/shell/AskAi/adapters/arrangeRules.test.ts
+  s_92ac8ecdf864f5::t_19a8992af7628d 117,119-131,353
+  s_92ac8ecdf864f5::t_4a97e86589c26d 373-431
+src/agent/reader/cutoutArrange.ts
+  s_92ac8ecdf864f5::t_7423849844b9b6 54-55,266-366,380-381
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_d518358ae82fe2 115-116,1317-1323,1355
+  s_92ac8ecdf864f5::t_19a8992af7628d 900,904,906,914-1037
+  s_92ac8ecdf864f5::t_a086912d4df26c 1038-1039
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_19a8992af7628d 1349,1359-1369
+  s_92ac8ecdf864f5::t_0b14ef6bf11e78 1370-1371
+src/agent/reader/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_d518358ae82fe2 18
+  s_92ac8ecdf864f5::t_7423849844b9b6 496-502,504
+src/features/bin-designer/utils/cutoutArrangeRules.ts
+  s_92ac8ecdf864f5::t_7423849844b9b6 321,327-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6349d3328e7f23e3aace3e85297e13c5e16e3812",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
