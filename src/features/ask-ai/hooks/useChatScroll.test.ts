@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
 import { useChatScroll } from './useChatScroll';
 
@@ -21,9 +21,15 @@ const exchange = (id: number, text: string): Exchange => ({
   stored: true,
 });
 
+const resizes: { fit: () => void; seen: Element[] }[] = [];
+
 function chatAt(top: number, height: number) {
   const el = document.createElement('div');
-  const state = { top, height };
+  const state = { top, height, question: null as number | null };
+  const article = document.createElement('article');
+  // The last exchange starts at `question` px into the chat.
+  article.getBoundingClientRect = () => ({ top: (state.question ?? 0) - state.top }) as DOMRect;
+  el.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
   Object.defineProperty(el, 'clientHeight', { get: () => 400 });
   Object.defineProperty(el, 'scrollHeight', { get: () => state.height });
   Object.defineProperty(el, 'scrollTop', {
@@ -37,7 +43,11 @@ function chatAt(top: number, height: number) {
     initialProps: { exchanges: first },
   });
   hook.result.current.scroller.current = el;
-  return { state, first, ...hook };
+  const ask = (question: number): void => {
+    state.question = question;
+    el.append(article);
+  };
+  return { state, first, el, article, ask, ...hook };
 }
 
 describe('useChatScroll', () => {
@@ -62,5 +72,128 @@ describe('useChatScroll', () => {
     state.height = 2100;
     rerender({ exchanges: [exchange(1, 'A long answer. It grows.')] });
     expect(state.top).toBe(1700);
+  });
+
+  it('follows a reader at the end when one step makes the answer much taller', () => {
+    const { state, rerender, result } = chatAt(1600, 2000);
+    act(() => result.current.onScroll());
+    state.height = 2500;
+    rerender({ exchanges: [exchange(1, 'A long answer. Then a tall card.')] });
+    expect(state.top).toBe(2100);
+    expect(result.current.atEnd).toBe(true);
+  });
+
+  it('leaves a reader who moved up in place, also when the growth is small', () => {
+    const { state, rerender, result } = chatAt(1600, 2000);
+    act(() => result.current.onScroll());
+    state.top = 1000;
+    act(() => result.current.onScroll());
+    state.height = 2050;
+    rerender({ exchanges: [exchange(1, 'A long answer. More.')] });
+    expect(state.top).toBe(1000);
+    expect(result.current.atEnd).toBe(false);
+  });
+
+  it('keeps a new question in view when its answer gets taller than the panel', () => {
+    const { state, first, ask, rerender, result } = chatAt(1600, 2000);
+    act(() => result.current.onScroll());
+    state.height = 2100;
+    ask(2000);
+    rerender({ exchanges: [...first, exchange(2, '')] });
+    expect(state.top).toBe(1700);
+
+    state.height = 3000;
+    rerender({ exchanges: [...first, exchange(2, 'A long answer.')] });
+    expect(state.top).toBe(1984);
+    expect(result.current.atEnd).toBe(false);
+  });
+
+  it('follows the end again after the reader goes there in a tall answer', () => {
+    const { state, first, ask, rerender, result } = chatAt(1600, 2000);
+    act(() => result.current.onScroll());
+    state.height = 3000;
+    ask(2000);
+    rerender({ exchanges: [...first, exchange(2, 'A long answer.')] });
+    expect(state.top).toBe(1984);
+
+    state.top = 2600;
+    act(() => result.current.onScroll());
+    state.height = 3200;
+    rerender({ exchanges: [...first, exchange(2, 'A long answer. It grows.')] });
+    expect(state.top).toBe(2800);
+  });
+
+  describe('growth with no new text', () => {
+    beforeEach(() => {
+      resizes.length = 0;
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          private readonly entry: { fit: () => void; seen: Element[] };
+          constructor(fit: () => void) {
+            this.entry = { fit, seen: [] };
+            resizes.push(this.entry);
+          }
+          observe(el: Element): void {
+            this.entry.seen.push(el);
+          }
+          disconnect(): void {
+            resizes.splice(resizes.indexOf(this.entry), 1);
+          }
+        }
+      );
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    function mounted(top: number, height: number) {
+      const el = document.createElement('div');
+      const article = document.createElement('article');
+      el.append(article);
+      const state = { top, height };
+      Object.defineProperty(el, 'clientHeight', { get: () => 400 });
+      Object.defineProperty(el, 'scrollHeight', { get: () => state.height });
+      Object.defineProperty(el, 'scrollTop', {
+        get: () => state.top,
+        set: (value: number) => {
+          state.top = Math.min(value, state.height - 400);
+        },
+      });
+      const first = [exchange(1, 'An answer with a card.')];
+      const hook = renderHook(
+        ({ exchanges }) => {
+          const chat = useChatScroll(exchanges, 'chat');
+          // The element is there before the effects, as in the panel.
+          chat.scroller.current ??= el;
+          return chat;
+        },
+        { initialProps: { exchanges: first } }
+      );
+      return { state, el, article, first, ...hook };
+    }
+
+    it('watches each part of the chat', () => {
+      const { el, article } = mounted(1600, 2000);
+      const seen = resizes.flatMap((entry) => entry.seen);
+      expect(seen).toContain(el);
+      expect(seen).toContain(article);
+    });
+
+    it('follows a card that gets taller after its answer ended', () => {
+      const { state, result } = mounted(1600, 2000);
+      state.height = 2134;
+      act(() => resizes.forEach((entry) => entry.fit()));
+      expect(state.top).toBe(1734);
+      expect(result.current.atEnd).toBe(true);
+    });
+
+    it('leaves a reader further up in place when a card gets taller', () => {
+      const { state, result } = mounted(1600, 2000);
+      state.top = 900;
+      act(() => result.current.onScroll());
+      state.height = 2134;
+      act(() => resizes.forEach((entry) => entry.fit()));
+      expect(state.top).toBe(900);
+    });
   });
 });

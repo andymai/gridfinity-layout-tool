@@ -1,9 +1,23 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Exchange } from '@/agent/client/session';
 
 // Near the end, the panel follows a streaming answer; further up, it offers to jump there.
 const NEAR_END_PX = 160;
+// The room above a question that the panel holds at the top: the chat's own top padding.
+const QUESTION_GAP_PX = 16;
+
+/**
+ * What the panel does when the chat gets taller. After a question it goes to
+ * the end, but not past the question, so a tall answer starts in view.
+ */
+type Follow = 'question' | 'end' | 'none';
+
+interface Seen {
+  top: number;
+  height: number;
+  view: number;
+}
 
 const reduceMotion = (): boolean =>
   typeof window.matchMedia === 'function' &&
@@ -11,6 +25,19 @@ const reduceMotion = (): boolean =>
 
 const nearEnd = (el: HTMLElement): boolean =>
   el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END_PX;
+
+const seenOf = (el: HTMLElement): Seen => ({
+  top: el.scrollTop,
+  height: el.scrollHeight,
+  view: el.clientHeight,
+});
+
+function questionTop(el: HTMLElement): number {
+  const last = el.querySelector(':scope > article:last-of-type');
+  if (!last) return Infinity;
+  const offset = last.getBoundingClientRect().top - el.getBoundingClientRect().top;
+  return offset + el.scrollTop - QUESTION_GAP_PX;
+}
 
 export interface ChatScroll {
   readonly scroller: RefObject<HTMLDivElement | null>;
@@ -22,6 +49,26 @@ export interface ChatScroll {
 export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): ChatScroll {
   const scroller = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
+  const follow = useRef<Follow>('end');
+  // The chat as the panel last left it. A different position now is the reader's own move.
+  const seen = useRef<Seen | null>(null);
+
+  const settle = useCallback((el: HTMLElement): void => {
+    const was = seen.current;
+    if (!was) {
+      if (!nearEnd(el)) follow.current = 'none';
+    } else if (Math.abs(el.scrollTop - was.top) > 1) {
+      // Judged against the chat as it was: the growth itself must not count as distance from the end.
+      follow.current = was.height - el.scrollTop - was.view < NEAR_END_PX ? 'end' : 'none';
+    }
+    if (follow.current !== 'none') {
+      const end = el.scrollHeight - el.clientHeight;
+      el.scrollTop = follow.current === 'question' ? Math.min(end, questionTop(el)) : end;
+    }
+    seen.current = seenOf(el);
+    setAtEnd(nearEnd(el));
+  }, []);
+
   // The end of an answer adds the action row or a notice, with no new text.
   const progress = exchanges
     .map(
@@ -36,34 +83,46 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
     asked.current = exchanges.length;
     const el = scroller.current;
     if (!el) return;
-    if (sent || nearEnd(el)) el.scrollTop = el.scrollHeight;
-    setAtEnd(nearEnd(el));
-  }, [progress, exchanges.length]);
+    if (sent) {
+      follow.current = 'question';
+      seen.current = seenOf(el);
+    }
+    settle(el);
+  }, [progress, exchanges.length, settle]);
+
   // A chat from the history, or the one that a reload brings back, shows its latest message.
   const shown = exchanges.length > 0;
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    follow.current = 'end';
+    seen.current = seenOf(el);
   }, [chatKey, shown]);
-  // A question field that grows takes its height from the chat.
+
+  // A question field that grows takes its height from the chat, and a card can
+  // get taller with no new text, as when its preview lands.
   useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    let height = el.clientHeight;
-    const observer = new ResizeObserver(() => {
-      const wasNearEnd = el.scrollHeight - el.scrollTop - height < NEAR_END_PX;
-      height = el.clientHeight;
-      if (wasNearEnd) el.scrollTop = el.scrollHeight;
-    });
+    const observer = new ResizeObserver(() => settle(el));
     observer.observe(el);
+    for (const part of el.children) observer.observe(part);
     return () => observer.disconnect();
-  }, []);
+  }, [exchanges.length, chatKey, shown, settle]);
 
   return {
     scroller,
     atEnd,
     onScroll: () => {
-      if (scroller.current) setAtEnd(nearEnd(scroller.current));
+      const el = scroller.current;
+      if (!el) return;
+      const was = seen.current;
+      if (!was || Math.abs(el.scrollTop - was.top) > 1) {
+        follow.current = nearEnd(el) ? 'end' : 'none';
+      }
+      seen.current = seenOf(el);
+      setAtEnd(nearEnd(el));
     },
     jumpToLatest: () => {
       scroller.current?.scrollTo({
