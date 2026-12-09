@@ -201,8 +201,9 @@ export type TriageResult =
 const invalid = (reason: string): TriageResult => ({ status: 'invalid', reason });
 
 /**
- * Code spans and blocks show text as it is, so a mention or a link in them
- * notifies nobody and links nowhere.
+ * A quick first check on the raw text, which skips code. GitHub's parser can
+ * read code spans differently from these patterns, so the post step also
+ * checks GitHub's own rendering of the text with renderedProblem.
  */
 export function unsafeContent(text: string, repo: string): string | null {
   const prose = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
@@ -214,6 +215,23 @@ export function unsafeContent(text: string, repo: string): string | null {
     const target = match[0].replace(/^https?:\/\/(?:www\.)?|^www\./i, '').toLowerCase();
     if (target !== own && !target.startsWith(`${own}/`))
       return 'It contains a link to another site.';
+  }
+  return null;
+}
+
+const URL_ATTRIBUTE =
+  /\b(?:href|src|srcset|data-canonical-src|action|formaction|poster)="([^"]*)"/gi;
+
+/** Checks the HTML that GitHub's /markdown API renders, which is what an issue shows. */
+export function renderedProblem(html: string, repo: string): string | null {
+  if (/class="[^"]*\b(?:user|team)-mention\b/.test(html)) return 'It mentions a person or a team.';
+  if (/<img\b/i.test(html)) return 'It contains an image.';
+  const own = `https://github.com/${repo}`.toLowerCase();
+  for (const [, url] of html.matchAll(URL_ATTRIBUTE)) {
+    const target = url.toLowerCase();
+    if (!target.startsWith('#') && target !== own && !target.startsWith(`${own}/`)) {
+      return 'It links outside the repository.';
+    }
   }
   return null;
 }
@@ -264,6 +282,24 @@ export function parseTriage(text: string, askedBefore: boolean, repo: string): T
 
 export function composeSpecBody(spec: string, source: number): string {
   return `<!-- factory-intake:source=${source} -->\n${spec.trim()}\n\n---\n\n<sub>The factory wrote this task from #${source}. A maintainer queues it with a 👍 reaction.</sub>\n`;
+}
+
+/**
+ * The model text that the App posts, as one Markdown document. A question or a
+ * reason goes in its own paragraphs after the App's sentence, so GitHub
+ * renders it the same as it does alone.
+ */
+export function postedText(result: TriageResult, source: number): string | null {
+  switch (result.status) {
+    case 'spec':
+      return composeSpecBody(result.body, source);
+    case 'question':
+      return result.question;
+    case 'decision':
+      return result.reason;
+    case 'invalid':
+      return null;
+  }
 }
 
 export interface InitMessage {

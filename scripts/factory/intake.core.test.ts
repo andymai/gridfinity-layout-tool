@@ -10,7 +10,9 @@ import {
   maintainerIsEngaged,
   parseSkillDescription,
   parseTriage,
+  postedText,
   readTriageSession,
+  renderedProblem,
   sessionHadOnlyTriageTools,
   shouldTriage,
   unsafeContent,
@@ -257,6 +259,65 @@ describe('unsafeContent', () => {
     expect(unsafeContent('```html\n<div>@x https://a.example</div>\n```', REPO)).toBeNull();
     expect(unsafeContent('Mail a@b.example.', REPO)).toBeNull();
     expect(unsafeContent(`See https://github.com/${REPO}/issues/7.`, REPO)).toBeNull();
+  });
+});
+
+describe('renderedProblem', () => {
+  // Output of GitHub's /markdown API (mode gfm, context this repository).
+  const code =
+    '<p dir="auto">Keep <code class="notranslate">Map&lt;string, X&gt;</code> and <code class="notranslate">@react-three/fiber</code>.</p>';
+  const issueLink =
+    '<a class="issue-link js-issue-link" data-url="https://github.com/andymai/gridfinity-layout-tool/issues/5685" data-hovercard-url="/andymai/gridfinity-layout-tool/issues/5685/hovercard" href="https://github.com/andymai/gridfinity-layout-tool/issues/5685">#5685</a>';
+  const task =
+    '<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox"> A test exists.</li>';
+  const anchor =
+    '<h3 dir="auto"><a id="user-content-goal" class="anchor" href="#goal">Goal</a></h3>';
+
+  it('passes code, links into the repository, task lists, and heading anchors', () => {
+    expect(renderedProblem(`${code}${issueLink}${task}${anchor}`, REPO)).toBeNull();
+  });
+
+  it('rejects what GitHub renders as a mention, an outside link, or an image', () => {
+    const mention =
+      '<a class="user-mention notranslate" data-hovercard-type="user" href="https://github.com/octocat">@octocat</a>';
+    expect(renderedProblem(mention, REPO)).not.toBeNull();
+    expect(
+      renderedProblem('<a href="//example.com/x" rel="nofollow">ref link</a>', REPO)
+    ).not.toBeNull();
+    expect(renderedProblem('<a href="mailto:a@b.example">a@b.example</a>', REPO)).not.toBeNull();
+    expect(
+      renderedProblem(
+        '<a href="https://github.com/andymai/gridfinity-layout-tool.evil/x">x</a>',
+        REPO
+      )
+    ).not.toBeNull();
+    expect(
+      renderedProblem(
+        '<img src="https://camo.githubusercontent.com/4967" data-canonical-src="https://example.com/a.png">',
+        REPO
+      )
+    ).not.toBeNull();
+  });
+
+  it('checks what the text check misses: a reference link to a protocol-relative address', () => {
+    expect(unsafeContent('[ref link][r]\n\n[r]: //example.com/x', REPO)).toBeNull();
+    expect(
+      renderedProblem(
+        '<p dir="auto"><a href="//example.com/x" rel="nofollow">ref link</a></p>',
+        REPO
+      )
+    ).not.toBeNull();
+  });
+});
+
+describe('postedText', () => {
+  it('gives the whole spec body, or the question or reason alone', () => {
+    expect(postedText({ status: 'spec', title: 't', body: SPEC }, 7)).toBe(
+      composeSpecBody(SPEC, 7)
+    );
+    expect(postedText({ status: 'question', question: 'Which?' }, 7)).toBe('Which?');
+    expect(postedText({ status: 'decision', reason: 'Limits.' }, 7)).toBe('Limits.');
+    expect(postedText({ status: 'invalid', reason: 'x' }, 7)).toBeNull();
   });
 });
 

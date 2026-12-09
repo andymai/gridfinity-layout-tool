@@ -140,6 +140,21 @@ function toSummary(issue: RestIssue, bot: string): IssueSummary {
   };
 }
 
+export function renderMarkdown(text: string): string {
+  return gh([
+    'api',
+    '-X',
+    'POST',
+    'markdown',
+    '-f',
+    `text=${text}`,
+    '-f',
+    'mode=gfm',
+    '-f',
+    `context=${repo()}`,
+  ]);
+}
+
 export function listIssues(config: FactoryConfig, label?: string): IssueSummary[] {
   const filter = label === undefined ? '' : `&labels=${encodeURIComponent(label)}`;
   return ghLines<RestIssue>(`repos/${repo()}/issues?state=open&per_page=100${filter}`, '.[]').map(

@@ -50,7 +50,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 `factory-intake.yml` triages an issue from a person outside the project. The dispatcher starts it 10 minutes after the issue opens. It starts one run at a time, and at most `FACTORY_INTAKE_DAILY_CAP` (default 10) in a UTC day. The rules and their tests are in `intake.core.ts`.
 
 - Intake skips bots, issues with a factory label or `needs-design`, and reports that a maintainer already answers.
-- The agent (Sonnet) reads the report and a map of the skills. It has no tools, no repository settings, and no MCP servers, because the App posts its answer in public. The post step refuses a session that had a tool, and rejects mentions, outside links, and HTML.
+- The agent (Sonnet) reads the report and a map of the skills. It has no tools, no repository settings, and no MCP servers, because the App posts its answer in public. The post step refuses a session that had a tool. It renders the answer with GitHub's Markdown API and rejects a mention, an image, or a link outside the repository.
 - A spec becomes a task issue by the App, with `factory:proposed`. It never queues by itself: a maintainer's 👍 or the `factory:queued` label queues it. Its PR closes the task and the report.
 - Otherwise, the reporter gets one question (`factory:asked`, triaged again after a reply), or a maintainer gets a request for a decision (`factory:triaged`).
 

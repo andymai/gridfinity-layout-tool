@@ -16,9 +16,12 @@ import {
   isBot,
   parseSkillDescription,
   parseTriage,
+  postedText,
   readTriageSession,
+  renderedProblem,
   sessionHadOnlyTriageTools,
   type SkillEntry,
+  type TriageResult,
 } from './intake.core.ts';
 import {
   LABEL,
@@ -37,6 +40,7 @@ import {
   parseJson,
   postComment,
   removeLabel,
+  renderMarkdown,
   repo,
   runUrl,
 } from './github.ts';
@@ -116,7 +120,10 @@ function publish(issue: number, config: FactoryConfig): void {
 
   const detail = triageTarget(issue, config);
   const maintainer = `@${config.maintainers[0]}`;
-  const result = parseTriage(session.result, askedBefore(issue), repo());
+  const parsed = parseTriage(session.result, askedBefore(issue), repo());
+  const text = postedText(parsed, issue);
+  const problem = text === null ? null : renderedProblem(renderMarkdown(text), repo());
+  const result: TriageResult = problem === null ? parsed : { status: 'invalid', reason: problem };
   switch (result.status) {
     case 'spec': {
       const created = parseJson(
@@ -154,7 +161,7 @@ function publish(issue: number, config: FactoryConfig): void {
       finish(issue, LABEL.triaged);
       postComment(
         issue,
-        `${maintainer} This report needs your decision before the factory can take it. ${result.reason}`
+        `${maintainer} This report needs your decision before the factory can take it.\n\n${result.reason}`
       );
       note(`#${issue} needs a decision.`);
       return;
