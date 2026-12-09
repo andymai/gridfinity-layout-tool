@@ -7286,6 +7286,8 @@ const en: Record<string, string> = {
   'askAi.command.compact': 'Condense the earlier messages',
   'askAi.command.compactArgs': '[focus]',
   'askAi.command.compactNothing': 'There is nothing to condense yet.',
+  'askAi.command.compactFailed':
+    'Ask AI could not condense this chat. Make sure that you are online, then try again.',
   'askAi.command.history': 'Show your saved chats',
   'askAi.command.historyNothing': 'There are no saved chats yet.',
   'askAi.history.title': 'Your chats',

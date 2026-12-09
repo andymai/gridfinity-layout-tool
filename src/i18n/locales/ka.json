@@ -5952,6 +5952,7 @@
   "askAi.command.compact": "ადრინდელი შეტყობინებების შეკუმშვა",
   "askAi.command.compactArgs": "[ფოკუსი]",
   "askAi.command.compactNothing": "შესაკუმში ჯერ არაფერია.",
+  "askAi.command.compactFailed": "Ask AI-მ ეს ჩატი ვერ შეაჯამა. დარწმუნდით, რომ ონლაინ ხართ, და სცადეთ ხელახლა.",
   "askAi.command.history": "შენახული ჩატების ჩვენება",
   "askAi.command.historyNothing": "შენახული ჩატები ჯერ არ არის.",
   "askAi.history.title": "თქვენი ჩატები",

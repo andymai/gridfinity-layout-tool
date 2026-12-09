@@ -5788,6 +5788,7 @@
   "askAi.command.compact": "以前のメッセージを要約",
   "askAi.command.compactArgs": "[重点]",
   "askAi.command.compactNothing": "まだ要約するものはありません。",
+  "askAi.command.compactFailed": "Ask AI はこのチャットを要約できませんでした。オンラインであることを確認してから、もう一度お試しください。",
   "askAi.command.history": "保存したチャットを表示",
   "askAi.command.historyNothing": "保存したチャットはまだありません。",
   "askAi.history.title": "チャット一覧",

@@ -5788,6 +5788,7 @@
   "askAi.command.compact": "压缩较早的消息",
   "askAi.command.compactArgs": "[重点]",
   "askAi.command.compactNothing": "暂时没有可压缩的内容。",
+  "askAi.command.compactFailed": "Ask AI 无法压缩这个对话。请确认你已联网，然后重试。",
   "askAi.command.history": "显示已保存的对话",
   "askAi.command.historyNothing": "还没有已保存的对话。",
   "askAi.history.title": "你的对话",

@@ -5952,6 +5952,7 @@
   "askAi.command.compact": "Sammanfatta de tidigare meddelandena",
   "askAi.command.compactArgs": "[fokus]",
   "askAi.command.compactNothing": "Det finns inget att sammanfatta än.",
+  "askAi.command.compactFailed": "Ask AI kunde inte sammanfatta den här chatten. Kontrollera att du är online och försök igen.",
   "askAi.command.history": "Visa dina sparade chattar",
   "askAi.command.historyNothing": "Det finns inga sparade chattar än.",
   "askAi.history.title": "Dina chattar",

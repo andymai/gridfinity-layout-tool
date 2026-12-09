@@ -6280,6 +6280,7 @@
   "askAi.command.compact": "Стиснути попередні повідомлення",
   "askAi.command.compactArgs": "[фокус]",
   "askAi.command.compactNothing": "Поки що нема чого стискати.",
+  "askAi.command.compactFailed": "Ask AI не вдалося стиснути цей чат. Переконайтеся, що ви онлайн, і спробуйте ще раз.",
   "askAi.command.history": "Показати збережені чати",
   "askAi.command.historyNothing": "Збережених чатів поки що немає.",
   "askAi.history.title": "Ваші чати",

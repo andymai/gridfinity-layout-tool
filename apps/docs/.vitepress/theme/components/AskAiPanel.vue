@@ -57,9 +57,17 @@ function onPointerDown(event: PointerEvent): void {
   if (meterOpen.value && !meter.value?.contains(event.target as Node)) closeMeter();
 }
 
+async function condense(focus?: string, typed?: string): Promise<void> {
+  commandError.value = '';
+  if ((await compact(focus)) !== 'failed') return;
+  commandError.value =
+    'Ask AI could not condense this chat. Make sure that you are online, then try again.';
+  if (typed !== undefined && draft.value === '') draft.value = typed;
+}
+
 async function compactNow(): Promise<void> {
   closeMeter(true);
-  await compact();
+  await condense();
 }
 // A live region over the chat would read each streamed chunk out again, and a
 // status element that mounts with its text is often not read at all. This one
@@ -127,7 +135,7 @@ function run(command: DocsCommand, args: string): void {
     startNewChat();
     commandStatus.value = 'A new chat started.';
   } else if (command.name === 'help') void showHelp();
-  else void compact(args === '' ? undefined : args);
+  else void condense(args === '' ? undefined : args, args === '' ? '/compact' : `/compact ${args}`);
 }
 
 function pick(command: DocsCommand): void {

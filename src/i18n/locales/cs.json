@@ -6118,6 +6118,7 @@
   "askAi.command.compact": "Shrnout starší zprávy",
   "askAi.command.compactArgs": "[zaměření]",
   "askAi.command.compactNothing": "Zatím není co shrnout.",
+  "askAi.command.compactFailed": "Ask AI nedokázalo tento chat shrnout. Ověř, že jsi online, a zkus to znovu.",
   "askAi.command.history": "Zobrazit uložené chaty",
   "askAi.command.historyNothing": "Zatím tu nejsou žádné uložené chaty.",
   "askAi.history.title": "Vaše chaty",
