@@ -292,6 +292,18 @@ describe('createSession', () => {
     });
   });
 
+  it('gives the host each chat as it stores it, so the host can keep a history', async () => {
+    const kept: unknown[] = [];
+    session = start({ kept: (conversation) => void kept.push(conversation) });
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', '/');
+    expect(kept.at(-1)).toMatchObject({ sessionId: 'session-0001', turns: [{ question: 'Q?' }] });
+    expect(kept.at(-1)).toEqual(JSON.parse(storage.getItem(KEY) ?? 'null'));
+
+    session.newChat();
+    expect(kept.at(-1)).toEqual({ sessionId: 'session-0001', turns: [] });
+  });
+
   it('records where each question was asked, and asks it there again on Retry', async () => {
     fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
     await session.ask('Q?', 'app/layout');

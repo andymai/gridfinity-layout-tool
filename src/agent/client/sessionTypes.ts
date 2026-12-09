@@ -1,4 +1,5 @@
 import type { AskCommand, FeedbackDetail, PlanView } from '@/agent/contract';
+import type { Conversation } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
 
@@ -161,6 +162,8 @@ export interface SessionHost {
   /** The sessionStorage key of this panel's chat. */
   readonly storageKey: string;
   readonly storage: () => Pick<Storage, 'getItem' | 'setItem'> | null;
+  /** Called with each chat as the session stores it, for a host that keeps a history. */
+  readonly kept?: (conversation: Conversation) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
   /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
   readonly prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;

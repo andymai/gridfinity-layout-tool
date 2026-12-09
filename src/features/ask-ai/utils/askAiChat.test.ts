@@ -70,3 +70,22 @@ describe('the chat snapshot', () => {
     expect(chatSnapshot().earlier[0]?.feedback).toBe(1);
   });
 });
+
+describe('a full data clear', () => {
+  it('stops the saves of the chat in this tab, so an answer that ends after it leaves nothing', async () => {
+    vi.resetModules();
+    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const fresh = await import('./askAiChat');
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await fresh.chatSession().ask('Q0?', 'app/layout');
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toContain('Q0?');
+
+    markAppDataCleared();
+    sessionStorage.clear();
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
+    await fresh.chatSession().ask('Q1?', 'app/layout');
+
+    expect(fresh.chatSnapshot().exchanges.map((e) => e.question)).toEqual(['Q0?', 'Q1?']);
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
+  });
+});

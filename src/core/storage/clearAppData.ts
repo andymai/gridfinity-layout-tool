@@ -5,6 +5,7 @@
  * - All layouts and their IndexedDB data
  * - All snapshots
  * - ML data and shared-with-me entries
+ * - The Ask AI chat history, and the open chat of this tab
  * - Analytics data
  * - Onboarding flags
  * - Migration flags
@@ -16,7 +17,13 @@
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
 import { clearEmailContact, pruneAnalyticsData } from '@/shared/analytics/posthog';
 import { clearLabelSizesCache } from '@/shared/analytics/purposeInference';
-import { SETTINGS_STORAGE_KEY, BASEPLATE_EXPORT_DB_NAME } from './storageKeys';
+import {
+  SETTINGS_STORAGE_KEY,
+  BASEPLATE_EXPORT_DB_NAME,
+  ASK_AI_HISTORY_DB_NAME,
+  ASK_AI_SESSION_KEY_PREFIXES,
+} from './storageKeys';
+import { markAppDataCleared } from './dataCleared';
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -39,6 +46,7 @@ const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
  */
 export async function clearAllAppData(): Promise<void> {
   // Sync operations first so they always complete regardless of IDB timing.
+  markAppDataCleared();
 
   // Before the consent and analytics ID go: after that, nothing on this
   // device knows the PostHog person still holds the email.
@@ -60,7 +68,24 @@ export async function clearAllAppData(): Promise<void> {
     /* localStorage may be unavailable */
   }
 
+  // A reload keeps sessionStorage, so the open chat of this tab would come back.
+  try {
+    const chatKeys = Array.from({ length: sessionStorage.length }, (_, i) =>
+      sessionStorage.key(i)
+    ).filter(
+      (key): key is string =>
+        key !== null && ASK_AI_SESSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
+    );
+
+    for (const key of chatKeys) {
+      sessionStorage.removeItem(key);
+    }
+  } catch {
+    /* sessionStorage may be unavailable */
+  }
+
   await clearIndexedDB();
   // The baseplate export byte cache lives in its own database — drop it whole.
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
+  await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
 }
