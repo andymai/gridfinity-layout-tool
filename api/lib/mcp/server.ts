@@ -88,6 +88,16 @@ function asResult<Data>(output: ToolOutput<Data>, extra = '') {
   return { content: [text(`${output.content}${extra}`)], structuredContent: output.data };
 }
 
+// Each request builds its own server, so no list changes while a client is
+// connected. With `true` here (the SDK default) a client opens a
+// subscriptions/listen stream, and that stream holds the function open until
+// the platform ends it.
+const STATIC_LISTS = {
+  tools: { listChanged: false },
+  resources: { listChanged: false },
+  prompts: { listChanged: false },
+} as const;
+
 export function createMcpServer(
   origin: string,
   version: string,
@@ -102,6 +112,7 @@ export function createMcpServer(
       instructions: callerInstructions
         ? `${SERVER_INSTRUCTIONS} ${callerInstructions}`
         : SERVER_INSTRUCTIONS,
+      capabilities: STATIC_LISTS,
       ...(listsPerCaller
         ? {}
         : {

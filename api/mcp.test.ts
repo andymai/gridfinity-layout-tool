@@ -225,6 +225,69 @@ describe('the MCP server', () => {
     expect(body.result).toMatchObject({ ttlMs: 3_600_000, cacheScope: 'public' });
   });
 
+  const modern = (method: string, params: Record<string, unknown> = {}): Promise<Response> =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'Mcp-Protocol-Version': '2026-07-28',
+        'Mcp-Method': method,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method,
+        params: {
+          ...params,
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(5_000),
+    });
+
+  it('tells a client that its lists do not change', async () => {
+    const response = await modern('server/discover');
+    const body = (await response.json()) as { result: { capabilities: unknown } };
+    expect(body.result.capabilities).toMatchObject({
+      tools: { listChanged: false },
+      resources: { listChanged: false },
+      prompts: { listChanged: false },
+    });
+
+    const legacy = await connectLegacy();
+    expect(legacy.getServerCapabilities()).toMatchObject({
+      tools: { listChanged: false },
+      resources: { listChanged: false },
+      prompts: { listChanged: false },
+    });
+    await legacy.close();
+  });
+
+  it('ends a subscriptions/listen request at once, with nothing to wait for', async () => {
+    const response = await modern('subscriptions/listen', {
+      notifications: {
+        toolsListChanged: true,
+        promptsListChanged: true,
+        resourcesListChanged: true,
+      },
+    });
+    expect(response.status).toBe(200);
+    const frames = (await response.text())
+      .split('\n')
+      .filter((line) => line.startsWith('data: '))
+      .map((line) => JSON.parse(line.slice('data: '.length)) as Record<string, unknown>);
+    expect(frames).toHaveLength(2);
+    expect(frames[0]).toMatchObject({
+      method: 'notifications/subscriptions/acknowledged',
+      params: { notifications: {} },
+    });
+    expect(frames[1]).toMatchObject({ id: 1, result: { resultType: 'complete' } });
+  });
+
   it('counts a design_bins call once for each design against the daily cap', async () => {
     const client = await connect();
     const before = mocks.count;
