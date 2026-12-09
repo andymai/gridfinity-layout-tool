@@ -58,7 +58,7 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByText('Shape')).toBeInTheDocument();
     expect(screen.getByText('Height')).toBeInTheDocument();
     expect(screen.getByText('Interior')).toBeInTheDocument();
-    expect(screen.getByText('Label tabs › enabled')).toBeInTheDocument();
+    expect(screen.getByText('Label tabs')).toBeInTheDocument();
   });
 
   it('says what the placed bins that link to the design do, and leaves out the empty rows', () => {
