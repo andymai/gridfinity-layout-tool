@@ -136,7 +136,3 @@ export async function standInForAskAi(
     }
   );
 }
-
-export const ASK_AI_ON = {
-  'gridfinity-labs-v1': JSON.stringify({ enabledFeatures: { ask_ai: true } }),
-};

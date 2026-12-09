@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useViewStore } from '@/core/store/view';
 import { useTranslation } from '@/i18n';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useScanLaunch } from '@/shared/hooks/useScanLaunch';
@@ -44,6 +45,8 @@ export function useDestinationLabel(entry: WhatsNewEntry): string | null {
       // Outside the window the route sends visitors home, so an archived entry
       // offers no button rather than one that goes nowhere.
       return isYearReviewOpen() ? t('whatsNew.action.yearReview') : null;
+    case 'askAi':
+      return useAskAiEntry.getState().ask ? t('whatsNew.action.askAi') : null;
     default: {
       const _exhaustive: never = action;
       throw new Error(`whats-new: unknown action ${JSON.stringify(_exhaustive)}`);
@@ -108,6 +111,10 @@ export function useEntryActivation(onNavigate: () => void): Activate {
           return;
         case 'yearReview':
           navigateToYour2026('?from=whats_new');
+          return;
+        case 'askAi':
+          // After the modal gives the focus back, so the question field keeps it.
+          requestAnimationFrame(() => useAskAiEntry.getState().ask?.({ way: 'whatsNew' }));
           return;
         default: {
           const _exhaustive: never = action;

@@ -56,7 +56,7 @@ Ask AI has three commands. Type `/` at the start of a question to see them. `/ne
 
 Ask AI can also plan a drawer. Give it the drawer size, and the answer ends with the empty drawer at the grid that fits. Click **Open this drawer** to open it in the layout editor. Tell it what goes in the drawer too, and it places bins in the plan. It can read your saved layouts and printer settings too, but only when you allow it. It can split a baseplate for your printer and estimate the filament and time for bins.
 
-Where Ask AI in the app is available, you can turn it on in [Labs](../settings/labs#ask-ai-in-the-app) to use it beside your work. [Ask AI in the app](../getting-started/ask-ai) tells what it can do there.
+The app has Ask AI too, beside your work in each tool. [Ask AI in the app](../getting-started/ask-ai) tells what it can do there.
 
 ## Your data
 

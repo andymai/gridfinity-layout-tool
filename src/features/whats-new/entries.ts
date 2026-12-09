@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'ask-ai-for-everyone',
+    date: '2026-12-09',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Ask AI is out of Labs' },
+    body: {
+      en: 'Ask AI now sits at the top of Layout, Bins and Baseplate. Ask it to plan a drawer from its size, add or move bins, change a bin design, or cut a pocket from a photo of a tool. It shows each change first, and one Undo takes it back. It reads your work only with your OK. Type / for commands such as /plan and /check. Not for you? Turn off Show Ask AI in Settings.',
+    },
+    action: { kind: 'askAi' },
+  },
+  {
     id: 'stl-imprint-outline',
     date: '2026-12-08',
     kind: 'new',
@@ -117,9 +128,9 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: true,
     title: { en: 'Ask AI, inside the app' },
     body: {
-      en: 'Ask a question in any tool. With your OK, Ask AI reads your layout or bin, suggests changes, and shows each one before you apply it. One Undo takes it back. Try it from Labs.',
+      en: 'Ask a question in any tool. With your OK, Ask AI reads your layout or bin, suggests changes, and shows each one before you apply it. One Undo takes it back.',
     },
-    labs: 'ask_ai',
+    action: { kind: 'askAi' },
   },
   {
     id: 'start-where-you-left-off',

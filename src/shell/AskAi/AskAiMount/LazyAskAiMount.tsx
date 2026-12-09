@@ -24,7 +24,7 @@ function OnMounted({ onMounted }: { readonly onMounted: () => void }) {
 
 /**
  * Loads the Ask AI mount only when it can show something: Ask AI is on for
- * this reader (the server's app door and the Labs flag), or the page opened
+ * this reader (the server's app door and the Show Ask AI setting), or the page opened
  * with a `#changes=` link from the docs, or the maker reviews a proposal. Until then nothing of Ask AI's mount
  * runs, and its code stays out of the startup chunk.
  */

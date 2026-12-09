@@ -1,7 +1,15 @@
 import { create } from 'zustand';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 
-export type AskAiWay = 'button' | 'shortcut' | 'palette' | 'help' | 'menu' | 'warning' | 'scan';
+export type AskAiWay =
+  | 'button'
+  | 'shortcut'
+  | 'palette'
+  | 'help'
+  | 'menu'
+  | 'warning'
+  | 'scan'
+  | 'whatsNew';
 
 // The command lives in the Ask AI feature, which code out here cannot import.
 export const ASK_AI_CHECK = '/check';

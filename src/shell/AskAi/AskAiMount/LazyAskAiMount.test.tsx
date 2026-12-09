@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useLabsStore } from '@/core/store/labs';
+import { useSettingsStore } from '@/core/store/settings';
 import {
   checkAskAiAvailability,
   resetAskAiAvailability,
@@ -192,7 +192,7 @@ describe('LazyAskAiMount', () => {
   });
 });
 
-describe('LazyAskAiMount behind the Labs flag', () => {
+describe('LazyAskAiMount behind the app door', () => {
   const fetchMock = vi.fn<typeof fetch>();
 
   beforeEach(() => {
@@ -209,16 +209,7 @@ describe('LazyAskAiMount behind the Labs flag', () => {
     await act(() => checkAskAiAvailability());
   }
 
-  it('loads no dock while the Labs flag is off, with the door open', async () => {
-    render(<LazyAskAiMount variant="desktop" mode="layout" />);
-    await serverDoor(true);
-    await act(async () => {});
-    expect(useAskAiStore.getState().available).toBe(false);
-    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
-  });
-
-  it('loads the dock with the door open and the Labs flag on', async () => {
-    useLabsStore.getState().enableFeature('ask_ai');
+  it('loads the dock with the door open', async () => {
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await serverDoor(true);
     expect(await screen.findByTestId('mount')).toBeInTheDocument();
@@ -226,8 +217,7 @@ describe('LazyAskAiMount behind the Labs flag', () => {
     expect(useAskAiStore.getState().open).toBe(true);
   });
 
-  it('loads no dock with the Labs flag on while the door is closed', async () => {
-    useLabsStore.getState().enableFeature('ask_ai');
+  it('loads no dock while the door is closed', async () => {
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await serverDoor(false);
     await act(async () => {});
@@ -235,18 +225,18 @@ describe('LazyAskAiMount behind the Labs flag', () => {
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
   });
 
-  it('removes the dock when the Labs flag goes off', async () => {
-    useLabsStore.getState().enableFeature('ask_ai');
+  it('removes the dock when Show Ask AI goes off', async () => {
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await serverDoor(true);
     await screen.findByTestId('mount');
     act(() => useAskAiStore.getState().setOpen(true));
-    act(() => void useLabsStore.getState().disableFeature('ask_ai'));
+    act(() => useSettingsStore.getState().updateSetting('showAskAi', false));
     expect(useAskAiStore.getState().open).toBe(false);
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
   });
 
-  it('opens a #changes= link with the Labs flag off, and keeps Ask AI closed', async () => {
+  it('opens a #changes= link with Show Ask AI off, and keeps Ask AI closed', async () => {
+    useSettingsStore.getState().updateSetting('showAskAi', false);
     link.value = 'encoded';
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await serverDoor(true);
