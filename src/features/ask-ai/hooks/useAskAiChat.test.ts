@@ -4,14 +4,23 @@ import type { Exchange, PreparedCall } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { photoGone } from '../utils/askAiChat';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { readPhotoOutlines } from '../utils/photoTrace';
 import { useChatBridge } from './useAskAiChat';
 
-const held = vi.hoisted(() => ({ bridge: null as unknown, chat: null as unknown }));
+const held = vi.hoisted(() => ({
+  bridge: null as unknown,
+  chat: null as unknown,
+  gone: new Map<unknown, AbortSignal>(),
+}));
+// One signal for each photo, as the chat gives for a photo that it holds.
+const goneFor = (photo: unknown): AbortSignal => {
+  const signal = held.gone.get(photo) ?? new AbortController().signal;
+  held.gone.set(photo, signal);
+  return signal;
+};
 
 vi.mock('../utils/askAiChat', async (original) => {
   const actual = await original<typeof AskAiChat>();
@@ -21,6 +30,7 @@ vi.mock('../utils/askAiChat', async (original) => {
       held.bridge = bridge;
     },
     chatSnapshot: () => (held.chat as ChatSnapshot | null) ?? actual.chatSnapshot(),
+    photoGone: (photo: unknown) => goneFor(photo),
   };
 });
 vi.mock('../utils/photoTrace', () => ({
@@ -86,11 +96,11 @@ describe('the chat bridge', () => {
     held.chat = chat([], [asked()]);
     await read();
 
-    expect(vi.mocked(readPhotoOutlines).mock.calls).toEqual([
-      [photo, photoGone(photo)],
-      [older, photoGone(older)],
-      [null, undefined],
-    ]);
-    expect(photoGone(photo)).not.toBe(photoGone(older));
+    const calls = vi.mocked(readPhotoOutlines).mock.calls;
+    expect(calls.map(([sent]) => sent)).toEqual([photo, older, null]);
+    expect(calls[0][1]).toBe(goneFor(photo));
+    expect(calls[1][1]).toBe(goneFor(older));
+    expect(calls[1][1]).not.toBe(calls[0][1]);
+    expect(calls[2][1]).toBeUndefined();
   });
 });

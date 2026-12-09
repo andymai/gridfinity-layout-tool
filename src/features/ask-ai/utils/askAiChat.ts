@@ -108,7 +108,8 @@ const departures = new WeakMap<AskPhoto, AbortSignal>();
 /** Fires when the chat no longer holds the photo: a new chat, another chat, or cleared data. */
 export function photoGone(photo: AskPhoto): AbortSignal {
   const known = departures.get(photo);
-  if (known) return known;
+  // A Retry takes the question out of the chat for a moment, so a signal that fired is not final.
+  if (known && !known.aborted) return known;
   const left = new AbortController();
   const check = (): void => {
     if ([...state.earlier, ...state.exchanges].some((exchange) => exchange.photo === photo)) return;

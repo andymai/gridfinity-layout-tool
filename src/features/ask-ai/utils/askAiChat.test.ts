@@ -146,6 +146,46 @@ describe('a photo that leaves the chat', () => {
     expect(gone.aborted).toBe(true);
   });
 
+  it('gives a new signal after a Retry that condensed the chat with the question out of it', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+    const nearFull = sse([
+      ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+      ['message', { content: [{ type: 'text', text: 'About Q1?' }] }],
+      [
+        'done',
+        {
+          turn: {
+            question: 'Q1?',
+            page: 'app/layout',
+            locale: 'en',
+            v: 2,
+            signature: signature('Q1?'),
+          },
+          size: { ...size, used: 140_000 },
+        },
+      ],
+    ]);
+    fetchMock.mockResolvedValueOnce(nearFull);
+    await chatSession().ask('Q1?', 'app/layout', undefined, sent());
+    const photo = shown();
+    if (!photo) throw new Error('the chat holds no photo');
+    const first = photoGone(photo);
+
+    fetchMock.mockResolvedValueOnce(condensed(['Q0?']));
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 2));
+    await chatSession().retry('app/layout');
+
+    expect(shown()).toBe(photo);
+    expect(first.aborted).toBe(true);
+    const again = photoGone(photo);
+    expect(again.aborted).toBe(false);
+    expect(photoGone(photo)).toBe(again);
+
+    chatSession().newChat();
+    expect(again.aborted).toBe(true);
+  });
+
   it('fires at once for a photo that the chat does not hold', () => {
     expect(photoGone(sent()).aborted).toBe(true);
   });
