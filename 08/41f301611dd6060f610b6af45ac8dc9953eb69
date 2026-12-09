@@ -1,0 +1,101 @@
+src/features/bin-designer/components/PhoneScanDialog/PhoneScanDialog.tsx
+  s_92ac8ecdf864f5::t_05c918574a5438 153
+src/agent/contract/photoOutlines.ts
+  s_92ac8ecdf864f5::t_b4a0e6384e3761 77-78,90-91,94-98,193
+src/shared/scanReview/reviewedScan.ts
+  s_92ac8ecdf864f5::t_b4a0e6384e3761 1-27
+src/features/ask-ai/store/askAiPhoto.ts
+  s_92ac8ecdf864f5::t_b4a0e6384e3761 11-12,27,30,32-38
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 1530-1531
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4920-4921
+src/shell/AskAi/AskAiShell/useAskAiShell.test.tsx
+  s_92ac8ecdf864f5::t_f9c3a0c6d52b53 7,48,272-310
+  s_92ac8ecdf864f5::t_4a2e058f414a03 311
+src/agent/contract/photoOutlines.test.ts
+  s_92ac8ecdf864f5::t_9551ce50e45e05 362-387
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4920-4921
+src/shared/scanReview/components/AskAiScanButton/AskAiScanButton.tsx
+  s_92ac8ecdf864f5::t_05c918574a5438 1-51
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4605-4606
+src/features/ask-ai/utils/attachScan.test.ts
+  s_92ac8ecdf864f5::t_f23c1700c946f0 1-56
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/shell/AskAi/AskAiShell/useAskAiShell.tsx
+  s_92ac8ecdf864f5::t_c26dcbeace87d8 144,147-152
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_92ac8ecdf864f5::t_05c918574a5438 87-88,91
+  s_92ac8ecdf864f5::t_53e6f890e0d52e 424
+src/features/ask-ai/store/askAiPhoto.test.ts
+  s_92ac8ecdf864f5::t_227c6045d13466 72,75-76,78
+  s_92ac8ecdf864f5::t_f23c1700c946f0 45-71,73-74,77,79-88
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4605-4606
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewBar.tsx
+  s_92ac8ecdf864f5::t_53e6f890e0d52e 7-8,26-27,108-115
+  s_92ac8ecdf864f5::t_05c918574a5438 45
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/features/bin-designer/components/TraceView/TraceView.tsx
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 84
+  s_92ac8ecdf864f5::t_f616e453595bce 11-12
+  s_92ac8ecdf864f5::t_05c918574a5438 30-31,338-344
+src/shared/scanReview/components/AskAiScanButton/index.ts
+  s_92ac8ecdf864f5::t_05c918574a5438 1-2
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4816-4817
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4710-4711
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 4605-4606
+src/shared/scanReview/reviewedScan.test.ts
+  s_92ac8ecdf864f5::t_f23c1700c946f0 1-51
+src/shared/scanReview/components/AskAiScanButton/AskAiScanButton.test.tsx
+  s_92ac8ecdf864f5::t_f23c1700c946f0 1-67
+api/lib/docsAsk/clientTools.test.ts
+  s_92ac8ecdf864f5::t_9551ce50e45e05 285-288
+src/features/ask-ai/utils/photoTrace.test.ts
+  s_92ac8ecdf864f5::t_9551ce50e45e05 11-17,527-587
+  s_92ac8ecdf864f5::t_98580e51c7de15 588-589
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
+  s_92ac8ecdf864f5::t_05c918574a5438 409
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_fe1ce0e04ec735 1902-1903
+src/features/ask-ai/utils/photoTrace.ts
+  s_92ac8ecdf864f5::t_b4a0e6384e3761 205-206,222,241-252
+  s_92ac8ecdf864f5::t_16b06c2196a7dc 253
+src/shared/askAi/askAiEntry.ts
+  s_92ac8ecdf864f5::t_b4a0e6384e3761 2,4,13-14,24-25
+src/features/ask-ai/utils/attachScan.ts
+  s_92ac8ecdf864f5::t_b4a0e6384e3761 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0841f301611dd6060f610b6af45ac8dc9953eb69",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
