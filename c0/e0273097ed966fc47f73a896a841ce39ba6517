@@ -1,0 +1,127 @@
+src/features/whats-new/types.ts
+  s_92ac8ecdf864f5::t_c3e14115d05537 24-26
+apps/docs/getting-started/ask-ai.md
+  s_92ac8ecdf864f5::t_a176e0228a0a52 22,24
+src/features/ask-ai/components/AskAiButton/AskAiButton.test.tsx
+  s_92ac8ecdf864f5::t_d1894c27cf91c6 5
+  s_92ac8ecdf864f5::t_86d60f7c2f8403 44
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5429
+api/lib/docsAsk/spend.ts
+  s_92ac8ecdf864f5::t_fde1c264fb4d65 36
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5433
+src/shell/AskAi/AskAiMount/LazyAskAiMount.test.tsx
+  s_92ac8ecdf864f5::t_aefbba10b715d8 195
+  s_92ac8ecdf864f5::t_605f3670b86797 3,212,220,228,233,238-239
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5715
+src/features/whats-new/latest.ts
+  s_92ac8ecdf864f5::t_c3e14115d05537 17
+src/shared/askAi/askAiEntry.ts
+  s_92ac8ecdf864f5::t_c3e14115d05537 4-12
+src/shell/Modals/HelpModal/shellShortcuts.ts
+  s_92ac8ecdf864f5::t_aefbba10b715d8 14
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5855
+scripts/docs-capture/shots/askAi.ts
+  s_92ac8ecdf864f5::t_cb9037952c7756 2
+src/features/whats-new/entries.ts
+  s_92ac8ecdf864f5::t_c3e14115d05537 17-26,131,133
+  s_92ac8ecdf864f5::t_371280b35e1d46 16
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/shell/Modals/SettingsModal/hooks/useAskAiSetting.test.ts
+  s_92ac8ecdf864f5::t_605f3670b86797 21,25
+api/README.md
+  s_92ac8ecdf864f5::t_fde1c264fb4d65 103
+api/lib/docsAsk/spend.test.ts
+  s_92ac8ecdf864f5::t_fde1c264fb4d65 79-81
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5855
+src/shell/Modals/SettingsModal/tabs/GeneralTab/GeneralTab.test.tsx
+  s_92ac8ecdf864f5::t_605f3670b86797 44-45
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_17a4d66952e401 172
+  s_92ac8ecdf864f5::t_a176e0228a0a52 170-171
+apps/docs/reference/faq.md
+  s_92ac8ecdf864f5::t_a176e0228a0a52 59
+src/features/labs/components/FeatureCard/FeatureCard.test.tsx
+  s_92ac8ecdf864f5::t_605f3670b86797 46-48,52-53
+apps/docs/settings/settings.md
+  s_92ac8ecdf864f5::t_a176e0228a0a52 43
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_c01487b1275de2 8,40,50,57-59
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_c3e14115d05537 6855
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_a176e0228a0a52 3
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_979e2e40d25bd5 6
+src/features/ask-ai/store/askAiStore.test.ts
+  s_92ac8ecdf864f5::t_86d60f7c2f8403 24,93,98,112
+src/shell/Modals/SettingsModal/hooks/useSettingsSearch.test.ts
+  s_92ac8ecdf864f5::t_605f3670b86797 45
+src/features/ask-ai/store/askAiStore.ts
+  s_92ac8ecdf864f5::t_7856b2eac26629 90
+  s_92ac8ecdf864f5::t_1eee57cd7c0bf4 100
+  s_92ac8ecdf864f5::t_aefbba10b715d8 35-36
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5429
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/features/ask-ai/components/AskAiChangeSetDialog/AskAiChangeSetDialog.test.tsx
+  s_92ac8ecdf864f5::t_402dcc17e8dcae 46
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5429
+src/shell/AskAi/AskAiMount/LazyAskAiMount.tsx
+  s_92ac8ecdf864f5::t_aefbba10b715d8 27
+src/shell/Modals/SettingsModal/tabs/LabsTab/LabsTab.tsx
+  s_92ac8ecdf864f5::t_1eee57cd7c0bf4 27
+src/features/ask-ai/README.md
+  s_92ac8ecdf864f5::t_fde1c264fb4d65 3
+src/features/ask-ai/components/AskAiChangesLink/AskAiChangesLink.test.tsx
+  s_92ac8ecdf864f5::t_9c8448cb726044 5,11
+src/shell/Modals/WhatsNewModal/WhatsNewModal.test.tsx
+  s_92ac8ecdf864f5::t_ee34ae8f1417ee 18,93-94,100
+src/shell/Modals/WhatsNewModal/whatsNewShared.test.tsx
+  s_92ac8ecdf864f5::t_ee34ae8f1417ee 9,92-107,130-137
+  s_92ac8ecdf864f5::t_91875f63958bd4 138
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+src/shell/Modals/WhatsNewModal/whatsNewShared.ts
+  s_92ac8ecdf864f5::t_c3e14115d05537 5,48-49,115-117
+  s_92ac8ecdf864f5::t_abe78abd897240 118
+src/features/ask-ai/components/AskAiChangesLink/AskAiChangesLink.tsx
+  s_92ac8ecdf864f5::t_1eee57cd7c0bf4 1,48
+src/shell/Modals/SettingsModal/hooks/useAskAiSetting.ts
+  s_92ac8ecdf864f5::t_1eee57cd7c0bf4 6-7,14
+api/docs-ask.compact.test.ts
+  s_92ac8ecdf864f5::t_af222c730e91ec 290
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_c3e14115d05537 5571
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c0e0273097ed966fc47f73a896a841ce39ba6517",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
