@@ -2,6 +2,9 @@ import { LABEL, normalizeLogin, type FactoryConfig } from './queue.core.ts';
 
 export const GATE_CHECK = 'Factory gate';
 export const GREPTILE = 'greptile-apps[bot]';
+export const GREPTILE_APP_ID = 867647;
+/** Greptile's check on each commit it reviews. It fails below 5/5. */
+export const GREPTILE_CHECK = 'Greptile Review';
 /** The app that owns every check a workflow job or a GITHUB_TOKEN creates. */
 export const ACTIONS_APP_ID = 15368;
 /** The main ruleset's required checks, apart from the gate itself. */
@@ -57,24 +60,60 @@ export interface Review {
 
 export type GreptileVerdict = 'approved' | 'rejected' | 'none';
 
-/** Greptile approves only at 5/5. Any review from another account, or on another commit, counts for nothing. */
-export function latestGreptileReview(reviews: readonly Review[], headSha: string): Review | null {
-  return (
-    reviews
-      .filter(
-        (r) =>
-          r.author === GREPTILE &&
-          r.commitId === headSha &&
-          ['APPROVED', 'COMMENTED', 'CHANGES_REQUESTED'].includes(r.state)
-      )
-      .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
-      .at(-1) ?? null
-  );
+/**
+ * Greptile approves only at 5/5, and only from a review pass. Its reply in a
+ * thread that anyone can start is a COMMENTED review too, so a COMMENTED
+ * review says nothing: a score below 5/5 shows as a failed Greptile check on
+ * the commit instead.
+ */
+export function greptileVerdict(
+  reviews: readonly Review[],
+  checks: readonly CheckRun[],
+  headSha: string
+): GreptileVerdict {
+  if (
+    reviews.some((r) => r.author === GREPTILE && r.commitId === headSha && r.state === 'APPROVED')
+  ) {
+    return 'approved';
+  }
+  const check = checks.find((c) => c.name === GREPTILE_CHECK && c.appId === GREPTILE_APP_ID);
+  return check?.status === 'completed' && check.conclusion === 'failure' ? 'rejected' : 'none';
 }
 
-export function greptileVerdict(review: Review | null): GreptileVerdict {
-  if (review === null) return 'none';
-  return review.state === 'APPROVED' ? 'approved' : 'rejected';
+export interface ReviewComment {
+  readonly author: string;
+  readonly originalCommitId: string;
+  readonly inReplyTo: number | null;
+  readonly path: string;
+  readonly line: number | null;
+  readonly body: string;
+}
+
+/** Greptile's own findings on the head commit, without its replies in threads that others start. */
+export function reviewFindings(
+  comments: readonly ReviewComment[],
+  headSha: string
+): InlineFinding[] {
+  return comments
+    .filter((c) => c.author === GREPTILE && c.originalCommitId === headSha && c.inReplyTo === null)
+    .map(({ path, line, body }) => ({ path, line, body }));
+}
+
+/** The summary that Greptile edits after each review pass; it links the commit it reviewed. */
+export function greptileSummary(
+  comments: readonly { readonly author: string; readonly body: string }[],
+  headSha: string
+): string | null {
+  return (
+    comments
+      .filter(
+        (c) =>
+          c.author === GREPTILE &&
+          c.body.includes('greptile_confidence_score') &&
+          c.body.includes(`/commit/${headSha}`)
+      )
+      .at(-1)?.body ?? null
+  );
 }
 
 export interface CheckRun {
@@ -272,6 +311,7 @@ export function buildFixBrief(input: FixBriefInput): string {
     `# Fix round ${input.round} of ${input.maxRounds} for PR #${input.pr}`,
     `This branch is the factory's open PR for the task below. Fix what the review and the checks found on commit ${sha}, and commit on this branch. \`git diff ${input.mainSha}...HEAD\` shows the whole PR.`,
     'When a finding is wrong, leave the code as it is and give the reason in .factory/pr-body.md.',
+    'The installed packages and src/i18n/locales/en.json come from main. After a change to en.ts, run `pnpm run build:en-locale`. If the PR changes the dependencies, report failed: a fix round cannot install packages.',
   ];
   if (input.greptileSummary !== null || input.findings.length > 0) {
     parts.push(`## Greptile review of ${sha}`);

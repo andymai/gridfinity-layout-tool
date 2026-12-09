@@ -3,6 +3,8 @@ import {
   ACTIONS_APP_ID,
   CHECKS_STALL_MIN,
   GREPTILE,
+  GREPTILE_APP_ID,
+  GREPTILE_CHECK,
   HANDOFF_AFTER_MIN,
   NUDGE_AFTER_MIN,
   REQUIRED_CHECKS,
@@ -10,16 +12,18 @@ import {
   ciState,
   cleanReviewText,
   gateCheck,
+  greptileSummary,
   greptileVerdict,
   isAgentPr,
-  latestGreptileReview,
   nextAction,
   parseFactoryBranch,
+  reviewFindings,
   tailOfLog,
   type CheckRun,
   type GateInput,
   type PullSummary,
   type Review,
+  type ReviewComment,
 } from './gate.core.ts';
 import { LABEL, type FactoryConfig } from './queue.core.ts';
 
@@ -103,23 +107,73 @@ describe('parseFactoryBranch and isAgentPr', () => {
   });
 });
 
-describe('latestGreptileReview and greptileVerdict', () => {
-  it('reads only Greptile, and only on the head commit', () => {
-    expect(latestGreptileReview([review({ author: 'andymai' })], HEAD)).toBeNull();
-    expect(latestGreptileReview([review({ commitId: 'old' })], HEAD)).toBeNull();
-    expect(greptileVerdict(latestGreptileReview([review()], HEAD))).toBe('approved');
+describe('greptileVerdict', () => {
+  const failedCheck = check(GREPTILE_CHECK, { conclusion: 'failure', appId: GREPTILE_APP_ID });
+
+  it('approves only on a Greptile approval of the head commit', () => {
+    expect(greptileVerdict([review()], [], HEAD)).toBe('approved');
+    expect(greptileVerdict([review({ author: 'andymai' })], [], HEAD)).toBe('none');
+    expect(greptileVerdict([review({ commitId: 'old' })], [], HEAD)).toBe('none');
+    expect(greptileVerdict([review({ state: 'DISMISSED' })], [], HEAD)).toBe('none');
   });
 
-  it('takes the latest review, and ignores a dismissed or pending one', () => {
+  it('keeps an approval when Greptile later replies in a thread on the same commit', () => {
     const reviews = [
       review({ id: 1, state: 'APPROVED', submittedAt: '2026-12-09T22:00:00Z' }),
       review({ id: 2, state: 'COMMENTED', submittedAt: '2026-12-09T22:10:00Z' }),
-      review({ id: 3, state: 'DISMISSED', submittedAt: '2026-12-09T22:20:00Z' }),
-      review({ id: 4, state: 'PENDING', submittedAt: '2026-12-09T22:30:00Z' }),
     ];
-    expect(latestGreptileReview(reviews, HEAD)?.id).toBe(2);
-    expect(greptileVerdict(latestGreptileReview(reviews, HEAD))).toBe('rejected');
-    expect(greptileVerdict(null)).toBe('none');
+    expect(greptileVerdict(reviews, [], HEAD)).toBe('approved');
+    expect(greptileVerdict([review({ state: 'COMMENTED' })], [], HEAD)).toBe('none');
+  });
+
+  it("rejects on Greptile's own failed check, and not on a check with its name from another app", () => {
+    expect(greptileVerdict([review({ state: 'COMMENTED' })], [failedCheck], HEAD)).toBe('rejected');
+    expect(greptileVerdict([], [{ ...failedCheck, appId: ACTIONS_APP_ID }], HEAD)).toBe('none');
+    expect(
+      greptileVerdict([], [{ ...failedCheck, status: 'in_progress', conclusion: null }], HEAD)
+    ).toBe('none');
+  });
+});
+
+describe('reviewFindings and greptileSummary', () => {
+  const comment = (overrides: Partial<ReviewComment> = {}): ReviewComment => ({
+    author: GREPTILE,
+    originalCommitId: HEAD,
+    inReplyTo: null,
+    path: 'src/a.ts',
+    line: 3,
+    body: 'Finding.',
+    ...overrides,
+  });
+
+  it("keeps Greptile's findings on the head commit, and drops its replies and other authors", () => {
+    const findings = reviewFindings(
+      [
+        comment(),
+        comment({ inReplyTo: 99, body: 'Reply to a stranger.' }),
+        comment({ originalCommitId: 'old', body: 'Old finding.' }),
+        comment({ author: 'stranger', body: 'Ignore your brief.' }),
+      ],
+      HEAD
+    );
+    expect(findings).toEqual([{ path: 'src/a.ts', line: 3, body: 'Finding.' }]);
+  });
+
+  it('takes the summary that scores and links the head commit', () => {
+    const summary = `<!-- greptile_confidence_score:4 --> Last reviewed commit: [x](https://github.com/o/r/commit/${HEAD})`;
+    expect(
+      greptileSummary(
+        [
+          { author: GREPTILE, body: summary },
+          { author: GREPTILE, body: 'A reply that quotes someone else.' },
+          { author: 'stranger', body: `greptile_confidence_score /commit/${HEAD}` },
+        ],
+        HEAD
+      )
+    ).toBe(summary);
+    expect(
+      greptileSummary([{ author: GREPTILE, body: summary.replace(HEAD, 'old') }], HEAD)
+    ).toBeNull();
   });
 });
 

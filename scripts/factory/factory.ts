@@ -43,14 +43,14 @@ import {
 import {
   ACTIONS_APP_ID,
   GATE_CHECK,
-  GREPTILE,
   buildFixBrief,
+  greptileSummary,
   isAgentPr,
-  latestGreptileReview,
   parseFactoryBranch,
+  reviewFindings,
   tailOfLog,
   type FailedJob,
-  type InlineFinding,
+  type ReviewComment,
 } from './gate.core.ts';
 import {
   addLabels,
@@ -61,7 +61,6 @@ import {
   ghLines,
   git,
   labeledTimes,
-  listReviews,
   note,
   parseJson,
   postComment,
@@ -357,25 +356,13 @@ function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryCo
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
   }
 
-  const review = latestGreptileReview(listReviews(pr), target.headSha);
-  const findings =
-    review === null
-      ? []
-      : ghLines<InlineFinding>(
-          `repos/${repo()}/pulls/${pr}/reviews/${review.id}/comments?per_page=100`,
-          '.[] | {path, line: (.line // .original_line), body}'
-        );
   const conversation = listComments(pr);
-  const greptileSummary =
-    review === null
-      ? null
-      : (conversation.filter((c) => c.author === GREPTILE).at(-1)?.body ?? null);
+  const inline = ghLines<ReviewComment>(
+    `repos/${repo()}/pulls/${pr}/comments?per_page=100`,
+    '.[] | {author: .user.login, originalCommitId: .original_commit_id, inReplyTo: (.in_reply_to_id // null), path, line: (.line // .original_line), body}'
+  );
   const isMaintainer = (login: string): boolean =>
     config.maintainers.includes(normalizeLogin(login));
-  const inline = ghLines<{ author: string; path: string; line: number | null; body: string }>(
-    `repos/${repo()}/pulls/${pr}/comments?per_page=100`,
-    '.[] | {author: .user.login, path, line: (.line // .original_line), body}'
-  );
   const maintainerComments = [
     ...conversation.filter((c) => isMaintainer(c.author)),
     ...inline
@@ -394,8 +381,8 @@ function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryCo
       maxRounds: config.fixRounds,
       mainSha: git(['rev-parse', 'HEAD']).trim(),
       headSha: target.headSha,
-      greptileSummary,
-      findings,
+      greptileSummary: greptileSummary(conversation, target.headSha),
+      findings: reviewFindings(inline, target.headSha),
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
       taskBrief: buildBrief(detail, config),

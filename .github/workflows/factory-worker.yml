@@ -88,26 +88,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # A fix round continues the PR's branch. The brief above came from main's
-      # code, before any of the PR's code is on disk.
+      - name: Build the English locale
+        run: pnpm run build:en-locale
+
+      # A fix round continues the PR's branch. No code from that branch may run
+      # outside the agent's sandbox: a hosted runner gives every step sudo, so
+      # it could start a process that reads the agent's token in a later step.
+      # The packages and en.json above come from main, and the switch runs no
+      # git hooks, since core.hooksPath points into the work tree.
       - name: Start the work branch
         id: start
-        env:
-          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
           if [ "$FACTORY_PR" != "0" ]; then
             git fetch --quiet origin "refs/heads/$FACTORY_BRANCH"
-            git switch -c "$FACTORY_BRANCH" FETCH_HEAD
-            if ! git diff --quiet "$BASE_SHA" HEAD -- pnpm-lock.yaml; then
-              pnpm install --frozen-lockfile
-            fi
+            git -c core.hooksPath=/dev/null switch -c "$FACTORY_BRANCH" FETCH_HEAD
           else
-            git switch -c "$FACTORY_BRANCH"
+            git -c core.hooksPath=/dev/null switch -c "$FACTORY_BRANCH"
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Build the English locale
-        run: pnpm run build:en-locale
 
       # The action installs bubblewrap only when allowed_non_write_users is set.
       # With it, the scrub below also puts the agent's commands in their own PID

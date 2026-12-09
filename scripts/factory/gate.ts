@@ -18,7 +18,6 @@ import {
   gateCheck,
   greptileVerdict,
   isAgentPr,
-  latestGreptileReview,
   nextAction,
   type CheckRun,
   type GateAction,
@@ -198,11 +197,11 @@ function evaluate(pr: PullSummary, config: FactoryConfig, enabled: boolean): boo
     return false;
   }
 
-  const greptile = greptileVerdict(latestGreptileReview(listReviews(pr.number), pr.headSha));
+  const checks = headChecks(pr.headSha);
+  const greptile = greptileVerdict(listReviews(pr.number), checks, pr.headSha);
   upsertCheck(pr.headSha, latest, gateCheck({ agent, headSha: pr.headSha, greptile }));
   if (!enabled) return false;
 
-  const checks = headChecks(pr.headSha);
   const waitedMin = latest === undefined ? 0 : (Date.now() - Date.parse(latest.startedAt)) / 60_000;
   const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length;
   const action = nextAction({
