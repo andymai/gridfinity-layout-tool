@@ -1,2 +1,6 @@
 # Block source maps from production deployment
 dist/**/*.map
+
+# Vercel builds each .ts file under api/ as a function, also a test file.
+api/**/*.test.ts
+api/**/__snapshots__/
