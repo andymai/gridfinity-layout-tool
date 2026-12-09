@@ -1,0 +1,40 @@
+src/features/ask-ai/store/askAiPrefs.test.ts
+  s_92ac8ecdf864f5::t_7b642bcd7879e0 76
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 12,63,75,77-79
+  s_92ac8ecdf864f5::t_33f49f118fecb9 80
+src/features/ask-ai/hooks/useOpenPlan.test.ts
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 16,38-39,88,145
+src/features/ask-ai/components/AskAiNote/AskAiNote.test.tsx
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 1-12
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 16,214
+src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.tsx
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 1,3,5,7,17-18,53-58,63,68-73
+src/features/ask-ai/components/AskAiNote/AskAiNote.tsx
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 1-26
+src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.test.tsx
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 1,4,22,24-26,28-31,33-36,38-40,50-51
+  s_92ac8ecdf864f5::t_7b642bcd7879e0 2,19-21,23,32,37,41-49
+src/features/ask-ai/store/askAiPrefs.ts
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 10,42-43,52,60,86-89,96-97,102
+src/features/ask-ai/components/AskAiNote/index.ts
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 1
+src/features/ask-ai/hooks/useOpenPlan.ts
+  s_92ac8ecdf864f5::t_f07354ccc79fe5 11,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7b3ff8d530ea8aa9a23f2b66954d52744b880fe",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
