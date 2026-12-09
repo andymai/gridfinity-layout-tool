@@ -3,6 +3,7 @@ import type { PreparedCall, ReaderRequest, RequestAnswer } from '@/agent/client/
 import { useLayoutStore } from '@/core/store';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import type { ChangeCallData } from '../../utils/browserCalls';
@@ -39,10 +40,6 @@ function changeState(changes: readonly PreparedCall[]): 'none' | 'ok' | 'blocked
   return changes.every((call) => call.unavailable) ? 'blocked' : 'ok';
 }
 
-const reduceMotion = (): boolean =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * A request from Ask AI that waits for the reader: reads of their data, which
  * they allow or not, and changes to the open layout, which they apply or not.
@@ -57,7 +54,6 @@ export function AskAiRequestCard({
 }: AskAiRequestCardProps) {
   const t = useTranslation();
   const headingId = useId();
-  const card = useRef<HTMLElement>(null);
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   const record = useAskAiDecisions((s) => s.record);
   // A read that the app answered at once, such as the trace of a sent photo, is not the reader's to allow.
@@ -95,13 +91,6 @@ export function AskAiRequestCard({
     onAnswer({ reads: true });
   }, [silent, asking, onAnswer]);
 
-  // The whole card comes into view when it asks, so Apply is never below the fold.
-  useEffect(() => {
-    const el = card.current;
-    if (!asking || !el || typeof el.scrollIntoView !== 'function') return;
-    el.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
-  }, [asking]);
-
   function answerReads(allow: boolean, scope?: 'chat' | 'always'): void {
     const prefs = useAskAiPrefs.getState();
     if (scope === 'chat') prefs.allowReadsForChat();
@@ -132,7 +121,7 @@ export function AskAiRequestCard({
   const title = change === 'none' ? t('askAi.request.readTitle') : (changes[0]?.title ?? '');
   return (
     <section
-      ref={card}
+      {...(asking ? { [KEEP_IN_VIEW]: '' } : {})}
       className={cn(
         'animate-fade-in-up overflow-hidden rounded-xl border bg-surface/50',
         change === 'none' ? 'border-stroke' : 'border-stroke-strong shadow-[var(--shadow-floating)]'

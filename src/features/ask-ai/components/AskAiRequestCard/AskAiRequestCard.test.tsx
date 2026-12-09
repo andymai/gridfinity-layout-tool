@@ -4,6 +4,7 @@ import type { ReaderRequest } from '@/agent/client/session';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { layerId, layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiRequestCard } from './AskAiRequestCard';
@@ -280,8 +281,6 @@ describe('AskAiRequestCard', () => {
   });
 
   it('shows the map first, then the set grouped by kind with no places, and one Undo for all', () => {
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
     const add = (label: string) => ({
       op: 'addBin',
       layer: { id: 'layer1' },
@@ -316,7 +315,18 @@ describe('AskAiRequestCard', () => {
     expect(card).toHaveTextContent('New');
     expect(card).not.toHaveTextContent('Already there');
     expect(card).toHaveTextContent('Nothing changes until you press Apply.');
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  it('asks the chat to keep it whole in view, only while it asks', () => {
+    const read = request([
+      { id: 'r', title: 'Your layout “Desk”', preview: 'Layout.', data: {}, unavailable: false },
+    ]);
+    const { container, rerender } = render(<AskAiRequestCard request={read} onAnswer={vi.fn()} />);
+    expect(container.querySelector(`[${KEEP_IN_VIEW}]`)).toBe(
+      screen.getByRole('group', { name: 'Ask AI wants to read your saved data' })
+    );
+    rerender(<AskAiRequestCard request={{ ...read, state: 'sending' }} onAnswer={vi.fn()} />);
+    expect(container.querySelector(`[${KEEP_IN_VIEW}]`)).toBeNull();
   });
 
   it("remembers Don't apply, so the card leaves a Not applied row", () => {
