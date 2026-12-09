@@ -46,6 +46,18 @@ function nextTime(): number {
 
 const newestFirst = (a: SavedChat, b: SavedChat): number => b.updatedAt - a.updatedAt;
 
+const listeners = new Set<() => void>();
+
+/** Calls the listener after each change that this page makes to the history. */
+export function subscribeHistory(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function changed(): void {
+  for (const listener of listeners) listener();
+}
+
 function titleOf(conversation: Conversation): string | null {
   const first = conversation.earlier?.at(0) ?? conversation.turns.at(0);
   return first ? first.question.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_CHARS) : null;
@@ -88,14 +100,40 @@ export async function saveChat(
 ): Promise<void> {
   if (isAppDataCleared()) return;
   try {
-    await historyDb.run((db) =>
+    const wrote = await historyDb.run(async (db) => {
       // Again here: the open, or a second run on a new connection, can end after the clear.
-      db && !isAppDataCleared() ? write(db, conversation, limits) : Promise.resolve()
-    );
+      if (!db || isAppDataCleared()) return false;
+      await write(db, conversation, limits);
+      return true;
+    });
+    if (wrote) changed();
   } catch {
     // A full or blocked database keeps the chat for its tab only.
   }
 }
+
+async function remove(id: string | null): Promise<boolean> {
+  try {
+    const removed = await historyDb.run(async (db) => {
+      if (!db) return false;
+      const tx = db.transaction([CHATS, BODIES], 'readwrite');
+      for (const name of [CHATS, BODIES]) {
+        const store = tx.objectStore(name);
+        await (id === null ? store.clear() : store.delete(id));
+      }
+      await tx.done;
+      return true;
+    });
+    if (removed) changed();
+    return removed;
+  } catch {
+    return false;
+  }
+}
+
+export const deleteChat = (id: string): Promise<boolean> => remove(id);
+
+export const clearChats = (): Promise<boolean> => remove(null);
 
 export async function listChats(): Promise<SavedChat[]> {
   try {

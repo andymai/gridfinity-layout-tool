@@ -115,11 +115,11 @@ export function createSession(host: SessionHost): Session {
     return conversation;
   }
 
-  function keep(next: Conversation): void {
+  function keep(next: Conversation, changed = true): void {
     conversation = next;
     state.fill = chatFill(next);
     saveConversation(host.storage(), host.storageKey, next);
-    host.kept?.(next);
+    if (changed) host.kept?.(next);
   }
 
   // A full chat of a few huge turns condenses too: the server keeps fewer of them.
@@ -490,14 +490,16 @@ export function createSession(host: SessionHost): Session {
     controller?.abort();
   }
 
-  function restore(): void {
-    if (state.exchanges.length > 0) return;
-    const restored = chat();
-    state.fill = chatFill(restored);
-    const shown = restoredExchanges(restored, () => nextId++);
+  function show(shownChat: Conversation): void {
+    state.fill = chatFill(shownChat);
+    const shown = restoredExchanges(shownChat, () => nextId++);
     state.earlier = shown.earlier;
     state.exchanges = shown.exchanges;
     changed();
+  }
+
+  function restore(): void {
+    if (state.exchanges.length === 0) show(chat());
   }
 
   async function retry(page: string): Promise<void> {
@@ -516,14 +518,14 @@ export function createSession(host: SessionHost): Session {
     await ask(last.question, page, last.command, last.photo);
   }
 
-  function newChat(): void {
+  function open(next: Conversation): void {
     stop();
     unanswered.clear();
-    keep(newConversation(host.newId));
-    state.earlier = [];
-    state.exchanges = [];
-    changed();
+    keep(next, false);
+    show(next);
   }
+
+  const newChat = (): void => open(newConversation(host.newId));
 
   function sendFeedback(
     target: Exchange,
@@ -549,6 +551,8 @@ export function createSession(host: SessionHost): Session {
     stop,
     retry,
     newChat,
+    open,
+    chatId: () => chat().sessionId,
     compact,
     canCompact,
     sendFeedback,
