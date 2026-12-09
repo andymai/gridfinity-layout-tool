@@ -25,14 +25,17 @@ function logSpendError(caught: unknown): void {
 
 // Once a round has run, a failed spend write must not fail it, or a retry would
 // ask the model again. A failed reserve fails the question before any call.
-export function roundBudget(door: Door): RoundBudget {
+export function roundBudget(
+  door: Door,
+  reserveUsd: (inputTokens: number) => number = roundReserveUsd
+): RoundBudget {
   const redis = getRedis();
   let held: { readonly day: string; readonly usd: number } | null = null;
   return {
     async reserve(inputTokens = 0) {
       if (!redis) return process.env.VERCEL_ENV !== 'production';
       const day = spendDay();
-      const usd = roundReserveUsd(inputTokens);
+      const usd = reserveUsd(inputTokens);
       const ok = await reserveSpend(redis, usd, dailyCapUsd(door), day, door);
       if (ok) held = { day, usd };
       return ok;

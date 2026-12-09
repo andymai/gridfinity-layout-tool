@@ -39,6 +39,8 @@ export type RateLimitAction =
   | 'app.ask'
   | 'docs.compact'
   | 'app.compact'
+  | 'docs.title'
+  | 'app.title'
   | 'mcp.call'
   | 'mcp.account'
   | 'oauth.token'
@@ -153,6 +155,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // Compaction in place condenses a chat at most once every few questions.
   'docs.compact': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP
   'app.compact': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP
+  'docs.title': { limit: 30, windowSeconds: 60 * 60 },
+  'app.title': { limit: 30, windowSeconds: 60 * 60 },
   'docs.feedback': { limit: 60, windowSeconds: 60 * 60 }, // 60/hour per IP
   // Hosted MCP clients share egress IPs across their users, so the per-IP
   // limit is loose; the daily cap in api/mcp.ts bounds the total.

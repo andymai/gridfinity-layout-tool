@@ -18,6 +18,7 @@
  *   trace:tokens:{YYYY-MM-DD}       → GPU trace tokens handed out on one UTC day, 2-day TTL
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
+ *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
  *   users:{uid}:sessions            → SET of session tokens owned by a user
  *   users:{uid}:profile             → user profile (email, provider, etc.)
@@ -212,6 +213,10 @@ export function traceTokensKey(day: string): string {
 /** A pending Ask AI turn's nonce, held so that one resume cannot run twice. */
 export function docsAskResumeKey(nonce: string): string {
   return `docsAsk:resume:${nonce}`;
+}
+
+export function docsAskTitleKey(signature: string): string {
+  return `docsAsk:title:${signature}`;
 }
 
 /**
