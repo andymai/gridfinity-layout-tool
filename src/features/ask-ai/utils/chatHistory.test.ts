@@ -10,6 +10,7 @@ import {
   saveChat,
   subscribeHistory,
 } from './chatHistory';
+import type { ChatPlace } from './chatHistory';
 
 const turn = (question: string, answer = `About ${question}`): StoredTurn => ({
   question,
@@ -62,7 +63,15 @@ describe('the chat history', () => {
         bytes: bytesOf(saved),
       },
     ]);
-    expect(await loadChat('a')).toEqual(saved);
+    expect((await loadChat('a'))?.conversation).toEqual(saved);
+  });
+
+  it('gives a chat back with its place: the entry, and the time of its last write', async () => {
+    const saved = chat('a', 'First?');
+    const place = await saveChat(saved);
+
+    expect(place).toEqual({ id: 'a', updatedAt: (await listChats())[0]?.updatedAt });
+    expect(await loadChat('a')).toEqual({ conversation: saved, place });
   });
 
   it('lists the chats newest first, and moves a chat that is saved again to the top', async () => {
@@ -73,7 +82,7 @@ describe('the chat history', () => {
     const longer = chat('a', 'First?', 'First again?');
     await saveChat(longer);
     expect(await titles()).toEqual(['First?', 'Second?']);
-    expect(await loadChat('a')).toEqual(longer);
+    expect((await loadChat('a'))?.conversation).toEqual(longer);
   });
 
   it('gives two saves in one millisecond an order', async () => {
@@ -90,9 +99,9 @@ describe('the chat history', () => {
 
   it('drops the oldest chat past the count limit, with its questions and answers', async () => {
     const limits = { chats: 2, bytes: HISTORY_LIMITS.bytes };
-    await saveChat(chat('a', 'First?'), limits);
-    await saveChat(chat('b', 'Second?'), limits);
-    await saveChat(chat('c', 'Third?'), limits);
+    await saveChat(chat('a', 'First?'), { limits });
+    await saveChat(chat('b', 'Second?'), { limits });
+    await saveChat(chat('c', 'Third?'), { limits });
 
     expect(await titles()).toEqual(['Third?', 'Second?']);
     expect(await loadChat('a')).toBeNull();
@@ -102,11 +111,11 @@ describe('the chat history', () => {
   it('drops the oldest chats until the rest fit in the byte limit', async () => {
     const one = bytesOf(chat('a', 'First?!'));
     const limits = { chats: 20, bytes: one * 2 };
-    await saveChat(chat('a', 'First?!'), limits);
-    await saveChat(chat('b', 'Second?'), limits);
+    await saveChat(chat('a', 'First?!'), { limits });
+    await saveChat(chat('b', 'Second?'), { limits });
     expect(await titles()).toEqual(['Second?', 'First?!']);
 
-    await saveChat(chat('c', 'Third?!'), limits);
+    await saveChat(chat('c', 'Third?!'), { limits });
     expect(await titles()).toEqual(['Third?!', 'Second?']);
     expect(await loadChat('a')).toBeNull();
   });
@@ -116,17 +125,17 @@ describe('the chat history', () => {
     const limits = { chats: 20, bytes: JSON.stringify(accented).length };
     expect(bytesOf(accented)).toBeGreaterThan(limits.bytes);
 
-    await saveChat(accented, limits);
+    await saveChat(accented, { limits });
     expect(await listChats()).toEqual([]);
   });
 
   it('takes a chat out when it grows past the byte limit, and keeps the other chats', async () => {
     const small = chat('a', 'First?');
     const limits = { chats: 20, bytes: bytesOf(small) * 2 };
-    await saveChat(chat('b', 'Other?'), limits);
-    await saveChat(small, limits);
+    await saveChat(chat('b', 'Other?'), { limits });
+    await saveChat(small, { limits });
 
-    await saveChat(chat('a', 'First?', 'Second?', 'Third?'), limits);
+    await saveChat(chat('a', 'First?', 'Second?', 'Third?'), { limits });
     expect(await titles()).toEqual(['Other?']);
     expect(await loadChat('a')).toBeNull();
   });
@@ -160,7 +169,7 @@ describe('the chat history', () => {
     };
     await saveChat(restarted);
     expect(await titles()).toEqual(['Before?']);
-    expect(await loadChat('a')).toEqual(restarted);
+    expect((await loadChat('a'))?.conversation).toEqual(restarted);
   });
 
   it('puts the title on one line and cuts it at 120 characters', async () => {
@@ -173,7 +182,7 @@ describe('the chat history', () => {
   it('keeps the later of two saves of one chat that start in one tick', async () => {
     const later = chat('a', 'First?', 'Second?');
     await Promise.all([saveChat(chat('a', 'First?')), saveChat(later)]);
-    expect(await loadChat('a')).toEqual(later);
+    expect((await loadChat('a'))?.conversation).toEqual(later);
     expect(await listChats()).toHaveLength(1);
   });
 
@@ -182,7 +191,7 @@ describe('the chat history', () => {
     const circular: Record<string, unknown> = { sessionId: 'b', turns: [turn('Second?')] };
     circular.self = circular;
 
-    await expect(saveChat(circular as unknown as Conversation)).resolves.toBeUndefined();
+    await expect(saveChat(circular as unknown as Conversation)).resolves.toBeNull();
     expect(await titles()).toEqual(['First?']);
   });
 
@@ -194,7 +203,7 @@ describe('the chat history', () => {
     const good = turn('Good?');
     const stored = { sessionId: 'a', turns: [good, { question: 'No signature?' }] };
     await saveChat(stored as unknown as Conversation);
-    expect(await loadChat('a')).toEqual({ sessionId: 'a', turns: [good] });
+    expect((await loadChat('a'))?.conversation).toEqual({ sessionId: 'a', turns: [good] });
   });
 
   it('does not block a delete of its database, so "Clear all data" removes the chats', async () => {
@@ -204,6 +213,67 @@ describe('the chat history', () => {
 
     await saveChat(chat('b', 'After the clear?'));
     expect(await titles()).toEqual(['After the clear?']);
+  });
+
+  describe('a save to the place of a tab', () => {
+    const NEW: ChatPlace = { id: 'a', updatedAt: 0 };
+
+    it('writes the entry again while no other tab wrote it', async () => {
+      const first = await saveChat(chat('a', 'First?'), { place: NEW });
+      const second = await saveChat(chat('a', 'First?', 'Second?'), { place: first ?? NEW });
+
+      expect(second?.id).toBe('a');
+      expect(second?.updatedAt).toBeGreaterThan(first?.updatedAt ?? Infinity);
+      expect(await listChats()).toHaveLength(1);
+    });
+
+    it('writes a new entry when another tab wrote the entry after this tab read it, and keeps both', async () => {
+      const read = (await saveChat(chat('a', 'First?'))) ?? NEW;
+      const theirs = chat('a', 'First?', 'Theirs?');
+      await saveChat(theirs, { place: read });
+
+      const ours = chat('a', 'First?', 'Ours?');
+      const place = (await saveChat(ours, { place: read })) ?? NEW;
+
+      expect(place.id).not.toBe('a');
+      expect((await loadChat('a'))?.conversation).toEqual(theirs);
+      expect(await loadChat(place.id)).toEqual({ conversation: ours, place });
+
+      const longer = chat('a', 'First?', 'Ours?', 'More?');
+      expect((await saveChat(longer, { place }))?.id).toBe(place.id);
+      expect((await listChats()).map((saved) => saved.id)).toEqual([place.id, 'a']);
+    });
+
+    it('writes a new entry for a new chat when a copy of the tab saved that chat first', async () => {
+      await saveChat(chat('a', 'Theirs?'), { place: NEW });
+      const place = await saveChat(chat('a', 'Ours?'), { place: NEW });
+
+      expect(place?.id).not.toBe('a');
+      expect(await titles()).toEqual(['Ours?', 'Theirs?']);
+    });
+
+    it('writes the entry again after another tab deleted it', async () => {
+      const read = (await saveChat(chat('a', 'First?'))) ?? NEW;
+      await deleteChat('a');
+
+      expect((await saveChat(chat('a', 'First?', 'Second?'), { place: read }))?.id).toBe('a');
+      expect(await listChats()).toHaveLength(1);
+    });
+
+    it('gives each write of an entry a later time, also from a tab whose clock is behind', async () => {
+      const read = (await saveChat(chat('a', 'First?'))) ?? NEW;
+      vi.resetModules();
+      const otherTab = await import('./chatHistory');
+      vi.spyOn(Date, 'now').mockReturnValue(1000);
+
+      const place = await otherTab.saveChat(chat('a', 'First?', 'Second?'), { place: read });
+
+      expect(place).toEqual({ id: 'a', updatedAt: read.updatedAt + 1 });
+    });
+
+    it('gives time zero for a chat that does not stay in the history', async () => {
+      expect(await saveChat(chat('a'), { place: NEW })).toEqual(NEW);
+    });
   });
 
   describe('a delete', () => {
@@ -321,7 +391,7 @@ describe('the chat history', () => {
     vi.stubGlobal('indexedDB', { open });
     vi.resetModules();
     const fresh = await import('./chatHistory');
-    await expect(fresh.saveChat(chat('a', 'First?'))).resolves.toBeUndefined();
+    await expect(fresh.saveChat(chat('a', 'First?'))).resolves.toBeNull();
     expect(await fresh.listChats()).toEqual([]);
     expect(await fresh.loadChat('a')).toBeNull();
     expect(open).toHaveBeenCalledTimes(1);

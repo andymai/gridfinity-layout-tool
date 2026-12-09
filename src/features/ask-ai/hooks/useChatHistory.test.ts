@@ -5,6 +5,7 @@ import type { Conversation } from '@/agent/client/history';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import { chatSession } from '../utils/askAiChat';
 import { listChats, loadChat, saveChat } from '../utils/chatHistory';
+import { chatsKept, keepChat } from '../utils/chatPlace';
 import { useChatHistory } from './useChatHistory';
 
 const turn = (question: string) => ({
@@ -56,11 +57,39 @@ function fromAnotherTab(
 const titles = (result: { current: ReturnType<typeof useChatHistory> }): string[] =>
   result.current.chats.map((saved) => saved.title);
 
+const longer = (conversation: Conversation, question: string): Conversation => ({
+  ...conversation,
+  turns: [...conversation.turns, turn(question)],
+});
+const questionsOf = async (id: string): Promise<string[] | undefined> =>
+  (await loadChat(id))?.conversation.turns.map((stored) => stored.question);
+const entries = async (): Promise<string[]> => (await listChats()).map((saved) => saved.id);
+
+/**
+ * One chat that two tabs went on with: the entry of its id holds the line of
+ * the other tab, and `fork` is the entry of this tab's line. The id is new in
+ * each test, because the places of a test stay in the module.
+ */
+async function twoLines(
+  id: string
+): Promise<{ theirs: Conversation; ours: Conversation; fork: string }> {
+  const start = chat(id, 'First?');
+  const read = await saveChat(start);
+  const theirs = longer(start, 'Theirs?');
+  const ours = longer(start, 'Ours?');
+  await saveChat(theirs, { place: read ?? undefined });
+  const place = await saveChat(ours, { place: read ?? undefined });
+  if (!place || place.id === id) throw new Error('The second line has no entry of its own.');
+  return { theirs, ours, fork: place.id };
+}
+
 beforeEach(async () => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
   chatSession().newChat();
+  // A save of the test before would land in the history of this one.
+  await chatsKept();
   await listChats();
   await new Promise<void>((resolve) => {
     const request = indexedDB.deleteDatabase(ASK_AI_HISTORY_DB_NAME);
@@ -272,6 +301,84 @@ describe('useChatHistory', () => {
     expect(chatSession().chatId()).not.toBe('b');
     expect(titles(result)).toEqual(['First?']);
     expect(await loadChat('b')).toBeNull();
+  });
+
+  describe('with a chat that two tabs went on with', () => {
+    it('goes on with an opened chat in the entry that it came from', async () => {
+      const { ours, fork } = await twoLines('lines-1');
+      const { result } = mount();
+      await act(() => result.current.open(fork));
+      expect(chatSession().chatId()).toBe('lines-1');
+      expect(result.current.currentId()).toBe(fork);
+
+      await act(() => keepChat(longer(ours, 'More?')));
+
+      expect(await questionsOf(fork)).toEqual(['First?', 'Ours?', 'More?']);
+      expect(await questionsOf('lines-1')).toEqual(['First?', 'Theirs?']);
+      expect(await listChats()).toHaveLength(2);
+    });
+
+    it('opens the other line of the chat that the panel shows', async () => {
+      const { theirs, fork } = await twoLines('lines-2');
+      const { result, show } = mount();
+      await act(() => result.current.open(fork));
+      show.mockClear();
+
+      await act(() => result.current.open('lines-2'));
+
+      expect(show).toHaveBeenCalledExactlyOnceWith(theirs);
+      expect(result.current.currentId()).toBe('lines-2');
+    });
+
+    it('lets the saves of the line in the panel land before it opens the other line', async () => {
+      const { ours, fork } = await twoLines('lines-3');
+      const { result } = mount();
+      await act(() => result.current.open(fork));
+      void keepChat(longer(ours, 'More?'));
+      void keepChat(longer(longer(ours, 'More?'), 'Most?'));
+
+      await act(() => result.current.open('lines-3'));
+      await act(() => chatsKept());
+
+      expect(await questionsOf('lines-3')).toEqual(['First?', 'Theirs?']);
+      expect(await questionsOf(fork)).toEqual(['First?', 'Ours?', 'More?', 'Most?']);
+      expect(result.current.currentId()).toBe('lines-3');
+    });
+
+    it('starts a new chat when it deletes the entry of the line in the panel, and keeps the other line', async () => {
+      const { fork } = await twoLines('lines-4');
+      const { result, show } = mount();
+      await act(() => result.current.open(fork));
+      show.mockClear();
+
+      await act(async () => void (await result.current.remove(fork)));
+
+      expect(show).toHaveBeenCalledExactlyOnceWith();
+      expect(await entries()).toEqual(['lines-4']);
+    });
+
+    it('keeps the line in the panel when it deletes the other line', async () => {
+      const { fork } = await twoLines('lines-5');
+      const { result, show } = mount();
+      await act(() => result.current.open(fork));
+      show.mockClear();
+
+      await act(async () => void (await result.current.remove('lines-5')));
+
+      expect(show).not.toHaveBeenCalled();
+      expect(result.current.currentId()).toBe(fork);
+      expect(await entries()).toEqual([fork]);
+    });
+  });
+
+  it('lets a save that still waits land before a delete, so the chat does not come back', async () => {
+    const { result } = mount();
+    void keepChat(chat('waits-1', 'First?'));
+
+    await act(async () => void (await result.current.remove('waits-1')));
+    await act(() => chatsKept());
+
+    expect(await listChats()).toEqual([]);
   });
 
   it('clears each chat, starts a new one, closes the menu and hands the focus on', async () => {

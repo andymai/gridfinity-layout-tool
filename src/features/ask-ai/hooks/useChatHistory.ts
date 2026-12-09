@@ -9,6 +9,7 @@ import {
   subscribeHistory,
 } from '../utils/chatHistory';
 import type { SavedChat } from '../utils/chatHistory';
+import { chatPlace, chatsKept, setChatPlace } from '../utils/chatPlace';
 
 export interface ChatHistoryOptions {
   /** Puts a chat in the panel, or a new one with no argument, and resets what the panel holds for the chat that it leaves. */
@@ -20,6 +21,8 @@ export interface ChatHistoryOptions {
 
 export interface ChatHistory {
   readonly chats: readonly SavedChat[];
+  /** The entry of the chat in the panel. Another tab that went on with the same chat has its own. */
+  readonly currentId: () => string;
   readonly menuOpen: boolean;
   readonly showMenu: () => boolean;
   readonly closeMenu: () => void;
@@ -28,6 +31,8 @@ export interface ChatHistory {
 }
 
 type Counter = { current: number };
+
+const shownEntry = (): string => chatPlace(chatSession().chatId()).id;
 
 async function read(
   counter: Counter,
@@ -69,6 +74,7 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
 
   return {
     chats,
+    currentId: shownEntry,
     menuOpen,
     showMenu: () => {
       if (chats.length === 0 || working) return false;
@@ -82,10 +88,12 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
       const session = chatSession();
       const before = session.chatId();
       const mine = ++opens.current;
-      if (id === before || session.busy()) {
+      if (id === shownEntry() || session.busy()) {
         afterClose();
         return;
       }
+      // A save of the chat that the panel leaves reads that chat's place, which an open can move.
+      await chatsKept();
       const saved = await loadChat(id);
       // While this one loaded, the reader picked again, started a new chat, asked, or closed the panel.
       if (mine !== opens.current || session.chatId() !== before || session.busy()) return;
@@ -93,14 +101,17 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
         void reload();
         return;
       }
-      show(saved);
+      setChatPlace(saved.conversation.sessionId, saved.place);
+      show(saved.conversation);
       afterClose();
     },
     remove: async (id) => {
       const session = chatSession();
       if (session.busy()) return false;
       // The chat in the panel would go back into the history with its next answer.
-      if (id === null || id === session.chatId()) show();
+      if (id === null || id === shownEntry()) show();
+      // A save that still waits would put the chat back after the delete.
+      await chatsKept();
       if (!(await (id === null ? clearChats() : deleteChat(id)))) return false;
       const left = await reload();
       if (left.length === 0) {

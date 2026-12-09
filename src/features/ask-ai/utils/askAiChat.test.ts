@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import { chatSession, chatSnapshot, liveExchange } from './askAiChat';
-import { listChats, loadChat } from './chatHistory';
+import { listChats, loadChat, saveChat } from './chatHistory';
+import { chatsKept } from './chatPlace';
 
 const sse = (events: [string, unknown][]): Response =>
   new Response(events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join(''), {
@@ -46,6 +47,8 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
   chatSession().newChat();
+  // A save of the test before would land in the history of this one.
+  await chatsKept();
   await listChats();
   await new Promise<void>((resolve) => {
     const request = indexedDB.deleteDatabase(ASK_AI_HISTORY_DB_NAME);
@@ -87,10 +90,9 @@ describe('the chat history', () => {
     await vi.waitFor(async () => expect((await listChats()).map((c) => c.title)).toEqual(['Q0?']));
     const [saved] = await listChats();
     expect(saved?.id).toBe(chatSession().chatId());
-    expect((await loadChat(saved?.id ?? ''))?.turns.map((turn) => turn.question)).toEqual([
-      'Q0?',
-      'Q1?',
-    ]);
+    expect(
+      (await loadChat(saved?.id ?? ''))?.conversation.turns.map((turn) => turn.question)
+    ).toEqual(['Q0?', 'Q1?']);
 
     chatSession().newChat();
     fetchMock.mockResolvedValueOnce(answered('Q2?', 2));
@@ -111,15 +113,44 @@ describe('the chat history', () => {
     await vi.waitFor(async () => expect(await listChats()).toHaveLength(2));
 
     const saved = await loadChat(first);
-    if (saved) chatSession().open(saved);
+    if (saved) chatSession().open(saved.conversation);
     expect(chatSnapshot().exchanges.map((e) => e.question)).toEqual(['Q0?']);
     fetchMock.mockResolvedValueOnce(answered('Q2?', 2));
     await chatSession().ask('Q2?', 'app/layout');
 
     await vi.waitFor(async () =>
-      expect((await loadChat(first))?.turns.map((turn) => turn.question)).toEqual(['Q0?', 'Q2?'])
+      expect((await loadChat(first))?.conversation.turns.map((turn) => turn.question)).toEqual([
+        'Q0?',
+        'Q2?',
+      ])
     );
     expect((await listChats()).map((c) => c.title)).toEqual(['Q0?', 'Q1?']);
+  });
+
+  it('keeps the answers of two tabs that go on with one saved chat, each in its own entry', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+    await chatsKept();
+    const there = await loadChat(chatSession().chatId());
+    const first = there?.conversation.turns[0];
+    if (!there || !first) throw new Error('The chat is not in the history.');
+    // What another tab writes after its own next answer.
+    const theirs = { ...first, question: 'QB?', signature: 'b'.repeat(64) };
+    await saveChat({ ...there.conversation, turns: [first, theirs] }, { place: there.place });
+
+    fetchMock.mockResolvedValueOnce(answered('QA?', 1));
+    await chatSession().ask('QA?', 'app/layout');
+    await chatsKept();
+
+    const lines = await Promise.all(
+      (await listChats()).map(async (saved) =>
+        (await loadChat(saved.id))?.conversation.turns.map((turn) => turn.question)
+      )
+    );
+    expect(lines).toEqual([
+      ['Q0?', 'QA?'],
+      ['Q0?', 'QB?'],
+    ]);
   });
 });
 
@@ -143,6 +174,7 @@ describe('a full data clear', () => {
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 20));
     const kept = await history.loadChat(fresh.chatSession().chatId());
-    expect(kept?.turns.map((turn) => turn.question)).toEqual(['Q0?']);
+    expect(kept?.conversation.turns.map((turn) => turn.question)).toEqual(['Q0?']);
+    expect(sessionStorage.getItem('gridfinity:ask-ai-places')).toBeNull();
   });
 });

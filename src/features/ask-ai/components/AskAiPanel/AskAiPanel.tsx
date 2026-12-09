@@ -359,7 +359,7 @@ export function AskAiPanel({
         {history.menuOpen && (
           <AskAiHistoryMenu
             chats={history.chats}
-            currentId={chatSession().chatId()}
+            currentId={history.currentId()}
             anchor={titleButton}
             onOpen={(id) => void history.open(id)}
             onDelete={history.remove}
