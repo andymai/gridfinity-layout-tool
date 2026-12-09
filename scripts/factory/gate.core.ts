@@ -1,0 +1,295 @@
+import { LABEL, normalizeLogin, type FactoryConfig } from './queue.core.ts';
+
+export const GATE_CHECK = 'Factory gate';
+export const GREPTILE = 'greptile-apps[bot]';
+/** The app that owns every check a workflow job or a GITHUB_TOKEN creates. */
+export const ACTIONS_APP_ID = 15368;
+/** The main ruleset's required checks, apart from the gate itself. */
+export const REQUIRED_CHECKS = ['Conventional Commit', 'Build', 'Unit Tests Complete', 'Quality'];
+
+/** Greptile's first review lands within 5 minutes for 9 PRs in 10. */
+export const NUDGE_AFTER_MIN = 15;
+export const HANDOFF_AFTER_MIN = 60;
+export const CHECKS_STALL_MIN = 120;
+
+const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff]);
+const FAILED: ReadonlySet<string> = new Set([
+  'failure',
+  'timed_out',
+  'cancelled',
+  'startup_failure',
+]);
+
+const FACTORY_BRANCH = /^daiku\/issue-(\d+)-\d+$/;
+
+/** The issue that a worker branch belongs to, or null for any other branch. */
+export function parseFactoryBranch(branch: string): number | null {
+  const match = FACTORY_BRANCH.exec(branch);
+  return match === null ? null : Number(match[1]);
+}
+
+export interface PullSummary {
+  readonly number: number;
+  readonly author: string;
+  readonly headRef: string;
+  readonly headSha: string;
+  /** owner/name of the head repository; null when the fork is gone. */
+  readonly headRepo: string | null;
+  readonly labels: readonly string[];
+}
+
+/** Only the App can open a PR as its bot user, and only the worker names branches this way. */
+export function isAgentPr(pr: PullSummary, repo: string, config: FactoryConfig): boolean {
+  return (
+    normalizeLogin(pr.author) === config.bot &&
+    pr.headRepo === repo &&
+    parseFactoryBranch(pr.headRef) !== null
+  );
+}
+
+export interface Review {
+  readonly id: number;
+  readonly author: string;
+  readonly state: string;
+  readonly commitId: string;
+  readonly submittedAt: string;
+}
+
+export type GreptileVerdict = 'approved' | 'rejected' | 'none';
+
+/** Greptile approves only at 5/5. Any review from another account, or on another commit, counts for nothing. */
+export function latestGreptileReview(reviews: readonly Review[], headSha: string): Review | null {
+  return (
+    reviews
+      .filter(
+        (r) =>
+          r.author === GREPTILE &&
+          r.commitId === headSha &&
+          ['APPROVED', 'COMMENTED', 'CHANGES_REQUESTED'].includes(r.state)
+      )
+      .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
+      .at(-1) ?? null
+  );
+}
+
+export function greptileVerdict(review: Review | null): GreptileVerdict {
+  if (review === null) return 'none';
+  return review.state === 'APPROVED' ? 'approved' : 'rejected';
+}
+
+export interface CheckRun {
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly appId: number;
+  /** The workflow run attempt, for a check from a workflow job. */
+  readonly runAttempt: number | null;
+}
+
+export type CiState =
+  | { readonly kind: 'pending' }
+  | { readonly kind: 'passed' }
+  | {
+      readonly kind: 'failed';
+      readonly failed: readonly string[];
+      readonly retryable: readonly string[];
+    };
+
+/** The state of the required checks. A check that another app posts under the same name counts for nothing. */
+export function ciState(checks: readonly CheckRun[], required: readonly string[]): CiState {
+  const own = required.map((name) =>
+    checks.find((c) => c.name === name && c.appId === ACTIONS_APP_ID)
+  );
+  if (own.some((c) => c === undefined || c.status !== 'completed')) return { kind: 'pending' };
+  const failed = own.filter(
+    (c): c is CheckRun => c !== undefined && FAILED.has(c.conclusion ?? '')
+  );
+  if (failed.length === 0) return { kind: 'passed' };
+  return {
+    kind: 'failed',
+    failed: failed.map((c) => c.name),
+    retryable: failed.filter((c) => c.runAttempt === 1).map((c) => c.name),
+  };
+}
+
+export interface GateCheck {
+  /** null while the gate waits. */
+  readonly conclusion: 'success' | 'failure' | null;
+  readonly title: string;
+  readonly summary: string;
+}
+
+export type GateAction =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'rerun'; readonly checks: readonly string[] }
+  | { readonly kind: 'nudge' }
+  | { readonly kind: 'fix'; readonly reason: string }
+  | { readonly kind: 'handoff'; readonly reason: string };
+
+export interface GateInput {
+  readonly agent: boolean;
+  readonly enabled: boolean;
+  readonly headSha: string;
+  readonly labels: readonly string[];
+  readonly greptile: GreptileVerdict;
+  readonly ci: CiState;
+  /** Minutes since the gate first saw the head commit. */
+  readonly waitedMin: number;
+  readonly nudged: boolean;
+  readonly fixRoundsUsed: number;
+  readonly maxFixRounds: number;
+}
+
+const NONE: GateAction = { kind: 'none' };
+
+export function gateCheck(input: Pick<GateInput, 'agent' | 'headSha' | 'greptile'>): GateCheck {
+  const sha = input.headSha.slice(0, 7);
+  if (!input.agent) {
+    return {
+      conclusion: 'success',
+      title: 'Not an agent PR',
+      summary: 'The factory gate applies only to PRs that the factory worker opens.',
+    };
+  }
+  if (input.greptile === 'approved') {
+    return {
+      conclusion: 'success',
+      title: `Greptile approved ${sha}`,
+      summary: 'Greptile scored the head commit 5/5. The PR merges when the required checks pass.',
+    };
+  }
+  if (input.greptile === 'rejected') {
+    return {
+      conclusion: 'failure',
+      title: `Greptile scored ${sha} below 5/5`,
+      summary: 'An agent PR merges only when Greptile scores its head commit 5/5.',
+    };
+  }
+  return {
+    conclusion: null,
+    title: `Waiting for Greptile to review ${sha}`,
+    summary: 'An agent PR merges only when Greptile scores its head commit 5/5.',
+  };
+}
+
+export function nextAction(input: GateInput): GateAction {
+  if (!input.agent || !input.enabled || input.labels.some((l) => BUSY.has(l))) return NONE;
+  const { ci, greptile, waitedMin } = input;
+  const sha = input.headSha.slice(0, 7);
+
+  // A rerun costs minutes; a fix round costs a commit and a new review.
+  if (ci.kind === 'failed' && ci.retryable.length > 0 && greptile !== 'rejected') {
+    return { kind: 'rerun', checks: ci.retryable };
+  }
+  if (greptile === 'none') {
+    if (waitedMin >= HANDOFF_AFTER_MIN) {
+      return {
+        kind: 'handoff',
+        reason: `Greptile did not review ${sha} within ${HANDOFF_AFTER_MIN} minutes.`,
+      };
+    }
+    if (waitedMin >= NUDGE_AFTER_MIN && !input.nudged) return { kind: 'nudge' };
+    // Wait for the review, so that one fix round covers the review and the checks.
+    if (ci.kind !== 'failed' || waitedMin < NUDGE_AFTER_MIN) return NONE;
+  }
+  if (ci.kind === 'pending') {
+    return waitedMin >= CHECKS_STALL_MIN
+      ? {
+          kind: 'handoff',
+          reason: `The required checks did not finish on ${sha} within ${CHECKS_STALL_MIN} minutes.`,
+        }
+      : NONE;
+  }
+  if (greptile !== 'rejected' && ci.kind === 'passed') return NONE;
+
+  const reasons = [
+    ...(greptile === 'rejected' ? [`Greptile scored ${sha} below 5/5`] : []),
+    ...(ci.kind === 'failed' ? [`${ci.failed.join(', ')} failed`] : []),
+  ].join(', and ');
+  if (input.fixRoundsUsed >= input.maxFixRounds) {
+    return {
+      kind: 'handoff',
+      reason: `${reasons} after ${input.maxFixRounds} fix rounds.`,
+    };
+  }
+  return { kind: 'fix', reason: `${reasons}.` };
+}
+
+export interface InlineFinding {
+  readonly path: string;
+  readonly line: number | null;
+  readonly body: string;
+}
+
+export interface FailedJob {
+  readonly name: string;
+  readonly logTail: string;
+}
+
+export interface FixBriefInput {
+  readonly pr: number;
+  readonly round: number;
+  readonly maxRounds: number;
+  readonly mainSha: string;
+  readonly headSha: string;
+  readonly greptileSummary: string | null;
+  readonly findings: readonly InlineFinding[];
+  readonly failedJobs: readonly FailedJob[];
+  readonly maintainerComments: readonly { readonly author: string; readonly body: string }[];
+  /** The task's own brief, from buildBrief. */
+  readonly taskBrief: string;
+}
+
+const MAX_TEXT = 2000;
+
+/** Greptile wraps findings in badges, links, and a collapsed fix prompt that repeats the finding. */
+export function cleanReviewText(text: string): string {
+  const plain = text
+    .replace(/<details>[\s\S]*?<\/details>/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return plain.length > MAX_TEXT ? `${plain.slice(0, MAX_TEXT)}...` : plain;
+}
+
+const LOG_LINES = 80;
+const ANSI_COLOR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+
+/** The lines before the first error marker, without timestamps or colors. */
+export function tailOfLog(log: string): string {
+  const lines = log
+    .split('\n')
+    .map((l) => l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z ?/, '').replace(ANSI_COLOR, ''));
+  const end = lines.findIndex((l) => l.startsWith('##[error]'));
+  const head = end === -1 ? lines : lines.slice(0, end + 1);
+  return head.slice(-LOG_LINES).join('\n').trim();
+}
+
+export function buildFixBrief(input: FixBriefInput): string {
+  const sha = input.headSha.slice(0, 7);
+  const parts = [
+    `# Fix round ${input.round} of ${input.maxRounds} for PR #${input.pr}`,
+    `This branch is the factory's open PR for the task below. Fix what the review and the checks found on commit ${sha}, and commit on this branch. \`git diff ${input.mainSha}...HEAD\` shows the whole PR.`,
+    'When a finding is wrong, leave the code as it is and give the reason in .factory/pr-body.md.',
+  ];
+  if (input.greptileSummary !== null || input.findings.length > 0) {
+    parts.push(`## Greptile review of ${sha}`);
+    if (input.greptileSummary !== null) parts.push(cleanReviewText(input.greptileSummary));
+    for (const f of input.findings) {
+      parts.push(`### ${f.path}${f.line === null ? '' : `:${f.line}`}`, cleanReviewText(f.body));
+    }
+  }
+  if (input.failedJobs.length > 0) {
+    parts.push('## Failed checks');
+    for (const job of input.failedJobs) {
+      parts.push(`### ${job.name}`, `\`\`\`text\n${job.logTail}\n\`\`\``);
+    }
+  }
+  if (input.maintainerComments.length > 0) {
+    parts.push('## Comments from maintainers on the PR');
+    for (const c of input.maintainerComments) parts.push(`### ${c.author}`, c.body.trim());
+  }
+  parts.push('---', input.taskBrief.trim());
+  return `${parts.join('\n\n')}\n`;
+}

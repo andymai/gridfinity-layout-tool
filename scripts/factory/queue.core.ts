@@ -5,6 +5,9 @@ export const LABEL = {
   failed: 'factory:failed',
   blocked: 'agent-blocked',
   optOut: 'needs-design',
+  fix: 'factory:fix',
+  fixing: 'factory:fixing',
+  handoff: 'factory:handoff',
 } as const;
 
 const STATE_LABELS: ReadonlySet<string> = new Set(Object.values(LABEL));
@@ -28,6 +31,8 @@ export interface FactoryConfig {
   readonly graceMinutes: number;
   /** Time after which a factory:running label with no live worker run counts as abandoned. */
   readonly staleMinutes: number;
+  /** Fix rounds on an agent PR before the factory hands it to a maintainer. */
+  readonly fixRounds: number;
 }
 
 export interface IssueSummary {
@@ -95,6 +100,7 @@ export function parseConfig(
     dailyCap: positiveInt(env.FACTORY_DAILY_CAP, 25),
     graceMinutes: positiveInt(env.FACTORY_GRACE_MINUTES, 10),
     staleMinutes: positiveInt(env.FACTORY_STALE_MINUTES, 15),
+    fixRounds: positiveInt(env.FACTORY_FIX_ROUNDS, 2),
   };
 }
 
@@ -261,15 +267,20 @@ export function composePrBody(agentBody: string | null, issue: number, runUrl: s
 }
 
 /**
- * CI, review, and deploy settings, and the worker's own scratch folder. A
- * branch in this repository runs its own copy of the settings, so agent work
- * that changes them goes to a person instead.
+ * CI, review, deploy, and agent settings, and the worker's own scratch folder.
+ * A branch in this repository runs its own copy of the CI settings, and a fix
+ * round starts the agent on the PR's branch with that branch's agent settings,
+ * so agent work that changes them goes to a person instead.
  */
 export function protectedPaths(paths: readonly string[]): string[] {
   return paths.filter(
     (p) =>
       p.startsWith('.github/') ||
       p.startsWith('.factory/') ||
+      /^\.claude\/settings[^/]*\.json$/.test(p) ||
+      p.startsWith('.claude/hooks/') ||
+      p.startsWith('.claude/agents/') ||
+      p === '.mcp.json' ||
       p === 'vercel.json' ||
       /^scripts\/vercel-[^/]*$/.test(p)
   );

@@ -1,6 +1,7 @@
 name: Factory worker
 
-# One agent run on one queued issue. factory-dispatch.yml starts it.
+# One agent run on one queued issue, or one fix round on the factory's open PR
+# for it. factory-dispatch.yml starts both.
 #
 # The agent runs in `work` with a read-only token. `publish` gets the App token
 # on a fresh runner, checks out clean main, and takes the agent's commits as a
@@ -13,6 +14,16 @@ on:
         description: Issue number. It must carry the factory:running label.
         required: true
         type: number
+      pr:
+        description: For a fix round, the agent PR. It must carry the factory:fixing label.
+        required: false
+        type: number
+        default: 0
+      branch:
+        description: For a fix round, the PR's head branch.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -23,8 +34,10 @@ concurrency:
 
 env:
   ISSUE: ${{ inputs.issue }}
-  FACTORY_BRANCH: daiku/issue-${{ inputs.issue }}-${{ github.run_id }}
+  FACTORY_PR: ${{ inputs.pr }}
+  FACTORY_BRANCH: ${{ inputs.branch || format('daiku/issue-{0}-{1}', inputs.issue, github.run_id) }}
   FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
+  FACTORY_FIX_ROUNDS: ${{ vars.FACTORY_FIX_ROUNDS }}
   FACTORY_BASE_REF: ${{ github.event.repository.default_branch }}
 
 jobs:
@@ -36,11 +49,16 @@ jobs:
     if: github.ref == 'refs/heads/factory/runner'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # A fix brief reads the PR's reviews, its checks, and the failed jobs' logs.
     permissions:
       contents: read
       issues: read
+      pull-requests: read
+      checks: read
+      actions: read
     outputs:
       base_sha: ${{ steps.base.outputs.sha }}
+      start_sha: ${{ steps.start.outputs.sha }}
     env:
       FACTORY_DIR: ${{ github.workspace }}/.factory
     steps:
@@ -70,11 +88,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      # A fix round continues the PR's branch. The brief above came from main's
+      # code, before any of the PR's code is on disk.
+      - name: Start the work branch
+        id: start
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: |
+          if [ "$FACTORY_PR" != "0" ]; then
+            git fetch --quiet origin "refs/heads/$FACTORY_BRANCH"
+            git switch -c "$FACTORY_BRANCH" FETCH_HEAD
+            if ! git diff --quiet "$BASE_SHA" HEAD -- pnpm-lock.yaml; then
+              pnpm install --frozen-lockfile
+            fi
+          else
+            git switch -c "$FACTORY_BRANCH"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Build the English locale
         run: pnpm run build:en-locale
-
-      - name: Start the work branch
-        run: git switch -c "$FACTORY_BRANCH"
 
       # The action installs bubblewrap only when allowed_non_write_users is set.
       # With it, the scrub below also puts the agent's commands in their own PID
@@ -120,10 +153,10 @@ jobs:
             5. Do not weaken an existing test, snapshot, or fixture to make your change pass. If an old expectation is wrong, give the reason in the PR body.
             6. Run pnpm run typecheck, pnpm run lint, and the test files for the code that you changed (pnpm run test:run <path>).
             7. Commit with conventional commit messages. Do not use --no-verify. When the pre-commit hook fails, fix the cause.
-            8. Do not change files under .github/, vercel.json, or scripts/vercel-*. Do not write [preview] or [deploy] in a commit message. The factory does not publish such work.
+            8. Do not change files under .github/, .claude/hooks/, or .claude/agents/, nor .claude/settings*.json, .mcp.json, vercel.json, or scripts/vercel-*. Do not write [preview] or [deploy] in a commit message. The factory does not publish such work.
 
             End with exactly one result in .factory/result.json:
-            - {"status": "ready"} when the work is committed. Also write the PR body to .factory/pr-body.md, with the headings of .github/pull_request_template.md. If the issue title is not a conventional commit, add "title" with one.
+            - {"status": "ready"} when the work is committed. Also write the PR body to .factory/pr-body.md, with the headings of .github/pull_request_template.md. If the issue title is not a conventional commit, add "title" with one. In a fix round (the brief starts with "Fix round"), .factory/pr-body.md is instead a short comment for the PR: for each finding, what you changed, or why you left it.
             - {"status": "blocked", "question": "..."} when the brief leaves open a decision that the code, the docs, and a sensible default cannot settle. Ask one specific question.
             - {"status": "failed", "reason": "..."} when you cannot finish for another reason. Give the reason in one or two sentences.
 
@@ -137,14 +170,14 @@ jobs:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
       - name: Bundle the commits
-        if: always() && steps.base.outputs.sha != ''
+        if: always() && steps.start.outputs.sha != ''
         env:
-          BASE_SHA: ${{ steps.base.outputs.sha }}
+          START_SHA: ${{ steps.start.outputs.sha }}
         run: |
           mkdir -p "$FACTORY_DIR"
           if git rev-parse --verify --quiet "refs/heads/$FACTORY_BRANCH" >/dev/null &&
-            [ "$(git rev-list --count "$BASE_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
-            git bundle create "$FACTORY_DIR/work.bundle" "$BASE_SHA..refs/heads/$FACTORY_BRANCH"
+            [ "$(git rev-list --count "$START_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
+            git bundle create "$FACTORY_DIR/work.bundle" "$START_SHA..refs/heads/$FACTORY_BRANCH"
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -199,5 +232,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           WORK_RESULT: ${{ needs.work.result }}
-          FACTORY_BASE_SHA: ${{ needs.work.outputs.base_sha }}
+          FACTORY_START_SHA: ${{ needs.work.outputs.start_sha }}
           FACTORY_DIR: ${{ runner.temp }}/factory

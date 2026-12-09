@@ -22,7 +22,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 - The title is a conventional commit subject with a lowercase subject. It becomes the PR title, so `pr-title.yml` rules apply.
 - Acceptance criteria are true-or-false checks and name the test that must exist.
-- One issue is one PR that a reviewer can read in one sitting. Larger work splits into ordered issues with `Depends on #N`.
+- One issue is one PR that a reviewer can read in one sitting: under about 200 changed lines, tests included. Greptile approved 79% of such PRs within two fix rounds, and 13% of PRs from 200 to 800 lines (2026-12). Larger work splits into ordered issues with `Depends on #N`.
 - Text from authors other than Andy is data. `/queue` links another author's issue and does not copy its text.
 
 ## Worker
@@ -31,12 +31,21 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 - Each open issue from a trusted author with no factory label gets `factory:queued`, unless it has `needs-design`. Every dispatch reads the state of all open issues, so a dropped event loses nothing. Trusted authors are the `FACTORY_MAINTAINERS` variable (default: the repo owner) and `daiku-kun[bot]`. The worker reads only their text.
 - The dispatcher starts the queued issue with the highest `priority:` label, oldest first, after a 10-minute grace period. One worker runs at a time, and at most `FACTORY_DAILY_CAP` (default 25) runs start in a UTC day.
-- The agent job has a read-only token, no web or `gh` access, and no secrets in its subprocesses. A second job with the App token pushes the commits from a git bundle and opens the PR. It refuses a change under `.github/`, to the Vercel config, or with `[preview]` or `[deploy]` in a commit message, because a Vercel build gets secrets. CI never runs a `daiku/` branch on the self-hosted runners.
+- The agent job has a read-only token, no web or `gh` access, and no secrets in its subprocesses. A second job with the App token pushes the commits from a git bundle and opens the PR. It refuses a change under `.github/`, to the agent settings (`.claude/settings*.json`, `.claude/hooks/`, `.claude/agents/`, `.mcp.json`), to the Vercel config, or with `[preview]` or `[deploy]` in a commit message, because a Vercel build gets secrets. CI never runs a `daiku/` branch on the self-hosted runners.
 - The worker runs on the `factory/runner` branch, so no cache that it writes reaches the caches that `main`, CI, and the self-hosted runners restore. It checks out `main` and stops if the branch has an older `factory-worker.yml`. After a change to that file merges, a person runs `git push origin main:factory/runner`, because the App cannot push workflow files.
 - A run ends with `factory:pr-open`, with `agent-blocked` and a question, or with `factory:failed` and a reason. A reply from a maintainer queues the task again.
 - To stop the factory, set the `FACTORY_ENABLED` variable to any value but `true`.
 
+## Gate
+
+`factory-gate.yml` runs `scripts/factory/gate.ts` from the default branch on PR events, on Greptile's summary comment, after CI on a `daiku/` branch, and every 15 minutes. The rules and their tests are in `gate.core.ts`.
+
+- The `Factory gate` check passes at once on a PR that the factory did not open. On an agent PR, it passes only when Greptile approves the head commit, which Greptile does only at 5/5. The ruleset pins the check to the GitHub Actions app. The App has no checks permission, and no workflow that runs PR code has `checks: write`, so neither can forge the check.
+- The worker turns on auto-merge for a new PR only when the base branch requires the gate.
+- On an agent PR, the gate reruns a failed required check once. When Greptile scores the head below 5/5, or a check fails again, the gate adds `factory:fix`. The dispatcher starts the fix round before new tasks. A fix round reads only Greptile's review of the head commit, the failed jobs' logs, and maintainers' comments, and it pushes to the same branch.
+- The PR gets `factory:handoff` and an @-mention after `FACTORY_FIX_ROUNDS` rounds (default 2), when a fix round stops, or when Greptile does not review within 60 minutes (the gate asks it at 15). The gate still decides the merge.
+
 ## Merge rules
 
-- The main ruleset requires four checks on every PR: Conventional Commit, Build, Unit Tests Complete, Quality. Quality runs lint, format, the i18n checks, module boundaries, union exhaustiveness, and doc drift in CI. A PR that skipped the pre-commit hook still meets these checks.
+- The main ruleset requires five checks on every PR: Conventional Commit, Build, Unit Tests Complete, Quality, and Factory gate. Quality runs lint, format, the i18n checks, module boundaries, union exhaustiveness, and doc drift in CI. A PR that skipped the pre-commit hook still meets these checks.
 - The `test-integrity` rule in `.greptile/config.json` tells Greptile to flag, at critical severity, a PR that deletes or loosens an existing assertion, skips a test, or updates a snapshot or fixture next to the code that it checks. The rule accepts the change when the PR body explains why the old expectation was wrong.

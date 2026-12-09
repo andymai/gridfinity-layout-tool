@@ -32,6 +32,7 @@ const config: FactoryConfig = {
   dailyCap: 25,
   graceMinutes: 10,
   staleMinutes: 15,
+  fixRounds: 2,
 };
 
 const NOW = new Date('2026-12-09T12:00:00Z');
@@ -73,6 +74,7 @@ describe('parseConfig', () => {
       dailyCap: 25,
       graceMinutes: 10,
       staleMinutes: 15,
+      fixRounds: 2,
     });
   });
 
@@ -310,7 +312,7 @@ describe('composePrBody', () => {
 });
 
 describe('protectedPaths', () => {
-  it('finds CI, review, and deploy settings', () => {
+  it('finds CI, review, deploy, and agent settings', () => {
     const paths = [
       'src/a.ts',
       '.github/workflows/ci.yml',
@@ -322,6 +324,13 @@ describe('protectedPaths', () => {
       'scripts/vercel/x.ts',
       'apps/docs/vercel.json',
       'package.json',
+      '.claude/settings.json',
+      '.claude/settings.local.json',
+      '.claude/hooks/guard.sh',
+      '.claude/agents/reviewer.md',
+      '.mcp.json',
+      '.claude/skills/testing/SKILL.md',
+      '.claude/commands/queue.md',
     ];
     expect(protectedPaths(paths)).toEqual([
       '.github/workflows/ci.yml',
@@ -330,6 +339,11 @@ describe('protectedPaths', () => {
       'vercel.json',
       'scripts/vercel-ignore.sh',
       '.factory/result.json',
+      '.claude/settings.json',
+      '.claude/settings.local.json',
+      '.claude/hooks/guard.sh',
+      '.claude/agents/reviewer.md',
+      '.mcp.json',
     ]);
   });
 });
