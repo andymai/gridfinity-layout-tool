@@ -397,13 +397,15 @@ describe('the read of the tools in a photo', () => {
       found: 3,
     },
   };
+  const gone = new AbortController().signal;
   const read = (input: unknown, sent: typeof photo | null = photo) =>
     prepareCalls(
       [{ id: 'p', name: 'read_photo_outlines', input }],
       t,
       undefined,
       undefined,
-      () => sent
+      () => sent,
+      (left) => (left === photo ? gone : new AbortController().signal)
     ).then(([call]) => call);
 
   beforeEach(() => {
@@ -413,7 +415,7 @@ describe('the read of the tools in a photo', () => {
   it('traces the photo of the chat, and sends the trace with no question to the reader', async () => {
     const call = await read({});
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(photo);
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone);
     expect(call).toEqual({
       id: 'p',
       title: '',
@@ -429,11 +431,11 @@ describe('the read of the tools in a photo', () => {
 
     const call = await read({}, null);
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(null);
+    expect(readPhotoOutlines).toHaveBeenCalledWith(null, undefined);
     expect(call).toMatchObject({ settled: { photo: null, missing: 'noPhoto' } });
     vi.mocked(readPhotoOutlines).mockClear();
     await prepareCalls([{ id: 'p', name: 'read_photo_outlines', input: {} }], t);
-    expect(readPhotoOutlines).toHaveBeenCalledWith(null);
+    expect(readPhotoOutlines).toHaveBeenCalledWith(null, undefined);
   });
 
   it('is unavailable for an input that the read does not take, and for a tracer that throws', async () => {

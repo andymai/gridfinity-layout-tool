@@ -4237,6 +4237,7 @@
   "settings.serverTrace": "Ostřejší obrysy nástrojů",
   "settings.serverTraceHint": "Obkresli fotky nástrojů ve vysokém rozlišení na našem GPU serveru. Tenké hroty a lesklá ocel obvykle vyjdou ostřeji.",
   "settings.serverTraceData": "Každou fotku nástroje pošle na náš GPU server u Modalu, cloudové firmy se sídlem ve Spojených státech. Server ji obkreslí a neuchová si žádnou kopii. Nejdřív obkresluje toto zařízení a jeho obrys zůstane, když server neodpoví.",
+  "settings.serverTraceAskAi": "Při volbě Vždy jde na tento server i fotka, kterou měří Ask AI.",
   "settings.serverTraceAsk": "Ptát se u každého skenu",
   "settings.serverTraceAlways": "Vždy",
   "settings.serverTraceNever": "Nikdy",

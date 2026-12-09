@@ -4164,6 +4164,7 @@
   "settings.serverTrace": "Scherpere gereedschapsomtrekken",
   "settings.serverTraceHint": "Trek gereedschapsfoto's in hoge resolutie over op onze GPU-server. Dunne punten en glanzend staal worden meestal scherper.",
   "settings.serverTraceData": "Stuurt elke gereedschapsfoto naar onze GPU-server bij Modal, een cloudbedrijf gevestigd in de Verenigde Staten. De server trekt hem over en bewaart geen kopie. Dit apparaat trekt eerst over, en die omtrek blijft staan als de server niet antwoordt.",
+  "settings.serverTraceAskAi": "Met Altijd gaat ook een foto die Ask AI meet naar deze server.",
   "settings.serverTraceAsk": "Bij elke scan vragen",
   "settings.serverTraceAlways": "Altijd",
   "settings.serverTraceNever": "Nooit",

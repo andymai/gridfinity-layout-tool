@@ -4091,6 +4091,7 @@
   "settings.serverTrace": "より鮮明な工具の輪郭",
   "settings.serverTraceHint": "工具の写真を当社の GPU サーバーで高解像度のままトレースします。細い先端や光る鋼材も、たいていより鮮明に仕上がります。",
   "settings.serverTraceData": "工具の写真を1枚ずつ当社の GPU サーバーへ送ります。サーバーは米国に本社を置くクラウド企業 Modal 上で動いています。サーバーはトレース後に写真を保存しません。まずこの端末がトレースし、サーバーが応答しないときはその結果を使います。",
+  "settings.serverTraceAskAi": "「常に」を選ぶと、Ask AI が計測する写真もこのサーバーへ送られます。",
   "settings.serverTraceAsk": "スキャンごとに確認",
   "settings.serverTraceAlways": "常に",
   "settings.serverTraceNever": "しない",

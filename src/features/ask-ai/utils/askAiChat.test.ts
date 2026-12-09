@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
-import { chatSession, chatSnapshot, liveExchange } from './askAiChat';
+import { chatSession, chatSnapshot, liveExchange, photoGone } from './askAiChat';
 import { listChats, loadChat, saveChat } from './chatHistory';
 import { chatsKept } from './chatPlace';
 
@@ -81,6 +81,113 @@ describe('the chat snapshot', () => {
     if (live) void chatSession().sendFeedback(live, 1);
     expect(chatSnapshot().earlier).not.toBe(earlier);
     expect(chatSnapshot().earlier[0]?.feedback).toBe(1);
+  });
+});
+
+describe('a photo that leaves the chat', () => {
+  const sent = () => ({ data: '/9j/', width: 640, height: 480 });
+  const shown = () => chatSnapshot().exchanges.findLast((e) => e.photo !== undefined)?.photo;
+
+  it('gives one signal for a photo, which stays quiet while the chat holds the photo', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout', undefined, sent());
+    const photo = shown();
+    if (!photo) throw new Error('the chat holds no photo');
+    const gone = photoGone(photo);
+
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
+    await chatSession().ask('Q1?', 'app/layout');
+
+    expect(gone.aborted).toBe(false);
+    expect(photoGone(photo)).toBe(gone);
+  });
+
+  it('fires when a new chat starts, and when a saved chat opens in its place', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout', undefined, sent());
+    const first = shown();
+    if (!first) throw new Error('the chat holds no photo');
+    const firstGone = photoGone(first);
+    const id = chatSession().chatId();
+    await vi.waitFor(async () => expect(await listChats()).toHaveLength(1));
+
+    chatSession().newChat();
+    expect(firstGone.aborted).toBe(true);
+
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
+    await chatSession().ask('Q1?', 'app/layout', undefined, sent());
+    const second = shown();
+    if (!second) throw new Error('the chat holds no photo');
+    const secondGone = photoGone(second);
+    expect(secondGone.aborted).toBe(false);
+
+    const saved = await loadChat(id);
+    if (saved) chatSession().open(saved.conversation);
+    expect(secondGone.aborted).toBe(true);
+  });
+
+  it('stays quiet for a photo that a compaction moved behind the divider', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout', undefined, sent());
+    const photo = shown();
+    if (!photo) throw new Error('the chat holds no photo');
+    const gone = photoGone(photo);
+    for (const [n, question] of ['Q1?', 'Q2?', 'Q3?', 'Q4?'].entries()) {
+      fetchMock.mockResolvedValueOnce(answered(question, n + 1));
+      await chatSession().ask(question, 'app/layout');
+    }
+    fetchMock.mockResolvedValueOnce(condensed(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
+    await chatSession().compact();
+
+    expect(chatSnapshot().earlier.map((e) => e.photo)).toEqual([photo]);
+    expect(gone.aborted).toBe(false);
+
+    chatSession().newChat();
+    expect(gone.aborted).toBe(true);
+  });
+
+  it('gives a new signal after a Retry that condensed the chat with the question out of it', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+    const nearFull = sse([
+      ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+      ['message', { content: [{ type: 'text', text: 'About Q1?' }] }],
+      [
+        'done',
+        {
+          turn: {
+            question: 'Q1?',
+            page: 'app/layout',
+            locale: 'en',
+            v: 2,
+            signature: signature('Q1?'),
+          },
+          size: { ...size, used: 140_000 },
+        },
+      ],
+    ]);
+    fetchMock.mockResolvedValueOnce(nearFull);
+    await chatSession().ask('Q1?', 'app/layout', undefined, sent());
+    const photo = shown();
+    if (!photo) throw new Error('the chat holds no photo');
+    const first = photoGone(photo);
+
+    fetchMock.mockResolvedValueOnce(condensed(['Q0?']));
+    fetchMock.mockResolvedValueOnce(answered('Q1?', 2));
+    await chatSession().retry('app/layout');
+
+    expect(shown()).toBe(photo);
+    expect(first.aborted).toBe(true);
+    const again = photoGone(photo);
+    expect(again.aborted).toBe(false);
+    expect(photoGone(photo)).toBe(again);
+
+    chatSession().newChat();
+    expect(again.aborted).toBe(true);
+  });
+
+  it('fires at once for a photo that the chat does not hold', () => {
+    expect(photoGone(sent()).aborted).toBe(true);
   });
 });
 

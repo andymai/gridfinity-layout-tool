@@ -1,6 +1,7 @@
 import type * as DesignSystem from '@/design-system';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
 import { PrivacyTab } from './PrivacyTab';
 
@@ -75,6 +76,7 @@ describe('PrivacyTab', () => {
     mockState.analyticsEnabled = true;
     trace.door = false;
     useServerTrace.setState({ answer: null, door: null });
+    useAskAiStore.setState({ available: false });
   });
 
   describe('server trace', () => {
@@ -110,6 +112,17 @@ describe('PrivacyTab', () => {
       render(<PrivacyTab />);
       await act(async () => {});
       expect(choice('settings.serverTraceNever')).toBeChecked();
+    });
+
+    it('says that the choice also covers a photo that Ask AI measures, while Ask AI is there', async () => {
+      trace.door = true;
+      render(<PrivacyTab />);
+      await screen.findByRole('radiogroup', { name: 'settings.serverTrace' });
+      expect(screen.queryByText('settings.serverTraceAskAi')).not.toBeInTheDocument();
+
+      act(() => useAskAiStore.setState({ available: true }));
+
+      expect(screen.getByText('settings.serverTraceAskAi')).toBeInTheDocument();
     });
   });
 

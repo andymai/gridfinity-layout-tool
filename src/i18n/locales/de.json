@@ -4164,6 +4164,7 @@
   "settings.serverTrace": "Schärfere Werkzeugkonturen",
   "settings.serverTraceHint": "Zeichne Werkzeugfotos in hoher Auflösung auf unserem GPU-Server nach. Dünne Spitzen und glänzender Stahl werden meist schärfer.",
   "settings.serverTraceData": "Sendet jedes Werkzeugfoto an unseren GPU-Server bei Modal, einem Cloud-Unternehmen mit Sitz in den USA. Der Server zeichnet es nach und behält keine Kopie. Dieses Gerät zeichnet zuerst nach, und seine Kontur bleibt, wenn der Server nicht antwortet.",
+  "settings.serverTraceAskAi": "Bei „Immer“ geht auch ein Foto, das Ask AI vermisst, an diesen Server.",
   "settings.serverTraceAsk": "Bei jedem Scan fragen",
   "settings.serverTraceAlways": "Immer",
   "settings.serverTraceNever": "Nie",

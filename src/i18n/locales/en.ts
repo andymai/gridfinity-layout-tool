@@ -1157,6 +1157,8 @@ const en: Record<string, string> = {
     'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
   'settings.serverTraceData':
     "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
+  'settings.serverTraceAskAi':
+    'With Always, a photo that Ask AI measures also goes to this server.',
   'settings.serverTraceAsk': 'Ask each scan',
   'settings.serverTraceAlways': 'Always',
   'settings.serverTraceNever': 'Never',

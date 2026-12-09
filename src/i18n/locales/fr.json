@@ -4164,6 +4164,7 @@
   "settings.serverTrace": "Contours d'outils plus nets",
   "settings.serverTraceHint": "Tracez les photos d'outils en haute résolution sur notre serveur GPU. Les pointes fines et l'acier brillant ressortent généralement plus nets.",
   "settings.serverTraceData": "Envoie chaque photo d'outil à notre serveur GPU chez Modal, une entreprise de cloud basée aux États-Unis. Le serveur la trace et n'en garde aucune copie. Cet appareil trace d'abord, et son tracé reste si le serveur ne répond pas.",
+  "settings.serverTraceAskAi": "Avec Toujours, une photo qu'Ask AI mesure va aussi à ce serveur.",
   "settings.serverTraceAsk": "Demander à chaque scan",
   "settings.serverTraceAlways": "Toujours",
   "settings.serverTraceNever": "Jamais",

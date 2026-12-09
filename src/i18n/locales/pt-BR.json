@@ -4164,6 +4164,7 @@
   "settings.serverTrace": "Contornos de ferramentas mais nítidos",
   "settings.serverTraceHint": "Contorne fotos de ferramentas em alta resolução no nosso servidor com GPU. Pontas finas e aço brilhante costumam sair mais nítidos.",
   "settings.serverTraceData": "Envia cada foto de ferramenta ao nosso servidor com GPU na Modal, uma empresa de nuvem com sede nos Estados Unidos. O servidor faz o contorno e não guarda nenhuma cópia. Este dispositivo contorna primeiro, e o contorno dele fica quando o servidor não responde.",
+  "settings.serverTraceAskAi": "Com Sempre, uma foto que o Ask AI mede também vai para este servidor.",
   "settings.serverTraceAsk": "Perguntar a cada escaneamento",
   "settings.serverTraceAlways": "Sempre",
   "settings.serverTraceNever": "Nunca",

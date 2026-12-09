@@ -296,3 +296,66 @@ describe('the key of a photo, and the id of a trace', () => {
     expect(formatReadPhotoOutlines(traced(null, [inPixels(pliers)]))).not.toContain('lengthMm');
   });
 });
+
+describe('the GPU server of the app, in a read', () => {
+  const DEVICE = 'which the app made on their device';
+  const SERVER = 'which the GPU server of the app made from the photo at its full size';
+
+  it('takes each state of the server, with a trace and with none', () => {
+    for (const server of ['used', 'failed', 'noTool', 'unasked']) {
+      expect(readPhotoOutlinesData.safeParse({ ...traced(), server }).success).toBe(true);
+      expect(
+        readPhotoOutlinesData.safeParse({ photo: null, missing: 'noTool', server }).success
+      ).toBe(true);
+    }
+    expect(readPhotoOutlinesData.safeParse({ ...traced(), server: 'asked' }).success).toBe(false);
+    expect(readPhotoOutlinesData.safeParse({ ...traced(), server: true }).success).toBe(false);
+  });
+
+  it('says that the device made the trace when the read names no server', () => {
+    const text = formatReadPhotoOutlines(traced());
+
+    expect(text).toContain(DEVICE);
+    expect(text).not.toContain('GPU server');
+  });
+
+  it('says that the server made the trace, and not the device', () => {
+    const text = formatReadPhotoOutlines({ ...traced(), server: 'used' });
+
+    expect(text).toContain(`${SERVER}, as the reader's setting allows`);
+    expect(text).not.toContain(DEVICE);
+    expect(text).toContain('- t1: 160.2 x 52.1 mm');
+  });
+
+  it('says that the server gave no trace, so the trace is of the device', () => {
+    const text = formatReadPhotoOutlines({ ...traced(), server: 'failed' });
+
+    expect(text).toContain(DEVICE);
+    expect(text).toContain('but the server gave no trace now');
+    expect(text).toContain('the reader can send the photo again later');
+  });
+
+  it('doubts the outlines of the device where the server found no tool', () => {
+    expect(formatReadPhotoOutlines({ ...traced(), server: 'noTool' })).toContain(
+      'found no tool, so each outline here is in doubt'
+    );
+    const none = formatReadPhotoOutlines({ photo: null, missing: 'noTool', server: 'noTool' });
+    expect(none).toContain('The app found no tool in the photo.');
+    expect(none).toContain(
+      'The GPU server of the app looked at the photo too, and it found no tool.'
+    );
+  });
+
+  it('tells the model of the setting for a reader with no standing answer, and what it sends', () => {
+    for (const data of [
+      { ...traced(), server: 'unasked' as const },
+      { photo: null, missing: 'noTool' as const, server: 'unasked' as const },
+    ]) {
+      const text = formatReadPhotoOutlines(data);
+      expect(text).toContain(DEVICE);
+      expect(text).toContain('Sharper tool outlines, in Settings, Privacy, set to Always');
+      expect(text).toContain('the app sends each tool photo to that server, which keeps no copy');
+      expect(text).toContain('a new read of this photo uses the server');
+    }
+  });
+});

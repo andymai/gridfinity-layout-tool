@@ -176,11 +176,12 @@ export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
 
 async function preparePhotoRead(
   call: BrowserCall,
-  photo: AskPhoto | null
+  photo: AskPhoto | null,
+  gone?: (photo: AskPhoto) => AbortSignal
 ): Promise<PreparedCall | null> {
   if (!readPhotoOutlinesInput.safeParse(call.input).success) return null;
   const { readPhotoOutlines } = await import('./photoTrace');
-  const data = await readPhotoOutlines(photo);
+  const data = await readPhotoOutlines(photo, photo === null ? undefined : gone?.(photo));
   // The reader sent the photo to Ask AI, so its trace goes with no second question and no card.
   return { id: call.id, title: '', preview: null, data, unavailable: false, settled: data };
 }
@@ -190,7 +191,8 @@ async function prepareCall(
   t: TFunction,
   openDesign: () => OpenDesign | null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
-  photo: () => AskPhoto | null = () => null
+  photo: () => AskPhoto | null = () => null,
+  gone?: (photo: AskPhoto) => AbortSignal
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -219,7 +221,7 @@ async function prepareCall(
     return { ...change, unavailable: false };
   }
   if (call.name === READ_PHOTO_OUTLINES) {
-    return (await preparePhotoRead(call, photo()).catch(() => null)) ?? unavailable;
+    return (await preparePhotoRead(call, photo(), gone).catch(() => null)) ?? unavailable;
   }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
@@ -245,7 +247,8 @@ export function prepareCalls(
   t: TFunction,
   openDesign: () => OpenDesign | null = () => null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
-  photo?: () => AskPhoto | null
+  photo?: () => AskPhoto | null,
+  gone?: (photo: AskPhoto) => AbortSignal
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -279,7 +282,7 @@ export function prepareCalls(
             unavailable: false,
             settled: several[call.name],
           })
-        : prepareCall(call, t, openDesign, prepareChange, photo)
+        : prepareCall(call, t, openDesign, prepareChange, photo, gone)
     )
   );
 }

@@ -30,6 +30,7 @@ sources:
   - src/features/ask-ai/utils/chatHistory.ts
   - src/features/ask-ai/utils/chatTitle.ts
   - src/features/ask-ai/utils/photoTrace.ts
+  - src/features/ask-ai/utils/photoServerTrace.ts
   - api/lib/docsAsk/title.ts
   - api/mcp.ts
   - api/lib/mcp/telemetry.ts
@@ -156,6 +157,8 @@ This browser traces your tool photos first, every time. The photos stay on your 
 
 **<Ui k="settings.serverTrace" />** sends tool photos to our GPU server, as [Trace a photo](../cutouts/photo-trace#sharper-outlines-from-our-gpu-server) explains. A photo sized by a baseplate or a measuring strip stays on this device. The server runs on Modal, a GPU cloud company based in the United States. Nothing goes until you allow it. After this device's trace shows, the scan offers the server, and <Ui k="scan.serverTrace.ask.once" /> sends only that photo. After you pick <Ui k="scan.serverTrace.ask.always" />, a scan also wakes the server when it opens, without a photo, so that the server is ready.
 
+Your answer in Settings also covers Ask AI. After you pick <Ui k="settings.serverTraceAlways" />, a photo that Ask AI measures goes to the server too, as [Ask AI](#ask-ai) explains. A yes to one photo of a scan doesn't cover a photo in Ask AI.
+
 Before this browser sends a photo, it saves the photo again as a JPEG, at up to 4096 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The server traces the photo in memory and sends back the outlines. It doesn't save the photo, and its logs hold no part of it. As with any server, it gets your network address with each request.
 
 To limit cost, our API keeps a code made from your network address for about an hour after your last request. With it, the API counts how often that address asks to use the server, a wake-up included. When the server doesn't answer, the trace from this browser stays. To stop, turn off <Ui k="settings.serverTrace" /> in Settings, <Ui k="settings.tabs.privacy" />.
@@ -176,9 +179,9 @@ The `/check` command runs the app's own checks of the tool on screen and sends w
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
 
-Ask AI can measure the tools in a photo that you sent. This browser makes the trace, so the trace sends the photo nowhere. Ask AI does not ask you again, because you chose to send the photo.
+Ask AI can measure the tools in a photo that you sent. This browser makes the trace, and Ask AI does not ask you again, because you chose to send the photo. With <Ui k="settings.serverTrace" /> set to <Ui k="settings.serverTraceAsk" /> or <Ui k="settings.serverTraceNever" />, the trace sends the photo nowhere. With <Ui k="settings.serverTraceAlways" />, our GPU server traces the photo too, as [Tool photos](#tool-photos) explains. The server gets a copy of the file that you picked, at up to 4096 pixels on its long edge and without its hidden data. For that copy, the tab holds the file in memory while it shows the photo in the chat.
 
-The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, and where that lies in the photo. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
+The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, where that lies in the photo, and whether our GPU server made the trace. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
 
 When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.
 

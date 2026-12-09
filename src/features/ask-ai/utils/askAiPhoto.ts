@@ -12,11 +12,18 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+const originals = new WeakMap<AskPhoto, Blob>();
+
+/** The file as the reader picked it, which the page keeps in memory for a trace at its full size. */
+export const originalOf = (photo: AskPhoto): Blob | undefined => originals.get(photo);
+
 /** A picked or pasted file, scaled and stripped of its metadata on this device, or why it cannot go. */
 export async function readyPhoto(file: Blob): Promise<AskPhoto | 'unreadable' | 'tooLarge'> {
   if (!file.type.startsWith('image/')) return 'unreadable';
   const result = await downscalePhoto(file);
   if (!result.ok) return result.error.code === 'TOO_LARGE' ? 'tooLarge' : 'unreadable';
   const { bytes, width, height } = result.value;
-  return { data: toBase64(bytes), width, height };
+  const photo: AskPhoto = { data: toBase64(bytes), width, height };
+  originals.set(photo, file);
+  return photo;
 }

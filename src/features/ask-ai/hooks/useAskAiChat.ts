@@ -5,7 +5,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
-import { chatSnapshot, setChatBridge, subscribeChat } from '../utils/askAiChat';
+import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
@@ -50,7 +50,8 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
           () => {
             const { earlier, exchanges } = chatSnapshot();
             return newestPhoto([...earlier, ...exchanges]);
-          }
+          },
+          photoGone
         );
       },
       apply: async (call: PreparedCall) => {
