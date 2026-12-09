@@ -86,9 +86,12 @@ jobs:
       time: ${{ steps.meta.outputs.time }}
       version: ${{ steps.meta.outputs.version }}
     steps:
+      # The build runs the branch's Dockerfile, and the branch controls
+      # .dockerignore, so the job token (packages: write) stays off disk.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
 
       # The image has no .git; these feed version.json and the OCI labels.
       - name: Resolve build metadata

@@ -6,6 +6,7 @@ export interface RouteInput {
   selfHostedShards?: string;
   eventName?: string;
   headRepo?: string;
+  headRef?: string;
   repository?: string;
   runId?: string;
   workflowRef?: string;
@@ -25,6 +26,8 @@ export interface RouteDecision {
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 export const RUNNER_LABEL = 'gflt-ci';
+/** The factory worker's branches hold agent code, which must not run on a persistent machine. */
+export const FACTORY_BRANCH_PREFIX = 'daiku/';
 const DEFAULT_RUNNERS = 2;
 const DEFAULT_SHARDS = 2;
 const PER_PAGE = 100;
@@ -145,6 +148,9 @@ export async function routeGenerators(input: RouteInput, fetch: Fetch): Promise<
   const repository = input.repository;
   if (!repository || input.headRepo !== repository) {
     return cloud('the pull request comes from a fork');
+  }
+  if (input.headRef?.startsWith(FACTORY_BRANCH_PREFIX)) {
+    return cloud('the pull request comes from the factory worker');
   }
 
   let busy: number;

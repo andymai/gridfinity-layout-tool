@@ -21,6 +21,7 @@ const decision = await routeGenerators(
     selfHostedShards: env.SELF_HOSTED_SHARDS,
     eventName: env.GITHUB_EVENT_NAME,
     headRepo: env.HEAD_REPO,
+    headRef: env.HEAD_REF,
     repository: env.GITHUB_REPOSITORY,
     runId: env.GITHUB_RUN_ID,
     workflowRef: env.GITHUB_WORKFLOW_REF,
