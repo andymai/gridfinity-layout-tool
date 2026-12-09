@@ -495,6 +495,15 @@ describe('readPhotoOutlines', () => {
       expect(data.photo?.found).toBe(1);
     });
 
+    it('gives the server step the signal that the photo left the chat', async () => {
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const gone = new AbortController();
+
+      await readPhotoOutlines(photo(), gone.signal);
+
+      expect(vi.mocked(sharpened).mock.calls[0][4]).toBe(gone.signal);
+    });
+
     it('stops the wait for a read that does not end', async () => {
       vi.useFakeTimers();
       vi.mocked(sharpened).mockReturnValue(new Promise(() => undefined));

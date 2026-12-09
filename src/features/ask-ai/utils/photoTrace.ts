@@ -175,7 +175,7 @@ function onDevice(
   return within(scene, TRACE_LIMIT_MS, 'failed' as const);
 }
 
-async function trace(photo: AskPhoto): Promise<Traced> {
+async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   wakeServer();
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
@@ -185,7 +185,8 @@ async function trace(photo: AskPhoto): Promise<Traced> {
     canvas,
     image,
     device === 'failed' ? null : device,
-    options
+    options,
+    gone
   );
   const use = server === undefined ? {} : { server };
   if (scene === null) {
@@ -208,14 +209,18 @@ interface Reading {
 // The model can read the outlines again in a later round, and the trace is slow.
 const traces = new WeakMap<AskPhoto, Reading>();
 
-export async function readPhotoOutlines(photo: AskPhoto | null): Promise<ReadPhotoOutlinesData> {
+/** `gone` fires when the photo leaves the chat, and the photo then stays off the GPU server. */
+export async function readPhotoOutlines(
+  photo: AskPhoto | null,
+  gone?: AbortSignal
+): Promise<ReadPhotoOutlinesData> {
   if (photo === null) return { photo: null, missing: 'noPhoto' };
   const { answer } = useServerTrace.getState();
   let reading = traces.get(photo);
   // A reader who changed the answer for the GPU server gets a trace by the new answer.
   if (reading?.answer !== answer) {
     const traced = within(
-      trace(photo).catch(() => untraced(FAILED)),
+      trace(photo, gone).catch(() => untraced(FAILED)),
       READ_LIMIT_MS,
       untraced(FAILED)
     );

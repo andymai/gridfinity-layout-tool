@@ -153,6 +153,40 @@ describe('sharpened', () => {
     expect(await read(null)).toEqual({ scene: null, server: 'noTool' });
   });
 
+  it('sends no photo that left the chat, also one that left while the door answered', async () => {
+    const gone = new AbortController();
+    gone.abort();
+    expect(await sharpened(canvas, image, device, options, gone.signal)).toEqual({ scene: device });
+
+    const later = new AbortController();
+    vi.mocked(checkServerTraceDoor).mockImplementation(() => {
+      later.abort();
+      return Promise.resolve(true);
+    });
+    expect(await sharpened(canvas, image, device, options, later.signal)).toEqual({
+      scene: device,
+    });
+
+    expect(sharpenOnServer).not.toHaveBeenCalled();
+  });
+
+  it('stops an upload when its photo leaves the chat', async () => {
+    const gone = new AbortController();
+    vi.mocked(sharpenOnServer).mockImplementation(
+      (_input, _onStep, signal) =>
+        new Promise((resolve) => signal?.addEventListener('abort', () => resolve(null)))
+    );
+
+    const reading = sharpened(canvas, image, device, options, gone.signal);
+    await vi.waitFor(() => expect(sharpenOnServer).toHaveBeenCalledTimes(1));
+    const [, , signal] = vi.mocked(sharpenOnServer).mock.calls[0];
+    expect(signal?.aborted).toBe(false);
+    gone.abort();
+
+    expect(await reading).toEqual({ scene: device, server: 'failed' });
+    expect(signal?.aborted).toBe(true);
+  });
+
   it('stops the wait for the server after 45 seconds', async () => {
     vi.useFakeTimers();
     // The upload ends with no trace when its signal stops it, as the real one does.

@@ -5,7 +5,7 @@ import { checkServerTraceDoor, useServerTrace } from '@/shared/scanReview/server
 import { detectReference } from '@/shared/scanTrace';
 import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scanTrace';
 
-// A warm server answers in a few seconds, and one that starts cold in about half a minute.
+// Long enough for a server that starts cold.
 const SERVER_LIMIT_MS = 45_000;
 
 export interface Sharpened {
@@ -20,21 +20,26 @@ export function wakeServer(): void {
 
 /**
  * The scene as the GPU trace server draws it, when the reader's standing answer allows each
- * tool photo. A yes to one photo of a scan does not count: it was for that photo.
+ * tool photo. A yes to one photo of a scan does not count: it was for that photo. A photo
+ * that left the chat, which `gone` reports, does not go to the server.
  */
 export async function sharpened(
   canvas: HTMLCanvasElement,
   image: ImageDataLike,
   device: SceneTrace | null,
-  options: SceneTraceOptions
+  options: SceneTraceOptions,
+  gone?: AbortSignal
 ): Promise<Sharpened> {
   const { answer } = useServerTrace.getState();
   if (answer === 'declined' || !(await checkServerTraceDoor())) return { scene: device };
   const reference = device ? device.reference : detectReference(image, options);
   if (!serverTraces(reference)) return { scene: device };
   if (answer === null) return { scene: device, server: 'unasked' };
+  if (gone?.aborted) return { scene: device };
   const limit = new AbortController();
-  const timer = setTimeout(() => limit.abort(), SERVER_LIMIT_MS);
+  const stop = (): void => limit.abort();
+  const timer = setTimeout(stop, SERVER_LIMIT_MS);
+  gone?.addEventListener('abort', stop);
   try {
     const scene = await sharpenOnServer(
       { canvas, image, hints: device?.shapes ?? [], reference, foundByItself: true, options },
@@ -47,5 +52,6 @@ export async function sharpened(
     return { scene: device, server: 'failed' };
   } finally {
     clearTimeout(timer);
+    gone?.removeEventListener('abort', stop);
   }
 }

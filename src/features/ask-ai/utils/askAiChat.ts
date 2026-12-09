@@ -1,6 +1,7 @@
 import type { Conversation } from '@/agent/client/history';
 import { createSession } from '@/agent/client/session';
 import type {
+  AskPhoto,
   BrowserCall,
   Exchange,
   PreparedCall,
@@ -101,6 +102,24 @@ export function subscribeChat(listener: () => void): () => void {
 }
 
 export const chatSnapshot = (): ChatSnapshot => snapshot;
+
+const departures = new WeakMap<AskPhoto, AbortSignal>();
+
+/** Fires when the chat no longer holds the photo: a new chat, another chat, or cleared data. */
+export function photoGone(photo: AskPhoto): AbortSignal {
+  const known = departures.get(photo);
+  if (known) return known;
+  const left = new AbortController();
+  const check = (): void => {
+    if ([...state.earlier, ...state.exchanges].some((exchange) => exchange.photo === photo)) return;
+    listeners.delete(check);
+    left.abort();
+  };
+  listeners.add(check);
+  check();
+  departures.set(photo, left.signal);
+  return left.signal;
+}
 
 function sessionStore(): Storage | null {
   // The chat in memory outlives a full data clear until the page reloads.

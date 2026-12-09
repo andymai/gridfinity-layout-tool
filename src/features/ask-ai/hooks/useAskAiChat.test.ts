@@ -4,6 +4,7 @@ import type { Exchange, PreparedCall } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { photoGone } from '../utils/askAiChat';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { useAskAiDecisions } from '../store/askAiDecisions';
@@ -85,6 +86,11 @@ describe('the chat bridge', () => {
     held.chat = chat([], [asked()]);
     await read();
 
-    expect(vi.mocked(readPhotoOutlines).mock.calls).toEqual([[photo], [older], [null]]);
+    expect(vi.mocked(readPhotoOutlines).mock.calls).toEqual([
+      [photo, photoGone(photo)],
+      [older, photoGone(older)],
+      [null, undefined],
+    ]);
+    expect(photoGone(photo)).not.toBe(photoGone(older));
   });
 });
