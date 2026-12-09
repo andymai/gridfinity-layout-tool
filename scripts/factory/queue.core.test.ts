@@ -296,7 +296,7 @@ describe('composePrBody', () => {
   });
 
   it('adds no second closing line when the body already closes the issue', () => {
-    for (const line of ['Closes #42', 'fixes #42', 'Resolved #42']) {
+    for (const line of ['Closes #42', 'fixes #42', 'Resolved #42', 'Closes: #42']) {
       const body = composePrBody(`## Why\n\n${line}. More.`, 42, 'https://run');
       expect(body.match(/#42\b/g)).toHaveLength(1);
     }
