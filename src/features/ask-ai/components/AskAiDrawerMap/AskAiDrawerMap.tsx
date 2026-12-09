@@ -84,24 +84,26 @@ export function AskAiDrawerMap({
               strokeWidth={changed && tone !== 'mini' ? 2 : 0}
               strokeDasharray={changed && tone !== 'mini' ? '4 2' : undefined}
             />
-            {bin.text && tone !== 'mini' && (
-              <text
-                x={bin.x + bin.w / 2}
-                y={bin.y + bin.h / 2}
-                fontSize={FONT}
-                fill={plan ? bin.textColor : undefined}
-                stroke={plan ? bin.color : undefined}
-                strokeWidth={plan ? 2 : 0}
-                paintOrder="stroke"
-                className={cn(
-                  tone === 'change' && (changed ? 'fill-accent' : 'fill-content-tertiary')
-                )}
-                textAnchor="middle"
-                dominantBaseline="central"
-              >
-                {bin.text}
-              </text>
-            )}
+            {tone !== 'mini' &&
+              bin.lines.map((line) => (
+                <text
+                  key={line.y}
+                  x={bin.x + bin.w / 2}
+                  y={line.y}
+                  fontSize={FONT}
+                  fill={plan ? bin.textColor : undefined}
+                  stroke={plan ? bin.color : undefined}
+                  strokeWidth={plan ? 2 : 0}
+                  paintOrder="stroke"
+                  className={cn(
+                    tone === 'change' && (changed ? 'fill-accent' : 'fill-content-tertiary')
+                  )}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {line.text}
+                </text>
+              ))}
           </g>
         );
       })}

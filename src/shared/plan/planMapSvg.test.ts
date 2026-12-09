@@ -51,6 +51,32 @@ describe('planMapSvg', () => {
     expect(svg).toContain('fill="#f87171"');
   });
 
+  it('keeps the lines that the font holds, in the middle of the bin', () => {
+    const { svg } = planMapSvg({
+      grid: { width: 2, depth: 2 },
+      bins: [bin('Tape measure ねじ', { depth: 2 })],
+    });
+    expect(svg).toMatch(/ y="26.8" [^>]*>Tape<\/text><\/g>/);
+    expect(svg).not.toContain('measure');
+  });
+
+  it('gives two bins different texts when the font holds only a part of one name', () => {
+    const { svg } = planMapSvg({
+      grid: { width: 4, depth: 2 },
+      bins: [bin('Tape measure ねじ', { depth: 2 }), bin('Tape', { x: 2, depth: 2 })],
+    });
+    expect(svg).toContain('>Tape meas…</text>');
+    expect(svg).toContain('>Tape</text>');
+  });
+
+  it('writes a long label on two lines in a bin that is deep enough for them', () => {
+    const { svg } = planMapSvg({
+      grid: { width: 2, depth: 2 },
+      bins: [bin('Tape measure', { depth: 2 })],
+    });
+    expect(svg).toMatch(/ y="21.8" [^>]*>Tape<\/text><text [^>]* y="31.8" [^>]*>measure<\/text>/);
+  });
+
   it('draws a neutral fill for a color that is not a hex value', () => {
     const { svg } = planMapSvg({
       grid: { width: 2, depth: 1 },
