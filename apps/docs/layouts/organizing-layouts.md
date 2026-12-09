@@ -112,7 +112,7 @@ The undo history keeps the last 100 changes of the open layout. Changes to the p
 
 ### A message says the Layout Tool couldn't save your changes
 
-Free up space on your device, then come back to the Layout Tool. When the header shows <Ui k="header.saved" />, your changes are safe.
+Free up space on your device, then come back to the Layout Tool. When the header shows <Ui k="header.saved" /> or a check mark, your changes are safe.
 
 Your browser keeps your layouts on your device, so the Layout Tool can't save when the device is full. While a save fails, the header shows <Ui k="header.saveFailed" />. The Layout Tool tries again by itself, first after a few seconds and then every minute. It also tries again when you come back to the window. Until a save works, the browser asks before you close or reload the tab.
 
