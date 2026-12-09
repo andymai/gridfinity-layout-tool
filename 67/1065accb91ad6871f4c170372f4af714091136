@@ -1,0 +1,100 @@
+src/shell/AskAi/adapters/cutoutChanges.prepareOnce.test.ts
+  s_92ac8ecdf864f5::t_da61318d985494 10,83
+src/agent/reader/cutoutChanges.test.ts
+  s_92ac8ecdf864f5::t_03f7bf244bf44c 1450
+  s_92ac8ecdf864f5::t_da61318d985494 2,5,1342-1352,1356-1357,1359-1361,1363,1365-1378,1384-1387,1398-1423,1428-1449
+  s_92ac8ecdf864f5::t_4f25dcdf002980 1379-1383
+  s_92ac8ecdf864f5::t_d3a5598085872d 1353-1355,1358,1362,1364,1388-1397,1424-1427
+  s_92ac8ecdf864f5::t_0d70d79ac44539 9
+src/shell/AskAi/adapters/designPockets.test.ts
+  s_92ac8ecdf864f5::t_8b5a8855c52bdc 11,123-131,136-160
+  s_92ac8ecdf864f5::t_939f2f19653826 161-162
+  s_92ac8ecdf864f5::t_59d6df58ee6102 132-135
+src/features/ask-ai/utils/photoOutlineStore.ts
+  s_92ac8ecdf864f5::t_af11779a4cd197 1-21,23
+  s_92ac8ecdf864f5::t_72b35ad1db1f5f 22
+src/features/ask-ai/utils/photoTrace.ts
+  s_92ac8ecdf864f5::t_8b398ad8bcdb44 4,10-12,63-69,71,77-96,102,105,119-134,142-148,151,155-156,162-179
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_640bca39e04c2d 179-181
+src/features/ask-ai/utils/pocketOutline.ts
+  s_92ac8ecdf864f5::t_4d21273d32813f 1-8,11-13,28-48,51-53,58-60
+  s_92ac8ecdf864f5::t_fb931f542d6ee3 49-50,54-55
+  s_92ac8ecdf864f5::t_18f900f4d9348d 9-10,14-27,56-57
+src/agent/contract/photoOutlines.test.ts
+  s_92ac8ecdf864f5::t_fc16e03e0aa56e 298
+  s_92ac8ecdf864f5::t_f642bd773b466f 5,225-270,275-294,296-297
+  s_92ac8ecdf864f5::t_2d77f05d30d9f9 272-274
+  s_92ac8ecdf864f5::t_408ecd2784fb38 295
+  s_92ac8ecdf864f5::t_2b5a557127c92d 271
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_640bca39e04c2d 78
+  s_92ac8ecdf864f5::t_2b5a557127c92d 77
+src/agent/contract/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_c191a86f3e6f03 319-321,331-332,339-343,346-348,479
+  s_92ac8ecdf864f5::t_6642c54027ee6c 6
+src/features/ask-ai/utils/photoTrace.test.ts
+  s_92ac8ecdf864f5::t_f642bd773b466f 7-8,196-231,298-347
+  s_92ac8ecdf864f5::t_da671f9fa6e445 348
+src/features/ask-ai/utils/photoOutlineStore.test.ts
+  s_92ac8ecdf864f5::t_bfeed6269731aa 1-7,9-62,73-84
+  s_92ac8ecdf864f5::t_df80edf17c6c59 63-72
+  s_92ac8ecdf864f5::t_0cdcc3f17e30d9 8
+src/agent/contract/photoOutlines.ts
+  s_92ac8ecdf864f5::t_c191a86f3e6f03 150-153,155-156,159,169
+  s_92ac8ecdf864f5::t_5e72f9f660ba7e 15-17,59-60
+  s_92ac8ecdf864f5::t_2b5a557127c92d 154
+src/features/ask-ai/utils/pocketOutline.test.ts
+  s_92ac8ecdf864f5::t_df80edf17c6c59 97,99-100,104-106,169-170,172-184
+  s_92ac8ecdf864f5::t_699abf6d7c0b5e 1-90,92-93,171,185-202
+  s_92ac8ecdf864f5::t_fb931f542d6ee3 91
+  s_92ac8ecdf864f5::t_d3a5598085872d 94-96,98,101-103,107-152,154,160-165,168
+  s_92ac8ecdf864f5::t_cfe1b9a1593ab5 153,155-159,166-167
+api/lib/docsAsk/prompt.test.ts
+  s_92ac8ecdf864f5::t_f7680925dd7ddf 326,340
+api/lib/docsAsk/clientTools.test.ts
+  s_92ac8ecdf864f5::t_09f2d100016438 231-246
+  s_92ac8ecdf864f5::t_f011f00123e800 268-272
+api/lib/docsAsk/tools.ts
+  s_92ac8ecdf864f5::t_602e21492adf9c 168,186
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_76f1aa7d594b72 1371-1374
+  s_92ac8ecdf864f5::t_da61318d985494 41,1297-1330,1365-1370,1375-1390
+  s_92ac8ecdf864f5::t_8d9c0815c92cf3 1391
+  s_92ac8ecdf864f5::t_d3a5598085872d 42-43,1331-1364
+api/lib/docsAsk/prompt.ts
+  s_92ac8ecdf864f5::t_602e21492adf9c 93
+src/features/bin-designer/utils/pathPocket.test.ts
+  s_92ac8ecdf864f5::t_da61318d985494 215-221
+src/agent/reader/cutoutNew.ts
+  s_92ac8ecdf864f5::t_72b35ad1db1f5f 26
+  s_92ac8ecdf864f5::t_602e21492adf9c 73,88-89
+  s_92ac8ecdf864f5::t_6642c54027ee6c 7-13,16-17,27,74,76-79,86,90-97,99-101,115-116
+  s_92ac8ecdf864f5::t_18f900f4d9348d 14-15,19-23,30-39,75,80-85,87,98,117,119,122
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_92ac8ecdf864f5::t_c4df2f2a4adc0f 4,13,24
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_92ac8ecdf864f5::t_c4df2f2a4adc0f 7,68
+src/features/bin-designer/utils/cutoutRules.ts
+  s_92ac8ecdf864f5::t_59d6df58ee6102 15-16,33-43,94,98
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_92ac8ecdf864f5::t_d7bb6d9e20e0b7 111-127
+src/features/ask-ai/utils/pocketRows.ts
+  s_92ac8ecdf864f5::t_d7bb6d9e20e0b7 106-122,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "671065accb91ad6871f4c170372f4af714091136",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
