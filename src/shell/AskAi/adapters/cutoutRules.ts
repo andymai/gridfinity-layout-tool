@@ -1,6 +1,7 @@
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { useLayoutStore } from '@/core/store/layout';
+import { photoOutline } from '@/features/ask-ai/utils/photoOutlineStore';
 import { useDesignerStore } from '@/features/bin-designer';
 import { cutoutRules as editorRules } from '@/features/bin-designer/utils/cutoutRules';
 import { getStaticTranslation } from '@/i18n';
@@ -9,7 +10,7 @@ import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
 
 /** The cutout editor's steps, with the open design's grid mode, the layout's bed and the reader's language. */
 export function cutoutRules(design: DesignRules): CutoutRules {
-  return editorRules(design, {
+  const editor = editorRules(design, {
     newId: generateUUID,
     newSetId: generateLayoutId,
     toolSetNames: (spec) => ({
@@ -20,4 +21,5 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     maxSetWidthMm: () => setLimitOnBed(useLayoutStore.getState().layout.printBedSize),
     halfGridMode: () => useDesignerStore.getState().ui.halfGridMode,
   });
+  return { ...editor, tracedOutline: photoOutline };
 }

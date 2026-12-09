@@ -1,12 +1,15 @@
 import type { AskPhoto } from '@/agent/client/session';
 import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
 import type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '@/agent/contract';
+import type { TracedOutline } from '@/agent/reader/cutoutNew';
 import { isOk } from '@/core/result';
 import { base64ToBytes } from '@/shared/generation/meshAsset';
 import { DEFAULT_CARD_SIZE } from '@/shared/scanReview/cardSize';
 import { cardOptions, toolSize, traceAll } from '@/shared/scanReview/scanFlow';
 import { decodeImageToCanvas, imageDataFromCanvas, wideHoles } from '@/shared/scanTrace';
-import type { Point, SceneReference, SceneTrace } from '@/shared/scanTrace';
+import type { Point, SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
+import { keepPhotoOutlines } from './photoOutlineStore';
+import { alignedOutline } from './pocketOutline';
 
 export interface TraceFrame {
   readonly width: number;
@@ -57,22 +60,49 @@ function scaleOf(reference: SceneReference | null, frame: TraceFrame): PhotoScal
   }
 }
 
-export function outlinesOf(scene: SceneTrace, frame: TraceFrame): ReadPhotoOutlinesData {
+interface Sized {
+  readonly shape: SceneShape;
+  readonly pixels: { long: number; short: number };
+  readonly real: { long: number; short: number } | null;
+}
+
+function sizedShapes(scene: SceneTrace): Sized[] {
   const scaled = scene.units === 'mm';
-  const sized = scene.shapes.flatMap((shape) => {
+  return scene.shapes.flatMap((shape) => {
     const pixels = toolSize(shape.imagePoints);
     const real = scaled ? toolSize(shape.outputPoints) : null;
     const tool = pixels !== null && pixels.long >= MIN_SIDE_PX && (!scaled || real !== null);
     return tool ? [{ shape, pixels, real }] : [];
   });
+}
+
+const idOf = (index: number): string => `t${index + 1}`;
+
+export function pocketOutlines(scene: SceneTrace): Map<string, TracedOutline> {
+  const shown = sizedShapes(scene).slice(0, PHOTO_OUTLINE_LIMITS.TOOLS);
+  return new Map(
+    shown.flatMap(({ shape }, index) => {
+      const outline = alignedOutline(shape.outputPoints, scene.units);
+      return outline === null ? [] : [[idOf(index), outline] as const];
+    })
+  );
+}
+
+export function outlinesOf(
+  scene: SceneTrace,
+  frame: TraceFrame,
+  key?: string
+): ReadPhotoOutlinesData {
+  const sized = sizedShapes(scene);
   if (sized.length === 0) return NO_TOOL;
   const data = readPhotoOutlinesData.safeParse({
     photo: {
       widthPx: Math.round(frame.width),
       heightPx: Math.round(frame.height),
+      ...(key === undefined ? {} : { key }),
       scale: scaleOf(scene.reference, frame),
       tools: sized.slice(0, PHOTO_OUTLINE_LIMITS.TOOLS).map(({ shape, pixels, real }, index) => ({
-        id: `t${index + 1}`,
+        id: idOf(index),
         longPx: Math.round(pixels.long),
         shortPx: Math.round(pixels.short),
         ...(real === null ? {} : { longMm: withinMm(real.long), shortMm: withinMm(real.short) }),
@@ -86,7 +116,22 @@ export function outlinesOf(scene: SceneTrace, frame: TraceFrame): ReadPhotoOutli
   return data.success ? data.data : FAILED;
 }
 
-async function trace(photo: AskPhoto): Promise<ReadPhotoOutlinesData> {
+interface Traced {
+  readonly data: ReadPhotoOutlinesData;
+  readonly outlines: ReadonlyMap<string, TracedOutline>;
+}
+
+const untraced = (data: ReadPhotoOutlinesData): Traced => ({ data, outlines: new Map() });
+
+export function photoKey(data: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < data.length; index++) {
+    hash = Math.imul(hash ^ data.charCodeAt(index), 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0').slice(0, 6);
+}
+
+async function trace(photo: AskPhoto): Promise<Traced> {
   const bytes = new Uint8Array(base64ToBytes(photo.data));
   const canvas = await decodeImageToCanvas(new Blob([bytes], { type: 'image/jpeg' }));
   const traced = await traceAll(
@@ -94,31 +139,42 @@ async function trace(photo: AskPhoto): Promise<ReadPhotoOutlinesData> {
     imageDataFromCanvas(canvas),
     cardOptions(DEFAULT_CARD_SIZE)
   );
-  return isOk(traced) ? outlinesOf(traced.value.scene, canvas) : NO_TOOL;
+  if (!isOk(traced)) return untraced(NO_TOOL);
+  const { scene } = traced.value;
+  const outlines = pocketOutlines(scene);
+  return {
+    data: outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(photo.data) : undefined),
+    outlines,
+  };
 }
 
-function withLimit(work: Promise<ReadPhotoOutlinesData>): Promise<ReadPhotoOutlinesData> {
+function withLimit(work: Promise<Traced>): Promise<Traced> {
   let limit: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     work,
-    new Promise<ReadPhotoOutlinesData>((resolve) => {
-      limit = setTimeout(() => resolve(FAILED), TRACE_LIMIT_MS);
+    new Promise<Traced>((resolve) => {
+      limit = setTimeout(() => resolve(untraced(FAILED)), TRACE_LIMIT_MS);
     }),
   ]).finally(() => clearTimeout(limit));
 }
 
 // The model can read the outlines again in a later round, and the trace is slow.
-const traces = new WeakMap<AskPhoto, Promise<ReadPhotoOutlinesData>>();
+const traces = new WeakMap<AskPhoto, Promise<Traced>>();
 
-export function readPhotoOutlines(photo: AskPhoto | null): Promise<ReadPhotoOutlinesData> {
-  if (photo === null) return Promise.resolve({ photo: null, missing: 'noPhoto' });
-  const kept = traces.get(photo);
-  if (kept !== undefined) return kept;
-  const reading = withLimit(trace(photo).catch(() => FAILED));
-  traces.set(photo, reading);
-  // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
-  void reading.then((data) => {
-    if (data.photo === null) traces.delete(photo);
-  });
-  return reading;
+export async function readPhotoOutlines(photo: AskPhoto | null): Promise<ReadPhotoOutlinesData> {
+  if (photo === null) return { photo: null, missing: 'noPhoto' };
+  let reading = traces.get(photo);
+  if (reading === undefined) {
+    const started = withLimit(trace(photo).catch(() => untraced(FAILED)));
+    traces.set(photo, started);
+    // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
+    void started.then(({ data }) => {
+      if (data.photo === null) traces.delete(photo);
+    });
+    reading = started;
+  }
+  const { data, outlines } = await reading;
+  // Each read keeps the outlines again, so a pocket can name them when newer photos pushed them out.
+  if (data.photo?.key !== undefined) keepPhotoOutlines(data.photo.key, outlines);
+  return data;
 }

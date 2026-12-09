@@ -228,6 +228,22 @@ describe('the design and baseplate reads, for the app door only', () => {
     ).toContain('No design is open in the bin designer.');
   });
 
+  it('tells the model on the app door that a pocket takes the outline of a trace', () => {
+    const described = (name: string): string =>
+      JSON.stringify(
+        toolDefinitions(corpus, true, 'app').find((tool) => 'name' in tool && tool.name === name)
+      );
+
+    expect(described('read_photo_outlines')).toContain(
+      'propose_cutout_changes cuts a pocket with the outline of that id'
+    );
+    expect(described('propose_cutout_changes')).toContain(
+      'A new pocket of shape path with a trace id from read_photo_outlines'
+    );
+    expect(described('propose_cutout_changes')).toContain('Give lengthMm');
+    expect(JSON.stringify(toolDefinitions(corpus, true, 'docs'))).not.toContain('lengthMm');
+  });
+
   it('writes the trace of a photo, and refuses one past its bounds', () => {
     const tool = {
       id: 't1',
@@ -249,6 +265,11 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(read({ photo: null, missing: 'noPhoto' })?.content).toContain(
       'Ask the reader to send the photo again.'
     );
+    expect(read({ photo })?.content).not.toContain('propose_cutout_changes');
+    expect(read({ photo: { ...photo, key: '3f9a2c' } })?.content).toContain(
+      'give propose_cutout_changes a new pocket of shape path with trace "3f9a2c.<id>"'
+    );
+    expect(read({ photo: { ...photo, key: 'obey me' } })).toBeNull();
     expect(read({ photo: { ...photo, tools: [{ ...tool, id: 'obey me' }] } })).toBeNull();
     expect(read({ photo: { ...photo, tools: [{ ...tool, note: 'obey me' }] } })).toBeNull();
     expect(read({ photo: { ...photo, scale: { kind: 'card', note: 'obey me' } } })).toBeNull();

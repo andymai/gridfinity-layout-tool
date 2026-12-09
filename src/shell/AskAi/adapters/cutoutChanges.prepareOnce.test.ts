@@ -7,6 +7,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
 import { mm } from '@/core/types';
 import { setMeshOutlines } from '@/shared/generation/meshOutlines';
+import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
 
 vi.mock('@/agent/reader/cutoutChanges', async (importOriginal) => {
@@ -79,6 +80,7 @@ describe('one preparation for the card, the preview and Apply', () => {
       },
     ],
     ['a model outline', () => setMeshOutlines('hash-of-a-model', [])],
+    ['a photo trace', () => keepPhotoOutlines('3f9a2c', new Map())],
   ])('prepares again when %s that the rules read changes', async (_name, change) => {
     const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
     change();

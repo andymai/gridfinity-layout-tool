@@ -38,6 +38,7 @@ import { getPathBounds } from '@/features/bin-designer/components/panel/CutoutsS
 import type { Pt } from '@/shared/outlineCleanup';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import { cutoutRules } from './cutoutRules';
+import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
 import { timeBudget } from '@/test/timeBudget';
@@ -1289,5 +1290,67 @@ describe('a tool set', () => {
     expect(
       cutoutRules(DESIGN_RULES).toolSet(params(), spec, { setId: 'S2', partId: () => 'part' })
     ).toMatchObject({ kind: 'grow', fillHeld: true });
+  });
+});
+
+describe('a pocket from a photo trace, through the editor', () => {
+  const hook: [number, number][] = [
+    [0, 0],
+    [60, 0],
+    [60, 20],
+    [50, 20],
+    [50, 6],
+    [0, 6],
+  ];
+  const add = (value: Record<string, unknown>) =>
+    prepareCutoutChanges(
+      params(),
+      {
+        summary: 'Add the hook',
+        set: [{ path: 'new.1', value: { shape: 'path', x: 10, y: 12, ...value } }],
+      },
+      cutoutRules(DESIGN_RULES)
+    );
+  const added = (value: Record<string, unknown>): Cutout | undefined => {
+    const prepared = add(value);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    return (prepared.params.cutouts as Cutout[]).at(-1);
+  };
+
+  beforeEach(() => {
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      width: 3,
+      depth: 2,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      cutouts: [],
+    } as never);
+    keepPhotoOutlines('3f9a2c', new Map([['t1', { units: 'mm', long: 60, points: hook }]]));
+  });
+
+  it('cuts the outline that the tab keeps, at its size and where the change puts it', () => {
+    const cutout = added({ trace: '3f9a2c.t1' });
+
+    expect(cutout).toMatchObject({ shape: 'path', x: 10, y: 12, width: 60, depth: 20 });
+    // The editor stores a path in the frame of the floor, with y up as the trace gives it.
+    expect(cutout?.path?.map((point) => [point.x, point.y])).toEqual(
+      hook.map(([x, y]) => [x + 10, y + 12])
+    );
+  });
+
+  it('cuts it at the length that the model gives', () => {
+    expect(added({ trace: '3f9a2c.t1', lengthMm: 30 })).toMatchObject({
+      shape: 'path',
+      width: 30,
+      depth: 10,
+    });
+  });
+
+  it('refuses a trace that the tab does not keep', () => {
+    expect(add({ trace: '3f9a2c.t2' })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new.1', reason: expect.stringContaining('read_photo_outlines') },
+    });
   });
 });

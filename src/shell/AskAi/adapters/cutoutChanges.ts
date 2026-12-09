@@ -4,6 +4,7 @@ import type { ProposeCutoutChangesData } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { photoOutlinesRevision } from '@/features/ask-ai/utils/photoOutlineStore';
 import { clearGhostPockets, showGhostPockets, useDesignerStore } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import {
@@ -64,6 +65,7 @@ function prepareNow(callId: string, input: unknown): PreparedCutouts {
     useDesignerStore.getState().ui.halfGridMode,
     useLayoutStore.getState().layout.printBedSize,
     meshOutlinesRevision(),
+    photoOutlinesRevision(),
   ];
   if (
     held?.callId === callId &&

@@ -1,10 +1,12 @@
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { err, ok } from '@/core/result';
 import { formatProposeCutoutChanges, proposeCutoutChangesData } from '@/agent/contract';
+import type { NewPathPocket } from '@/agent/contract';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { prepareCutoutChanges } from './cutoutChanges';
 import type { CutoutRules, ToolSetStep } from './cutoutChanges';
+import type { TracedOutline } from './cutoutNew';
 
 type Settings = Record<string, unknown>;
 type Pocket = {
@@ -1335,5 +1337,99 @@ describe('an Outline cleanup', () => {
       },
     });
     expect(smoothed(thin(0.5))).toMatchObject({ kind: 'preview' });
+  });
+});
+
+describe('a pocket with the outline of a photo trace', () => {
+  const hook: TracedOutline['points'] = [
+    [0, 0],
+    [120, 0],
+    [120, 40],
+    [100, 40],
+    [100, 12],
+    [0, 12],
+  ];
+  const kept: Record<string, TracedOutline> = {
+    'aaaaaa.t1': { units: 'mm', long: 120, points: hook },
+    'aaaaaa.t2': { units: 'px', long: 120, points: hook },
+    'aaaaaa.t3': { units: 'px', long: 10, points: hook },
+  };
+  const cut: NewPathPocket[] = [];
+  const tracing: CutoutRules = {
+    ...rules,
+    tracedOutline: (trace) => kept[trace] ?? null,
+    addPath: (params, pocket, id) => {
+      cut.push(pocket);
+      return rules.addPath(params, pocket, id);
+    },
+  };
+  const add = (value: Record<string, unknown>, editor: CutoutRules = tracing) =>
+    prepareCutoutChanges(
+      open,
+      {
+        summary: 'Add a pocket',
+        set: [{ path: 'new.1', value: { shape: 'path', x: 3, y: 4, ...value } }],
+      },
+      editor
+    );
+  const refusal = (value: Record<string, unknown>, editor?: CutoutRules): string => {
+    const prepared = add(value, editor);
+    if (prepared.kind !== 'refused' || prepared.data.outcome !== 'refused') {
+      throw new Error('not refused');
+    }
+    expect(prepared.data.path).toBe('new.1');
+    return prepared.data.reason;
+  };
+
+  beforeEach(() => {
+    cut.length = 0;
+  });
+
+  it('gives the editor the points of the trace at their size, and no trace id', () => {
+    const prepared = add({ trace: 'aaaaaa.t1', label: 'Hook' });
+
+    expect(prepared.kind).toBe('preview');
+    expect(cut).toEqual([{ shape: 'path', x: 3, y: 4, label: 'Hook', points: hook }]);
+  });
+
+  it('sizes the outline by the length that the model gives, with a scale and with none', () => {
+    add({ trace: 'aaaaaa.t1', lengthMm: 60 });
+    add({ trace: 'aaaaaa.t2', lengthMm: 240 });
+
+    expect(cut.map((pocket) => pocket.points)).toEqual([
+      hook.map(([x, y]) => [x / 2, y / 2]),
+      hook.map(([x, y]) => [x * 2, y * 2]),
+    ]);
+    expect(cut.every((pocket) => !('lengthMm' in pocket) && !('trace' in pocket))).toBe(true);
+  });
+
+  it('refuses an outline with no scale until the model gives its length', () => {
+    expect(refusal({ trace: 'aaaaaa.t2' })).toContain('Give lengthMm');
+    expect(cut).toEqual([]);
+  });
+
+  it('refuses a trace that the app does not hold, and says how to get it again', () => {
+    expect(refusal({ trace: 'bbbbbb.t1' })).toContain('call read_photo_outlines again');
+    expect(cut).toEqual([]);
+  });
+
+  it('refuses a trace where the tool keeps none, with the way that works there', () => {
+    expect(refusal({ trace: 'aaaaaa.t1' }, rules)).toBe(
+      'This tool keeps no photo traces. Give the outline as points or as d.'
+    );
+  });
+
+  it('refuses an outline that the length makes larger than a pocket can be', () => {
+    expect(refusal({ trace: 'aaaaaa.t3', lengthMm: 500 })).toContain('points');
+    expect(cut).toEqual([]);
+  });
+
+  it('refuses a trace with a second outline, a length with no trace, and an id of another form', () => {
+    expect(refusal({ trace: 'aaaaaa.t1', points: hook })).toContain('one way');
+    expect(refusal({ trace: 'aaaaaa.t1', d: 'M0 0h9v9z' })).toContain('one way');
+    expect(refusal({ points: hook, lengthMm: 50 })).toContain('lengthMm goes with trace');
+    expect(refusal({ trace: 'AAAAAA.t1' })).toContain('trace');
+    expect(refusal({ trace: 'aaaaaa.t1', lengthMm: 1 })).toContain('lengthMm');
+    expect(cut).toEqual([]);
   });
 });

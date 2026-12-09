@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PHOTO_OUTLINE_LIMITS,
   PHOTO_SCALES,
+  PHOTO_TRACE_REF,
   formatReadPhotoOutlines,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
@@ -219,5 +220,78 @@ describe('formatReadPhotoOutlines', () => {
       'An outline that covers only a part of a tool, or its shadow, or the surface, is a wrong trace'
     );
     expect(last).toContain('tell the reader to check them against the real tool before a print');
+  });
+});
+
+describe('the key of a photo, and the id of a trace', () => {
+  const keyed = (key: unknown): unknown => ({
+    photo: { widthPx: 1280, heightPx: 960, key, scale: PAPER, tools: [pliers], found: 1 },
+  });
+
+  it('takes six hex digits as the key, and nothing else', () => {
+    expect(readPhotoOutlinesData.safeParse(keyed('3f9a2c')).success).toBe(true);
+    for (const key of ['3F9A2C', '3f9a2', '3f9a2c0', 'zzzzzz', '__proto__', '', 7, null]) {
+      expect(readPhotoOutlinesData.safeParse(keyed(key)).success, String(key)).toBe(false);
+    }
+  });
+
+  it.each(['3f9a2c.t1', '000000.t12'])('names an outline as %s', (trace) => {
+    expect(PHOTO_TRACE_REF.test(trace)).toBe(true);
+  });
+
+  it.each([
+    '3f9a2c',
+    '3f9a2c.t',
+    '3f9a2c.t123',
+    '3f9a2c.t1.x',
+    '3F9A2C.t1',
+    '__proto__.t1',
+    't1',
+    ' 3f9a2c.t1',
+    '3f9a2c.t1\n',
+  ])('refuses %j as the id of a trace', (trace) => {
+    expect(PHOTO_TRACE_REF.test(trace)).toBe(false);
+  });
+
+  it('tells the model how a pocket takes an outline, with the key of this photo', () => {
+    const text = formatReadPhotoOutlines({
+      photo: {
+        widthPx: 1280,
+        heightPx: 960,
+        key: '3f9a2c',
+        scale: PAPER,
+        tools: [pliers],
+        found: 1,
+      },
+    });
+
+    expect(text).toContain('trace "3f9a2c.<id>", such as "3f9a2c.t1"');
+    expect(text).toContain('propose_cutout_changes');
+    expect(text).toContain('only when the reader measured the tool or the scale is wrong');
+    expect(text).toContain(
+      'propose_design_changes can make the bin bigger and add the pocket in its pockets list'
+    );
+    expect(text).not.toContain('have no scale');
+  });
+
+  it('asks for the real length of the tool when the photo gives no scale', () => {
+    const text = formatReadPhotoOutlines({
+      photo: {
+        widthPx: 1280,
+        heightPx: 960,
+        key: '3f9a2c',
+        scale: null,
+        tools: [inPixels(pliers)],
+        found: 1,
+      },
+    });
+
+    expect(text).toContain('trace "3f9a2c.<id>"');
+    expect(text).toContain('These outlines have no scale, so also give lengthMm');
+  });
+
+  it('names no trace for a read from a page that kept no outline', () => {
+    expect(formatReadPhotoOutlines(traced())).not.toContain('propose_cutout_changes');
+    expect(formatReadPhotoOutlines(traced(null, [inPixels(pliers)]))).not.toContain('lengthMm');
   });
 });

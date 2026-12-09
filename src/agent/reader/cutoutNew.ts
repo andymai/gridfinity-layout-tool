@@ -4,9 +4,20 @@ import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 
 type Settings = Record<string, unknown>;
+type Ring = readonly (readonly [number, number])[];
+
+/** The outline of a tool from a photo trace, as the app keeps it: its long side along x, and y up. */
+export interface TracedOutline {
+  /** px for a photo that shows no scale: the pocket then needs the real length of the tool. */
+  readonly units: 'mm' | 'px';
+  readonly long: number;
+  readonly points: Ring;
+}
 
 /** The editor's steps that place a new pocket. */
 export interface NewPocketRules {
+  /** Null when the app holds no outline with that id. A tool that keeps no traces leaves the rule out. */
+  tracedOutline?(trace: string): TracedOutline | null;
   /** The design with a new pocket on top of the others, as the editor places one. */
   add(params: Settings, pocket: NewPocket, id: string): Settings;
   /** The same for a pocket with its own outline, or why the builder would not cut that outline. */
@@ -44,6 +55,33 @@ export const parseReason = (
   fallback: string
 ): string => `${issue?.path.join('.') || subject}: ${issue?.message ?? fallback}`;
 
+const NO_TRACES = 'This tool keeps no photo traces. Give the outline as points or as d.';
+const NO_TRACE =
+  'The app holds no outline with that trace id now, for example after a reload. Ask the reader to send the photo again, then call read_photo_outlines again.';
+const NO_SCALE =
+  'The photo of that trace shows no scale, so its outline has no size. Give lengthMm, the real length of the long side of the tool in mm.';
+const hundredth = (value: number): number => Math.round(value * 100) / 100;
+
+function withTracedOutline(
+  pocket: NewPathPocket,
+  rules: NewPocketRules
+): Result<NewPathPocket, string> {
+  const { trace, lengthMm, ...rest } = pocket;
+  if (trace === undefined) return ok(pocket);
+  if (rules.tracedOutline === undefined) return err(NO_TRACES);
+  const outline = rules.tracedOutline(trace);
+  if (outline === null) return err(NO_TRACE);
+  if (lengthMm === undefined && outline.units === 'px') return err(NO_SCALE);
+  const factor = lengthMm === undefined ? 1 : lengthMm / outline.long;
+  const sized = newPathPocket.safeParse({
+    ...rest,
+    points: outline.points.map(([x, y]) => [hundredth(x * factor), hundredth(y * factor)]),
+  });
+  return sized.success
+    ? ok(sized.data)
+    : err(parseReason(sized.error.issues.at(0), 'the traced outline', 'not an outline'));
+}
+
 /** The design with the pocket of `new.<n>` on it, or why the value is no pocket that the editor cuts. */
 export function addNewPocket(
   params: Settings,
@@ -57,11 +95,13 @@ export function addNewPocket(
     const drawn = newPathPocket.safeParse(value);
     if (!drawn.success)
       return err(parseReason(drawn.error.issues.at(0), 'the pocket', 'not a pocket'));
+    const outlined = withTracedOutline(drawn.data, rules);
+    if (!isOk(outlined)) return outlined;
     const id = rules.newId();
-    const placed = rules.addPath(params, drawn.data, id);
+    const placed = rules.addPath(params, outlined.value, id);
     if (!isOk(placed)) return placed;
     added.set(head, id);
-    return withOptions(placed.value, id, drawn.data, rules);
+    return withOptions(placed.value, id, outlined.value, rules);
   }
   const pocket = newPocket.safeParse(value);
   if (!pocket.success)

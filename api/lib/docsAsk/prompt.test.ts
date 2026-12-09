@@ -323,7 +323,7 @@ describe('contextMessage on the app door', () => {
 
     expect(plain).not.toContain('read_photo_outlines');
     expect(photo).toBe(
-      `${plain}\n\nPhoto: the reader sent a photo with this question. When they want a pocket or a bin for a tool in it, call read_photo_outlines before you give a size: the app traces the photo on their device and measures each tool. The read also works in a later question of this chat, while the page still holds the photo. Give no size from the look of the photo when the read can measure it.`
+      `${plain}\n\nPhoto: the reader sent a photo with this question. When they want a pocket or a bin for a tool in it, call read_photo_outlines before you give a size: the app traces the photo on their device and measures each tool. The read also works in a later question of this chat, while the page still holds the photo. Give no size from the look of the photo when the read can measure it. When the reader wants a pocket with the shape of the tool, give the new pocket the trace id that the read names. A rectangle, a slot or a trapezoid from the measured sizes suits a tool with a plain shape.`
     );
     expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, true)).toBe(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')
@@ -337,7 +337,7 @@ describe('contextMessage on the app door', () => {
     expect(
       both.startsWith(contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', command))
     ).toBe(true);
-    expect(both.endsWith('when the read can measure it.')).toBe(true);
+    expect(both.endsWith('suits a tool with a plain shape.')).toBe(true);
   });
 
   it('leaves the docs context as it was', () => {
