@@ -1,0 +1,86 @@
+src/agent/contract/photoOutlines.ts
+  s_92ac8ecdf864f5::t_536e262a2f3779 75-76,84-109,184-187,191-192
+src/features/ask-ai/utils/photoTrace.ts
+  s_92ac8ecdf864f5::t_c5965e30970a78 9-10,12-20,22,32-33,147-177,179-184,186-188,190-193,195-196,198,203-205,209,213,215-222,225-226,230
+src/features/ask-ai/utils/photoTrace.test.ts
+  s_92ac8ecdf864f5::t_c5965e30970a78 5,8,10,13-18,249-258,367-509
+  s_92ac8ecdf864f5::t_46df4a6c0e668e 510-511
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_d57c6c7d98bd6d 33,160-161,182,184
+src/features/ask-ai/utils/askAiPhoto.ts
+  s_92ac8ecdf864f5::t_536e262a2f3779 15-19,26-28
+src/shell/Modals/SettingsModal/tabs/PrivacyTab/PrivacyTab.tsx
+  s_92ac8ecdf864f5::t_536e262a2f3779 12,56,102-106
+src/features/ask-ai/utils/photoServerTrace.ts
+  s_92ac8ecdf864f5::t_c5965e30970a78 1-51
+apps/docs/cutouts/photo-trace.md
+  s_92ac8ecdf864f5::t_8f856902dfcc54 135
+src/features/ask-ai/utils/photoServerTrace.test.ts
+  s_92ac8ecdf864f5::t_c5965e30970a78 1-172
+api/lib/docsAsk/tools.ts
+  s_92ac8ecdf864f5::t_536e262a2f3779 168
+api/lib/docsAsk/prompt.ts
+  s_92ac8ecdf864f5::t_536e262a2f3779 93
+src/shared/scanReview/serverTrace.ts
+  s_92ac8ecdf864f5::t_536e262a2f3779 116-118,335
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_d57c6c7d98bd6d 75
+api/lib/docsAsk/clientTools.test.ts
+  s_92ac8ecdf864f5::t_7e035207747b32 240-242,276-284
+api/lib/docsAsk/prompt.test.ts
+  s_92ac8ecdf864f5::t_3537b8f1b477fb 326
+src/agent/contract/photoOutlines.test.ts
+  s_92ac8ecdf864f5::t_01771c3f26487f 299-361
+src/features/ask-ai/utils/askAiPhoto.test.ts
+  s_92ac8ecdf864f5::t_3842fcc22f7cdd 4,20-24
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_6419273111968c 4240
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_e9f1abce2645b8 4167
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_8de1e393d97b5b 1160-1161
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_260fbe26fdb104 4167
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_e30bf95bffeeab 4167
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_a88638e55ffcf4 4167
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_2b532be11c0fd6 4094
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_389d8660f53d2a 4502
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_2b0a92c252a245 4094
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_ffaad9cd75a710 4167
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_cc6f4201941cc6 4167
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_6817ea39b30dad 4313
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_6791ec56aa914b 4167
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_308f5f5498fcca 4167
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_93d3fd25f6f0a9 4313
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_8e2207bf797dcc 4094
+src/shell/Modals/SettingsModal/tabs/PrivacyTab/PrivacyTab.test.tsx
+  s_92ac8ecdf864f5::t_bbcb309f5b7083 4,79,116-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5dcbbf725f5edfbd90adcf3ea3860744ff4622d6",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
