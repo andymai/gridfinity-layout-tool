@@ -3,10 +3,12 @@ import type { Conversation, StoredTurn } from '@/agent/client/history';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import {
   HISTORY_LIMITS,
+  claimTitle,
   clearChats,
   deleteChat,
   listChats,
   loadChat,
+  renameChat,
   saveChat,
   subscribeHistory,
 } from './chatHistory';
@@ -18,6 +20,11 @@ const turn = (question: string, answer = `About ${question}`): StoredTurn => ({
   locale: 'en',
   signature: 'a'.repeat(64),
   messages: [[{ type: 'text', text: answer }]],
+});
+
+const another = (question: string): StoredTurn => ({
+  ...turn(question),
+  signature: 'b'.repeat(64),
 });
 
 const chat = (id: string, ...questions: string[]): Conversation => ({
@@ -61,6 +68,7 @@ describe('the chat history', () => {
         title: 'How deep is a 3u bin?',
         updatedAt: expect.any(Number) as number,
         bytes: bytesOf(saved),
+        first: saved.turns[0]?.signature,
       },
     ]);
     expect((await loadChat('a'))?.conversation).toEqual(saved);
@@ -303,6 +311,200 @@ describe('the chat history', () => {
     });
   });
 
+  describe('the title of a chat', () => {
+    it('lets one caller ask for the title of a saved chat, one time', async () => {
+      await saveChat(chat('b', 'Other?'));
+      await saveChat(chat('a', 'First?'));
+
+      expect(await claimTitle('a')).toBe(true);
+      expect(await claimTitle('a')).toBe(false);
+      expect(await claimTitle('missing')).toBe(false);
+      expect((await listChats())[0]).toMatchObject({ title: 'First?', naming: 'asked' });
+      expect((await listChats())[1]).not.toHaveProperty('naming');
+    });
+
+    it('lets one of two callers in one tick ask', async () => {
+      await saveChat(chat('a', 'First?'));
+      const claims = await Promise.all([claimTitle('a'), claimTitle('a')]);
+      expect(claims.filter(Boolean)).toHaveLength(1);
+    });
+
+    it('gives the chat its title on one line, and keeps its place in the list', async () => {
+      await saveChat(chat('a', 'First?'));
+      await saveChat(chat('b', 'Second?'));
+      const before = (await listChats()).map((saved) => saved.updatedAt);
+
+      await renameChat('a', `  Pen bin\n depth ${'x'.repeat(200)}`);
+
+      const [newest, renamed] = await listChats();
+      expect(newest?.title).toBe('Second?');
+      expect(renamed).toMatchObject({ id: 'a', naming: 'named' });
+      expect(renamed?.title).toHaveLength(120);
+      expect(renamed?.title.startsWith('Pen bin depth xxx')).toBe(true);
+      expect((await listChats()).map((saved) => saved.updatedAt)).toEqual(before);
+    });
+
+    it('keeps the title through each later save of the chat', async () => {
+      await saveChat(chat('a', 'First?'));
+      await renameChat('a', 'Pen bin depth');
+
+      await saveChat(chat('a', 'First?', 'Second?'));
+
+      expect((await listChats())[0]).toMatchObject({ title: 'Pen bin depth', naming: 'named' });
+    });
+
+    it('keeps the claim through a save, so no later save asks again', async () => {
+      await saveChat(chat('a', 'First?'));
+      await claimTitle('a');
+
+      await saveChat(chat('a', 'First?', 'Second?'));
+
+      expect(await claimTitle('a')).toBe(false);
+      expect((await listChats())[0]?.title).toBe('First?');
+    });
+
+    it('leaves the tab its place in the entry, so the next save writes that entry', async () => {
+      const place = await saveChat(chat('a', 'First?'));
+      await renameChat('a', 'Pen bin depth');
+
+      const next = await saveChat(chat('a', 'First?', 'Second?'), { place: place ?? undefined });
+
+      expect(next?.id).toBe('a');
+      expect(await listChats()).toHaveLength(1);
+    });
+
+    it('gives the title to the new entry of a tab that goes on with a named chat', async () => {
+      const read = await saveChat(chat('a', 'First?'));
+      await renameChat('a', 'Pen bin depth');
+      await saveChat(chat('a', 'First?', 'Theirs?'), { place: read ?? undefined });
+
+      await saveChat(chat('a', 'First?', 'Ours?'), { place: read ?? undefined });
+
+      expect(await listChats()).toHaveLength(2);
+      expect(await titles()).toEqual(['Pen bin depth', 'Pen bin depth']);
+    });
+
+    it('gives the title to a line that another tab started while the request ran', async () => {
+      const read = await saveChat(chat('a', 'First?'));
+      await claimTitle('a');
+      await saveChat(chat('a', 'First?', 'Theirs?'), { place: read ?? undefined });
+      const ours = await saveChat(chat('a', 'First?', 'Ours?'), { place: read ?? undefined });
+
+      await renameChat('a', 'Pen bin depth');
+
+      expect(await titles()).toEqual(['Pen bin depth', 'Pen bin depth']);
+      expect(await claimTitle(ours?.id ?? '')).toBe(false);
+    });
+
+    it('leaves a chat with another first turn that waits for its own title', async () => {
+      await saveChat(chat('a', 'First?'));
+      await saveChat({ sessionId: 'b', turns: [another('Second?')] });
+      await claimTitle('a');
+      await claimTitle('b');
+
+      await renameChat('a', 'Pen bin depth');
+
+      expect(await listChats()).toMatchObject([
+        { id: 'b', title: 'Second?', naming: 'asked' },
+        { id: 'a', title: 'Pen bin depth', naming: 'named' },
+      ]);
+    });
+
+    it('keeps the first question of a copy of the tab that asked another one', async () => {
+      const unsaved: ChatPlace = { id: 'a', updatedAt: 0 };
+      await saveChat(chat('a', 'First?'), { place: unsaved });
+      await renameChat('a', 'Pen bin depth');
+
+      const copy = await saveChat(
+        { sessionId: 'a', turns: [another('Another?')] },
+        { place: unsaved }
+      );
+
+      expect(await titles()).toEqual(['Another?', 'Pen bin depth']);
+      expect(await claimTitle(copy?.id ?? '')).toBe(true);
+    });
+
+    it('lets a copy of the tab ask for its own title while the first one waits', async () => {
+      const unsaved: ChatPlace = { id: 'a', updatedAt: 0 };
+      await saveChat(chat('a', 'First?'), { place: unsaved });
+      await claimTitle('a');
+
+      const copy = await saveChat(
+        { sessionId: 'a', turns: [another('Another?')] },
+        { place: unsaved }
+      );
+
+      expect(await claimTitle(copy?.id ?? '')).toBe(true);
+    });
+
+    it('keeps the title of an entry whose chat starts with another turn', async () => {
+      const place = await saveChat(chat('a', 'First?'));
+      await renameChat('a', 'Pen bin depth');
+
+      await saveChat({ sessionId: 'a', turns: [another('Again?')] }, { place: place ?? undefined });
+
+      expect(await listChats()).toMatchObject([{ id: 'a', title: 'Pen bin depth' }]);
+    });
+
+    it('keeps the first turn of an entry through the save of its condensed chat', async () => {
+      const place = await saveChat(chat('a', 'First?'));
+      const condensed = { ...chat('a', 'Next?'), earlier: [{ question: 'First?', text: 'Yes.' }] };
+
+      await saveChat(condensed, { place: place ?? undefined });
+
+      expect((await listChats())[0]?.first).toBe('a'.repeat(64));
+    });
+
+    it('leaves a waiting chat that holds no first turn', async () => {
+      const earlier = [{ question: 'First?', text: 'Yes.' }];
+      await saveChat({ ...chat('a', 'Next?'), earlier });
+      await saveChat({ ...chat('b', 'Next?'), earlier });
+      await claimTitle('a');
+      await claimTitle('b');
+
+      await renameChat('a', 'Pen bin depth');
+
+      expect(await titles()).toEqual(['First?', 'Pen bin depth']);
+    });
+
+    it('gives the title to the new entry of a tab whose chat is condensed', async () => {
+      const read = await saveChat(chat('a', 'First?'));
+      await renameChat('a', 'Pen bin depth');
+      await saveChat(chat('a', 'First?', 'Theirs?'), { place: read ?? undefined });
+
+      await saveChat(
+        { ...chat('a', 'Ours?'), earlier: [{ question: 'First?', text: 'About First?' }] },
+        { place: read ?? undefined }
+      );
+
+      expect(await titles()).toEqual(['Pen bin depth', 'Pen bin depth']);
+    });
+
+    it('does nothing for an empty title, or for a chat that the history does not hold', async () => {
+      await saveChat(chat('a', 'First?'));
+      const heard = vi.fn();
+      const stop = subscribeHistory(heard);
+
+      await renameChat('a', '   ');
+      await renameChat('missing', 'Pen bin depth');
+
+      expect(heard).not.toHaveBeenCalled();
+      expect((await listChats())[0]).not.toHaveProperty('naming');
+      stop();
+    });
+
+    it('tells the listeners, so the list shows the title', async () => {
+      await saveChat(chat('a', 'First?'));
+      const heard = vi.fn();
+      const stop = subscribeHistory(heard);
+
+      await renameChat('a', 'Pen bin depth');
+
+      expect(heard).toHaveBeenCalledOnce();
+      stop();
+    });
+  });
+
   describe('a delete', () => {
     it('takes one chat out, with its questions and answers, and keeps the others', async () => {
       await saveChat(chat('a', 'First?'));
@@ -396,6 +598,20 @@ describe('the chat history', () => {
 
       expect(await databaseNames()).not.toContain(ASK_AI_HISTORY_DB_NAME);
       expect(await fresh.listChats()).toEqual([]);
+    });
+
+    it('claims and names nothing', async () => {
+      vi.resetModules();
+      const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+      const fresh = await import('./chatHistory');
+      await fresh.saveChat(chat('a', 'Before the clear?'));
+
+      markAppDataCleared();
+
+      expect(await fresh.claimTitle('a')).toBe(false);
+      await fresh.renameChat('a', 'Pen bin depth');
+      expect((await fresh.listChats())[0]).toMatchObject({ title: 'Before the clear?' });
+      expect((await fresh.listChats())[0]).not.toHaveProperty('naming');
     });
 
     it('drops a save that started before the clear and writes after it', async () => {

@@ -1,3 +1,4 @@
+import type { Conversation } from '@/agent/client/history';
 import { createSession } from '@/agent/client/session';
 import type {
   BrowserCall,
@@ -14,6 +15,7 @@ import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
 import { keepChat } from './chatPlace';
+import { nameChat } from './chatTitle';
 
 const CHAT_KEY = 'gridfinity:ask-ai';
 
@@ -118,6 +120,11 @@ const unavailable = (call: BrowserCall): PreparedCall => ({
   unavailable: true,
 });
 
+async function keep(conversation: Conversation): Promise<void> {
+  const place = await keepChat(conversation);
+  if (place) await nameChat(place.id, conversation);
+}
+
 let session: Session | null = null;
 
 export function chatSession(): Session {
@@ -128,7 +135,7 @@ export function chatSession(): Session {
     endpoint: ASK_AI_ENDPOINT,
     storageKey: CHAT_KEY,
     storage: sessionStore,
-    kept: (conversation) => void keepChat(conversation),
+    kept: (conversation) => void keep(conversation),
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
     prepareCalls: (calls) =>
       bridge ? bridge.prepareCalls(calls) : Promise.resolve(calls.map(unavailable)),

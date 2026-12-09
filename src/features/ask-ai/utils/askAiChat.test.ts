@@ -40,6 +40,9 @@ const condensed = (kept: string[]): Response =>
     { headers: { 'content-type': 'application/json' } }
   );
 
+// The title of a chat is one more request, and these tests count the requests.
+vi.mock('./chatTitle', () => ({ nameChat: () => Promise.resolve() }));
+
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(async () => {

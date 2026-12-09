@@ -23,6 +23,8 @@ export interface ChatHistory {
   readonly chats: readonly SavedChat[];
   /** The entry of the chat in the panel. Another tab that went on with the same chat has its own. */
   readonly currentId: () => string;
+  /** The title of the chat in the panel as the history holds it. Null before its first save. */
+  readonly title: () => string | null;
   readonly menuOpen: boolean;
   readonly showMenu: () => boolean;
   readonly closeMenu: () => void;
@@ -75,6 +77,7 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
   return {
     chats,
     currentId: shownEntry,
+    title: () => chats.find((saved) => saved.id === shownEntry())?.title ?? null,
     menuOpen,
     showMenu: () => {
       if (chats.length === 0 || working) return false;

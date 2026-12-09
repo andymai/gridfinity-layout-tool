@@ -72,7 +72,7 @@ Some warnings show an **Ask AI** link: the pocket checks, a stack that is taller
 
 On a computer, Ask AI opens as a column on the right of the tool. Drag its left edge to change the width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
 
-Ask AI keeps your last chats on this device. To open one again, click the title of the chat at the top of Ask AI, or type `/history`. The same list deletes one chat or all of them.
+Ask AI keeps your last chats on this device, and it gives each chat a short title after its first answer. To open one again, click the title of the chat at the top of Ask AI, or type `/history`. The same list deletes one chat or all of them.
 
 Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.
 

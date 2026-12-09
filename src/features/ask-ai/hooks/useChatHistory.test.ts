@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Conversation } from '@/agent/client/history';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import { chatSession } from '../utils/askAiChat';
-import { listChats, loadChat, saveChat } from '../utils/chatHistory';
+import { listChats, loadChat, renameChat, saveChat } from '../utils/chatHistory';
 import { chatsKept, keepChat } from '../utils/chatPlace';
 import { useChatHistory } from './useChatHistory';
 
@@ -171,6 +171,19 @@ describe('useChatHistory', () => {
     expect(chatSession().chatId()).toBe('a');
     expect(result.current.menuOpen).toBe(false);
     expect(afterClose).toHaveBeenCalledOnce();
+  });
+
+  it('gives the title of the chat in the panel as the history holds it, and follows a new title', async () => {
+    await saveChat(chat('a', 'First?'));
+    const { result } = mount();
+    await waitFor(() => expect(titles(result)).toEqual(['First?']));
+    expect(result.current.title()).toBeNull();
+
+    await act(() => result.current.open('a'));
+    expect(result.current.title()).toBe('First?');
+
+    await act(() => renameChat('a', 'Pen bin depth'));
+    await waitFor(() => expect(result.current.title()).toBe('Pen bin depth'));
   });
 
   it('leaves the panel as it is for the chat that it shows already', async () => {

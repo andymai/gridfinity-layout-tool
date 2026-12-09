@@ -36,6 +36,9 @@ const input = {
   ],
 };
 const call = { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input };
+// The title of a chat is one more request, and these tests count the requests.
+vi.mock('../../utils/chatTitle', () => ({ nameChat: () => Promise.resolve() }));
+
 const fetchMock = vi.fn<typeof fetch>();
 // A request that streams until Stop aborts it.
 const hanging = () =>
