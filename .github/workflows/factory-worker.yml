@@ -80,16 +80,15 @@ jobs:
           github_token: ${{ github.token }}
           bot_id: '367112255'
           bot_name: daiku-kun[bot]
-          # The action's default auto mode falls back to Manual, without a
-          # warning, when a session cannot use it, and Manual denies every
-          # edit and command that no rule allows. acceptEdits allows edits in
-          # the workspace, and the list allows the commands the prompt needs.
-          # The list keeps git local and the hooks on (no push, remote, config,
-          # or -c); it does not stop code from running, since tests run code.
+          # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB forces the default permission
+          # mode and ignores --permission-mode, so every edit and command the
+          # agent needs must be an allow rule. Edit(./**) keeps edits in the
+          # workspace. The list keeps git local and the hooks on (no push,
+          # remote, config, or -c); it does not stop code from running, since
+          # tests run code.
           claude_args: >-
             --model claude-opus-5-5 --max-turns 250
-            --permission-mode acceptEdits
-            --allowedTools "Bash(pnpm run:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git rm:*),Bash(git mv:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(rg:*),Bash(grep:*),Bash(mkdir:*)"
+            --allowedTools "Edit(./**),Bash(pnpm run:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git rm:*),Bash(git mv:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(rg:*),Bash(grep:*),Bash(mkdir:*)"
             --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(curl:*),Bash(wget:*)"
           prompt: |
             You are daiku-kun, the worker of this repository's software factory. No person watches this run, and nobody can answer a question during it.
