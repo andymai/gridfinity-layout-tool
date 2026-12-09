@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { RefCallback } from 'react';
 
 /**
  * The classes of a header's right row when one of its children is a fitted
@@ -11,7 +11,8 @@ export const HEADER_FIT_ROW =
   'flex shrink-0 items-center justify-end gap-1 [&>*]:shrink-0 has-[[data-fit-open]]:min-w-0 has-[[data-fit-open]]:flex-1';
 
 export interface HeaderFit {
-  readonly part: RefObject<HTMLDivElement | null>;
+  /** A callback ref, so the fit starts when the part mounts later than the hook. */
+  readonly part: RefCallback<HTMLDivElement>;
   /** 0 is the fullest form, `forms - 1` the smallest. */
   readonly form: number;
 }
@@ -49,12 +50,11 @@ function roomFor(row: HTMLElement): number {
  * such as the language.
  */
 export function useHeaderFit(forms: number, key: string): HeaderFit {
-  const part = useRef<HTMLDivElement>(null);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [form, setForm] = useState(0);
   const measured = useRef<Measured>({ key, widths: [] });
 
   useLayoutEffect(() => {
-    const el = part.current;
     const row = el?.parentElement;
     if (!el || !row || typeof ResizeObserver === 'undefined') return;
 
@@ -95,7 +95,7 @@ export function useHeaderFit(forms: number, key: string): HeaderFit {
       sizes.disconnect();
       changes.disconnect();
     };
-  }, [form, forms, key]);
+  }, [el, form, forms, key]);
 
-  return { part, form };
+  return { part: setEl, form };
 }

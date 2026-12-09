@@ -48,14 +48,14 @@ function boxOf(el: Element): DOMRect {
   }
 }
 
-function Bar({ forms, label }: { forms: number; label: string }) {
+function Bar({ forms, label, folded = false }: { forms: number; label: string; folded?: boolean }) {
   const { part, form } = useHeaderFit(forms, label);
   return (
     <header data-testid="header">
       {scene.hasLeft && <div data-testid="left" />}
       <div data-testid="row">
         <div data-testid="other" />
-        <div ref={part} data-testid="part" data-form={form} />
+        {!folded && <div ref={part} data-testid="part" data-form={form} />}
       </div>
     </header>
   );
@@ -157,6 +157,25 @@ describe('useHeaderFit', () => {
     scene.widths = [520, 480, 400, 300];
     resize();
     expect(form()).toBe(0);
+  });
+
+  it('starts to fit a part that mounts after the hook', () => {
+    scene.leftEnd = 450;
+    const { rerender } = render(<Bar forms={4} label="a" folded />);
+    rerender(<Bar forms={4} label="a" />);
+    expect(form()).toBe(2);
+    scene.leftEnd = 200;
+    resize();
+    expect(form()).toBe(0);
+  });
+
+  it('stops when its part goes away, and starts again when the part comes back', () => {
+    const { rerender } = render(<Bar forms={4} label="a" />);
+    rerender(<Bar forms={4} label="a" folded />);
+    expect(resizes).toHaveLength(0);
+    scene.leftEnd = 900;
+    rerender(<Bar forms={4} label="a" />);
+    expect(form()).toBe(3);
   });
 
   it('keeps the fullest form where the page has no layout', () => {

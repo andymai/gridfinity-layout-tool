@@ -14,7 +14,7 @@ vi.mock('@/shared/components/LanguageSelector', () => ({
 
 const fit = vi.hoisted(() => ({ form: 0 }));
 vi.mock('@/shared/hooks/useHeaderFit', () => ({
-  useHeaderFit: () => ({ part: { current: null }, form: fit.form }),
+  useHeaderFit: () => ({ part: () => {}, form: fit.form }),
 }));
 
 const trackEvent = vi.hoisted(() => vi.fn());
