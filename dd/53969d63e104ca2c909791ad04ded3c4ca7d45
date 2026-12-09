@@ -1,0 +1,52 @@
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6461
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 5963
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6461
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6129
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 5963
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_92ac8ecdf864f5::t_068bf535fadb33 48
+  s_92ac8ecdf864f5::t_4c80ffc7825743 46-47,49
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 5963
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_068bf535fadb33 6297
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_068bf535fadb33 7482
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dd53969d63e104ca2c909791ad04ded3c4ca7d45",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
