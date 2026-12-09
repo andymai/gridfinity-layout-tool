@@ -4,7 +4,8 @@ import { err, ok } from '@/core/result';
 import { traceAll } from '@/shared/scanReview/scanFlow';
 import { decodeImageToCanvas } from '@/shared/scanTrace';
 import type { Point, SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
-import { outlinesOf, readPhotoOutlines } from './photoTrace';
+import { keepPhotoOutlines, photoOutline, photoOutlinesRevision } from './photoOutlineStore';
+import { outlinesOf, photoKey, pocketOutlines, readPhotoOutlines } from './photoTrace';
 
 vi.mock(import('@/shared/scanReview/scanFlow'), async (original) => ({
   ...(await original()),
@@ -192,6 +193,42 @@ describe('outlinesOf', () => {
   });
 });
 
+describe('pocketOutlines', () => {
+  it('gives each tool of the read its outline, under the id of the read and in the unit of the scene', () => {
+    const outlines = pocketOutlines(scene([tool(160, 52), tool(20, 30, box(700, 50, 60, 40))]));
+
+    expect([...outlines.keys()]).toEqual(['t1', 't2']);
+    expect(outlines.get('t1')).toMatchObject({ units: 'mm', long: 160 });
+    expect(outlines.get('t2')).toMatchObject({ units: 'mm', long: 30 });
+    expect(pocketOutlines(scene([tool(400, 100)], null)).get('t1')).toMatchObject({
+      units: 'px',
+      long: 400,
+    });
+  });
+
+  it('counts the ids as the read does, past an outline that the read leaves out', () => {
+    const speck = tool(1, 1, box(5, 5, 3, 3));
+    const found = scene([speck, tool(160, 52)]);
+
+    expect(outlinesOf(found, FRAME).photo?.tools.map((listed) => listed.id)).toEqual(['t1']);
+    expect([...pocketOutlines(found).entries()]).toMatchObject([['t1', { long: 160 }]]);
+  });
+
+  it('keeps no outline past the tools that the read shows', () => {
+    const many = Array.from({ length: PHOTO_OUTLINE_LIMITS.TOOLS + 3 }, () => tool(160, 52));
+
+    expect(pocketOutlines(scene(many)).size).toBe(PHOTO_OUTLINE_LIMITS.TOOLS);
+  });
+});
+
+describe('photoKey', () => {
+  it('names a photo by six hex digits of a hash of its data', () => {
+    expect(photoKey('abc')).toBe('1a47e9');
+    expect(photoKey('')).toBe('811c9d');
+    expect(photoKey('abd')).not.toBe(photoKey('abc'));
+  });
+});
+
 describe('readPhotoOutlines', () => {
   const canvas = { width: 1000, height: 500 } as HTMLCanvasElement;
   const photo = () => ({ data: btoa('jpeg bytes'), width: 1000, height: 500 });
@@ -256,6 +293,57 @@ describe('readPhotoOutlines', () => {
     expect(await readPhotoOutlines(sent)).toEqual({ photo: null, missing: 'failed' });
     expect((await readPhotoOutlines(sent)).photo?.found).toBe(1);
     expect(decodeImageToCanvas).toHaveBeenCalledTimes(2);
+  });
+
+  it('names the photo by its key, and keeps each outline for a pocket under that key', async () => {
+    const sent = photo();
+
+    const data = await readPhotoOutlines(sent);
+
+    expect(data.photo?.key).toBe(photoKey(sent.data));
+    expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+    expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'mm', long: 160 });
+    expect(photoOutline(`${data.photo?.key}.t2`)).toBeNull();
+  });
+
+  it('keeps the outlines again at a later read, after newer photos pushed them out', async () => {
+    const sent = photo();
+    const key = (await readPhotoOutlines(sent)).photo?.key;
+    for (const newer of ['a00000', 'b00000', 'c00000', 'd00000']) {
+      keepPhotoOutlines(newer, new Map());
+    }
+    expect(photoOutline(`${key}.t1`)).toBeNull();
+
+    await readPhotoOutlines(sent);
+
+    expect(photoOutline(`${key}.t1`)?.long).toBe(160);
+    expect(traceAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps nothing for a read that found no tool', async () => {
+    vi.mocked(traceAll).mockResolvedValueOnce(err('noObject'));
+    const before = photoOutlinesRevision();
+
+    await readPhotoOutlines(photo());
+
+    expect(photoOutlinesRevision()).toBe(before);
+  });
+
+  it('names no key when the trace gave no outline that a pocket can take', async () => {
+    const line = [
+      { x: 0, y: 0 },
+      { x: 5, y: 5 },
+      { x: 10, y: 10 },
+    ];
+    const flat: SceneShape = { imagePoints: box(100, 200, 400, 100), outputPoints: line };
+    vi.mocked(traceAll).mockResolvedValueOnce(ok({ scene: scene([flat], null), canRefine: false }));
+    const before = photoOutlinesRevision();
+
+    const data = await readPhotoOutlines(photo());
+
+    expect(data.photo?.found).toBe(1);
+    expect(data.photo).not.toHaveProperty('key');
+    expect(photoOutlinesRevision()).toBe(before);
   });
 
   it('stops the wait for a trace that does not end', async () => {

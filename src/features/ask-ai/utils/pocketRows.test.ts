@@ -108,6 +108,23 @@ describe('pocketRows', () => {
     expect(row.details).toEqual(['Cut depth: 5 mm', 'Rotation: 30°', 'Sides: 6']);
   });
 
+  it('shows the fit that a new pocket starts with, and leaves out a fit of zero', () => {
+    const traced = { ...pocket, shape: 'path', clearance: 0.65, chamferWidth: 0.8 };
+    const rows = pocketRows(
+      [
+        { path: 'cutouts.a', from: null, to: traced },
+        { path: 'cutouts.b', from: null, to: { ...traced, entryProfile: 'round' } },
+        { path: 'cutouts.c', from: null, to: { ...traced, clearance: 0, chamferWidth: 0 } },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.details)).toEqual([
+      ['Cut depth: 5 mm', 'Clearance: 0.65 mm', 'Entry chamfer: 0.8 mm'],
+      ['Cut depth: 5 mm', 'Clearance: 0.65 mm', 'Entry round: 0.8 mm'],
+      ['Cut depth: 5 mm'],
+    ]);
+  });
+
   it('reads a trapezoid by its end widths, new or changed', () => {
     const chisel = { ...pocket, shape: 'trapezoid', width: 20, depth: 40, taper: 0.4 };
     const [added, changed] = pocketRows(

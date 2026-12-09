@@ -103,10 +103,27 @@ function endsOf(pocket: Pocket): { readonly top: number; readonly bottom: number
   });
 }
 
-/** What a new pocket cuts beyond its size and place: its depth, a turn, the sides of a polygon. */
+/** The room around the part and the entry edge, where the editor starts a pocket with them. */
+function fitDetails(pocket: Pocket, t: TFunction): string[] {
+  const entry =
+    pocket.entryProfile === 'round'
+      ? 'binDesigner.cutouts.entryRound'
+      : 'binDesigner.cutouts.chamfer';
+  const fit = [
+    ['clearance', 'binDesigner.cutouts.clearance'],
+    ['chamferWidth', entry],
+  ] as const;
+  return fit.flatMap(([field, key]) => {
+    const value = pocket[field];
+    return typeof value === 'number' && value > 0 ? [`${t(key)}: ${valueOf(value, ' mm')}`] : [];
+  });
+}
+
+/** What a new pocket cuts beyond its size and place: its depth, its fit, a turn, the sides of a polygon. */
 function addedDetails(pocket: Pocket, t: TFunction): string[] {
   return [
     `${t('binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
+    ...fitDetails(pocket, t),
     ...(typeof pocket.rotation === 'number' && pocket.rotation !== 0
       ? [`${t('binDesigner.cutouts.rotation')}: ${valueOf(pocket.rotation, '°')}`]
       : []),

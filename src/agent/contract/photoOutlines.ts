@@ -12,6 +12,9 @@ export const PHOTO_OUTLINE_LIMITS = {
 
 export const readPhotoOutlinesInput = z.object({}).strict();
 
+const PHOTO_KEY = /^[0-9a-f]{6}$/;
+export const PHOTO_TRACE_REF = /^[0-9a-f]{6}\.t\d{1,2}$/;
+
 export const PHOTO_SCALES = ['paper', 'card', 'sheet', 'baseplate', 'strip', 'ruler'] as const;
 
 const percent = z.number().min(0).max(100);
@@ -53,6 +56,8 @@ const photo = z
   .object({
     widthPx: edge,
     heightPx: edge,
+    // A page that kept the outlines sends the key that names them. An older page sends none.
+    key: z.string().regex(PHOTO_KEY).optional(),
     scale: scale.nullable(),
     tools: z.array(tool).min(1).max(PHOTO_OUTLINE_LIMITS.TOOLS),
     found: z.number().int().min(1).max(PHOTO_OUTLINE_LIMITS.FOUND),
@@ -142,9 +147,16 @@ function toolLine(found: PhotoTool): string {
   return `- ${found.id}: ${sides}. In the photo: ${place(found.box)}.${background}${holes}${cut}`;
 }
 
+function pocketLine(key: string, scaled: boolean): string {
+  const length = scaled
+    ? 'Give lengthMm, the real length of the long side in mm, only when the reader measured the tool or the scale is wrong.'
+    : 'These outlines have no scale, so also give lengthMm, the real length of the long side of the tool in mm.';
+  return `To cut a pocket with the outline of a tool, give propose_cutout_changes a new pocket of shape path with trace "${key}.<id>", such as "${key}.t1". The pocket takes the outer outline, turned so that its long side lies along x. It starts with the fit that the editor gives a scanned outline: a small clearance around the tool and an entry chamfer. Give clearance or chamferWidth only when the reader wants another fit. ${length} read_my_cutouts gives the size of the floor. When the floor is too small for the pocket, propose_design_changes can make the bin bigger and add the pocket in its pockets list, in one call.`;
+}
+
 export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
   if (data.photo === null) return `${FRAME}\n${MISSING[data.missing ?? 'failed']}`;
-  const { scale: found, tools, found: count, widthPx, heightPx } = data.photo;
+  const { scale: found, tools, found: count, widthPx, heightPx, key } = data.photo;
   const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
   return [
     FRAME,
@@ -154,5 +166,6 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
     `${count} ${count === 1 ? 'outline' : 'outlines'}${shown}, each with the long and the short side of the tool as it lies:`,
     ...tools.map(toolLine),
     'Match each outline to a tool that you see in the photo, by its place. An outline that covers only a part of a tool, or its shadow, or the surface, is a wrong trace: say so, and do not size a pocket from it. A thick tool reads a little larger than it is, because the camera sees its sides. The sizes come from one photo, so tell the reader to check them against the real tool before a print.',
+    ...(key === undefined ? [] : [pocketLine(key, found !== null)]),
   ].join('\n');
 }

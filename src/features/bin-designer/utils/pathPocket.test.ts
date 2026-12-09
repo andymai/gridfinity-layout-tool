@@ -212,6 +212,13 @@ describe('pathPocketCutout', () => {
     expect(
       newPathPocket.safeParse({ shape: 'path', x: 0, y: 0, points: square, d: 'M0 0' }).success
     ).toBe(false);
+    expect(newPathPocket.safeParse({ shape: 'path', x: 0, y: 0, trace: '3f9a2c.t1' }).success).toBe(
+      true
+    );
+    expect(
+      newPathPocket.safeParse({ shape: 'path', x: 0, y: 0, trace: '3f9a2c.t1', points: square })
+        .success
+    ).toBe(false);
     expect(
       newPathPocket.safeParse({ shape: 'path', x: 0, y: 0, d: 'M0 0', holes: [square] }).success
     ).toBe(false);

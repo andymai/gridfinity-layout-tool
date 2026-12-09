@@ -8,6 +8,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits } from '@/core/types';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
 import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -117,6 +118,46 @@ describe('a design change with pockets', () => {
 
     designOwner.undo(card.id);
     expect(params()).toMatchObject({ style: 'standard', base: { solid: false }, cutouts: [] });
+  });
+
+  it('makes the bin bigger and adds a pocket with the outline of a photo trace, in one card', async () => {
+    const hook: [number, number][] = [
+      [0, 0],
+      [150, 0],
+      [150, 30],
+      [120, 30],
+      [120, 10],
+      [0, 10],
+    ];
+    keepPhotoOutlines(
+      '3f9a2c',
+      new Map([['t1', { units: 'mm', long: 150, slack: 0, points: hook }]])
+    );
+
+    const card = await prepared(
+      call(
+        [
+          { path: 'style', value: 'solid' },
+          { path: 'width', value: 5 },
+        ],
+        [{ path: 'new.1', value: { shape: 'path', trace: '3f9a2c.t1', x: 10, y: 10 } }]
+      )
+    );
+    expect(card.settled).toBeUndefined();
+    const result = await apply(card);
+
+    expect(result).toMatchObject({
+      outcome: 'applied',
+      pockets: { added: 1, changed: 0, removed: 0 },
+    });
+    expect(params().width).toBe(5);
+    expect(params().cutouts.at(-1)).toMatchObject({
+      shape: 'path',
+      x: 10,
+      y: 10,
+      width: 150,
+      depth: 30,
+    });
   });
 
   it('resizes the linked bins and adds the pockets, and one Undo reverts both histories', async () => {

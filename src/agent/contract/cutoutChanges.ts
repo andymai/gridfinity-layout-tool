@@ -3,6 +3,7 @@ import { TOOL_SET_LIMITS } from '@/shared/types/toolSet';
 import type { ToolFamilyId, ToolUnits } from '@/shared/types/toolSet';
 import { CUTOUT_READER_LIMITS } from './cutoutReader';
 import { isBoundedJson } from './designReader';
+import { PHOTO_TRACE_REF } from './photoOutlines';
 
 /**
  * A browser act of the app door: the model proposes pockets to add, change or
@@ -315,8 +316,9 @@ const outlineRing = z.array(outlinePoint).min(3).max(CUTOUT_CHANGE_LIMITS.PATH_P
 
 /**
  * A new pocket with its own outline, as `new.<n>` takes it with shape path:
- * closed rings of points, or the data of one SVG path. The outline is in mm
- * in its own frame, and x and y place the lower-left corner of its box.
+ * an outline of a traced photo by its id, closed rings of points, or the data
+ * of one SVG path. The outline is in mm in its own frame, and x and y place
+ * the lower-left corner of its box.
  */
 export const newPathPocket = z
   .object({
@@ -326,17 +328,24 @@ export const newPathPocket = z
     points: outlineRing.optional(),
     holes: z.array(outlineRing).max(CUTOUT_CHANGE_LIMITS.PATH_HOLES).optional(),
     d: z.string().min(1).max(CUTOUT_CHANGE_LIMITS.PATH_DATA).optional(),
+    trace: z.string().regex(PHOTO_TRACE_REF).optional(),
+    lengthMm: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM, CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM).optional(),
     rotation: z.number().min(0).lt(360).optional(),
     cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM, CUTOUT_CHANGE_LIMITS.DEPTH_MIN_MM).optional(),
     label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
     ...pocketOptions,
   })
   .strict()
-  .refine((pocket) => (pocket.points === undefined) !== (pocket.d === undefined), {
-    message: 'Give the outline as points or as d, not both.',
-  })
+  .refine(
+    (pocket) =>
+      [pocket.trace, pocket.points, pocket.d].filter((way) => way !== undefined).length === 1,
+    { message: 'Give the outline one way: as trace, as points or as d.' }
+  )
   .refine((pocket) => pocket.holes === undefined || pocket.points !== undefined, {
     message: 'holes go with points. In d, an island is a sub-path inside the outline.',
+  })
+  .refine((pocket) => pocket.lengthMm === undefined || pocket.trace !== undefined, {
+    message: 'lengthMm goes with trace.',
   });
 export type NewPathPocket = z.infer<typeof newPathPocket>;
 
@@ -467,7 +476,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), label, a trapezoid\'s taper, or a polygon\'s sides (3 to 12; the polygon keeps its depth and its middle, and its width follows). "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot, polygon or trapezoid), x, y, width and depth in mm, and optional rotation, cutDepth, label, sides and taper. A trapezoid\'s width is its wider end and its depth its length; taper narrows its top end (toward +y before any turn) to width × (1 − taper), or its bottom end to width × (1 + taper) when negative, from -0.95 to 0.95, 0.5 when left out. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both. "smooth.<n>" runs the cutout editor\'s Outline cleanup on a traced or drawn pocket (shape path): id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). As the builder cuts them, the cleaned pocket never reaches inside the original, so the pocket never gets tighter. At most 8 cleanups go in one call, and pockets that are long or detailed in all go in more than one call. Cleanups and arrange ops go in separate calls.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), label, a trapezoid\'s taper, or a polygon\'s sides (3 to 12; the polygon keeps its depth and its middle, and its width follows). "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot, polygon or trapezoid), x, y, width and depth in mm, and optional rotation, cutDepth, label, sides and taper. "new.<n>" with shape path and trace adds a pocket with the outline of a tool from read_photo_outlines: trace is the id that the read names, such as "3f9a2c.t1", x and y in mm place the lower-left corner of its box, and rotation, cutDepth and label are optional. The outline lies with its long side along x. Give lengthMm, the real length of that side in mm, when the trace has no scale or the reader measured the tool. A trapezoid\'s width is its wider end and its depth its length; taper narrows its top end (toward +y before any turn) to width × (1 − taper), or its bottom end to width × (1 + taper) when negative, from -0.95 to 0.95, 0.5 when left out. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both. "smooth.<n>" runs the cutout editor\'s Outline cleanup on a traced or drawn pocket (shape path): id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). As the builder cuts them, the cleaned pocket never reaches inside the original, so the pocket never gets tighter. At most 8 cleanups go in one call, and pockets that are long or detailed in all go in more than one call. Cleanups and arrange ops go in separate calls.'
       ),
   })
   .strict();
