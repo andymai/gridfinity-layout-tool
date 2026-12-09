@@ -1,0 +1,465 @@
+src/features/bin-designer/types/cutout.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 177,181,407,424,860
+api/oauth/versions.integration.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 41,46,49,71,76-81
+api/sync/export.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,46,56,65,148,354
+scripts/community-admin/__tests__/purge.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,14,18,27,36
+docs/label-icons.md
+  s_92ac8ecdf864f5::t_e67918db10e968 99
+api/auth/auth.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11-12,25,95,249
+api/mcp/account.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 10-14,27,32,55
+src/shared/types/communityPrinters.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 20
+.claude/skills/bin-designer/SKILL.md
+  s_92ac8ecdf864f5::t_df92566e1387da 113-114
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,20,22,34,47,52,102,106,153,158,160
+api/oauth/versions.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11,15-16,20
+api/share/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,11-18,38
+api/sync/designs/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-7
+api/sync/export.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-5,11-15
+api/sync/layouts/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-3
+api/sync/manifest.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-7
+scripts/community-admin/lib/assets.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-2
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,51,53,56,73,80,83
+api/docs-ask.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4-12,27-36,45-51,58
+scripts/restore-supporter-messages.core.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2
+scripts/sync-admin/lib/findings.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1
+scripts/docsAskCorpus.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6-8
+src/features/supporters/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 149,204
+api/oauth/metadata.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2,7
+api/mcp/account.stepUp.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 18,22,26,42
+scripts/check-docker-parity.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5
+api/community.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-7
+scripts/community-admin/commands/feature.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1,5-6,10
+api/oauth/grants.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 12,17-18
+api/_lib/importedMeshValidation.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-198
+api/ml-telemetry.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5,11-12
+src/shared/types/communityPrint.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 19,23
+src/shared/utils/communityLowEffort.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5,15
+scripts/build-agent-skill.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 16
+scripts/community-admin/commands/denylist.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1,6,11
+scripts/community-admin/commands/list.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-4
+scripts/community-admin/__tests__/assets.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-4,11,16
+.oxlintrc.json
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1500,1519,1573,1575
+api/meshes/[hash].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 13,19,34-37
+api/oauth/authorize.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,13,18,22-23
+api/sync/designVersions/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-7
+scripts/community-admin/lib/purgePlan.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 10-11,15
+scripts/sync-admin/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 93
+scripts/sync-admin/lib/suggest.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1
+scripts/restore-supporter-messages.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11-12
+src/core/sync/payloadKey.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 15
+api/auth/_providers/github.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-111
+src/core/sync/payloadKey.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 36
+api/community/page.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 13,21-22
+src/features/baseplate/sync/baseplateAdapter.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 52
+api/auth/callback/[provider].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2,9-11,17,23-27
+.gitignore
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 126
+api/scan-session/[token].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,10-11,21
+api/oauth/proposals.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11,15-16
+scripts/community-admin/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 99,144
+scripts/docs-ask-eval/run.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 15,22,32-38,45-52
+src/features/bin-designer/library/libraryTypes.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 36,39
+src/shared/utils/roomLinkStamp.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 20
+apps/docs/sharing/share-links.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11,17
+scripts/community-admin/__tests__/list.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,12
+src/features/design-linking/hooks/importedFootprint.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 72
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 19,23-25,27,34,36
+api/docs-ask.title.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5-8,32,49,57
+api/supporters.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 17,23
+src/features/community/utils/similarDesigns.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 45
+scripts/docs-ask-eval/judge.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4-6
+.claude/skills/share-api-collab/SKILL.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,18,21,25,33-35,38,44-45,51,53,68-69
+  s_92ac8ecdf864f5::t_df92566e1387da 42,81
+  s_92ac8ecdf864f5::t_4ba2454d0858fb 43
+api/report/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-4,12-13
+scripts/community-admin/commands/restore.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1,6,11
+src/features/community/store/browseFilters.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4,10-11
+src/shared/hooks/useCommunityRouting.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 21
+api/sync/account.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 10,156,166,179,460,533,550,700,715,724,750,762,784,795,832
+src/shared/types/communityPrint.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 10
+src/shared/utils/cutoutTrapezoid.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 20
+api/oauth/grants.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-5,12
+src/shared/generation/meshAsset.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 100,110
+api/sync/folders/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-3
+api/mcp/account.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-4
+api/community/page.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 40-45
+apps/docs/getting-started/ask-ai.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 15
+scripts/docs-ask-eval/readerFixtures.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1
+api/liveblocks-auth.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,12-13
+api/oauth/authorize.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-6,14-16
+api/community.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2,21,25,30,36,50,54,67,81,93,958,976
+api/docs-ask.compact.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 9,15-20,33,39,44,52,58
+api/sync/_lib/requireSyncContext.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-42
+api/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 103,292
+  s_92ac8ecdf864f5::t_203a8dcdd041e0 95,97,99,105,109,111,113,117,119,121,123,172,245
+.claude/skills/auth-and-sync/SKILL.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 15,21,24-25,28,35,57-58
+  s_92ac8ecdf864f5::t_df92566e1387da 71,74-76
+scripts/community-admin/__tests__/restore.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,12
+api/.greptile/config.json
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 16,21,31
+src/shared/generation/meshFile.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 22-23,51
+api/trace-token.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-6,13-14
+api/sync/designs/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 9-11,64,74,83
+scripts/community-admin/__tests__/hide.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,13
+api/scan-session.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-4,12-14
+api/functionFiles.test.ts
+  s_92ac8ecdf864f5::t_d3252db9388d80 1-37
+.claude/skills/mesh-storage/SKILL.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 33
+api/supporters/me.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11-13,23,29,35
+api/sync/cutoutItems/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 57,67,76
+apps/docs/sharing/community.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11-12
+api/share/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 20-21,24,48-49,51,64,70
+api/community/prints.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 17-21,29-32,41-42,47,60-63
+api/sync/cutoutFolders/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 57,67,76
+api/meshes/[hash].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 9-12,18-19,26-27
+api/ml-telemetry.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 124-127,148-150
+scripts/docs-ask-eval/appFixtures.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 18
+src/core/cqrs/validation/schemas.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 370
+.claude/skills/places/SKILL.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 12
+src/features/cloud-share/hooks/useCloudShare.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 59
+src/features/bin-designer/constants/paramMigrationHelpers.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 20
+src/features/community/api/client.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 197
+api/_lib/serverEvents.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-175
+api/oauth/proposals.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-6,13
+src/features/bin-designer/types/lid.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 26,1880
+scripts/sync-admin/lib/inventory.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-4
+src/features/community/components/PublishDialog/PublishForm.tsx
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 20
+src/features/supporters/constants.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5,18
+api/sync/folders/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 57,67,76
+src/shared/analytics/mlTelemetry/computations.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 92
+scripts/docsAskCorpus.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5-6
+src/core/logger.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 7
+src/shared/constants/labelPlates.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 403
+src/core/api/share.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 75,83-84
+api/docs-ask.stream.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 9-19,39,61,82,87,92,100
+scripts/sync-admin/lib/kinds.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 8
+api/docs-ask.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 14,20
+api/_lib/mcp/server.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-414
+api/sync/_lib/resourceHandler.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-349
+scripts/community-admin/__tests__/inspect.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,12
+src/core/sync/adapters/layoutAdapter.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 110
+api/auth/_providers/types.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-70
+src/features/bin-designer/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 184,474
+api/sync/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 108,114,128,173
+src/features/bin-designer/utils/tags.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5
+src/shared/utils/rimFillet.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4
+api/kofi-webhook.ts
+  s_92ac8ecdf864f5::t_df92566e1387da 13-17
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4-5,12,30
+api/oauth/consent.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-6,13-18,25
+scripts/community-admin/commands/inspect.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-3
+api/sync/settings/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 57,67,76
+scripts/community-admin/__tests__/purgePlan.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1,4-5
+scripts/sync-admin/lib/reverify.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3
+api/sync/_lib/resourceHandler.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-628
+api/sync/_lib/requireSyncContext.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-67
+api/sync/cutoutFolders/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6-7
+scripts/docs-ask-eval/checks.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-6
+scripts/seed-supporters.core.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 15
+scripts/sync-admin/commands/tombstones.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1
+src/features/bin-designer/constants/gridfinity.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 61,200
+src/features/community/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,9,121,159
+api/supporters/me.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-9,17,23
+scripts/community-admin/commands/undenylist.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1
+scripts/community-admin/commands/purge.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-5
+vitest.config.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 248
+api/mcp.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 21,27
+services/trace/trace_service/tokens.py
+  s_92ac8ecdf864f5::t_e67918db10e968 3
+services/trace/tests/test_tokens.py
+  s_92ac8ecdf864f5::t_e67918db10e968 8
+.github/workflows/ci.yml
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 530
+api/auth/logout.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-7
+api/trace-token.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 9,17
+src/features/bin-designer/index.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 46
+api/_lib/contentFilter.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-733
+src/core/sync/adapters/settingsAdapter.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 16
+scripts/sync-admin/lib/types.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1
+api/_lib/mcp/accountTools.integration.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-157
+api/auth/_providers/google.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-72
+scripts/community-admin/__tests__/feature.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,12
+.claude/skills/content-and-seo/SKILL.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 53,55,64
+services/trace/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 30
+api/community/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 26-28,44,67,71,76,82,96,105,113,118,120
+api/scan-session/[token].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 28,34
+scripts/build-agent-server.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4,16
+scripts/docs-ask-eval/checks.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-5
+api/mcp.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-2
+scripts/restore-supporter-messages.core.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6
+api/scan-session.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 10,18
+scripts/seed-supporters.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 26
+api/supporters.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-3,10-11
+api/oauth/oauth.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,12,18
+api/oauth/versions.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-9,16
+apps/docs/sharing/accounts-and-sync.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 13
+src/shared/types/community.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4-5,12-13
+.greptile/files.json
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 23,27,31,35
+src/core/api/mapApiError.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6-7,27,54-55
+api/.greptile/files.json
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3,7,11,15,19
+src/shared/utils/communityTechniques.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6
+api/auth/README.md
+  s_92ac8ecdf864f5::t_203a8dcdd041e0 105,116,137
+api/_lib/validation.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-1309
+api/_lib/assemblyValidation.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-190
+api/share.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-4,13-18,24-25,39
+scripts/backfill-ml-ttls.ts
+  s_92ac8ecdf864f5::t_df92566e1387da 14-17
+api/oauth/token.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-7
+src/features/community/store/browseFilters.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 136
+api/community/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 9-13,18-22,28-30
+api/community/prints.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 14,20,34,52-54
+apps/docs/reference/ai-assistants.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 11-14
+src/shared/utils/communityTechniques.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5,13
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 17
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_d3252db9388d80 70
+api/auth/me.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-9
+scripts/community-admin/commands/hide.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1,6-7
+api/auth/login/[provider].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2-7
+api/sync/baseplates/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-4
+api/sync/layouts/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 63,73,82,515,558,574
+src/features/cloud-share/README.md
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 55
+api/_lib/mcp/accountStore.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 1-583
+api/report/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 18
+src/features/community/utils/displayName.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3
+src/shared/utils/communityLowEffort.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 8
+src/shared/types/community.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 5,30,48,55,89,148
+scripts/docs-ask-eval/golden.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 12
+api/share.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 14-15,39-40,42,56,67,74
+api/sync/cutoutItems/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6-7
+api/sync/manifest.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 42,52,110,258
+api/sync/settings/[id].ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 6-7
+api/kofi-webhook.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 30
+api/sync/designVersions/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 10-11,64,74,83
+api/sync/account.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 3-6,31-32,38,44-49
+api/sync/baseplates/[id].test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 58,68,77
+src/features/supporters/constants.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 2
+api/liveblocks-auth.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 96
+src/shared/utils/communityExampleParamHashes.drift.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 4,14-17
+scripts/community-admin/__tests__/denylist.test.ts
+  s_92ac8ecdf864f5::t_840ef310c9f3ac 159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "36f4b93c04140fa432515307c2918734ec2abec8",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
