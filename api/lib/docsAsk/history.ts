@@ -172,7 +172,6 @@ export const compactRequestSchema = z.object({
   analytics: z.boolean().default(false),
 });
 
-/** Names a chat from the turn that opens it. */
 export const titleRequestSchema = z.object({
   op: z.literal('title'),
   door: doorField,

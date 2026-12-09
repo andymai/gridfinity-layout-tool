@@ -106,7 +106,7 @@ Only the app door limits one asker's day: past `APP_ASSISTANT_DAILY_QUESTIONS` (
 
 Past 90%, or at 40 turns, the panel sends `op: 'compact'`: Opus 5.5 summarizes all but the last 4 turns into one signed summary turn, and the server signs the kept turns again as a new chain from it. It keeps fewer turns when those alone would fill half of either limit, and none as a last resort, so a full chat of a few huge turns still condenses. No size gate applies to it. It takes a body up to 2 MiB and counts against `docs.compact` or `app.compact` and the door's cap. Its summary call runs on when the reader leaves, for at most 100 seconds, so that its true usage counts. A carry adds `from: { door, sessionId }`, and condenses all of that chat into a summary for the new `sessionId`. A chat that lost a turn condenses whole too, so no kept turn goes out of line with the panel's.
 
-`op: 'title'` names a chat (`lib/docsAsk/title.ts`): Haiku 5.5 reads the chat's first turn, which the server verifies, and writes one line. Each first turn gets one call (`docsAsk:title:{signature}`), then 409 `TITLED`. The call counts against `docs.title` or `app.title` and the door's cap.
+`op: 'title'` names a chat (`lib/docsAsk/title.ts`): Haiku 5.5 reads the chat's first turn, which the server verifies, and writes one line. Each first turn gets one call in 30 days (`docsAsk:title:{signature}`), then 409 `TITLED`. The call counts against `docs.title` or `app.title` and the door's cap.
 
 ## MCP server (`mcp.ts`, `lib/mcp/`)
 

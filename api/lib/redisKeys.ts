@@ -215,7 +215,6 @@ export function docsAskResumeKey(nonce: string): string {
   return `docsAsk:resume:${nonce}`;
 }
 
-/** The first turn of an Ask AI chat, held so that one turn gets one title call. */
 export function docsAskTitleKey(signature: string): string {
   return `docsAsk:title:${signature}`;
 }

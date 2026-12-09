@@ -1,7 +1,3 @@
-/**
- * The title operation: one small model call names a chat from the turn that
- * opens it, as the server signed it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
@@ -44,6 +40,7 @@ vi.mock('./lib/rateLimit.js', () => ({
             mocks.claims.add(key);
             return Promise.resolve('OK');
           },
+          del: (key: string) => Promise.resolve(mocks.claims.delete(key) ? 1 : 0),
         }
       : null,
   getClientIP: () => '203.0.113.1',
@@ -68,7 +65,6 @@ const DOCS_KEY = key('docs-ask turn signature');
 const APP_KEY = key('app-ask turn signature');
 const SESSION = 'abc12345-tab';
 
-// A turn as the server signs it: the first one chains from the chat id.
 function signed(question: string, signKey = DOCS_KEY, from = SESSION): StoredTurn {
   const fields = {
     question,
@@ -84,6 +80,19 @@ function signed(question: string, signKey = DOCS_KEY, from = SESSION): StoredTur
     tokens: 12_000,
   };
   return { ...fields, signature: turnSignature(signKey, fields, from) };
+}
+
+function legacy(question: string): StoredTurn {
+  const fields = {
+    question,
+    page: '/bins/height',
+    locale: 'en',
+    messages: [[{ type: 'text', text: 'Use 6 height units.' }]],
+  };
+  const signature = createHmac('sha256', DOCS_KEY)
+    .update(JSON.stringify([fields.question, fields.page, fields.locale, fields.messages]))
+    .digest('hex');
+  return { ...fields, signature };
 }
 
 async function title(body: Record<string, unknown>) {
@@ -179,6 +188,7 @@ describe('the title of a chat', () => {
     ['a turn of the other door', signed('Q?', APP_KEY)],
     ['a turn of another chat', signed('Q?', DOCS_KEY, 'other-chat-id')],
     ['a later turn of the chat', signed('Q2?', DOCS_KEY, signed('Q?').signature)],
+    ['a turn of the old formula, which names no chat and no place in one', legacy('Q?')],
   ])('refuses %s, and calls no model', async (_name, turn) => {
     const res = await title({ turn });
     expect(res.statusCode).toBe(409);
@@ -224,12 +234,25 @@ describe('the title of a chat', () => {
     expect(mocks.claims.size).toBe(0);
   });
 
-  it('rests when the cap refuses the reserve', async () => {
-    mocks.reserveSpend.mockResolvedValue(false);
-    const res = await title({ turn: signed('Q?') });
+  it('rests when the cap refuses the hold, and keeps the turn free for a later call', async () => {
+    mocks.reserveSpend.mockResolvedValueOnce(false);
+    const turn = signed('Q?');
+    const res = await title({ turn });
     expect(res.statusCode).toBe(429);
     expect(res.body).toMatchObject({ code: 'RESTING' });
     expect(mocks.create).not.toHaveBeenCalled();
+
+    expect((await title({ turn })).statusCode).toBe(200);
+  });
+
+  it('keeps the one try of a turn whose call failed', async () => {
+    mocks.create.mockRejectedValueOnce(new Error('socket hang up'));
+    const turn = signed('Q?');
+    expect((await title({ turn })).statusCode).toBe(502);
+
+    const again = await title({ turn });
+    expect(again.body).toMatchObject({ code: 'TITLED' });
+    expect(mocks.create).toHaveBeenCalledTimes(1);
   });
 
   it('answers 502 when the model gives no title, with the call charged', async () => {
