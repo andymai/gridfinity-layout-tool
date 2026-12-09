@@ -15,6 +15,8 @@ import {
   sendFeedback,
   stop,
 } from '../askAi/useAskAi';
+import { DOCS_COMMANDS, menuCommands, nextOption, typedCommand } from '../askAi/commands';
+import type { DocsCommand } from '../askAi/commands';
 import AskAiAnswer from './AskAiAnswer.vue';
 
 const { page, frontmatter } = useData();
@@ -78,14 +80,100 @@ const announcement = computed(() => {
 // Below the dock width the panel covers the page, so it acts as a modal view.
 const covering = computed(() => !askAi.docked && askAi.open);
 
+const INTRO =
+  'Tell it about your drawer, your tools or your printer. It sizes the grid for a drawer and plans bins across features. Answers come from these docs, with links to each step.';
+const inChat = computed(() => askAi.exchanges.length > 0 || askAi.earlier.length > 0);
+
+const menu = computed(() => menuCommands(draft.value));
+// Escape closes the menu for the text as it is, and the next key opens it again.
+const menuClosedFor = ref<string | null>(null);
+const menuOpen = computed(() => menu.value.length > 0 && menuClosedFor.value !== draft.value);
+const active = ref(0);
+watch(menu, () => (active.value = 0));
+const commandError = ref('');
+// The field keeps the focus through a command, so a screen reader needs the result in words.
+const commandStatus = ref('');
+const helpOpen = ref(false);
+const help = ref<HTMLElement | null>(null);
+
+async function showHelp(): Promise<void> {
+  helpOpen.value = true;
+  commandStatus.value = 'The help is open, above the question field.';
+  await nextTick();
+  help.value?.scrollIntoView({ block: 'nearest' });
+}
+
+function startNewChat(): void {
+  helpOpen.value = false;
+  newChat();
+}
+
+function onInput(): void {
+  commandError.value = '';
+  commandStatus.value = '';
+  menuClosedFor.value = null;
+}
+
+function run(command: DocsCommand, args: string): void {
+  if (busy() || askAi.compacting) return;
+  if (command.name === 'compact' && !canCompact()) {
+    commandError.value = 'There is nothing to condense yet.';
+    return;
+  }
+  draft.value = '';
+  if (command.name === 'new') {
+    startNewChat();
+    commandStatus.value = 'A new chat started.';
+  } else if (command.name === 'help') void showHelp();
+  else void compact(args === '' ? undefined : args);
+}
+
+function pick(command: DocsCommand): void {
+  if (command.args === undefined) run(command, '');
+  else draft.value = `/${command.name} `;
+  input.value?.focus();
+}
+
 async function submit(question: string = draft.value): Promise<void> {
   if (!question.trim() || busy()) return;
+  const typed = typedCommand(question);
+  if (typed !== null) {
+    if ('unknown' in typed) {
+      commandError.value = `There is no /${typed.unknown} command here. Type / to see the commands.`;
+    } else run(typed.command, typed.args);
+    return;
+  }
   draft.value = '';
+  helpOpen.value = false;
   await ask(question, pageLink.value);
 }
 
+function onMenuKey(event: KeyboardEvent): boolean {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    active.value = nextOption(active.value, event.key === 'ArrowDown' ? 1 : -1, menu.value.length);
+    return true;
+  }
+  const command = menu.value[active.value];
+  if (command && (event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
+    pick(command);
+    return true;
+  }
+  if (event.key === 'Escape') {
+    menuClosedFor.value = draft.value;
+    return true;
+  }
+  return false;
+}
+
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+  if (event.isComposing) return;
+  if (menuOpen.value && onMenuKey(event)) {
+    event.preventDefault();
+    // The panel's own Escape and Tab would close a covering panel or move the focus.
+    event.stopPropagation();
+    return;
+  }
+  if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
     void submit();
   }
@@ -233,11 +321,11 @@ onBeforeUnmount(() => {
           Ask AI <span class="beta">Beta</span>
         </h2>
         <button
-          v-if="askAi.exchanges.length > 0 || askAi.earlier.length > 0"
+          v-if="inChat"
           class="header-button"
           type="button"
           :disabled="working || askAi.compacting"
-          @click="newChat"
+          @click="startNewChat"
         >
           New chat
         </button>
@@ -255,6 +343,7 @@ onBeforeUnmount(() => {
       </header>
 
       <p class="sr-only" role="status">{{ announcement }}</p>
+      <p class="sr-only" role="status">{{ commandStatus }}</p>
       <div ref="scroller" class="panel-scroll" @click="onClick">
         <template v-if="askAi.earlier.length > 0">
           <div v-if="showEarlier" id="ask-ai-earlier" class="earlier">
@@ -281,11 +370,8 @@ onBeforeUnmount(() => {
           </p>
         </template>
         <p v-if="askAi.compacting" class="condensing">Condensing the earlier messages…</p>
-        <div v-if="askAi.exchanges.length === 0 && askAi.earlier.length === 0" class="empty">
-          <p class="intro">
-            Tell it about your drawer, your tools or your printer. It sizes the grid for a drawer
-            and plans bins across features. Answers come from these docs, with links to each step.
-          </p>
+        <div v-if="!inChat" class="empty">
+          <p class="intro">{{ INTRO }}</p>
           <ul v-if="starters.length > 0" class="starters">
             <li v-for="question in starters" :key="question">
               <button type="button" :disabled="askAi.resting" @click="submit(question)">
@@ -303,6 +389,32 @@ onBeforeUnmount(() => {
           @retry="retry(pageLink)"
           @feedback="(value) => sendFeedback(exchange, value)"
         />
+        <section v-if="helpOpen" ref="help" class="help" aria-labelledby="ask-ai-help-title">
+          <div class="help-head">
+            <h3 id="ask-ai-help-title">What Ask AI can do here</h3>
+            <button
+              class="header-button close"
+              type="button"
+              aria-label="Close the help"
+              @click="helpOpen = false"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
+          <p v-if="inChat">{{ INTRO }}</p>
+          <p>Type <kbd>/</kbd> at the start of a question for a command:</p>
+          <dl>
+            <template v-for="command in DOCS_COMMANDS" :key="command.name">
+              <dt>
+                <code>/{{ command.name }}</code>
+                <span v-if="command.args" class="command-args">{{ command.args }}</span>
+              </dt>
+              <dd>{{ command.description }}</dd>
+            </template>
+          </dl>
+        </section>
       </div>
 
       <footer class="panel-footer">
@@ -311,6 +423,31 @@ onBeforeUnmount(() => {
           <button type="button" @click="openSearch">Search the docs</button>
         </div>
         <form v-else class="composer" @submit.prevent="submit()">
+          <ul
+            v-if="menuOpen"
+            id="ask-ai-commands"
+            class="commands"
+            role="listbox"
+            aria-label="Commands"
+          >
+            <!-- The field keeps the focus and takes the keys; a click picks too. -->
+            <li
+              v-for="(command, i) in menu"
+              :id="`ask-ai-command-${command.name}`"
+              :key="command.name"
+              role="option"
+              :aria-selected="i === active"
+              @mousedown.prevent
+              @mousemove="active = i"
+              @click="pick(command)"
+            >
+              <span class="command-line">
+                <code>/{{ command.name }}</code>
+                <span v-if="command.args" class="command-args">{{ command.args }}</span>
+              </span>
+              <span class="command-description">{{ command.description }}</span>
+            </li>
+          </ul>
           <textarea
             ref="input"
             v-model="draft"
@@ -318,7 +455,14 @@ onBeforeUnmount(() => {
             maxlength="1000"
             placeholder="Ask about the Layout Tool"
             aria-label="Your question"
+            aria-autocomplete="list"
+            :aria-controls="menuOpen ? 'ask-ai-commands' : undefined"
+            :aria-activedescendant="
+              menuOpen && menu[active] ? `ask-ai-command-${menu[active].name}` : undefined
+            "
+            :aria-describedby="commandError ? 'ask-ai-command-error' : undefined"
             @keydown="onKeydown"
+            @input="onInput"
           />
           <button v-if="working || askAi.compacting" class="send" type="button" @click="stop">
             Stop
@@ -327,6 +471,9 @@ onBeforeUnmount(() => {
             Send
           </button>
         </form>
+        <p v-if="commandError" id="ask-ai-command-error" class="command-error" role="alert">
+          {{ commandError }}
+        </p>
         <div class="footer-line">
           <div
             v-if="percent !== null"
@@ -503,6 +650,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--vp-c-divider);
 }
 .composer {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -532,6 +680,100 @@ onBeforeUnmount(() => {
   .composer textarea {
     font-size: 16px;
   }
+}
+.commands {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  max-height: min(16rem, 40dvh);
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  list-style: none;
+}
+.commands li {
+  display: grid;
+  gap: 1px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.commands li[aria-selected='true'] {
+  background: var(--vp-c-default-soft);
+}
+.command-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.commands code,
+.help code {
+  padding: 0;
+  background: none;
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+.command-args {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+}
+.command-description {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--vp-c-text-2);
+}
+.command-error {
+  margin: 6px 2px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--vp-c-warning-1);
+}
+.help {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.help h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+.help p {
+  margin: 6px 0 0;
+}
+.help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+}
+.help dt {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.help dd {
+  margin: 0;
 }
 .send {
   min-height: 32px;
