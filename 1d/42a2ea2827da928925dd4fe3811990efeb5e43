@@ -1,0 +1,37 @@
+src/features/ask-ai/utils/chatHistory.ts
+  s_92ac8ecdf864f5::t_183dfc0f7cff74 7,21-34,40-44,90-91,98-106,112,125,128,131-133,135,137-138,140-141,144,180,183-192
+  s_92ac8ecdf864f5::t_80fe6310766cac 60-61,63-64,111
+  s_92ac8ecdf864f5::t_8e2c4d1523551d 45
+src/features/ask-ai/utils/chatPlace.ts
+  s_92ac8ecdf864f5::t_dbb05bb478c950 7,9,20,39-41,55,57,59
+  s_92ac8ecdf864f5::t_a84727469e8131 8,10,12-18,21-25,27,31,33-37,44,48-54
+  s_92ac8ecdf864f5::t_92732847637e24 1-6,11,19,26,28-30,32,38,42-43,45-47,56,58,60-79
+src/features/ask-ai/utils/askAiChat.ts
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 16,131
+src/features/ask-ai/hooks/useChatHistory.ts
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 12,24-25,35-36,77,91,95-96,104-105,112-114
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_92ac8ecdf864f5::t_5d5d31f02216b9 5-6,91-93,114,120-123,127-152,175-176
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_3bfc63aba0257e 362
+src/features/ask-ai/utils/chatPlace.test.ts
+  s_92ac8ecdf864f5::t_5d5d31f02216b9 1-144
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_92ac8ecdf864f5::t_df669677f2696f 13,66-74,85,102-104,114-115,118,128,135-136,138,172,185,194,206,218-278,394
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1d42a2ea2827da928925dd4fe3811990efeb5e43",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
