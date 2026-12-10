@@ -23,6 +23,7 @@ import {
   baseSocketSpecFor,
   baseSocketSpecKey,
   buildBaseSocketFromSpec,
+  buildSocketExportSolid,
 } from '../../socketPreviewMesh';
 import { buildLightweightBase } from '../../lightweightBaseBuilder';
 import { buildRidgeReliefTool } from '../../ridgeReliefBuilder';
@@ -549,7 +550,13 @@ export const shellStage: PipelineStage = {
         },
       };
     }
-    let socket = liteBase ? liteBase.base : buildBaseSocketFromSpec(socketSpec);
+    // A plain export socket skips the fuse and cut over the whole grid: its
+    // feet never touch, and the tessellate stage fuses them into the body.
+    let socket = liteBase
+      ? liteBase.base
+      : overhangFeet
+        ? buildBaseSocketFromSpec(socketSpec)
+        : buildSocketExportSolid(socketSpec);
     // `withScope` can't wrap this section (it must yield TWO survivors — body
     // and socket — on the preview path), so dispose manually on any throw to
     // match the exception-safety the scoped code had: a failed OCCT fuse must

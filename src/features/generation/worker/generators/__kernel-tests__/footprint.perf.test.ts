@@ -1,18 +1,25 @@
 /**
- * Bin footprint scaling benchmark: preview time and memory as the grid grows.
+ * Bin footprint scaling benchmark: preview or export time and memory as the
+ * grid grows.
  *
- * Each bin is a preview build with a stacking lip. Every case appends one line
+ * Each bin is built with a stacking lip. Every case appends one line
  * to `footprint-bench-results.log` in `os.tmpdir()`; nothing is asserted,
  * because timings depend on the machine.
  *
  *   FOOTPRINT_CASES  comma-separated WxDxH list, replaces the default list
  *   FOOTPRINT_STYLE  base style: standard (default), magnet, or flat
+ *   FOOTPRINT_EXPORT 1 builds for export (`forExport` true) instead of preview
  *
  * WASM memory never shrinks, so the RSS of a bin in a multi-bin run is the
  * highest memory of every bin before it, not its own. For a bin's own memory,
  * run it alone in its own process:
  *
  *   FOOTPRINT_CASES=32x32x6 FOOTPRINT_STYLE=magnet \
+ *     pnpm exec vitest run --config vitest.profile.config.ts footprint.perf
+ *
+ * The same bin for export; each result line ends its name with the mode:
+ *
+ *   FOOTPRINT_EXPORT=1 FOOTPRINT_CASES=32x32x6 FOOTPRINT_STYLE=magnet \
  *     pnpm exec vitest run --config vitest.profile.config.ts footprint.perf
  */
 // @vitest-environment node
@@ -68,6 +75,8 @@ function parseStyle(raw: string | undefined): BaseStyle {
 
 const CASES = parseCases(process.env['FOOTPRINT_CASES'] ?? DEFAULT_CASES);
 const STYLE = parseStyle(process.env['FOOTPRINT_STYLE']);
+const FOR_EXPORT = process.env['FOOTPRINT_EXPORT'] === '1';
+const MODE = FOR_EXPORT ? 'export' : 'preview';
 
 function meshBytes(mesh: MeshData): number {
   return (
@@ -88,7 +97,7 @@ function benchOne(c: FootprintCase): string {
   const collector = new PerfCollector();
 
   const start = performance.now();
-  const mesh = getGenerateBin()(params, undefined, false, undefined, collector);
+  const mesh = getGenerateBin()(params, undefined, FOR_EXPORT, undefined, collector);
   const ms = performance.now() - start;
 
   const stages = collector
@@ -97,7 +106,7 @@ function benchOne(c: FootprintCase): string {
     .join(' ');
 
   return [
-    `${c.width}x${c.depth}x${c.height} ${STYLE}`,
+    `${c.width}x${c.depth}x${c.height} ${STYLE} ${MODE}`,
     `time=${(ms / 1000).toFixed(2)}s budget=${(computeGenerationTimeoutMs(params) / 1000).toFixed(0)}s`,
     `tris=${mesh.triangleCount} mesh=${(meshBytes(mesh) / MB).toFixed(1)}MB`,
     `rss=${(process.memoryUsage().rss / MB).toFixed(0)}MB`,
@@ -109,7 +118,7 @@ beforeAll(async () => {
   await initBrepjs();
 }, 60_000);
 
-describe('bin preview scaling by footprint', () => {
+describe(`bin ${MODE} scaling by footprint`, () => {
   for (const c of CASES) {
     it(`${c.width}x${c.depth}x${c.height} ${STYLE}`, () => {
       const line = benchOne(c) + '\n';
