@@ -35,6 +35,7 @@ export interface FactoryConfig {
   /** The App's bot login, as the REST API spells it. */
   readonly bot: string;
   readonly dailyCap: number;
+  readonly maxWorkers: number;
   /** Time after an issue opens before the worker may start, so a needs-design label can land first. */
   readonly graceMinutes: number;
   /** Time after which a factory:running label with no live worker run counts as abandoned. */
@@ -111,6 +112,7 @@ export function parseConfig(
     maintainers: list.length > 0 ? list : [repoOwner],
     bot: env.FACTORY_BOT?.trim() || 'daiku-kun[bot]',
     dailyCap: positiveInt(env.FACTORY_DAILY_CAP, 25),
+    maxWorkers: positiveInt(env.FACTORY_MAX_WORKERS, 1),
     graceMinutes: positiveInt(env.FACTORY_GRACE_MINUTES, 10),
     staleMinutes: positiveInt(env.FACTORY_STALE_MINUTES, 15),
     fixRounds: positiveInt(env.FACTORY_FIX_ROUNDS, 2),
@@ -235,10 +237,49 @@ export function startOfUtcDay(now: Date): Date {
 export function isStaleRunning(
   labeledAt: string,
   now: Date,
-  workerActive: boolean,
+  live: boolean,
   config: FactoryConfig
 ): boolean {
-  return !workerActive && now.getTime() - Date.parse(labeledAt) >= config.staleMinutes * 60_000;
+  return !live && now.getTime() - Date.parse(labeledAt) >= config.staleMinutes * 60_000;
+}
+
+export interface WorkerRun {
+  readonly status: string;
+  readonly createdAt: string;
+  readonly displayTitle: string;
+}
+
+export const isLive = (run: WorkerRun): boolean => run.status !== 'completed';
+
+/**
+ * The issues and PRs that live worker runs hold, read from the run names. A
+ * live run with no number in its name holds everything, because a run from an
+ * older factory-worker.yml does not say which task it works on.
+ */
+export function heldTargets(runs: readonly WorkerRun[]): ReadonlySet<number> | 'all' {
+  const held = new Set<number>();
+  for (const run of runs.filter(isLive)) {
+    const numbers = [...run.displayTitle.matchAll(/#(\d+)/g)].map((m) => Number(m[1]));
+    if (numbers.length === 0) return 'all';
+    for (const n of numbers) held.add(n);
+  }
+  return held;
+}
+
+export const isHeld = (target: number, held: ReadonlySet<number> | 'all'): boolean =>
+  held === 'all' || held.has(target);
+
+export function freeWorkerSlots(
+  runs: readonly WorkerRun[],
+  now: Date,
+  config: FactoryConfig
+): number {
+  const today = startOfUtcDay(now).getTime();
+  const startedToday = runs.filter((r) => Date.parse(r.createdAt) >= today).length;
+  return Math.max(
+    0,
+    Math.min(config.maxWorkers - runs.filter(isLive).length, config.dailyCap - startedToday)
+  );
 }
 
 export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): boolean {

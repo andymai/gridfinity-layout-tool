@@ -30,6 +30,7 @@ const config: FactoryConfig = {
   maintainers: ['andymai'],
   bot: 'daiku-kun[bot]',
   dailyCap: 25,
+  maxWorkers: 1,
   graceMinutes: 10,
   staleMinutes: 15,
   fixRounds: 2,

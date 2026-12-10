@@ -11,6 +11,9 @@ import {
   isConventionalTitle,
   isEligibleForWork,
   isStaleRunning,
+  freeWorkerSlots,
+  heldTargets,
+  isHeld,
   isTrustedAuthor,
   normalizeLogin,
   parseConfig,
@@ -28,12 +31,14 @@ import {
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
+  type WorkerRun,
 } from './queue.core.ts';
 
 const config: FactoryConfig = {
   maintainers: ['andymai'],
   bot: 'daiku-kun[bot]',
   dailyCap: 25,
+  maxWorkers: 1,
   graceMinutes: 10,
   staleMinutes: 15,
   fixRounds: 2,
@@ -79,6 +84,7 @@ describe('parseConfig', () => {
       maintainers: ['andymai'],
       bot: 'daiku-kun[bot]',
       dailyCap: 25,
+      maxWorkers: 1,
       graceMinutes: 10,
       staleMinutes: 15,
       fixRounds: 2,
@@ -88,11 +94,17 @@ describe('parseConfig', () => {
 
   it('reads a maintainer list and numeric settings, and rejects bad numbers', () => {
     const c = parseConfig(
-      { FACTORY_MAINTAINERS: ' a, b ,', FACTORY_DAILY_CAP: '5', FACTORY_GRACE_MINUTES: '-1' },
+      {
+        FACTORY_MAINTAINERS: ' a, b ,',
+        FACTORY_DAILY_CAP: '5',
+        FACTORY_GRACE_MINUTES: '-1',
+        FACTORY_MAX_WORKERS: '3',
+      },
       'owner'
     );
     expect(c.maintainers).toEqual(['a', 'b']);
     expect(c.dailyCap).toBe(5);
+    expect(c.maxWorkers).toBe(3);
     expect(c.graceMinutes).toBe(10);
   });
 });
@@ -256,6 +268,46 @@ describe('time helpers', () => {
     expect(isStaleRunning(minutesAgo(20), NOW, false, config)).toBe(true);
     expect(isStaleRunning(minutesAgo(20), NOW, true, config)).toBe(false);
     expect(isStaleRunning(minutesAgo(5), NOW, false, config)).toBe(false);
+  });
+});
+
+describe('worker slots', () => {
+  const run = (overrides: Partial<WorkerRun> = {}): WorkerRun => ({
+    status: 'in_progress',
+    createdAt: minutesAgo(10),
+    displayTitle: 'Factory worker #12',
+    ...overrides,
+  });
+  const three: FactoryConfig = { ...config, maxWorkers: 3 };
+
+  it('reads the issue and the PR that each live run holds, and skips finished runs', () => {
+    const held = heldTargets([
+      run(),
+      run({ displayTitle: 'Factory worker #30, fix #41' }),
+      run({ displayTitle: 'Factory worker #50', status: 'completed' }),
+    ]);
+    expect(held).toEqual(new Set([12, 30, 41]));
+    expect(isHeld(41, held)).toBe(true);
+    expect(isHeld(50, held)).toBe(false);
+  });
+
+  it('holds everything while a live run has no number in its name', () => {
+    const held = heldTargets([run(), run({ displayTitle: 'Factory worker' })]);
+    expect(held).toBe('all');
+    expect(isHeld(99, held)).toBe(true);
+    expect(heldTargets([run({ displayTitle: 'Factory worker', status: 'completed' })])).toEqual(
+      new Set()
+    );
+  });
+
+  it('frees a slot for each worker that is not live, up to the daily cap', () => {
+    expect(freeWorkerSlots([], NOW, three)).toBe(3);
+    expect(freeWorkerSlots([run(), run({ status: 'completed' })], NOW, three)).toBe(2);
+    expect(freeWorkerSlots([run(), run({ status: 'queued' })], NOW, config)).toBe(0);
+    const capped: FactoryConfig = { ...three, dailyCap: 2 };
+    expect(freeWorkerSlots([run({ status: 'completed' })], NOW, capped)).toBe(1);
+    const yesterday = run({ status: 'completed', createdAt: '2026-12-08T23:00:00Z' });
+    expect(freeWorkerSlots([yesterday, yesterday], NOW, capped)).toBe(2);
   });
 });
 
