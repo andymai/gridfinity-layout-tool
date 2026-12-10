@@ -44,7 +44,6 @@ import {
   removeLabel,
   renderMarkdown,
   repo,
-  runUrl,
 } from './github.ts';
 
 function triageTarget(issue: number, config: FactoryConfig): IssueDetail {
@@ -175,13 +174,15 @@ function publish(issue: number, config: FactoryConfig): void {
       );
       note(`#${issue} needs a decision.`);
       return;
+    // The label stays, so the dispatcher clears it as stale and triages again,
+    // up to MAX_TRIAGE_ATTEMPTS. The answer goes to the log only, because the
+    // step summary renders Markdown. JSON keeps it on one line, so its text
+    // cannot start a line with a workflow command.
     case 'invalid':
-      finish(
-        issue,
-        LABEL.triaged,
-        `${maintainer} I could not write a task for this report. ${result.reason}\n\nRun log: ${runUrl()}`
+      note(
+        `The triage answer for #${issue} failed a check, so #${issue} waits for another try. ${result.reason}`
       );
-      note(`The triage answer for #${issue} failed a check: ${result.reason}`);
+      process.stdout.write(`The answer: ${JSON.stringify(session.result)}\n`);
       return;
   }
 }
