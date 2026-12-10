@@ -282,15 +282,13 @@ export function AskAiPanel({
       check: (typed) => {
         setDraft('');
         const token = ++checkToken.current;
-        freshCheck(adapter, mode, () => token === checkToken.current).then(
-          (command) => ask(typed, command),
-          (error: unknown) => {
-            if (token !== checkToken.current) return;
-            // A failed check asks nothing: no findings would read as a clean result.
-            setDraft(typed);
-            setCommandError(t(checkErrorKey(error)));
-          }
-        );
+        void freshCheck(adapter, mode, () => token === checkToken.current).then((checked) => {
+          if (checked.ok) return ask(typed, checked.value);
+          if (checked.error === 'passed') return;
+          // A failed check asks nothing: no findings would read as a clean result.
+          setDraft(typed);
+          setCommandError(t(checkErrorKey(checked.error)));
+        });
       },
     });
     if (failed !== null) setCommandError(t(failed));
@@ -298,14 +296,16 @@ export function AskAiPanel({
 
   // A check asked again runs again: the tool can change after its first answer.
   function retry(): void {
+    setCommandError(null);
     const token = ++checkToken.current;
-    const current = (): boolean => token === checkToken.current;
-    const refresh = (command: AskCommand): Promise<AskCommand> =>
-      command.name === 'check' ? freshCheck(adapter, mode, current) : Promise.resolve(command);
-    const failed = (error: unknown): void => {
-      if (current()) setCommandError(t(checkErrorKey(error)));
+    const refresh = async (command: AskCommand): Promise<AskCommand | null> => {
+      if (command.name !== 'check') return command;
+      const checked = await freshCheck(adapter, mode, () => token === checkToken.current);
+      if (checked.ok) return checked.value;
+      if (checked.error !== 'passed') setCommandError(t(checkErrorKey(checked.error)));
+      return null;
     };
-    chatSession().retry(placeNow(), refresh).catch(failed);
+    void chatSession().retry(placeNow(), refresh);
   }
 
   const menu = menuCommands(draft, mode).map((command) => ({

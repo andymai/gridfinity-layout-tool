@@ -433,9 +433,7 @@ describe('createSession', () => {
     });
 
     it('asks nothing and keeps the answer when the facts cannot be read again', async () => {
-      await expect(
-        session.retry('app/baseplate', () => Promise.reject(new Error('no check')))
-      ).rejects.toThrow('no check');
+      await session.retry('app/baseplate', () => Promise.resolve(null));
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(state.exchanges.map((e) => e.status)).toEqual(['done']);
     });

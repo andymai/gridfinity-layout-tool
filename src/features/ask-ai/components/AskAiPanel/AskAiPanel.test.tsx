@@ -604,6 +604,22 @@ describe('AskAiPanel', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(screen.getByText('The plate is too big.')).toBeInTheDocument();
     });
+
+    it('clears the error of a failed Retry when a later Retry runs', async () => {
+      const check = vi
+        .fn<() => Promise<CheckFinding[]>>()
+        .mockResolvedValueOnce([stale])
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce([]);
+      await checked(check);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await screen.findByRole('alert');
+      reply();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(bodyOf(1)).toMatchObject({ command: { name: 'check', findings: [] } });
+    });
   });
 
   it('asks before reads again after New chat, unless the reader chose Always allow', async () => {

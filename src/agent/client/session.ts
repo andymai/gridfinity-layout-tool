@@ -500,7 +500,7 @@ export function createSession(host: SessionHost): Session {
 
   async function retry(
     page: string,
-    refresh?: (command: AskCommand) => Promise<AskCommand>
+    refresh?: (command: AskCommand) => Promise<AskCommand | null>
   ): Promise<void> {
     const last = state.exchanges.at(-1);
     if (!last || controller) return;
@@ -513,7 +513,7 @@ export function createSession(host: SessionHost): Session {
     // Its question asked again could propose the same changes again, or go without its photo.
     if (last.applied || last.photoGone) return;
     const command = last.command && refresh ? await refresh(last.command) : last.command;
-    if (state.exchanges.at(-1) !== last || busy()) return;
+    if (command === null || state.exchanges.at(-1) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
     await ask(last.question, page, command, last.photo);
