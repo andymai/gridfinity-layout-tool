@@ -59,7 +59,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 GitHub starts few of this repo's cron runs, so the crons are only a backstop. When a dispatch or gate run ends with work that waits for a time, it starts `factory-timer.yml`. The timer sleeps until that time and starts the workflow again. `wake.core.ts` keeps one timer for each workflow, the soonest.
 
 - Dispatch deadlines: the intake grace, a stale `running`, `fixing`, or `triaging` label, the next UTC day at a daily cap, and a 👍 on an intake task (every 30 minutes for one day).
-- Gate deadlines: the nudge, the hand-off, the checks stall, and 20 minutes after a rerun.
+- Gate deadlines: the nudge, the hand-off, the checks stall, and every 20 minutes while checks run or after a rerun.
 
 ## Merge rules
 

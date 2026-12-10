@@ -264,16 +264,26 @@ describe('nextWakeMin', () => {
   const none = { kind: 'none' } as const;
 
   it('wakes for the nudge, then for the hand-off, while Greptile has not reviewed', () => {
-    const waiting = input({ greptile: 'none', ci: { kind: 'pending' } });
+    const waiting = input({ greptile: 'none' });
     expect(nextWakeMin(waiting, none)).toBe(NUDGE_AFTER_MIN);
     expect(nextWakeMin({ ...waiting, waitedMin: 20 }, { kind: 'nudge' })).toBe(HANDOFF_AFTER_MIN);
-    expect(nextWakeMin({ ...waiting, waitedMin: 70, nudged: true }, none)).toBe(CHECKS_STALL_MIN);
+  });
+
+  it('looks again every 20 minutes while checks run, up to the stall', () => {
+    const running = input({ greptile: 'none', ci: { kind: 'pending' }, nudged: true });
+    expect(nextWakeMin({ ...running, waitedMin: 70 }, none)).toBe(70 + RERUN_WAKE_MIN);
+    expect(nextWakeMin({ ...running, waitedMin: 110 }, none)).toBe(CHECKS_STALL_MIN);
   });
 
   it('wakes after a rerun, because its end can start no event, unless a nudge is due first', () => {
     const rerun = { kind: 'rerun', checks: ['Build'] } as const;
     expect(nextWakeMin(input({ waitedMin: 30 }), rerun)).toBe(30 + RERUN_WAKE_MIN);
     expect(nextWakeMin(input({ waitedMin: 5, greptile: 'none' }), rerun)).toBe(NUDGE_AFTER_MIN);
+  });
+
+  it('keeps looking while checks run, so a rerun result is not lost after an approval', () => {
+    const approved = input({ waitedMin: 14, ci: { kind: 'pending' } });
+    expect(nextWakeMin(approved, none)).toBe(14 + RERUN_WAKE_MIN);
   });
 
   it('has no deadline for a settled, busy, or human PR', () => {
