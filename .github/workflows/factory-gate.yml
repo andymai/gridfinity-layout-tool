@@ -7,9 +7,10 @@ name: Factory gate
 # maintainer (scripts/factory/gate.ts).
 #
 # Every trigger runs this file and its script from the default branch, and the
-# job never checks out PR code. The check comes from this job's GITHUB_TOKEN,
-# so the ruleset pins it to the GitHub Actions app: the factory App has no
-# checks permission, and no workflow that runs PR code has checks: write.
+# job never checks out PR code. The check, and a commit status of the same
+# name, come from this job's GITHUB_TOKEN, and the ruleset pins the name to the
+# GitHub Actions app: the factory App has no checks or statuses permission, and
+# no workflow that runs PR code has checks: write or statuses: write.
 #
 # The check is required, so the job runs even when FACTORY_ENABLED is off. Only
 # its actions stop.
@@ -50,6 +51,7 @@ jobs:
     permissions:
       contents: read
       checks: write
+      statuses: write
       pull-requests: write
       issues: write
       actions: write

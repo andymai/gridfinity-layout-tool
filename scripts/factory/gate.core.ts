@@ -220,6 +220,28 @@ export function gateCheck(input: Pick<GateInput, 'agent' | 'headSha' | 'greptile
   };
 }
 
+export interface GateStatus {
+  readonly state: 'pending' | 'success' | 'failure';
+  readonly description: string;
+}
+
+/** GitHub refuses a commit status whose description is longer. */
+export const STATUS_DESCRIPTION_MAX = 140;
+
+/**
+ * The gate's commit status, which goes with its check. GitHub files a check
+ * run that the workflow token makes in the first Actions suite on the commit.
+ * When the workflow of that suite runs again on the commit, as PR Title does
+ * after a body edit, the ruleset stops counting the check and the PR stays
+ * blocked with every check green. A status belongs to no suite.
+ */
+export function gateStatus(check: GateCheck): GateStatus {
+  return {
+    state: check.conclusion ?? 'pending',
+    description: check.title.slice(0, STATUS_DESCRIPTION_MAX),
+  };
+}
+
 export function groupByHead(pulls: readonly PullSummary[]): Map<string, PullSummary[]> {
   const groups = new Map<string, PullSummary[]>();
   for (const pr of pulls) groups.set(pr.headSha, [...(groups.get(pr.headSha) ?? []), pr]);
