@@ -87,7 +87,7 @@ Ask AI sends your questions, and what you let it read, to Anthropic. [Your data 
 
 ## Apply a change
 
-When you ask for a change, Ask AI shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. After you apply a change, one Undo reverts all of it.
+When you ask for a change, Ask AI shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. To change the proposal, type what to change. The card closes, and Ask AI reads your words with the change that it proposed. After you apply a change, one Undo reverts all of it.
 
 <Screenshot id="getting-started-ask-ai-change" alt="Ask AI shows a Proposed change card that adds two bins. On the grid, dashed outlines mark the two new bins in the free corner of the drawer." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask for a glue bin and a pencil bin in the free corner. Crop to the grid and the Ask AI column while the card waits." />
 

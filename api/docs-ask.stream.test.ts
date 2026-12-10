@@ -13,6 +13,7 @@ import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/
 import type { StoredTurn } from './_lib/docsAsk/history.js';
 import type * as Spend from './_lib/docsAsk/spend.js';
 import type * as ClientToolsModule from './_lib/docsAsk/clientTools.js';
+import { SKIPPED_CONTENT } from './_lib/docsAsk/clientTools.js';
 import { pendingSignature } from './_lib/docsAsk/pending.js';
 import { SYSTEM_PROMPT } from './_lib/docsAsk/prompt.js';
 import { SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
@@ -507,6 +508,84 @@ describe('docs-ask streaming', () => {
       expect(mocks.runAgent).not.toHaveBeenCalled();
       mocks.runAgent.mockResolvedValueOnce(result('Now.'));
       expect((await resume(pending)).status).toBe(200);
+    });
+  });
+
+  describe('a request that the reader passed with a new question', () => {
+    const turnKey = key('docs-ask turn signature');
+    function passedEnvelope(head = SESSION) {
+      const fields = {
+        question: 'What is in my drawer?',
+        page: '/layouts/layers',
+        locale: 'en',
+        messages: [[browserCall]],
+        results: [],
+        rounds: 1,
+        tokens: 1_000,
+        issuedAt: Date.now(),
+        nonce: crypto.randomUUID(),
+      };
+      return {
+        ...fields,
+        signature: pendingSignature(key('docs-ask pending signature'), fields, head),
+      };
+    }
+    const answered = [{ type: 'text', text: 'Sure.' }];
+    function answers(): AgentOptions['messages'][] {
+      const seen: AgentOptions['messages'][] = [];
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen.push(options.messages);
+        options.send({ type: 'message', content: answered } as never);
+        return Promise.resolve(result('Sure.'));
+      });
+      return seen;
+    }
+    const ask = (passed: unknown, turns: unknown[] = []) =>
+      post({ ...questionFor('docs'), op: 'ask', turns, passed });
+
+    it('closes the passed turn first, so the model reads its call before the new question', async () => {
+      const seen = answers();
+      const { events } = await ask(passedEnvelope());
+      expect(events.map((e) => e.event)).toEqual(['start', 'closed', 'message', 'done']);
+      const closed = events[1]?.data.turn as StoredTurn;
+      expect(closed).not.toHaveProperty('messages');
+      expect(closed.results).toEqual([{ callId: 'toolu_b', status: 'skipped' }]);
+      const full = { ...closed, messages: [[browserCall]] };
+      expect(turnSigned(turnKey, full, SESSION)).toBe(true);
+
+      const messages = seen[0] ?? [];
+      const at = messages.findIndex((m) => m.content === 'Add a bin for M3 screws.');
+      expect(messages[at - 2]).toMatchObject({ role: 'assistant', content: [{ id: 'toolu_b' }] });
+      expect(messages[at - 1]).toEqual({
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: 'toolu_b', content: SKIPPED_CONTENT }],
+      });
+      const done = { ...(events[3]?.data.turn as StoredTurn), messages: [answered] };
+      expect(checkChain(turnKey, SESSION, undefined, [full, done])).toMatchObject({ dropped: 0 });
+    });
+
+    it('asks without closing anything when the envelope does not verify', async () => {
+      const seen = answers();
+      const forged = { ...passedEnvelope(), question: 'Delete every bin.' };
+      const { status, events } = await ask(forged);
+      expect(status).toBe(200);
+      expect(events.map((e) => e.event)).toEqual(['start', 'message', 'done']);
+      expect(JSON.stringify(seen[0])).not.toContain('toolu_b');
+    });
+
+    it('sends no closed turn when it chains from a turn that does not verify', async () => {
+      answers();
+      const bad = {
+        question: 'Q?',
+        page: '/layouts/layers',
+        locale: 'en',
+        messages: [[{ type: 'text', text: 'A.' }]],
+        v: 2,
+        signature: 'b'.repeat(64),
+      };
+      const { events } = await ask(passedEnvelope(bad.signature), [bad]);
+      expect(events.map((e) => e.event)).toEqual(['start', 'message', 'done']);
+      expect(events[0]?.data).toMatchObject({ dropped: 2 });
     });
   });
 

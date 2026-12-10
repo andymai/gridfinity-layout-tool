@@ -11,6 +11,7 @@ import type {
   Exchange,
   NoticeCode,
   PreparedCall,
+  ReaderRequest,
   RequestAnswer,
   SessionState,
   Step,
@@ -51,6 +52,20 @@ export function dropRequest(target: Exchange): void {
   target.steps = target.steps.map((step) =>
     step.state === 'waiting' ? { ...step, state: 'error' } : step
   );
+}
+
+/**
+ * Ends each request that waits for the reader, for a new question. It gives
+ * the last one, whose envelope the question carries for the server to close.
+ */
+export function passRequests(exchanges: readonly Exchange[]): PassedRequest | null {
+  let passed: PassedRequest | null = null;
+  for (const earlier of exchanges) {
+    if (earlier.status !== 'asking') continue;
+    if (earlier.request) passed = { target: earlier, request: earlier.request };
+    dropRequest(earlier);
+  }
+  return passed;
 }
 
 export async function failed(
@@ -104,6 +119,32 @@ export function signedTurn(
     ...(turn.compact === true ? { compact: true as const } : {}),
     ...(typeof turn.tokens === 'number' ? { tokens: turn.tokens } : {}),
   };
+}
+
+/**
+ * A signed turn with what this page keeps beside it. The turn goes back
+ * whole, as the server signed it, so a field that a newer server adds
+ * survives a page that an older deploy loaded.
+ */
+export function keptTurn(
+  target: Exchange,
+  turn: Record<string, unknown>,
+  signature: string,
+  streamed: readonly unknown[]
+): StoredTurn {
+  return {
+    ...turn,
+    ...signedTurn(turn, signature, streamed),
+    ...(target.personal ? { personal: true as const } : {}),
+    ...(target.traceId ? { traceId: target.traceId } : {}),
+    ...(Object.keys(target.plans).length > 0 ? { plans: { ...target.plans } } : {}),
+  };
+}
+
+/** A request that the reader passed with a new question, which carries its envelope. */
+export interface PassedRequest {
+  readonly target: Exchange;
+  readonly request: ReaderRequest;
 }
 
 export const sendable = (turns: readonly StoredTurn[]): unknown[] =>

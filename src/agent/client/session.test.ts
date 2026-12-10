@@ -220,6 +220,75 @@ describe('createSession', () => {
     expect(state.exchanges[0]?.steps[0]?.state).toBe('error');
   });
 
+  describe('a request that the reader passes with a new question', () => {
+    const skipped = [{ callId: 'toolu_r', status: 'skipped' }];
+    const closedThen = (text: string): Response =>
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000003' }],
+        [
+          'closed',
+          {
+            turn: {
+              question: 'Q?',
+              page: '/',
+              locale: 'en',
+              results: skipped,
+              v: 2,
+              signature: 'c'.repeat(64),
+            },
+          },
+        ],
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          { turn: { question: 'Other?', page: '/', locale: 'en', signature: 'd'.repeat(64) } },
+        ],
+      ]);
+    const keptTurns = () =>
+      (JSON.parse(storage.getItem(KEY) ?? '{}') as { turns: Record<string, unknown>[] }).turns;
+
+    it('carries the envelope, and keeps the closed turn before the new one', async () => {
+      fetchMock.mockResolvedValueOnce(pending());
+      await session.ask('Q?', '/');
+      await asking();
+      fetchMock.mockResolvedValueOnce(closedThen('Sure.'));
+      await session.ask('Other?', '/');
+      expect(bodyOf(1)).toMatchObject({ question: 'Other?', passed: { n: 1 }, turns: [] });
+      expect(keptTurns()).toMatchObject([
+        { question: 'Q?', messages: [[call]], results: skipped, signature: 'c'.repeat(64) },
+        { question: 'Other?', signature: 'd'.repeat(64) },
+      ]);
+      expect(state.exchanges[0]).toMatchObject({ status: 'stopped', request: null, stored: true });
+
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('Third?', '/');
+      expect(bodyOf(2)).not.toHaveProperty('passed');
+      expect(bodyOf(2).turns).toHaveLength(2);
+    });
+
+    it('sends an envelope with the next question only', async () => {
+      fetchMock.mockResolvedValueOnce(pending());
+      await session.ask('Q?', '/');
+      await asking();
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('Other?', '/');
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('Third?', '/');
+      expect(bodyOf(2)).not.toHaveProperty('passed');
+    });
+
+    it('keeps no closed turn when the question fails before the server closes it', async () => {
+      fetchMock.mockResolvedValueOnce(pending());
+      await session.ask('Q?', '/');
+      await asking();
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }));
+      await session.ask('Other?', '/');
+      expect(bodyOf(1)).toHaveProperty('passed');
+      expect(keptTurns() ?? []).toEqual([]);
+      expect(state.exchanges[0]).toMatchObject({ status: 'stopped' });
+    });
+  });
+
   it('gives a code for each failure, for the panel to word', async () => {
     fetchMock.mockResolvedValueOnce(pending());
     await session.ask('Q?', '/');
@@ -943,6 +1012,20 @@ describe('the chat size', () => {
     await session.ask('F?', '/');
     expect([bodyOf(5).op, bodyOf(6).op, bodyOf(7).op]).toEqual(['ask', 'compact', 'ask']);
     expect(state.exchanges.at(-1)).toMatchObject({ question: 'F?', status: 'done', notice: null });
+  });
+
+  it('sends a passed envelope with the first try only, because condensing moves its head', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Show me?', '/');
+    await asking();
+    fetchMock.mockResolvedValueOnce(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'F?'));
+    await session.ask('F?', '/');
+    expect([bodyOf(6).op, bodyOf(7).op, bodyOf(8).op]).toEqual(['ask', 'compact', 'ask']);
+    expect(bodyOf(6)).toHaveProperty('passed');
+    expect(bodyOf(8)).not.toHaveProperty('passed');
   });
 
   it('asks one time when the compaction for a too-long chat fails', async () => {

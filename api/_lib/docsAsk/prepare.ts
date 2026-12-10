@@ -9,7 +9,7 @@ import {
 } from './history.js';
 import type { ChatSummary, CheckedChain, StoredTurn } from './history.js';
 import { appOrigin } from './origin.js';
-import { requestTokens } from './size.js';
+import { chatSize, requestTokens } from './size.js';
 import { docsSource } from './source.js';
 import type { DocsSource } from './source.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
@@ -120,4 +120,25 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     head: chainHead(sessionId, input.summary, input.turns, dropped),
     dropped,
   };
+}
+
+/** The chat's size after a turn, counted the way the next question's check counts it. */
+export function sizeAfter(
+  chat: Extract<PreparedChat, { ok: true }>,
+  door: Door,
+  stored: StoredTurn | null,
+  tokens: number | undefined
+) {
+  if (stored === null) return chatSize(chat.tokens);
+  const next = rebuildMessages(
+    chat.source.corpus,
+    [stored],
+    chat.run,
+    chat.source.locale,
+    () => true,
+    clientToolsFor(door),
+    door
+  );
+  const counted = requestTokens(chat.source.corpus, chat.tools, [...chat.history, ...next]);
+  return chatSize(Math.max(tokens ?? 0, counted));
 }

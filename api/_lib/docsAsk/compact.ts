@@ -1,5 +1,5 @@
 import { CLIENT_TOOLS } from './clientTools.js';
-import type { ClientResult, ClientTools } from './clientTools.js';
+import type { ClientTools, StoredResult } from './clientTools.js';
 import type { ToolRunner } from './tools.js';
 
 /** The questions and answers that compaction in place keeps word for word. */
@@ -103,12 +103,12 @@ function toolCalls(content: unknown): { id: string; name: string; input: unknown
 export interface CompactSource {
   readonly locale: string;
   readonly messages: readonly unknown[];
-  readonly results?: readonly ClientResult[];
+  readonly results?: readonly StoredResult[];
 }
 
 export interface CompactCopy {
   readonly messages: unknown[];
-  readonly results?: ClientResult[];
+  readonly results?: StoredResult[];
   readonly compact: true;
 }
 
@@ -125,7 +125,7 @@ export function compactTurn(
 ): CompactCopy {
   const names = new Map(turn.messages.flatMap(toolCalls).map((call) => [call.id, call.name]));
   const changed = new Set<string>();
-  const results = (turn.results ?? []).map((result): ClientResult => {
+  const results = (turn.results ?? []).map((result): StoredResult => {
     if (result.status !== 'shared') return result;
     const tool = clientTools.get(names.get(result.callId) ?? '');
     const data = compactImages(tool?.compact ? tool.compact(result.data) : result.data);

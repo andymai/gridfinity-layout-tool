@@ -39,14 +39,16 @@ import {
   noteRest,
   photoField,
   isCall,
+  keptTurn,
+  passRequests,
   restoredExchanges,
   resultOf,
   sendable,
   settleSteps,
-  signedTurn,
   statusOf,
   unavailableCall,
 } from './exchange';
+import type { PassedRequest } from './exchange';
 import { readEvents } from './stream';
 import type {
   AskPhoto,
@@ -144,7 +146,7 @@ export function createSession(host: SessionHost): Session {
   // request or a saved envelope signed, so neither can go on after it.
   function abandonOpen(): void {
     queued = null;
-    abandonRequests();
+    passRequests(state.exchanges);
     for (const id of unanswered.keys()) {
       const target = state.exchanges.find((item) => item.id === id);
       if (target) target.notice = 'appliedNoAnswer';
@@ -234,7 +236,8 @@ export function createSession(host: SessionHost): Session {
   async function consume(
     current: Exchange,
     body: ReadableStream<Uint8Array>,
-    messages: unknown[]
+    messages: unknown[],
+    passed: PassedRequest | null = null
   ): Promise<void> {
     current.status = 'streaming';
     changed();
@@ -275,6 +278,14 @@ export function createSession(host: SessionHost): Session {
       } else if (event === 'error') {
         current.status = 'error';
         current.notice = errorNotice(500, payload.code);
+      } else if (event === 'closed' && passed) {
+        // The server signed the passed request's turn, which comes before this one.
+        const turn = payload.turn as Record<string, unknown> | undefined;
+        if (turn && typeof turn.signature === 'string') {
+          const { target, request } = passed;
+          keep(withTurn(chat(), keptTurn(target, turn, turn.signature, request.messages)));
+          target.stored = true;
+        }
       } else if (event === 'pending') {
         current.status = 'asking';
         current.request = {
@@ -292,19 +303,7 @@ export function createSession(host: SessionHost): Session {
         const size = reportedSize(payload.size, overBudget);
         const sized = (next: Conversation): Conversation => (size ? { ...next, size } : next);
         if (turn && typeof turn.signature === 'string') {
-          keep(
-            // The turn goes back whole, as the server signed it, so a field that a newer
-            // server adds survives a page that an older deploy loaded.
-            sized(
-              withTurn(chat(), {
-                ...turn,
-                ...signedTurn(turn, turn.signature, messages),
-                ...(current.personal ? { personal: true as const } : {}),
-                ...(current.traceId ? { traceId: current.traceId } : {}),
-                ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
-              })
-            )
-          );
+          keep(sized(withTurn(chat(), keptTurn(current, turn, turn.signature, messages))));
           current.stored = true;
         } else if (size) {
           keep(sized(chat()));
@@ -316,14 +315,6 @@ export function createSession(host: SessionHost): Session {
       current.status = 'error';
       current.notice = errorNotice(500, null);
       changed();
-    }
-  }
-
-  // A new question leaves an unanswered request behind: the server never
-  // hears back, and its envelope expires.
-  function abandonRequests(): void {
-    for (const earlier of state.exchanges) {
-      if (earlier.status === 'asking') dropRequest(earlier);
     }
   }
 
@@ -349,7 +340,7 @@ export function createSession(host: SessionHost): Session {
     if (full) await compact();
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return false;
-    abandonRequests();
+    const passed = passRequests(state.exchanges);
     const current = push(text, page, command, photo);
     const { analytics, locale } = host.settings();
     const before = chat();
@@ -376,6 +367,8 @@ export function createSession(host: SessionHost): Session {
           turns: sendable(now.turns),
           ...(command === undefined ? {} : { command }),
           ...photoField(photo),
+          // Condensing moves the head that the envelope signed.
+          ...(passed && now === before ? { passed: passed.request.pending } : {}),
           analytics,
         },
         abort.signal
@@ -394,7 +387,7 @@ export function createSession(host: SessionHost): Session {
         await failed(state, current, response, false);
         return true;
       }
-      await consume(current, response.body, []);
+      await consume(current, response.body, [], passed);
     } catch {
       // A stopped question takes no answer for a request that it had asked.
       if (abort.signal.aborted) dropRequest(current);

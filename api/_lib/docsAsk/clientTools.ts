@@ -287,12 +287,26 @@ export const clientResultSchema = z.discriminatedUnion('status', [
 ]);
 export type ClientResult = z.infer<typeof clientResultSchema>;
 
+/**
+ * A stored turn's results. Only the server writes `skipped`: it closes the
+ * calls of a request that the reader passed with a new question, so a
+ * request from the browser cannot carry it.
+ */
+export const storedResultSchema = z.union([
+  clientResultSchema,
+  z.object({ callId: z.string().max(200), status: z.literal('skipped') }).strict(),
+]);
+export type StoredResult = z.infer<typeof storedResultSchema>;
+
 export const DECLINED_CONTENT = 'The reader chose not to share this. Answer without it.';
+export const SKIPPED_CONTENT =
+  'The reader asked a new question instead of answering this request, so nothing was shared or applied. The new question can answer it, for example with a correction.';
 export const UNAVAILABLE_CONTENT =
   "The reader's browser could not read this data, for example in a private window. Answer without it.";
 
-export function clientRun(tool: ClientTool, input: unknown, result: ClientResult): ToolRun | null {
+export function clientRun(tool: ClientTool, input: unknown, result: StoredResult): ToolRun | null {
   const label = tool.label(input);
+  if (result.status === 'skipped') return { isError: false, label, content: SKIPPED_CONTENT };
   if (result.status === 'declined')
     return { isError: false, label, content: tool.declined ?? DECLINED_CONTENT };
   if (result.status === 'unavailable')

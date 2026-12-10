@@ -8,10 +8,11 @@ import {
   clientResultSchema,
   clientRun,
   overClientLimit,
+  storedResultSchema,
 } from './clientTools.js';
 import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, askCommand } from '../agent/index.js';
 import type { AskCommand } from '../agent/index.js';
-import type { ClientResult, ClientTools } from './clientTools.js';
+import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
@@ -79,7 +80,7 @@ const turnSchema = z.object({
   /** Each assistant message of the turn, in order, as the API returned its content. */
   messages: z.array(z.array(z.unknown()).max(64)).max(MAX_MESSAGES_PER_TURN),
   /** What the reader's browser returned for the turn's browser tool calls. */
-  results: z.array(clientResultSchema).max(MAX_CLIENT_RESULTS).optional(),
+  results: z.array(storedResultSchema).max(MAX_CLIENT_RESULTS).optional(),
   /**
    * The signature formula: 2 chains each turn to the one before it. A formula
    * that this server does not know parses, so that the chain check can drop
@@ -150,6 +151,8 @@ export const askRequestSchema = z.object({
   command: commandField,
   /** A photo with the question, from the app panel. */
   photo: photoSchema.optional(),
+  /** The envelope of a request that the reader passed with this question, for the server to close. */
+  passed: pendingSchema.optional(),
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
   analytics: z.boolean().default(false),
 });
@@ -211,7 +214,7 @@ export interface TurnFields {
   readonly page: string;
   readonly locale: string;
   readonly messages: readonly unknown[];
-  readonly results?: readonly ClientResult[];
+  readonly results?: readonly StoredResult[];
   readonly v?: number;
   readonly compact?: true;
   readonly tokens?: number;
@@ -402,7 +405,8 @@ function afterFallback(blocks: StoredBlock[]): StoredBlock[] {
 
 // A finished turn with a fallback goes back as its answer text alone, as it
 // always has. A pending turn is the same turn going on, so it keeps the
-// fallback block, as the live loop does within one request.
+// fallback block, as the live loop does within one request. So does a closed
+// turn, which is a pending turn that the reader passed.
 function storedMessages(
   messages: readonly unknown[],
   clientTools: ClientTools,
@@ -450,7 +454,7 @@ function answerMessages(
   run: ToolRunner,
   locale: string,
   clientTools: ClientTools,
-  results: readonly ClientResult[],
+  results: readonly StoredResult[],
   compact = false
 ): MessageParam[] | null {
   const out: MessageParam[] = [];
@@ -499,13 +503,16 @@ function turnMessages(
   locale: string,
   clientTools: ClientTools
 ): MessageParam[] {
-  const messages = storedMessages(turn.messages, clientTools, false);
+  const closed = (turn.results ?? []).some((result) => result.status === 'skipped');
+  const messages = storedMessages(turn.messages, clientTools, closed);
   const last = messages?.at(-1) ?? [];
   // A refusal can end on thinking alone or on nothing, and an empty assistant
-  // message would fail every later request of the chat.
+  // message would fail every later request of the chat. A closed turn ends on
+  // the calls that the reader passed, and its skipped results answer them.
   const answered =
-    !last.some((block) => block.type === 'tool_use') &&
-    last.some((block) => block.type === 'text' && block.text.trim() !== '');
+    closed ||
+    (!last.some((block) => block.type === 'tool_use') &&
+      last.some((block) => block.type === 'text' && block.text.trim() !== ''));
   const full =
     messages !== null && answered
       ? answerMessages(
