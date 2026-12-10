@@ -6,7 +6,7 @@ import type { Bin, Layout } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
 import { produce } from 'immer';
 import { applyChangeSetEvents, simulateChangeSet } from './simulate';
-import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { placedSlant, registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { changeOpSchema, plainChangeOpSchema } from './schema';
 import type { ChangeOp, ChangeSet } from './schema';
@@ -253,6 +253,46 @@ describe('a link from a bin to a design', () => {
     expect(linkOf(simulateChangeSet(layout, set([link('square'), link(null), taller])))).toBe(
       undefined
     );
+  });
+
+  describe('to a design that leans', () => {
+    const lean = (side: 'left' | 'right'): LinkedSlantFacts => ({
+      width: 2,
+      depth: 2,
+      height: 6,
+      config: { angleDeg: 45, side, endSupport: true },
+    });
+    const tall = (id: string, x: number): Bin => bin(id, x, 0, { height: heightUnits(6) });
+    const leaning = createTestLayout({ bins: [tall('a', 0), tall('b', 2)] });
+    const on = (target: string, design: string): ChangeSet => ({
+      ...set([{ op: 'updateBin', bin: { id: target }, set: { design } }]),
+      baseRev: layoutRevision(leaning),
+    });
+
+    beforeEach(() => {
+      registerLinkedSlantResolver((id) =>
+        id === 'left' ? lean('left') : id === 'right' ? lean('right') : undefined
+      );
+    });
+
+    it('links a bin whose end support has free cells in the drawer', () => {
+      const linked = simulateChangeSet(leaning, on('b', 'right'));
+      expect(linkOf(linked, 'b')).toBe('right');
+      // The fixture must reserve cells, or the refusals below prove nothing.
+      const after = isOk(linked) ? linked.value.layout : leaning;
+      const b = after.bins.find((each) => each.id === 'b');
+      expect(b && placedSlant(b, after)?.support).toEqual({ x: 4, y: 0, width: 1, depth: 2 });
+    });
+
+    it('refuses a design whose end support is outside the drawer', () => {
+      const refused = simulateChangeSet(leaning, on('a', 'left'));
+      expect(reasonOf(refused)).toContain('The bin has no room for this design where it is');
+    });
+
+    it('refuses a design whose end support is on another bin', () => {
+      const refused = simulateChangeSet(leaning, on('a', 'right'));
+      expect(reasonOf(refused)).toContain('The bin has no room for this design where it is');
+    });
   });
 
   it('refuses a design with no size of its own, such as an imported model', () => {

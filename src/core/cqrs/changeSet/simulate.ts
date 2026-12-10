@@ -66,8 +66,12 @@ function describeError(error: unknown): string {
  * bin to any id, because the editor asks about a size that differs after it
  * links. A change set has no later question, so it links only what prints
  * right as it is.
+ *
+ * `before` is the layout without this update. `canPlaceBin` passes each
+ * problem that the bin has already in the layout that it reads, so the layout
+ * with the link in it would pass every problem of the link.
  */
-function linkProblem(design: string, bin: Bin, layout: Layout): string | null {
+function linkProblem(design: string, bin: Bin, before: Layout): string | null {
   const facts = linkedDesignFacts(designId(design));
   if (facts === undefined) {
     return `No saved design has the id "${design}". list_my_designs gives the ids.`;
@@ -80,7 +84,7 @@ function linkProblem(design: string, bin: Bin, layout: Layout): string | null {
     return `The design is ${width} x ${depth} x ${height}, and the bin is ${bin.width} x ${bin.depth} x ${bin.height}. Set width, depth and height in this updateBin to the size of the design, or name a design of the size of the bin.`;
   }
   if (bin.layerId === STAGING_ID) return null;
-  const placed = canPlaceBin(bin, bin.layerId, layout, bin.id);
+  const placed = canPlaceBin(bin, bin.layerId, before, bin.id);
   return placed.valid ? null : `The bin has no room for this design where it is: ${placed.reason}.`;
 }
 
@@ -272,9 +276,8 @@ export function simulateChangeSet(
         else if (design !== undefined) linked.set(bin.value, design);
         const link = linked.get(bin.value);
         if (isOk(step) && link !== undefined) {
-          const after = step.value.layout;
-          const updated = after.bins.find((b) => b.id === bin.value);
-          const problem = updated ? linkProblem(link, updated, after) : null;
+          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
+          const problem = updated ? linkProblem(link, updated, current) : null;
           if (problem !== null) return fail(problem);
         }
         break;
