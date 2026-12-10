@@ -171,6 +171,50 @@ describe('useBinResizedListener', () => {
     }
   );
 
+  it('puts back every bin of the design that a multi-select resize took past the limit', async () => {
+    const updateBin = vi.fn(() => ok(undefined));
+    vi.mocked(MutationsContext.useMutations).mockReturnValue({ updateBin } as never);
+    useToastStore.setState({ toasts: [] });
+    useDesignerStore.setState({ currentDesignId: null });
+    vi.mocked(loadDesign).mockResolvedValue(
+      ok({ id: DESIGN, name: 'Long', params: { ...DEFAULT_BIN_PARAMS } }) as never
+    );
+    const bin = (id: string, width: number, linkedDesignId?: typeof DESIGN) =>
+      createTestBin({
+        id: binId(id),
+        width: gridUnits(width),
+        depth: gridUnits(32),
+        linkedDesignId,
+      });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [
+          bin('bin-7', 33, DESIGN),
+          bin('bin-8', 33, DESIGN),
+          bin('kept-size', 16, DESIGN),
+          bin('unlinked', 33),
+        ],
+      }),
+    });
+    const { unmount } = renderHook(() => useBinResizedListener());
+
+    emitSyncEvent({
+      type: 'bin-resized',
+      binId: binId('bin-7'),
+      linkedDesignId: DESIGN,
+      newDimensions: { width: 33, depth: 32, height: 4 },
+      previousDimensions: { width: 16, depth: 16, height: 4 },
+    });
+
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    const restore = { width: 16, depth: 16, height: 4 };
+    expect(updateBin.mock.calls).toEqual([
+      ['bin-7', restore],
+      ['bin-8', restore],
+    ]);
+    unmount();
+  });
+
   it('saves a resize to 50 × 20 that fits the size limit', async () => {
     useDesignerStore.setState({ currentDesignId: null });
     useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });

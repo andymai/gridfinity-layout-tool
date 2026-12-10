@@ -33,6 +33,7 @@ import {
 import { isErr, isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
@@ -160,7 +161,21 @@ export function useBinResizedListener(): void {
       const refusedByLimits = (params: BinParams, name: string): boolean => {
         const limit = resizeLimitBreached(params, newDimensions);
         if (!limit) return false;
-        updateBinRef.current(binId, createBinSyncUpdate(event.previousDimensions));
+        // A multi-select resize emits one event per design, so every bin of the
+        // design that the drag took to the new size has to go back with it.
+        const restore = createBinSyncUpdate(event.previousDimensions);
+        const grown = layoutRef.current.bins.filter(
+          (b) =>
+            b.id !== binId &&
+            b.linkedDesignId === linkedDesignId &&
+            sizedByLinkedDesign(b) &&
+            b.width === newDimensions.width &&
+            b.depth === newDimensions.depth
+        );
+        batch(() => {
+          updateBinRef.current(binId, restore);
+          for (const bin of grown) updateBinRef.current(bin.id, restore);
+        });
         const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_PATTERN_DIMENSION } = DESIGNER_CONSTRAINTS;
         addToastRef.current({
           message:
