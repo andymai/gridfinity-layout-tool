@@ -5748,8 +5748,8 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  protobufjs@8.7.1:
-    resolution: {integrity: sha512-agdGHrXNTv0IrYscJPDou/PlEJk1c/hBZ9o/B5NH2i/nSPtPqacNxzgwf1CebXxFMjMrZH5sqv9uQuw96aGt/A==}
+  protobufjs@8.8.1:
+    resolution: {integrity: sha512-d9e9179bjXSJdpJ3+R9fP8hzXsnKLyxTjHLG1dUzje8a27pPyXCe6PrcRtgx2rjoM3IZzHd2vAs+6J/BsO1k7Q==}
     engines: {node: '>=12.0.0'}
 
   proxy-addr@2.0.8:
@@ -7798,7 +7798,7 @@ snapshots:
       mersenne-twister: 1.1.0
       meshoptimizer: 1.2.0
       pako: 3.0.1
-      protobufjs: 8.7.1
+      protobufjs: 8.8.1
       rbush: 4.0.1
       topojson-client: 3.1.0
       urijs: 1.19.11
@@ -10184,7 +10184,7 @@ snapshots:
     dependencies:
       '@cesium/engine': 26.1.0
       '@cesium/widgets': 16.1.0
-      protobufjs: 8.7.1
+      protobufjs: 8.8.1
 
   chai@6.3.0: {}
 
@@ -12062,7 +12062,7 @@ snapshots:
 
   property-information@7.2.0: {}
 
-  protobufjs@8.7.1:
+  protobufjs@8.8.1:
     dependencies:
       long: 5.3.2
 
