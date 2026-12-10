@@ -164,7 +164,7 @@ describe('useBinResizedListener', () => {
       });
 
       await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
-      expect(updateBin).toHaveBeenCalledWith('bin-7', { width: 16, depth: 16, height: 4 });
+      expect(updateBin).toHaveBeenCalledWith('bin-7', { width: 16, depth: 16 });
       expect(updateDesignParams).not.toHaveBeenCalled();
       expect(setParams).not.toHaveBeenCalled();
       unmount();
@@ -207,10 +207,55 @@ describe('useBinResizedListener', () => {
     });
 
     await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
-    const restore = { width: 16, depth: 16, height: 4 };
+    const restore = { width: 16, depth: 16 };
     expect(updateBin.mock.calls).toEqual([
       ['bin-7', restore],
       ['bin-8', restore],
+    ]);
+    unmount();
+  });
+
+  it('keeps the height of each bin that a refused multi-select resize puts back', async () => {
+    useToastStore.setState({ toasts: [] });
+    useDesignerStore.setState({ currentDesignId: null });
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      floorPattern: { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true },
+    };
+    vi.mocked(loadDesign).mockResolvedValue(ok({ id: DESIGN, name: 'Long', params }) as never);
+    const bin = (id: string, y: number, height: number) =>
+      createTestBin({
+        id: binId(id),
+        y: gridUnits(y),
+        width: gridUnits(17),
+        depth: gridUnits(2),
+        height: heightUnits(height),
+        linkedDesignId: DESIGN,
+      });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        drawer: { width: gridUnits(20), depth: gridUnits(8), height: heightUnits(20) },
+        bins: [bin('short', 0, 4), bin('tall', 3, 8)],
+      }),
+    });
+    vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
+    const { unmount } = renderHook(() => useBinResizedListener());
+
+    emitSyncEvent({
+      type: 'bin-resized',
+      binId: binId('short'),
+      linkedDesignId: DESIGN,
+      newDimensions: { width: 17, depth: 2, height: 4 },
+      previousDimensions: { width: 16, depth: 2, height: 4 },
+    });
+
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    const sizes = useLayoutStore
+      .getState()
+      .layout.bins.map((b) => [b.id, b.width, b.depth, b.height]);
+    expect(sizes).toEqual([
+      ['short', 16, 2, 4],
+      ['tall', 16, 2, 8],
     ]);
     unmount();
   });

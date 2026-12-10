@@ -31,6 +31,7 @@ import {
   registrySlantFields,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
+import { gridUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
@@ -163,7 +164,12 @@ export function useBinResizedListener(): void {
         if (!limit) return false;
         // A multi-select resize emits one event per design, so every bin of the
         // design that the drag took to the new size has to go back with it.
-        const restore = createBinSyncUpdate(event.previousDimensions);
+        // A drag never changes height, and each bin of a multi-select keeps its
+        // own, so only the footprint goes back.
+        const restore = {
+          width: gridUnits(event.previousDimensions.width),
+          depth: gridUnits(event.previousDimensions.depth),
+        };
         const grown = layoutRef.current.bins.filter(
           (b) =>
             b.id !== binId &&
