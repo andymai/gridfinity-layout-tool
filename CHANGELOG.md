@@ -1,5 +1,30 @@
 # Changelog
 
+## [4.568.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.567.0...gridfinity-layout-tool-v4.568.0) (2026-12-10)
+
+
+### Features
+
+* **factory:** add the factory gate, auto-merge, and fix rounds ([#5689](https://github.com/andymai/gridfinity-layout-tool/issues/5689)) ([2de129c](https://github.com/andymai/gridfinity-layout-tool/commit/2de129c403b0f58bbb93040749cbdacdd2ddce4a))
+* **factory:** triage outside reports into tasks that wait for approval ([#5690](https://github.com/andymai/gridfinity-layout-tool/issues/5690)) ([520758b](https://github.com/andymai/gridfinity-layout-tool/commit/520758b2f126c251375900a180c4e6d5e590eed0))
+
+
+### Bug Fixes
+
+* **docs:** write the doc budget in the formatter's style ([#5683](https://github.com/andymai/gridfinity-layout-tool/issues/5683)) ([1ecbe45](https://github.com/andymai/gridfinity-layout-tool/commit/1ecbe453005b7582fb2c8925cc4fc6e3eeee281e))
+* **factory:** allow workspace edits through an allow rule ([#5678](https://github.com/andymai/gridfinity-layout-tool/issues/5678)) ([a0aa9cc](https://github.com/andymai/gridfinity-layout-tool/commit/a0aa9cc5e2f750c3938d963eb1b68dd7d717e3a6))
+* **factory:** close the issue once in a factory PR body ([#5687](https://github.com/andymai/gridfinity-layout-tool/issues/5687)) ([fa5dc97](https://github.com/andymai/gridfinity-layout-tool/commit/fa5dc9756aae6ab204de1269bfb156bda57d2c59))
+* **factory:** give the worker agent explicit permissions ([#5677](https://github.com/andymai/gridfinity-layout-tool/issues/5677)) ([d2266ea](https://github.com/andymai/gridfinity-layout-tool/commit/d2266eae121833ecc406e79d1b3d4129859caaad))
+* **factory:** let dispatched runs reach the agent, and start a new task in the run that queued it ([#5694](https://github.com/andymai/gridfinity-layout-tool/issues/5694)) ([64b8d19](https://github.com/andymai/gridfinity-layout-tool/commit/64b8d19482f3aad5f815fe847d34103384024371))
+* **factory:** run the worker on its own ref ([#5682](https://github.com/andymai/gridfinity-layout-tool/issues/5682)) ([13bfacb](https://github.com/andymai/gridfinity-layout-tool/commit/13bfacb6117dbae7e4bd55af742748da5c97c94b))
+* **factory:** set the publish folder where the runner context is valid ([#5676](https://github.com/andymai/gridfinity-layout-tool/issues/5676)) ([5725422](https://github.com/andymai/gridfinity-layout-tool/commit/5725422cda748d48b6c9cb5edb90bec9dd735017))
+* **mcp:** tell clients that the tool lists do not change ([#5679](https://github.com/andymai/gridfinity-layout-tool/issues/5679)) ([cf860e7](https://github.com/andymai/gridfinity-layout-tool/commit/cf860e7623e189095da43b819200fe6af116faed))
+
+
+### Performance
+
+* **build:** load the designer's shared code as three files ([#5688](https://github.com/andymai/gridfinity-layout-tool/issues/5688)) ([9e57d5f](https://github.com/andymai/gridfinity-layout-tool/commit/9e57d5f73470dc36cb224702d8e8a4dcc2faaaac))
+
 ## [4.567.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.566.0...gridfinity-layout-tool-v4.567.0) (2026-12-09)
 
 
