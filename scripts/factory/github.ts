@@ -164,11 +164,33 @@ export function renderMarkdown(text: string): string {
   ]);
 }
 
-export function listIssues(config: FactoryConfig, label?: string): IssueSummary[] {
+export function listIssues(
+  config: FactoryConfig,
+  label?: string,
+  state: 'open' | 'closed' = 'open'
+): IssueSummary[] {
   const filter = label === undefined ? '' : `&labels=${encodeURIComponent(label)}`;
-  return ghLines<RestIssue>(`repos/${repo()}/issues?state=open&per_page=100${filter}`, '.[]').map(
-    (issue) => toSummary(issue, config.bot)
-  );
+  return ghLines<RestIssue>(
+    `repos/${repo()}/issues?state=${state}&per_page=100${filter}`,
+    '.[]'
+  ).map((issue) => toSummary(issue, config.bot));
+}
+
+export interface PullState extends PullSummary {
+  readonly merged: boolean;
+}
+
+/**
+ * Open PRs come from every page. Closed PRs come from the first page only, the
+ * 100 updated last, because the repository has thousands.
+ */
+export function listPulls(state: 'open' | 'closed'): PullState[] {
+  const path = `repos/${repo()}/pulls?state=${state}&sort=updated&direction=desc&per_page=100`;
+  const fields =
+    '{number, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name], merged: (.merged_at != null)}';
+  return state === 'open'
+    ? ghLines<PullState>(path, `.[] | ${fields}`)
+    : (ghJson([path, '--jq', `[.[] | ${fields}]`]) as PullState[]);
 }
 
 export function listComments(issue: number, since?: string): ThreadComment[] {
