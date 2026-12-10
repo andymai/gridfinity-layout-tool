@@ -70,6 +70,22 @@ describe('loadSettings - export destination', () => {
   });
 });
 
+describe('loadSettings - preview background', () => {
+  it.each([
+    ['#3d5a80', '#3d5a80'],
+    ['theme', 'theme'],
+    ['#FFF', 'theme'],
+    ['purple', 'theme'],
+    [42, 'theme'],
+  ])('reads a stored %s as %s', (stored, expected) => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { previewBackground: stored },
+    });
+    expect(loadSettings().previewBackground).toBe(expected);
+  });
+});
+
 describe('loadSettings - measure unit', () => {
   it('keeps a stored centimeter unit', () => {
     vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { measureUnit: 'cm' } });

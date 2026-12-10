@@ -54,6 +54,7 @@ import {
   WebGLContextLossGuard,
 } from '@/shared/webgl';
 import { setPreviewCanvas, setPreviewContext, clearPreviewCanvas } from '../../utils/thumbnail';
+import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 /**
  * Publishes the live renderer/scene/camera to the thumbnail-capture util.
@@ -90,7 +91,15 @@ interface BaseplatePreviewProps {
   outline?: DrawerOutline;
 }
 
-export function BaseplatePreview({
+export function BaseplatePreview(props: BaseplatePreviewProps) {
+  return (
+    <PreviewBackgroundScope value>
+      <BaseplatePreviewView {...props} />
+    </PreviewBackgroundScope>
+  );
+}
+
+function BaseplatePreviewView({
   width,
   depth,
   gridUnitMm,

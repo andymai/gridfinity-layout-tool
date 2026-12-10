@@ -3,7 +3,7 @@
  * Camera presets, reset view, wireframe toggle, and color picker.
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { Button, IconButton } from '@/design-system';
@@ -25,7 +25,9 @@ import {
 } from '@/shared/components/preview/previewIcons';
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
-import { PreviewColorPicker } from '@/shared/components/preview/PreviewColorPicker';
+import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
+import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
+import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { SizesToggle } from './SizesToggle';
 
 export type CameraPreset = 'front' | 'side' | 'top' | 'isometric';
@@ -54,8 +56,10 @@ interface PreviewControlsProps {
   splitViewMode?: SplitViewMode;
   /** Callback when split view mode changes */
   onSplitViewModeChange?: (mode: SplitViewMode) => void;
-  /** When true, hides the single-color picker (e.g. multi-color mode active) */
+  /** When true, hides the Color button and its popover (a proposed design's preview). */
   hideColorPicker?: boolean;
+  /** Multi-color mode: the Color popover offers only the preview background. */
+  backgroundOnly?: boolean;
   /** Whether the 3D measuring tool owns pointer picks (#3696). */
   measureActive?: boolean;
   onMeasureToggle?: () => void;
@@ -98,52 +102,45 @@ export function PreviewControls({
   splitViewMode,
   onSplitViewModeChange,
   hideColorPicker,
+  backgroundOnly = false,
   measureActive,
   onMeasureToggle,
   showSizesToggle = false,
 }: PreviewControlsProps) {
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const desktopPickerRef = useRef<HTMLDivElement>(null);
   const t = useTranslation();
   // Labels show only when the preview, not the window, has room for them: the
   // side panel and the bento workspace both narrow it. Below that the bar is
   // icons with tooltips. The split toggle widens the bar, so it needs more room.
   const labelClass = needsSplit ? 'hidden @min-[60rem]:inline' : 'hidden @min-[48rem]:inline';
   const { isDesktop } = useResponsive();
-
-  // Close picker on outside click (desktop only — mobile uses backdrop)
-  useEffect(() => {
-    if (!colorPickerOpen || !isDesktop) return;
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!desktopPickerRef.current?.contains(target)) {
-        setColorPickerOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [colorPickerOpen, isDesktop]);
+  const {
+    open: colorPickerOpen,
+    setOpen: setColorPickerOpen,
+    desktopRef: desktopPickerRef,
+  } = usePreviewColorMenu(isDesktop);
+  const backgroundSwatch = usePreviewBackgroundSwatch();
+  const colorButtonLabel = backgroundOnly
+    ? t('previewBackground.title')
+    : t('binDesigner.changePreviewColor');
+  const colorButtonSwatch = backgroundOnly ? backgroundSwatch : previewColor;
 
   const handleColorSelect = useCallback(
     (color: string) => {
       onColorChange(color);
       setColorPickerOpen(false);
     },
-    [onColorChange]
+    [onColorChange, setColorPickerOpen]
   );
 
-  // Close picker on Escape
-  useEffect(() => {
-    if (!colorPickerOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setColorPickerOpen(false);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [colorPickerOpen]);
+  const colorChoices = (
+    <PreviewColorChoices
+      colors={CATEGORY_COLOR_PALETTE}
+      previewColor={previewColor}
+      onColorSelect={handleColorSelect}
+      label={t('binDesigner.previewColorOptions')}
+      backgroundOnly={backgroundOnly}
+    />
+  );
 
   return (
     <>
@@ -320,7 +317,6 @@ export function PreviewControls({
             </span>
           </Button>
 
-          {/* Color picker (hidden in multi-color mode) */}
           {!hideColorPicker && (
             <>
               <div className="w-px h-5 bg-stroke-subtle/50" />
@@ -333,15 +329,17 @@ export function PreviewControls({
                 touchTarget={false}
                 onClick={() => setColorPickerOpen((v) => !v)}
                 className="flex items-center gap-1.5 rounded-none px-2.5 py-1.5 text-label font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content min-h-[28px] touch-manipulation"
-                title={t('binDesigner.changePreviewColor')}
-                aria-label={t('binDesigner.changePreviewColor')}
+                title={colorButtonLabel}
+                aria-label={colorButtonLabel}
                 aria-expanded={colorPickerOpen}
               >
                 <span
                   className="inline-block h-4 w-4 rounded border border-stroke-subtle/50"
-                  style={{ backgroundColor: previewColor }}
+                  style={{ backgroundColor: colorButtonSwatch }}
                 />
-                <span className={labelClass}>{t('common.color')}</span>
+                <span className={labelClass}>
+                  {backgroundOnly ? t('previewBackground.title') : t('common.color')}
+                </span>
               </Button>
             </>
           )}
@@ -349,16 +347,8 @@ export function PreviewControls({
 
         {/* Color picker dropdown - outside overflow-hidden container */}
         {!hideColorPicker && colorPickerOpen && (
-          <div
-            className="absolute right-0 top-full z-50 mt-2 rounded-lg border border-stroke-subtle bg-surface-elevated p-3 shadow-xl"
-            role="listbox"
-            aria-label={t('binDesigner.previewColorOptions')}
-          >
-            <PreviewColorPicker
-              colors={CATEGORY_COLOR_PALETTE}
-              previewColor={previewColor}
-              onColorSelect={handleColorSelect}
-            />
+          <div className="absolute right-0 top-full z-50 mt-2 rounded-lg border border-stroke-subtle bg-surface-elevated p-3 shadow-xl">
+            {colorChoices}
           </div>
         )}
       </div>
@@ -504,7 +494,6 @@ export function PreviewControls({
             {projection === 'perspective' ? <IconPerspective /> : <IconOrthographic />}
           </IconButton>
 
-          {/* Color picker (hidden in multi-color mode) */}
           {!hideColorPicker && (
             <>
               {/* Spacer to push color picker to right */}
@@ -516,13 +505,13 @@ export function PreviewControls({
                 touchTarget={false}
                 onClick={() => setColorPickerOpen((v) => !v)}
                 className="flex items-center justify-center rounded-none min-w-[44px] min-h-[44px] p-2 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content touch-manipulation"
-                title={t('binDesigner.changePreviewColor')}
-                aria-label={t('binDesigner.changePreviewColor')}
+                title={colorButtonLabel}
+                aria-label={colorButtonLabel}
                 aria-expanded={colorPickerOpen}
               >
                 <span
                   className="inline-block h-4 w-4 rounded border border-stroke-subtle/50"
-                  style={{ backgroundColor: previewColor }}
+                  style={{ backgroundColor: colorButtonSwatch }}
                 />
               </IconButton>
             </>
@@ -538,16 +527,8 @@ export function PreviewControls({
           {/* Sheet */}
           <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface-elevated p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
             <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-stroke-subtle/50" />
-            <p className="mb-3 text-sm font-medium text-content">
-              {t('binDesigner.changePreviewColor')}
-            </p>
-            <div role="listbox" aria-label={t('binDesigner.previewColorOptions')}>
-              <PreviewColorPicker
-                colors={CATEGORY_COLOR_PALETTE}
-                previewColor={previewColor}
-                onColorSelect={handleColorSelect}
-              />
-            </div>
+            <p className="mb-3 text-sm font-medium text-content">{colorButtonLabel}</p>
+            {colorChoices}
           </div>
         </div>
       )}

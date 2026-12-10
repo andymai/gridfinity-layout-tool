@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import { Button, IconButton } from '@/design-system';
 import { FILAMENT_COLORS } from '@/core/constants';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -12,7 +12,8 @@ import {
   IconPerspective,
   IconOrthographic,
 } from '@/shared/components/preview/previewIcons';
-import { PreviewColorPicker } from '@/shared/components/preview/PreviewColorPicker';
+import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
+import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { VIEW_MODE_ICONS, PRESET_ICONS, PRESETS } from './previewConstants';
 
 const WIDE_LABEL = 'hidden whitespace-nowrap @[50rem]:inline';
@@ -47,41 +48,27 @@ export function BaseplatePreviewControls({
 }) {
   const t = useTranslation();
   const { isDesktop } = useResponsive();
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const desktopPickerRef = useRef<HTMLDivElement>(null);
-
-  // Close picker on outside click (desktop only -- mobile uses backdrop)
-  useEffect(() => {
-    if (!colorPickerOpen || !isDesktop) return;
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!desktopPickerRef.current?.contains(target)) {
-        setColorPickerOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [colorPickerOpen, isDesktop]);
-
-  // Close picker on Escape
-  useEffect(() => {
-    if (!colorPickerOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setColorPickerOpen(false);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [colorPickerOpen]);
+  const {
+    open: colorPickerOpen,
+    setOpen: setColorPickerOpen,
+    desktopRef: desktopPickerRef,
+  } = usePreviewColorMenu(isDesktop);
 
   const handleColorSelect = useCallback(
     (color: string) => {
       onColorChange(color);
       setColorPickerOpen(false);
     },
-    [onColorChange]
+    [onColorChange, setColorPickerOpen]
+  );
+
+  const colorChoices = (
+    <PreviewColorChoices
+      colors={FILAMENT_COLORS}
+      previewColor={filamentColor}
+      onColorSelect={handleColorSelect}
+      label={t('baseplate.filamentColor')}
+    />
   );
 
   const viewModes: Array<{ value: SplitViewMode; labelKey: string }> = [
@@ -224,16 +211,8 @@ export function BaseplatePreviewControls({
 
         {/* Color picker dropdown -- outside overflow-hidden container */}
         {colorPickerOpen && (
-          <div
-            className="absolute right-0 top-full z-50 mt-2 rounded-lg border border-stroke-subtle bg-surface-elevated p-3 shadow-xl"
-            role="listbox"
-            aria-label={t('baseplate.filamentColor')}
-          >
-            <PreviewColorPicker
-              colors={FILAMENT_COLORS}
-              previewColor={filamentColor}
-              onColorSelect={handleColorSelect}
-            />
+          <div className="absolute right-0 top-full z-50 mt-2 rounded-lg border border-stroke-subtle bg-surface-elevated p-3 shadow-xl">
+            {colorChoices}
           </div>
         )}
       </div>
@@ -368,13 +347,7 @@ export function BaseplatePreviewControls({
           <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface-elevated p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
             <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-stroke-subtle/50" />
             <p className="mb-3 text-sm font-medium text-content">{t('baseplate.filamentColor')}</p>
-            <div role="listbox" aria-label={t('baseplate.filamentColor')}>
-              <PreviewColorPicker
-                colors={FILAMENT_COLORS}
-                previewColor={filamentColor}
-                onColorSelect={handleColorSelect}
-              />
-            </div>
+            {colorChoices}
           </div>
         </div>
       )}

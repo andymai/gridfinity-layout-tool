@@ -78,6 +78,12 @@ export const SETTINGS_REGISTRY: SettingsRegistryEntry[] = [
   },
   { id: 'accent', tabId: 'appearance', labelKey: 'settings.accentColor' },
   { id: 'density', tabId: 'appearance', labelKey: 'settings.uiDensity' },
+  {
+    id: 'preview-background',
+    tabId: 'appearance',
+    labelKey: 'settings.previewBackground',
+    keywordsKey: 'settings.search.keywords.previewBackground',
+  },
   // Accessibility
   {
     id: 'motion',

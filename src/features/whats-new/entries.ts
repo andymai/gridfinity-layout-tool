@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'preview-background',
+    date: '2026-12-10',
+    kind: 'new',
+    featured: false,
+    title: { en: 'Pick a background color for the 3D preview' },
+    body: {
+      en: 'Open Color on the 3D preview of a bin or a baseplate, and pick a color under Background. Pick a preset, type a hex color, or pick any color. The labels and the grid lines change so that you can read them. You can also set it in Settings, under Appearance. Library thumbnails keep the theme background.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'ask-ai-for-everyone',
     date: '2026-12-09',
     kind: 'new',

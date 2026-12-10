@@ -368,7 +368,8 @@
     "askAi.change.group.size",
     "askAi.change.group.repeated",
     "askAi.pockets.field",
-    "binDesigner.measure.distanceValue"
+    "binDesigner.measure.distanceValue",
+    "previewBackground.beige"
   ],
   "valuePatterns": [
     "^\\{[\\w,\\s]+\\}$",

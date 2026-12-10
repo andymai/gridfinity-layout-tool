@@ -5,7 +5,15 @@
  * resizes it to a small data URL for storage in IndexedDB.
  */
 
-import type { WebGLRenderer, Scene, PerspectiveCamera, Object3D, Material, Color } from 'three';
+import type {
+  Camera,
+  WebGLRenderer,
+  Scene,
+  PerspectiveCamera,
+  Object3D,
+  Material,
+  Color,
+} from 'three';
 import {
   Vector3,
   Group,
@@ -24,6 +32,8 @@ import {
 } from './cameraFraming';
 import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
+import { hasCustomPreviewBackground } from '@/shared/components/preview/usePreviewColors';
+import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
 
 /** Thumbnail size for IndexedDB storage (high res for crisp display at any size) */
 const THUMBNAIL_SIZE = 384;
@@ -35,6 +45,9 @@ let previewCanvasEl: HTMLCanvasElement | null = null;
 let previewRenderer: WebGLRenderer | null = null;
 let previewScene: Scene | null = null;
 let previewCamera: PerspectiveCamera | null = null;
+// The camera that draws the view on screen. In orthographic mode it is not
+// previewCamera, which keeps its last perspective pose.
+let previewViewCamera: Camera | null = null;
 /**
  * Register the provided canvas as the module-level preview canvas used for thumbnail generation.
  *
@@ -57,6 +70,11 @@ export function setPreviewContext(
   previewCamera = camera;
 }
 
+/** Register the camera that draws the view on screen, perspective or orthographic. */
+export function setPreviewViewCamera(camera: Camera): void {
+  previewViewCamera = camera;
+}
+
 /**
  * Clear the stored preview canvas reference.
  *
@@ -67,6 +85,7 @@ export function clearPreviewCanvas(): void {
   previewRenderer = null;
   previewScene = null;
   previewCamera = null;
+  previewViewCamera = null;
 }
 
 /** Thumbnail size for 3MF package (larger than IndexedDB thumbnails for better quality) */
@@ -92,16 +111,18 @@ export function captureThumbnailPNG(): Promise<Uint8Array | null> {
     const srcX = (src.width - srcSize) / 2;
     const srcY = (src.height - srcSize) / 2;
 
-    ctx.drawImage(
-      src,
-      srcX,
-      srcY,
-      srcSize,
-      srcSize,
-      0,
-      0,
-      THREEMF_THUMBNAIL_SIZE,
-      THREEMF_THUMBNAIL_SIZE
+    withThemeFrame(() =>
+      ctx.drawImage(
+        src,
+        srcX,
+        srcY,
+        srcSize,
+        srcSize,
+        0,
+        0,
+        THREEMF_THUMBNAIL_SIZE,
+        THREEMF_THUMBNAIL_SIZE
+      )
     );
 
     return new Promise((resolve) => {
@@ -152,7 +173,39 @@ export interface BinFramingDimensions {
   heightUnitMm: number;
 }
 
+/**
+ * Run `draw` on a frame of the current view in theme colors, when this device
+ * shows a custom preview background, then repaint the view in its own colors.
+ */
+function withThemeFrame<T>(draw: () => T): T {
+  const renderer = previewRenderer;
+  const scene = previewScene;
+  const camera = previewViewCamera ?? previewCamera;
+  if (!renderer || !scene || !camera || !hasCustomPreviewBackground()) return draw();
+  try {
+    return withThemePreviewColors(() => {
+      renderer.render(scene, camera);
+      return draw();
+    });
+  } finally {
+    try {
+      renderer.render(scene, camera);
+    } catch {
+      // A lost context repaints on its next frame.
+    }
+  }
+}
+
 export function captureThumbnail(options?: ThumbnailCaptureOptions): string | null {
+  if (!previewCanvasEl) return null;
+  try {
+    return withThemeFrame(() => drawPreviewCanvas(options));
+  } catch {
+    return drawPreviewCanvas(options);
+  }
+}
+
+function drawPreviewCanvas(options?: ThumbnailCaptureOptions): string | null {
   if (!previewCanvasEl) return null;
 
   const size = options?.size ?? THUMBNAIL_SIZE;
@@ -502,11 +555,14 @@ export function captureThumbnailAtPreset(
       }
     });
 
-    // Render one frame at preset angle
-    previewRenderer.render(previewScene, previewCamera);
-
-    // Capture from the canvas
-    const result = captureThumbnail(options);
+    // Render one frame at preset angle, in theme colors, and capture it
+    const renderer = previewRenderer;
+    const scene = previewScene;
+    const camera = previewCamera;
+    const result = withThemePreviewColors(() => {
+      renderer.render(scene, camera);
+      return drawPreviewCanvas(options);
+    });
 
     // Restore ghost visibility
     for (const { obj } of hiddenObjects) {
@@ -520,7 +576,7 @@ export function captureThumbnailAtPreset(
     previewCamera.updateProjectionMatrix();
 
     // Re-render at original position to avoid visual flash
-    previewRenderer.render(previewScene, previewCamera);
+    previewRenderer.render(previewScene, previewViewCamera ?? previewCamera);
 
     return result;
   } catch {

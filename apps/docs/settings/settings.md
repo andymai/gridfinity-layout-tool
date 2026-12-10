@@ -52,11 +52,12 @@ The <Ui k="settings.tabs.general" /> tab:
 
 The <Ui k="settings.tabs.appearance" /> tab:
 
-| Setting                         | What it does                                                                                                                                                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <Ui k="settings.theme" />       | <Ui k="settings.theme.system" /> follows your computer. Pick <Ui k="settings.theme.dark" /> or <Ui k="settings.theme.light" /> to keep one look.                                                                                  |
-| <Ui k="settings.accentColor" /> | The color of buttons and other controls. Pick one of six colors.                                                                                                                                                                  |
-| <Ui k="settings.uiDensity" />   | The spacing and the text size. <Ui k="settings.uiDensity.compact" /> fits more on the screen. <Ui k="settings.uiDensity.comfortable" /> gives more room and larger text. <Ui k="settings.uiDensity.default" /> sits between them. |
+| Setting                               | What it does                                                                                                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Ui k="settings.theme" />             | <Ui k="settings.theme.system" /> follows your computer. Pick <Ui k="settings.theme.dark" /> or <Ui k="settings.theme.light" /> to keep one look.                                                                                  |
+| <Ui k="settings.accentColor" />       | The color of buttons and other controls. Pick one of six colors.                                                                                                                                                                  |
+| <Ui k="settings.uiDensity" />         | The spacing and the text size. <Ui k="settings.uiDensity.compact" /> fits more on the screen. <Ui k="settings.uiDensity.comfortable" /> gives more room and larger text. <Ui k="settings.uiDensity.default" /> sits between them. |
+| <Ui k="settings.previewBackground" /> | The color behind the model in the bin designer and the baseplate generator. See [Change the background](../concepts/preview-and-export#change-the-background).                                                                    |
 
 ## Accessibility
 

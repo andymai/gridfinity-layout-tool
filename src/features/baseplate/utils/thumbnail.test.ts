@@ -11,6 +11,8 @@ import {
 } from './thumbnail';
 import { calculateIdealDistance } from '../components/BaseplatePreview/cameraUtils';
 import type * as CameraUtils from '../components/BaseplatePreview/cameraUtils';
+import { useSettingsStore } from '@/core/store';
+import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 // Spy on the framing math so a test can assert the Y pitch actually reaches it
 // (an omitted/reordered gridUnitMmY would otherwise silently re-square the depth).
@@ -227,5 +229,43 @@ describe('captureBaseplateThumbnailAtPreset', () => {
     captureBaseplateThumbnailAtPreset(FRAMING);
 
     expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('captureBaseplateThumbnailAtPreset on a custom preview background', () => {
+  afterEach(() => {
+    clearPreviewCanvas();
+    useSettingsStore.getState().resetSettingKeys(['previewBackground']);
+    vi.restoreAllMocks();
+  });
+
+  it('renders the capture frame in theme colors, then repaints in the chosen ones', () => {
+    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
+    const mockCanvas = document.createElement('canvas');
+    mockCanvas.width = 500;
+    mockCanvas.height = 500;
+    const drawnInTheme: boolean[] = [];
+    const mockCtx = {
+      drawImage: vi.fn(() => drawnInTheme.push(isPreviewCaptureThemeOnly())),
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      contextId: string
+    ) {
+      return contextId === '2d' && this !== mockCanvas ? mockCtx : null;
+    } as typeof HTMLCanvasElement.prototype.getContext);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+      'data:image/webp;base64,mockThumb'
+    );
+    const renderedInTheme: boolean[] = [];
+    const renderer = {
+      render: vi.fn(() => renderedInTheme.push(isPreviewCaptureThemeOnly())),
+    } as unknown as WebGLRenderer;
+    setPreviewCanvas(mockCanvas);
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45, 1, 0.1, 20_000));
+
+    expect(captureBaseplateThumbnailAtPreset(FRAMING)).toBe('data:image/webp;base64,mockThumb');
+    expect(renderedInTheme).toEqual([true, false]);
+    expect(drawnInTheme).toEqual([true]);
   });
 });

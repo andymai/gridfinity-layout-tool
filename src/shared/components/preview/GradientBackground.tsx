@@ -6,7 +6,8 @@
 
 import { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useCustomPreviewBackdrop, usePreviewColors } from './usePreviewColors';
+import { backdropColor } from './backdropColor';
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -34,21 +35,22 @@ const fragmentShader = /* glsl */ `
  * Uses a screen-space quad with a custom shader for a studio photography feel.
  */
 export function GradientBackground() {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
+  const picked = useCustomPreviewBackdrop();
 
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms: {
-        colorTop: { value: new THREE.Color(colors.gradientTop) },
-        colorMid: { value: new THREE.Color(colors.gradientMid) },
-        colorBottom: { value: new THREE.Color(colors.gradientBottom) },
+        colorTop: { value: backdropColor(colors.gradientTop, picked) },
+        colorMid: { value: backdropColor(colors.gradientMid, picked) },
+        colorBottom: { value: backdropColor(colors.gradientBottom, picked) },
       },
       depthWrite: false,
       depthTest: false,
     });
-  }, [colors.gradientTop, colors.gradientMid, colors.gradientBottom]);
+  }, [colors.gradientTop, colors.gradientMid, colors.gradientBottom, picked]);
 
   // Dispose shader material on unmount or when recreated
   useEffect(() => {

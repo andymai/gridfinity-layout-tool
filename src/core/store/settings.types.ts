@@ -4,6 +4,7 @@ import type { PrintSettings } from '@/shared/printSettings';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
 import type { SplitMode } from '@/shared/utils/splitPositions';
+import type { PreviewBackground } from '@/shared/utils/previewBackground';
 
 // STL Search Sites Configuration
 
@@ -300,6 +301,9 @@ export interface UserSettings {
   /** Filament color for the baseplate 3D preview. */
   baseplateFilamentColor: string;
 
+  /** Backdrop of the bin designer and baseplate 3D previews. */
+  previewBackground: PreviewBackground;
+
   /**
    * One-time UI hints that have been dismissed.
    * Replaces individual localStorage keys for hint tracking.
@@ -436,6 +440,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Baseplate 3D preview
   baseplateFilamentColor: '#d4d8dc',
+  previewBackground: 'theme',
 
   dismissedHints: [],
 

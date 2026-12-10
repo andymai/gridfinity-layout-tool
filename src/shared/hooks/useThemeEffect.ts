@@ -84,7 +84,11 @@ export const THREE_COLORS = {
   },
 } as const;
 
-export type ThreeColors = (typeof THREE_COLORS)[keyof typeof THREE_COLORS];
+type ThemePalette = (typeof THREE_COLORS)['dark'];
+
+export type ThreeColors = {
+  readonly [K in keyof ThemePalette]: ThemePalette[K] extends string ? string : number;
+};
 
 /** Returns Three.js-compatible hex colors for the current theme. */
 export function useThreeColors(): ThreeColors {

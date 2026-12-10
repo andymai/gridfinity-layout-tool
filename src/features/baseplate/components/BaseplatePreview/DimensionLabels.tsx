@@ -3,7 +3,7 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { DrawerOutline } from '@/core/types';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 
 const DIM_FONT_SIZE = 4;
@@ -44,7 +44,7 @@ export function DimensionLabels({
   /** Resolved plate-local perimeter, when the plate has one. */
   outline?: DrawerOutline;
 }) {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const { symbol, format } = useMeasureUnit();
 
   const gridW = width * gridUnitMm;

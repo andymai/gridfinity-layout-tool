@@ -17,6 +17,7 @@ import type { PrintSettings } from '@/shared/printSettings';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { isLengthUnit } from '@/shared/utils/lengthUnit';
 import { isSplitMode } from '@/shared/utils/splitPositions';
+import { isPreviewBackground } from '@/shared/utils/previewBackground';
 import { isOk } from '@/core/result';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/core/storage/backends/localStorage';
 import { isTrackingOptOut } from '@/shared/analytics/posthog/privacy';
@@ -175,6 +176,9 @@ export function loadSettings(): UserSettings {
       startIn:
         START_IN_OPTIONS.find((option) => option === parsed.startIn) ?? DEFAULT_SETTINGS.startIn,
       splitMode: isSplitMode(parsed.splitMode) ? parsed.splitMode : DEFAULT_SETTINGS.splitMode,
+      previewBackground: isPreviewBackground(parsed.previewBackground)
+        ? parsed.previewBackground
+        : DEFAULT_SETTINGS.previewBackground,
       ...normalizeExportDestination(parsed),
     };
     // If user never explicitly set analyticsEnabled, apply browser privacy signal

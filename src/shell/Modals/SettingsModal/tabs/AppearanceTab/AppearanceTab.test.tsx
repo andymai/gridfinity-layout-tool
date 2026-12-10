@@ -8,6 +8,7 @@ const mockState = vi.hoisted(() => ({
   theme: 'dark',
   accentColor: 'amber',
   uiDensity: 'default',
+  previewBackground: 'theme',
 }));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -40,6 +41,7 @@ describe('AppearanceTab', () => {
     mockState.theme = 'dark';
     mockState.accentColor = 'amber';
     mockState.uiDensity = 'default';
+    mockState.previewBackground = 'theme';
   });
 
   it('renders all section headings', () => {
@@ -47,6 +49,7 @@ describe('AppearanceTab', () => {
     expect(screen.getByText('settings.theme')).toBeInTheDocument();
     expect(screen.getByText('settings.accentColor')).toBeInTheDocument();
     expect(screen.getByText('settings.uiDensity')).toBeInTheDocument();
+    expect(screen.getByText('settings.previewBackground')).toBeInTheDocument();
   });
 
   it('renders theme radio options', () => {
@@ -72,6 +75,12 @@ describe('AppearanceTab', () => {
     render(<AppearanceTab />);
     fireEvent.click(screen.getByText('settings.uiDensity.compact'));
     expect(mockUpdateSetting).toHaveBeenCalledWith('uiDensity', 'compact');
+  });
+
+  it('sets the 3D preview background from its presets', () => {
+    render(<AppearanceTab />);
+    fireEvent.click(screen.getByTitle('previewBackground.charcoal'));
+    expect(mockUpdateSetting).toHaveBeenCalledWith('previewBackground', '#34363b');
   });
 
   it('marks the active theme card as checked', () => {

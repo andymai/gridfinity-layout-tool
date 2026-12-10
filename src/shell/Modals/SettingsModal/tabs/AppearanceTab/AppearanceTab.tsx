@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import type { UserSettings } from '@/core/store/settings';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 import { SelectableCard } from '../../components/SelectableCard/SelectableCard';
+import { PreviewBackgroundPicker } from '@/shared/components/preview/PreviewBackgroundPicker';
 
 type ThemeOption = UserSettings['theme'];
 type AccentOption = UserSettings['accentColor'];
@@ -147,6 +148,15 @@ export function AppearanceTab() {
             />
           ))}
         </div>
+      </SettingSection>
+
+      <SettingSection
+        id="preview-background"
+        title={t('settings.previewBackground')}
+        hint={t('settings.previewBackground.hint')}
+        resetKeys={['previewBackground']}
+      >
+        <PreviewBackgroundPicker showTitle={false} className="max-w-xs" />
       </SettingSection>
     </div>
   );

@@ -15,7 +15,7 @@ import { useMemo, useEffect } from 'react';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { GRIDFINITY } from '@/shared/constants/bin';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from './usePreviewColors';
 
 interface BinAxisLabelsProps {
   /** Bin width in grid units (can be fractional for half-bin mode) */
@@ -45,7 +45,7 @@ const FRACTIONAL_LABEL = '+.5'; // Display label for half-unit cells
  * Matches the architectural drawing style of the layout planner.
  */
 export function BinAxisLabels({ width, depth, gridUnitMm, gridUnitMmY }: BinAxisLabelsProps) {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const GS = gridUnitMm ?? GRIDFINITY.GRID_SIZE;
   const GSY = gridUnitMmY ?? GS;
 

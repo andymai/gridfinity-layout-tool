@@ -8,7 +8,7 @@
 import { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
 import { GRIDFINITY } from '@/shared/constants/bin';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from './usePreviewColors';
 import { positivePitch } from './footprintGridMath';
 
 interface FootprintGridProps {
@@ -75,7 +75,7 @@ const gridFragmentShader = /* glsl */ `
  * placed on the grid cells it occupies.
  */
 export function FootprintGrid({ width, depth, gridUnitMm, gridUnitMmY }: FootprintGridProps) {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const GSX = positivePitch(gridUnitMm, GRIDFINITY.GRID_SIZE);
   const GSY = positivePitch(gridUnitMmY, GSX);
   // Floor extent uses the larger pitch so the "infinite" floor always covers the
