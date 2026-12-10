@@ -1,0 +1,29 @@
+.claude/skills/release-and-ci/SKILL.md
+  s_92ac8ecdf864f5::t_c61b52a3b5a9b2 47
+scripts/check-request-budget.test.ts
+  s_92ac8ecdf864f5::t_3973acf8f597b9 1-33,35-104
+  s_92ac8ecdf864f5::t_b929d7254d868c 34
+package.json
+  s_92ac8ecdf864f5::t_b929d7254d868c 52-53,100-103
+  s_92ac8ecdf864f5::t_56b08b16149a48 104
+scripts/check-request-budget.ts
+  s_92ac8ecdf864f5::t_4ffb794208aba8 3-104,107-138
+  s_92ac8ecdf864f5::t_f17cdd206bb961 105-106
+  s_92ac8ecdf864f5::t_59d1b738997687 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "68ddff8d75f9e8ef805c36375fe3ce0f4765234c",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
