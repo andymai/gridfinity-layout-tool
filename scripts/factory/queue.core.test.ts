@@ -14,6 +14,8 @@ import {
   isTrustedAuthor,
   normalizeLogin,
   parseConfig,
+  openDependencies,
+  parseDependsOn,
   parseResult,
   pickNext,
   planFinish,
@@ -49,6 +51,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
     state: 'open',
     isPullRequest: false,
     intakeSource: null,
+    dependsOn: [],
     ...overrides,
   };
 }
@@ -172,6 +175,36 @@ describe('withJustQueued', () => {
     expect(withJustQueued(listed, [issue({ number: 1 })])).toEqual(listed);
     const paused = withJustQueued([], [issue({ number: 2, labels: [LABEL.optOut] })]);
     expect(pickNext(paused, NOW, config).next).toBeNull();
+  });
+});
+
+describe('parseDependsOn', () => {
+  it('reads each issue that a task names after "Depends on"', () => {
+    expect(parseDependsOn('- Depends on #5703, which adds it.')).toEqual([5703]);
+    expect(parseDependsOn('Depends on #1, #2 and #3.\ndepends on #2')).toEqual([1, 2, 3]);
+    expect(parseDependsOn('Depends on #1, #2, and #3.')).toEqual([1, 2, 3]);
+    expect(parseDependsOn('See #5685. Related to #12.')).toEqual([]);
+  });
+});
+
+describe('openDependencies', () => {
+  const task = issue({ number: 11, labels: [LABEL.queued], dependsOn: [10, 12, 13] });
+
+  it('lists each dependency that is still open, issue or PR, in any factory state', () => {
+    const open = [
+      task,
+      issue({ number: 10, labels: [LABEL.prOpen] }),
+      issue({ number: 12, isPullRequest: true }),
+    ];
+    expect(openDependencies(task, open)).toEqual([10, 12]);
+  });
+
+  it('counts a dependency as closed when it is closed or not in the open list', () => {
+    expect(openDependencies(task, [task, issue({ number: 10, state: 'closed' })])).toEqual([]);
+  });
+
+  it('ignores a task that names itself', () => {
+    expect(openDependencies({ ...task, dependsOn: [11] }, [task])).toEqual([]);
   });
 });
 

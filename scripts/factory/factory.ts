@@ -27,6 +27,7 @@ import {
   normalizeLogin,
   parseConfig,
   parseResult,
+  openDependencies,
   pickNext,
   withJustQueued,
   planFinish,
@@ -358,6 +359,21 @@ function dispatchWake(config: FactoryConfig): number | null {
   );
 }
 
+function queuedTasks(config: FactoryConfig, justQueued: readonly IssueSummary[]): IssueSummary[] {
+  const open = listIssues(config);
+  const queued = withJustQueued(
+    open.filter((i) => i.labels.includes(LABEL.queued)),
+    justQueued
+  );
+  return queued.filter((task) => {
+    const waitsFor = openDependencies(task, open);
+    if (waitsFor.length > 0) {
+      note(`#${task.number} waits for ${waitsFor.map((n) => `#${n}`).join(', ')} to close.`);
+    }
+    return waitsFor.length === 0;
+  });
+}
+
 async function dispatchWork(config: FactoryConfig): Promise<void> {
   const justQueued = reconcile(config);
 
@@ -388,7 +404,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     return;
   }
 
-  let pick = pickNext(withJustQueued(listIssues(config, LABEL.queued), justQueued), now, config);
+  let pick = pickNext(queuedTasks(config, justQueued), now, config);
   if (pick.next === null && pick.waitMs !== null) {
     note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
     await sleep(pick.waitMs + 5_000);
@@ -396,7 +412,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       note('A worker run started during the wait, so nothing new starts.');
       return;
     }
-    pick = pickNext(listIssues(config, LABEL.queued), new Date(), config);
+    pick = pickNext(queuedTasks(config, []), new Date(), config);
   }
   if (pick.next === null) {
     note('No task is ready.');

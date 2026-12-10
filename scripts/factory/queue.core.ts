@@ -53,6 +53,8 @@ export interface IssueSummary {
   readonly isPullRequest: boolean;
   /** For a task that intake wrote from an outside report: that report's issue. */
   readonly intakeSource: number | null;
+  /** Issues and PRs that the body names in `Depends on #N`. */
+  readonly dependsOn: readonly number[];
 }
 
 export interface ThreadComment {
@@ -176,6 +178,19 @@ export interface Pick {
   readonly next: IssueSummary | null;
   /** Milliseconds until the first queued issue leaves its grace period, when nothing is ready now. */
   readonly waitMs: number | null;
+}
+
+export function parseDependsOn(body: string): number[] {
+  const refs = [
+    ...body.matchAll(/\bdepends on\s+((?:#\d+(?:\s*,\s*(?:and\s+)?|\s+and\s+)?)+)/gi),
+  ].flatMap((m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1])));
+  return [...new Set(refs)];
+}
+
+/** `open` must list every open issue and PR: a dependency that it leaves out counts as closed. */
+export function openDependencies(task: IssueSummary, open: readonly IssueSummary[]): number[] {
+  const openNumbers = new Set(open.filter((i) => i.state === 'open').map((i) => i.number));
+  return task.dependsOn.filter((n) => n !== task.number && openNumbers.has(n));
 }
 
 export function pickNext(issues: readonly IssueSummary[], now: Date, config: FactoryConfig): Pick {
