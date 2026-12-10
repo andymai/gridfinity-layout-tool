@@ -1,0 +1,23 @@
+src/core/cqrs/changeSet/simulate.test.ts
+  s_92ac8ecdf864f5::t_ac1f4588581e78 273-275
+  s_92ac8ecdf864f5::t_2759df7ad37fdd 9,258-272,276-295
+  s_92ac8ecdf864f5::t_53141e0bc6dee6 296-297
+src/core/cqrs/changeSet/simulate.ts
+  s_92ac8ecdf864f5::t_edd1713afe11d0 69-72,74,87,279-280
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3984f77dd6ad1035a5d029f668dbb04f50ae832f",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
