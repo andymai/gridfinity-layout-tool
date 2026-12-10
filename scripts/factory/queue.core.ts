@@ -193,6 +193,25 @@ export function pickNext(issues: readonly IssueSummary[], now: Date, config: Fac
   return { next: null, waitMs: Math.max(0, soonest - now.getTime()) };
 }
 
+const REQUEUED_FROM: ReadonlySet<string> = new Set([LABEL.proposed, LABEL.blocked, LABEL.failed]);
+
+/** The label list can lag a label that this run just added. */
+export function withJustQueued(
+  listed: readonly IssueSummary[],
+  justQueued: readonly IssueSummary[]
+): IssueSummary[] {
+  const seen = new Set(listed.map((i) => i.number));
+  return [
+    ...listed,
+    ...justQueued
+      .filter((i) => !seen.has(i.number))
+      .map((i) => ({
+        ...i,
+        labels: [...i.labels.filter((l) => !REQUEUED_FROM.has(l)), LABEL.queued],
+      })),
+  ];
+}
+
 export function startOfUtcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }

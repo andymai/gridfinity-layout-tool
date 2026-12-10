@@ -19,6 +19,7 @@ import {
   planFinish,
   shouldAutoQueue,
   startOfUtcDay,
+  withJustQueued,
   hasDeployMarker,
   protectedPaths,
   type FactoryConfig,
@@ -149,6 +150,28 @@ describe('hasMaintainerReplyAfter', () => {
     expect(hasMaintainerReplyAfter([reply('andymai', 40)], since, config)).toBe(false);
     expect(hasMaintainerReplyAfter([reply('app/daiku-kun', 10)], since, config)).toBe(false);
     expect(hasMaintainerReplyAfter([reply('stranger', 10)], since, config)).toBe(false);
+  });
+});
+
+describe('withJustQueued', () => {
+  it('adds a task that this run queued when the label list does not show it yet', () => {
+    const fresh = issue({
+      number: 7,
+      labels: [LABEL.blocked, 'priority: high'],
+      createdAt: minutesAgo(30),
+    });
+    const listed = [issue({ number: 1, labels: [LABEL.queued] })];
+    const merged = withJustQueued(listed, [fresh]);
+    expect(merged.map((i) => i.number)).toEqual([1, 7]);
+    expect(merged[1]?.labels).toEqual(['priority: high', LABEL.queued]);
+    expect(pickNext(merged, NOW, config).next?.number).toBe(7);
+  });
+
+  it('keeps the listed copy of a task, and keeps an opt-out on a task that this run queued', () => {
+    const listed = [issue({ number: 1, labels: [LABEL.queued, 'priority: low'] })];
+    expect(withJustQueued(listed, [issue({ number: 1 })])).toEqual(listed);
+    const paused = withJustQueued([], [issue({ number: 2, labels: [LABEL.optOut] })]);
+    expect(pickNext(paused, NOW, config).next).toBeNull();
   });
 });
 
