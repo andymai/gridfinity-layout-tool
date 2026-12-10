@@ -1,0 +1,33 @@
+src/features/bin-designer/utils/designerStartup.test.ts
+  s_92ac8ecdf864f5::t_ac0aa0305f722d 1-9,30-36
+  s_92ac8ecdf864f5::t_89eaeb6476f132 37
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_92ac8ecdf864f5::t_6130b62d56e73f 43,107-116,189
+src/features/bin-designer/utils/designerStartup.ts
+  s_92ac8ecdf864f5::t_6130b62d56e73f 2,14-18,20,23-26
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_92ac8ecdf864f5::t_ac0aa0305f722d 24,26,36,294-306
+  s_92ac8ecdf864f5::t_d79c783289cdc9 307-311
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_92ac8ecdf864f5::t_6130b62d56e73f 81-83
+  s_92ac8ecdf864f5::t_a62207ea9dbe4f 11-14
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_92ac8ecdf864f5::t_6130b62d56e73f 136-161
+  s_92ac8ecdf864f5::t_ac0aa0305f722d 4,179,195-196,198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fe1cf8a2dc2300fa647a6f9ff7204399c363db64",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
