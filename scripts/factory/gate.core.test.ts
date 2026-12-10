@@ -9,6 +9,7 @@ import {
   NUDGE_AFTER_MIN,
   RERUN_WAKE_MIN,
   REQUIRED_CHECKS,
+  MAX_CONFLICT_ROUNDS,
   buildFixBrief,
   ciState,
   cleanReviewText,
@@ -89,7 +90,9 @@ function input(overrides: Partial<GateInput> = {}): GateInput {
     ci: { kind: 'passed' },
     waitedMin: 5,
     nudged: false,
+    conflicted: false,
     fixRoundsUsed: 0,
+    conflictRoundsUsed: 0,
     maxFixRounds: 2,
     ...overrides,
   };
@@ -290,7 +293,9 @@ describe('nextWakeMin', () => {
     expect(nextWakeMin(input(), none)).toBeNull();
     expect(nextWakeMin(input({ greptile: 'none', labels: [LABEL.fixing] }), none)).toBeNull();
     expect(nextWakeMin(input({ greptile: 'none', agent: false }), none)).toBeNull();
-    expect(nextWakeMin(input({ greptile: 'rejected' }), { kind: 'fix', reason: 'x' })).toBeNull();
+    expect(
+      nextWakeMin(input({ greptile: 'rejected' }), { kind: 'fix', reason: 'x', conflict: false })
+    ).toBeNull();
   });
 });
 
@@ -351,6 +356,7 @@ describe('nextAction', () => {
     ).toEqual({
       kind: 'fix',
       reason: 'Build failed.',
+      conflict: false,
     });
   });
 
@@ -367,11 +373,33 @@ describe('nextAction', () => {
     expect(nextAction(input({ greptile: 'rejected', ci: failedFinal }))).toEqual({
       kind: 'fix',
       reason: 'Greptile scored abcdef1 below 5/5, and Build failed.',
+      conflict: false,
     });
     expect(nextAction(input({ greptile: 'rejected', fixRoundsUsed: 1 })).kind).toBe('fix');
     expect(nextAction(input({ greptile: 'rejected', fixRoundsUsed: 2 }))).toEqual({
       kind: 'handoff',
       reason: 'Greptile scored abcdef1 below 5/5 after 2 fix rounds.',
+    });
+  });
+
+  it('merges main into a PR that conflicts with it, before any other rule', () => {
+    const merge = { kind: 'fix', reason: 'abcdef1 conflicts with main.', conflict: true };
+    expect(nextAction(input({ conflicted: true }))).toEqual(merge);
+    expect(
+      nextAction(input({ conflicted: true, greptile: 'none', ci: { kind: 'pending' } }))
+    ).toEqual(merge);
+    expect(nextAction(input({ conflicted: true, fixRoundsUsed: 2 }))).toEqual(merge);
+    expect(nextAction(input({ conflicted: true, labels: [LABEL.fixing] }))).toEqual({
+      kind: 'none',
+    });
+  });
+
+  it('hands off a PR that still conflicts after its merge rounds', () => {
+    expect(
+      nextAction(input({ conflicted: true, conflictRoundsUsed: MAX_CONFLICT_ROUNDS }))
+    ).toEqual({
+      kind: 'handoff',
+      reason: `abcdef1 still conflicts with main after ${MAX_CONFLICT_ROUNDS} fix rounds that merged main.`,
     });
   });
 });
@@ -420,6 +448,7 @@ describe('buildFixBrief', () => {
     failedJobs: [],
     maintainerComments: [],
     taskBrief: '# Task #5675: test(plan): cover the cell tables\n\nThe spec.\n',
+    mergingMain: false,
   };
 
   it('puts the findings first and the task last', () => {
@@ -445,5 +474,14 @@ describe('buildFixBrief', () => {
     expect(brief).not.toContain('## Greptile review');
     expect(brief).not.toContain('## Comments from maintainers');
     expect(brief).toContain('## Failed checks');
+  });
+
+  it('asks a merge round to finish the merge that the run started', () => {
+    const brief = buildFixBrief({ ...base, mergingMain: true });
+    expect(brief.startsWith('# Fix round for PR #7: merge main')).toBe(true);
+    expect(brief).toContain('`git merge main123`');
+    expect(brief).toContain('Do not abort the merge.');
+    expect(brief).not.toContain('Fix round 1 of 2');
+    expect(brief.trimEnd().endsWith('The spec.')).toBe(true);
   });
 });

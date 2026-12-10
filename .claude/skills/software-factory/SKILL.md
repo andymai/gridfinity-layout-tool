@@ -43,6 +43,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 - The `Factory gate` check passes at once on a PR that the factory did not open. On an agent PR, it passes only when Greptile approves the head commit, which Greptile does only at 5/5. The ruleset pins the check to the GitHub Actions app. The App has no checks permission, and no workflow that runs PR code has `checks: write`, so neither can forge the check.
 - The worker turns on auto-merge for a new PR only when the base branch requires the gate.
 - On an agent PR, the gate reruns a failed required check once. When Greptile scores the head below 5/5, or a check fails again, the gate adds `factory:fix`. The dispatcher starts the fix round before new tasks. A fix round reads only Greptile's review of the head commit, the failed jobs' logs, and maintainers' comments, and it pushes to the same branch.
+- A PR that conflicts with main gets a merge round first: the work job merges main before the agent starts, and the agent resolves the conflicts. Merge rounds count apart from fix rounds, at most 2. The publish check then compares the files with the merged main and leaves main's commits out of the log.
 - The PR gets `factory:handoff` and an @-mention after `FACTORY_FIX_ROUNDS` rounds (default 2), or when a fix round stops. It also gets them when Greptile does not review within 60 minutes (the gate asks it at 15). The gate still decides the merge.
 
 ## Intake
