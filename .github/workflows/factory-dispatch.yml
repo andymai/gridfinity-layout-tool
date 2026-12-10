@@ -65,4 +65,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
           FACTORY_DAILY_CAP: ${{ vars.FACTORY_DAILY_CAP }}
+          FACTORY_MAX_WORKERS: ${{ vars.FACTORY_MAX_WORKERS }}
           FACTORY_INTAKE_DAILY_CAP: ${{ vars.FACTORY_INTAKE_DAILY_CAP }}

@@ -469,7 +469,8 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
   let started = 0;
   while (slots > 0) {
     const pick = pickNext(
-      queuedTasks(config, justQueued).filter((task) => !taken.has(task.number)),
+      // After the wait the label list is current, and an old copy could undo a pause.
+      queuedTasks(config, waited ? [] : justQueued).filter((task) => !taken.has(task.number)),
       new Date(),
       config
     );
