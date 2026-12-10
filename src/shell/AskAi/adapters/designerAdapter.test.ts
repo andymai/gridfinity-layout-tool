@@ -236,3 +236,44 @@ describe('the design preview', () => {
     expect(controller.started).toBe(0);
   });
 });
+
+describe('the wait for the designer to hold its design', () => {
+  it('ends at once when a design is open', async () => {
+    useDesignerStore.setState({ currentDesignId: 'd1' });
+    await expect(designerAdapter.settled?.()).resolves.toBeUndefined();
+  });
+
+  it('ends when the design that the designer loads at its start opens', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    let settled = false;
+    const wait = designerAdapter.settled?.().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    useDesignerStore.setState({ designName: 'Still loading' });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    useDesignerStore.setState({ currentDesignId: 'd1' });
+    await wait;
+    expect(settled).toBe(true);
+  });
+
+  it('ends by itself for a designer whose design did not open', async () => {
+    vi.useFakeTimers();
+    try {
+      useDesignerStore.setState({ currentDesignId: null });
+      let settled = false;
+      const wait = designerAdapter.settled?.().then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(3900);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      await wait;
+      expect(settled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -11,7 +11,7 @@ import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
 import type { Exchange } from '@/agent/client/session';
 import type { ReadPhotoOutlinesData } from '@/agent/contract';
-import { applyChange, newestPhoto, prepareCalls } from './browserCalls';
+import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
 import { readPhotoOutlines } from './photoTrace';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
@@ -457,5 +457,32 @@ describe('the read of the tools in a photo', () => {
     expect(newestPhoto([asked(older), asked()])).toBe(older);
     expect(newestPhoto([asked()])).toBeNull();
     expect(newestPhoto([])).toBeNull();
+  });
+});
+
+describe('toolToOpen', () => {
+  const call = (name: string, input: unknown = {}, id = name) => ({ id, name, input });
+  const newDesign = call('propose_design_changes', { target: 'new' });
+
+  it('names the tool of the one change in a request', () => {
+    expect(toolToOpen([call('propose_changes')])).toBe('layout');
+    expect(toolToOpen([call('propose_baseplate_changes')])).toBe('baseplate');
+    expect(toolToOpen([call('read_my_design'), newDesign])).toBe('designer');
+  });
+
+  it('names no tool for a change to the open design, which the reader opens', () => {
+    expect(toolToOpen([call('propose_design_changes', { target: 'open' })])).toBeNull();
+    expect(toolToOpen([call('propose_design_changes', null)])).toBeNull();
+    expect(toolToOpen([call('propose_cutout_changes')])).toBeNull();
+  });
+
+  it('names no tool for a request with no change or with several, which the app refuses', () => {
+    expect(toolToOpen([])).toBeNull();
+    expect(toolToOpen([call('read_my_layout')])).toBeNull();
+    expect(
+      toolToOpen([call('propose_changes', {}, 'a'), call('propose_changes', {}, 'b')])
+    ).toBeNull();
+    expect(toolToOpen([call('propose_changes'), newDesign])).toBeNull();
+    expect(toolToOpen([newDesign, call('propose_cutout_changes')])).toBeNull();
   });
 });

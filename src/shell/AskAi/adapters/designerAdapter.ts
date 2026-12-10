@@ -64,8 +64,34 @@ function designerSituation(): AskAiSituation {
   return params.base.solid && params.cutouts.length > 0 ? 'pockets' : 'default';
 }
 
+const SETTLE_MS = 4000;
+
+/**
+ * A designer that opens for the first time loads its design after it mounts,
+ * and that load ends a preview and names another design than a change
+ * prepared before it. A designer whose design did not open keeps a bin with
+ * no id, so the wait has an end.
+ */
+function designerSettled(): Promise<void> {
+  if (useDesignerStore.getState().currentDesignId !== null) return Promise.resolve();
+  return new Promise((resolve) => {
+    let stop = (): void => {};
+    const timer = setTimeout(() => {
+      stop();
+      resolve();
+    }, SETTLE_MS);
+    stop = useDesignerStore.subscribe((state) => {
+      if (state.currentDesignId === null) return;
+      clearTimeout(timer);
+      stop();
+      resolve();
+    });
+  });
+}
+
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
+  settled: designerSettled,
   situation: {
     subscribe: (listener) => useDesignerStore.subscribe(listener),
     get: designerSituation,

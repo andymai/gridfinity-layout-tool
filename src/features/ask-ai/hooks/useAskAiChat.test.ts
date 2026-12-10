@@ -104,3 +104,93 @@ describe('the chat bridge', () => {
     expect(calls[2][1]).toBeUndefined();
   });
 });
+
+describe('a change for a tool that is not on screen', () => {
+  const layoutAdapter = { place: () => 'app/layout', openDesign: () => null };
+  const design = {
+    id: 'toolu_d',
+    name: 'propose_design_changes',
+    input: { summary: 'A bin', target: 'new' },
+  };
+  const card: PreparedCall = {
+    id: 'toolu_d',
+    kind: 'change',
+    title: 'A bin',
+    preview: null,
+    data: { tool: 'design' },
+    unavailable: false,
+  };
+  const prepare = (calls: Parameters<ChatBridge['prepareCalls']>[0]) =>
+    (held.bridge as ChatBridge).prepareCalls(calls);
+
+  it('opens the bin designer for a new design from the layout editor, and prepares it there', async () => {
+    const order: string[] = [];
+    const designer = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      prepareChange: vi.fn(() => {
+        order.push('prepare');
+        return Promise.resolve(card);
+      }),
+    };
+    const openTool = vi.fn((tool: string) => {
+      order.push(`open ${tool}`);
+      return Promise.resolve(designer);
+    });
+    renderHook(() => useChatBridge(layoutAdapter, 'layout', openTool));
+
+    expect(await prepare([design])).toEqual([card]);
+    expect(order).toEqual(['open designer', 'prepare']);
+  });
+
+  it('opens the layout editor for a layout change from the bin designer', async () => {
+    const openTool = vi.fn(() => Promise.resolve(layoutAdapter));
+    const designer = { place: () => 'app/designer', openDesign: () => null };
+    renderHook(() => useChatBridge(designer, 'designer', openTool));
+
+    const [prepared] = await prepare([
+      { id: 'toolu_add', name: 'propose_changes', input: addBin.data },
+    ]);
+    expect(openTool).toHaveBeenCalledWith('layout');
+    expect(prepared.kind).toBe('change');
+  });
+
+  it('stays in the tool for a change of that tool, for a read, and for changes that the app refuses', async () => {
+    const openTool = vi.fn(() => Promise.resolve(layoutAdapter));
+    renderHook(() => useChatBridge(layoutAdapter, 'layout', openTool));
+
+    await prepare([{ id: 'a', name: 'propose_changes', input: {} }]);
+    await prepare([{ id: 'r', name: 'read_my_design', input: {} }]);
+    await prepare([design, { ...design, id: 'toolu_e' }]);
+    await prepare([design, { id: 'a', name: 'propose_changes', input: {} }]);
+    await prepare([{ ...design, input: { summary: 'Taller', target: 'open' } }]);
+    await prepare([{ id: 'p', name: 'propose_cutout_changes', input: {} }]);
+    expect(openTool).not.toHaveBeenCalled();
+  });
+
+  it('shows the card that asks for the tool when the tool does not open', async () => {
+    for (const openTool of [
+      vi.fn(() => Promise.resolve(null)),
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    ]) {
+      renderHook(() => useChatBridge(layoutAdapter, 'layout', openTool));
+      const [prepared] = await prepare([design]);
+      expect(openTool).toHaveBeenCalledWith('designer');
+      expect(prepared).toMatchObject({ id: 'toolu_d', kind: 'change', unavailable: true });
+    }
+  });
+
+  it('reads the open design of the tool that the reader asked from', async () => {
+    const open = { id: 'd1', name: 'Tray' };
+    const designer = { place: () => 'app/designer', openDesign: vi.fn(() => open) };
+    const openTool = vi.fn(() => Promise.resolve(layoutAdapter));
+    renderHook(() => useChatBridge(designer, 'designer', openTool));
+
+    await prepare([
+      { id: 'r', name: 'read_my_design', input: {} },
+      { id: 'a', name: 'propose_changes', input: {} },
+    ]);
+    expect(openTool).toHaveBeenCalledWith('layout');
+    expect(designer.openDesign).toHaveBeenCalled();
+  });
+});

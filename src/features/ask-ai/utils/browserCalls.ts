@@ -48,6 +48,7 @@ import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import type { Mutations } from '@/shared/contexts';
 import type { TFunction } from '@/i18n';
+import type { AskAiMode } from './askAiMode';
 
 /** The layout that the editor shows, which a change set must name. */
 export function openLayout(): OpenLayout | null {
@@ -169,6 +170,33 @@ function designElsewhere(call: BrowserCall): PreparedCall {
     data,
     unavailable: true,
   };
+}
+
+/** The tool of a change that needs nothing open there: a layout or a baseplate change, and a new design. */
+function toolOfChange(call: BrowserCall): AskAiMode | null {
+  if (call.name === PROPOSE_CHANGES) return 'layout';
+  if (call.name === PROPOSE_BASEPLATE_CHANGES) return 'baseplate';
+  const target = (call.input as { target?: unknown } | null)?.target;
+  return call.name === PROPOSE_DESIGN_CHANGES && target === 'new' ? 'designer' : null;
+}
+
+const CHANGES: ReadonlySet<string> = new Set([
+  PROPOSE_CHANGES,
+  PROPOSE_BASEPLATE_CHANGES,
+  PROPOSE_DESIGN_CHANGES,
+  PROPOSE_CUTOUT_CHANGES,
+]);
+
+/**
+ * The tool that the app opens to show the change of a request. Null for a
+ * request with no change, and for one with several: the app refuses those, so
+ * it has no card to show. Null also for a change to the open design, which
+ * names no design: the reader opens it, so the change is for the design they
+ * mean.
+ */
+export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
+  const changes = calls.filter((call) => CHANGES.has(call.name));
+  return changes.length === 1 ? toolOfChange(changes[0]) : null;
 }
 
 export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>

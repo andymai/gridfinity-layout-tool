@@ -9,7 +9,14 @@ import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
-import { applyChange, newestPhoto, openLayout, prepareCalls } from '../utils/browserCalls';
+import {
+  applyChange,
+  newestPhoto,
+  openLayout,
+  prepareCalls,
+  toolToOpen,
+} from '../utils/browserCalls';
+import type { AskAiMode } from '../utils/askAiMode';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { ProposeDesignChangesData } from '@/agent/contract';
@@ -21,12 +28,19 @@ export function useAskAiChat(): ChatSnapshot {
   return useSyncExternalStore(subscribeChat, chatSnapshot);
 }
 
+/** Puts a tool on screen, and resolves with its adapter once the tool holds its work. Null when it cannot. */
+export type OpenTool = (tool: AskAiMode) => Promise<AskAiAdapter | null>;
+
 /**
  * Gives the chat what it needs from the app: the reader's language and
  * analytics switch, the stores for reads, and the mutations for Apply. A
  * request that arrives after the panel closes still finds the last bridge.
  */
-export function useChatBridge(adapter: AskAiAdapter | null = null): void {
+export function useChatBridge(
+  adapter: AskAiAdapter | null = null,
+  mode?: AskAiMode,
+  openTool?: OpenTool
+): void {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const mutations = useMutations();
@@ -37,12 +51,18 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
         locale,
       }),
       prepareCalls: async (calls) => {
+        // A change shows and applies only in its own tool, so the app goes there
+        // first, and that tool's own code prepares the card.
+        const changed = toolToOpen(calls);
+        const elsewhere = changed !== null && mode !== undefined && changed !== mode;
+        const here = (elsewhere ? await openTool?.(changed).catch(() => null) : null) ?? adapter;
         // A read of the open design waits for the designer's code, which may load late.
-        await adapter?.ready?.();
-        const tool = adapter?.loaded?.() ?? adapter;
+        await here?.ready?.();
+        const tool = here?.loaded?.() ?? here;
         return prepareCalls(
           calls,
           t,
+          // A read in the same request is of the tool that the reader asked from.
           () => adapter?.openDesign() ?? null,
           tool?.prepareChange === undefined
             ? undefined
@@ -112,5 +132,5 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
       declinedLabel: (call) =>
         call.kind === 'change' ? t('askAi.step.notApplied') : t('askAi.step.notShared'),
     });
-  }, [t, locale, mutations, adapter]);
+  }, [t, locale, mutations, adapter, mode, openTool]);
 }
