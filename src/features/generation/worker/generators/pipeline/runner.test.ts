@@ -10,6 +10,7 @@ function createMockContext(overrides?: Partial<PipelineContext>): PipelineContex
     solid: null,
     deferredSolid: null,
     deferredSolidKey: null,
+    deferredSocketPreview: null,
     originToTag: new Map(),
     fuseTargets: [],
     cutTargets: [],

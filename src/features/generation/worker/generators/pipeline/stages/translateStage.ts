@@ -30,6 +30,12 @@ export const translateStage: PipelineStage = {
       newDeferred = translate(ctx.deferredSolid, [0, 0, offset]);
       ctx.deferredSolid.delete();
     }
-    return { ...ctx, solid: newSolid, deferredSolid: newDeferred };
+    const preview = ctx.deferredSocketPreview;
+    return {
+      ...ctx,
+      solid: newSolid,
+      deferredSolid: newDeferred,
+      deferredSocketPreview: preview ? { ...preview, zOffset: preview.zOffset + offset } : null,
+    };
   },
 };

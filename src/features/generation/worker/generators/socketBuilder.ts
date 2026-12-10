@@ -11,12 +11,10 @@
 
 import {
   drawRoundedRectangle,
-  cylinder,
   unwrap,
   fuseAll,
   cutAll,
   translate,
-  fuse,
   withScope,
   booleanPipeline,
   isOk,
@@ -46,10 +44,7 @@ import {
 } from './shapeCache';
 import { buildCacheKey, quantize } from './cacheKeyUtils';
 import { resolvePitch, type GridUnitInput } from './gridPitch';
-import { cellHostsAttachmentHoles } from './baseplateMagnets';
-import { buildMagnetHoleCutter } from './magnetHoleCutter';
-import { outerCornerHoleFilter } from '@/shared/generation/cornerHoles';
-import { socketFootHoles, type SocketFootHoleSpec } from '@/shared/generation/magnetPositions';
+import { socketHoleCutters, socketHoleSites } from './socketHoles';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { PLAIN_MAGNET_HOLE, magnetHoleStyleKey } from '@/shared/generation/magnetHoleStyle';
 import type { MagnetAnchor } from '@/core/types';
@@ -357,7 +352,7 @@ export function buildSimplifiedCellSocket(
  * grids. The returned clone is owned by the caller — register + translate it;
  * the cache keeps the original.
  */
-function getCellSocketTemplate(
+export function getCellSocketTemplate(
   cellW_mm: number,
   cellD_mm: number,
   forExport: boolean,
@@ -473,10 +468,6 @@ export function buildBaseSocket(
   socketHeight: number = SOCKET_HEIGHT,
   cornersOnly = false
 ): Shape3D {
-  // Treat a fully-filled mask as a rectangle so the cache key and iteration
-  // path match the existing rectangular code.
-  const usingMask = isPartialMask(cellMask);
-  // Per-axis pitch: unitX scales width/columns, unitY scales depth/rows.
   const { x: unitX, y: unitY } = resolvePitch(gridUnitMm);
 
   // Check socket cache -- skip entire build if params haven't changed
@@ -502,25 +493,6 @@ export function buildBaseSocket(
   if (cached) {
     return cached;
   }
-
-  /**
-   * True when the cell with center `(centerX, centerY)` in bin-centered mm
-   * coordinates and size `wUnits × dUnits` lies entirely inside the filled
-   * region of the mask. Returns true when no mask is in use.
-   */
-  const cellInMask = (
-    centerX: number,
-    centerY: number,
-    wUnits: number,
-    dUnits: number
-  ): boolean => {
-    if (!usingMask) return true;
-    const totalW_mm = gridW * unitX;
-    const totalD_mm = gridD * unitY;
-    const leftUnit = (centerX + totalW_mm / 2 - (wUnits * unitX) / 2) / unitX;
-    const bottomUnit = (centerY + totalD_mm / 2 - (dUnits * unitY) / 2) / unitY;
-    return isRegionFilled(cellMask, leftUnit, bottomUnit, wUnits, dUnits);
-  };
 
   return withScope((scope: DisposalScope) => {
     // Build and position each cell socket
@@ -553,69 +525,33 @@ export function buildBaseSocket(
       throw new Error('Invalid grid dimensions: at least one cell required');
     }
 
-    // Build hole tools upfront so they can be included in the pipeline
     const holeTools: Shape3D[] = [];
     if (withScrew || withMagnet) {
-      // One template per mouth: a cell too small to open the chamfer keeps the
-      // plain mouth on the same bore, so the magnet still seats where it should.
-      const templates = new Map<boolean, Shape3D>();
-      const cutoutFor = (chamfer: boolean): Shape3D => {
-        const cached = templates.get(chamfer);
-        if (cached) return cached;
-        const magnetCutout = withMagnet
-          ? scope.register(
-              buildMagnetHoleCutter({
-                radius: magnetRadius,
-                height: magnetDepth,
-                style: { crushRibs: holeStyle.crushRibs, chamfer },
-              })
-            )
-          : null;
-        const screwCutout = withScrew ? scope.register(cylinder(screwRadius, socketHeight)) : null;
-        // When both exist, fuse creates a new shape (register it); when only one
-        // exists, it's already registered above — don't double-register
-        const cutout: Shape3D =
-          magnetCutout && screwCutout
-            ? scope.register(unwrap(fuse(magnetCutout, screwCutout)))
-            : ((magnetCutout || screwCutout) as Shape3D);
-        templates.set(chamfer, cutout);
-        return cutout;
-      };
-
-      // Cutter bounding radius (magnet is wider than the screw; both concentric).
-      const holeRadius = Math.max(withMagnet ? magnetRadius : 0, withScrew ? screwRadius : 0);
-
-      const footHoles: SocketFootHoleSpec = {
-        magnetRadius: withMagnet ? magnetRadius : 0,
-        screwRadius: withScrew ? screwRadius : 0,
-        chamfer: holeStyle.chamfer,
-        pitchX: unitX,
-        pitchY: unitY,
-        anchor,
-        ...(cornersOnly ? { cornersOf: { width: gridW, depth: gridD } } : {}),
-      };
-      const holeCells: Array<{ positions: Array<[number, number]>; chamfer: boolean }> = [];
-      forEachCell(
+      const cutoutFor = socketHoleCutters(scope, {
+        withMagnet,
+        withScrew,
+        magnetRadius,
+        magnetDepth,
+        screwRadius,
+        holeStyle,
+        socketHeight,
+      });
+      const sites = socketHoleSites(
         gridW,
         gridD,
-        (cell) => {
-          if (!cellHostsAttachmentHoles(cell, holeRadius, unitX, unitY)) return;
-          if (!cellInMask(cell.centerX, cell.centerY, cell.widthUnits, cell.depthUnits)) return;
-          // Standard ±13mm 4-corner pattern on a normal foot; a non-square/small
-          // foot (e.g. a 25mm-wide cell) gets the corners that fit, else a single
-          // centered hole — so magnet/screw holes never breach the foot's side.
-          holeCells.push(socketFootHoles(cell, footHoles));
-        },
-        { gridUnitMm, fractionalEdgeX: fractionalEdge.x, fractionalEdgeY: fractionalEdge.y }
+        withMagnet,
+        withScrew,
+        magnetRadius,
+        screwRadius,
+        gridUnitMm,
+        cellMask,
+        fractionalEdge,
+        anchor,
+        holeStyle,
+        cornersOnly
       );
-      const keep = cornersOnly
-        ? outerCornerHoleFilter(holeCells.flatMap((c) => c.positions))
-        : () => true;
-      for (const { positions, chamfer } of holeCells) {
-        for (const site of positions) {
-          if (!keep(site)) continue;
-          holeTools.push(translate(cutoutFor(chamfer), [site[0], site[1], -socketHeight]));
-        }
+      for (const site of sites) {
+        holeTools.push(translate(cutoutFor(site.chamfer), [site.x, site.y, -socketHeight]));
       }
     }
 

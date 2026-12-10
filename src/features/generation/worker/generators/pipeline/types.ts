@@ -16,6 +16,7 @@ import type { MeshData } from '../../../bridge/types';
 import type { ProgressFn } from '../meshUtils';
 import type { PerfCollector } from './perfCollector';
 import type { ResolvedOverhang } from '../overhang';
+import type { DeferredSocketPreview } from '../socketPreviewMesh';
 
 /** Pre-computed dimensions derived from BinParams. Avoids re-deriving in each stage. */
 export interface BinDimensions {
@@ -287,6 +288,13 @@ export interface PipelineContext {
    * fresh tessellation.
    */
   readonly deferredSolidKey: string | null;
+  /**
+   * The preview's base socket as a recipe instead of a solid: the tessellate
+   * stage meshes one foot of each kind and copies it to every cell, so the
+   * preview never fuses the whole grid. Set only while {@link deferredSolid} is
+   * null; a stage that has to cut the socket builds the solid from it first.
+   */
+  readonly deferredSocketPreview: DeferredSocketPreview | null;
   /** Face provenance tracking — intentionally mutable (passed by reference) */
   readonly originToTag: Map<number, number>;
   /** Additive feature shapes to fuse into the bin */
