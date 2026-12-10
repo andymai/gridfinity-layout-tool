@@ -311,13 +311,20 @@ describe('mesh imprint generation (occt + manifold)', () => {
     const solidTop = SOCKET_HEIGHT + wallHeight;
     const cx = -innerW / 2 + 10 + lAsset.sizeMm.x / 2;
     const cy = -innerD / 2 + 10 + lAsset.sizeMm.y / 2;
+    // Only the top surface: the window also covers the underside, and where
+    // a bottom triangle's centroid lands depends on how the export meshes
+    // the feet and floor. The pocket is 5 deep, so 10 below the top keeps it.
     const probe = (dx: number, dy: number): number =>
-      minZInRegion(imprinted, {
-        minX: cx + dx - 2.5,
-        maxX: cx + dx + 2.5,
-        minY: cy + dy - 2.5,
-        maxY: cy + dy + 2.5,
-      });
+      minZInRegion(
+        imprinted,
+        {
+          minX: cx + dx - 2.5,
+          maxX: cx + dx + 2.5,
+          minY: cy + dy - 2.5,
+          maxY: cy + dy + 2.5,
+        },
+        solidTop - 10
+      );
 
     // The bottom-left quadrant lands top-left under a clockwise turn: carved.
     // `lessThan` cannot pass vacuously — an empty probe reads Infinity.

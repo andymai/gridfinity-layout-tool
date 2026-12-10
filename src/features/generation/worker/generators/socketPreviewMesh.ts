@@ -12,6 +12,7 @@ import {
   cutAll,
   getBounds,
   getKernelCapabilities,
+  locate,
   mesh,
   meshEdges,
   translate,
@@ -330,7 +331,15 @@ export function buildSocketExportSolid(spec: BaseSocketSpec): Shape3D {
     const copies: Shape3D[] = [];
     for (const kind of kinds) {
       const foot = buildFoot(scope, kind, spec.socketHeight, cutterFor);
-      for (const [cx, cy] of kind.centers) copies.push(translate(foot, [cx, cy, 0]));
+      // A located copy shares the foot's geometry, and the fuse keeps that on
+      // every face it leaves unchanged, so the export mesh triangulates each
+      // of those faces once per kind instead of once per cell. `translate`
+      // deep-copies. Do not mesh the foot ahead of the fuse: the faces the
+      // fuse rebuilds then mesh to points that miss the kept triangles along
+      // their shared edges, and the STL gets open seams.
+      for (const [cx, cy] of kind.centers) {
+        copies.push(locate(foot, { type: 'translate', v: [cx, cy, 0] }));
+      }
     }
     if (copies.length === 1) return copies[0];
     try {

@@ -7,7 +7,7 @@
  * whatever that is. Flat bins have nothing underneath and skip the stage.
  */
 
-import { translate } from 'brepjs';
+import { locate, translate } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
 
 export const translateStage: PipelineStage = {
@@ -24,10 +24,11 @@ export const translateStage: PipelineStage = {
     const newSolid = translate(ctx.solid, [0, 0, offset]);
     ctx.solid.delete();
     // Shift the deferred socket (preview path) by the same offset so it stays
-    // aligned with the body.
+    // aligned with the body. `locate`, because a copying `translate` would undo
+    // the export socket's shared foot geometry (see `buildSocketExportSolid`).
     let newDeferred = ctx.deferredSolid;
     if (ctx.deferredSolid) {
-      newDeferred = translate(ctx.deferredSolid, [0, 0, offset]);
+      newDeferred = locate(ctx.deferredSolid, { type: 'translate', v: [0, 0, offset] });
       ctx.deferredSolid.delete();
     }
     const preview = ctx.deferredSocketPreview;
