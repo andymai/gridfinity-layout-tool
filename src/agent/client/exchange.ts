@@ -79,6 +79,14 @@ export function isCall(value: unknown): value is BrowserCall {
   );
 }
 
+export const unavailableCall = (call: BrowserCall): PreparedCall => ({
+  id: call.id,
+  title: '',
+  preview: null,
+  data: null,
+  unavailable: true,
+});
+
 /** The turn that a done event signed. The server's compact copy, when it sends one, is what it signed. */
 export function signedTurn(
   turn: Record<string, unknown>,

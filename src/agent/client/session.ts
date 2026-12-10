@@ -45,6 +45,7 @@ import {
   settleSteps,
   signedTurn,
   statusOf,
+  unavailableCall,
 } from './exchange';
 import { readEvents } from './stream';
 import type {
@@ -216,13 +217,7 @@ export function createSession(host: SessionHost): Session {
     try {
       prepared = await host.prepareCalls(asked);
     } catch {
-      prepared = asked.map((call) => ({
-        id: call.id,
-        title: '',
-        preview: null,
-        data: null,
-        unavailable: true,
-      }));
+      prepared = asked.map(unavailableCall);
     }
     if (started !== generation || !inChat(current)) return;
     const request = current.request;
@@ -503,7 +498,10 @@ export function createSession(host: SessionHost): Session {
     if (state.exchanges.length === 0) show(chat());
   }
 
-  async function retry(page: string): Promise<void> {
+  async function retry(
+    page: string,
+    refresh?: (command: AskCommand) => Promise<AskCommand | null>
+  ): Promise<void> {
     const last = state.exchanges.at(-1);
     if (!last || controller) return;
     const sent = unanswered.get(last.id);
@@ -514,9 +512,11 @@ export function createSession(host: SessionHost): Session {
     }
     // Its question asked again could propose the same changes again, or go without its photo.
     if (last.applied || last.photoGone) return;
+    const command = last.command && refresh ? await refresh(last.command) : last.command;
+    if (command === null || state.exchanges.at(-1) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page, last.command, last.photo);
+    await ask(last.question, page, command, last.photo);
   }
 
   function open(next: Conversation): void {

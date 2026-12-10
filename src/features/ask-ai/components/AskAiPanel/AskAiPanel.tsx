@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
-import { CHECK_LIMITS } from '@/agent/contract';
 import type { AskCommand } from '@/agent/contract';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
@@ -10,7 +9,6 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { CheckUnavailable } from '../../adapter';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
@@ -25,6 +23,7 @@ import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
+import { checkErrorKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiAnswer } from '../AskAiAnswer';
@@ -283,27 +282,30 @@ export function AskAiPanel({
       check: (typed) => {
         setDraft('');
         const token = ++checkToken.current;
-        void (async () => {
-          try {
-            const findings = (await adapter?.check?.()) ?? [];
-            if (token !== checkToken.current) return;
-            ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
-          } catch (error) {
-            if (token !== checkToken.current) return;
-            // A failed check asks nothing: no findings would read as a clean result.
-            setDraft(typed);
-            setCommandError(
-              t(
-                error instanceof CheckUnavailable
-                  ? 'askAi.command.checkNothing'
-                  : 'askAi.command.checkFailed'
-              )
-            );
-          }
-        })();
+        void freshCheck(adapter, mode, () => token === checkToken.current).then((checked) => {
+          if (checked.ok) return ask(typed, checked.value);
+          if (checked.error === 'passed') return;
+          // A failed check asks nothing: no findings would read as a clean result.
+          setDraft(typed);
+          setCommandError(t(checkErrorKey(checked.error)));
+        });
       },
     });
     if (failed !== null) setCommandError(t(failed));
+  }
+
+  // A check asked again runs again: the tool can change after its first answer.
+  function retry(): void {
+    setCommandError(null);
+    const token = ++checkToken.current;
+    const refresh = async (command: AskCommand): Promise<AskCommand | null> => {
+      if (command.name !== 'check') return command;
+      const checked = await freshCheck(adapter, mode, () => token === checkToken.current);
+      if (checked.ok) return checked.value;
+      if (checked.error !== 'passed') setCommandError(t(checkErrorKey(checked.error)));
+      return null;
+    };
+    void chatSession().retry(placeNow(), refresh);
   }
 
   const menu = menuCommands(draft, mode).map((command) => ({
@@ -464,7 +466,7 @@ export function AskAiPanel({
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
-              onRetry={resting ? undefined : () => void chatSession().retry(placeNow())}
+              onRetry={resting ? undefined : retry}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}
