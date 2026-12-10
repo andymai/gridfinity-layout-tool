@@ -1,0 +1,248 @@
+src/shared/components/preview/PreviewBackgroundPicker/PreviewBackgroundPicker.tsx
+  s_72518674e5096c::t_4667deff108f67 1-47,52-116,118
+  s_72518674e5096c::t_95211088afbdb6 117,119-124
+src/shared/components/preview/withThemePreviewColors.ts
+  s_72518674e5096c::t_3ef62e608e8739 1-18
+src/shared/utils/previewBackground.test.ts
+  s_72518674e5096c::t_254206287f3649 1-43
+src/shared/components/preview/PreviewBackgroundPicker/PreviewBackgroundPicker.test.tsx
+  s_72518674e5096c::t_dc208a42cf8187 1-50,62-80
+src/shared/components/preview/withThemePreviewColors.test.ts
+  s_72518674e5096c::t_9fca32ba62e571 1-32
+src/shared/components/preview/PreviewColorChoices/PreviewColorChoices.tsx
+  s_72518674e5096c::t_cc045e16b07c08 1-34
+src/shared/utils/previewBackground.ts
+  s_72518674e5096c::t_41ed9718a0060e 1-39
+src/shared/components/preview/previewPalette.test.ts
+  s_72518674e5096c::t_1f2a24824616cd 1-63
+src/shared/components/preview/previewPalette.ts
+  s_72518674e5096c::t_21e1bd7b1fd49c 1-67
+src/shared/components/preview/usePreviewColors.ts
+  s_72518674e5096c::t_f119e03bd04800 1-2,3,5-23,25-29,31-33
+  s_72518674e5096c::t_06665b983062de 34-38,40-44
+  s_72518674e5096c::t_59feaccc894d51 4,24,30,39
+src/shared/components/preview/usePreviewColors.test.tsx
+  s_72518674e5096c::t_72c568e5ead0b1 1-60
+src/shared/components/preview/usePreviewColorMenu.ts
+  s_72518674e5096c::t_0fd9f41a06de12 1-34
+.claude/skills/three-preview/SKILL.md
+  s_72518674e5096c::t_58cc0ec09188eb 33
+apps/docs/concepts/preview-and-export.md
+  s_72518674e5096c::t_00a69062973bb9 12-14,75-84,90-97
+apps/docs/settings/settings.md
+  s_72518674e5096c::t_4e45a1c95d388d 55-60
+scripts/doc-budget.json
+  s_72518674e5096c::t_06c86ad4ef3ece 28
+scripts/i18n-values-allowlist.json
+  s_72518674e5096c::t_9f3435c2657c36 371-372
+src/core/store/settings.loadSettings.test.ts
+  s_72518674e5096c::t_84d4d66c8f4aea 73-88
+src/core/store/settings.normalize.ts
+  s_72518674e5096c::t_d7b501533847ae 20,179-181
+src/core/store/settings.types.ts
+  s_72518674e5096c::t_580e227e36f7d0 7,304-306,443
+src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx
+  s_72518674e5096c::t_ec6ce157a24392 57,94-102
+src/features/baseplate/components/BaseplatePreview/BaseplatePreviewControls.tsx
+  s_72518674e5096c::t_f3f6ef430b617b 1,15-16,51-55,62-71,214-215,350
+src/features/baseplate/components/BaseplatePreview/DimensionLabels.tsx
+  s_72518674e5096c::t_cd4420ec34ad67 6,47
+src/features/baseplate/components/BaseplatePreview/StackedBaseplateMeshes.tsx
+  s_72518674e5096c::t_03f09d480241da 9,69
+src/features/baseplate/utils/thumbnail.test.ts
+  s_72518674e5096c::t_8e99dd258e283a 14-15,234-271
+src/features/baseplate/utils/thumbnail.ts
+  s_72518674e5096c::t_0b89371ed7e7dc 17,200-203
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_72518674e5096c::t_c58ad64941810a 114,209-213,834-835
+src/features/bin-designer/components/preview/BinDimensions/BinDimensions.tsx
+  s_72518674e5096c::t_1affba752b6433 19,90
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.tsx
+  s_72518674e5096c::t_f1ef9e35bbd6e5 30,165
+src/features/bin-designer/components/preview/GradientBackground/GradientBackground.test.tsx
+  s_72518674e5096c::t_2cd07140448e71 1
+src/features/bin-designer/components/preview/GradientBackground/GradientBackground.tsx
+  s_72518674e5096c::t_30dbfb12544512 9-13,37-38,45-46,51
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.test.tsx
+  s_72518674e5096c::t_99bc774a457ac4 1-3,88-113
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
+  s_72518674e5096c::t_0dac2016e02cda 6,28-30,59,61-62,105,116-125,132,135-143,332-333,338,340-342,350-351,508-509,514,530-531
+src/features/bin-designer/utils/thumbnail.test.ts
+  s_72518674e5096c::t_50e4eeb99e43f1 30-31,365-422,438-457
+src/features/bin-designer/utils/thumbnail.ts
+  s_72518674e5096c::t_2f923b962d5553 35-36,114-125,176-182,184-198,201-209,558-565
+src/i18n/locales/cs.json
+  s_72518674e5096c::t_7f1f7ad57ea069 2843-2856,4942,4989-4990
+  s_72518674e5096c::t_921125bc08d5b8 6300,6360-6363
+src/i18n/locales/de.json
+  s_72518674e5096c::t_8c81b9d103b215 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_521297c784c2d9 6132,6192-6195
+src/i18n/locales/en.ts
+  s_72518674e5096c::t_f48e8a8efd7e45 1239,1276-1278,7130-7145
+  s_72518674e5096c::t_0a8e403b7fe93b 7492,7558-7562
+src/i18n/locales/es.json
+  s_72518674e5096c::t_1a5fdb4068bb4d 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_bbeebf5cbe5d0f 6132,6192-6195
+src/i18n/locales/fr.json
+  s_72518674e5096c::t_1110410ff33ad5 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_e55693775ca507 6132,6192-6195
+src/i18n/locales/it.json
+  s_72518674e5096c::t_5b08e6269aa60c 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_2e9b469c0217ce 6132,6192-6195
+src/i18n/locales/ja.json
+  s_72518674e5096c::t_c85a6058477740 2761-2774,4731,4778-4779
+  s_72518674e5096c::t_21fe0f3e56d2a9 5966,6026-6029
+src/i18n/locales/ka.json
+  s_72518674e5096c::t_58c69d4804b986 1005,1032-1033,5628-5641
+  s_72518674e5096c::t_c9ae09a2c3c9cf 6132,6192-6195
+src/i18n/locales/ko.json
+  s_72518674e5096c::t_6754859e000b18 2761-2774,4731,4778-4779
+  s_72518674e5096c::t_93cce92191620e 5966,6026-6029
+src/i18n/locales/nb.json
+  s_72518674e5096c::t_40202633ab1248 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_1c185b5968e449 6132,6192-6195
+src/i18n/locales/nl.json
+  s_72518674e5096c::t_de61209cf70b6a 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_ae2800d8dc5f02 6132,6192-6195
+src/i18n/locales/pl.json
+  s_72518674e5096c::t_46d946cc5a7946 2884-2897,5046,5093-5094
+  s_72518674e5096c::t_a931deae9cef08 6464,6524-6527
+src/i18n/locales/pt-BR.json
+  s_72518674e5096c::t_833ba254c663fa 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_8a14bbc82725b9 6132,6192-6195
+src/i18n/locales/sv.json
+  s_72518674e5096c::t_9206fdafcc9b40 2802-2815,4836,4883-4884
+  s_72518674e5096c::t_8ccbbdc943dc3f 6132,6192-6195
+src/i18n/locales/uk.json
+  s_72518674e5096c::t_7b8ccb7234ab1d 2884-2897,5046,5093-5094
+  s_72518674e5096c::t_136f34b882ccbd 6464,6524-6527
+src/i18n/locales/zh-CN.json
+  s_72518674e5096c::t_e9bbceb5db31b3 2761-2774,4731,4778-4779
+  s_72518674e5096c::t_a20dfe13d5eff4 5966,6026-6029
+src/shared/components/preview/BinAxisLabels.tsx
+  s_72518674e5096c::t_a2adfa7f05bbdc 18,48
+src/shared/components/preview/BinNameLabel.tsx
+  s_72518674e5096c::t_6bb605ee9e02b0 9,43
+src/shared/components/preview/FootprintGrid.tsx
+  s_72518674e5096c::t_aad7c49bb1939d 11,78
+src/shared/components/preview/GradientBackground.tsx
+  s_72518674e5096c::t_b041bd8750f7cb 9-10,38-39,46-48,53
+src/shared/components/preview/PreviewBackgroundPicker/index.ts
+  s_72518674e5096c::t_e8642b4a8c096d 1
+src/shared/components/preview/PreviewColorChoices/PreviewColorChoices.test.tsx
+  s_72518674e5096c::t_7725c87783ee1e 1-50
+src/shared/components/preview/PreviewColorChoices/index.ts
+  s_72518674e5096c::t_5191df594da255 1
+src/shared/components/preview/PreviewColorPicker.tsx
+  s_72518674e5096c::t_3c25a20af4b51d 5-10,24,34,42
+src/shared/components/preview/backdropColor.test.ts
+  s_72518674e5096c::t_597d312435f2b3 1-29
+src/shared/components/preview/backdropColor.ts
+  s_72518674e5096c::t_5a5433270ab1bb 1-13
+src/shared/components/preview/usePreviewBackgroundSwatch.test.ts
+  s_72518674e5096c::t_180093ec6e1ec0 1-25
+src/shared/components/preview/usePreviewBackgroundSwatch.ts
+  s_72518674e5096c::t_fe7527467211ba 1-10
+src/shared/components/preview/usePreviewColorMenu.test.ts
+  s_72518674e5096c::t_917f2ec623e760 1-45
+src/shared/hooks/useThemeEffect.ts
+  s_72518674e5096c::t_b6a9e3f1303f52 88-92
+  s_72518674e5096c::t_03e68ead40351f 4,23,105-106
+src/shell/Modals/SettingsModal/settingsRegistry.ts
+  s_72518674e5096c::t_580f2a9b776cc7 81-86
+src/shell/Modals/SettingsModal/tabs/AppearanceTab/AppearanceTab.test.tsx
+  s_72518674e5096c::t_57513b8602f763 11,44,52,80-85
+src/shell/Modals/SettingsModal/tabs/AppearanceTab/AppearanceTab.tsx
+  s_72518674e5096c::t_e0591ae7e9d544 7,152-160
+apps/docs/baseplates/basics.md
+  s_72518674e5096c::t_5ece9f57eb2ee5 30
+src/features/whats-new/entries.ts
+  s_72518674e5096c::t_261f4c6790f92b 16-26
+src/features/whats-new/latest.ts
+  s_72518674e5096c::t_ae1a0836637d57 17
+src/agent/changes/appearanceChanges.ts
+  s_72518674e5096c::t_0ea1007769d957 1-77
+src/agent/contract/appearanceChanges.ts
+  s_72518674e5096c::t_f7ed26f477e684 1-86
+src/features/ask-ai/utils/appearanceCalls.ts
+  s_72518674e5096c::t_1043ebaba3ba97 1-123
+  s_72518674e5096c::t_ffa493a4215215 124-134
+api/_lib/agent/index.ts
+  s_72518674e5096c::t_54c7211ba40765 32-33,54,75,108-109,182
+api/_lib/docsAsk/clientTools.test.ts
+  s_72518674e5096c::t_9bbd1c1d6e3b2f 181,191,193-194,385
+api/_lib/docsAsk/clientTools.ts
+  s_72518674e5096c::t_ceedfc7ad6d4fa 6-7,14,22,33,48,227-239
+api/_lib/docsAsk/prompt.test.ts
+  s_72518674e5096c::t_35e84e48ee8e8c 154-159
+api/_lib/docsAsk/prompt.ts
+  s_72518674e5096c::t_b5ec792f2db516 90
+api/_lib/docsAsk/tools.ts
+  s_72518674e5096c::t_62b9fba56b50ce 9,190-195
+apps/docs/getting-started/ask-ai.md
+  s_72518674e5096c::t_1204188bfa3a41 14,70,72,101
+src/agent/changes/appearanceChanges.test.ts
+  s_72518674e5096c::t_6b97822f0387cc 1-85
+src/agent/client/history.test.ts
+  s_72518674e5096c::t_213bcab59ccb31 310
+src/agent/client/history.ts
+  s_72518674e5096c::t_5e433eee4acbe7 322
+src/agent/contract/appearanceChanges.test.ts
+  s_72518674e5096c::t_f9420a8f401bf2 1-32
+src/agent/contract/index.ts
+  s_72518674e5096c::t_38a8946deb79f1 47-64
+src/agent/server.ts
+  s_72518674e5096c::t_aad8e5a9a31f8f 74-82
+src/features/ask-ai/components/AskAiAppearanceChanges/AskAiAppearanceChanges.test.tsx
+  s_72518674e5096c::t_3a89d968e112ea 1-94
+src/features/ask-ai/components/AskAiAppearanceChanges/AskAiAppearanceChanges.tsx
+  s_72518674e5096c::t_ae1fe7f9079cc2 1-87
+src/features/ask-ai/components/AskAiAppearanceChanges/index.ts
+  s_72518674e5096c::t_50dbb6265853d6 1
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_72518674e5096c::t_20157fea2e47d5 187-220
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_72518674e5096c::t_5e4fb364b5e0fd 43-45,50,52,54-57,59,61,107,128
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_72518674e5096c::t_250d19baddd18c 11-13,239-261
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_72518674e5096c::t_e13c1ba67e9013 11,19,73-75,80-82,157-164
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_72518674e5096c::t_f0fb5877491bd0 4,168-174,178-198
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_72518674e5096c::t_b6a4d89339cfc5 21,95-104
+src/features/ask-ai/hooks/useChangePreview.test.ts
+  s_72518674e5096c::t_129c0bc22583af 1,4-6,8,90-150
+src/features/ask-ai/hooks/useChangePreview.ts
+  s_72518674e5096c::t_a02653e67d0fc1 2-4,8-12,17-27,32,76-90
+src/features/ask-ai/store/askAiDecisions.ts
+  s_72518674e5096c::t_f8c45970cfcbcd 14-15
+src/features/ask-ai/utils/appearanceCalls.test.ts
+  s_72518674e5096c::t_58a840191b312e 1-96
+src/features/ask-ai/utils/browserCalls.ts
+  s_72518674e5096c::t_7d92b47e7becb8 3,25,41,214,263,321,329,371-381
+src/shared/hooks/appearancePreview.test.ts
+  s_72518674e5096c::t_fbc2782b81cec8 1-42
+src/shared/hooks/appearancePreview.ts
+  s_72518674e5096c::t_3c913b00f6f4aa 1-39
+src/shared/hooks/useThemeEffect.test.ts
+  s_72518674e5096c::t_423df73be4b661 1-38
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_72518674e5096c::t_f59f493577b13e 4-5,10,20,23-26,35,351-405,642
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c14a47c56a3472271b66f3dcd718153ef6323ca",
+  "prompts": {},
+  "sessions": {
+    "s_72518674e5096c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0a3a0509-c5ec-4bb5-afb7-69b2ed1c5d62",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
