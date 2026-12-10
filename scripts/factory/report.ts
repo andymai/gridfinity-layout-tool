@@ -85,6 +85,10 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     files: ghLines<string>(`repos/${repo()}/pulls/${pr.number}/files?per_page=100`, '.[].filename'),
     fixRounds: labeledTimes(pr.number, LABEL.fixing).length,
     handedOff: labeledTimes(pr.number, LABEL.handoff).length > 0,
+    maintainerCommit: ghLines<string>(
+      `repos/${repo()}/pulls/${pr.number}/commits?per_page=100`,
+      '.[].author.login // ""'
+    ).some((login) => !login.endsWith('[bot]')),
   }));
   const touched = search(`is:pr ${by} updated:${range}`).map((pr) => pr.number);
   const countLabeled = (label: string): number =>

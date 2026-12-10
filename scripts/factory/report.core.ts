@@ -55,6 +55,7 @@ export interface MergedPr {
   readonly files: readonly string[];
   readonly fixRounds: number;
   readonly handedOff: boolean;
+  readonly maintainerCommit: boolean;
 }
 
 export type Waiting = 'handoff' | 'blocked' | 'failed' | 'decision' | 'approval';
@@ -103,9 +104,10 @@ const table = (rows: readonly (readonly [string, string | number])[]): string[] 
 
 export function renderReport(d: ReportData): { title: string; body: string } {
   const firstPass = d.merged.filter((pr) => pr.fixRounds === 0).length;
+  const untouched = d.merged.filter((pr) => !pr.maintainerCommit).length;
   const tiers = (['dark', 'lit', 'litPlan', 'other'] as const).map((tier) => {
     const prs = d.merged.filter((pr) => tierOf(pr.files) === tier);
-    return `| ${TIER_NAME[tier]} | ${prs.length} | ${prs.filter((pr) => pr.fixRounds === 0).length} | ${prs.filter((pr) => pr.handedOff).length} |`;
+    return `| ${TIER_NAME[tier]} | ${prs.length} | ${prs.filter((pr) => pr.fixRounds === 0).length} | ${prs.filter((pr) => pr.maintainerCommit).length} | ${prs.filter((pr) => pr.handedOff).length} |`;
   });
   const lines = [
     `Factory activity from ${day(d.from)} to ${day(d.to)} (UTC). The next report closes this issue.`,
@@ -123,6 +125,7 @@ export function renderReport(d: ReportData): { title: string; body: string } {
       ['Agent PRs opened', d.opened],
       ['Agent PRs merged', d.merged.length],
       ['Merged with no fix round', `${firstPass} of ${d.merged.length}`],
+      ['Merged with no maintainer commit', `${untouched} of ${d.merged.length}`],
       ['Fix rounds started', d.fixRounds],
       ['PRs handed off', d.handoffs],
       ['Agent PRs closed with no merge', d.closedUnmerged],
@@ -134,8 +137,8 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     '',
     '### Merged agent PRs by tier',
     '',
-    '| Tier | Merged | No fix round | Handed off |',
-    '| --- | ---: | ---: | ---: |',
+    '| Tier | Merged | No fix round | Maintainer commit | Handed off |',
+    '| --- | ---: | ---: | ---: | ---: |',
     ...tiers,
     '',
     'Dark: docs and tests only. Lit: `src/features`, `src/shell`, and `src/design-system`. Lit + plan: auth, sync, share, Ko-fi, CQRS, storage, generation, `.github`, `.claude`, the doc budget, and snapshots. A PR takes the highest tier of its files. A test or doc file outside the lit + plan paths is dark.',
@@ -145,7 +148,7 @@ export function renderReport(d: ReportData): { title: string; body: string } {
           '',
           ...d.merged.map(
             (pr) =>
-              `- #${pr.number}: ${TIER_NAME[tierOf(pr.files)].toLowerCase()}, ${pr.fixRounds === 1 ? '1 fix round' : `${pr.fixRounds} fix rounds`}${pr.handedOff ? ', handed off' : ''}.`
+              `- #${pr.number}: ${TIER_NAME[tierOf(pr.files)].toLowerCase()}, ${pr.fixRounds === 1 ? '1 fix round' : `${pr.fixRounds} fix rounds`}${pr.maintainerCommit ? ', maintainer commit' : ''}${pr.handedOff ? ', handed off' : ''}.`
           ),
         ]),
     '',

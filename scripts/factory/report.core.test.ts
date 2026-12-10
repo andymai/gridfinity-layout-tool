@@ -90,18 +90,32 @@ describe('renderReport', () => {
     expect(body).not.toContain('@');
   });
 
-  it('counts merged PRs by tier, and the reports that went to a maintainer', () => {
+  it('counts merged PRs by tier, maintainer commits, and the reports that went to a maintainer', () => {
     const { body } = renderReport(
       data({
         merged: [
-          { number: 1, files: ['src/a.test.ts'], fixRounds: 0, handedOff: false },
-          { number: 2, files: ['src/features/x/y.ts'], fixRounds: 1, handedOff: true },
+          {
+            number: 1,
+            files: ['src/a.test.ts'],
+            fixRounds: 0,
+            handedOff: false,
+            maintainerCommit: true,
+          },
+          {
+            number: 2,
+            files: ['src/features/x/y.ts'],
+            fixRounds: 1,
+            handedOff: true,
+            maintainerCommit: false,
+          },
         ],
       })
     );
     expect(body).toContain('| Merged with no fix round | 1 of 2 |');
-    expect(body).toContain('| Dark | 1 | 1 | 0 |');
-    expect(body).toContain('| Lit | 1 | 0 | 1 |');
+    expect(body).toContain('| Merged with no maintainer commit | 1 of 2 |');
+    expect(body).toContain('| Dark | 1 | 1 | 1 | 0 |');
+    expect(body).toContain('| Lit | 1 | 0 | 0 | 1 |');
+    expect(body).toContain('- #1: dark, 0 fix rounds, maintainer commit.');
     expect(body).toContain('- #2: lit, 1 fix round, handed off.');
     expect(body).toContain('| Reports triaged | 4 |');
     expect(body).toContain('| Reports sent to a maintainer | 1 |');
