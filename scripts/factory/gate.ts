@@ -246,7 +246,7 @@ function evaluateCommit(
       ci,
       waitedMin,
       nudged: comments.some((body) => body.includes(nudgeMarker(sha))),
-      conflicted: state === false,
+      conflicted: state === null ? null : !state,
       fixRoundsUsed: roundsUsed,
       conflictRoundsUsed: mergeRounds,
       maxFixRounds: config.fixRounds,

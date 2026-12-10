@@ -177,8 +177,11 @@ export interface GateInput {
   /** Minutes since the gate first saw the head commit. */
   readonly waitedMin: number;
   readonly nudged: boolean;
-  /** GitHub runs no CI on a PR that conflicts with main, so only a merge of main can move it. */
-  readonly conflicted: boolean;
+  /**
+   * GitHub runs no CI on a PR that conflicts with main, so only a merge of main can move it.
+   * Null until GitHub computes it, and neither a fix round nor a hand-off is safe before then.
+   */
+  readonly conflicted: boolean | null;
   /** Fix rounds for the review and the checks. Rounds that merged main count apart. */
   readonly fixRoundsUsed: number;
   readonly conflictRoundsUsed: number;
@@ -259,6 +262,7 @@ export function nextWakeMin(input: GateInput, action: GateAction): number | null
 
 export function nextAction(input: GateInput): GateAction {
   if (!input.agent || !input.enabled || isBusy(input.labels)) return NONE;
+  if (input.conflicted === null) return NONE;
   const { ci, greptile, waitedMin } = input;
   const sha = input.headSha.slice(0, 7);
 

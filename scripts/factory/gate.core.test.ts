@@ -402,6 +402,12 @@ describe('nextAction', () => {
       reason: `abcdef1 still conflicts with main after ${MAX_CONFLICT_ROUNDS} fix rounds that merged main.`,
     });
   });
+
+  it('waits while GitHub has not computed whether the PR merges', () => {
+    const late = { greptile: 'none' as const, waitedMin: HANDOFF_AFTER_MIN + 30 };
+    expect(nextAction(input({ ...late, conflicted: false })).kind).toBe('handoff');
+    expect(nextAction(input({ ...late, conflicted: null }))).toEqual({ kind: 'none' });
+  });
 });
 
 describe('cleanReviewText and tailOfLog', () => {

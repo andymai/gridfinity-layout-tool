@@ -118,7 +118,11 @@ jobs:
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [ "$MERGE_MAIN" = "true" ]; then
-            git -c core.hooksPath=/dev/null merge --no-ff --no-commit "$BASE_SHA" || true
+            # A merge checks for an identity even with --no-commit. The agent's
+            # commit sets its own later.
+            git -c core.hooksPath=/dev/null -c user.name="daiku-kun[bot]" \
+              -c user.email="367112255+daiku-kun[bot]@users.noreply.github.com" \
+              merge --no-ff --no-commit "$BASE_SHA" || true
             git rev-parse --verify --quiet MERGE_HEAD >/dev/null
             echo "merged_main=true" >> "$GITHUB_OUTPUT"
           fi
