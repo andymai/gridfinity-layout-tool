@@ -554,6 +554,58 @@ describe('AskAiPanel', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  describe('Retry on a /check', () => {
+    const stale: CheckFinding = { code: 'plateOverDrawer', severity: 'problem', mm: 252 };
+    const turn = { question: '/check', page: 'app/baseplate', locale: 'en', v: 2 };
+    const reply = () =>
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          ['message', { content: [{ type: 'text', text: 'The plate is too big.' }] }],
+          ['done', { turn: { ...turn, signature: 'c'.repeat(64) } }],
+        ])
+      );
+
+    async function checked(check: () => Promise<CheckFinding[]>): Promise<void> {
+      const adapter = { place: () => 'app/baseplate', openDesign: () => null, check };
+      render(
+        <AskAiPanel variant="docked" mode="baseplate" onClose={() => undefined} adapter={adapter} />
+      );
+      reply();
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: '/check' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await screen.findByText('The plate is too big.');
+    }
+
+    it('runs the checks again, so the findings are of the tool as it is now', async () => {
+      const check = vi
+        .fn<() => Promise<CheckFinding[]>>()
+        .mockResolvedValueOnce([stale])
+        .mockResolvedValueOnce([]);
+      await checked(check);
+      reply();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(bodyOf(1)).toMatchObject({
+        question: '/check',
+        command: { name: 'check', mode: 'baseplate', findings: [] },
+      });
+    });
+
+    it('asks nothing and says so when the checks cannot run now', async () => {
+      const check = vi
+        .fn<() => Promise<CheckFinding[]>>()
+        .mockResolvedValueOnce([stale])
+        .mockRejectedValueOnce(new Error('offline'));
+      await checked(check);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('The checks could not run');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('The plate is too big.')).toBeInTheDocument();
+    });
+  });
+
   it('asks before reads again after New chat, unless the reader chose Always allow', async () => {
     useAskAiPrefs.getState().allowReadsForChat();
     fetchMock.mockResolvedValueOnce(

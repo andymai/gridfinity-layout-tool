@@ -409,6 +409,51 @@ describe('createSession', () => {
     expect(state.exchanges[1]?.personal).toBe(true);
   });
 
+  describe('Retry on a command that reads the app', () => {
+    const stale: AskCommand = {
+      name: 'check',
+      mode: 'baseplate',
+      findings: [{ code: 'plateOverDrawer', severity: 'problem', mm: 252 }],
+    };
+    const fresh: AskCommand = { name: 'check', mode: 'baseplate', findings: [] };
+
+    beforeEach(async () => {
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('/check', 'app/baseplate', stale);
+    });
+
+    it('asks with the facts as they are now, not the ones of the first ask', async () => {
+      const refresh = vi.fn((_: AskCommand) => Promise.resolve(fresh));
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.retry('app/baseplate', refresh);
+      expect(refresh).toHaveBeenCalledWith(stale);
+      expect(bodyOf(1)).toMatchObject({ question: '/check', command: fresh });
+      expect(state.exchanges).toHaveLength(1);
+      expect(state.exchanges[0]?.command).toEqual(fresh);
+    });
+
+    it('asks nothing and keeps the answer when the facts cannot be read again', async () => {
+      await expect(
+        session.retry('app/baseplate', () => Promise.reject(new Error('no check')))
+      ).rejects.toThrow('no check');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(state.exchanges.map((e) => e.status)).toEqual(['done']);
+    });
+
+    it('asks nothing when the chat moves on while the facts are read', async () => {
+      let release: (command: AskCommand) => void = () => undefined;
+      const retried = session.retry(
+        'app/baseplate',
+        () => new Promise<AskCommand>((resolve) => (release = resolve))
+      );
+      session.newChat();
+      release(fresh);
+      await retried;
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(state.exchanges).toEqual([]);
+    });
+  });
+
   it('asks a restored command again on Retry, after a reload', async () => {
     const command = { name: 'plan', width: 6, depth: 4, unit: 'u' } as const;
     storage.setItem(

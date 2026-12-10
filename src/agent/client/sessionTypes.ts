@@ -205,7 +205,13 @@ export interface Session {
   ask(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Promise<boolean>;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
   stop(): void;
-  retry(page: string): Promise<void>;
+  /**
+   * Asks the last question again, or goes on with its unanswered request.
+   * `refresh` reads a command's facts again first, such as the findings of a
+   * check, because the app can change after the first ask. When it rejects,
+   * nothing is asked and the rejection goes to the caller.
+   */
+  retry(page: string, refresh?: (command: AskCommand) => Promise<AskCommand>): Promise<void>;
   newChat(): void;
   /** Shows another chat in place of this one, such as one from a history, and goes on with it. */
   open(conversation: Conversation): void;
