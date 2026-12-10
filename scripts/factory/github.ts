@@ -194,7 +194,6 @@ function activeTimers(): Timer[] {
   );
 }
 
-/** Starts factory-timer.yml for the workflow at wantAt, unless a sooner timer waits already. */
 export function scheduleWake(workflow: string, wantAt: number | null): void {
   const plan = planWake(activeTimers(), workflow, wantAt, new Date());
   if (plan.kind === 'keep') return;

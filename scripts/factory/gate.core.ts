@@ -237,11 +237,11 @@ export function commitGate(headSha: string, agentVerdicts: readonly GreptileVerd
  */
 export function nextWakeMin(input: GateInput, action: GateAction): number | null {
   if (!input.agent || !input.enabled) return null;
-  if (action.kind === 'rerun') return input.waitedMin + RERUN_WAKE_MIN;
   if (action.kind === 'fix' || action.kind === 'handoff') return null;
   if (input.labels.some((l) => BUSY.has(l))) return null;
   const nudged = input.nudged || action.kind === 'nudge';
   const marks = [
+    ...(action.kind === 'rerun' ? [input.waitedMin + RERUN_WAKE_MIN] : []),
     ...(input.greptile === 'none' ? [...(nudged ? [] : [NUDGE_AFTER_MIN]), HANDOFF_AFTER_MIN] : []),
     ...(input.ci.kind === 'pending' ? [CHECKS_STALL_MIN] : []),
   ].filter((m) => m > input.waitedMin);

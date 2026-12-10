@@ -270,9 +270,10 @@ describe('nextWakeMin', () => {
     expect(nextWakeMin({ ...waiting, waitedMin: 70, nudged: true }, none)).toBe(CHECKS_STALL_MIN);
   });
 
-  it('wakes after a rerun, because its end can start no event', () => {
+  it('wakes after a rerun, because its end can start no event, unless a nudge is due first', () => {
     const rerun = { kind: 'rerun', checks: ['Build'] } as const;
     expect(nextWakeMin(input({ waitedMin: 30 }), rerun)).toBe(30 + RERUN_WAKE_MIN);
+    expect(nextWakeMin(input({ waitedMin: 5, greptile: 'none' }), rerun)).toBe(NUDGE_AFTER_MIN);
   });
 
   it('has no deadline for a settled, busy, or human PR', () => {

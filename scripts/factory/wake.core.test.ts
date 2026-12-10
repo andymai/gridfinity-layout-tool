@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LABEL, type FactoryConfig, type IssueSummary } from './queue.core.ts';
 import {
   APPROVAL_POLL_MS,
+  HELD_POLL_MS,
   MAX_WAIT_MS,
   MIN_WAIT_MS,
   dispatchWakeAt,
@@ -141,12 +142,11 @@ describe('dispatchWakeAt', () => {
     expect(dispatchWakeAt(input({ issues: [task(25 * 60)] }), config)).toBeNull();
   });
 
-  it('wakes when a held label goes stale, and not for one that is stale already', () => {
-    const heldSince = new Map([
-      [1, minutesAgo(5)],
-      [2, minutesAgo(30)],
-    ]);
-    expect(dispatchWakeAt(input({ heldSince }), config)).toBe(NOW.getTime() + 10 * MIN);
+  it('wakes when a held label goes stale, and keeps looking while a stale label stays', () => {
+    const fresh = new Map([[1, minutesAgo(5)]]);
+    expect(dispatchWakeAt(input({ heldSince: fresh }), config)).toBe(NOW.getTime() + 10 * MIN);
+    const stale = new Map([[2, minutesAgo(90)]]);
+    expect(dispatchWakeAt(input({ heldSince: stale }), config)).toBe(NOW.getTime() + HELD_POLL_MS);
   });
 
   it('waits for the next UTC day when the worker cap stops queued work', () => {

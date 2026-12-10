@@ -18,6 +18,8 @@ export const MIN_WAIT_MS = 2 * 60_000;
 /** A reaction starts no workflow, so the dispatcher looks for a 👍 on a new task this often. */
 export const APPROVAL_POLL_MS = 30 * 60_000;
 export const APPROVAL_POLL_FOR_MS = 24 * 60 * 60_000;
+/** A held label past its stale time can outlive a run that ends with no event, so the dispatcher looks again. */
+export const HELD_POLL_MS = 30 * 60_000;
 
 export interface Timer {
   readonly id: number;
@@ -30,7 +32,6 @@ export const timerAt = (at: Date): string => `${at.toISOString().slice(0, 19)}Z`
 
 const TITLE = /^Wake (factory-[a-z]+\.yml) at (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/;
 
-/** Reads the run-name that factory-timer.yml gives each run. */
 export function parseTimer(id: number, title: string): Timer | null {
   const match = TITLE.exec(title);
   return match === null ? null : { id, workflow: match[1], at: Date.parse(match[2]) };
@@ -94,7 +95,7 @@ export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig):
   }
   for (const since of input.heldSince.values()) {
     const staleAt = Date.parse(since) + config.staleMinutes * 60_000;
-    if (staleAt > now) times.push(staleAt);
+    times.push(staleAt > now ? staleAt : now + HELD_POLL_MS);
   }
   return times.length === 0 ? null : Math.min(...times);
 }

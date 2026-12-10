@@ -303,7 +303,6 @@ function startFixRound(config: FactoryConfig): boolean {
   return false;
 }
 
-/** Every dispatch ends by setting the timer for its next deadline, whatever it did. */
 async function dispatch(config: FactoryConfig): Promise<void> {
   try {
     await dispatchWork(config);
