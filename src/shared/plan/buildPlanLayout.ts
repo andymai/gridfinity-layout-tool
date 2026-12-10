@@ -306,7 +306,7 @@ export function placePlanBins(
     for (const unit of order) {
       const { bin, layer } = unit;
       const on = layout.layers[layer - 1].id;
-      const sizeKey = `${layer}:${bin.width}x${bin.depth}x${bin.height}`;
+      const sizeKey = `${layer}:${bin.width}x${bin.depth}x${bin.height}:${bin.turn !== false}`;
       const current = layout;
       const search = bin.height <= layout.drawer.height && !failed.has(sizeKey);
       // Both tables refuse only spots that canPlaceBin or the support check
@@ -462,8 +462,8 @@ export function placePlanBins(
   // and the cell grid drops each spot that canPlaceBin would refuse anyway.
   const reasons = new Map<string, StashReason>();
   for (const unit of left) {
-    const { width, depth, height } = unit.bin;
-    const key = `${unit.layer}:${width}x${depth}x${height}`;
+    const { width, depth, height, turn } = unit.bin;
+    const key = `${unit.layer}:${width}x${depth}x${height}:${turn !== false}`;
     const reason =
       reasons.get(key) ??
       reasonFor(

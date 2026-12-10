@@ -17,7 +17,6 @@ export interface FirstFitOptions {
   readonly prefilter?: (rect: FitRect) => boolean;
   /** A further check on a position that `canPlaceBin` accepts. */
   readonly accept?: (rect: FitRect) => boolean;
-  /** False tries the as-authored orientation only. */
   readonly turn?: boolean;
 }
 

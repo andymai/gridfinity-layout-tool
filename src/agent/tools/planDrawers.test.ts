@@ -182,6 +182,24 @@ describe('runPlanDrawers', () => {
     ]);
   });
 
+  it('moves the twin that may not turn, when its drawer placed the twin that may', () => {
+    const result = run({
+      drawers: [
+        { name: 'A', grid: { width: 4, depth: 4, height: 6 } },
+        { name: 'B', grid: { width: 3, depth: 1, height: 6 } },
+      ],
+      bins: [
+        { label: 'Tray', width: 2, depth: 4, height: 3, turn: false, drawer: 'A' },
+        { label: 'Knife', width: 3, depth: 1, height: 3, turn: false },
+        { label: 'Knife', width: 3, depth: 1, height: 3 },
+      ],
+    });
+    const data = planDrawersData.parse(result.data);
+    expect(data.left).toEqual([]);
+    expect(data.drawers.map((drawer) => drawer.stashed)).toEqual([[], []]);
+    expect(data.drawers[1].bins).toMatchObject([{ label: 'Knife', width: 3, depth: 1 }]);
+  });
+
   it('sizes each drawer in half units when a bin has half units', async () => {
     const result = run({
       drawers: [{ name: 'Small', drawer: { width: 64, depth: 64, unit: 'mm' } }],

@@ -18,7 +18,6 @@ export interface DrawerUnit {
   readonly use?: 'everyday' | 'occasional';
   /** The drawer that the unit must go in. */
   readonly drawer?: string;
-  /** False keeps the unit as given, so it fits a drawer only that way. */
   readonly turn?: boolean;
 }
 

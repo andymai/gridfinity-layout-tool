@@ -6,7 +6,6 @@ export interface ZoneItem {
   readonly depth: number;
   readonly height: number;
   readonly use: number;
-  /** The plan keeps it as given, and never turns it. */
   readonly fixed?: true;
 }
 
