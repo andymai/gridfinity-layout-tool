@@ -32,10 +32,18 @@
       "includeFiles": "dist/docs/ask/**"
     },
     "api/mcp.ts": {
+      "maxDuration": 30,
       "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json,skills/**,src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf}"
     },
     "api/mcp/account.ts": {
+      "maxDuration": 30,
       "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json,skills/**,src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf}"
+    },
+    "api/sync/export.ts": {
+      "maxDuration": 300
+    },
+    "api/**/*.ts": {
+      "maxDuration": 60
     }
   },
   "headers": [
