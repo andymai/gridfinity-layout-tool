@@ -172,6 +172,30 @@ describe('Ask AI traces', () => {
 
   it('puts the results that no later round of the request read on the trace', () => {
     const round = trace.generations[0];
+    const cut = {
+      ...round,
+      text: '',
+      stopReason: 'max_tokens',
+      toolCalls: [
+        {
+          name: 'drawer_fit',
+          input: {},
+          result: { content: 'Drawer: 400 x 300 mm.', isError: false },
+        },
+      ],
+    };
+    sendAskTrace({ ...trace, answer: '', generations: [cut] });
+    expect(bodies[1]?.properties.$ai_output_state).toEqual({
+      answer: '',
+      toolResults: [{ role: 'tool', content: 'drawer_fit\nDrawer: 400 x 300 mm.' }],
+    });
+    bodies.length = 0;
+    sendAskTrace(trace);
+    expect(bodies[1]?.properties.$ai_output_state).toEqual({ answer: 'Layers stack bins.' });
+  });
+
+  it('sends a span and no trace for a request that waits for the browser', () => {
+    const round = trace.generations[0];
     const waits = {
       ...round,
       text: '',
@@ -181,17 +205,59 @@ describe('Ask AI traces', () => {
           input: {},
           result: { content: 'Drawer: 400 x 300 mm.', isError: false },
         },
-        { name: 'read_my_layout', input: {} },
+        { name: 'read_my_layout', input: { layoutId: 'share-key-1' } },
       ],
     };
-    sendAskTrace({ ...trace, answer: '', generations: [waits] });
-    expect(bodies[1]?.properties.$ai_output_state).toEqual({
+    sendAskTrace({
+      ...trace,
+      door: 'app',
       answer: '',
-      toolResults: [{ role: 'tool', content: 'drawer_fit\nDrawer: 400 x 300 mm.' }],
+      generations: [waits],
+      waitsFor: ['read_my_layout'],
     });
-    bodies.length = 0;
-    sendAskTrace(trace);
-    expect(bodies[1]?.properties.$ai_output_state).toEqual({ answer: 'Layers stack bins.' });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_span']);
+    const span = bodies[1]?.properties ?? {};
+    expect(span).toMatchObject({
+      $ai_trace_id: 'trace-1',
+      $ai_parent_id: 'trace-1',
+      $ai_session_id: 'chat-1',
+      $ai_span_name: 'browser-wait',
+      $ai_input_state: { calls: ['read_my_layout'] },
+      $ai_output_state: {
+        toolResults: [{ role: 'tool', content: 'drawer_fit\nDrawer: 400 x 300 mm.' }],
+      },
+      docs_ask_door: 'app',
+    });
+    expect(typeof span.$ai_span_id).toBe('string');
+    expect(span.$ai_span_id).not.toBe('trace-1');
+    expect(span.$ai_span_id).not.toBe(round.spanId);
+    expect(span).not.toHaveProperty('$ai_latency');
+    expect(JSON.stringify(span)).not.toContain('share-key-1');
+    expect(bodies[0]?.properties.docs_ask_door).toBe('app');
+  });
+
+  it('adds the totals and the lists of the earlier requests to the trace', () => {
+    sendAskTrace({
+      ...trace,
+      earlier: {
+        seconds: 3,
+        costUsd: 0.25,
+        steps: ['Reading your layout'],
+        links: ['/bins'],
+      },
+    });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);
+    expect(bodies[1]?.properties).toMatchObject({
+      $ai_trace_id: 'trace-1',
+      $ai_latency: 5,
+      docs_ask_cost_usd: 0.26,
+      docs_ask_steps: ['Reading your layout', 'Reading Layouts › Work in layers'],
+      docs_ask_pages: ['/bins', '/layouts/layers'],
+      docs_ask_door: 'docs',
+      $ai_input_state: { question: 'How do layers work?', page: '/layouts/layers', locale: 'en' },
+      $ai_output_state: { answer: 'Layers stack bins.' },
+    });
+    expect(bodies[0]?.properties.docs_ask_door).toBe('docs');
   });
 
   it('names a page that a round read, and leaves out its text', () => {

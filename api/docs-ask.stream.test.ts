@@ -401,7 +401,7 @@ describe('docs-ask streaming', () => {
       const resumed = await resume(first);
       expect(resumed.status).toBe(200);
       const { trace } = signedEnvelope(resumed.events);
-      expect(startTrace(resumed.events)).not.toBe(first.trace.id);
+      expect(startTrace(resumed.events)).toBe(first.trace.id);
       expect(trace).toMatchObject({
         id: first.trace.id,
         costUsd: 0.75,
@@ -409,6 +409,41 @@ describe('docs-ask streaming', () => {
         links: ['/layouts/layers', '/bins'],
       });
       expect(trace.seconds).toBeGreaterThanOrEqual(first.trace.seconds);
+    });
+
+    it('carries one trace id through an ask and its resume', async () => {
+      mocks.sendAskTrace.mockClear();
+      waitsForBrowser({ costUsd: 0.25, step: 'Reading your layout', link: '/layouts/layers' });
+      const asked = await post({
+        op: 'ask',
+        sessionId: 'abc12345-tab',
+        question: 'What is in my drawer?',
+        page: '/layouts/layers',
+        locale: 'en',
+        turns: [],
+        analytics: true,
+      });
+      const first = signedEnvelope(asked.events);
+      const id = startTrace(asked.events);
+      expect(asked.events.find((e) => e.event === 'pending')?.data.traceId).toBe(id);
+      mocks.runAgent.mockImplementationOnce(() => Promise.resolve(result('Your Desk layout.')));
+      const resumed = await post({
+        op: 'resume',
+        sessionId: 'abc12345-tab',
+        pending: first,
+        results: [shared],
+        turns: [],
+        analytics: true,
+      });
+      expect(resumed.status).toBe(200);
+      expect(startTrace(resumed.events)).toBe(id);
+      expect(resumed.events.find((e) => e.event === 'done')?.data.traceId).toBe(id);
+      const sent = mocks.sendAskTrace.mock.calls.map(([trace]) => trace as Record<string, unknown>);
+      expect(sent.map((trace) => trace.traceId)).toEqual([id, id]);
+      expect(sent[0]).toMatchObject({ waitsFor: ['read_my_layout'] });
+      expect(sent[0]?.earlier).toBeUndefined();
+      expect(sent[1]).toMatchObject({ earlier: first.trace });
+      expect(sent[1]?.waitsFor).toBeUndefined();
     });
 
     it('goes on from an envelope without a trace, and starts its trace at this request', async () => {
