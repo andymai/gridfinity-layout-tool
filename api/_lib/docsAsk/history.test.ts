@@ -13,6 +13,7 @@ import {
   compactRequestSchema,
   pendingMessages,
   rebuildMessages,
+  resumeRequestSchema,
   summaryMessages,
   summarySignature,
   summarySigned,
@@ -306,6 +307,61 @@ describe('askRequestSchema', () => {
     expect(compactRequestSchema.safeParse({ ...compact, focus: 'x'.repeat(201) }).success).toBe(
       false
     );
+  });
+});
+
+describe('resumeRequestSchema', () => {
+  const trace = {
+    id: '0b7a4c1e-2d3f-4e5a-8b6c-7d8e9f0a1b2c',
+    seconds: 3.5,
+    costUsd: 0.012,
+    steps: ['Reading your layout'],
+    links: ['/layouts/layers'],
+  };
+  const resume = (extra: Record<string, unknown>) => ({
+    op: 'resume',
+    sessionId: 'abc12345-tab',
+    pending: {
+      question: 'What is in my drawer?',
+      page: '/layouts/layers',
+      locale: 'en',
+      messages: [[{ type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} }]],
+      results: [],
+      rounds: 1,
+      tokens: 1_000,
+      issuedAt: 1_000_000,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+      ...extra,
+    },
+    results: [{ callId: 'toolu_b', status: 'declined' }],
+    turns: [],
+  });
+  const parses = (extra: Record<string, unknown>) =>
+    resumeRequestSchema.safeParse(resume(extra)).success;
+
+  it('takes an envelope with or without a trace', () => {
+    expect(parses({})).toBe(true);
+    expect(parses({ trace })).toBe(true);
+    expect(
+      parses({ trace: { ...trace, steps: Array.from({ length: 64 }, () => 'x'.repeat(200)) } })
+    ).toBe(true);
+  });
+
+  it('bounds each part of the trace', () => {
+    const refused = [
+      { id: 'not-a-uuid' },
+      { seconds: -1 },
+      { seconds: Number.POSITIVE_INFINITY },
+      { costUsd: -0.01 },
+      { costUsd: Number.NaN },
+      { steps: Array.from({ length: 65 }, () => 'x') },
+      { links: ['x'.repeat(201)] },
+      { steps: [7] },
+    ];
+    for (const edit of refused) expect(parses({ trace: { ...trace, ...edit } })).toBe(false);
+    const { links: _links, ...partial } = trace;
+    expect(parses({ trace: partial })).toBe(false);
   });
 });
 

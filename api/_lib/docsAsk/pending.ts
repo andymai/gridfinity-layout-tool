@@ -30,7 +30,59 @@ export interface PendingFields {
   readonly command?: AskCommand;
   /** The turn's photo, as its hash and size: each resume must send the same image again. */
   readonly photo?: PhotoNote;
+  /** The trace of the question so far, over each request that it took. */
+  readonly trace?: PendingTrace;
 }
+
+export const TRACE_LIST_MAX = 64;
+export const TRACE_ITEM_MAX = 200;
+
+export interface PendingTrace {
+  /** The trace id of the question's first request. */
+  readonly id: string;
+  /** The server time of the requests so far. */
+  readonly seconds: number;
+  readonly costUsd: number;
+  readonly steps: readonly string[];
+  readonly links: readonly string[];
+}
+
+const count = (value: number): number => (Number.isFinite(value) && value > 0 ? value : 0);
+// Cut to the bounds of the schema, so a resume never refuses a trace that the server wrote.
+const bounded = (list: readonly string[]): string[] =>
+  list.slice(0, TRACE_LIST_MAX).map((item) => item.slice(0, TRACE_ITEM_MAX));
+
+/** What one request did, as its progress counted it. */
+export interface RequestPart {
+  readonly generations: readonly { readonly costUsd: number }[];
+  readonly steps: readonly string[];
+  readonly links: readonly string[];
+}
+
+/** The trace of the question after this request: the envelope's trace plus this request's part. */
+export function nextTrace(
+  earlier: PendingTrace | undefined,
+  id: string,
+  seconds: number,
+  part: RequestPart
+): PendingTrace {
+  const costUsd = part.generations.reduce((sum, g) => sum + g.costUsd, 0);
+  return {
+    id: earlier?.id ?? id,
+    seconds: count((earlier?.seconds ?? 0) + seconds),
+    costUsd: count((earlier?.costUsd ?? 0) + costUsd),
+    steps: bounded([...(earlier?.steps ?? []), ...part.steps]),
+    links: bounded([...(earlier?.links ?? []), ...part.links]),
+  };
+}
+
+const signedTrace = (trace: PendingTrace): unknown[] => [
+  trace.id,
+  trace.seconds,
+  trace.costUsd,
+  trace.steps,
+  trace.links,
+];
 
 // The envelope signs the head of the chain that it was asked from, so it goes
 // on only after those same turns.
@@ -52,6 +104,8 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         // An envelope without a command hashes as it did before commands existed.
         ...(pending.command === undefined ? [] : [{ command: pending.command }]),
         ...(pending.photo === undefined ? [] : [signedPhoto(pending.photo)]),
+        // A list, so the key order of the object that the panel sends back does not matter.
+        ...(pending.trace === undefined ? [] : [{ trace: signedTrace(pending.trace) }]),
       ])
     )
     .digest('hex');
