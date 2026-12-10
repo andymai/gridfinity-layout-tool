@@ -6,7 +6,7 @@
  */
 
 import { GRIDFINITY } from '@/shared/constants/bin';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from './usePreviewColors';
 import { FittedFloorLabel } from './FittedFloorLabel';
 
 interface BinNameLabelProps {
@@ -40,7 +40,7 @@ const MIN_BAND_MM = 120;
  * Uppercase text centered on the bin's width.
  */
 export function BinNameLabel({ width, depth, gridUnitMm, gridUnitMmY, name }: BinNameLabelProps) {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   if (!name.trim()) return null;
 
   const GS = gridUnitMm ?? GRIDFINITY.GRID_SIZE;

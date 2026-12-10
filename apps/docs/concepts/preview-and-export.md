@@ -9,6 +9,9 @@ sources:
   - src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
   - src/features/baseplate/components/BaseplatePreview/BaseplatePreviewControls.tsx
   - src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx
+  - src/shared/components/preview/PreviewBackgroundPicker/PreviewBackgroundPicker.tsx
+  - src/shared/components/preview/previewPalette.ts
+  - src/features/bin-designer/utils/thumbnail.ts
   - src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
   - src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
   - src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
@@ -69,20 +72,28 @@ When you open a saved design again, the preview shows the exact model from your 
 
 The bin designer and the baseplate generator have a toolbar at the top of the 3D preview. Use it to turn the camera, to see through the model and to measure it.
 
-| Tool                                                                                                                            | What it does                                                                                                           | Key in the bin designer      |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| <Ui k="workshop.view.front" />, <Ui k="workshop.view.side" />, <Ui k="workshop.view.top" />, <Ui k="workshop.view.isometric" /> | Turns the camera to the front, the side or the top of the model, or to a corner view from above.                       | <kbd>1</kbd> to <kbd>4</kbd> |
-| <Ui k="common.reset" />                                                                                                         | Turns the camera back to the <Ui k="workshop.view.isometric" /> view. On a phone or tablet, tap the preview two times. | <kbd>R</kbd>                 |
-| <Ui k="binDesigner.wire" />                                                                                                     | Shows the model as a mesh of triangles.                                                                                | <kbd>W</kbd>                 |
-| <Ui k="binDesigner.xray" />                                                                                                     | Makes the faces of the model see-through, so you can see the holes and pockets behind them.                            | <kbd>X</kbd>                 |
-| <Ui k="binDesigner.measure.short" />                                                                                            | Measures the model. See [Measure the model](#measure-the-model).                                                       | None                         |
-| <Ui k="binDesigner.projectionPerspective" /> or <Ui k="binDesigner.projectionOrthographic" />                                   | Changes between a perspective view and an orthographic view. The button shows the current view.                        | <kbd>P</kbd>                 |
-| <Ui k="common.color" />                                                                                                         | Changes the color of the preview. The bin designer hides it while <Ui k="binDesigner.group.colors" /> is on.           | None                         |
-| <Ui k="binDesigner.splitAssembled" />, <Ui k="binDesigner.splitExploded" />                                                     | Shows the pieces of a split bin or plate together, or apart. These buttons show only for a model in pieces.            | None                         |
+| Tool                                                                                                                            | What it does                                                                                                                                                                                                           | Key in the bin designer      |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| <Ui k="workshop.view.front" />, <Ui k="workshop.view.side" />, <Ui k="workshop.view.top" />, <Ui k="workshop.view.isometric" /> | Turns the camera to the front, the side or the top of the model, or to a corner view from above.                                                                                                                       | <kbd>1</kbd> to <kbd>4</kbd> |
+| <Ui k="common.reset" />                                                                                                         | Turns the camera back to the <Ui k="workshop.view.isometric" /> view. On a phone or tablet, tap the preview two times.                                                                                                 | <kbd>R</kbd>                 |
+| <Ui k="binDesigner.wire" />                                                                                                     | Shows the model as a mesh of triangles.                                                                                                                                                                                | <kbd>W</kbd>                 |
+| <Ui k="binDesigner.xray" />                                                                                                     | Makes the faces of the model see-through, so you can see the holes and pockets behind them.                                                                                                                            | <kbd>X</kbd>                 |
+| <Ui k="binDesigner.measure.short" />                                                                                            | Measures the model. See [Measure the model](#measure-the-model).                                                                                                                                                       | None                         |
+| <Ui k="binDesigner.projectionPerspective" /> or <Ui k="binDesigner.projectionOrthographic" />                                   | Changes between a perspective view and an orthographic view. The button shows the current view.                                                                                                                        | <kbd>P</kbd>                 |
+| <Ui k="common.color" />                                                                                                         | Changes the color of the model and the background behind it. While <Ui k="binDesigner.group.colors" /> is on, the bin designer shows <Ui k="previewBackground.title" /> in its place, with the background colors only. | None                         |
+| <Ui k="binDesigner.splitAssembled" />, <Ui k="binDesigner.splitExploded" />                                                     | Shows the pieces of a split bin or plate together, or apart. These buttons show only for a model in pieces.                                                                                                            | None                         |
 
 On a narrow preview, the toolbar shows icons only. Put the pointer on an icon to see its name and its key.
 
 The baseplate generator has the same toolbar without <Ui k="binDesigner.wire" /> and <Ui k="binDesigner.measure.short" />. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view. Only two keys work: <kbd>X</kbd> for <Ui k="baseplate.xray" />, and <kbd>P</kbd> for perspective or orthographic.
+
+### Change the background
+
+Open <Ui k="common.color" /> and pick a color under <Ui k="previewBackground.title" />. You can also type a hex color, such as #3d5a80, or click the pipette to pick any color. The popover stays open, so you can try more than one color.
+
+<Ui k="previewBackground.theme" /> follows the light or dark theme. Any other color stays the same in both themes. The labels and the grid lines change to dark or light, so that you can read them on the color.
+
+The bin designer and the baseplate generator use the same background. You can also set it on the <Ui k="settings.tabs.appearance" /> tab of Settings. The color stays on this device. Library thumbnails, the images that you publish and the thumbnail in a 3MF file keep the theme background.
 
 ### Measure the model
 

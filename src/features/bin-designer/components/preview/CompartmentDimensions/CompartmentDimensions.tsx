@@ -27,7 +27,7 @@ import {
 } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 
 // Proportions scaled down from BinDimensions (compartments are smaller than
@@ -162,7 +162,7 @@ export function CompartmentDimensions() {
       hoveredCompartmentId: s.ui.hoveredCompartmentId,
     }))
   );
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const { readoutValue, symbol } = useMeasureUnit();
 
   const { wallHeight, floorZ } = binDimensions(params);

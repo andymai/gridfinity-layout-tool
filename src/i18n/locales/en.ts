@@ -1236,6 +1236,7 @@ const en: Record<string, string> = {
   'settings.search.keywords.measureUnit':
     'unit, units, mm, cm, inch, inches, millimeters, centimeters, metric, imperial',
   'settings.search.keywords.theme': 'dark, light, system, color scheme',
+  'settings.search.keywords.previewBackground': 'background, backdrop, canvas, viewport, 3D, color',
   'settings.search.keywords.motion':
     'animation, transitions, accessibility, video, autoplay, clips',
   'settings.search.keywords.layout':
@@ -1272,6 +1273,9 @@ const en: Record<string, string> = {
   'settings.uiDensity.compact': 'Compact',
   'settings.uiDensity.default': 'Default',
   'settings.uiDensity.comfortable': 'Comfortable',
+  'settings.previewBackground': '3D preview background',
+  'settings.previewBackground.hint':
+    'Shows behind the model in the bin designer and baseplate previews. Saved and shared images keep the theme background.',
   'settings.reduceMotion': 'Reduce motion',
   'settings.reduceMotionHint': 'Minimize animations and transitions',
   'settings.highContrast': 'High contrast',
@@ -7122,6 +7126,22 @@ const en: Record<string, string> = {
   'colors.filament.green': 'Green',
   'colors.filament.orange': 'Orange',
   'colors.filament.purple': 'Purple',
+
+  // 3D preview background (bin designer and baseplate)
+  'previewBackground.title': 'Background',
+  'previewBackground.options': 'Background colors',
+  'previewBackground.theme': 'Theme default',
+  'previewBackground.white': 'White',
+  'previewBackground.lightGrey': 'Light Grey',
+  'previewBackground.midGrey': 'Mid Grey',
+  'previewBackground.charcoal': 'Charcoal',
+  'previewBackground.black': 'Black',
+  'previewBackground.blue': 'Blue',
+  'previewBackground.green': 'Green',
+  'previewBackground.beige': 'Beige',
+  'previewBackground.hex': 'Background hex color',
+  'previewBackground.custom': 'Pick a custom background color',
+  'previewBackground.hexInvalid': 'Enter a hex color, such as #3d5a80',
 
   // Cloud-share announcements / errors
   'cloudShare.announce.sharedSuccess': 'Layout shared successfully. Link copied to clipboard.',

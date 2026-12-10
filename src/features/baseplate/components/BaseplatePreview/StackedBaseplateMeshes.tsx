@@ -6,7 +6,7 @@
 import { useEffect, useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -66,7 +66,7 @@ export function StackedBaseplateMeshes({
   separationMm,
   onBounds,
 }: StackedBaseplateMeshesProps) {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const {
     drawerWidth,
     drawerDepth,

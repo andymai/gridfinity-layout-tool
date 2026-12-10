@@ -16,7 +16,7 @@
 import { Line, Text } from '@react-three/drei';
 import { useMemo } from 'react';
 import type { AssembledSegment } from '@/shared/printSettings/assembledHeight';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { DimensionLine } from '@/shared/components/preview/DimensionLine';
 
@@ -87,7 +87,7 @@ export function BinDimensions({
   segmentLabel,
   stackPitchLabel,
 }: BinDimensionsProps) {
-  const colors = useThreeColors();
+  const colors = usePreviewColors();
   const { readout } = useMeasureUnit();
   // Y axis uses gridUnitMmY when set (non-square grid); otherwise equals X.
   const gridUnitMmYEff = gridUnitMmY ?? gridUnitMm;

@@ -2,7 +2,12 @@ import { useTranslation } from '@/i18n';
 import { Button } from '@/design-system';
 
 interface PreviewColorPickerProps {
-  colors: ReadonlyArray<{ readonly color: string; readonly nameKey: string }>;
+  /** `fill` is the swatch's CSS background when it is not the plain color. */
+  colors: ReadonlyArray<{
+    readonly color: string;
+    readonly nameKey: string;
+    readonly fill?: string;
+  }>;
   previewColor: string;
   onColorSelect: (color: string) => void;
 }
@@ -16,7 +21,7 @@ export function PreviewColorPicker({
   const t = useTranslation();
   return (
     <div className="grid grid-cols-7 gap-1.5">
-      {colors.map(({ color, nameKey }) => (
+      {colors.map(({ color, nameKey, fill }) => (
         <Button
           key={color}
           type="button"
@@ -26,6 +31,7 @@ export function PreviewColorPicker({
             previewColor === color ? 'ring-2 ring-accent bg-surface-hover' : ''
           }`}
           aria-label={t('colors.colorAriaLabel', { name: t(nameKey) })}
+          title={t(nameKey)}
           aria-selected={previewColor === color}
           role="option"
         >
@@ -33,7 +39,7 @@ export function PreviewColorPicker({
             className={`inline-block h-6 w-6 rounded border transition-transform hover:scale-105 ${
               previewColor === color ? 'border-accent' : 'border-stroke-subtle/50'
             }`}
-            style={{ backgroundColor: color }}
+            style={{ background: fill ?? color }}
           />
         </Button>
       ))}

@@ -14,6 +14,7 @@
 import type { WebGLRenderer, Scene, PerspectiveCamera } from 'three';
 import { Vector3 } from 'three';
 import { calculateIdealDistance } from '../components/BaseplatePreview/cameraUtils';
+import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
 
 /** Thumbnail edge length for IndexedDB storage (crisp at any card size). */
 const THUMBNAIL_SIZE = 384;
@@ -196,8 +197,10 @@ export function captureBaseplateThumbnailAtPreset(
       }
     });
 
-    renderer.render(scene, camera);
-    return captureThumbnail(options);
+    return withThemePreviewColors(() => {
+      renderer.render(scene, camera);
+      return captureThumbnail(options);
+    });
   } catch {
     return captureThumbnail(options);
   } finally {

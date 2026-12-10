@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { useSettingsStore } from '@/core/store';
 import { PreviewControls } from './PreviewControls';
 
 describe('PreviewControls', () => {
@@ -82,6 +83,32 @@ describe('PreviewControls', () => {
 
     fireEvent.mouseDown(document.body);
     expect(screen.queryAllByRole('listbox').length).toBe(0);
+  });
+
+  describe('preview background', () => {
+    afterEach(() => {
+      act(() => useSettingsStore.getState().resetSettingKeys(['previewBackground']));
+    });
+
+    it('keeps the popover open after a background pick', () => {
+      render(<PreviewControls {...defaultProps} />);
+      fireEvent.click(screen.getAllByLabelText(/Change preview color/)[0]);
+      fireEvent.click(screen.getAllByRole('option', { name: 'White color' })[0]);
+      expect(useSettingsStore.getState().settings.previewBackground).toBe('#ffffff');
+      expect(screen.getAllByRole('listbox', { name: 'Background colors' }).length).toBeGreaterThan(
+        0
+      );
+    });
+
+    it('offers only the background while multi-color is on', () => {
+      render(<PreviewControls {...defaultProps} backgroundOnly />);
+      expect(screen.queryAllByLabelText(/Change preview color/)).toHaveLength(0);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Background' })[0]);
+      expect(screen.getAllByRole('listbox', { name: 'Background colors' }).length).toBeGreaterThan(
+        0
+      );
+      expect(screen.queryAllByRole('listbox', { name: /preview color options/i })).toHaveLength(0);
+    });
   });
 
   it('hides color picker button when hideColorPicker is true', () => {

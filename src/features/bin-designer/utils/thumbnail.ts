@@ -24,6 +24,8 @@ import {
 } from './cameraFraming';
 import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
+import { hasCustomPreviewBackground } from '@/shared/components/preview/usePreviewColors';
+import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
 
 /** Thumbnail size for IndexedDB storage (high res for crisp display at any size) */
 const THUMBNAIL_SIZE = 384;
@@ -92,16 +94,18 @@ export function captureThumbnailPNG(): Promise<Uint8Array | null> {
     const srcX = (src.width - srcSize) / 2;
     const srcY = (src.height - srcSize) / 2;
 
-    ctx.drawImage(
-      src,
-      srcX,
-      srcY,
-      srcSize,
-      srcSize,
-      0,
-      0,
-      THREEMF_THUMBNAIL_SIZE,
-      THREEMF_THUMBNAIL_SIZE
+    withThemeFrame(() =>
+      ctx.drawImage(
+        src,
+        srcX,
+        srcY,
+        srcSize,
+        srcSize,
+        0,
+        0,
+        THREEMF_THUMBNAIL_SIZE,
+        THREEMF_THUMBNAIL_SIZE
+      )
     );
 
     return new Promise((resolve) => {
@@ -152,7 +156,39 @@ export interface BinFramingDimensions {
   heightUnitMm: number;
 }
 
+/**
+ * Run `draw` on a frame of the current view in theme colors, when this device
+ * shows a custom preview background, then repaint the view in its own colors.
+ */
+function withThemeFrame<T>(draw: () => T): T {
+  const renderer = previewRenderer;
+  const scene = previewScene;
+  const camera = previewCamera;
+  if (!renderer || !scene || !camera || !hasCustomPreviewBackground()) return draw();
+  try {
+    return withThemePreviewColors(() => {
+      renderer.render(scene, camera);
+      return draw();
+    });
+  } finally {
+    try {
+      renderer.render(scene, camera);
+    } catch {
+      // A lost context repaints on its next frame.
+    }
+  }
+}
+
 export function captureThumbnail(options?: ThumbnailCaptureOptions): string | null {
+  if (!previewCanvasEl) return null;
+  try {
+    return withThemeFrame(() => drawPreviewCanvas(options));
+  } catch {
+    return drawPreviewCanvas(options);
+  }
+}
+
+function drawPreviewCanvas(options?: ThumbnailCaptureOptions): string | null {
   if (!previewCanvasEl) return null;
 
   const size = options?.size ?? THUMBNAIL_SIZE;
@@ -502,11 +538,14 @@ export function captureThumbnailAtPreset(
       }
     });
 
-    // Render one frame at preset angle
-    previewRenderer.render(previewScene, previewCamera);
-
-    // Capture from the canvas
-    const result = captureThumbnail(options);
+    // Render one frame at preset angle, in theme colors, and capture it
+    const renderer = previewRenderer;
+    const scene = previewScene;
+    const camera = previewCamera;
+    const result = withThemePreviewColors(() => {
+      renderer.render(scene, camera);
+      return drawPreviewCanvas(options);
+    });
 
     // Restore ghost visibility
     for (const { obj } of hiddenObjects) {

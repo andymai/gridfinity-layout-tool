@@ -106,6 +106,7 @@ import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
+import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
 const DEFAULT_COLOR = '#d4d8dc';
@@ -198,8 +199,11 @@ function DesignerKeyboard({
 
 export function PreviewCanvas(props: PreviewCanvasProps = {}) {
   const itemKind = useDisplayedDesigner((s) => s.itemKind);
-  if (itemKind === 'assembly') return <WorkshopCanvas />;
-  return <BinPreviewCanvas {...props} />;
+  return (
+    <PreviewBackgroundScope value>
+      {itemKind === 'assembly' ? <WorkshopCanvas /> : <BinPreviewCanvas {...props} />}
+    </PreviewBackgroundScope>
+  );
 }
 
 function BinPreviewCanvas({
@@ -820,7 +824,8 @@ function BinPreviewCanvas({
               needsSplit={needsSplit}
               splitViewMode={splitViewMode}
               onSplitViewModeChange={setSplitViewMode}
-              hideColorPicker={showColors || isPreview}
+              hideColorPicker={isPreview}
+              backgroundOnly={showColors}
               {...(isPreview
                 ? {}
                 : {

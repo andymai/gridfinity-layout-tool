@@ -25,6 +25,8 @@ import {
   __setEdgeVisibility,
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
+import { useSettingsStore } from '@/core/store';
+import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
   let mockCanvas: HTMLCanvasElement;
@@ -355,6 +357,84 @@ describe('captureCommunityThumbnails', () => {
     setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
 
     await expect(captureCommunityThumbnails(DIMS)).resolves.toBeNull();
+  });
+});
+
+describe('captures on a custom preview background', () => {
+  let mockCanvas: HTMLCanvasElement;
+  let drawnInTheme: boolean[];
+
+  beforeEach(() => {
+    mockCanvas = document.createElement('canvas');
+    mockCanvas.width = 800;
+    mockCanvas.height = 600;
+    drawnInTheme = [];
+    const mockCtx = {
+      drawImage: vi.fn(() => drawnInTheme.push(isPreviewCaptureThemeOnly())),
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      contextId: string
+    ) {
+      return contextId === '2d' && this !== mockCanvas ? mockCtx : null;
+    } as typeof HTMLCanvasElement.prototype.getContext);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+      'data:image/webp;base64,mockThumb'
+    );
+    setPreviewCanvas(mockCanvas);
+  });
+
+  afterEach(() => {
+    clearPreviewCanvas();
+    useSettingsStore.getState().resetSettingKeys(['previewBackground']);
+    vi.restoreAllMocks();
+  });
+
+  function registerRenderer(): boolean[] {
+    const renderedInTheme: boolean[] = [];
+    const renderer = {
+      render: vi.fn(() => renderedInTheme.push(isPreviewCaptureThemeOnly())),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    return renderedInTheme;
+  }
+
+  it('renders each community shot in theme colors, then repaints in the chosen ones', async () => {
+    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
+    const renderedInTheme = registerRenderer();
+
+    await captureCommunityThumbnails(DIMS);
+
+    expect(renderedInTheme).toEqual([true, false, true, false, true, false]);
+    expect(drawnInTheme).toEqual([true, true, true]);
+  });
+
+  it('redraws the current view in theme colors before it captures', () => {
+    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
+    const renderedInTheme = registerRenderer();
+
+    expect(captureThumbnail()).toBe('data:image/webp;base64,mockThumb');
+    expect(renderedInTheme).toEqual([true, false]);
+    expect(drawnInTheme).toEqual([true]);
+  });
+
+  it('draws the 3MF thumbnail from a theme-color frame', async () => {
+    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
+    const renderedInTheme = registerRenderer();
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(null));
+
+    await captureThumbnailPNG();
+
+    expect(renderedInTheme).toEqual([true, false]);
+    expect(drawnInTheme).toEqual([true]);
+  });
+
+  it('captures the current view as it is for the theme default', () => {
+    const renderedInTheme = registerRenderer();
+
+    expect(captureThumbnail()).toBe('data:image/webp;base64,mockThumb');
+    expect(renderedInTheme).toEqual([]);
+    expect(drawnInTheme).toEqual([false]);
   });
 });
 
