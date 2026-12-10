@@ -286,6 +286,57 @@ describe('docs-ask streaming', () => {
     );
   });
 
+  /** A request that does part of the work of a question, then calls a browser tool. */
+  function waitsForBrowser(part: { costUsd: number; step: string; link: string }) {
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      options.send({ type: 'message', content: [browserCall] } as never);
+      const spent = { ...generation, costUsd: part.costUsd };
+      options.progress.generations.push(spent);
+      options.progress.steps.push(part.step);
+      options.progress.links.push(part.link);
+      return Promise.resolve({
+        ...result(''),
+        generations: [spent],
+        pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
+      });
+    });
+  }
+  type Signed = Record<string, unknown> & {
+    signature: string;
+    trace: { id: string; seconds: number; costUsd: number; steps: string[]; links: string[] };
+  };
+  const signedEnvelope = (events: { event: string; data: Record<string, unknown> }[]) => {
+    const pending = (events.find((e) => e.event === 'pending')?.data as { pending: Signed })
+      .pending;
+    const { signature, ...fields } = pending;
+    expect(signature).toBe(
+      pendingSignature(key('docs-ask pending signature'), fields as never, SESSION)
+    );
+    return pending;
+  };
+  const startTrace = (events: { event: string; data: Record<string, unknown> }[]) =>
+    events.find((e) => e.event === 'start')?.data.traceId;
+
+  it('signs the trace of the question into the envelope, under the trace id of its start', async () => {
+    waitsForBrowser({ costUsd: 0.25, step: 'Reading your layout', link: '/layouts/layers' });
+    const { events } = await post({
+      op: 'ask',
+      sessionId: 'abc12345-tab',
+      question: 'What is in my drawer?',
+      page: '/layouts/layers',
+      locale: 'en',
+      turns: [],
+    });
+    const { trace } = signedEnvelope(events);
+    expect(trace).toMatchObject({
+      id: startTrace(events),
+      costUsd: 0.25,
+      steps: ['Reading your layout'],
+      links: ['/layouts/layers'],
+    });
+    expect(trace.seconds).toBeGreaterThanOrEqual(0);
+  });
+
   describe('resume', () => {
     const shared = { callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } };
     function envelope(overrides: Record<string, unknown> = {}) {
@@ -332,6 +383,44 @@ describe('docs-ask streaming', () => {
           SESSION
         )
       ).toBe(true);
+    });
+
+    it('keeps the trace id of the first request and adds the second to its totals', async () => {
+      waitsForBrowser({ costUsd: 0.25, step: 'Reading your layout', link: '/layouts/layers' });
+      const asked = await post({
+        op: 'ask',
+        sessionId: 'abc12345-tab',
+        question: 'What is in my drawer?',
+        page: '/layouts/layers',
+        locale: 'en',
+        turns: [],
+      });
+      const first = signedEnvelope(asked.events);
+
+      waitsForBrowser({ costUsd: 0.5, step: 'Reading your layout again', link: '/bins' });
+      const resumed = await resume(first);
+      expect(resumed.status).toBe(200);
+      const { trace } = signedEnvelope(resumed.events);
+      expect(startTrace(resumed.events)).not.toBe(first.trace.id);
+      expect(trace).toMatchObject({
+        id: first.trace.id,
+        costUsd: 0.75,
+        steps: ['Reading your layout', 'Reading your layout again'],
+        links: ['/layouts/layers', '/bins'],
+      });
+      expect(trace.seconds).toBeGreaterThanOrEqual(first.trace.seconds);
+    });
+
+    it('goes on from an envelope without a trace, and starts its trace at this request', async () => {
+      waitsForBrowser({ costUsd: 0.5, step: 'Reading your layout', link: '/bins' });
+      const { events, status } = await resume(envelope());
+      expect(status).toBe(200);
+      const { trace } = signedEnvelope(events);
+      expect(trace).toMatchObject({
+        id: startTrace(events),
+        costUsd: 0.5,
+        steps: ['Reading your layout'],
+      });
     });
 
     it('checks a resume against the running total that the envelope signed', async () => {

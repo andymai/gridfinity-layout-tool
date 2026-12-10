@@ -14,6 +14,7 @@ import type { AskCommand } from '../agent/index.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
+import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
 import { photoNoteSchema, photoNoteText, photoSchema, signedPhoto } from './photo.js';
 import type { PhotoNote, SentPhoto } from './photo.js';
 import { contextMessage } from './prompt.js';
@@ -109,6 +110,16 @@ const summarySchema = z.object({
 });
 export type ChatSummary = z.infer<typeof summarySchema>;
 
+const traceCount = z.number().nonnegative();
+const traceList = z.array(z.string().max(TRACE_ITEM_MAX)).max(TRACE_LIST_MAX);
+const pendingTraceSchema = z.object({
+  id: z.uuid(),
+  seconds: traceCount,
+  costUsd: traceCount,
+  steps: traceList,
+  links: traceList,
+});
+
 const pendingSchema = z.object({
   question: clean(z.string().min(1).max(MAX_QUESTION_CHARS)),
   page: pageField,
@@ -120,6 +131,7 @@ const pendingSchema = z.object({
   tokens: z.number().int().min(0).max(10_000_000),
   command: commandField,
   photo: photoNoteSchema.optional(),
+  trace: pendingTraceSchema.optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),

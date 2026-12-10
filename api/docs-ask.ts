@@ -25,9 +25,9 @@ import {
   turnSignature,
   userTurn,
 } from './_lib/docsAsk/history.js';
-import type { ChatSummary, StoredTurn } from './_lib/docsAsk/history.js';
+import type { ChatSummary, PendingTurn, StoredTurn } from './_lib/docsAsk/history.js';
 import { pendingKey, turnKey } from './_lib/docsAsk/keys.js';
-import { claimNonce, pendingCheck, pendingSignature } from './_lib/docsAsk/pending.js';
+import { claimNonce, nextTrace, pendingCheck, pendingSignature } from './_lib/docsAsk/pending.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { noteOf, readPhoto, resumedPhoto } from './_lib/docsAsk/photo.js';
 import type { SentPhoto } from './_lib/docsAsk/photo.js';
@@ -116,6 +116,7 @@ interface TurnRequest {
     readonly messages: readonly unknown[];
     readonly results: readonly ClientResult[];
     readonly rounds: number;
+    readonly trace?: PendingTurn['trace'];
   };
 }
 
@@ -218,6 +219,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     const envelopeKey = pendingKey(turn.door);
     if (result.pending !== null) {
       if (envelopeKey === null) throw new Error('No key to sign a pending turn');
+      const seconds = (performance.now() - started) / 1000;
       const pending = {
         ...fields,
         messages: sent,
@@ -226,6 +228,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
         tokens: tokens ?? turn.floor,
         issuedAt: Date.now(),
         nonce: randomUUID(),
+        trace: nextTrace(turn.earlier.trace, traceId, seconds, progress),
       };
       writeEvent(res, 'pending', {
         traceId,
@@ -427,6 +430,7 @@ async function handleResume(
       messages: pending.messages,
       results: [...pending.results, ...results],
       rounds: pending.rounds,
+      ...(pending.trace === undefined ? {} : { trace: pending.trace }),
     },
   });
 }
