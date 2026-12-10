@@ -1,0 +1,27 @@
+src/agent/tools/planDrawers.ts
+  s_6730eb4d5ad4dc::t_796b61f7db4c3d 105
+src/shared/plan/assignDrawers.test.ts
+  s_6730eb4d5ad4dc::t_796b61f7db4c3d 23-37
+src/agent/tools/planDrawers.test.ts
+  s_6730eb4d5ad4dc::t_73c10d51b6ed2f 180-182
+  s_6730eb4d5ad4dc::t_783d4dc89f8be4 172-179
+  s_6730eb4d5ad4dc::t_2014ac903b38a7 152-171,183-184
+src/shared/plan/assignDrawers.ts
+  s_6730eb4d5ad4dc::t_796b61f7db4c3d 21-22,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "291719f585963bff2d0830acace816872e1bed17",
+  "prompts": {},
+  "sessions": {
+    "s_6730eb4d5ad4dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97ecf1d2-4286-4721-9420-e6b9efe74252",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
