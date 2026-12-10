@@ -134,9 +134,9 @@ Each email has a link to a page where you can stop one kind of email or all of t
 
 ### Page view counts
 
-These docs also count page views with Vercel Web Analytics, a service of the company that hosts the site. The Layout Tool itself doesn't send these counts. Each page view of the docs records the page address, the page that linked to it, your approximate location, and your browser and device type.
+When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open, and nothing else. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
 
-The counts use no cookie and no ID in your browser. Vercel groups one visitor's page views with a value made from the request, and discards that value after 24 hours. The <Ui k="settings.helpImprove" /> switch doesn't stop these counts. A self-hosted copy of the docs doesn't send them.
+The docs use the same anonymous ID as the Layout Tool, so your docs pages and your use of the Layout Tool count as one visitor. When the switch is off, the docs send no page views. A self-hosted copy of the docs doesn't send them.
 
 ### Server error logs
 

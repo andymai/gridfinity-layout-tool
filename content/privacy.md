@@ -14,7 +14,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 ## Summary
 
 - We collect **anonymous analytics** to improve the app (you can opt out)
-- We count **page views** without cookies or an ID in your browser
+- When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -36,7 +36,7 @@ We use [PostHog](https://posthog.com) to understand how people use the app. This
 
 **Analytics is optional.** You can disable it in Settings > Privacy > "Help improve suggestions."
 
-When analytics is disabled, the app sends no data to PostHog. Analytics is anonymous unless you turn on product emails (see below).
+When analytics is disabled, the app and the docs send no data to PostHog. Analytics is anonymous unless you turn on product emails (see below).
 
 We also respect your browser's privacy settings. If your browser sends a [Global Privacy Control](https://globalprivacycontrol.org/) (GPC) or Do Not Track signal, analytics is disabled by default. You can still enable it manually in Settings if you choose.
 
@@ -52,13 +52,13 @@ With analytics disabled, Ask AI sends no questions, answers, tool inputs or feed
 
 ### Page View Counts
 
-The [docs](/docs) count page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), a service of the company that hosts this site. The app doesn't send these counts. Each page view of the docs records:
+When analytics is enabled, the [docs](/docs) send a page view to PostHog for each page you open. They send nothing else: no clicks, no session recordings and no errors. Each page view records:
 
 - The page address and the page that linked to it
 - Approximate location (country, region and city)
 - Browser, operating system and device type
 
-Vercel Web Analytics sets no cookie and stores no ID in your browser. It groups one visitor's page views with a value made from the request, and discards that value after 24 hours. The analytics setting above doesn't turn these counts off. Self-hosted copies of the docs don't send them.
+The docs use the same anonymous PostHog ID as the app, which is stored in your browser, so your docs page views and app use count as one visitor. When analytics is disabled, the docs send no page views. Self-hosted copies of the docs don't send them.
 
 ### Server Error Logs
 
@@ -174,7 +174,7 @@ Signed-in users can report a published design, whether or not they have publishe
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Answers to Ask AI questions in the docs and the app   | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
-| Vercel     | Hosting, storage & page view counts                   | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
+| Vercel     | Hosting & storage                                     | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in) | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
 | GitHub     | Sign-in for sync and publishing (only if you sign in) | [docs.github.com/site-policy/privacy-policies/github-general-privacy-statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
@@ -198,7 +198,7 @@ You can:
 - **Local data:** Stored indefinitely until you clear it
 - **Shared layouts:** Stored until you delete them (or we may remove inactive shares after 12 months)
 - **Analytics:** Retained by PostHog per their data retention policy
-- **Page view counts:** Retained by Vercel per their data retention policy
+- **Docs page views:** Retained by PostHog per their data retention policy, like the rest of the analytics
 - **Server error logs:** 14 days, then PostHog deletes them
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
