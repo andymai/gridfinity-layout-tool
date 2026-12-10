@@ -56,7 +56,7 @@ export type ProposeChangesData = z.infer<typeof proposeChangesData>;
 export const CHANGES_DECLINED =
   'The reader chose not to apply these changes, so the layout did not change. Do not propose them again in this answer.';
 export const CHANGES_UNAVAILABLE =
-  'The app could not preview these changes: the reader has no layout of their own open, for example a shared preview. Nothing changed.';
+  'The app could not preview these changes: the reader has no layout of their own open, for example a plan or a shared layout on screen. Nothing changed. Such a layout takes changes after the reader saves it to their layouts.';
 
 export function formatProposeChanges(data: ProposeChangesData, summary: string): string {
   if (data.outcome === 'refused') {

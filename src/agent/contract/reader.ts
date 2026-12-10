@@ -136,7 +136,13 @@ export const myLayoutData = z
   .strict();
 export type MyLayoutData = z.infer<typeof myLayoutData>;
 
-export const readMyLayoutData = z.object({ layout: myLayoutData.nullable() }).strict();
+export const readMyLayoutData = z
+  .object({
+    layout: myLayoutData.nullable(),
+    /** The layout is a plan or a shared layout on screen, not one of the reader's own. */
+    preview: z.literal(true).optional(),
+  })
+  .strict();
 export type ReadMyLayoutData = z.infer<typeof readMyLayoutData>;
 
 export const mySettingsData = z
@@ -218,11 +224,15 @@ export function formatMyLayout(data: MyLayoutData): string {
   return lines.join('\n');
 }
 
+const PREVIEW_NOTE =
+  'This layout is a preview on screen, such as a plan or a shared layout, and the reader has not saved it. It takes no changes. Give a new plan with plan_layout, or ask the reader to save it to their layouts first, with the button on the preview banner.';
+
 export function formatReadMyLayout(data: ReadMyLayoutData): string {
   if (data.layout === null) {
     return `${FRAME}\nThe reader has no layout with that id. Use an id from list_my_layouts.`;
   }
-  return formatMyLayout(data.layout);
+  const layout = formatMyLayout(data.layout);
+  return data.preview ? `${layout}\n${PREVIEW_NOTE}` : layout;
 }
 
 export function formatMySettings(data: MySettingsData): string {

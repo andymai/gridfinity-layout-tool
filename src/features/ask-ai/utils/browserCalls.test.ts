@@ -119,8 +119,11 @@ describe('prepareCalls', () => {
     expect(calls[1]?.settled).toBeUndefined();
   });
 
-  it('reads no layout of the reader while the editor shows a preview', async () => {
-    useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID });
+  it('reads the preview that the editor shows as a preview, and lists none as open', async () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ name: 'Cutlery plan', bins: [pliers] }),
+      activeLayoutId: SHARED_PREVIEW_ID,
+    });
     const [read, list] = await prepareCalls(
       [
         { id: 'r', name: 'read_my_layout', input: {} },
@@ -128,7 +131,10 @@ describe('prepareCalls', () => {
       ],
       t
     );
-    expect(read).toMatchObject({ data: { layout: null }, title: 'askAi.read.noLayout' });
+    expect(read).toMatchObject({
+      data: { layout: { name: 'Cutlery plan' }, preview: true },
+      title: 'askAi.read.layout {"name":"Cutlery plan"}',
+    });
     expect(list?.data).toMatchObject({ layouts: [{ id: 'desk', active: false }] });
   });
 });

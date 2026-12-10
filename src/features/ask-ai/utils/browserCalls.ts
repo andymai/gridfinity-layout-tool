@@ -40,7 +40,7 @@ import type { DesignCallData } from './designCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
-import { isRealLayoutId } from '@/core/constants';
+import { SHARED_PREVIEW_ID, isRealLayoutId } from '@/core/constants';
 import { designId } from '@/core/types';
 import { err, getUserMessage, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
@@ -70,6 +70,10 @@ const source: ReaderSource = {
   openId: () => {
     const id = useLayoutStore.getState().activeLayoutId;
     return isRealLayoutId(id) ? id : null;
+  },
+  preview: () => {
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    return activeLayoutId === SHARED_PREVIEW_ID ? layout : null;
   },
 };
 

@@ -31,6 +31,8 @@ export interface ReaderSource {
    * preview. Without it, the library's active layout is the open one.
    */
   openId?(): string | null;
+  /** The layout that the editor shows while it is not one of the reader's own. */
+  preview?(): Layout | null;
 }
 
 // The app opens the first entry when the stored active id matches none.
@@ -106,6 +108,8 @@ export async function runReaderTool(
     if (!isOk(read)) return read;
     const library = read.value;
     const id = parsed.data.layoutId ?? openId(source, library);
+    const shown = parsed.data.layoutId === undefined && id === null ? source.preview?.() : null;
+    if (shown) return ok({ layout: summarizeLayout(shown), preview: true });
     const entry = library?.entries.find((candidate) => candidate.id === id);
     if (id === null || entry === undefined) return ok({ layout: null });
     const layout = await source.layout(id);

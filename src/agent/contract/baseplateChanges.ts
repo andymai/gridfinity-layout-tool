@@ -68,7 +68,7 @@ export type ProposeBaseplateChangesData = z.infer<typeof proposeBaseplateChanges
 export const BASEPLATE_CHANGES_DECLINED =
   'The reader chose not to apply these baseplate changes, so the baseplate did not change. Do not propose them again in this answer.';
 export const BASEPLATE_CHANGES_UNAVAILABLE =
-  'The app could not prepare these baseplate changes: the reader has no layout of their own open, for example a shared preview. Nothing changed.';
+  'The app could not prepare these baseplate changes: the reader has no layout of their own open, for example a plan or a shared layout on screen. Nothing changed. Such a layout takes changes after the reader saves it to their layouts.';
 
 export function formatProposeBaseplateChanges(
   data: ProposeBaseplateChangesData,
