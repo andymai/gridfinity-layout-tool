@@ -54,6 +54,7 @@ import {
 } from './gate.core.ts';
 import {
   MAX_TRIAGE_ATTEMPTS,
+  TRIAGE_STOPPED_MARKER,
   approvedBy,
   awaitsApproval,
   hasReporterReplyAfter,
@@ -63,6 +64,7 @@ import {
   shouldTriage,
   type Reaction,
 } from './intake.core.ts';
+import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
@@ -74,6 +76,7 @@ import {
   ghLines,
   git,
   labeledTimes,
+  lastReportAt,
   listComments,
   listIssues,
   note,
@@ -259,7 +262,7 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
       addLabels(issue.number, [LABEL.triaged]);
       postComment(
         issue.number,
-        `@${config.maintainers[0]} Triage stopped ${MAX_TRIAGE_ATTEMPTS} times without a result, so I did not write a task for this report.`
+        `@${config.maintainers[0]} Triage stopped ${MAX_TRIAGE_ATTEMPTS} times without a result, so I did not write a task for this report.\n\n${TRIAGE_STOPPED_MARKER}`
       );
       continue;
     }
@@ -313,7 +316,21 @@ async function dispatch(config: FactoryConfig): Promise<void> {
       process.exitCode = 1;
       note(`Wake: ${error instanceof Error ? error.message : String(error)}`);
     }
+    try {
+      startReportIfDue();
+    } catch (error) {
+      process.exitCode = 1;
+      note(`Report: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
+}
+
+/** The report has a Monday cron, and GitHub starts few cron runs, so the dispatcher starts it too. */
+function startReportIfDue(): void {
+  if (!reportDue(lastReportAt(), new Date())) return;
+  if (hasActiveRun(runsOf(REPORT_WORKFLOW, 0))) return;
+  gh(['workflow', 'run', REPORT_WORKFLOW]);
+  note('The weekly report is due, so the report workflow starts.');
 }
 
 function dispatchWake(config: FactoryConfig): number | null {

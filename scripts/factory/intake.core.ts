@@ -1,6 +1,7 @@
 import {
   LABEL,
   hasFactoryLabel,
+  hasMaintainerReplyAfter,
   isConventionalTitle,
   isTrustedAuthor,
   normalizeLogin,
@@ -115,6 +116,45 @@ export function lastQuestionAt(
       )
       .at(-1)?.createdAt ?? null
   );
+}
+
+export const TRIAGE_STOPPED_MARKER = '<!-- factory-intake:stopped -->';
+/** The dispatcher posts the stop with its GITHUB_TOKEN. */
+const DISPATCHER = 'github-actions[bot]';
+
+function unanswered(
+  comments: readonly ThreadComment[],
+  config: FactoryConfig,
+  handOff: (c: ThreadComment) => boolean
+): boolean {
+  const last = comments.filter(handOff).at(-1);
+  return last !== undefined && !hasMaintainerReplyAfter(comments, last.createdAt, config);
+}
+
+export function decisionPending(
+  comments: readonly ThreadComment[],
+  config: FactoryConfig
+): boolean {
+  return unanswered(
+    comments,
+    config,
+    (c) => normalizeLogin(c.author) === config.bot && c.body.includes(outcomeMarker(LABEL.triaged))
+  );
+}
+
+export function triageStoppedPending(
+  comments: readonly ThreadComment[],
+  config: FactoryConfig
+): boolean {
+  return unanswered(
+    comments,
+    config,
+    (c) => normalizeLogin(c.author) === DISPATCHER && c.body.includes(TRIAGE_STOPPED_MARKER)
+  );
+}
+
+export function isTriageStop(author: string, body: string): boolean {
+  return normalizeLogin(author) === DISPATCHER && body.includes(TRIAGE_STOPPED_MARKER);
 }
 
 export interface Reaction {

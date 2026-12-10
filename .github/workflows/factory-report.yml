@@ -1,0 +1,53 @@
+name: Factory report
+
+# Posts the weekly factory report as an issue with the factory:report label,
+# and closes the report before it (scripts/factory/report.ts). GitHub starts
+# few of this repo's cron runs, so the dispatcher also starts this workflow
+# when the last report is 6.5 days old. A run with a newer report posts nothing.
+#
+# Off unless the repository variable FACTORY_ENABLED is 'true'.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Post a report even when the last one is less than 6.5 days old.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Report
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Post the report
+        run: node scripts/factory/report.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
+          FACTORY_FORCE: ${{ inputs.force }}

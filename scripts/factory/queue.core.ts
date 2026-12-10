@@ -12,6 +12,7 @@ export const LABEL = {
   asked: 'factory:asked',
   triaged: 'factory:triaged',
   proposed: 'factory:proposed',
+  report: 'factory:report',
 } as const;
 
 const STATE_LABELS: ReadonlySet<string> = new Set(Object.values(LABEL));

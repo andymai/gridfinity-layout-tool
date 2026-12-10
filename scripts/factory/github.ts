@@ -2,7 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import type { PullSummary, Review } from './gate.core.ts';
 import { intakeSource } from './intake.core.ts';
-import type { FactoryConfig, IssueDetail, IssueSummary, ThreadComment } from './queue.core.ts';
+import {
+  LABEL,
+  type FactoryConfig,
+  type IssueDetail,
+  type IssueSummary,
+  type ThreadComment,
+} from './queue.core.ts';
 import { TIMER_WORKFLOW, parseTimer, planWake, timerAt, type Timer } from './wake.core.ts';
 
 export function env(name: string): string {
@@ -207,4 +213,11 @@ export function scheduleWake(workflow: string, wantAt: number | null): void {
       // The timer finished between the list and the cancel.
     }
   }
+}
+
+export function lastReportAt(): string | null {
+  const latest = ghJson([
+    `repos/${repo()}/issues?labels=${encodeURIComponent(LABEL.report)}&state=all&per_page=1`,
+  ]) as readonly { created_at: string }[];
+  return latest[0]?.created_at ?? null;
 }
