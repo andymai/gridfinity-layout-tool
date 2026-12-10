@@ -373,6 +373,40 @@ export function planFinish(outcome: Outcome, runUrl: string, config: FactoryConf
   };
 }
 
+export interface ClosedPull {
+  readonly number: number;
+  readonly merged: boolean;
+}
+
+/**
+ * The labels of a task marked factory:pr-open or factory:failed. `latest` is
+ * its most recent closed agent PR. A merged PR closes its task a moment later,
+ * and an open task with no factory label queues again, so only a closed task
+ * loses the label after a merge. A reopened PR takes its task back from
+ * factory:failed, or a reply would start a second PR.
+ */
+export function settlePrOpen(
+  task: IssueSummary,
+  hasOpenPr: boolean,
+  latest: ClosedPull | null
+): LabelPlan | null {
+  const prOpen = task.labels.includes(LABEL.prOpen);
+  if (task.state === 'closed') {
+    return prOpen ? { add: [], remove: [LABEL.prOpen], comment: null } : null;
+  }
+  if (hasOpenPr) {
+    return task.labels.includes(LABEL.failed)
+      ? { add: [LABEL.prOpen], remove: [LABEL.failed], comment: null }
+      : null;
+  }
+  if (!prOpen || latest === null || latest.merged) return null;
+  return {
+    add: [LABEL.failed],
+    remove: [LABEL.prOpen],
+    comment: `PR #${latest.number} closed without a merge, so this task stopped. Reply here, and I will pick the task up again.`,
+  };
+}
+
 export interface SessionSummary {
   readonly permissionMode: string | null;
   readonly turns: number | null;

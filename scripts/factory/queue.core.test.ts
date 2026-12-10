@@ -19,6 +19,7 @@ import {
   parseResult,
   pickNext,
   planFinish,
+  settlePrOpen,
   shouldAutoQueue,
   startOfUtcDay,
   withJustQueued,
@@ -451,6 +452,52 @@ describe('planFinish', () => {
     expect(plan.add).toEqual([LABEL.failed]);
     expect(plan.comment).toContain('Tests do not run.');
     expect(plan.comment).toContain(runUrl);
+  });
+});
+
+describe('settlePrOpen', () => {
+  const task = issue({ number: 5, labels: [LABEL.prOpen] });
+
+  it('drops the label from a closed task', () => {
+    expect(settlePrOpen({ ...task, state: 'closed' }, false, null)).toEqual({
+      add: [],
+      remove: [LABEL.prOpen],
+      comment: null,
+    });
+  });
+
+  it('leaves a task alone while its PR is open', () => {
+    expect(settlePrOpen(task, true, { number: 9, merged: false })).toBeNull();
+  });
+
+  it('leaves an open task alone after a merge, so that it does not queue again', () => {
+    expect(settlePrOpen(task, false, { number: 9, merged: true })).toBeNull();
+  });
+
+  it('leaves an open task alone when no closed PR is found', () => {
+    expect(settlePrOpen(task, false, null)).toBeNull();
+  });
+
+  it('stops the task when its PR closes without a merge', () => {
+    const plan = settlePrOpen(task, false, { number: 9, merged: false });
+    expect(plan?.add).toEqual([LABEL.failed]);
+    expect(plan?.remove).toEqual([LABEL.prOpen]);
+    expect(plan?.comment).toContain('PR #9');
+  });
+
+  it('takes a failed task back when its PR opens again', () => {
+    const failed = issue({ number: 5, labels: [LABEL.failed] });
+    expect(settlePrOpen(failed, true, { number: 9, merged: false })).toEqual({
+      add: [LABEL.prOpen],
+      remove: [LABEL.failed],
+      comment: null,
+    });
+  });
+
+  it('leaves a failed task with no open PR alone', () => {
+    const failed = issue({ number: 5, labels: [LABEL.failed] });
+    expect(settlePrOpen(failed, false, { number: 9, merged: false })).toBeNull();
+    expect(settlePrOpen({ ...failed, state: 'closed' }, false, null)).toBeNull();
   });
 });
 

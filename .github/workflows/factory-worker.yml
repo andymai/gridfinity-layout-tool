@@ -139,7 +139,7 @@ jobs:
           # remote, config, or -c); it does not stop code from running, since
           # tests run code.
           claude_args: >-
-            --model claude-opus-5-5 --max-turns 250
+            --model claude-opus-5-5 --max-turns 400
             --allowedTools "Edit(./**),Bash(pnpm run:*),Bash(pnpm exec vitest:*),Bash(pnpm exec tsgo:*),Bash(pnpm exec oxlint:*),Bash(pnpm exec oxfmt:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git rm:*),Bash(git mv:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(rg:*),Bash(grep:*),Bash(mkdir:*)"
             --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(curl:*),Bash(wget:*)"
           prompt: |
@@ -158,6 +158,7 @@ jobs:
             9. Start each command with the tool itself, from the repository root, which is the working directory. Do not put cd, an environment variable, or a script file before it: an allow list matches the start of each command and denies the rest. For tests, use pnpm run test:run or pnpm exec vitest.
             10. Run each command in the foreground and wait for it. Do not use a background command or Monitor: this run ends when you end your turn, so a background result never reaches you.
             11. Keep temporary files in .factory/, which git ignores. Other folders outside the repository are closed to you.
+            12. Change files only with the Edit and Write tools. To undo your change to a file, use git restore <path>. The allow list denies cp, sed, python3, and git checkout.
 
             End with exactly one result in .factory/result.json, also when you stop early. Write it before you end your turn:
             - {"status": "ready"} when the work is committed. Also write the PR body to .factory/pr-body.md, with the headings of .github/pull_request_template.md. If the issue title is not a conventional commit, add "title" with one. In a fix round (the brief starts with "Fix round"), .factory/pr-body.md is instead a short comment for the PR: for each finding, what you changed, or why you left it.

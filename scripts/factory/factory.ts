@@ -31,6 +31,7 @@ import {
   pickNext,
   withJustQueued,
   planFinish,
+  settlePrOpen,
   shouldAutoQueue,
   startOfUtcDay,
   hasDeployMarker,
@@ -39,6 +40,7 @@ import {
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
+  type LabelPlan,
   type Outcome,
 } from './queue.core.ts';
 import {
@@ -80,6 +82,7 @@ import {
   lastReportAt,
   listComments,
   listIssues,
+  listPulls,
   note,
   parseJson,
   postComment,
@@ -181,6 +184,38 @@ function reconcile(config: FactoryConfig): IssueSummary[] {
     }
   }
   return queued;
+}
+
+/** Adds before it removes: a task left with no factory label queues again. */
+function applyPlan(issue: number, plan: LabelPlan): void {
+  addLabels(issue, plan.add);
+  for (const label of plan.remove) removeLabel(issue, label);
+  if (plan.comment !== null) postComment(issue, plan.comment);
+}
+
+function settleClosedPulls(config: FactoryConfig): void {
+  const tasks = [
+    ...listIssues(config, LABEL.prOpen),
+    ...listIssues(config, LABEL.prOpen, 'closed'),
+    ...listIssues(config, LABEL.failed),
+  ].filter((t) => !t.isPullRequest);
+  if (tasks.length === 0) return;
+  const agentPulls = (state: 'open' | 'closed') =>
+    listPulls(state).filter((pr) => isAgentPr(pr, repo(), config));
+  const needsPulls = tasks.some((t) => t.state === 'open');
+  const open = new Set(
+    needsPulls ? agentPulls('open').map((pr) => parseFactoryBranch(pr.headRef)) : []
+  );
+  const closed = needsPulls ? agentPulls('closed') : [];
+  for (const task of tasks) {
+    const latest = closed.find((pr) => parseFactoryBranch(pr.headRef) === task.number) ?? null;
+    const plan = settlePrOpen(task, open.has(task.number), latest);
+    if (plan === null) continue;
+    applyPlan(task.number, plan);
+    note(
+      `#${task.number}: added ${plan.add.join(', ') || 'none'}, removed ${plan.remove.join(', ')}.`
+    );
+  }
 }
 
 /** A run that GitHub cancels before it starts leaves its task marked running, so the task goes back in the queue. */
@@ -375,6 +410,12 @@ function queuedTasks(config: FactoryConfig, justQueued: readonly IssueSummary[])
 }
 
 async function dispatchWork(config: FactoryConfig): Promise<void> {
+  try {
+    settleClosedPulls(config);
+  } catch (error) {
+    process.exitCode = 1;
+    note(`Settle: ${error instanceof Error ? error.message : String(error)}`);
+  }
   const justQueued = reconcile(config);
 
   const now = new Date();
@@ -760,10 +801,7 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
     outcome = result;
   }
 
-  const plan = planFinish(outcome, runUrl(), config);
-  for (const label of plan.remove) removeLabel(issue, label);
-  addLabels(issue, plan.add);
-  if (plan.comment !== null) postComment(issue, plan.comment);
+  applyPlan(issue, planFinish(outcome, runUrl(), config));
   note(
     `Finished #${issue}: ${outcome.status}${outcome.status === 'pr_opened' ? ` (#${outcome.pr})` : ''}.`
   );
