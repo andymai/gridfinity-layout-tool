@@ -48,6 +48,14 @@ describe('findFirstFit', () => {
     });
   });
 
+  it('keeps a bin that may not turn as authored, so it fits only that way', () => {
+    const layout = layoutWith(2, 4);
+    const fit = (turn: boolean) =>
+      findFirstFit(layout, layout.layers[0].id, 3, 1, heightUnits(3), { turn });
+    expect(fit(false)).toBeNull();
+    expect(fit(true)).toMatchObject({ width: 1, depth: 3 });
+  });
+
   it('steps in half units and honours a further check', () => {
     const layout = layoutWith(3, 1);
     const rect = findFirstFit(layout, layout.layers[0].id, 1, 1, heightUnits(3), {

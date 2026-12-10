@@ -61,9 +61,12 @@ const halfUnits = (input: PlanDrawersInput): boolean =>
 // The plan names a stashed bin by its label only, and labels can repeat, so
 // the units that the plan did not place are what is left of the list.
 function unplaced(list: readonly Unit[], plan: PlanResult | null): Unit[] {
-  // A unit that names its drawer cannot move, so it takes a placed bin before its free twin.
+  // A unit that names its drawer cannot move, and a unit that may not turn fits
+  // fewer drawers, so each takes a placed bin before its free twin.
   const left = [...list].sort(
-    (a, b) => Number(b.drawer !== undefined) - Number(a.drawer !== undefined)
+    (a, b) =>
+      Number(b.drawer !== undefined) - Number(a.drawer !== undefined) ||
+      Number(b.turn === false) - Number(a.turn === false)
   );
   for (const bin of plan?.placed ?? []) {
     const at = left.findIndex(
@@ -71,7 +74,7 @@ function unplaced(list: readonly Unit[], plan: PlanResult | null): Unit[] {
         unit.label === bin.label &&
         unit.height === bin.height &&
         ((unit.width === bin.width && unit.depth === bin.depth) ||
-          (unit.width === bin.depth && unit.depth === bin.width))
+          (unit.turn !== false && unit.width === bin.depth && unit.depth === bin.width))
     );
     if (at >= 0) left.splice(at, 1);
   }
@@ -102,6 +105,7 @@ export function runPlanDrawers(input: PlanDrawersInput, context: ToolContext): P
       category: bin.category,
       use: bin.use,
       drawer: bin.drawer,
+      turn: bin.turn,
       bin,
     }))
   );

@@ -37,6 +37,12 @@ const planBin = z
       .describe('What the bin holds.'),
     width: gridSize.describe('Width in grid units of 42 mm, whole or half.'),
     depth: gridSize.describe('Depth in grid units of 42 mm, whole or half.'),
+    turn: z
+      .boolean()
+      .optional()
+      .describe(
+        'false keeps the bin as given: its width runs left to right and its depth front to back. Set it when a bin must run one way, such as cutlery front to back. Leave it out to let the plan turn the bin where it packs better.'
+      ),
     height: heightUnits.describe('Height in height units of 7 mm.'),
     category: shortName.optional().describe('One of the category names.'),
     use: z

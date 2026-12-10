@@ -109,6 +109,8 @@ In the layout editor, the `/plan` command plans a drawer from its size and what 
 
 <Screenshot id="getting-started-ask-ai-plan" alt="An answer in Ask AI with a plan for a spice drawer: a small map of the drawer with its bins, and the Open as preview button below it." spec="Layout editor, desktop 1440 px, Ask AI open. Send /plan 450x380 spices. Crop to the Ask AI column, with the plan card in the answer." />
 
+The plan can turn a bin where it packs better. When a bin must run one way, say so, for example "cutlery front to back", and the plan keeps that bin as you said.
+
 The answer holds a map of the plan. Click <Ui k="askAi.plan.open" /> to see the plan in the layout editor. It opens as a preview, and your own layout doesn't change. Save the preview to keep it as a new layout.
 
 You don't need the command. A question such as "Fill this drawer with bins for pens, screws and tape" gives a change to the open layout.

@@ -18,6 +18,7 @@ export interface DrawerUnit {
   readonly use?: 'everyday' | 'occasional';
   /** The drawer that the unit must go in. */
   readonly drawer?: string;
+  readonly turn?: boolean;
 }
 
 export type LeftReason = 'too-tall' | 'too-large' | 'no-room';
@@ -34,7 +35,7 @@ export function unitFits(unit: DrawerUnit, space: DrawerSpace): boolean {
   return (
     unit.height <= space.height &&
     ((unit.width <= space.width && unit.depth <= space.depth) ||
-      (unit.depth <= space.width && unit.width <= space.depth))
+      (unit.turn !== false && unit.depth <= space.width && unit.width <= space.depth))
   );
 }
 
