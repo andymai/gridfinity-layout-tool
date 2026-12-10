@@ -51,7 +51,7 @@ function assertValidMask(params: BinParams): void {
 }
 
 /** Default generation pipeline: shell -> features -> boolean -> translate -> lid-interior-relief -> tray-bottom -> lid-retention -> slide-lid-channel -> lid-grip-dip -> lid-hinge -> slant -> tessellate -> mesh imprint */
-const DEFAULT_PIPELINE: readonly PipelineStage[] = [
+export const DEFAULT_PIPELINE: readonly PipelineStage[] = [
   shellStage,
   featuresStage,
   booleanStage,
