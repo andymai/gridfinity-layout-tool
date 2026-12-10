@@ -1,0 +1,129 @@
+import { randomUUID } from 'node:crypto';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Redis } from 'ioredis';
+import { designForFiles, makeBinFile } from '../_lib/binFiles/index.js';
+import {
+  BIN_FILES_DEFAULT_DAILY_CAP,
+  binFilesFolder,
+  isBinFilesLinkId,
+  parseBinFilesLinkRecord,
+} from '../_lib/binFilesLink.js';
+import { firstBlobUrlUnder, putContentAddressed } from '../_lib/blobStore.js';
+import { capFromEnv, countToday } from '../_lib/dailyCount.js';
+import { logger } from '../_lib/logger.js';
+import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
+import { binFilesLinkKey, binFilesMadeKey, binFilesMakingKey } from '../_lib/redisKeys.js';
+import {
+  ErrorCode,
+  methodNotAllowed,
+  rateLimited,
+  sendError,
+  serviceUnavailable,
+} from '../_lib/shared.js';
+
+/** Outlives the function's 300-second limit, so a crashed maker's claim still lapses. */
+const BIN_FILES_CLAIM_SECONDS = 310;
+const BIN_FILES_CLAIM_WAIT_MS = 240_000;
+const BIN_FILES_CLAIM_POLL_MS = 1_000;
+
+/** Compare-and-delete, so a maker that outran its claim cannot drop a newer one. */
+async function releaseClaim(redis: Redis, key: string, token: string): Promise<void> {
+  await redis
+    .eval(
+      "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+      1,
+      key,
+      token
+    )
+    .catch(() => {
+      // The claim lapses with its TTL.
+    });
+}
+
+/**
+ * GET /api/bin-files/:id — the print file of the design behind a link from
+ * `createBinFilesLink`, as a 302 to its Blob URL. The first GET makes the
+ * file; later ones, from any link to the same design and format, find it.
+ */
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'GET') return methodNotAllowed(res, 'GET');
+  if (process.env.BIN_FILES_ENABLED !== 'true') {
+    return serviceUnavailable(res, 'Print files are not available.');
+  }
+
+  const raw = req.query.id;
+  const id = Array.isArray(raw) ? raw[0] : raw;
+  const gone = (): VercelResponse =>
+    sendError(res, 410, ErrorCode.EXPIRED, 'This print file link is unknown or has expired.');
+  if (!isBinFilesLinkId(id)) return gone();
+
+  const redis = getRedis();
+  if (!redis) return serviceUnavailable(res, 'Print files are not available.');
+
+  try {
+    const stored = await redis.get(binFilesLinkKey(id));
+    const record = stored === null ? null : parseBinFilesLinkRecord(stored);
+    if (record === null) return gone();
+
+    const design = designForFiles(record.design);
+    if (!design.ok) {
+      return sendError(res, 422, ErrorCode.VALIDATION_ERROR, design.error.reason);
+    }
+
+    const folder = binFilesFolder(record);
+    const existing = await firstBlobUrlUnder(folder);
+    if (existing !== null) return res.redirect(302, existing);
+
+    // One request makes a folder's file; the others wait for its blob, so
+    // simultaneous GETs neither repeat the work nor charge the limits twice.
+    const claimKey = binFilesMakingKey(folder);
+    const token = randomUUID();
+    const deadline = Date.now() + BIN_FILES_CLAIM_WAIT_MS;
+    for (;;) {
+      const claimed = await redis.set(claimKey, token, 'EX', BIN_FILES_CLAIM_SECONDS, 'NX');
+      const made = await firstBlobUrlUnder(folder);
+      if (made !== null) {
+        if (claimed !== null) await releaseClaim(redis, claimKey, token);
+        return res.redirect(302, made);
+      }
+      if (claimed !== null) break;
+      if (Date.now() >= deadline) {
+        return serviceUnavailable(res, 'The print file is still being made. Try again shortly.');
+      }
+      await new Promise((resolve) => setTimeout(resolve, BIN_FILES_CLAIM_POLL_MS));
+    }
+
+    try {
+      const limit = await checkRateLimit(getClientIP(req), 'binFiles.make');
+      if (!limit.allowed) {
+        return rateLimited(res, limit.retryAfterSeconds, 'Too many print files. Try again later.');
+      }
+      const made = await countToday(binFilesMadeKey, 'Bin files');
+      if (made > capFromEnv(process.env.BIN_FILES_DAILY_CAP, BIN_FILES_DEFAULT_DAILY_CAP)) {
+        return rateLimited(res, undefined, 'Print files have reached their daily limit.');
+      }
+
+      const started = Date.now();
+      const file = await makeBinFile(design.value, record.format);
+      const url = await putContentAddressed(
+        `${folder}${file.fileName}`,
+        file.data,
+        file.contentType
+      );
+      logger.info('Bin file made', {
+        format: record.format,
+        bytes: file.data.byteLength,
+        ms: Date.now() - started,
+      });
+      return res.redirect(302, url);
+    } finally {
+      await releaseClaim(redis, claimKey, token);
+    }
+  } catch (error) {
+    logger.error('Bin file failed', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return sendError(res, 500, ErrorCode.SERVER_ERROR, 'The print file could not be made.');
+  }
+}

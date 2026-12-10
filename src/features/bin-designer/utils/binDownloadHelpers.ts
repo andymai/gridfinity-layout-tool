@@ -9,16 +9,7 @@
 import { formatPieceDisplayName } from './binDownloadNaming';
 export { formatPieceDisplayName, buildReportIssueUrl } from './binDownloadNaming';
 import { isErr, getUserMessage } from '@/core/result';
-import { getErrorCode } from '@/shared/utils/errors';
 import { export3MF, export3MFMultiObject } from '@/shared/generation/export';
-import { captureException } from '@/shared/analytics/posthog';
-import {
-  getActiveBridge,
-  getActiveKernel,
-  workerPoolManager,
-  type SplitExportResult,
-} from '@/shared/generation/bridge';
-import type { SplitConnectorConfig } from '@/shared/types/bin';
 import type {
   ThreeMFColorConfig,
   ThreeMFObject,
@@ -42,7 +33,7 @@ import type { FaceGroupData } from '@/shared/types/generation';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
-import type { CombinedExportResult, ExportFormat } from '@/shared/generation/bridge';
+import type { CombinedExportResult } from '@/shared/generation/bridge';
 
 /**
  * Convert a single STL piece into a 3MF Blob. Throws on malformed STL input
@@ -466,69 +457,6 @@ export function buildBinDownloadPayload(
     '.stl'
   );
   return { blob: zip, downloadName: `${baseName}.zip` };
-}
-
-/**
- * Run a split-bin export through the worker pool when available, falling
- * back to the single bridge if the pool can't be acquired or fails. The
- * fallback path used to be a bare swallowed catch; errors now feed
- * `captureException` so pool regressions are visible in telemetry.
- *
- * The function is `async` and treated as one operation by `exportWithResilience`
- * — pool fallback happens inside a single attempt, not across attempts.
- */
-export async function runSplitBinExport(
-  params: BinParams,
-  cutPlanesX: number[],
-  cutPlanesY: number[],
-  totalPieceCount: number,
-  connectorConfig: SplitConnectorConfig,
-  format: ExportFileFormat
-): Promise<SplitExportResult> {
-  // The worker writes STL or STEP; 3MF is packaged on the main thread from
-  // STL pieces, so it rides the STL path.
-  const workerFormat: ExportFormat = format === 'step' ? 'step' : 'stl';
-  const options = { splitConnectorConfig: connectorConfig, format: workerFormat };
-  let poolAcquired = false;
-  try {
-    const pool = await workerPoolManager.acquire();
-    poolAcquired = true;
-    if (pool.size > 1) {
-      const result = await pool.exportSplitBin(
-        params,
-        cutPlanesX,
-        cutPlanesY,
-        totalPieceCount,
-        options
-      );
-      workerPoolManager.release();
-      poolAcquired = false;
-      return result;
-    }
-    workerPoolManager.release();
-    poolAcquired = false;
-    const bridge = getActiveBridge();
-    if (!bridge) throw new Error('Bridge not available');
-    return await bridge.exportSplitBin(params, cutPlanesX, cutPlanesY, options);
-  } catch (poolErr) {
-    // Every pool worker builds the whole solid, so the single bridge would run
-    // out of memory on the same design.
-    if (getErrorCode(poolErr) === 'OUT_OF_MEMORY') throw poolErr;
-    captureException(poolErr instanceof Error ? poolErr : new Error(String(poolErr)), {
-      source: 'bin_export_pool_fallback',
-      export_format: format,
-      kernel: getActiveKernel(),
-    });
-    if (poolAcquired) {
-      workerPoolManager.release();
-      poolAcquired = false;
-    }
-    const bridge = getActiveBridge();
-    if (!bridge) throw new Error('Bridge not available', { cause: poolErr });
-    return await bridge.exportSplitBin(params, cutPlanesX, cutPlanesY, options);
-  } finally {
-    if (poolAcquired) workerPoolManager.release();
-  }
 }
 
 /** What a split export hands the 3MF packaging: the bin's pieces plus its companions. */

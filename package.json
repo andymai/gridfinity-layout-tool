@@ -24,8 +24,8 @@
     "threejs"
   ],
   "scripts": {
-    "dev": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && vite",
-    "build": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && tsgo -b && vite build && tsx scripts/build-route-entries.ts && pnpm run docs:build && pnpm run docs:llms && tsx scripts/copy-docs.ts",
+    "dev": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && pnpm run build:bin-files-server && vite",
+    "build": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && pnpm run build:bin-files-server && tsgo -b && vite build && tsx scripts/build-route-entries.ts && pnpm run docs:build && pnpm run docs:llms && tsx scripts/copy-docs.ts",
     "build:content": "tsx scripts/build-content.ts",
     "gen:seo-images": "tsx scripts/gen-seo-images.ts",
     "gen:webp": "tsx scripts/gen-webp-variants.ts",
@@ -33,6 +33,7 @@
     "gen:your-2026-sample": "tsx --tsconfig tsconfig.app.json scripts/gen-your-2026-sample.ts",
     "build:en-locale": "tsx scripts/build-en-locale.ts",
     "build:agent-server": "tsx scripts/build-agent-server.ts",
+    "build:bin-files-server": "tsx scripts/build-bin-files-server.ts",
     "build:agent-skill": "pnpm run build:agent-server && tsx scripts/build-agent-skill.ts",
     "lint": "oxlint && pnpm run lint:i18n",
     "lint:fix": "oxlint --fix && pnpm run lint:i18n --fix",
@@ -78,7 +79,7 @@
     "profile:matrix": "vitest run --config vitest.profile.config.ts matrixProfile.perf",
     "knip": "knip",
     "knip:fix": "knip --fix",
-    "typecheck": "pnpm run build:agent-server && tsgo -b --noEmit",
+    "typecheck": "pnpm run build:agent-server && pnpm run build:bin-files-server && tsgo -b --noEmit",
     "quality": "pnpm run typecheck && pnpm run lint && pnpm run knip",
     "test:profile": "pnpm run build:en-locale && tsx scripts/profile-tests.ts",
     "check:doc-drift": "tsx scripts/check-doc-drift.ts",
