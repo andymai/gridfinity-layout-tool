@@ -3496,6 +3496,8 @@
   "designLinking.toast.deleteFailed": "Eliminazione del design del bin non riuscita",
   "designLinking.toast.deleted": "Eliminato \"{name}\"",
   "designLinking.toast.designUpdateFailed": "Aggiornamento del design collegato non riuscito",
+  "designLinking.toast.resizePastSizeLimit": "Il contenitore ha mantenuto la sua dimensione: «{name}» può misurare al massimo {max} unità di griglia per lato e {area} unità quadrate in tutto.",
+  "designLinking.toast.resizePastPatternLimit": "Il contenitore ha mantenuto la sua dimensione: «{name}» ha un motivo o una forma personalizzata, che richiede {max} unità di griglia o meno su ogni asse.",
   "designLinking.toast.designUpdated": "Aggiornato il design \"{name}\"",
   "designLinking.toast.dimensionsMatch": "Le dimensioni corrispondono già",
   "designLinking.toast.edgeMatched": "Bordo a mezza unità adattato alla disposizione",

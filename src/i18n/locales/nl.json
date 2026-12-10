@@ -3496,6 +3496,8 @@
   "designLinking.toast.deleteFailed": "Verwijderen van bin-ontwerp mislukt",
   "designLinking.toast.deleted": "„{name}\" verwijderd",
   "designLinking.toast.designUpdateFailed": "Kan gekoppeld ontwerp niet bijwerken",
+  "designLinking.toast.resizePastSizeLimit": "De bak behield zijn maat: \"{name}\" mag hoogstens {max} rastereenheden per zijde en {area} vierkante eenheden in totaal zijn.",
+  "designLinking.toast.resizePastPatternLimit": "De bak behield zijn maat: \"{name}\" heeft een patroon of eigen vorm, die {max} rastereenheden of minder per as nodig heeft.",
   "designLinking.toast.designUpdated": "Ontwerp \"{name}\" bijgewerkt",
   "designLinking.toast.dimensionsMatch": "Afmetingen komen al overeen",
   "designLinking.toast.edgeMatched": "Halve-eenheidrand aangepast aan layout",

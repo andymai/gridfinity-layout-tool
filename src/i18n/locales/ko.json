@@ -3436,6 +3436,8 @@
   "designLinking.toast.deleteFailed": "수납통 디자인 삭제에 실패했습니다",
   "designLinking.toast.deleted": "\"{name}\"을(를) 삭제했습니다",
   "designLinking.toast.designUpdateFailed": "연결된 디자인 업데이트에 실패했습니다",
+  "designLinking.toast.resizePastSizeLimit": "빈의 크기가 유지되었습니다: \"{name}\"은(는) 한 변이 최대 {max} 그리드 단위, 전체 면적이 최대 {area} 제곱 단위입니다.",
+  "designLinking.toast.resizePastPatternLimit": "빈의 크기가 유지되었습니다: \"{name}\"에는 패턴 또는 사용자 지정 모양이 있어 각 축이 {max} 그리드 단위 이하여야 합니다.",
   "designLinking.toast.designUpdated": "디자인 \"{name}\"을(를) 업데이트했습니다",
   "designLinking.toast.dimensionsMatch": "치수가 이미 일치합니다",
   "designLinking.toast.edgeMatched": "하프 유닛 가장자리를 레이아웃에 맞췄습니다",

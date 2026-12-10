@@ -31,6 +31,9 @@ export {
 // A resize that would grow a placement's end support past what fits
 export { resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
 
+export { resizeLimitBreached } from './resizeLimits';
+export type { ResizeLimit } from './resizeLimits';
+
 // Complex geometry detection
 export { hasComplexGeometry, getComplexityReasons } from './complexGeometry';
 export type { ComplexityReason } from './complexGeometry';

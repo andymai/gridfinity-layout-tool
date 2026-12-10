@@ -3496,6 +3496,8 @@
   "designLinking.toast.deleteFailed": "Bin-Design konnte nicht gelöscht werden",
   "designLinking.toast.deleted": "„{name}\" gelöscht",
   "designLinking.toast.designUpdateFailed": "Fehler beim Aktualisieren des verknüpften Designs",
+  "designLinking.toast.resizePastSizeLimit": "Der Behälter behält seine Größe: „{name}“ darf höchstens {max} Rastereinheiten pro Seite und insgesamt {area} Quadrateinheiten groß sein.",
+  "designLinking.toast.resizePastPatternLimit": "Der Behälter behält seine Größe: „{name}“ hat ein Muster oder eine eigene Form, die höchstens {max} Rastereinheiten pro Achse erlaubt.",
   "designLinking.toast.designUpdated": "Design \"{name}\" aktualisiert",
   "designLinking.toast.dimensionsMatch": "Abmessungen stimmen bereits überein",
   "designLinking.toast.edgeMatched": "Halbeinheit-Kante an Layout angepasst",

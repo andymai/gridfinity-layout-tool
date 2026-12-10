@@ -3556,6 +3556,8 @@
   "designLinking.toast.deleteFailed": "Smazání návrhu binu selhalo",
   "designLinking.toast.deleted": "Smazáno „{name}“",
   "designLinking.toast.designUpdateFailed": "Aktualizace propojeného návrhu selhala",
+  "designLinking.toast.resizePastSizeLimit": "Přihrádka si ponechala velikost: „{name}“ může mít nejvýše {max} jednotek mřížky na stranu a celkem {area} čtverečních jednotek.",
+  "designLinking.toast.resizePastPatternLimit": "Přihrádka si ponechala velikost: „{name}“ má vzor nebo vlastní tvar, který vyžaduje nejvýše {max} jednotek mřížky na každé ose.",
   "designLinking.toast.designUpdated": "Návrh „{name}“ aktualizován",
   "designLinking.toast.dimensionsMatch": "Rozměry už odpovídají",
   "designLinking.toast.edgeMatched": "Poloviční hrana sladěna s rozvržením",

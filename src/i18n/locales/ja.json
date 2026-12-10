@@ -3436,6 +3436,8 @@
   "designLinking.toast.deleteFailed": "ビンデザインの削除に失敗しました",
   "designLinking.toast.deleted": "「{name}」を削除しました",
   "designLinking.toast.designUpdateFailed": "リンクされたデザインの更新に失敗しました",
+  "designLinking.toast.resizePastSizeLimit": "ビンのサイズは変わりませんでした：「{name}」は1辺最大 {max} グリッド単位、合計 {area} 平方単位までです。",
+  "designLinking.toast.resizePastPatternLimit": "ビンのサイズは変わりませんでした：「{name}」にはパターンまたはカスタム形状があり、各軸 {max} グリッド単位以下が必要です。",
   "designLinking.toast.designUpdated": "デザイン「{name}」を更新しました",
   "designLinking.toast.dimensionsMatch": "寸法は既に一致しています",
   "designLinking.toast.edgeMatched": "ハーフユニットの辺をレイアウトに合わせました",

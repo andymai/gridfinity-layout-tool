@@ -3496,6 +3496,8 @@
   "designLinking.toast.deleteFailed": "Det gick inte att radera fackdesignen",
   "designLinking.toast.deleted": "Raderade \"{name}\"",
   "designLinking.toast.designUpdateFailed": "Det gick inte att uppdatera länkad design",
+  "designLinking.toast.resizePastSizeLimit": "Lådan behöll sin storlek: ”{name}” får vara högst {max} rutnätsenheter per sida och {area} kvadratenheter totalt.",
+  "designLinking.toast.resizePastPatternLimit": "Lådan behöll sin storlek: ”{name}” har ett mönster eller en egen form, som kräver {max} rutnätsenheter eller mindre per axel.",
   "designLinking.toast.designUpdated": "Uppdaterade design \"{name}\"",
   "designLinking.toast.dimensionsMatch": "Måtten matchar redan",
   "designLinking.toast.edgeMatched": "Halvenhetskant anpassad till layouten",

@@ -3436,6 +3436,8 @@
   "designLinking.toast.deleteFailed": "删除收纳盒设计失败",
   "designLinking.toast.deleted": "已删除“{name}”",
   "designLinking.toast.designUpdateFailed": "更新已关联的设计失败",
+  "designLinking.toast.resizePastSizeLimit": "盒子保持原尺寸：“{name}”每边最多 {max} 个网格单位，总面积最多 {area} 平方单位。",
+  "designLinking.toast.resizePastPatternLimit": "盒子保持原尺寸：“{name}”带有图案或自定义形状，每个轴需不超过 {max} 个网格单位。",
   "designLinking.toast.designUpdated": "已更新设计“{name}”",
   "designLinking.toast.dimensionsMatch": "尺寸已一致",
   "designLinking.toast.edgeMatched": "已将半单位边匹配到布局",

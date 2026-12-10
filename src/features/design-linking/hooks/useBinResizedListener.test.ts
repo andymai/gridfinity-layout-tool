@@ -3,7 +3,10 @@ import { renderHook } from '@testing-library/react';
 import { useBinResizedListener } from './useBinResizedListener';
 import { useLinkingStore } from '../store';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import {
+  DEFAULT_BIN_PARAMS,
+  DEFAULT_FLOOR_PATTERN_CONFIG,
+} from '@/features/bin-designer/constants';
 import { emitSyncEvent, onSyncEvent } from '@/shared/events/syncEventBus';
 import type { DesignSavedEvent } from '@/shared/events/syncEventBus';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
@@ -17,6 +20,7 @@ import { loadDesign, saveDesign, updateDesignParams } from '@/features/bin-desig
 import { err } from '@/core/result';
 import { loadRegistry, upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import type * as StorageModule from '@/features/bin-designer/storage';
+import type { BinParams } from '@/features/bin-designer';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { STAGING_ID } from '@/core/constants';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
@@ -125,6 +129,71 @@ describe('useBinResizedListener', () => {
       unmount();
     }
   );
+
+  it.each<[string, string, typeof DESIGN | null, BinParams, number]>([
+    ['in storage', 'size', null, DEFAULT_BIN_PARAMS, 33],
+    ['open in the designer', 'size', DESIGN, DEFAULT_BIN_PARAMS, 33],
+    [
+      'in storage',
+      'pattern',
+      null,
+      {
+        ...DEFAULT_BIN_PARAMS,
+        floorPattern: { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true },
+      },
+      17,
+    ],
+  ])(
+    'puts the bin back when a design %s would pass the %s limit',
+    async (_where, _limit, open, params, width) => {
+      const setParams = vi.fn();
+      const updateBin = vi.fn(() => ok(undefined));
+      vi.mocked(MutationsContext.useMutations).mockReturnValue({ updateBin } as never);
+      useToastStore.setState({ toasts: [] });
+      useDesignerStore.setState({ currentDesignId: open, setParams, params });
+      vi.mocked(loadDesign).mockResolvedValue(ok({ id: DESIGN, name: 'Long', params }) as never);
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+      const { unmount } = renderHook(() => useBinResizedListener());
+
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId('bin-7'),
+        linkedDesignId: DESIGN,
+        newDimensions: { width, depth: 32, height: 4 },
+        previousDimensions: { width: 16, depth: 16, height: 4 },
+      });
+
+      await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+      expect(updateBin).toHaveBeenCalledWith('bin-7', { width: 16, depth: 16, height: 4 });
+      expect(updateDesignParams).not.toHaveBeenCalled();
+      expect(setParams).not.toHaveBeenCalled();
+      unmount();
+    }
+  );
+
+  it('saves a resize to 50 × 20 that fits the size limit', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+    vi.mocked(loadDesign).mockResolvedValue(
+      ok({ id: DESIGN, name: 'Long', params: { ...DEFAULT_BIN_PARAMS } }) as never
+    );
+    vi.mocked(updateDesignParams).mockResolvedValue(
+      ok({ id: DESIGN, name: 'Long', updatedAt: '' }) as never
+    );
+    const { unmount } = renderHook(() => useBinResizedListener());
+
+    emitSyncEvent({
+      type: 'bin-resized',
+      binId: binId('bin-7'),
+      linkedDesignId: DESIGN,
+      newDimensions: { width: 50, depth: 20, height: 4 },
+      previousDimensions: { width: 16, depth: 16, height: 4 },
+    });
+
+    await vi.waitFor(() => expect(updateDesignParams).toHaveBeenCalled());
+    expect(vi.mocked(updateDesignParams).mock.calls[0][1]).toMatchObject({ width: 50, depth: 20 });
+    unmount();
+  });
 
   it.each([
     ['puts the design back', true],

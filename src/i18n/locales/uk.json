@@ -3616,6 +3616,8 @@
   "designLinking.toast.deleteFailed": "Не вдалося видалити дизайн біна",
   "designLinking.toast.deleted": "Видалено «{name}»",
   "designLinking.toast.designUpdateFailed": "Не вдалося оновити пов’язаний дизайн",
+  "designLinking.toast.resizePastSizeLimit": "Контейнер зберіг розмір: «{name}» може мати щонайбільше {max} одиниць сітки на сторону і {area} квадратних одиниць загалом.",
+  "designLinking.toast.resizePastPatternLimit": "Контейнер зберіг розмір: «{name}» має візерунок або власну форму, що потребує не більше {max} одиниць сітки по кожній осі.",
   "designLinking.toast.designUpdated": "Оновлено дизайн «{name}»",
   "designLinking.toast.dimensionsMatch": "Розміри вже збігаються",
   "designLinking.toast.edgeMatched": "Півсекційний край підлаштовано під розкладку",

@@ -6582,6 +6582,10 @@ const en: Record<string, string> = {
   'designLinking.toast.autoSynced_other': 'Auto-synced {count} bins from design',
   'designLinking.toast.designUpdated': 'Updated design "{name}"',
   'designLinking.toast.designUpdateFailed': 'Failed to update linked design',
+  'designLinking.toast.resizePastSizeLimit':
+    'The bin kept its size: "{name}" can be at most {max} grid units on a side and {area} square units in all.',
+  'designLinking.toast.resizePastPatternLimit':
+    'The bin kept its size: "{name}" has a pattern or custom shape, which needs {max} grid units or less on each axis.',
   'designLinking.toast.edgeMatched': 'Matched half-unit edge to the layout',
   'designLinking.toast.cascadedResize_one': 'Updated design and {count} linked bin',
   'designLinking.toast.cascadedResize_other': 'Updated design and {count} linked bins',

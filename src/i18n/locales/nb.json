@@ -3496,6 +3496,8 @@
   "designLinking.toast.deleteFailed": "Sletting av bin-design mislyktes",
   "designLinking.toast.deleted": "«{name}» slettet",
   "designLinking.toast.designUpdateFailed": "Kunne ikke oppdatere tilkoblet design",
+  "designLinking.toast.resizePastSizeLimit": "Boksen beholdt størrelsen: «{name}» kan være høyst {max} rutenettenheter på hver side og {area} kvadratenheter totalt.",
+  "designLinking.toast.resizePastPatternLimit": "Boksen beholdt størrelsen: «{name}» har et mønster eller en egendefinert form, som krever {max} rutenettenheter eller mindre på hver akse.",
   "designLinking.toast.designUpdated": "Oppdaterte design \"{name}\"",
   "designLinking.toast.dimensionsMatch": "Dimensjonene samsvarer allerede",
   "designLinking.toast.edgeMatched": "Halvenhetskant tilpasset oppsettet",

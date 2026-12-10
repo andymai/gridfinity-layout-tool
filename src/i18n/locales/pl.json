@@ -3616,6 +3616,8 @@
   "designLinking.toast.deleteFailed": "Nie udało się usunąć projektu bina",
   "designLinking.toast.deleted": "Usunięto \"{name}\"",
   "designLinking.toast.designUpdateFailed": "Nie udało się zaktualizować powiązanego projektu",
+  "designLinking.toast.resizePastSizeLimit": "Pojemnik zachował rozmiar: „{name}” może mieć najwyżej {max} jednostek siatki na bok i łącznie {area} jednostek kwadratowych.",
+  "designLinking.toast.resizePastPatternLimit": "Pojemnik zachował rozmiar: „{name}” ma wzór lub własny kształt, który wymaga najwyżej {max} jednostek siatki na każdej osi.",
   "designLinking.toast.designUpdated": "Zaktualizowano projekt \"{name}\"",
   "designLinking.toast.dimensionsMatch": "Wymiary już się zgadzają",
   "designLinking.toast.edgeMatched": "Dopasowano krawędź półjednostkową do układu",

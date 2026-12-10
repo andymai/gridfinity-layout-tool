@@ -271,15 +271,10 @@ export function maxBinSide(
   return Math.max(MIN_DIMENSION, Math.min(cap, byFootprint));
 }
 
-/** Whether `width × depth` stays within `MAX_FOOTPRINT`. */
 export function fitsFootprint(width: number, depth: number): boolean {
   return width * depth <= DESIGNER_CONSTRAINTS.MAX_FOOTPRINT + 1e-9;
 }
 
-/**
- * Whether the design carries a feature that holds each side to
- * `MAX_PATTERN_DIMENSION`: a wall pattern, a floor pattern or a cell mask.
- */
 export function hasPatternSizeLimit(params: {
   readonly wallPattern?: { readonly enabled: boolean };
   readonly floorPattern?: { readonly enabled: boolean };
@@ -292,7 +287,6 @@ export function hasPatternSizeLimit(params: {
   );
 }
 
-/** Whether both sides fit `MAX_PATTERN_DIMENSION`, as a pattern or a cell mask needs. */
 export function fitsPatternSize(width: number, depth: number): boolean {
   const max = DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION;
   return width <= max && depth <= max;

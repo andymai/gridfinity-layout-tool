@@ -5207,6 +5207,8 @@
   "designLinking.toast.autoSynced_other": "დიზაინიდან ავტომატურად სინქრონიზდა {count} ყუთი",
   "designLinking.toast.designUpdated": "დიზაინი „{name}“ განახლდა",
   "designLinking.toast.designUpdateFailed": "დაკავშირებული დიზაინის განახლება ვერ მოხერხდა",
+  "designLinking.toast.resizePastSizeLimit": "ყუთმა ზომა შეინარჩუნა: „{name}“ შეიძლება იყოს მაქსიმუმ {max} ბადის ერთეული თითო მხარეზე და სულ {area} კვადრატული ერთეული.",
+  "designLinking.toast.resizePastPatternLimit": "ყუთმა ზომა შეინარჩუნა: „{name}“-ს აქვს ნიმუში ან მორგებული ფორმა, რომელსაც თითო ღერძზე {max} ბადის ერთეული ან ნაკლები სჭირდება.",
   "designLinking.toast.edgeMatched": "ნახევარი ერთეულის კიდე განლაგებას შეუსაბამდა",
   "designLinking.toast.cascadedResize_one": "განახლდა დიზაინი და {count} დაკავშირებული ყუთი",
   "designLinking.toast.cascadedResize_other": "განახლდა დიზაინი და {count} დაკავშირებული ყუთი",

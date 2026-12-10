@@ -3496,6 +3496,8 @@
   "designLinking.toast.deleteFailed": "Falha ao excluir design do bin",
   "designLinking.toast.deleted": "\"{name}\" excluído",
   "designLinking.toast.designUpdateFailed": "Falha ao atualizar design vinculado",
+  "designLinking.toast.resizePastSizeLimit": "O compartimento manteve o tamanho: \"{name}\" pode ter no máximo {max} unidades de grade por lado e {area} unidades quadradas no total.",
+  "designLinking.toast.resizePastPatternLimit": "O compartimento manteve o tamanho: \"{name}\" tem um padrão ou forma personalizada, que precisa de {max} unidades de grade ou menos em cada eixo.",
   "designLinking.toast.designUpdated": "Design \"{name}\" atualizado",
   "designLinking.toast.dimensionsMatch": "As dimensões já correspondem",
   "designLinking.toast.edgeMatched": "Borda de meia unidade ajustada ao layout",

@@ -16,7 +16,9 @@ import { useToastStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
+import type { BinParams } from '@/features/bin-designer';
 import {
+  DESIGNER_CONSTRAINTS,
   useCustomBins,
   useDesignerStore,
   loadDesign,
@@ -44,6 +46,7 @@ import {
   createBinSyncUpdate,
   planSiblingCascade,
   resizeBlockedBySupport,
+  resizeLimitBreached,
   resizeOrder,
 } from '../domain';
 
@@ -152,10 +155,38 @@ export function useBinResizedListener(): void {
         return true;
       };
 
+      // The layout grid holds bins the designer cannot, and sync refuses such a
+      // design, so the bin goes back to the size its design still has.
+      const refusedByLimits = (params: BinParams, name: string): boolean => {
+        const limit = resizeLimitBreached(params, newDimensions);
+        if (!limit) return false;
+        updateBinRef.current(binId, createBinSyncUpdate(event.previousDimensions));
+        const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_PATTERN_DIMENSION } = DESIGNER_CONSTRAINTS;
+        addToastRef.current({
+          message:
+            limit === 'pattern'
+              ? tRef.current('designLinking.toast.resizePastPatternLimit', {
+                  name,
+                  max: MAX_PATTERN_DIMENSION,
+                })
+              : tRef.current('designLinking.toast.resizePastSizeLimit', {
+                  name,
+                  max: MAX_DIMENSION,
+                  area: MAX_FOOTPRINT,
+                }),
+          type: 'info',
+          duration: 4000,
+        });
+        return true;
+      };
+
       // If the designer is currently open for this design, push dimensions
       // directly into the designer store. This triggers auto-save naturally,
       // which persists to IDB and emits `design-saved` for sibling cascade.
       if (useDesignerStore.getState().currentDesignId === linkedDesignId) {
+        const openName =
+          registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
+        if (refusedByLimits(useDesignerStore.getState().params, openName)) return;
         if (refusedBySupport()) return;
         const designerSetParams = useDesignerStore.getState().setParams;
         designerSetParams({
@@ -189,6 +220,8 @@ export function useBinResizedListener(): void {
         if (!design.params) return;
         const designName =
           registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? design.name;
+
+        if (refusedByLimits(design.params, designName)) return;
 
         // Check for complex geometry -- block if present
         if (hasComplexGeometry(design.params)) {
