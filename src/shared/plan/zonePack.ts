@@ -6,6 +6,8 @@ export interface ZoneItem {
   readonly depth: number;
   readonly height: number;
   readonly use: number;
+  /** The plan keeps it as given, and never turns it. */
+  readonly fixed?: true;
 }
 
 export interface CellRect {
@@ -152,9 +154,11 @@ function arrangements(
 ): Arrangement[] {
   const fits = (w: number, d: number): boolean => w <= space.cols && d <= space.rows;
   const sizedAs = (w: number, d: number, item: ZoneItem): Spot =>
-    fits(w, d)
-      ? { item, x: 0, y: 0, width: w, depth: d }
-      : { item, x: 0, y: 0, width: d, depth: w };
+    item.fixed
+      ? { item, x: 0, y: 0, width: item.width, depth: item.depth }
+      : fits(w, d)
+        ? { item, x: 0, y: 0, width: w, depth: d }
+        : { item, x: 0, y: 0, width: d, depth: w };
   const dims = [...new Set(items.flatMap((i) => [i.width, i.depth]))].sort((a, b) => a - b);
   const turns: ((item: ZoneItem) => Spot)[] = [
     (i) => sizedAs(i.width, i.depth, i),
@@ -471,7 +475,7 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
   for (const item of items) {
     const fitsAtAll =
       (item.width <= space.cols && item.depth <= space.rows) ||
-      (item.depth <= space.cols && item.width <= space.rows);
+      (!item.fixed && item.depth <= space.cols && item.width <= space.rows);
     if (!fitsAtAll) start.unplaced.push(item);
     else groups.set(item.group, [...(groups.get(item.group) ?? []), item]);
   }

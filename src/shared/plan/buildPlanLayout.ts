@@ -256,9 +256,9 @@ export function placePlanBins(
   ): StashReason => {
     if (unit.bin.height > layout.drawer.height) return 'too-tall';
     const on = layout.layers[unit.layer - 1].id;
-    const { width, depth, height } = unit.bin;
+    const { width, depth, height, turn } = unit.bin;
     const fits = (d: Layout, f = prefilter): boolean =>
-      findFirstFit(d, on, width, depth, heightUnits(height), { step, prefilter: f }) !== null;
+      findFirstFit(d, on, width, depth, heightUnits(height), { step, prefilter: f, turn }) !== null;
     if (unit.layer === 1) return 'no-room';
     if (fits(layout)) return 'no-support';
     // The prefilter holds the real drawer height, so the open drawer goes without it.
@@ -318,6 +318,7 @@ export function placePlanBins(
         ? null
         : findFirstFit(layout, on, bin.width, bin.depth, heightUnits(bin.height), {
             step,
+            turn: bin.turn,
             ...(room && flat
               ? {
                   prefilter: (rect: FitRect) => room(rect) && flat(rect),
@@ -370,6 +371,7 @@ export function placePlanBins(
         depth: unit.bin.depth / step,
         height: unit.bin.height,
         use: unit.bin.use === undefined ? 1 : USE_RANK[unit.bin.use],
+        ...(unit.bin.turn === false ? { fixed: true as const } : {}),
       }));
     return packZones(items, {
       cols: Math.round(below.drawer.width / step),

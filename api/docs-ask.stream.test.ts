@@ -632,7 +632,7 @@ describe('docs-ask streaming', () => {
       messages: options?.messages,
     });
     expect(createHash('sha256').update(request).digest('hex')).toBe(
-      '84842e17cfddc18047512f0a90d4829e3cb29a89a8aec59d71bc49be59fc12f6'
+      '63d364459507666f8d633d9edd96d259c12f8f20ac2e6d78486d50b6b162480f'
     );
   });
 

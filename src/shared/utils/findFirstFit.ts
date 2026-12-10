@@ -17,12 +17,14 @@ export interface FirstFitOptions {
   readonly prefilter?: (rect: FitRect) => boolean;
   /** A further check on a position that `canPlaceBin` accepts. */
   readonly accept?: (rect: FitRect) => boolean;
+  /** False tries the as-authored orientation only. */
+  readonly turn?: boolean;
 }
 
 /**
  * First free position on `layerId`, scanning rows from the front-left, trying
- * the as-authored orientation and then width/depth swapped (canPlaceBin never
- * rotates).
+ * the as-authored orientation and then, unless `turn` is false, width/depth
+ * swapped (canPlaceBin never rotates).
  */
 export function findFirstFit(
   layout: Layout,
@@ -30,10 +32,10 @@ export function findFirstFit(
   width: number,
   depth: number,
   height: HeightUnits,
-  { step = 1, linkedDesignId, prefilter, accept }: FirstFitOptions = {}
+  { step = 1, linkedDesignId, prefilter, accept, turn = true }: FirstFitOptions = {}
 ): FitRect | null {
   const orientations =
-    width === depth
+    width === depth || !turn
       ? [{ width, depth }]
       : [
           { width, depth },

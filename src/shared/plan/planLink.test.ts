@@ -71,9 +71,20 @@ describe('plan links', () => {
     }
   });
 
+  it('writes a plan with a bin that sets turn as v7, with a bed too', async () => {
+    const kept = planInput.parse({ ...input, bins: [{ ...input.bins[0], turn: false }] });
+    const bedded = planInput.parse({ ...kept, bed: { width: 180, unit: 'mm' } });
+    for (const plan of [kept, bedded]) {
+      const link = encoded(plan);
+      expect(link).toMatch(/^v7\./);
+      const decoded = await decodePlanLink(link);
+      expect(isOk(decoded) && decoded.value).toEqual({ input: plan, arrangement: 'zones' });
+    }
+  });
+
   it('names a link from a newer app version apart from a damaged one', async () => {
-    const newer = await decodePlanLink(`v7.${encoded(input).slice(3)}`);
-    expect(!isOk(newer) && newer.error).toEqual({ kind: 'newer-version', version: 7 });
+    const newer = await decodePlanLink(`v8.${encoded(input).slice(3)}`);
+    expect(!isOk(newer) && newer.error).toEqual({ kind: 'newer-version', version: 8 });
     const damaged = await decodePlanLink('v1.not!base64');
     expect(!isOk(damaged) && damaged.error).toEqual({ kind: 'malformed' });
   });

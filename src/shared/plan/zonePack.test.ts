@@ -590,6 +590,51 @@ function withAndWithoutBudget(input: PlanInput): [string, string] {
   ];
 }
 
+describe('a bin that the plan may not turn', () => {
+  const ARRANGEMENTS: readonly PlanArrangement[] = ['zones', 'zones-v3', 'largest-first'];
+  const drawer = (
+    grid: { width: number; depth: number },
+    sizes: readonly (readonly [number, number])[],
+    turn?: boolean
+  ): PlanInput =>
+    planInput.parse({
+      grid,
+      bins: sizes.map(([width, depth], i) => ({
+        label: `Bin ${i + 1}`,
+        width,
+        depth,
+        height: 3,
+        ...(turn === undefined ? {} : { turn }),
+      })),
+    });
+  const sizes = (result: PlanResult): string[] => result.placed.map((b) => `${b.width}x${b.depth}`);
+  const CUTLERY = [
+    [2, 8],
+    [2, 8],
+    [2, 8],
+    [2, 6],
+  ] as const;
+
+  it('keeps cutlery front to back, where the zones would turn it', () => {
+    expect(sizes(build(drawer({ width: 19, depth: 11 }, CUTLERY)))).toContain('8x2');
+    for (const arrangement of ARRANGEMENTS) {
+      const kept = build(drawer({ width: 19, depth: 11 }, CUTLERY, false), arrangement);
+      expect(kept.stashed, arrangement).toEqual([]);
+      expect(sizes(kept), arrangement).toEqual(['2x8', '2x8', '2x8', '2x6']);
+    }
+  });
+
+  it('stashes a bin that fits only turned, and places it turned without the field', () => {
+    for (const arrangement of ARRANGEMENTS) {
+      const turned = build(drawer({ width: 10, depth: 14 }, [[12, 3]]), arrangement);
+      expect(sizes(turned), arrangement).toEqual(['3x12']);
+      const kept = build(drawer({ width: 10, depth: 14 }, [[12, 3]], false), arrangement);
+      expect(kept.placed, arrangement).toEqual([]);
+      expect(kept.stashed, arrangement).toEqual([{ label: 'Bin 1', layer: 1, reason: 'no-room' }]);
+    }
+  });
+});
+
 describe('the work budget', () => {
   // A smoke check on time. The work budget is the real bound.
   it.each(Object.entries(atTheLimits))(

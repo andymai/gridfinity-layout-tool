@@ -283,6 +283,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "minimum": 1,
                 "type": "integer",
               },
+              "turn": {
+                "description": "false keeps the bin as given: its width runs left to right and its depth front to back. Set it when a bin must run one way, such as cutlery front to back. Leave it out to let the plan turn the bin where it packs better.",
+                "type": "boolean",
+              },
               "use": {
                 "description": "How often people use the bin. Inside its category, an occasional bin never goes in front of an everyday bin, though it can stand beside one. A category with more occasional than everyday bins goes behind the others where it can. Leave it out when you do not know.",
                 "enum": [
@@ -784,6 +788,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "maxLength": 24,
                 "minLength": 1,
                 "type": "string",
+              },
+              "turn": {
+                "description": "false keeps the bin as given: its width runs left to right and its depth front to back. Set it when a bin must run one way, such as cutlery front to back. Leave it out to let the plan turn the bin where it packs better.",
+                "type": "boolean",
               },
               "use": {
                 "description": "How often people use the bin. Inside its category, an occasional bin never goes in front of an everyday bin, though it can stand beside one. A category with more occasional than everyday bins goes behind the others where it can. Leave it out when you do not know.",
