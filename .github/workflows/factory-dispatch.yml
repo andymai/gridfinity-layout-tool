@@ -11,7 +11,7 @@ name: Factory dispatch
 
 on:
   issues:
-    types: [opened, reopened, labeled, unlabeled]
+    types: [opened, reopened, closed, labeled, unlabeled]
   issue_comment:
     types: [created]
   workflow_run:
