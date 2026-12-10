@@ -6119,6 +6119,7 @@
   "askAi.read.layouts": "Tus diseños guardados ({count})",
   "askAi.read.layout": "Tu diseño «{name}»",
   "askAi.read.noLayout": "Un diseño que no tienes",
+  "askAi.read.preview": "La vista previa «{name}» en pantalla",
   "askAi.read.settings": "La configuración de tu impresora",
   "askAi.read.designs": "Tus modelos guardados ({count})",
   "askAi.read.design": "Tu modelo «{name}»",

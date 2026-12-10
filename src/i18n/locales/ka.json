@@ -6119,6 +6119,7 @@
   "askAi.read.layouts": "თქვენი შენახული განლაგებები ({count})",
   "askAi.read.layout": "თქვენი განლაგება „{name}“",
   "askAi.read.noLayout": "განლაგება, რომელიც არ გაქვთ",
+  "askAi.read.preview": "ეკრანზე გახსნილი გადახედვა „{name}“",
   "askAi.read.settings": "თქვენი პრინტერის პარამეტრები",
   "askAi.read.designs": "თქვენი შენახული დიზაინები ({count})",
   "askAi.read.design": "თქვენი დიზაინი „{name}“",

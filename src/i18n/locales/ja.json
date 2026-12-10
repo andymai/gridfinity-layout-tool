@@ -5953,6 +5953,7 @@
   "askAi.read.layouts": "保存済みのレイアウト({count})",
   "askAi.read.layout": "あなたのレイアウト「{name}」",
   "askAi.read.noLayout": "お持ちでないレイアウト",
+  "askAi.read.preview": "画面上のプレビュー「{name}」",
   "askAi.read.settings": "あなたのプリンター設定",
   "askAi.read.designs": "保存したデザイン（{count}）",
   "askAi.read.design": "デザイン「{name}」",

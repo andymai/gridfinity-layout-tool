@@ -6451,6 +6451,7 @@
   "askAi.read.layouts": "Ваші збережені розкладки ({count})",
   "askAi.read.layout": "Ваша розкладка «{name}»",
   "askAi.read.noLayout": "Розкладка, якої у вас немає",
+  "askAi.read.preview": "Попередній перегляд «{name}» на екрані",
   "askAi.read.settings": "Налаштування вашого принтера",
   "askAi.read.designs": "Ваші збережені дизайни ({count})",
   "askAi.read.design": "Ваш дизайн «{name}»",

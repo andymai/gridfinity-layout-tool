@@ -6451,6 +6451,7 @@
   "askAi.read.layouts": "Twoje zapisane układy ({count})",
   "askAi.read.layout": "Twój układ „{name}”",
   "askAi.read.noLayout": "Układ, którego nie masz",
+  "askAi.read.preview": "Podgląd „{name}” na ekranie",
   "askAi.read.settings": "Ustawienia twojej drukarki",
   "askAi.read.designs": "Twoje zapisane projekty ({count})",
   "askAi.read.design": "Twój projekt „{name}”",

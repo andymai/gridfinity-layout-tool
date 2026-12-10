@@ -6119,6 +6119,7 @@
   "askAi.read.layouts": "Dine lagrede layouter ({count})",
   "askAi.read.layout": "Layouten din «{name}»",
   "askAi.read.noLayout": "En layout du ikke har",
+  "askAi.read.preview": "Forhåndsvisningen «{name}» på skjermen",
   "askAi.read.settings": "Skriverinnstillingene dine",
   "askAi.read.designs": "Dine lagrede design ({count})",
   "askAi.read.design": "Designet ditt «{name}»",

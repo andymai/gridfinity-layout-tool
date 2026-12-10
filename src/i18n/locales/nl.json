@@ -6119,6 +6119,7 @@
   "askAi.read.layouts": "Je opgeslagen layouts ({count})",
   "askAi.read.layout": "Je layout “{name}”",
   "askAi.read.noLayout": "Een layout die je niet hebt",
+  "askAi.read.preview": "Het voorbeeld “{name}” op het scherm",
   "askAi.read.settings": "Je printerinstellingen",
   "askAi.read.designs": "Je opgeslagen ontwerpen ({count})",
   "askAi.read.design": "Je ontwerp “{name}”",

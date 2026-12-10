@@ -215,14 +215,15 @@ describe('browser reads', () => {
     expect(data?.layout).toMatchObject({ name: 'Cutlery plan', modified: null });
     expect(data?.layout?.bins.map((bin) => bin.label)).toEqual(['Forks']);
     const text = data === null ? '' : formatReadMyLayout(data);
-    expect(text).toContain('preview on screen');
+    expect(text.split('\n')[0]).toContain("another person's link");
+    expect(text).not.toContain('are their text');
     expect(text).toContain('takes no changes');
 
     const named = await runReaderTool(previewing, 'read_my_layout', { layoutId: 'desk' });
     const saved = isOk(named) ? readMyLayoutData.parse(named.value) : null;
     expect(saved?.layout?.name).toBe('Desk drawer');
     expect(saved?.preview).toBeUndefined();
-    expect(saved === null ? '' : formatReadMyLayout(saved)).not.toContain('preview on screen');
+    expect(saved === null ? '' : formatReadMyLayout(saved)).not.toContain('preview');
 
     const own = await runReaderTool({ ...previewing, openId: () => 'desk' }, 'read_my_layout', {});
     expect(isOk(own) && readMyLayoutData.parse(own.value)).toMatchObject({

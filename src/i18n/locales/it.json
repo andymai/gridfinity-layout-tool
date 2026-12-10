@@ -6119,6 +6119,7 @@
   "askAi.read.layouts": "I tuoi layout salvati ({count})",
   "askAi.read.layout": "Il tuo layout «{name}»",
   "askAi.read.noLayout": "Un layout che non hai",
+  "askAi.read.preview": "L’anteprima «{name}» sullo schermo",
   "askAi.read.settings": "Le impostazioni della tua stampante",
   "askAi.read.designs": "I tuoi design salvati ({count})",
   "askAi.read.design": "Il tuo design «{name}»",

@@ -128,8 +128,9 @@ function readTitle(
     return t('askAi.read.layouts', { count: (data as MyLayoutsData).total });
   }
   if (name === 'read_my_layout') {
-    const layout = (data as ReadMyLayoutData).layout;
-    return layout ? t('askAi.read.layout', { name: layout.name }) : t('askAi.read.noLayout');
+    const { layout, preview } = data as ReadMyLayoutData;
+    if (layout === null) return t('askAi.read.noLayout');
+    return t(preview ? 'askAi.read.preview' : 'askAi.read.layout', { name: layout.name });
   }
   return t('askAi.read.settings');
 }

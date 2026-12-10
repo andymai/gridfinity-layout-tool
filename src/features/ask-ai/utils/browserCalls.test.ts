@@ -133,7 +133,7 @@ describe('prepareCalls', () => {
     );
     expect(read).toMatchObject({
       data: { layout: { name: 'Cutlery plan' }, preview: true },
-      title: 'askAi.read.layout {"name":"Cutlery plan"}',
+      title: 'askAi.read.preview {"name":"Cutlery plan"}',
     });
     expect(list?.data).toMatchObject({ layouts: [{ id: 'desk', active: false }] });
   });

@@ -5953,6 +5953,7 @@
   "askAi.read.layouts": "你保存的布局（{count}）",
   "askAi.read.layout": "你的布局“{name}”",
   "askAi.read.noLayout": "你没有的布局",
+  "askAi.read.preview": "屏幕上的预览“{name}”",
   "askAi.read.settings": "你的打印机设置",
   "askAi.read.designs": "你保存的设计（{count}）",
   "askAi.read.design": "你的设计“{name}”",
