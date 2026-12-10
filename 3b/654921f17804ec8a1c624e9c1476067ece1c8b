@@ -1,0 +1,63 @@
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_92ac8ecdf864f5::t_377625893ba5b8 14,463-465,468-470,473-478,480-487
+  s_92ac8ecdf864f5::t_4adf3f48414e19 462,466-467,471-472,479
+  s_92ac8ecdf864f5::t_7e90508df731a5 488
+src/features/ask-ai/adapter.ts
+  s_92ac8ecdf864f5::t_f297ec209f6d16 42-43
+api/_lib/docsAsk/prompt.ts
+  s_92ac8ecdf864f5::t_22e45c8a954d83 90
+src/shell/AskAi/adapters/lazyAdapter.ts
+  s_92ac8ecdf864f5::t_ca322d6ec24278 46-49
+src/shell/AskAi/AskAiMount/AskAiMount.test.tsx
+  s_92ac8ecdf864f5::t_c7340e1b4f5e51 40-54,61,67-85,342-364
+  s_92ac8ecdf864f5::t_a2f49c2254de08 365-366
+api/_lib/docsAsk/prompt.test.ts
+  s_92ac8ecdf864f5::t_22e45c8a954d83 225,228
+  s_92ac8ecdf864f5::t_1659e8f59dbdff 217-224,226-227,229-231
+apps/docs/getting-started/ask-ai.md
+  s_92ac8ecdf864f5::t_afc424a8848e85 70
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_92ac8ecdf864f5::t_ca322d6ec24278 67-91,94
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_92ac8ecdf864f5::t_4adf3f48414e19 239-279
+src/shell/AskAi/adapters/index.ts
+  s_92ac8ecdf864f5::t_ca322d6ec24278 52-57,64
+src/shell/AskAi/adapters/lazyAdapter.test.ts
+  s_92ac8ecdf864f5::t_4adf3f48414e19 130-158
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_ab4729207dbd97 60
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_92ac8ecdf864f5::t_ca322d6ec24278 65
+  s_92ac8ecdf864f5::t_377625893ba5b8 17,55-56
+  s_92ac8ecdf864f5::t_f0dab9f66f0fcf 39-43
+  s_92ac8ecdf864f5::t_f297ec209f6d16 12-16,18-19,31-33,54,57-58,60-61,135
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_92ac8ecdf864f5::t_c7340e1b4f5e51 156
+  s_92ac8ecdf864f5::t_ca322d6ec24278 15,144-155,157,181
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_30fe1d2f6802b9 16,55-56,78
+  s_92ac8ecdf864f5::t_f0dab9f66f0fcf 81
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_92ac8ecdf864f5::t_377625893ba5b8 110-114,126,166-167
+  s_92ac8ecdf864f5::t_c904cb0a0408ce 107-109,115-125,127-165,168-196
+src/features/ask-ai/utils/browserCalls.ts
+  s_92ac8ecdf864f5::t_f297ec209f6d16 51,182,190,196
+  s_92ac8ecdf864f5::t_377625893ba5b8 175-181,183-189,191-195,197-200
+  s_92ac8ecdf864f5::t_f21a4cdcb7da84 201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b654921f17804ec8a1c624e9c1476067ece1c8b",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
