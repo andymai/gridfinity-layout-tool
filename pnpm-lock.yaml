@@ -380,9 +380,6 @@ importers:
         specifier: 18.4.0
         version: 18.4.0
     devDependencies:
-      '@vercel/analytics':
-        specifier: 2.0.1
-        version: 2.0.1(react@19.3.1)(vue@3.5.46(typescript@6.0.3))
       vitepress:
         specifier: 2.0.0-alpha.21
         version: 2.0.0-alpha.21(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(postcss@8.5.34)(qrcode@1.5.4)(terser@5.51.4)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
@@ -3393,35 +3390,6 @@ packages:
     resolution: {integrity: sha512-Yy19y6O2GJq8f7CHf7L0nxL8bf4PZCPaVOCgJrusOeFHY1LvHgYXnmnXg6N5iwAnbgbZCDjo60SiM6IPJi9C5g==}
     peerDependencies:
       react: '>= 16.8.0'
-
-  '@vercel/analytics@2.0.1':
-    resolution: {integrity: sha512-MTQG6V9qQrt1tsDeF+2Uoo5aPjqbVPys1xvnIftXSJYG2SrwXRHnqEvVoYID7BTruDz4lCd2Z7rM1BdkUehk2g==}
-    peerDependencies:
-      '@remix-run/react': ^2
-      '@sveltejs/kit': ^1 || ^2
-      next: '>= 13'
-      nuxt: '>= 3'
-      react: ^18 || ^19 || ^19.0.0-rc
-      svelte: '>= 4'
-      vue: ^3
-      vue-router: ^4
-    peerDependenciesMeta:
-      '@remix-run/react':
-        optional: true
-      '@sveltejs/kit':
-        optional: true
-      next:
-        optional: true
-      nuxt:
-        optional: true
-      react:
-        optional: true
-      svelte:
-        optional: true
-      vue:
-        optional: true
-      vue-router:
-        optional: true
 
   '@vercel/blob@2.9.0':
     resolution: {integrity: sha512-o+1CMRlT8/RvGo1aGkFv40F7v3MLdSOaVaIccepBXWrXgonKId3hHKSKGQ+iBDPoSe03crmHfhpHtTs0CCXiig==}
@@ -9620,11 +9588,6 @@ snapshots:
     dependencies:
       '@use-gesture/core': 10.3.1
       react: 19.3.1
-
-  '@vercel/analytics@2.0.1(react@19.3.1)(vue@3.5.46(typescript@6.0.3))':
-    optionalDependencies:
-      react: 19.3.1
-      vue: 3.5.46(typescript@6.0.3)
 
   '@vercel/blob@2.9.0':
     dependencies:

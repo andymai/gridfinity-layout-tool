@@ -1,6 +1,6 @@
 import { defineAsyncComponent, defineComponent, h } from 'vue';
 import DefaultTheme from 'vitepress/theme';
-import type { Theme } from 'vitepress';
+import type { Router, Theme } from 'vitepress';
 import AppTools from './components/AppTools.vue';
 import AskAiButton from './components/AskAiButton.vue';
 import BrandLockup from './components/BrandLockup.vue';
@@ -11,6 +11,7 @@ import PageMenu from './components/PageMenu.vue';
 import PlanDrawerButton from './components/PlanDrawerButton.vue';
 import RecipeCards from './components/RecipeCards.vue';
 import Screenshot from './components/Screenshot.vue';
+import { readerSettings } from './askAi/consent';
 import { askAi, useAskAiHost } from './askAi/useAskAi';
 import './custom.css';
 import './askAi/dock.css';
@@ -44,14 +45,29 @@ function reloadOnStaleChunk(): void {
   });
 }
 
-// Vercel's edge serves the analytics script; on any other host it 404s on every
-// page load. The literal comparison lets a self-hosted build drop the chunk.
-function countPageViews(): void {
+function localStore(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+// The literal comparison lets a self-hosted build drop the PostHog chunk.
+// The router calls the hook for the first page too, and the module skips the
+// repeat it makes of the page it already counted.
+function countDocsPageViews(router: Router): void {
   if (!import.meta.env.PROD) return;
   if ((import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1') return;
-  void import('@vercel/analytics').then(({ inject }) => {
-    inject({ mode: 'production' });
-  });
+  const key = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string | undefined;
+  const analyticsOn = (): boolean => readerSettings(localStore()).analytics;
+  if (!key || !analyticsOn()) return;
+  const started = import('@/shared/analytics/posthog/docsPageViews')
+    .then(({ startDocsPageViews }) => startDocsPageViews(key, analyticsOn))
+    .catch(() => null);
+  router.onAfterRouteChange = () => {
+    void started.then((pageChanged) => pageChanged?.());
+  };
 }
 
 const theme: Theme = {
@@ -68,7 +84,7 @@ const theme: Theme = {
   setup() {
     useAskAiHost();
   },
-  enhanceApp({ app }) {
+  enhanceApp({ app, router }) {
     app.component('DrawerCalculator', DrawerCalculator);
     app.component('PlanDrawerButton', PlanDrawerButton);
     app.component('RecipeCards', RecipeCards);
@@ -76,7 +92,7 @@ const theme: Theme = {
     app.component('Ui', UnrenderedUi);
     if (typeof window !== 'undefined') {
       reloadOnStaleChunk();
-      countPageViews();
+      countDocsPageViews(router);
     }
   },
 };

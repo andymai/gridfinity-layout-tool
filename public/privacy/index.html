@@ -113,7 +113,7 @@
 <li>Errors and performance metrics</li>
 </ul>
 <p><strong>Analytics is optional.</strong> You can disable it in Settings &gt; Privacy &gt; &quot;Help improve suggestions.&quot;</p>
-<p>When analytics is disabled, the app sends no data to PostHog. Analytics is anonymous unless you turn on product emails (see below).</p>
+<p>When analytics is disabled, the app and the docs send no data to PostHog. Analytics is anonymous unless you turn on product emails (see below).</p>
 <p>We also respect your browser&#39;s privacy settings. If your browser sends a <a href="https://globalprivacycontrol.org/" target="_blank" rel="noopener">Global Privacy Control</a> (GPC) or Do Not Track signal, analytics is disabled by default. You can still enable it manually in Settings if you choose.</p>
 <h3 class="content-h3">Ask AI</h3>
 <p>The docs have Ask AI, a chat that answers questions about the app. Where it is available, the app has Ask AI too, as a Labs feature that stays off until you turn it on in Settings &gt; Labs. A question goes to <a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic</a>, which runs the Claude model that writes the answer. With it go the docs page or the tool you are on, your language and the earlier messages of the chat. We send no name or email address with a question. The chat itself stays in your browser tab.</p>
@@ -121,12 +121,12 @@
 <p>If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The server takes the ID of a layout or a design out of each tool input. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.</p>
 <p>With analytics disabled, Ask AI sends no questions, answers, tool inputs or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.</p>
 <h3 class="content-h3">Page View Counts</h3>
-<p>The <a href="/docs">docs</a> count page views with <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener">Vercel Web Analytics</a>, a service of the company that hosts this site. The app doesn&#39;t send these counts. Each page view of the docs records:</p>
+<p>When analytics is enabled, the <a href="/docs">docs</a> send a page view to PostHog for each page you open. They send nothing else: no clicks, no session recordings and no errors. Each page view records:</p>
 <ul class="content-list"><li>The page address and the page that linked to it</li>
 <li>Approximate location (country, region and city)</li>
 <li>Browser, operating system and device type</li>
 </ul>
-<p>Vercel Web Analytics sets no cookie and stores no ID in your browser. It groups one visitor&#39;s page views with a value made from the request, and discards that value after 24 hours. The analytics setting above doesn&#39;t turn these counts off. Self-hosted copies of the docs don&#39;t send them.</p>
+<p>The docs use the same anonymous PostHog ID as the app, which is stored in your browser, so your docs page views and app use count as one visitor. When analytics is disabled, the docs send no page views. Self-hosted copies of the docs don&#39;t send them.</p>
 <h3 class="content-h3">Server Error Logs</h3>
 <p>Our server sends its warning and error logs to <a href="https://posthog.com/docs/logs" target="_blank" rel="noopener">PostHog Logs</a>. A log holds the error message and details such as a status code or a design ID. It doesn&#39;t hold your account ID, your name or your email address. PostHog keeps these logs for 14 days. The analytics setting doesn&#39;t turn them off, because the server can&#39;t see that setting. The self-hosted Docker image has no server, so it sends no logs.</p>
 <h3 class="content-h3">Layout Data</h3>
@@ -237,7 +237,7 @@
 </tr>
 <tr>
 <td>Vercel</td>
-<td>Hosting, storage &amp; page view counts</td>
+<td>Hosting &amp; storage</td>
 <td><a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">vercel.com/legal/privacy-policy</a></td>
 </tr>
 <tr>

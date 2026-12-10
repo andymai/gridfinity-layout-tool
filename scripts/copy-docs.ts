@@ -1,8 +1,7 @@
 /**
  * Post-build step: copy the user docs build (apps/docs/.vitepress/dist) into
  * dist/docs, and its llms.txt files to the site root, where AI tools look
- * for them. Then fail the build if the service worker precaches any of it,
- * or if the Vercel analytics script does not match the build mode.
+ * for them. Then fail the build if the service worker precaches any of it.
  *
  * It has to run after `vite build`: that build empties dist/, and the service
  * worker's precache globs whatever dist/ holds while it runs. Docs present at
@@ -37,33 +36,6 @@ export function docsUrls(urls: readonly string[]): string[] {
   return urls.filter((url) => url.replace(/^\//, '').startsWith(prefix));
 }
 
-const VERCEL_SCRIPT = '_vercel/insights';
-
-export function scriptsContaining(dir: string, needle: string): string[] {
-  return fs
-    .readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
-    .map((entry) => path.join(entry.parentPath, entry.name))
-    .filter((file) => fs.readFileSync(file, 'utf8').includes(needle))
-    .map((file) => path.relative(dir, file));
-}
-
-// Off Vercel the analytics script 404s on every page load, and on Vercel a
-// build without it counts no docs readers and nothing else reports that.
-function checkAnalyticsScript(docsDir: string): void {
-  const selfHosted = process.env.VITE_SELF_HOSTED === '1';
-  const found = scriptsContaining(docsDir, VERCEL_SCRIPT);
-  if (selfHosted && found.length > 0) {
-    throw new Error(
-      `copy-docs: a self-hosted docs build holds the Vercel analytics script: ${found.join(', ')}`
-    );
-  }
-  if (!selfHosted && found.length === 0) {
-    throw new Error('copy-docs: the docs build holds no Vercel analytics script');
-  }
-  console.log(`✓ Docs analytics script is ${selfHosted ? 'absent' : 'present'}`);
-}
-
 function main(): void {
   if (!fs.existsSync(path.join(DOCS_BUILD, 'index.html'))) {
     throw new Error(
@@ -89,7 +61,6 @@ function main(): void {
   for (const file of ROOT_LLMS_FILES)
     fs.copyFileSync(path.join(DOCS_BUILD, file), path.join(DIST, file));
   console.log(`✓ Copied ${ROOT_LLMS_FILES.join(' and ')} to the site root`);
-  checkAnalyticsScript(target);
 
   const urls = precacheUrls(fs.readFileSync(swPath, 'utf8'));
   // index.html is always precached, so a list without it means the parser no
