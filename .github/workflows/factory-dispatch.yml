@@ -7,9 +7,10 @@ name: Factory dispatch
 # the cron runs, so a run with work that waits for a time starts
 # factory-timer.yml, which starts this workflow again at that time.
 #
-# A task can depend on a PR, so a PR that closes also starts this workflow.
-# Every trigger runs this file and its script from the default branch, and the
-# job never checks out PR code.
+# A task can depend on a PR, so a PR into main that closes also starts this
+# workflow. pull_request_target takes this file and the checkout from the PR's
+# base branch, so the trigger accepts only main as the base, and the checkout
+# names the default branch. The job never checks out PR code.
 #
 # Off unless the repository variable FACTORY_ENABLED is 'true'.
 
@@ -18,6 +19,7 @@ on:
     types: [opened, reopened, closed, labeled, unlabeled]
   pull_request_target:
     types: [closed]
+    branches: [main]
   issue_comment:
     types: [created]
   workflow_run:
@@ -49,6 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
