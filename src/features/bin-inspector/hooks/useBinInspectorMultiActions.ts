@@ -40,6 +40,7 @@ export interface MultiActions {
   updateMultiCategory: (rawCategoryId: string) => void;
   updateMultiCustomProperty: (key: string, value: string) => void;
   updateMultiHeight: (delta: number) => void;
+  setMultiHeightTo: (target: 'shortest' | 'tallest') => void;
   updateMultiClearance: (delta: number) => void;
   updateMultiLayer: (rawTargetLayerId: string) => void;
 }
@@ -97,8 +98,8 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
     [selectedBins, updateBin, addToast, t]
   );
 
-  const updateMultiHeight = useCallback(
-    (delta: number) => {
+  const applyMultiHeight = useCallback(
+    (targetFor: (bin: Bin) => number) => {
       if (selectedBins.length === 0) return;
 
       // Pre-compute new heights before execute mutates state (needed for sync events).
@@ -114,7 +115,7 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
               ? layout.drawer.height
               : Math.max(b.height, maxPlaceableHeight(b, layout));
           const newHeight = clamp(
-            b.height + delta,
+            targetFor(b),
             CONSTRAINTS.MIN_BIN_HEIGHT,
             Math.max(CONSTRAINTS.MIN_BIN_HEIGHT, binMaxHeight)
           ) as HeightUnits;
@@ -129,6 +130,7 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
       const succeededBinIds = new Set<BinId>();
       batch(() => {
         for (const { bin: b, newHeight } of updates) {
+          if (newHeight === b.height) continue;
           if (isErr(updateBin(b.id, { height: newHeight }))) break;
           succeededBinIds.add(b.id);
         }
@@ -147,6 +149,21 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
       }
     },
     [selectedBins, layout, updateBin, addToast, t]
+  );
+
+  const updateMultiHeight = useCallback(
+    (delta: number) => applyMultiHeight((b) => b.height + delta),
+    [applyMultiHeight]
+  );
+
+  const setMultiHeightTo = useCallback(
+    (target: 'shortest' | 'tallest') => {
+      if (selectedBins.length === 0) return;
+      const heights = selectedBins.map((b) => b.height);
+      const height = target === 'shortest' ? Math.min(...heights) : Math.max(...heights);
+      applyMultiHeight(() => height);
+    },
+    [selectedBins, applyMultiHeight]
   );
 
   const updateMultiClearance = useCallback(
@@ -253,6 +270,7 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
     updateMultiCategory,
     updateMultiCustomProperty,
     updateMultiHeight,
+    setMultiHeightTo,
     updateMultiClearance,
     updateMultiLayer,
   };

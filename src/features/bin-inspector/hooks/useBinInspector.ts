@@ -290,6 +290,7 @@ export function useBinInspector(): UseBinInspectorReturn {
     updateMultiCategory,
     updateMultiCustomProperty,
     updateMultiHeight,
+    setMultiHeightTo,
     updateMultiClearance,
     updateMultiLayer,
   } = useBinInspectorMultiActions({ selectedBins, layout, updateBin, addToast, t });
@@ -547,6 +548,7 @@ export function useBinInspector(): UseBinInspectorReturn {
     updateMultiCustomProperty,
     updateMultiCategory,
     updateMultiHeight,
+    setMultiHeightTo,
     updateMultiClearance,
 
     moveToLayer,

@@ -4232,6 +4232,8 @@
   "inspector.moreCount": "+{count} więcej",
   "inspector.multi.categoryAria": "Kategoria dla zaznaczonych binów",
   "inspector.multi.clearanceAriaPrefix": "zapas dla wszystkich binów",
+  "inspector.multi.setAllShortest": "Wyrównaj do najniższego",
+  "inspector.multi.setAllTallest": "Wyrównaj do najwyższego",
   "inspector.multi.clearanceTooltip": "Dodatkowa zablokowana przestrzeń nad binami na wysoką zawartość",
   "inspector.multi.delete": "Usuń wszystkie",
   "inspector.multi.heightAriaPrefix": "wysokość dla wszystkich binów",

@@ -4016,6 +4016,8 @@
   "inspector.moreCount": "+{count} 更多",
   "inspector.multi.categoryAria": "选中收纳盒的分类",
   "inspector.multi.clearanceAriaPrefix": "所有收纳盒的净空",
+  "inspector.multi.setAllShortest": "全部设为最低",
+  "inspector.multi.setAllTallest": "全部设为最高",
   "inspector.multi.clearanceTooltip": "在收纳盒上方为高的内容物额外预留的封锁空间",
   "inspector.multi.delete": "全部删除",
   "inspector.multi.heightAriaPrefix": "所有收纳盒的高度",

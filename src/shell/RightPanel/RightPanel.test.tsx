@@ -148,6 +148,7 @@ describe('RightPanel', () => {
     updateMultiCustomProperty: vi.fn(),
     updateMultiCategory: vi.fn(),
     updateMultiHeight: vi.fn(),
+    setMultiHeightTo: vi.fn(),
     updateMultiClearance: vi.fn(),
     moveToLayer: vi.fn(),
     updateMultiLayer: vi.fn(),

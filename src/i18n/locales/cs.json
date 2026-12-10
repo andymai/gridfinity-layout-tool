@@ -4160,6 +4160,8 @@
   "inspector.moreCount": "+{count} dalších",
   "inspector.multi.categoryAria": "Kategorie pro vybrané biny",
   "inspector.multi.clearanceAriaPrefix": "rezerva pro všechny biny",
+  "inspector.multi.setAllShortest": "Srovnat na nejnižší",
+  "inspector.multi.setAllTallest": "Srovnat na nejvyšší",
   "inspector.multi.clearanceTooltip": "Extra blokovaný prostor nad biny pro vysoký obsah",
   "inspector.multi.delete": "Smazat vše",
   "inspector.multi.heightAriaPrefix": "výška pro všechny biny",

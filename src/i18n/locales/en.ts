@@ -6921,6 +6921,8 @@ const en: Record<string, string> = {
   'inspector.multi.layerAria': 'Layer for selected bins',
   'inspector.multi.heightAriaPrefix': 'height for all bins',
   'inspector.multi.clearanceAriaPrefix': 'clearance for all bins',
+  'inspector.multi.setAllShortest': 'Set all to shortest',
+  'inspector.multi.setAllTallest': 'Set all to tallest',
 
   // Sidebar / settings dimension aria-labels
   'sidebar.drawerWidthAria': 'Drawer width in grid units',

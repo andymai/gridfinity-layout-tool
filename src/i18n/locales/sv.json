@@ -4088,6 +4088,8 @@
   "inspector.moreCount": "+{count} fler",
   "inspector.multi.categoryAria": "Kategori för valda bins",
   "inspector.multi.clearanceAriaPrefix": "fri höjd för alla bins",
+  "inspector.multi.setAllShortest": "Sätt alla till lägsta",
+  "inspector.multi.setAllTallest": "Sätt alla till högsta",
   "inspector.multi.clearanceTooltip": "Extra blockerat utrymme ovanför fack för högt innehåll",
   "inspector.multi.delete": "Radera alla",
   "inspector.multi.heightAriaPrefix": "höjd för alla bins",
