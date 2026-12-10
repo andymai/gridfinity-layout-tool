@@ -1,7 +1,7 @@
 ---
 title: Darmowy generator Binów Gridfinity — STL online
 description: Generator Binów Gridfinity z edytorem wizualnym i podglądem 3D na żywo. Ustaw wymiary, dodaj przegródki i wycięcia, eksportuj STL, STEP lub 3MF.
-lastmod: 2026-07-26
+lastmod: 2026-12-10
 keywords: gridfinity generator, gridfinity bin generator, gridfinity STL generator, własne biny gridfinity, gridfinity designer, generator gridfinity online
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: Czy mogę zapisać projekt i wrócić do niego później?
     a: Tak. Projekty zapisują się automatycznie w przeglądarce. Nadaj projektowi nazwę, a przetrwa między sesjami.
   - q: Jak duże mogą być Biny?
-    a: Do 16×16 jednostek siatki (672 mm × 672 mm). W przypadku większych przestrzeni użyj planera układu, by zestawić kilka Binów razem.
+    a: Do 50 jednostek siatki (2100 mm) na bok i łącznie najwyżej 1024 jednostki kwadratowe, np. 32×32 lub 50×20. W przypadku większych przestrzeni użyj planera układu, by zestawić kilka Binów razem.
   - q: Skąd wziąć płyty bazowe?
     a: Użyj generatora płyt bazowych, by stworzyć płytę dopasowaną do szuflady, z opcjonalnymi otworami na magnesy i marginesem krawędziowym. Wyeksportuj jako STL, STEP lub 3MF.
 navCta:

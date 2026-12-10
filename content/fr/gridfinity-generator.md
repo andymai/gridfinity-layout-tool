@@ -1,7 +1,7 @@
 ---
 title: Générateur Gridfinity — Bins et plaques de base en ligne gratuit
 description: Générateur Gridfinity gratuit. Créez bins et plaques de base dans votre navigateur, prévisualisez en 3D et exportez en STL, STEP ou 3MF. Sans compte.
-lastmod: 2026-08-15
+lastmod: 2026-12-10
 keywords: gridfinity générateur, gridfinity bin generator, générateur plaque gridfinity, gridfinity STL, gridfinity en ligne, gridfinity gratuit
 schema: HowTo
 breadcrumbs:
@@ -82,7 +82,7 @@ faqs:
   - q: Le générateur Gridfinity peut-il créer des plaques avec trous d’aimants ?
     a: Oui. Le générateur de plaques peut ajouter des trous de 6 mm × 2 mm à chaque intersection. Ils sont désactivés par défaut — activez-les si vous voulez des aimants, ou gardez-les et ne mettez simplement pas d’aimants lors de l’impression.
   - q: Y a-t-il des limites de taille dans le générateur Gridfinity ?
-    a: Les bins vont jusqu’à 16 × 16 unités de grille (672 mm × 672 mm) et 50 unités de hauteur (350 mm). Les plaques peuvent être plus grandes et sont divisées automatiquement en pièces qui rentrent sur votre plateau au besoin.
+    a: Les bins vont jusqu’à 50 unités de grille (2100 mm) de côté, avec au plus 1024 unités carrées au total, par exemple 32 × 32 ou 50 × 20, et 50 unités de hauteur (350 mm). Les plaques peuvent être plus grandes et sont divisées automatiquement en pièces qui rentrent sur votre plateau au besoin.
   - q: Le générateur Gridfinity gère-t-il les demi-bins ?
     a: Oui. Activez le mode demi-bin pour une précision 0,5 unité — vous pouvez créer des bins de 1,5 × 2,5 pour des écarts atypiques. Le support demi-bin va jusqu’au planificateur de layout pour que les demi-bins s’alignent proprement aux bins entiers.
   - q: Puis-je personnaliser le fond et les parois des bins ?
@@ -141,7 +141,7 @@ Vous pouvez aussi utiliser le [planificateur de layout](/) pour disposer les bin
 
 ### Dimensions
 
-Largeur, profondeur, hauteur. Largeur et profondeur de 0,5 à 16 unités de grille (21 mm à 672 mm). Hauteur de 2 à 50 unités (14 mm à 350 mm). Une unité de hauteur fait 7 mm — l’unité Gridfinity standard de la spec originale de Zack Freedman.
+Largeur, profondeur, hauteur. Largeur et profondeur de 0,5 à 50 unités de grille (21 mm à 2100 mm), et largeur × profondeur d’au plus 1024 unités carrées, par exemple 32 × 32 ou 50 × 20. Hauteur de 2 à 50 unités (14 mm à 350 mm). Une unité de hauteur fait 7 mm — l’unité Gridfinity standard de la spec originale de Zack Freedman.
 
 ### Styles de base
 

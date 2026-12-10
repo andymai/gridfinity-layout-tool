@@ -1,7 +1,7 @@
 ---
 title: Gridfinity 收纳盒生成器 — 免费在线 STL 创建器
 description: Gridfinity 收纳盒生成器，带可视化编辑器和实时 3D 预览。设置尺寸，添加隔间和挖槽，导出 STL、STEP 或 3MF。免费浏览器工具。
-lastmod: 2026-07-26
+lastmod: 2026-12-10
 keywords: gridfinity 生成器, gridfinity 收纳盒生成器, gridfinity STL 生成器, 自定义 gridfinity 收纳盒, gridfinity 设计器, 在线 gridfinity 生成器
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: 我能保存后稍后再回来吗？
     a: 能。设计会自动保存到你的浏览器。给设计命名，它就会在多次会话之间保留。
   - q: 收纳盒能做多大？
-    a: 最大可达 16×16 网格单位（672mm × 672mm）。对于更大的空间，用布局规划器把多个收纳盒排布到一起。
+    a: 每边最大可达 50 个网格单位（2100mm），总面积最多 1024 个平方单位，例如 32×32 或 50×20。对于更大的空间，用布局规划器把多个收纳盒排布到一起。
   - q: 底板从哪里获取？
     a: 用底板生成器创建一块按你抽屉定尺寸的底板，可选磁铁孔和边缘填充。导出为 STL、STEP 或 3MF。
 navCta:

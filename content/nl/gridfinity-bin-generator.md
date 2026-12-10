@@ -1,7 +1,7 @@
 ---
 title: Gridfinity-bin-generator — Gratis online STL-maker
 description: Gridfinity-bin-generator met visuele editor en realtime 3D-preview. Stel afmetingen in, voeg vakken en uitsparingen toe, exporteer als STL of 3MF.
-lastmod: 2026-08-09
+lastmod: 2026-12-10
 keywords: gridfinity generator, gridfinity bin generator, gridfinity STL, eigen gridfinity bins, gridfinity ontwerper, gridfinity online
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: Kan ik opslaan en later verder?
     a: Ja. Ontwerpen worden automatisch opgeslagen in je browser. Geef een ontwerp een naam en het blijft bewaard tussen sessies.
   - q: Hoe groot kunnen bins zijn?
-    a: Tot 16×16 rastereenheden (672 mm × 672 mm). Voor grotere ruimtes combineer je meerdere bins in de layout-planner.
+    a: Tot 50 rastereenheden (2100 mm) per zijde en in totaal hooguit 1024 vierkante eenheden, zoals 32×32 of 50×20. Voor grotere ruimtes combineer je meerdere bins in de layout-planner.
   - q: Waar krijg ik bodemplaten?
     a: Gebruik de bodemplaat-generator voor een bodemplaat op maat van je lade, met optionele magneetgaten en randpadding. Exporteer als STL, STEP of 3MF.
 navCta:

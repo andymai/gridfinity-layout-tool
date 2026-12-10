@@ -139,7 +139,7 @@ Select a smaller group, and merge again. The dialog stops in these cases:
 
 - The selection has fewer than two bins on the active layer.
 - The bins need more than 12 compartments across or 12 down.
-- The merged bin would be more than 16 grid units on a side.
+- The merged bin would be more than 50 grid units (2100 mm) on a side, or more than 1024 square units in all, such as 32 × 32 or 50 × 20.
 
 Every bin edge becomes a compartment line. So bins of mixed sizes, or bins that sit on half units, need a fine grid of compartments. Line the bins up on whole grid units to keep the grid small.
 

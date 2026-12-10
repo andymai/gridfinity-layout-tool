@@ -34,16 +34,16 @@ Change the grid unit or the height unit only if your other parts use a size that
 
 ## Bin size
 
-| Measurement                         | Value                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------- |
-| Outer width and depth               | Grid units × 42 mm, minus 0.5 mm. A 1 × 1 bin is 41.5 mm wide.          |
-| Height                              | Height units × 7 mm, from the bottom of the feet to the top of the wall |
-| Stacking lip                        | Rises above the wall top. It is not in the height.                      |
-| Wall thickness                      | 1.2 mm (default), 0.4 to 2.6 mm on the designer slider                  |
-| Divider thickness                   | 1.2 mm (default), 0.4 to 2.6 mm on the designer slider                  |
-| Width and depth in the bin designer | 0.5 to 16 grid units, in steps of 0.5                                   |
-| Height in the bin designer          | 2 to 50 height units. A spacer can be 1.                                |
-| Drawer size in a layout             | 0.5 to 50 grid units                                                    |
+| Measurement                         | Value                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Outer width and depth               | Grid units × 42 mm, minus 0.5 mm. A 1 × 1 bin is 41.5 mm wide.                                                                                          |
+| Height                              | Height units × 7 mm, from the bottom of the feet to the top of the wall                                                                                 |
+| Stacking lip                        | Rises above the wall top. It is not in the height.                                                                                                      |
+| Wall thickness                      | 1.2 mm (default), 0.4 to 2.6 mm on the designer slider                                                                                                  |
+| Divider thickness                   | 1.2 mm (default), 0.4 to 2.6 mm on the designer slider                                                                                                  |
+| Width and depth in the bin designer | 0.5 to 50 grid units (2100 mm), in steps of 0.5. At most 1024 square units in all, such as 32 × 32 or 50 × 20. Up to 16 with a pattern or custom shape. |
+| Height in the bin designer          | 2 to 50 height units. A spacer can be 1.                                                                                                                |
+| Drawer size in a layout             | 0.5 to 50 grid units                                                                                                                                    |
 
 For example, a 2 × 3 bin with a height of 6 units is 83.5 mm × 125.5 mm. Its wall top is 42 mm high.
 

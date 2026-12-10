@@ -1,7 +1,7 @@
 ---
 title: Bezplatný generátor Binů Gridfinity — STL online
 description: Generátor Binů Gridfinity s vizuálním editorem a náhledem 3D v reálném čase. Nastav rozměry, přidej přihrádky a výřezy, exportuj STL, STEP nebo 3MF.
-lastmod: 2026-07-26
+lastmod: 2026-12-10
 keywords: gridfinity generátor, gridfinity bin generator, gridfinity STL generátor, vlastní biny gridfinity, gridfinity designer, online generátor gridfinity
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: Můžu si uložit projekt a vrátit se k němu později?
     a: Ano. Návrhy se automaticky ukládají v prohlížeči. Pojmenuj návrh a přetrvá mezi sezeními.
   - q: Jak velké mohou Biny být?
-    a: Až 16×16 jednotek mřížky (672 mm × 672 mm). Pro větší prostory použij plánovač rozvržení a poskládej několik Binů dohromady.
+    a: Až 50 jednotek mřížky (2100 mm) na každou stranu a nejvýše 1024 čtverečních jednotek celkem, například 32×32 nebo 50×20. Pro větší prostory použij plánovač rozvržení a poskládej několik Binů dohromady.
   - q: Kde vezmu základní desky?
     a: Použij generátor základních desek a vytvoř desku v rozměru své zásuvky, s volitelnými otvory na magnety a okrajovou výplní. Vyexportuj jako STL, STEP nebo 3MF.
 navCta:

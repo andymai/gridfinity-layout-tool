@@ -32,9 +32,11 @@ The <Ui k="binDesigner.dimensions" /> section holds three steppers. A new design
 
 | Control                  | Unit                     | Range     |
 | ------------------------ | ------------------------ | --------- |
-| <Ui k="common.width" />  | grid units (42 mm each)  | 0.5 to 16 |
-| <Ui k="common.depth" />  | grid units (42 mm each)  | 0.5 to 16 |
+| <Ui k="common.width" />  | grid units (42 mm each)  | 0.5 to 50 |
+| <Ui k="common.depth" />  | grid units (42 mm each)  | 0.5 to 50 |
 | <Ui k="common.height" /> | height units (7 mm each) | 2 to 50   |
+
+A bin can be up to 50 grid units (2100 mm) on a side, and at most 1024 square units in all, such as 32 × 32 or 50 × 20. At a width of 50, the depth stops at 20. A wall pattern, a floor pattern or a custom shape needs 16 units or less on each side, so while one is on, width and depth stop at 16.
 
 A spacer can go down to 1 height unit. Built it the wrong way round? The arrow button between the width and depth fields swaps the two values.
 

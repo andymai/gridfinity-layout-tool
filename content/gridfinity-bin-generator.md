@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Bin STL Generator with Compartments and Labels
 description: Make a Gridfinity bin in your size, as an STL file. Add compartments, pockets shaped like your tools, and labels. Free, in your browser.
-lastmod: 2026-11-30
+lastmod: 2026-12-10
 keywords: gridfinity bin STL, gridfinity bin generator STL, custom gridfinity bins, gridfinity bins with compartments, gridfinity bin with label, gridfinity bin cutouts, parametric gridfinity bin
 schema: HowTo
 breadcrumbs:
@@ -35,7 +35,7 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Bin sizes from 0.5 to 16 grid units, and 2 to 50 height units
+    - Bin sizes from 0.5 to 50 grid units on a side, up to 1024 square units in all, and 2 to 50 height units
     - STL, 3MF and STEP export
     - Compartment grids up to 12 by 12, drawn compartments and removable dividers
     - Pockets shaped like your tools, drawn or imported from SVG or STL
@@ -61,7 +61,7 @@ faqs:
   - q: Can I save and come back later?
     a: Yes. Each design saves in your browser while you work. Sign in to keep your designs on all your devices.
   - q: How big can bins be?
-    a: Up to 16 by 16 grid units (672 by 672 mm) and 50 height units (350 mm) tall. For a larger space, plan several bins together in the layout planner.
+    a: Up to 50 grid units (2100 mm) on a side, and at most 1024 square units in all, such as 32 × 32 or 50 × 20, and 50 height units (350 mm) tall. For a larger space, plan several bins together in the layout planner.
   - q: Where do I get baseplates?
     a: Make one in the [baseplate generator with edge padding](/gridfinity-baseplate-generator). It sizes the plate to your drawer, adds magnet or screw holes, and splits the plate to fit your print bed.
 navCta:
@@ -88,7 +88,7 @@ Get a Gridfinity bin in the exact size you need, as an STL file for your slicer.
 
 ## Size and Shape
 
-A bin can be 0.5 to 16 grid units wide and deep, and 2 to 50 height units tall. Turn on half-grid mode for sizes such as 1.5 by 2.5, which fill the odd gaps in a drawer.
+A bin can be 0.5 to 50 grid units wide and deep, at most 1024 square units in all (such as 32 × 32 or 50 × 20), and 2 to 50 height units tall. Turn on half-grid mode for sizes such as 1.5 by 2.5, which fill the odd gaps in a drawer.
 
 A bin can also have an L, T or U shape, to fit around a drawer post or into a corner. Overhang grows the walls outward by up to 42 mm on each side, so a bin at the edge of the grid fills the drawer. The [size and shape docs](/docs/designer/size-and-shape) show each option.
 

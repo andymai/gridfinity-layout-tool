@@ -1,7 +1,7 @@
 ---
 title: Generador de bins Gridfinity — Creador STL en línea gratis
 description: Generador de bins Gridfinity con editor visual y vista previa 3D. Ajusta dimensiones, añade compartimentos y recortes, exporta a STL, STEP o 3MF.
-lastmod: 2026-08-09
+lastmod: 2026-12-10
 keywords: generador gridfinity, gridfinity bin generator, generador STL gridfinity, bins gridfinity personalizados, diseñador gridfinity, gridfinity en línea
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: ¿Puedo guardar y volver más tarde?
     a: Sí. Los diseños se guardan automáticamente en tu navegador. Pon un nombre al diseño y persistirá entre sesiones.
   - q: ¿Cuán grandes pueden ser los bins?
-    a: Hasta 16×16 unidades de cuadrícula (672 mm × 672 mm). Para espacios mayores, usa el planificador de layout para combinar varios bins.
+    a: Hasta 50 unidades de cuadrícula (2100 mm) por lado, con un máximo de 1024 unidades cuadradas en total, como 32×32 o 50×20. Para espacios mayores, usa el planificador de layout para combinar varios bins.
   - q: ¿Dónde consigo placas base?
     a: Usa el generador de placas para crear una placa adaptada a tu cajón, con orificios de imán y márgenes opcionales. Exporta como STL, STEP o 3MF.
 navCta:
