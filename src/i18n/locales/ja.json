@@ -4016,6 +4016,8 @@
   "inspector.moreCount": "+{count}件",
   "inspector.multi.categoryAria": "選択中のビンのカテゴリー",
   "inspector.multi.clearanceAriaPrefix": "すべてのビンのクリアランス",
+  "inspector.multi.setAllShortest": "すべて最も低い高さに",
+  "inspector.multi.setAllTallest": "すべて最も高い高さに",
   "inspector.multi.clearanceTooltip": "背の高い内容物のためのビン上部の追加ブロックスペース",
   "inspector.multi.delete": "すべて削除",
   "inspector.multi.heightAriaPrefix": "すべてのビンの高さ",

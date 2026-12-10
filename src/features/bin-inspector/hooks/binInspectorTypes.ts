@@ -56,6 +56,7 @@ export interface UseBinInspectorReturn {
   updateMultiCustomProperty: (key: string, value: string) => void;
   updateMultiCategory: (categoryId: string) => void;
   updateMultiHeight: (delta: number) => void;
+  setMultiHeightTo: (target: 'shortest' | 'tallest') => void;
   updateMultiClearance: (delta: number) => void;
 
   moveToLayer: (targetLayerId: string) => void;

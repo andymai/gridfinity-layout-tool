@@ -4088,6 +4088,8 @@
   "inspector.moreCount": "+{count} meer",
   "inspector.multi.categoryAria": "Categorie voor geselecteerde bins",
   "inspector.multi.clearanceAriaPrefix": "vrije ruimte voor alle bins",
+  "inspector.multi.setAllShortest": "Alle naar de laagste",
+  "inspector.multi.setAllTallest": "Alle naar de hoogste",
   "inspector.multi.clearanceTooltip": "Extra geblokkeerde ruimte boven bins voor hoge inhoud",
   "inspector.multi.delete": "Alles verwijderen",
   "inspector.multi.heightAriaPrefix": "hoogte voor alle bins",

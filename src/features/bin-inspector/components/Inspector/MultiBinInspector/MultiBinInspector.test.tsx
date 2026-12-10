@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MultiBinInspector } from '@/features/bin-inspector';
+import { act, render, screen, fireEvent } from '@testing-library/react';
+import { MultiBinInspector, useBinInspector } from '@/features/bin-inspector';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
+import { useLayoutStore } from '@/core/store/layout';
+import { useSelectionStore } from '@/core/store/selection';
+import { useToastStore } from '@/core/store/toast';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { _resetUndoCaptureState } from '@/core/cqrs';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
@@ -73,6 +78,7 @@ describe('MultiBinInspector', () => {
     updateMultiCustomProperty: vi.fn(),
     updateMultiCategory: vi.fn(),
     updateMultiHeight: vi.fn(),
+    setMultiHeightTo: vi.fn(),
     updateMultiClearance: vi.fn(),
     updateMultiLayer: vi.fn(),
     moveToLayer: vi.fn(),
@@ -260,6 +266,103 @@ describe('MultiBinInspector', () => {
 
       expect(screen.getByLabelText('Increase height for all bins')).toBeEnabled();
       expect(screen.getByLabelText('Decrease height for all bins')).toBeEnabled();
+    });
+
+    it('offers the same-height links only when the heights differ', () => {
+      const { rerender } = render(
+        <MultiBinInspector inspector={createMockInspector()} variant="desktop" />
+      );
+      expect(screen.getByRole('button', { name: 'Set all to shortest' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Set all to tallest' })).toBeInTheDocument();
+
+      const sameBins = mockBins.map((b) => ({ ...b, height: heightUnits(4) }));
+      rerender(
+        <MultiBinInspector
+          inspector={createMockInspector({ selectedBins: sameBins })}
+          variant="desktop"
+        />
+      );
+      expect(screen.queryByRole('button', { name: 'Set all to shortest' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Set all to tallest' })).toBeNull();
+    });
+  });
+
+  describe('same height with the real inspector', () => {
+    function ConnectedInspector() {
+      const inspector = useBinInspector();
+      return <MultiBinInspector inspector={inspector} variant="desktop" />;
+    }
+
+    const seedBins = (): void => {
+      const layout = useLayoutStore.getState().layout;
+      layout.layers = [{ id: layerId('layer1'), name: 'Layer 1', height: heightUnits(3) }];
+      layout.categories = [{ id: categoryId('coral'), name: 'Coral', color: '#ff7f7f' }];
+      layout.drawer.height = heightUnits(12);
+      layout.bins = [3, 5, 6].map((h, i) =>
+        createTestBin({
+          id: binId(`b${i}`),
+          x: gridUnits(i * 2),
+          y: gridUnits(0),
+          width: gridUnits(2),
+          depth: gridUnits(1),
+          height: heightUnits(h),
+          layerId: layerId('layer1'),
+          category: categoryId('coral'),
+          label: `bin ${i}`,
+        })
+      );
+      useLayoutStore.setState({ layout });
+      useSelectionStore.setState({
+        activeLayerId: layerId('layer1'),
+        selectedBinIds: [binId('b0'), binId('b1'), binId('b2')],
+      });
+    };
+
+    const heights = (): number[] => useLayoutStore.getState().layout.bins.map((b) => b.height);
+
+    beforeEach(() => {
+      _resetUndoCaptureState();
+      seedBins();
+    });
+
+    it('sets all selected bins to the shortest or tallest height', () => {
+      const before = useLayoutStore.getState().layout.bins;
+      render(<ConnectedInspector />);
+      expect(screen.getByText(/^3–6u/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Set all to tallest' }));
+      expect(heights()).toEqual([6, 6, 6]);
+      expect(screen.queryByRole('button', { name: 'Set all to tallest' })).toBeNull();
+
+      const after = useLayoutStore.getState().layout.bins;
+      after.forEach((b, i) => {
+        expect({ ...b, height: before[i].height }).toEqual(before[i]);
+      });
+
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+      expect(heights()).toEqual([3, 5, 6]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Set all to shortest' }));
+      expect(heights()).toEqual([3, 3, 3]);
+    });
+
+    it('undoes a same-height change in one step', () => {
+      render(<ConnectedInspector />);
+      const pastBefore = useHistoryStore.getState().past.length;
+
+      fireEvent.click(screen.getByRole('button', { name: 'Set all to tallest' }));
+      expect(useHistoryStore.getState().past.length).toBe(pastBefore + 1);
+
+      act(() => {
+        useHistoryStore.getState().undo();
+      });
+      expect(heights()).toEqual([3, 5, 6]);
+      expect(screen.getByRole('button', { name: 'Set all to tallest' })).toBeInTheDocument();
+
+      const messages = useToastStore.getState().toasts.map((toast) => toast.message);
+      expect(messages).toContain('↩ Undid: Updated 2 bins');
     });
   });
 

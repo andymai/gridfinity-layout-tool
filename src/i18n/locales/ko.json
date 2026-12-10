@@ -4016,6 +4016,8 @@
   "inspector.moreCount": "+{count}개 더",
   "inspector.multi.categoryAria": "선택한 수납통의 카테고리",
   "inspector.multi.clearanceAriaPrefix": "모든 수납통의 여유 공간",
+  "inspector.multi.setAllShortest": "모두 가장 낮은 높이로",
+  "inspector.multi.setAllTallest": "모두 가장 높은 높이로",
   "inspector.multi.clearanceTooltip": "높은 내용물을 위해 수납통 위쪽에 추가로 차단되는 공간",
   "inspector.multi.delete": "모두 삭제",
   "inspector.multi.heightAriaPrefix": "모든 수납통의 높이",

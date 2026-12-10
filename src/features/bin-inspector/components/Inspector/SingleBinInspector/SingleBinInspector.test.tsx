@@ -78,6 +78,7 @@ describe('SingleBinInspector', () => {
     updateMultiCustomProperty: vi.fn(),
     updateMultiCategory: vi.fn(),
     updateMultiHeight: vi.fn(),
+    setMultiHeightTo: vi.fn(),
     updateMultiClearance: vi.fn(),
     updateMultiLayer: vi.fn(),
     moveToLayer: vi.fn(),

@@ -4088,6 +4088,8 @@
   "inspector.moreCount": "+{count} altri",
   "inspector.multi.categoryAria": "Categoria per i bin selezionati",
   "inspector.multi.clearanceAriaPrefix": "spazio libero per tutti i bin",
+  "inspector.multi.setAllShortest": "Porta tutti al più basso",
+  "inspector.multi.setAllTallest": "Porta tutti al più alto",
   "inspector.multi.clearanceTooltip": "Spazio extra bloccato sopra i bin per contenuti alti",
   "inspector.multi.delete": "Elimina tutto",
   "inspector.multi.heightAriaPrefix": "altezza per tutti i bin",

@@ -4088,6 +4088,8 @@
   "inspector.moreCount": "+{count} til",
   "inspector.multi.categoryAria": "Kategori for valgte bins",
   "inspector.multi.clearanceAriaPrefix": "klaring for alle bins",
+  "inspector.multi.setAllShortest": "Sett alle til lavest",
+  "inspector.multi.setAllTallest": "Sett alle til høyest",
   "inspector.multi.clearanceTooltip": "Ekstra blokkert plass over bins for høyt innhold",
   "inspector.multi.delete": "Slett alle",
   "inspector.multi.heightAriaPrefix": "høyde for alle bins",

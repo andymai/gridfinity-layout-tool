@@ -43,6 +43,7 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
     updateMultiCategory,
     updateMultiCustomProperty,
     updateMultiHeight,
+    setMultiHeightTo,
     updateMultiClearance,
     updateMultiLayer,
     requestDelete,
@@ -212,6 +213,28 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
             increaseDisabled={allLocked}
             variant={variant}
           />
+          {!sameHeight && (
+            <div className="flex gap-3 mt-1">
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => setMultiHeightTo('shortest')}
+                disabled={allLocked}
+                className="text-xs text-accent hover:text-accent-hover px-0 py-0 hover:bg-transparent"
+              >
+                {t('inspector.multi.setAllShortest')}
+              </Button>
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => setMultiHeightTo('tallest')}
+                disabled={allLocked}
+                className="text-xs text-accent hover:text-accent-hover px-0 py-0 hover:bg-transparent"
+              >
+                {t('inspector.multi.setAllTallest')}
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Clearance control - show if any bin has clearance or if user might want to add it */}

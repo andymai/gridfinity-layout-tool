@@ -4088,6 +4088,8 @@
   "inspector.moreCount": "+{count} mais",
   "inspector.multi.categoryAria": "Categoria para bins selecionados",
   "inspector.multi.clearanceAriaPrefix": "folga para todos os bins",
+  "inspector.multi.setAllShortest": "Igualar ao mais baixo",
+  "inspector.multi.setAllTallest": "Igualar ao mais alto",
   "inspector.multi.clearanceTooltip": "Espaço bloqueado extra acima dos bins para conteúdo alto",
   "inspector.multi.delete": "Excluir Todos",
   "inspector.multi.heightAriaPrefix": "altura para todos os bins",
