@@ -2,7 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { gridUnits, mm, STACK_SEAM_TRIM_MM } from '@/core/types';
 import type { DrawerOutline, StackPrintParams } from '@/core/types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { computeBaseplateTiling, pieceToBaseplateParams } from './splitPlanner';
+import {
+  bodyParamsForDetach,
+  computeBaseplateTiling,
+  pieceToBaseplateParams,
+} from './splitPlanner';
+import { buildStackExportSoup } from './stackExport';
+import { buildStackPreviewMeshes } from './stackPreview';
 import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import { buildFullParams } from './buildFullParams';
 import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
@@ -392,20 +398,23 @@ describe('planPlateFlip', () => {
     });
   });
 
-  it('avoids a fractional axis, or seats it by its sliver when both are fractional', () => {
+  it('avoids a fractional axis, or turns every copy when both are fractional (#5750)', () => {
     // Mirroring moves the sliver to the opposite end, so every full-cell wall
-    // lands a sliver off.
+    // lands a sliver off, and seating it hangs the sliver past the plate below.
     expect(planPlateFlip(plate({ width: 3.5 }))).toEqual({ axis: 'x', offsetMm: 0 });
     expect(planPlateFlip(plate({ depth: 3.5 }))).toEqual({ axis: 'y', offsetMm: 0 });
-    expect(planPlateFlip(plate({ width: 3.5, depth: 3.5 }))).toEqual({ axis: 'x', offsetMm: -21 });
-    expect(planPlateFlip(plate({ width: 3.5, depth: 3.5, fractionalEdgeY: 'start' }))).toEqual({
-      axis: 'x',
-      offsetMm: 21,
-    });
-    expect(planPlateFlip(plate({ width: 3.5, depth: 3.5, gridUnitMmY: 40 }))).toEqual({
-      axis: 'x',
-      offsetMm: -20,
-    });
+    const allTurned = { axis: 'x', offsetMm: 0, flipBottom: true };
+    expect(planPlateFlip(plate({ width: 3.5, depth: 3.5 }))).toEqual(allTurned);
+    expect(planPlateFlip(plate({ width: 3.5, depth: 3.5, fractionalEdgeY: 'start' }))).toEqual(
+      allTurned
+    );
+    expect(planPlateFlip(plate({ width: 3.5, depth: 3.5, gridUnitMmY: 40 }))).toEqual(allTurned);
+  });
+
+  it('seats the sliver when padding brings the slab back onto the plate below', () => {
+    expect(
+      planPlateFlip(plate({ width: 3.5, depth: 3.5, fractionalEdgeY: 'start', paddingBack: 21 }))
+    ).toEqual({ axis: 'x', offsetMm: 21 });
   });
 
   describe('custom perimeters', () => {
@@ -1091,5 +1100,85 @@ describe('rounded corners under stacking (#4081)', () => {
       if (moved.length > 0) movedCorners++;
     }
     expect(movedCorners).toBeGreaterThan(0);
+  });
+});
+
+describe('half-grid plates under stacking (#5750)', () => {
+  const STACK: StackPrintParams = { enabled: true, gapMm: mm(0.2), copies: 3 };
+
+  function plateParams(width: number, depth: number): ResolvedBaseplateParams {
+    return bodyParamsForDetach(
+      buildFullParams(
+        { ...DEFAULT_BASEPLATE_PARAMS, syncWithLayout: true, stackPrint: STACK },
+        width,
+        depth,
+        42,
+        'end',
+        'end'
+      )
+    );
+  }
+
+  /** Plan-view vertex positions: socket walls and slab edges alike. */
+  function footprint(vertices: Float32Array): Set<string> {
+    const seen = new Set<string>();
+    for (let i = 0; i < vertices.length; i += 3) {
+      seen.add(`${(vertices[i] + 0).toFixed(2)},${(vertices[i + 1] + 0).toFixed(2)}`);
+    }
+    return seen;
+  }
+
+  /** Split a tower's vertex buffer into its equally sized plates. */
+  function plates(vertices: Float32Array, copies: number): Float32Array[] {
+    const size = vertices.length / copies;
+    return Array.from({ length: copies }, (_, i) => vertices.slice(i * size, (i + 1) * size));
+  }
+
+  it('stacks copies in line when width and depth are both half-grid', async () => {
+    const { generateBaseplateDirect } =
+      await import('@/features/generation/worker/generators/baseplateDirectMesh');
+    const sizes: readonly (readonly [number, number])[] = [
+      [3.5, 3.5],
+      [4.5, 2.5],
+      [2.5, 4],
+      [3, 3.5],
+      [4, 3],
+    ];
+    for (const [width, depth] of sizes) {
+      const label = `${width} x ${depth}`;
+      const params = plateParams(width, depth);
+      const flip = planPlateFlip(params);
+      const mesh = generateBaseplateDirect(params, () => {});
+      const soupVertices = new Float32Array(mesh.indices.length * 3);
+      const soupNormals = new Float32Array(mesh.indices.length * 3);
+      mesh.indices.forEach((v, k) => {
+        soupVertices.set(mesh.vertices.subarray(v * 3, v * 3 + 3), k * 3);
+        soupNormals.set(mesh.normals.subarray(v * 3, v * 3 + 3), k * 3);
+      });
+      const soup: StackMeshArrays = {
+        vertices: soupVertices,
+        normals: soupNormals,
+        indices: Uint32Array.from({ length: mesh.indices.length }, (_, k) => k),
+        edgeVertices: new Float32Array(0),
+      };
+
+      const preview = buildStackPreviewMeshes([{ mesh: soup, copies: 3, flip }], STACK, 0, 42);
+      const exported = buildStackExportSoup(soupVertices, soupNormals, 3, STACK, flip);
+      for (const [path, vertices] of [
+        ['preview', preview.plates.vertices],
+        ['export', exported.vertices],
+      ] as const) {
+        const [bottom, ...above] = plates(vertices, 3);
+        const base = footprint(bottom);
+        for (const plate of above) {
+          expect(footprint(plate), `${label} ${path}`).toEqual(base);
+        }
+      }
+    }
+
+    // One half-grid side (or none) keeps its bottom plate upright, unseated.
+    expect(planPlateFlip(plateParams(2.5, 4))).toEqual({ axis: 'x', offsetMm: 0 });
+    expect(planPlateFlip(plateParams(3, 3.5))).toEqual({ axis: 'y', offsetMm: 0 });
+    expect(planPlateFlip(plateParams(4, 3))).toEqual({ axis: 'x', offsetMm: 0 });
   });
 });

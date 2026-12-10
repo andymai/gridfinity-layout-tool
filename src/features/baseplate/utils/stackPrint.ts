@@ -219,6 +219,14 @@ export function planPlateFlip(params: PlateFlipInput): PlateFlip {
   const x: PlateFlip = { axis: 'x', offsetMm: aboutX.seatMm };
   const y: PlateFlip = { axis: 'y', offsetMm: aboutY.seatMm };
   const [first, second] = preferY ? [y, x] : [x, y];
+  // Only a plate fractional on both axes gets here seated, and unless padding
+  // happens to cancel the seat, its sliver cell hangs past the plate below
+  // while that plate's own sliver is left bare. Turning every copy the same
+  // way stacks them exactly, so no seat is needed.
+  const firstOverhangMm = preferY ? aboutY.overhangMm : aboutX.overhangMm;
+  if (first.offsetMm !== 0 && firstOverhangMm > 1e-9) {
+    return { axis: first.axis, offsetMm: 0, flipBottom: true };
+  }
   if (params.outline === undefined) return first;
   const lands = (f: PlateFlip): boolean =>
     turnedPlateOverhangMm(params, f.axis, f.offsetMm, SHAPED_SEAM_OVERHANG_TOLERANCE_MM) <=
