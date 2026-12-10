@@ -33,6 +33,7 @@ import {
   setCarvedSocketCache,
 } from '../../shapeCache';
 import { compactKey } from '../../cacheKeyUtils';
+import { materializeSocketPreview, type DeferredSocketPreview } from '../../socketPreviewMesh';
 import { copyFaceOrigins } from '@/features/generation/worker/generators/pipeline/collectOrigins';
 
 function applyCutPass(
@@ -119,11 +120,15 @@ function carveByCell(
 function cutDeferredSolid(ctx: PipelineContext): {
   solid: Shape3D | null;
   key: string | null;
+  preview: DeferredSocketPreview | null;
 } {
-  const { deferredSolid, deferredCutTargets, deferredSolidKey, deferredCutKey, signal } = ctx;
-  if (!deferredSolid || deferredCutTargets.length === 0) {
-    return { solid: deferredSolid, key: deferredSolidKey };
+  const { deferredCutTargets, deferredSocketPreview, deferredCutKey, signal } = ctx;
+  if (deferredCutTargets.length === 0 || (!ctx.deferredSolid && !deferredSocketPreview)) {
+    return { solid: ctx.deferredSolid, key: ctx.deferredSolidKey, preview: deferredSocketPreview };
   }
+  const deferredSolidKey = ctx.deferredSolid
+    ? ctx.deferredSolidKey
+    : (deferredSocketPreview?.key ?? null);
   const carveKey =
     deferredSolidKey !== null && deferredCutKey !== null
       ? compactKey(JSON.stringify(['carved-socket-v1', deferredSolidKey, deferredCutKey]))
@@ -131,24 +136,28 @@ function cutDeferredSolid(ctx: PipelineContext): {
   if (carveKey !== null) {
     const cached = getCarvedSocketCache(carveKey);
     if (cached) {
-      deferredSolid.delete();
-      return { solid: cached, key: carveKey };
+      ctx.deferredSolid?.delete();
+      return { solid: cached, key: carveKey, preview: null };
     }
   }
+  const deferredSolid =
+    ctx.deferredSolid ??
+    (deferredSocketPreview ? materializeSocketPreview(deferredSocketPreview) : null);
+  if (!deferredSolid) return { solid: null, key: null, preview: null };
   let carved: { shape: Shape3D; complete: boolean };
   try {
     carved = carveByCell(deferredSolid, deferredCutTargets, { signal });
   } catch {
     // The cut produced no shape, so this is the original socket untouched — its
     // key still describes it, and dropping it would only cost a re-tessellation.
-    return { solid: deferredSolid, key: deferredSolidKey };
+    return { solid: deferredSolid, key: deferredSolidKey, preview: null };
   }
   const { shape, complete } = carved;
   if (shape !== deferredSolid) deferredSolid.delete();
   // A tool the bisect had to drop leaves a carve the key does not describe.
-  if (carveKey === null || !complete) return { solid: shape, key: null };
+  if (carveKey === null || !complete) return { solid: shape, key: null, preview: null };
   setCarvedSocketCache(carveKey, shape);
-  return { solid: translate(shape, [0, 0, 0]), key: carveKey };
+  return { solid: translate(shape, [0, 0, 0]), key: carveKey, preview: null };
 }
 
 export const booleanStage: PipelineStage = {
@@ -203,6 +212,7 @@ export const booleanStage: PipelineStage = {
           solid: cached,
           deferredSolid: deferred.solid,
           deferredSolidKey: deferred.key,
+          deferredSocketPreview: deferred.preview,
           fuseTargets: [],
           cutTargets: [],
           patternCutTargets: [],
@@ -253,6 +263,7 @@ export const booleanStage: PipelineStage = {
       solid: bin,
       deferredSolid: deferred.solid,
       deferredSolidKey: deferred.key,
+      deferredSocketPreview: deferred.preview,
       fuseTargets: [],
       cutTargets: [],
       patternCutTargets: [],

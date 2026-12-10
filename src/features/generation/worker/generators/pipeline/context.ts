@@ -577,6 +577,7 @@ export function createInitialContext(
     solid: null,
     deferredSolid: null,
     deferredSolidKey: null,
+    deferredSocketPreview: null,
     originToTag: new Map<number, number>(),
     fuseTargets: [],
     cutTargets: [],

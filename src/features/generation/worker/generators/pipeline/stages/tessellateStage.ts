@@ -30,6 +30,7 @@ import { setLastExportShellCount, setLastSolid } from '../../shapeCache';
 import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import { getSocketMesh, setSocketMesh, socketMeshKey } from '../../socketMeshCache';
 import { keepOuterShell } from '../../utils/outerShell';
+import { buildSocketPreviewMesh } from '../../socketPreviewMesh';
 import { copyFaceOrigins } from '../collectOrigins';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
@@ -207,8 +208,24 @@ export const tessellateStage: PipelineStage = {
     // socket only meets the body at a hidden interface, so the merged mesh is
     // visually identical to the fused shell (though not watertight at the seam).
     let deferredMesh: MeshData | null = null;
-    const { deferredSolid, deferredSolidKey } = ctx;
-    if (deferredSolid) {
+    const { deferredSolid, deferredSolidKey, deferredSocketPreview } = ctx;
+    if (deferredSocketPreview) {
+      const cacheKey = socketMeshKey(
+        deferredSocketPreview.key,
+        tolerance,
+        angularToleranceRad,
+        buildTime
+      );
+      let cached = getSocketMesh(cacheKey);
+      if (!cached) {
+        cached = buildSocketPreviewMesh(deferredSocketPreview.spec, deferredSocketPreview.zOffset, {
+          tolerance,
+          angularToleranceRad,
+        });
+        setSocketMesh(cacheKey, cached);
+      }
+      deferredMesh = toIndexedMeshData(cached.mesh, cached.edgeLines, ctx.originToTag);
+    } else if (deferredSolid) {
       try {
         // Reuse the socket's mesh across edits that don't change its geometry or
         // the tessellation tolerance — the dominant case during interactive
@@ -246,6 +263,7 @@ export const tessellateStage: PipelineStage = {
       coarseMesh: null,
       solid: null,
       deferredSolid: null,
+      deferredSocketPreview: null,
     };
   },
 };
