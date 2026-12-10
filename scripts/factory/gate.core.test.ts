@@ -9,12 +9,14 @@ import {
   NUDGE_AFTER_MIN,
   RERUN_WAKE_MIN,
   REQUIRED_CHECKS,
+  STATUS_DESCRIPTION_MAX,
   MAX_CONFLICT_ROUNDS,
   buildFixBrief,
   ciState,
   cleanReviewText,
   commitGate,
   gateCheck,
+  gateStatus,
   greptileSummary,
   greptileVerdict,
   groupByHead,
@@ -232,6 +234,25 @@ describe('gateCheck', () => {
     const waiting = gateCheck({ agent: true, headSha: HEAD, greptile: 'none' });
     expect(waiting.conclusion).toBeNull();
     expect(waiting.title).toBe('Waiting for Greptile to review abcdef1');
+  });
+});
+
+describe('gateStatus', () => {
+  it('gives the commit status the state and the title of the check', () => {
+    for (const greptile of ['approved', 'rejected', 'none'] as const) {
+      const check = gateCheck({ agent: true, headSha: HEAD, greptile });
+      expect(gateStatus(check)).toEqual({
+        state: check.conclusion ?? 'pending',
+        description: check.title,
+      });
+    }
+    expect(gateStatus(commitGate(HEAD, [])).state).toBe('success');
+    expect(gateStatus(commitGate(HEAD, ['none'])).state).toBe('pending');
+  });
+
+  it('keeps the description inside the length that GitHub takes', () => {
+    const long = { conclusion: null, title: 'x'.repeat(200), summary: '' } as const;
+    expect(gateStatus(long).description).toHaveLength(STATUS_DESCRIPTION_MAX);
   });
 });
 

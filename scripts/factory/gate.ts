@@ -17,6 +17,7 @@ import {
   REQUIRED_CHECKS,
   ciState,
   commitGate,
+  gateStatus,
   groupByHead,
   greptileVerdict,
   isAgentPr,
@@ -25,6 +26,7 @@ import {
   type CheckRun,
   type GateAction,
   type GateCheck,
+  type GateStatus,
   type PullSummary,
 } from './gate.core.ts';
 import { DISPATCH_WORKFLOW, GATE_WORKFLOW } from './wake.core.ts';
@@ -113,6 +115,33 @@ function upsertCheck(sha: string, latest: GateRun | undefined, check: GateCheck)
     `head_sha=${sha}`,
     ...fields,
   ]);
+}
+
+function upsertStatus(sha: string, check: GateCheck): void {
+  const next = gateStatus(check);
+  const current = ghLines<GateStatus>(
+    `repos/${repo()}/commits/${sha}/statuses?per_page=100`,
+    `.[] | select(.context == ${JSON.stringify(GATE_CHECK)} and .creator.login == "github-actions[bot]") | {state, description}`
+  ).at(0);
+  if (current?.state === next.state && current.description === next.description) return;
+  gh([
+    'api',
+    '-X',
+    'POST',
+    `repos/${repo()}/statuses/${sha}`,
+    '-f',
+    `context=${GATE_CHECK}`,
+    '-f',
+    `state=${next.state}`,
+    '-f',
+    `description=${next.description}`,
+  ]);
+}
+
+/** When a check and a status share a required name, both must pass, so they always agree. */
+function publishGate(sha: string, latest: GateRun | undefined, check: GateCheck): void {
+  upsertCheck(sha, latest, check);
+  upsertStatus(sha, check);
 }
 
 function headChecks(sha: string): HeadCheck[] {
@@ -215,13 +244,13 @@ function evaluateCommit(
   const latest = gateRuns(sha).at(0);
   const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
   if (agents.length === 0) {
-    upsertCheck(sha, latest, commitGate(sha, []));
+    publishGate(sha, latest, commitGate(sha, []));
     return { actions: [], wakeAt: null };
   }
 
   const checks = headChecks(sha);
   const verdicts = agents.map((pr) => greptileVerdict(listReviews(pr.number), checks, sha));
-  upsertCheck(sha, latest, commitGate(sha, verdicts));
+  publishGate(sha, latest, commitGate(sha, verdicts));
   if (!enabled) return { actions: [], wakeAt: null };
 
   const firstSeen = latest === undefined ? Date.now() : Date.parse(latest.startedAt);
