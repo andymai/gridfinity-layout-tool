@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   Scene,
   PerspectiveCamera,
+  OrthographicCamera,
   Mesh,
   BoxGeometry,
   MeshStandardMaterial,
@@ -21,6 +22,7 @@ import {
   exportCommunityGlb,
   setPreviewCanvas,
   setPreviewContext,
+  setPreviewViewCamera,
   clearPreviewCanvas,
   __setEdgeVisibility,
 } from './thumbnail';
@@ -416,6 +418,21 @@ describe('captures on a custom preview background', () => {
     expect(captureThumbnail()).toBe('data:image/webp;base64,mockThumb');
     expect(renderedInTheme).toEqual([true, false]);
     expect(drawnInTheme).toEqual([true]);
+  });
+
+  it('redraws the view through the camera on screen in orthographic mode', () => {
+    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
+    const cameras: unknown[] = [];
+    const renderer = {
+      render: vi.fn((_scene: Scene, camera: unknown) => cameras.push(camera)),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    const ortho = new OrthographicCamera();
+    setPreviewViewCamera(ortho);
+
+    captureThumbnail();
+
+    expect(cameras).toEqual([ortho, ortho]);
   });
 
   it('draws the 3MF thumbnail from a theme-color frame', async () => {

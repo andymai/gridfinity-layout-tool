@@ -30,6 +30,7 @@ import {
   clearPreviewCanvas,
   setPreviewCanvas,
   setPreviewContext,
+  setPreviewViewCamera,
 } from '@/features/bin-designer/utils/thumbnail';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';
 import { usePresetTransition } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
@@ -49,6 +50,7 @@ const noop = (): void => undefined;
 function WorkshopContextSync() {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
+    setPreviewViewCamera(camera);
     if (camera instanceof PerspectiveCamera) {
       setPreviewContext(gl, scene, camera);
     }

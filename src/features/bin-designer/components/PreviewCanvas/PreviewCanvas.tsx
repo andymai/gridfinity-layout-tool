@@ -70,7 +70,12 @@ import { useDesignerKeyboard } from '../../hooks/useDesignerKeyboard';
 import { useDoubleTapReset } from '../../hooks/useDoubleTapReset';
 import { useSplitPreview } from '../../hooks/useSplitPreview';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
-import { setPreviewCanvas, setPreviewContext, clearPreviewCanvas } from '../../utils/thumbnail';
+import {
+  setPreviewCanvas,
+  setPreviewContext,
+  setPreviewViewCamera,
+  clearPreviewCanvas,
+} from '../../utils/thumbnail';
 import { describeBin, getStatusAnnouncement } from '../../utils/a11y';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { stackJunctionMm, stackPitchMm } from '@/shared/utils/heightUnits';
@@ -122,11 +127,13 @@ const DEFAULT_COLOR = '#d4d8dc';
  * `undefined` on `OrthographicCamera` and would silently yield NaN-positioned
  * captures (blank PNGs). Drei's `<PerspectiveCamera>` stays mounted across
  * projection toggles, so the last-published reference remains valid while
- * the user is in ortho mode.
+ * the user is in ortho mode. A capture of the current view draws with the
+ * active camera, which `setPreviewViewCamera` keeps.
  */
 function PreviewContextSync() {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
+    setPreviewViewCamera(camera);
     if (camera instanceof PerspectiveCamera) {
       setPreviewContext(gl, scene, camera);
     }

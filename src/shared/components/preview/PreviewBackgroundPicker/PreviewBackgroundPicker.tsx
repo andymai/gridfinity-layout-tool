@@ -45,7 +45,10 @@ export function PreviewBackgroundPicker({
   const shownHex = background === 'theme' ? '' : background;
 
   const select = (value: string) => {
-    if (isPreviewBackground(value)) updateSetting('previewBackground', value);
+    if (!isPreviewBackground(value)) return;
+    updateSetting('previewBackground', value);
+    setDraft(null);
+    setHexError(false);
   };
 
   const commitDraft = () => {

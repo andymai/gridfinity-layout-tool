@@ -48,6 +48,17 @@ describe('PreviewBackgroundPicker', () => {
     expect(screen.getByText('Enter a hex color, such as #3d5a80')).toBeInTheDocument();
   });
 
+  it('clears a malformed hex draft when a preset is picked', () => {
+    render(<PreviewBackgroundPicker />);
+    const input = screen.getByRole('textbox', { name: 'Background hex color' });
+    fireEvent.change(input, { target: { value: 'navy' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('option', { name: 'White color' }));
+    expect(background()).toBe('#ffffff');
+    expect(input).toHaveValue('#ffffff');
+    expect(screen.queryByText('Enter a hex color, such as #3d5a80')).not.toBeInTheDocument();
+  });
+
   it('drops an emptied hex field without an error', () => {
     act(() => useSettingsStore.getState().updateSetting('previewBackground', '#3d5a80'));
     render(<PreviewBackgroundPicker />);
