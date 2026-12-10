@@ -19,7 +19,7 @@ export {
   storedCopyOf,
 } from './openLayoutSaves';
 export type { OpenLayoutRead } from './openLayoutSaves';
-export { useSettingsStore, DEFAULT_SETTINGS } from './settings';
+export { useSettingsStore, DEFAULT_SETTINGS, onSettingsWrite } from './settings';
 export type { UserSettings } from './settings';
 export { useLabsStore, LABS_STORAGE_KEY } from './labs';
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { APPEARANCE_SETTINGS } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { onSettingsWrite, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AskAiAdapter } from '../adapter';
@@ -13,6 +13,8 @@ import {
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
+
+const APPEARANCE_KEYS: ReadonlySet<string> = new Set(APPEARANCE_SETTINGS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
 type ChangeTool = AskAiMode | 'appearance';
@@ -78,17 +80,18 @@ export function useChangePreview(
     if (appearance === null) return;
     showAppearancePreview(appearance);
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
-    const stop = useSettingsStore.subscribe((state, before) => {
-      if (state.settings === before.settings) return;
-      const moved = APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key]);
-      // A pick of the saved value writes nothing new, but the reader still chose it.
-      const repicked = Object.entries(state.settings).every(
-        ([key, value]) => before.settings[key as keyof typeof before.settings] === value
-      );
-      if (moved || repicked) endAppearancePreview(appearance);
+    const stopMoves = useSettingsStore.subscribe((state, before) => {
+      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+        endAppearancePreview(appearance);
+      }
+    });
+    // A pick of the saved value moves nothing, but the reader still chose it.
+    const stopPicks = onSettingsWrite((keys) => {
+      if (keys.some((key) => APPEARANCE_KEYS.has(key))) endAppearancePreview(appearance);
     });
     return () => {
-      stop();
+      stopMoves();
+      stopPicks();
       setAppearancePreview(null);
     };
   }, [appearance]);

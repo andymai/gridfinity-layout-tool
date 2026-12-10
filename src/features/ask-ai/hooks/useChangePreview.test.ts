@@ -142,6 +142,15 @@ describe('useChangePreview', () => {
       expect(shownAppearance('theme')).toBe('dark');
     });
 
+    it('keeps showing when the reader picks the saved value of another setting', () => {
+      renderHook(() =>
+        useChangePreview([exchange('asking', lighter('toolu_o'))], adapter(), 'layout')
+      );
+      const { defaultDrawerWidth } = useSettingsStore.getState().settings;
+      useSettingsStore.getState().updateSetting('defaultDrawerWidth', defaultDrawerWidth);
+      expect(shownAppearance('theme')).toBe('light');
+    });
+
     it('ends for good at a hand edit, so the reader sees what they picked', () => {
       const tool = adapter();
       const { rerender } = renderHook(

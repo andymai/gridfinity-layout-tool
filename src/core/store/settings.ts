@@ -100,17 +100,32 @@ interface SettingsState {
  * Settings store — user preferences persisted to localStorage (`gridfinity-settings-v1`).
  * Includes theme, locale, print settings, grid display options, and feature toggles.
  */
+type SettingsWriteListener = (keys: readonly (keyof UserSettings)[]) => void;
+const writeListeners = new Set<SettingsWriteListener>();
+
+/** Runs after each local write with the keys that it set, also when no value changed. */
+export function onSettingsWrite(listener: SettingsWriteListener): () => void {
+  writeListeners.add(listener);
+  return () => {
+    writeListeners.delete(listener);
+  };
+}
+
 export const useSettingsStore = create<SettingsState>()((set, get) => {
   /**
    * Every local write goes through here. It takes newer synced settings that
    * another tab saved first, since the write saves every setting this tab
    * holds; stamps an edit to them; and saves the stamp only along with them.
    */
-  const commit = (update: (current: UserSettings) => UserSettings): Result<void, StorageError> => {
+  const commit = (
+    update: (current: UserSettings) => UserSettings,
+    keys: readonly (keyof UserSettings)[] = []
+  ): Result<void, StorageError> => {
     adoptSavedSyncedSettings();
     const current = get().settings;
     const newSettings = update(current);
     set({ settings: newSettings });
+    for (const listener of [...writeListeners]) listener(keys);
     if (!sameSyncedSettings(current, newSettings)) touchSyncedSettings();
     const saved = saveSettings(newSettings);
     // A stamp kept in this tab by a failed save goes out with the next one that works.
@@ -126,13 +141,21 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
   return {
     settings,
 
-    updateSetting: (key, value) => commit((current) => ({ ...current, [key]: value })),
+    updateSetting: (key, value) => commit((current) => ({ ...current, [key]: value }), [key]),
 
-    updateSettings: (updates) => commit((current) => ({ ...current, ...updates })),
+    updateSettings: (updates) =>
+      commit(
+        (current) => ({ ...current, ...updates }),
+        Object.keys(updates) as (keyof UserSettings)[]
+      ),
 
     // Deep clone so live state never aliases DEFAULT_SETTINGS' nested
     // arrays/objects (consistent with resetSettingKeys' per-key cloning).
-    resetSettings: () => commit(() => structuredClone(DEFAULT_SETTINGS)),
+    resetSettings: () =>
+      commit(
+        () => structuredClone(DEFAULT_SETTINGS),
+        Object.keys(DEFAULT_SETTINGS) as (keyof UserSettings)[]
+      ),
 
     resetSettingKeys: (keys) =>
       commit((current) => {
@@ -141,7 +164,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
           restoreDefault(newSettings, key);
         }
         return newSettings;
-      }),
+      }, keys),
 
     saveCurrentAsDefaults: (
       drawer,
