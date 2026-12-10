@@ -51,6 +51,23 @@ const L_MASK: CellMask = {
   ] as (0 | 1)[],
 };
 
+/**
+ * 3x3 in half cells with one quarter of the center cell empty: the center foot
+ * splits into three quarter feet while the plate cells around it keep holes.
+ */
+const QUARTER_MASK: CellMask = {
+  cols: 6,
+  rows: 6,
+  cells: [
+    ...[1, 1, 1, 1, 1, 1],
+    ...[1, 1, 1, 1, 1, 1],
+    ...[1, 1, 0, 1, 1, 1],
+    ...[1, 1, 1, 1, 1, 1],
+    ...[1, 1, 1, 1, 1, 1],
+    ...[1, 1, 1, 1, 1, 1],
+  ] as (0 | 1)[],
+};
+
 const BINS: ReadonlyArray<{ name: string; params: BinParams }> = [
   { name: '2x2 standard', params: buildParams({ width: 2, depth: 2, base: base({}) }) },
   {
@@ -72,6 +89,31 @@ const BINS: ReadonlyArray<{ name: string; params: BinParams }> = [
   {
     name: '3x3 magnet, L-shaped cellMask',
     params: buildParams({ width: 3, depth: 3, cellMask: L_MASK, base: base({ style: 'magnet' }) }),
+  },
+  {
+    name: '3x3 magnet, half sockets',
+    params: buildParams({
+      width: 3,
+      depth: 3,
+      base: base({ style: 'magnet', halfSockets: true }),
+    }),
+  },
+  {
+    name: '3x3 chamfered magnet, half sockets',
+    params: buildParams({
+      width: 3,
+      depth: 3,
+      base: base({ style: 'magnet', halfSockets: true, magnetChamfer: true }),
+    }),
+  },
+  {
+    name: '3x3 chamfered magnet, cellMask splitting a cell into quarters',
+    params: buildParams({
+      width: 3,
+      depth: 3,
+      cellMask: QUARTER_MASK,
+      base: base({ style: 'magnet', magnetChamfer: true }),
+    }),
   },
 ];
 
