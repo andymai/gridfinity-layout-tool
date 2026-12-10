@@ -54,6 +54,7 @@ import {
 } from './gate.core.ts';
 import {
   MAX_TRIAGE_ATTEMPTS,
+  TRIAGE_STOPPED_MARKER,
   approvedBy,
   awaitsApproval,
   hasReporterReplyAfter,
@@ -261,7 +262,7 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
       addLabels(issue.number, [LABEL.triaged]);
       postComment(
         issue.number,
-        `@${config.maintainers[0]} Triage stopped ${MAX_TRIAGE_ATTEMPTS} times without a result, so I did not write a task for this report.`
+        `@${config.maintainers[0]} Triage stopped ${MAX_TRIAGE_ATTEMPTS} times without a result, so I did not write a task for this report.\n\n${TRIAGE_STOPPED_MARKER}`
       );
       continue;
     }

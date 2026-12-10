@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TRIAGE_STOPPED_MARKER,
   approvedBy,
   decisionPending,
+  isTriageStop,
+  triageStoppedPending,
   awaitsApproval,
   buildTriagePrompt,
   composeSpecBody,
@@ -250,6 +253,33 @@ describe('decisionPending', () => {
       )
     ).toBe(false);
     expect(decisionPending([], config)).toBe(false);
+  });
+});
+
+describe('triageStoppedPending', () => {
+  const stop = (author: string) => ({
+    author,
+    body: `@andymai Triage stopped 3 times without a result.\n\n${TRIAGE_STOPPED_MARKER}`,
+    createdAt: minutesAgo(30),
+  });
+
+  it("waits for a maintainer after the dispatcher's stop, and only the dispatcher's", () => {
+    expect(triageStoppedPending([stop('github-actions[bot]')], config)).toBe(true);
+    expect(triageStoppedPending([stop('stranger')], config)).toBe(false);
+    expect(isTriageStop('github-actions[bot]', stop('x').body)).toBe(true);
+    expect(isTriageStop('stranger', stop('x').body)).toBe(false);
+  });
+
+  it('stops after a maintainer answers', () => {
+    expect(
+      triageStoppedPending(
+        [
+          stop('github-actions[bot]'),
+          { author: 'andymai', body: 'Looking.', createdAt: minutesAgo(10) },
+        ],
+        config
+      )
+    ).toBe(false);
   });
 });
 

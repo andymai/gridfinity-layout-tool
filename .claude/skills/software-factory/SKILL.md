@@ -65,8 +65,8 @@ GitHub starts few of this repo's cron runs, so the crons are only a backstop. Wh
 
 `factory-report.yml` posts a weekly issue with `factory:report` and closes the one before. Its Monday cron is a backstop: the dispatcher starts it when the last report is 6.5 days old. `report.core.ts` holds the rules. Preview one with `FACTORY_DRY_RUN=true node scripts/factory/report.ts` (set `GITHUB_REPOSITORY` and `GITHUB_REPOSITORY_OWNER`).
 
-- "Needs you" lists hand-offs, blocked and failed tasks, unanswered intake decisions, and intake tasks that wait for a 👍. The report has no @-mention.
-- It counts the last 7 days of worker runs, agent PRs, fix rounds, maintainer commits on agent PRs, reverts, and intake results. It sorts merged agent PRs into the dark, lit, and lit + plan tiers by the paths that they change.
+- "Needs you" lists hand-offs, blocked and failed tasks, unanswered intake decisions, stopped triage, and intake tasks that wait for a 👍. The report has no @-mention.
+- It counts the last 7 days of worker runs, agent PRs, fix rounds, outside commits on agent PRs (commits that the App did not author), reverts, and intake results. It sorts merged agent PRs into the dark, lit, and lit + plan tiers by the paths that they change.
 
 ## Merge rules
 

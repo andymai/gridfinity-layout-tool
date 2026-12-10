@@ -7,7 +7,14 @@
  * Usage: node scripts/factory/report.ts
  */
 
-import { awaitsApproval, decisionPending, intakeSource, outcomeMarker } from './intake.core.ts';
+import {
+  awaitsApproval,
+  decisionPending,
+  intakeSource,
+  isTriageStop,
+  outcomeMarker,
+  triageStoppedPending,
+} from './intake.core.ts';
 import { LABEL, normalizeLogin, parseConfig, type FactoryConfig } from './queue.core.ts';
 import {
   REPORT_WINDOW_MS,
@@ -47,7 +54,20 @@ function search(query: string): SearchItem[] {
   );
 }
 
-const WAITING_ORDER: readonly Waiting[] = ['handoff', 'blocked', 'failed', 'decision', 'approval'];
+const WAITING_ORDER: readonly Waiting[] = [
+  'handoff',
+  'blocked',
+  'failed',
+  'decision',
+  'stopped',
+  'approval',
+];
+
+function handOff(issue: number, config: FactoryConfig): Waiting | null {
+  const comments = listComments(issue);
+  if (decisionPending(comments, config)) return 'decision';
+  return triageStoppedPending(comments, config) ? 'stopped' : null;
+}
 
 function needsYou(config: FactoryConfig): ReportData['needsYou'] {
   const open = listIssues(config);
@@ -61,11 +81,8 @@ function needsYou(config: FactoryConfig): ReportData['needsYou'] {
           ? 'failed'
           : awaitsApproval(i)
             ? 'approval'
-            : i.labels.includes(LABEL.triaged) &&
-                i.intakeSource === null &&
-                !specFor.has(i.number) &&
-                decisionPending(listComments(i.number), config)
-              ? 'decision'
+            : i.labels.includes(LABEL.triaged) && i.intakeSource === null && !specFor.has(i.number)
+              ? handOff(i.number, config)
               : null;
     return why === null ? [] : [{ number: i.number, why }];
   });
@@ -85,10 +102,10 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     files: ghLines<string>(`repos/${repo()}/pulls/${pr.number}/files?per_page=100`, '.[].filename'),
     fixRounds: labeledTimes(pr.number, LABEL.fixing).length,
     handedOff: labeledTimes(pr.number, LABEL.handoff).length > 0,
-    maintainerCommit: ghLines<string>(
+    outsideCommit: ghLines<string>(
       `repos/${repo()}/pulls/${pr.number}/commits?per_page=100`,
       '.[].author.login // ""'
-    ).some((login) => !login.endsWith('[bot]')),
+    ).some((login) => normalizeLogin(login) !== config.bot),
   }));
   const touched = search(`is:pr ${by} updated:${range}`).map((pr) => pr.number);
   const countLabeled = (label: string): number =>
@@ -108,10 +125,11 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   );
   const agentPrs = new Set(search(`is:pr ${by}`).map((pr) => pr.number));
 
-  const appComments = ghLines<{ author: string; body: string; createdAt: string }>(
+  const recentComments = ghLines<{ author: string; body: string; createdAt: string }>(
     `repos/${repo()}/issues/comments?since=${iso(from)}&per_page=100`,
     '.[] | {author: .user.login, body: (.body // ""), createdAt: .created_at}'
-  ).filter((c) => normalizeLogin(c.author) === config.bot && inWindow(c.createdAt));
+  ).filter((c) => inWindow(c.createdAt));
+  const appComments = recentComments.filter((c) => normalizeLogin(c.author) === config.bot);
   const withMarker = (label: typeof LABEL.asked | typeof LABEL.triaged): number =>
     appComments.filter((c) => c.body.includes(outcomeMarker(label))).length;
   const isTask = (i: SearchItem): boolean => intakeSource(i.author, i.body, config.bot) !== null;
@@ -133,6 +151,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
       tasksApproved: search(`is:issue ${by} updated:${range}`)
         .filter(isTask)
         .filter((i) => labeledTimes(i.number, LABEL.queued).some(inWindow)).length,
+      stopped: recentComments.filter((c) => isTriageStop(c.author, c.body)).length,
     },
     needsYou: needsYou(config),
   };

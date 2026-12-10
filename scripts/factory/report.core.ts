@@ -1,8 +1,3 @@
-/**
- * The weekly factory report: what waits for a maintainer, and how agent work
- * went in the last 7 days. Every number comes from GitHub; no model writes it.
- */
-
 export const REPORT_WORKFLOW = 'factory-report.yml';
 const DAY_MS = 24 * 60 * 60_000;
 export const REPORT_WINDOW_MS = 7 * DAY_MS;
@@ -41,10 +36,15 @@ export function reportDue(lastReportAt: string | null, now: Date): boolean {
   return lastReportAt === null || now.getTime() - Date.parse(lastReportAt) >= REPORT_MIN_GAP_MS;
 }
 
-/** A revert commit's subject quotes the reverted squash subject, which ends in its PR number. */
+/**
+ * A revert commit's subject quotes the reverted squash subject, which ends in
+ * its PR number. A squash subject ends in its own PR number too, so a revert
+ * PR's number is dropped before the search.
+ */
 export function revertedPrs(subjects: readonly string[], agentPrs: ReadonlySet<number>): number[] {
   const reverted = subjects
     .filter((s) => /^revert\b/i.test(s))
+    .map((s) => s.replace(/\s*\(#\d+\)\s*$/, ''))
     .flatMap((s) => [...s.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))
     .filter((n) => agentPrs.has(n));
   return [...new Set(reverted)].sort((a, b) => a - b);
@@ -55,10 +55,11 @@ export interface MergedPr {
   readonly files: readonly string[];
   readonly fixRounds: number;
   readonly handedOff: boolean;
-  readonly maintainerCommit: boolean;
+  /** A commit that the factory App did not author, a commit with no linked account included. */
+  readonly outsideCommit: boolean;
 }
 
-export type Waiting = 'handoff' | 'blocked' | 'failed' | 'decision' | 'approval';
+export type Waiting = 'handoff' | 'blocked' | 'failed' | 'decision' | 'stopped' | 'approval';
 
 export interface ReportData {
   readonly from: Date;
@@ -75,6 +76,7 @@ export interface ReportData {
     readonly triaged: number;
     readonly tasksWritten: number;
     readonly tasksApproved: number;
+    readonly stopped: number;
   };
   readonly needsYou: readonly { readonly number: number; readonly why: Waiting }[];
 }
@@ -84,6 +86,7 @@ const WHY: Readonly<Record<Waiting, string>> = {
   blocked: 'the agent asked a question and stopped.',
   failed: 'the worker stopped without a PR.',
   decision: 'intake asks for your decision.',
+  stopped: 'triage stopped with no result, so no task exists.',
   approval: 'this intake task waits for your 👍.',
 };
 
@@ -104,10 +107,10 @@ const table = (rows: readonly (readonly [string, string | number])[]): string[] 
 
 export function renderReport(d: ReportData): { title: string; body: string } {
   const firstPass = d.merged.filter((pr) => pr.fixRounds === 0).length;
-  const untouched = d.merged.filter((pr) => !pr.maintainerCommit).length;
+  const factoryOnly = d.merged.filter((pr) => !pr.outsideCommit).length;
   const tiers = (['dark', 'lit', 'litPlan', 'other'] as const).map((tier) => {
     const prs = d.merged.filter((pr) => tierOf(pr.files) === tier);
-    return `| ${TIER_NAME[tier]} | ${prs.length} | ${prs.filter((pr) => pr.fixRounds === 0).length} | ${prs.filter((pr) => pr.maintainerCommit).length} | ${prs.filter((pr) => pr.handedOff).length} |`;
+    return `| ${TIER_NAME[tier]} | ${prs.length} | ${prs.filter((pr) => pr.fixRounds === 0).length} | ${prs.filter((pr) => pr.outsideCommit).length} | ${prs.filter((pr) => pr.handedOff).length} |`;
   });
   const lines = [
     `Factory activity from ${day(d.from)} to ${day(d.to)} (UTC). The next report closes this issue.`,
@@ -125,7 +128,7 @@ export function renderReport(d: ReportData): { title: string; body: string } {
       ['Agent PRs opened', d.opened],
       ['Agent PRs merged', d.merged.length],
       ['Merged with no fix round', `${firstPass} of ${d.merged.length}`],
-      ['Merged with no maintainer commit', `${untouched} of ${d.merged.length}`],
+      ['Merged with factory commits only', `${factoryOnly} of ${d.merged.length}`],
       ['Fix rounds started', d.fixRounds],
       ['PRs handed off', d.handoffs],
       ['Agent PRs closed with no merge', d.closedUnmerged],
@@ -137,18 +140,18 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     '',
     '### Merged agent PRs by tier',
     '',
-    '| Tier | Merged | No fix round | Maintainer commit | Handed off |',
+    '| Tier | Merged | No fix round | Outside commit | Handed off |',
     '| --- | ---: | ---: | ---: | ---: |',
     ...tiers,
     '',
-    'Dark: docs and tests only. Lit: `src/features`, `src/shell`, and `src/design-system`. Lit + plan: auth, sync, share, Ko-fi, CQRS, storage, generation, `.github`, `.claude`, the doc budget, and snapshots. A PR takes the highest tier of its files. A test or doc file outside the lit + plan paths is dark.',
+    'Dark: docs and tests only. Lit: `src/features`, `src/shell`, and `src/design-system`. Lit + plan: auth, sync, share, Ko-fi, CQRS, storage, generation, `.github`, `.claude`, the doc budget, and snapshots. A PR takes the highest tier of its files. A test or doc file outside the lit + plan paths is dark. An outside commit is one that the factory did not author.',
     ...(d.merged.length === 0
       ? []
       : [
           '',
           ...d.merged.map(
             (pr) =>
-              `- #${pr.number}: ${TIER_NAME[tierOf(pr.files)].toLowerCase()}, ${pr.fixRounds === 1 ? '1 fix round' : `${pr.fixRounds} fix rounds`}${pr.maintainerCommit ? ', maintainer commit' : ''}${pr.handedOff ? ', handed off' : ''}.`
+              `- #${pr.number}: ${TIER_NAME[tierOf(pr.files)].toLowerCase()}, ${pr.fixRounds === 1 ? '1 fix round' : `${pr.fixRounds} fix rounds`}${pr.outsideCommit ? ', outside commit' : ''}${pr.handedOff ? ', handed off' : ''}.`
           ),
         ]),
     '',
@@ -160,6 +163,7 @@ export function renderReport(d: ReportData): { title: string; body: string } {
       ['Questions to reporters', d.intake.questions],
       ['Reports sent to a maintainer', Math.max(0, d.intake.triaged - d.intake.tasksWritten)],
       ['Intake tasks approved', d.intake.tasksApproved],
+      ['Triage stopped with no result', d.intake.stopped],
     ]),
   ];
   return { title: `Factory report: ${day(d.from)} to ${day(d.to)}`, body: `${lines.join('\n')}\n` };

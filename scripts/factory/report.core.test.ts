@@ -21,7 +21,7 @@ function data(overrides: Partial<ReportData> = {}): ReportData {
     fixRounds: 0,
     handoffs: 0,
     reverted: [],
-    intake: { questions: 1, triaged: 3, tasksWritten: 2, tasksApproved: 1 },
+    intake: { questions: 1, triaged: 3, tasksWritten: 2, tasksApproved: 1, stopped: 0 },
     needsYou: [],
     ...overrides,
   };
@@ -71,6 +71,11 @@ describe('revertedPrs', () => {
     ];
     expect(revertedPrs(subjects, new Set([5686, 5696]))).toEqual([5686]);
   });
+
+  it('leaves out the revert PR itself when the factory opened it', () => {
+    const subjects = ['Revert "test(plan): cover the cell tables (#5686)" (#5700)'];
+    expect(revertedPrs(subjects, new Set([5686, 5700]))).toEqual([5686]);
+  });
 });
 
 describe('renderReport', () => {
@@ -80,17 +85,20 @@ describe('renderReport', () => {
         needsYou: [
           { number: 12, why: 'handoff' },
           { number: 5, why: 'decision' },
+          { number: 7, why: 'stopped' },
         ],
+        intake: { questions: 1, triaged: 3, tasksWritten: 2, tasksApproved: 1, stopped: 1 },
       })
     );
     expect(title).toBe('Factory report: 2026-12-07 to 2026-12-14');
     expect(body).toContain(
-      '- [ ] #12: the factory handed this PR to you.\n- [ ] #5: intake asks for your decision.'
+      '- [ ] #12: the factory handed this PR to you.\n- [ ] #5: intake asks for your decision.\n- [ ] #7: triage stopped with no result, so no task exists.'
     );
+    expect(body).toContain('| Triage stopped with no result | 1 |');
     expect(body).not.toContain('@');
   });
 
-  it('counts merged PRs by tier, maintainer commits, and the reports that went to a maintainer', () => {
+  it('counts merged PRs by tier, outside commits, and the reports that went to a maintainer', () => {
     const { body } = renderReport(
       data({
         merged: [
@@ -99,23 +107,23 @@ describe('renderReport', () => {
             files: ['src/a.test.ts'],
             fixRounds: 0,
             handedOff: false,
-            maintainerCommit: true,
+            outsideCommit: true,
           },
           {
             number: 2,
             files: ['src/features/x/y.ts'],
             fixRounds: 1,
             handedOff: true,
-            maintainerCommit: false,
+            outsideCommit: false,
           },
         ],
       })
     );
     expect(body).toContain('| Merged with no fix round | 1 of 2 |');
-    expect(body).toContain('| Merged with no maintainer commit | 1 of 2 |');
+    expect(body).toContain('| Merged with factory commits only | 1 of 2 |');
     expect(body).toContain('| Dark | 1 | 1 | 1 | 0 |');
     expect(body).toContain('| Lit | 1 | 0 | 0 | 1 |');
-    expect(body).toContain('- #1: dark, 0 fix rounds, maintainer commit.');
+    expect(body).toContain('- #1: dark, 0 fix rounds, outside commit.');
     expect(body).toContain('- #2: lit, 1 fix round, handed off.');
     expect(body).toContain('| Reports triaged | 4 |');
     expect(body).toContain('| Reports sent to a maintainer | 1 |');
