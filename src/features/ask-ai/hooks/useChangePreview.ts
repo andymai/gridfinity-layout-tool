@@ -1,18 +1,35 @@
 import { useEffect } from 'react';
+import { APPEARANCE_SETTINGS } from '@/agent/contract';
+import { useSettingsStore } from '@/core/store';
+import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
+import {
+  endAppearancePreview,
+  isAppearanceCall,
+  showAppearancePreview,
+} from '../utils/appearanceCalls';
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
-const toolOf = (call: PreparedCall): AskAiMode =>
-  isDesignCall(call) ? 'designer' : isBaseplateCall(call) ? 'baseplate' : 'layout';
+// Appearance settings belong to no tool, so their change shows in every one.
+type ChangeTool = AskAiMode | 'appearance';
+
+const toolOf = (call: PreparedCall): ChangeTool =>
+  isAppearanceCall(call)
+    ? 'appearance'
+    : isDesignCall(call)
+      ? 'designer'
+      : isBaseplateCall(call)
+        ? 'baseplate'
+        : 'layout';
 
 /** The change that waits for the reader in this tool, and that the tool can show. */
 function waitingChange(
   exchanges: readonly Exchange[],
-  mode: AskAiMode,
+  mode: ChangeTool,
   decided: Readonly<Record<string, unknown>>
 ): PreparedCall | null {
   for (const exchange of exchanges) {
@@ -56,4 +73,19 @@ export function useChangePreview(
     adapter.preview(call);
     return () => adapter.clearPreview?.();
   }, [call, adapter]);
+  const appearance = waitingChange(exchanges, 'appearance', declined);
+  useEffect(() => {
+    if (appearance === null) return;
+    showAppearancePreview(appearance);
+    // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
+    const stop = useSettingsStore.subscribe((state, before) => {
+      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+        endAppearancePreview(appearance);
+      }
+    });
+    return () => {
+      stop();
+      setAppearancePreview(null);
+    };
+  }, [appearance]);
 }

@@ -45,6 +45,24 @@ export type {
   ReadMyDesignData,
 } from './designReader';
 export {
+  ACCENT_COLORS,
+  APPEARANCE_CHANGES_DECLINED,
+  APPEARANCE_CHANGES_UNAVAILABLE,
+  APPEARANCE_SETTINGS,
+  PROPOSE_APPEARANCE_CHANGES,
+  THEMES,
+  UI_DENSITIES,
+  formatProposeAppearanceChanges,
+  proposeAppearanceChangesData,
+  proposeAppearanceChangesInput,
+} from './appearanceChanges';
+export type {
+  AppearanceChange,
+  AppearanceSetting,
+  ProposeAppearanceChangesData,
+  ProposeAppearanceChangesInput,
+} from './appearanceChanges';
+export {
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,

@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { prepareAppearanceChanges } from './appearanceChanges';
+import type { AppearanceSettings } from './appearanceChanges';
+
+const saved: AppearanceSettings = {
+  theme: 'dark',
+  accentColor: 'amber',
+  uiDensity: 'default',
+  previewBackground: 'theme',
+};
+
+const input = (set: readonly { path: string; value: string }[]) => ({ summary: 'Change it', set });
+
+describe('prepareAppearanceChanges', () => {
+  it('lists each setting that moves, with its old and new value', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([
+        { path: 'theme', value: 'light' },
+        { path: 'previewBackground', value: '#3D5A80' },
+        { path: 'uiDensity', value: 'default' },
+      ])
+    );
+    expect(prepared).toEqual({
+      kind: 'preview',
+      next: { ...saved, theme: 'light', previewBackground: '#3d5a80' },
+      changes: [
+        { path: 'theme', from: 'dark', to: 'light' },
+        { path: 'previewBackground', from: 'theme', to: '#3d5a80' },
+      ],
+    });
+  });
+
+  it.each([
+    ['3d5a80', '#3d5a80'],
+    ['#abc', '#aabbcc'],
+    [' #FFFFFF ', '#ffffff'],
+  ])('stores the background %j as %j', (value, stored) => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path: 'previewBackground', value }]));
+    expect(prepared.kind === 'preview' && prepared.next.previewBackground).toBe(stored);
+  });
+
+  it('sets the background back to the theme', () => {
+    const prepared = prepareAppearanceChanges(
+      { ...saved, previewBackground: '#ffffff' },
+      input([{ path: 'previewBackground', value: 'theme' }])
+    );
+    expect(prepared.kind === 'preview' && prepared.next.previewBackground).toBe('theme');
+  });
+
+  it.each([
+    ['theme', 'sepia', 'dark, light, system'],
+    ['accentColor', 'teal', 'amber, rose, fuchsia, emerald, sky, violet'],
+    ['uiDensity', 'tiny', 'compact, default, comfortable'],
+    ['previewBackground', 'navy', 'a hex color'],
+    ['previewBackground', '#12345', 'a hex color'],
+  ])('refuses %s = %j and names the values it takes', (path, value, choices) => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path, value }]));
+    expect(prepared.kind).toBe('refused');
+    if (prepared.kind !== 'refused' || prepared.data.outcome !== 'refused') return;
+    expect(prepared.data.path).toBe(path);
+    expect(prepared.data.reason).toContain(choices);
+  });
+
+  it('refuses a setting set twice', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([
+        { path: 'theme', value: 'light' },
+        { path: 'theme', value: 'system' },
+      ])
+    );
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'theme' } });
+  });
+
+  it('refuses changes that move nothing', () => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path: 'theme', value: 'dark' }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: null } });
+  });
+
+  it('refuses a setting outside the appearance', () => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path: 'measureUnit', value: 'in' }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'measureUnit' } });
+  });
+});

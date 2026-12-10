@@ -18,6 +18,7 @@ import {
 } from '../utils/browserCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
+import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
@@ -88,6 +89,16 @@ export function useChatBridge(
               tool: 'design',
               created: result.created,
             });
+          }
+          return result;
+        }
+        if (isAppearanceCall(call)) {
+          const result = applyAppearanceCall(call);
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions
+              .getState()
+              .record(call.id, { outcome: 'applied', summary: call.title, tool: 'appearance' });
           }
           return result;
         }

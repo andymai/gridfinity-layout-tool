@@ -1,0 +1,93 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
+import { useSettingsStore } from '@/core/store';
+import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { prepareAppearanceCall, showAppearancePreview } from '../../utils/appearanceCalls';
+import { AskAiAppearanceChanges } from './AskAiAppearanceChanges';
+
+const card = (set: readonly { path: string; value: string }[]) =>
+  prepareAppearanceCall({
+    id: 'a',
+    name: PROPOSE_APPEARANCE_CHANGES,
+    input: { summary: 'Darker backdrop', set },
+  });
+
+const WHERE = 'The background shows behind the 3D preview in Bins and Baseplate.';
+
+describe('AskAiAppearanceChanges', () => {
+  beforeEach(() => {
+    useSettingsStore.getState().updateSettings({
+      theme: 'dark',
+      uiDensity: 'default',
+      previewBackground: 'theme',
+    });
+  });
+
+  afterEach(() => {
+    act(() => {
+      setAppearancePreview(null);
+      useSettingsStore.getState().resetSettingKeys(['theme', 'uiDensity', 'previewBackground']);
+    });
+  });
+
+  it('names each setting and its values as Settings names them', () => {
+    const waiting = card([
+      { path: 'theme', value: 'light' },
+      { path: 'previewBackground', value: '#34363b' },
+    ]);
+    act(() => showAppearancePreview(waiting));
+    render(<AskAiAppearanceChanges call={waiting} previewing toolMode="designer" />);
+    expect(screen.getByText('Theme')).toBeInTheDocument();
+    expect(screen.getByText('Dark')).toBeInTheDocument();
+    expect(screen.getByText('Light')).toBeInTheDocument();
+    expect(screen.getByText('Theme default')).toBeInTheDocument();
+    expect(screen.getByText('Charcoal')).toBeInTheDocument();
+    expect(screen.getByText('The app shows these changes until you choose.')).toBeInTheDocument();
+    expect(screen.queryByText(WHERE)).not.toBeInTheDocument();
+  });
+
+  it('shows a custom background as its hex', () => {
+    render(
+      <AskAiAppearanceChanges
+        call={card([{ path: 'previewBackground', value: '#123456' }])}
+        previewing={false}
+        toolMode="baseplate"
+      />
+    );
+    expect(screen.getByText('#123456')).toBeInTheDocument();
+  });
+
+  it('says where the background shows when the tool on screen has no 3D preview', () => {
+    const waiting = card([{ path: 'previewBackground', value: '#ffffff' }]);
+    act(() => showAppearancePreview(waiting));
+    render(<AskAiAppearanceChanges call={waiting} previewing toolMode="layout" />);
+    expect(screen.getByText(WHERE)).toBeInTheDocument();
+    expect(
+      screen.queryByText('The app shows these changes until you choose.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('says that the density changes at Apply', () => {
+    render(
+      <AskAiAppearanceChanges
+        call={card([{ path: 'uiDensity', value: 'compact' }])}
+        previewing
+        toolMode="layout"
+      />
+    );
+    expect(screen.getByText('The UI density changes when you apply.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('The app shows these changes until you choose.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('warns when a hand edit since the card leaves nothing to change', () => {
+    const waiting = card([{ path: 'theme', value: 'light' }]);
+    render(<AskAiAppearanceChanges call={waiting} previewing toolMode="layout" />);
+    act(() => useSettingsStore.getState().updateSetting('theme', 'light'));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'These changes do not fit the settings now'
+    );
+  });
+});

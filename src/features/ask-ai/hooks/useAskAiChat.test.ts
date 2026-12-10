@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
@@ -165,7 +165,35 @@ describe('a change for a tool that is not on screen', () => {
     await prepare([design, { id: 'a', name: 'propose_changes', input: {} }]);
     await prepare([{ ...design, input: { summary: 'Taller', target: 'open' } }]);
     await prepare([{ id: 'p', name: 'propose_cutout_changes', input: {} }]);
+    await prepare([
+      {
+        id: 'toolu_look',
+        name: 'propose_appearance_changes',
+        input: { summary: 'Light', set: [{ path: 'theme', value: 'light' }] },
+      },
+    ]);
     expect(openTool).not.toHaveBeenCalled();
+  });
+
+  it('applies an appearance change from any tool, and keeps a decision with its own Undo', async () => {
+    useSettingsStore.getState().updateSetting('theme', 'dark');
+    const designer = { place: () => 'app/designer', openDesign: () => null };
+    renderHook(() => useChatBridge(designer, 'designer'));
+    const [card] = await prepare([
+      {
+        id: 'toolu_look',
+        name: 'propose_appearance_changes',
+        input: { summary: 'Light', set: [{ path: 'theme', value: 'light' }] },
+      },
+    ]);
+    const result = await (held.bridge as ChatBridge).apply(card);
+    expect(result).toEqual({ outcome: 'applied' });
+    expect(useSettingsStore.getState().settings.theme).toBe('light');
+    expect(useAskAiDecisions.getState().decisions.toolu_look).toMatchObject({
+      outcome: 'applied',
+      tool: 'appearance',
+    });
+    useSettingsStore.getState().resetSettingKeys(['theme']);
   });
 
   it('shows the card that asks for the tool when the tool does not open', async () => {

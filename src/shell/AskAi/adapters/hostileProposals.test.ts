@@ -1,10 +1,13 @@
 import { beforeAll, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
+  APPEARANCE_SETTINGS,
+  PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
+  proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
   proposeCutoutChangesData,
@@ -14,9 +17,13 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { binId, gridUnits, layoutId, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
+import {
+  applyAppearanceCall,
+  showAppearancePreview,
+} from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
@@ -25,6 +32,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -340,6 +348,61 @@ const baseplateSubject: HostileSubject = {
   previews: () => counts.previews + (useBaseplatePageStore.getState().previewParams ? 1 : 0),
 };
 
+let appearanceWrites = 0;
+let stopAppearanceWatch: (() => void) | null = null;
+
+const APPEARANCE_PATHS = ['theme', 'accentColor', 'uiDensity', 'previewBackground'];
+
+const appearanceSubject: HostileSubject = {
+  tool: PROPOSE_APPEARANCE_CHANGES,
+  neighbour: PROPOSE_BASEPLATE_CHANGES,
+  output: proposeAppearanceChangesData,
+  valid: [
+    { path: 'theme', value: 'light' },
+    { path: 'accentColor', value: 'sky' },
+    { path: 'uiDensity', value: 'compact' },
+    { path: 'previewBackground', value: '#3d5a80' },
+  ],
+  input: settingsInput({}),
+  named: settingNamed,
+  at: pathOf,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: APPEARANCE_PATHS,
+  texts: APPEARANCE_PATHS,
+  otherTargets: [],
+  reset: () => {
+    resetAllStores();
+    setAppearancePreview(null);
+    useSettingsStore.getState().updateSettings({
+      theme: 'dark',
+      accentColor: 'amber',
+      uiDensity: 'default',
+      previewBackground: 'theme',
+    });
+    resetCounts();
+    appearanceWrites = 0;
+    stopAppearanceWatch?.();
+    stopAppearanceWatch = useSettingsStore.subscribe((state, before) => {
+      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+        appearanceWrites += 1;
+      }
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: (card) => showAppearancePreview(card),
+        apply: (card) => Promise.resolve(applyAppearanceCall(card)),
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes + appearanceWrites,
+  previews: () => counts.previews + (isAppearancePreviewShown() ? 1 : 0),
+};
+
 function deleteDb(name: string): Promise<void> {
   return new Promise((resolve) => {
     const req = indexedDB.deleteDatabase(name);
@@ -576,6 +639,7 @@ describe('label sizes on a label that is off', () => {
 
 describeHostileProposals(layoutSubject);
 describeHostileProposals(baseplateSubject);
+describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(newDesignSubject);
 describeHostileProposals(cutoutSubject);

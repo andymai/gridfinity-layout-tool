@@ -72,6 +72,15 @@ export type {
   ReadMyDesignData,
 } from './contract/designReader';
 export {
+  APPEARANCE_CHANGES_DECLINED,
+  APPEARANCE_CHANGES_UNAVAILABLE,
+  PROPOSE_APPEARANCE_CHANGES,
+  formatProposeAppearanceChanges,
+  proposeAppearanceChangesData,
+  proposeAppearanceChangesInput,
+} from './contract/appearanceChanges';
+export type { ProposeAppearanceChangesData } from './contract/appearanceChanges';
+export {
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,

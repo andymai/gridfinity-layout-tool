@@ -178,7 +178,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-9)).toEqual([
+    expect(names('app').slice(-10)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -188,7 +188,10 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_baseplate_changes',
       'propose_design_changes',
       'propose_cutout_changes',
+      'propose_appearance_changes',
     ]);
+    expect(names('docs')).not.toContain('propose_appearance_changes');
+    expect(clientToolsFor('app').get('propose_appearance_changes')?.kind).toBe('change');
     expect(names('docs')).not.toContain('read_my_cutouts');
     expect(names('docs')).not.toContain('read_photo_outlines');
     expect(clientToolsFor('docs').has('read_photo_outlines')).toBe(false);
@@ -379,6 +382,7 @@ describe('propose_design_changes, the act on the open design', () => {
       'propose_design_changes',
       'propose_baseplate_changes',
       'propose_cutout_changes',
+      'propose_appearance_changes',
     ]) {
       const tool = APP_CLIENT_TOOLS.get(name);
       if (!tool) throw new Error(`no ${name}`);
