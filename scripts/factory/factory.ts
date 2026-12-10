@@ -28,6 +28,7 @@ import {
   parseConfig,
   parseResult,
   pickNext,
+  withJustQueued,
   planFinish,
   shouldAutoQueue,
   startOfUtcDay,
@@ -36,6 +37,7 @@ import {
   type AgentResult,
   type FactoryConfig,
   type IssueDetail,
+  type IssueSummary,
   type Outcome,
 } from './queue.core.ts';
 import {
@@ -126,10 +128,12 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  * dispatch must not depend on the event that started it. It reads the state of
  * every open issue instead.
  */
-function reconcile(config: FactoryConfig): void {
+function reconcile(config: FactoryConfig): IssueSummary[] {
+  const queued: IssueSummary[] = [];
   for (const issue of listIssues(config)) {
     if (shouldAutoQueue(issue, config)) {
       addLabels(issue.number, [LABEL.queued]);
+      queued.push(issue);
       note(`Queued #${issue.number}.`);
       continue;
     }
@@ -138,6 +142,7 @@ function reconcile(config: FactoryConfig): void {
       if (approver !== null) {
         removeLabel(issue.number, LABEL.proposed);
         addLabels(issue.number, [LABEL.queued]);
+        queued.push(issue);
         note(`Queued #${issue.number}: ${approver} approved it.`);
       }
       continue;
@@ -165,9 +170,11 @@ function reconcile(config: FactoryConfig): void {
       removeLabel(issue.number, LABEL.blocked);
       removeLabel(issue.number, LABEL.failed);
       addLabels(issue.number, [LABEL.queued]);
+      queued.push(issue);
       note(`Queued #${issue.number} again after a reply.`);
     }
   }
+  return queued;
 }
 
 /** A run that GitHub cancels before it starts leaves its task marked running, so the task goes back in the queue. */
@@ -295,7 +302,7 @@ function startFixRound(config: FactoryConfig): boolean {
 }
 
 async function dispatch(config: FactoryConfig): Promise<void> {
-  reconcile(config);
+  const justQueued = reconcile(config);
 
   const now = new Date();
   try {
@@ -324,7 +331,7 @@ async function dispatch(config: FactoryConfig): Promise<void> {
     return;
   }
 
-  let pick = pickNext(listIssues(config, LABEL.queued), now, config);
+  let pick = pickNext(withJustQueued(listIssues(config, LABEL.queued), justQueued), now, config);
   if (pick.next === null && pick.waitMs !== null) {
     note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
     await sleep(pick.waitMs + 5_000);
