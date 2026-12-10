@@ -36,8 +36,6 @@ import {
   type AgentResult,
   type FactoryConfig,
   type IssueDetail,
-  type IssueSummary,
-  type ThreadComment,
   type Outcome,
 } from './queue.core.ts';
 import {
@@ -53,14 +51,28 @@ import {
   type ReviewComment,
 } from './gate.core.ts';
 import {
+  MAX_TRIAGE_ATTEMPTS,
+  approvedBy,
+  awaitsApproval,
+  hasReporterReplyAfter,
+  lastQuestionAt,
+  maintainerIsEngaged,
+  postedOutcome,
+  shouldTriage,
+  type Reaction,
+} from './intake.core.ts';
+import {
   addLabels,
   env,
+  fetchDetail,
   fetchPull,
   gh,
   ghJson,
   ghLines,
   git,
   labeledTimes,
+  listComments,
+  listIssues,
   note,
   parseJson,
   postComment,
@@ -72,81 +84,24 @@ import {
 } from './github.ts';
 
 const WORKER_WORKFLOW = 'factory-worker.yml';
+const INTAKE_WORKFLOW = 'factory-intake.yml';
 // A run's Actions cache scope is its ref. On this ref, nothing the agent job
 // writes reaches the caches that main, CI, and the self-hosted runners restore.
 const RUNNER_REF = 'factory/runner';
 const MAX_FAILED_JOBS = 4;
-
-interface RestIssue {
-  readonly number: number;
-  readonly title: string;
-  readonly body: string | null;
-  readonly html_url: string;
-  readonly user: { readonly login: string };
-  readonly labels: readonly { readonly name: string }[];
-  readonly created_at: string;
-  readonly state: string;
-  readonly pull_request?: unknown;
-}
-
-interface RestComment {
-  readonly user: { readonly login: string };
-  readonly body: string | null;
-  readonly created_at: string;
-}
 
 interface RunSummary {
   readonly status: string;
   readonly createdAt: string;
 }
 
-function toSummary(issue: RestIssue): IssueSummary {
-  return {
-    number: issue.number,
-    author: issue.user.login,
-    labels: issue.labels.map((l) => l.name),
-    createdAt: issue.created_at,
-    state: issue.state === 'closed' ? 'closed' : 'open',
-    isPullRequest: issue.pull_request !== undefined,
-  };
-}
-
-function listIssues(label?: string): IssueSummary[] {
-  const filter = label === undefined ? '' : `&labels=${encodeURIComponent(label)}`;
-  return ghLines<RestIssue>(`repos/${repo()}/issues?state=open&per_page=100${filter}`, '.[]').map(
-    toSummary
-  );
-}
-
-function listComments(issue: number, since?: string): ThreadComment[] {
-  const after = since === undefined ? '' : `&since=${encodeURIComponent(since)}`;
-  return ghLines<RestComment>(
-    `repos/${repo()}/issues/${issue}/comments?per_page=100${after}`,
-    '.[]'
-  ).map((c) => ({ author: c.user.login, body: c.body ?? '', createdAt: c.created_at }));
-}
-
-function fetchDetail(issue: number): IssueDetail {
-  const raw = parseJson(
-    gh(['api', `repos/${repo()}/issues/${issue}`]),
-    'gh api issues'
-  ) as RestIssue;
-  return {
-    ...toSummary(raw),
-    title: raw.title,
-    body: raw.body ?? '',
-    url: raw.html_url,
-    comments: listComments(issue),
-  };
-}
-
-function workerRuns(config: FactoryConfig): RunSummary[] {
-  const limit = String(Math.max(50, config.dailyCap + 5));
+function runsOf(workflow: string, dailyCap: number): RunSummary[] {
+  const limit = String(Math.max(50, dailyCap + 5));
   const args = [
     'run',
     'list',
     '--workflow',
-    WORKER_WORKFLOW,
+    workflow,
     '--limit',
     limit,
     '--json',
@@ -154,6 +109,12 @@ function workerRuns(config: FactoryConfig): RunSummary[] {
   ];
   return parseJson(gh(args), 'gh run list') as RunSummary[];
 }
+
+const workerRuns = (config: FactoryConfig): RunSummary[] =>
+  runsOf(WORKER_WORKFLOW, config.dailyCap);
+
+const runsSince = (runs: readonly RunSummary[], start: Date): number =>
+  runs.filter((r) => Date.parse(r.createdAt) >= start.getTime()).length;
 
 const hasActiveRun = (runs: readonly RunSummary[]): boolean =>
   runs.some((r) => r.status !== 'completed');
@@ -166,10 +127,31 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  * every open issue instead.
  */
 function reconcile(config: FactoryConfig): void {
-  for (const issue of listIssues()) {
+  for (const issue of listIssues(config)) {
     if (shouldAutoQueue(issue, config)) {
       addLabels(issue.number, [LABEL.queued]);
       note(`Queued #${issue.number}.`);
+      continue;
+    }
+    if (awaitsApproval(issue)) {
+      const approver = approvedBy(listReactions(issue.number), config);
+      if (approver !== null) {
+        removeLabel(issue.number, LABEL.proposed);
+        addLabels(issue.number, [LABEL.queued]);
+        note(`Queued #${issue.number}: ${approver} approved it.`);
+      }
+      continue;
+    }
+    if (issue.labels.includes(LABEL.asked)) {
+      const comments = listComments(issue.number);
+      const askedAt =
+        lastQuestionAt(comments, config) ??
+        labeledTimes(issue.number, LABEL.asked).at(-1) ??
+        issue.createdAt;
+      if (hasReporterReplyAfter(comments, askedAt, issue.author, config)) {
+        removeLabel(issue.number, LABEL.asked);
+        note(`#${issue.number} has a reply, so it goes back to triage.`);
+      }
       continue;
     }
     if (!isAwaitingReply(issue, config)) continue;
@@ -195,7 +177,7 @@ function requeueAbandoned(workerActive: boolean, now: Date, config: FactoryConfi
     { label: LABEL.fixing, requeue: LABEL.fix },
   ];
   for (const { label, requeue } of stale) {
-    for (const item of listIssues(label)) {
+    for (const item of listIssues(config, label)) {
       const labeledAt = labeledTimes(item.number, label).at(-1) ?? item.createdAt;
       if (isStaleRunning(labeledAt, now, workerActive, config)) {
         removeLabel(item.number, label);
@@ -213,17 +195,81 @@ function startWorker(issue: number, fix?: PullDetail): void {
 }
 
 /** The next dispatch must see the new run as live, or it can start a second task. */
-async function awaitRunListed(config: FactoryConfig): Promise<void> {
+async function awaitRunListed(workflow: string, dailyCap: number): Promise<void> {
   for (let attempt = 0; attempt < 12; attempt++) {
     await sleep(5_000);
-    if (hasActiveRun(workerRuns(config))) return;
+    if (hasActiveRun(runsOf(workflow, dailyCap))) return;
   }
-  note('The new worker run did not show in the run list within 60 s.');
+  note(`The new ${workflow} run did not show in the run list within 60 s.`);
+}
+
+function listReactions(issue: number): Reaction[] {
+  return ghLines<Reaction>(
+    `repos/${repo()}/issues/${issue}/reactions?per_page=100`,
+    '.[] | {user: (.user.login // ""), content}'
+  );
+}
+
+/**
+ * Intake runs beside the worker, in its own workflow and concurrency group, so
+ * a live worker run does not hold up triage.
+ */
+async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
+  const runs = runsOf(INTAKE_WORKFLOW, config.intakeDailyCap);
+  const active = hasActiveRun(runs);
+  for (const item of listIssues(config, LABEL.triaging)) {
+    const labeledAt = labeledTimes(item.number, LABEL.triaging).at(-1) ?? item.createdAt;
+    if (isStaleRunning(labeledAt, now, active, config)) {
+      const posted = postedOutcome(listComments(item.number, labeledAt), labeledAt, config);
+      if (posted !== null) addLabels(item.number, [posted]);
+      removeLabel(item.number, LABEL.triaging);
+      note(
+        `#${item.number} was marked ${LABEL.triaging}, and no intake run was live.${posted === null ? '' : ` Its message is posted, so it gets ${posted}.`}`
+      );
+    }
+  }
+  if (active) return;
+  if (runsSince(runs, startOfUtcDay(now)) >= config.intakeDailyCap) {
+    note(`The daily cap of ${config.intakeDailyCap} intake runs is reached.`);
+    return;
+  }
+
+  const open = listIssues(config);
+  const specFor = new Set(open.flatMap((i) => (i.intakeSource === null ? [] : [i.intakeSource])));
+  const candidates = open
+    .filter((i) => shouldTriage(i, now, config))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  for (const issue of candidates) {
+    if (specFor.has(issue.number)) {
+      addLabels(issue.number, [LABEL.triaged]);
+      note(`#${issue.number} already has an open intake task.`);
+      continue;
+    }
+    if (maintainerIsEngaged(listComments(issue.number), config)) continue;
+    if (labeledTimes(issue.number, LABEL.triaging).length >= MAX_TRIAGE_ATTEMPTS) {
+      addLabels(issue.number, [LABEL.triaged]);
+      postComment(
+        issue.number,
+        `@${config.maintainers[0]} Triage stopped ${MAX_TRIAGE_ATTEMPTS} times without a result, so I did not write a task for this report.`
+      );
+      continue;
+    }
+    addLabels(issue.number, [LABEL.triaging]);
+    try {
+      gh(['workflow', 'run', INTAKE_WORKFLOW, '-f', `issue=${issue.number}`]);
+    } catch (error) {
+      removeLabel(issue.number, LABEL.triaging);
+      throw error;
+    }
+    note(`Started triage on #${issue.number}.`);
+    await awaitRunListed(INTAKE_WORKFLOW, config.intakeDailyCap);
+    return;
+  }
 }
 
 /** A queued fix round goes before new work: it finishes a PR that is already open. */
 function startFixRound(config: FactoryConfig): boolean {
-  const queued = listIssues(LABEL.fix)
+  const queued = listIssues(config, LABEL.fix)
     .filter((i) => i.isPullRequest)
     .sort((a, b) => a.number - b.number);
   for (const item of queued) {
@@ -252,6 +298,12 @@ async function dispatch(config: FactoryConfig): Promise<void> {
   reconcile(config);
 
   const now = new Date();
+  try {
+    await dispatchIntake(now, config);
+  } catch (error) {
+    process.exitCode = 1;
+    note(`Intake: ${error instanceof Error ? error.message : String(error)}`);
+  }
   const runs = workerRuns(config);
   const workerActive = hasActiveRun(runs);
   requeueAbandoned(workerActive, now, config);
@@ -260,9 +312,7 @@ async function dispatch(config: FactoryConfig): Promise<void> {
     return;
   }
 
-  const dayStart = startOfUtcDay(now).getTime();
-  const runsToday = runs.filter((r) => Date.parse(r.createdAt) >= dayStart).length;
-  if (runsToday >= config.dailyCap) {
+  if (runsSince(runs, startOfUtcDay(now)) >= config.dailyCap) {
     note(
       `The daily cap of ${config.dailyCap} worker runs is reached. The queue waits for the next UTC day.`
     );
@@ -270,11 +320,11 @@ async function dispatch(config: FactoryConfig): Promise<void> {
   }
 
   if (startFixRound(config)) {
-    await awaitRunListed(config);
+    await awaitRunListed(WORKER_WORKFLOW, config.dailyCap);
     return;
   }
 
-  let pick = pickNext(listIssues(LABEL.queued), now, config);
+  let pick = pickNext(listIssues(config, LABEL.queued), now, config);
   if (pick.next === null && pick.waitMs !== null) {
     note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
     await sleep(pick.waitMs + 5_000);
@@ -282,7 +332,7 @@ async function dispatch(config: FactoryConfig): Promise<void> {
       note('A worker run started during the wait, so nothing new starts.');
       return;
     }
-    pick = pickNext(listIssues(LABEL.queued), new Date(), config);
+    pick = pickNext(listIssues(config, LABEL.queued), new Date(), config);
   }
   if (pick.next === null) {
     note('No task is ready.');
@@ -300,7 +350,7 @@ async function dispatch(config: FactoryConfig): Promise<void> {
     throw error;
   }
   note(`Started the worker on #${issue}.`);
-  await awaitRunListed(config);
+  await awaitRunListed(WORKER_WORKFLOW, config.dailyCap);
 }
 
 const fixPr = (): number => Number(process.env.FACTORY_PR ?? '0');
@@ -346,7 +396,7 @@ function failedJobs(sha: string): FailedJob[] {
  * comment from anyone else on a public PR must not steer the worker.
  */
 function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryConfig): void {
-  const detail = fetchDetail(issue);
+  const detail = fetchDetail(issue, config);
   if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
     throw new Error(`#${issue} is not an open issue by a trusted author.`);
   }
@@ -398,7 +448,7 @@ function brief(issue: number, dir: string, config: FactoryConfig): void {
     writeFixBrief(issue, fixPr(), dir, config);
     return;
   }
-  const detail = fetchDetail(issue);
+  const detail = fetchDetail(issue, config);
   if (!isEligibleForWork(detail, config)) {
     throw new Error(
       `#${issue} is not eligible: it needs an open issue by a trusted author, with the ${LABEL.running} label and no ${LABEL.optOut} label.`
@@ -517,7 +567,7 @@ async function openPullRequest(
       '-f',
       `base=${base}`,
       '-f',
-      `body=${composePrBody(readIfExists(join(dir, 'pr-body.md')), issue.number, runUrl())}`,
+      `body=${composePrBody(readIfExists(join(dir, 'pr-body.md')), issue.number, runUrl(), issue.intakeSource)}`,
     ]),
     'gh api pulls'
   ) as { number: number; node_id: string };
@@ -597,7 +647,7 @@ function publishFix(issue: number, pr: number, dir: string, config: FactoryConfi
 }
 
 async function publish(issue: number, dir: string, config: FactoryConfig): Promise<void> {
-  const detail = fetchDetail(issue);
+  const detail = fetchDetail(issue, config);
   if (!isTrustedAuthor(detail.author, config)) {
     note(`#${issue} is not by a trusted author, so the factory leaves it alone.`);
     return;

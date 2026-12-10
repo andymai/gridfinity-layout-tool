@@ -1,0 +1,86 @@
+name: Factory intake
+
+# One triage of an issue from a person outside the project. The result is a
+# task issue that waits for a maintainer's approval, one question to the
+# reporter, or a request for the maintainer's decision. factory-dispatch.yml
+# starts it.
+#
+# The agent reads text that anyone can write, and everything it writes is
+# posted in public. So it runs with no tools and no settings from the
+# repository, and the post step refuses a session that had any tool. The App
+# token is minted only after the agent step ends.
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number. It must carry the factory:triaging label.
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-intake
+  cancel-in-progress: false
+
+env:
+  ISSUE: ${{ inputs.issue }}
+  FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
+
+jobs:
+  triage:
+    name: Triage
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Write the prompt
+        id: prompt
+        run: node scripts/factory/intake.ts prompt "$ISSUE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # The action reads `--tools ""` as a flag with no value, so the list
+      # names one harmless tool instead. --setting-sources user and
+      # --strict-mcp-config keep the repository's hooks and MCP servers out.
+      - name: Triage the report
+        id: agent
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --model claude-sonnet-5-5 --max-turns 3
+            --tools TodoWrite --setting-sources user --strict-mcp-config
+          prompt: ${{ steps.prompt.outputs.prompt }}
+
+      - name: Mint the App token
+        id: app-token
+        if: always() && steps.prompt.outcome == 'success'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.DAIKU_APP_ID }}
+          private-key: ${{ secrets.DAIKU_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+
+      - name: Post the result
+        if: always() && steps.app-token.outcome == 'success'
+        run: node scripts/factory/intake.ts publish "$ISSUE"
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
