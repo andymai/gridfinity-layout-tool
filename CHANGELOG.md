@@ -1,5 +1,30 @@
 # Changelog
 
+## [4.570.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.569.0...gridfinity-layout-tool-v4.570.0) (2026-12-10)
+
+
+### Features
+
+* **api:** make a bin's print files on the server behind a link that expires ([#5733](https://github.com/andymai/gridfinity-layout-tool/issues/5733)) ([c0446f1](https://github.com/andymai/gridfinity-layout-tool/commit/c0446f1b3f1a3e481d07e5cf4d1b0039946cd4f9))
+* **ask-ai:** send one trace for each Ask AI question ([#5716](https://github.com/andymai/gridfinity-layout-tool/issues/5716)) ([a0bb5d9](https://github.com/andymai/gridfinity-layout-tool/commit/a0bb5d94de5797f09dffa6895411a5f83c3c34cc))
+* **ask-ai:** sign the trace of a question into the pending envelope ([#5714](https://github.com/andymai/gridfinity-layout-tool/issues/5714)) ([f4594bd](https://github.com/andymai/gridfinity-layout-tool/commit/f4594bd9b9b66c2bad3b0813b9bc25b2c3987903))
+* **bin-inspector:** set selected bins to one height ([#5729](https://github.com/andymai/gridfinity-layout-tool/issues/5729)) ([0c2323f](https://github.com/andymai/gridfinity-layout-tool/commit/0c2323f21c483dd852983ed919ec52fac7acb05b))
+
+
+### Bug Fixes
+
+* **factory:** stop a task whose PR closes without a merge ([#5721](https://github.com/andymai/gridfinity-layout-tool/issues/5721)) ([8c3f122](https://github.com/andymai/gridfinity-layout-tool/commit/8c3f12230573bac850566913e72b742e94660bf7))
+* **factory:** tell the worker how to start commands, and allow the check tools through pnpm exec ([#5713](https://github.com/andymai/gridfinity-layout-tool/issues/5713)) ([f776656](https://github.com/andymai/gridfinity-layout-tool/commit/f7766560e93dbe3eaeac52675de72d0b469f7799))
+* **factory:** triage a report again when the answer fails a check ([#5725](https://github.com/andymai/gridfinity-layout-tool/issues/5725)) ([5556384](https://github.com/andymai/gridfinity-layout-tool/commit/55563848a44136cddb55f5345c8685080114c159))
+
+
+### Performance
+
+* **ask-ai:** answer on Sonnet 5.5 ([#5710](https://github.com/andymai/gridfinity-layout-tool/issues/5710)) ([61943ef](https://github.com/andymai/gridfinity-layout-tool/commit/61943ef2d6b3c7023bcb7b45ba52aab1d22b8bd9))
+* **generation:** build the export socket from one holed foot of each kind ([#5719](https://github.com/andymai/gridfinity-layout-tool/issues/5719)) ([b9850fa](https://github.com/andymai/gridfinity-layout-tool/commit/b9850fae064ee850327095ac45fb3bfc99ee146f))
+* **generation:** make the export fuse and mesh of a large bin cheaper ([#5720](https://github.com/andymai/gridfinity-layout-tool/issues/5720)) ([034e104](https://github.com/andymai/gridfinity-layout-tool/commit/034e1049a226ff618e39c47b5d644e114f9f08aa))
+* **generation:** mesh one foot of each kind for the preview socket ([#5715](https://github.com/andymai/gridfinity-layout-tool/issues/5715)) ([11e9d28](https://github.com/andymai/gridfinity-layout-tool/commit/11e9d287d96923e0b985fabc3c4f1aa80750b706))
+
 ## [4.569.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.568.0...gridfinity-layout-tool-v4.569.0) (2026-12-10)
 
 
