@@ -58,6 +58,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 - **A pocket past the floor is refused.** `placedProblem` (`src/agent/reader/cutoutArrange.ts`) gives the bin size that holds it, so one card grows the bin and adds the pocket.
 - **A saved chat's id is not always its session id.** A copy of a tab forks to a new id (`chatHistory.ts`).
 - **The app opens the tool of a change.** `toolToOpen` (`browserCalls.ts`) names the tool of a layout change, a baseplate change and a new design. The bridge asks the shell to open it (`openTool`), waits for the adapter's `settled()`, and prepares the card there. A change to the open design opens no tool.
+- **A layout change links bins to a design.** `set.design` on `updateBin` takes the id of a saved design, and `simulateChangeSet` refuses a design that the device does not hold or that has another size (`linkProblem`). The MCP ops take no design (`plainChangeOpSchema`).
 - **Three previews.** Layout: `useChangePreview` shows ghost bins on the grid (`showLayoutPreview`, `showProposedBins`), then one `layout.applyChangeSet`. Baseplate: `setBaseplatePreview` in `baseplatePageStore.ts`, then one layout command. Design: `startDesignPreview`, `applyDesignPreview` and `clearDesignPreview` (`designPreviewApi.ts`) show a second canvas under `useDisplayedDesigner`. The cutout board shows ghost pockets (`showGhostPockets`).
 
 ## Recipe: add a change tool

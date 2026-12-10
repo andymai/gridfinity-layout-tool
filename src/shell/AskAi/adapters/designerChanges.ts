@@ -374,7 +374,13 @@ async function createDesign(name: string, params: Settings): Promise<ProposeDesi
   if (!isOk(saved)) return refusal(null, 'The app could not save the new design.');
   window.history.pushState({ designId: saved.value.id }, '', buildDesignerUrl(saved.value.id));
   dispatchSyntheticPopstate();
-  return { outcome: 'applied', created: true, resized: 0, unlinked: 0 };
+  return {
+    outcome: 'applied',
+    created: true,
+    designId: saved.value.id,
+    resized: 0,
+    unlinked: 0,
+  };
 }
 
 /**

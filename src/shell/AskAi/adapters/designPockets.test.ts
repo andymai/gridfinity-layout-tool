@@ -202,6 +202,7 @@ describe('a design change with pockets', () => {
     expect(result).toEqual({
       outcome: 'applied',
       created: true,
+      designId: new URLSearchParams(window.location.search).get('id'),
       resized: 0,
       unlinked: 0,
       pockets: { added: 1, changed: 0, removed: 0 },

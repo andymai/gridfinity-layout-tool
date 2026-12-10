@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isErr, isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
-import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
 import { produce } from 'immer';
 import { applyChangeSetEvents, simulateChangeSet } from './simulate';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
+import { changeOpSchema, plainChangeOpSchema } from './schema';
 import type { ChangeOp, ChangeSet } from './schema';
 import { layoutRevision } from './revision';
 
@@ -156,5 +159,129 @@ describe('layoutRevision', () => {
     expect(layoutRevision({ ...layout, gridUnitMm: 40 as Layout['gridUnitMm'] })).not.toBe(
       layoutRevision(layout)
     );
+  });
+});
+
+describe('a link from a bin to a design', () => {
+  const designs: Readonly<Record<string, LinkedSlantFacts>> = {
+    square: { width: 2, depth: 2, height: 3 },
+    long: { width: 1, depth: 2, height: 3 },
+    tall: { width: 2, depth: 2, height: 6 },
+    model: { blocked: true },
+  };
+  beforeEach(() => {
+    registerLinkedSlantResolver((id) => (Object.hasOwn(designs, id) ? designs[id] : undefined));
+  });
+  afterEach(() => registerLinkedSlantResolver(null));
+
+  const link = (design: string | null, extra: object = {}): ChangeOp => ({
+    op: 'updateBin',
+    bin: { id: 'a' },
+    set: { design, ...extra },
+  });
+  const linkOf = (result: ReturnType<typeof simulateChangeSet>, id = 'a'): unknown =>
+    isOk(result) ? result.value.layout.bins.find((b) => b.id === id)?.linkedDesignId : 'refused';
+  const reasonOf = (result: ReturnType<typeof simulateChangeSet>): string =>
+    isErr(result) ? result.error.reason : '';
+
+  it('links a bin to a design of its size, and null removes the link', () => {
+    const linked = simulateChangeSet(layout, set([link('square')]));
+    expect(linkOf(linked)).toBe('square');
+    if (!isOk(linked)) return;
+    const applied = produce(layout, (draft) => applyChangeSetEvents(draft, linked.value.events));
+    expect(applied.bins.find((b) => b.id === 'a')?.linkedDesignId).toBe('square');
+
+    const unlinked = simulateChangeSet(applied, { ...set([link(null)]), baseRev: 'x' });
+    expect(linkOf(unlinked)).toBeUndefined();
+  });
+
+  it('takes a design whose footprint is a quarter turn of the bin', () => {
+    const wide = createTestLayout({
+      bins: [bin('a', 0, 0, { width: gridUnits(2), depth: gridUnits(1) })],
+    });
+    expect(linkOf(simulateChangeSet(wide, set([link('long')])))).toBe('long');
+  });
+
+  it('links a bin that the same set adds', () => {
+    const result = simulateChangeSet(
+      layout,
+      set([
+        {
+          op: 'addBin',
+          ref: 'n',
+          layer: { id: 'layer1' },
+          x: 4,
+          y: 0,
+          width: 2,
+          depth: 2,
+          height: 3,
+        },
+        { op: 'updateBin', bin: { ref: 'n' }, set: { design: 'square' } },
+      ])
+    );
+    expect(isOk(result) && result.value.layout.bins.at(-1)?.linkedDesignId).toBe('square');
+  });
+
+  it('refuses a design that this device does not hold, by the name of the tool that lists them', () => {
+    const result = simulateChangeSet(layout, set([link('gone')]));
+    expect(reasonOf(result)).toContain('No saved design has the id "gone"');
+    expect(reasonOf(result)).toContain('list_my_designs');
+    // An id that is a key of every object names no design either.
+    expect(linkOf(simulateChangeSet(layout, set([link('constructor')])))).toBe('refused');
+  });
+
+  it('refuses a design of another size, and the update that its advice names then links', () => {
+    const refused = simulateChangeSet(layout, set([link('tall')]));
+    expect(reasonOf(refused)).toContain('The design is 2 x 2 x 6, and the bin is 2 x 2 x 3');
+    expect(reasonOf(refused)).toContain('Set width, depth and height in this updateBin');
+
+    const followed = simulateChangeSet(
+      layout,
+      set([link('tall', { width: 2, depth: 2, height: 6 })])
+    );
+    expect(linkOf(followed)).toBe('tall');
+  });
+
+  it('refuses a later update in the set that takes the bin off the size of its design', () => {
+    const taller: ChangeOp = { op: 'updateBin', bin: { id: 'a' }, set: { height: 6 } };
+    const refused = simulateChangeSet(layout, set([link('square'), taller]));
+    expect(isErr(refused) && refused.error.opIndex).toBe(1);
+    expect(reasonOf(refused)).toContain('The design is 2 x 2 x 3, and the bin is 2 x 2 x 6');
+    // A later update that keeps the size, or that removes the link first, passes.
+    const renamed: ChangeOp = { op: 'updateBin', bin: { id: 'a' }, set: { label: 'Tray' } };
+    expect(linkOf(simulateChangeSet(layout, set([link('square'), renamed])))).toBe('square');
+    expect(linkOf(simulateChangeSet(layout, set([link('square'), link(null), taller])))).toBe(
+      undefined
+    );
+  });
+
+  it('refuses a design with no size of its own, such as an imported model', () => {
+    expect(reasonOf(simulateChangeSet(layout, set([link('model')])))).toContain(
+      'is not a bin design with a size'
+    );
+  });
+
+  it('refuses each link when the app has no list of designs, as on a server', () => {
+    registerLinkedSlantResolver(null);
+    expect(linkOf(simulateChangeSet(layout, set([link('square')])))).toBe('refused');
+    // To remove a link needs no design.
+    const linked = createTestLayout({
+      bins: [bin('a', 0, 0, { linkedDesignId: designId('square') })],
+    });
+    expect(linkOf(simulateChangeSet(linked, set([link(null)])))).toBeUndefined();
+  });
+
+  it('takes a design id only in the form that the app makes, and not at all in the plain ops', () => {
+    const op = (design: unknown) => ({ op: 'updateBin', bin: { id: 'a' }, set: { design } });
+    expect(changeOpSchema.safeParse(op('design_1796867416747_pe5kfz')).success).toBe(true);
+    expect(changeOpSchema.safeParse(op(null)).success).toBe(true);
+    for (const bad of ['', 'a b', '../x', 'x'.repeat(65), 7, {}]) {
+      expect(changeOpSchema.safeParse(op(bad)).success).toBe(false);
+    }
+    expect(plainChangeOpSchema.safeParse(op('square')).success).toBe(false);
+    expect(
+      plainChangeOpSchema.safeParse({ op: 'updateBin', bin: { id: 'a' }, set: { label: 'x' } })
+        .success
+    ).toBe(true);
   });
 });

@@ -6215,6 +6215,8 @@
   "askAi.change.category": "kategori ”{name}”",
   "askAi.change.items": "innehåller {items}",
   "askAi.change.noItems": "innehåller inget",
+  "askAi.change.design": "länkad design ”{name}”",
+  "askAi.change.noDesign": "ingen länkad design",
   "askAi.change.moveBin": "Flytta ”{label}” till {x}, {y}",
   "askAi.change.moveBinLayer": "Flytta ”{label}” till {x}, {y} på lager {layer}",
   "askAi.change.stashBin": "Lägg ”{label}” i förrådet",

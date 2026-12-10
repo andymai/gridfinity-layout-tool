@@ -229,6 +229,16 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('The app opens the tool');
   });
 
+  it('links bins of the open layout to a design, and offers only what a tool does', () => {
+    const app = contextMessage(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('call propose_changes with one updateBin for each bin');
+    expect(app).toContain('give set.design the id of the design');
+    expect(app).toContain('the answer of a new design gives its id');
+    expect(app).toContain('set width, depth and height in the same updateBin when they differ');
+    expect(app).toContain('Offer a next step only when one of your tools does it.');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('set.design');
+  });
+
   it('asks what a drawer holds before a plan, and plans the designs of the chat', () => {
     const app = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(app).toContain('Know what goes in a drawer before you plan it.');

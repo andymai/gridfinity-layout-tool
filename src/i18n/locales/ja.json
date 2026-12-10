@@ -6049,6 +6049,8 @@
   "askAi.change.category": "カテゴリー「{name}」",
   "askAi.change.items": "中身: {items}",
   "askAi.change.noItems": "中身なし",
+  "askAi.change.design": "リンクするデザイン「{name}」",
+  "askAi.change.noDesign": "デザインのリンクなし",
   "askAi.change.moveBin": "「{label}」を {x}, {y} に移動",
   "askAi.change.moveBinLayer": "「{label}」をレイヤー {layer} の {x}, {y} に移動",
   "askAi.change.stashBin": "「{label}」をステージングに移動",

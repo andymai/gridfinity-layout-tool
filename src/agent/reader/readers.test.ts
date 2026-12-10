@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
 import type { Layout, LayoutLibrary } from '@/core/types';
-import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import {
+  binId,
+  categoryId,
+  designId,
+  gridUnits,
+  heightUnits,
+  layerId,
+  layoutId,
+} from '@/core/types';
 import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import {
@@ -152,6 +160,22 @@ describe('browser reads', () => {
     const plain = formatReadMyLayout(readMyLayoutData.parse({ layout: stored }));
     expect(plain).not.toContain('(id ');
     expect(plain).not.toContain('Categories:');
+  });
+
+  it('names the design that a bin links to, and only for a bin that links to one', async () => {
+    const linked = {
+      ...desk,
+      bins: desk.bins.map((bin) =>
+        bin.id === 'b2' ? { ...bin, linkedDesignId: designId('design_1_pliers') } : bin
+      ),
+    };
+    const run = await runReaderTool(source(library, { old: linked }), 'read_my_layout', {});
+    const layout = isOk(run) ? readMyLayoutData.parse(run.value).layout : null;
+    if (!layout) throw new Error('no layout');
+    expect(layout.bins.map((bin) => bin.design)).toEqual([undefined, 'design_1_pliers']);
+    const text = formatReadMyLayout({ layout });
+    expect(text).toContain('category "General", linked to design "design_1_pliers".');
+    expect(text.match(/linked to design/g)).toHaveLength(1);
   });
 
   it('takes the open layout from a source that knows it, and none while a preview is open', async () => {

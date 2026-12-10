@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
@@ -139,6 +139,30 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('names the design that an update links a bin to, by the name that the card carries', () => {
+    const lines = (designs?: Record<string, string>): readonly string[] =>
+      previewChanges(
+        open,
+        {
+          summary: 'Link the bins',
+          ops: [
+            { op: 'updateBin', bin: { id: 'a' }, set: { height: 4, design: 'design_1' } },
+            { op: 'updateBin', bin: { id: 'b' }, set: { design: null } },
+          ],
+        },
+        english,
+        'en',
+        designs
+      ).lines;
+    expect(lines({ design_1: 'Screw bin' })).toEqual([
+      'Change “Pliers”: height 4u, linked design “Screw bin”',
+      'Change “Glue”: no linked design',
+    ]);
+    // A design that the card has no name for shows its id, never a key of every object.
+    expect(lines()[0]).toBe('Change “Pliers”: height 4u, linked design “design_1”');
+    expect(lines({})[0]).toContain('linked design “design_1”');
+  });
+
   it('outlines a bin whose items alone change', () => {
     const preview = previewChanges(
       open,
@@ -207,6 +231,8 @@ describe('placeChanges', () => {
     expect(after([pliers, taller])).toEqual({ bins: [taller], leaving: [] });
     const filled = { ...glue, items: [{ id: 'i1', name: 'Tube' }] };
     expect(after([pliers, filled])).toEqual({ bins: [filled], leaving: [] });
+    const linked = { ...glue, linkedDesignId: designId('design_1') };
+    expect(after([pliers, linked])).toEqual({ bins: [linked], leaving: [] });
   });
 
   it('marks a deleted bin and a stashed bin, and gives no bin for either', () => {

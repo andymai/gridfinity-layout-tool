@@ -6383,6 +6383,8 @@
   "askAi.change.category": "kategorie „{name}“",
   "askAi.change.items": "obsahuje {items}",
   "askAi.change.noItems": "nic neobsahuje",
+  "askAi.change.design": "propojený návrh „{name}“",
+  "askAi.change.noDesign": "bez propojeného návrhu",
   "askAi.change.moveBin": "Přesunout „{label}“ na {x}, {y}",
   "askAi.change.moveBinLayer": "Přesunout „{label}“ na {x}, {y} ve vrstvě {layer}",
   "askAi.change.stashBin": "Dát „{label}“ do Stash",
