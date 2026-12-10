@@ -56,6 +56,7 @@ import {
   awaitsApproval,
   hasReporterReplyAfter,
   maintainerIsEngaged,
+  postedOutcome,
   shouldTriage,
   type Reaction,
 } from './intake.core.ts';
@@ -216,8 +217,12 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
   for (const item of listIssues(config, LABEL.triaging)) {
     const labeledAt = labeledTimes(item.number, LABEL.triaging).at(-1) ?? item.createdAt;
     if (isStaleRunning(labeledAt, now, active, config)) {
+      const posted = postedOutcome(listComments(item.number, labeledAt), labeledAt, config);
+      if (posted !== null) addLabels(item.number, [posted]);
       removeLabel(item.number, LABEL.triaging);
-      note(`#${item.number} was marked ${LABEL.triaging}, and no intake run was live.`);
+      note(
+        `#${item.number} was marked ${LABEL.triaging}, and no intake run was live.${posted === null ? '' : ` Its message is posted, so it gets ${posted}.`}`
+      );
     }
   }
   if (active) return;

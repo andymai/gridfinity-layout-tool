@@ -14,12 +14,14 @@ import {
   buildTriagePrompt,
   composeSpecBody,
   isBot,
+  outcomeMarker,
   parseSkillDescription,
   parseTriage,
   postedText,
   readTriageSession,
   renderedProblem,
   sessionHadOnlyTriageTools,
+  type IntakeOutcome,
   type SkillEntry,
   type TriageResult,
 } from './intake.core.ts';
@@ -94,7 +96,9 @@ function writePrompt(issue: number, config: FactoryConfig): void {
   note(`Wrote a triage prompt of ${prompt.length} characters for #${issue}.`);
 }
 
-function finish(issue: number, label: string): void {
+/** The message goes first: a label without its message would strand the report. */
+function finish(issue: number, label: IntakeOutcome, message: string): void {
+  postComment(issue, `${message}\n\n${outcomeMarker(label)}`);
   addLabels(issue, [label]);
   removeLabel(issue, LABEL.triaging);
 }
@@ -118,6 +122,12 @@ function publish(issue: number, config: FactoryConfig): void {
     return;
   }
 
+  const current = fetchDetail(issue, config);
+  if (current.state !== 'open' || current.labels.includes(LABEL.optOut)) {
+    removeLabel(issue, LABEL.triaging);
+    note(`#${issue} closed or got ${LABEL.optOut} during triage, so nothing is posted.`);
+    return;
+  }
   const detail = triageTarget(issue, config);
   const maintainer = `@${config.maintainers[0]}`;
   const parsed = parseTriage(session.result, askedBefore(issue), repo());
@@ -141,34 +151,34 @@ function publish(issue: number, config: FactoryConfig): void {
         ]),
         'gh api issues'
       ) as { number: number };
-      finish(issue, LABEL.triaged);
-      postComment(
+      finish(
         issue,
+        LABEL.triaged,
         `Thanks for the report. I wrote it up as task #${created.number}. A maintainer reviews the task before any work starts.`
       );
       note(`Proposed #${created.number} for #${issue}.`);
       return;
     }
     case 'question':
-      finish(issue, LABEL.asked);
-      postComment(
+      finish(
         issue,
+        LABEL.asked,
         `@${detail.author} Thanks for the report. I have one question before I can write it up as a task.\n\n${result.question}`
       );
       note(`Asked the reporter of #${issue} a question.`);
       return;
     case 'decision':
-      finish(issue, LABEL.triaged);
-      postComment(
+      finish(
         issue,
+        LABEL.triaged,
         `${maintainer} This report needs your decision before the factory can take it.\n\n${result.reason}`
       );
       note(`#${issue} needs a decision.`);
       return;
     case 'invalid':
-      finish(issue, LABEL.triaged);
-      postComment(
+      finish(
         issue,
+        LABEL.triaged,
         `${maintainer} I could not write a task for this report. ${result.reason}\n\nRun log: ${runUrl()}`
       );
       note(`The triage answer for #${issue} failed a check: ${result.reason}`);

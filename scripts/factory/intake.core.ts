@@ -78,6 +78,30 @@ export function maintainerIsEngaged(
   return authors.some((a) => config.maintainers.includes(a)) && !authors.includes(config.bot);
 }
 
+export type IntakeOutcome = typeof LABEL.asked | typeof LABEL.triaged;
+
+export const outcomeMarker = (label: IntakeOutcome): string =>
+  `<!-- factory-intake:outcome=${label} -->`;
+
+/**
+ * The App posts its message before it moves the labels. When a run stops in
+ * between, the marker in its last message gives the label, so the report is
+ * not triaged a second time.
+ */
+export function postedOutcome(
+  comments: readonly ThreadComment[],
+  since: string,
+  config: FactoryConfig
+): IntakeOutcome | null {
+  const sinceMs = Date.parse(since);
+  const outcomes = comments
+    .filter((c) => normalizeLogin(c.author) === config.bot && Date.parse(c.createdAt) > sinceMs)
+    .flatMap((c) =>
+      [LABEL.asked, LABEL.triaged].filter((label) => c.body.includes(outcomeMarker(label)))
+    );
+  return outcomes.at(-1) ?? null;
+}
+
 export interface Reaction {
   readonly user: string;
   readonly content: string;

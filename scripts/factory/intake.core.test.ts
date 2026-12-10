@@ -8,7 +8,9 @@ import {
   intakeSource,
   isBot,
   maintainerIsEngaged,
+  outcomeMarker,
   parseSkillDescription,
+  postedOutcome,
   parseTriage,
   postedText,
   readTriageSession,
@@ -167,6 +169,34 @@ describe('maintainerIsEngaged', () => {
         config
       )
     ).toBe(false);
+  });
+});
+
+describe('postedOutcome', () => {
+  const since = minutesAgo(30);
+  const bot = (body: string, at: string): { author: string; body: string; createdAt: string } => ({
+    author: 'daiku-kun[bot]',
+    body,
+    createdAt: at,
+  });
+
+  it("recovers the label from the App's message after the triage started", () => {
+    const comments = [bot(`One question.\n\n${outcomeMarker(LABEL.asked)}`, minutesAgo(10))];
+    expect(postedOutcome(comments, since, config)).toBe(LABEL.asked);
+  });
+
+  it('ignores messages from an earlier triage, and markers from anyone else', () => {
+    expect(
+      postedOutcome([bot(outcomeMarker(LABEL.triaged), minutesAgo(40))], since, config)
+    ).toBeNull();
+    expect(
+      postedOutcome(
+        [{ author: 'stranger', body: outcomeMarker(LABEL.triaged), createdAt: minutesAgo(10) }],
+        since,
+        config
+      )
+    ).toBeNull();
+    expect(postedOutcome([bot('No marker.', minutesAgo(10))], since, config)).toBeNull();
   });
 });
 
