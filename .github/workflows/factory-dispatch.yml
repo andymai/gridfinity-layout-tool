@@ -7,11 +7,17 @@ name: Factory dispatch
 # the cron runs, so a run with work that waits for a time starts
 # factory-timer.yml, which starts this workflow again at that time.
 #
+# A task can depend on a PR, so a PR that closes also starts this workflow.
+# Every trigger runs this file and its script from the default branch, and the
+# job never checks out PR code.
+#
 # Off unless the repository variable FACTORY_ENABLED is 'true'.
 
 on:
   issues:
     types: [opened, reopened, closed, labeled, unlabeled]
+  pull_request_target:
+    types: [closed]
   issue_comment:
     types: [created]
   workflow_run:

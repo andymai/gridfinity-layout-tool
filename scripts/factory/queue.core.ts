@@ -181,9 +181,9 @@ export interface Pick {
 }
 
 export function parseDependsOn(body: string): number[] {
-  const refs = [...body.matchAll(/\bdepends on\s+((?:#\d+(?:\s*,\s*|\s+and\s+)?)+)/gi)].flatMap(
-    (m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1]))
-  );
+  const refs = [
+    ...body.matchAll(/\bdepends on\s+((?:#\d+(?:\s*,\s*(?:and\s+)?|\s+and\s+)?)+)/gi),
+  ].flatMap((m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1])));
   return [...new Set(refs)];
 }
 

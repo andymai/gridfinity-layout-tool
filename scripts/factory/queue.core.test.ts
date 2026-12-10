@@ -182,6 +182,7 @@ describe('parseDependsOn', () => {
   it('reads each issue that a task names after "Depends on"', () => {
     expect(parseDependsOn('- Depends on #5703, which adds it.')).toEqual([5703]);
     expect(parseDependsOn('Depends on #1, #2 and #3.\ndepends on #2')).toEqual([1, 2, 3]);
+    expect(parseDependsOn('Depends on #1, #2, and #3.')).toEqual([1, 2, 3]);
     expect(parseDependsOn('See #5685. Related to #12.')).toEqual([]);
   });
 });
