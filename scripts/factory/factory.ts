@@ -63,6 +63,7 @@ import {
   shouldTriage,
   type Reaction,
 } from './intake.core.ts';
+import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
@@ -74,6 +75,7 @@ import {
   ghLines,
   git,
   labeledTimes,
+  lastReportAt,
   listComments,
   listIssues,
   note,
@@ -313,7 +315,21 @@ async function dispatch(config: FactoryConfig): Promise<void> {
       process.exitCode = 1;
       note(`Wake: ${error instanceof Error ? error.message : String(error)}`);
     }
+    try {
+      startReportIfDue();
+    } catch (error) {
+      process.exitCode = 1;
+      note(`Report: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
+}
+
+/** The report has a Monday cron, and GitHub starts few cron runs, so the dispatcher starts it too. */
+function startReportIfDue(): void {
+  if (!reportDue(lastReportAt(), new Date())) return;
+  if (hasActiveRun(runsOf(REPORT_WORKFLOW, 0))) return;
+  gh(['workflow', 'run', REPORT_WORKFLOW]);
+  note('The weekly report is due, so the report workflow starts.');
 }
 
 function dispatchWake(config: FactoryConfig): number | null {

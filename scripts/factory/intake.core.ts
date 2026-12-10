@@ -1,6 +1,7 @@
 import {
   LABEL,
   hasFactoryLabel,
+  hasMaintainerReplyAfter,
   isConventionalTitle,
   isTrustedAuthor,
   normalizeLogin,
@@ -115,6 +116,19 @@ export function lastQuestionAt(
       )
       .at(-1)?.createdAt ?? null
   );
+}
+
+export function decisionPending(
+  comments: readonly ThreadComment[],
+  config: FactoryConfig
+): boolean {
+  const last = comments
+    .filter(
+      (c) =>
+        normalizeLogin(c.author) === config.bot && c.body.includes(outcomeMarker(LABEL.triaged))
+    )
+    .at(-1);
+  return last !== undefined && !hasMaintainerReplyAfter(comments, last.createdAt, config);
 }
 
 export interface Reaction {

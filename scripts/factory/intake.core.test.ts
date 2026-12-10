@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   approvedBy,
+  decisionPending,
   awaitsApproval,
   buildTriagePrompt,
   composeSpecBody,
@@ -221,6 +222,34 @@ describe('lastQuestionAt', () => {
     expect(askedAt).toBe(minutesAgo(30));
     expect(hasReporterReplyAfter(comments, askedAt ?? '', 'stranger', config)).toBe(true);
     expect(lastQuestionAt([], config)).toBeNull();
+  });
+});
+
+describe('decisionPending', () => {
+  const sent = {
+    author: 'daiku-kun[bot]',
+    body: `Decide.\n\n${outcomeMarker(LABEL.triaged)}`,
+    createdAt: minutesAgo(30),
+  };
+
+  it('waits for a maintainer after the App sends a report to one', () => {
+    expect(decisionPending([sent], config)).toBe(true);
+    expect(
+      decisionPending(
+        [sent, { author: 'reporter', body: 'Any news?', createdAt: minutesAgo(10) }],
+        config
+      )
+    ).toBe(true);
+  });
+
+  it('stops after a maintainer answers, and needs a triage result', () => {
+    expect(
+      decisionPending(
+        [sent, { author: 'andymai', body: '16 to 32.', createdAt: minutesAgo(10) }],
+        config
+      )
+    ).toBe(false);
+    expect(decisionPending([], config)).toBe(false);
   });
 });
 

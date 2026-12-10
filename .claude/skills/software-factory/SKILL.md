@@ -61,6 +61,13 @@ GitHub starts few of this repo's cron runs, so the crons are only a backstop. Wh
 - Dispatch deadlines: the intake grace, a stale `running`, `fixing`, or `triaging` label, the next UTC day at a daily cap, and a 👍 on an intake task (every 30 minutes for one day).
 - Gate deadlines: the nudge, the hand-off, the checks stall, and every 20 minutes while checks run or after a rerun.
 
+## Report
+
+`factory-report.yml` posts a weekly issue with `factory:report` and closes the one before. Its Monday cron is a backstop: the dispatcher starts it when the last report is 6.5 days old. `report.core.ts` holds the rules. Preview one with `FACTORY_DRY_RUN=true node scripts/factory/report.ts` (set `GITHUB_REPOSITORY` and `GITHUB_REPOSITORY_OWNER`).
+
+- "Needs you" lists hand-offs, blocked and failed tasks, unanswered intake decisions, and intake tasks that wait for a 👍. The report has no @-mention.
+- It counts the last 7 days of worker runs, agent PRs, fix rounds, reverts, and intake results. It sorts merged agent PRs into the dark, lit, and lit + plan tiers by the paths that they change.
+
 ## Merge rules
 
 - The main ruleset requires five checks on every PR: Conventional Commit, Build, Unit Tests Complete, Quality, and Factory gate. Quality runs lint, format, the i18n checks, module boundaries, union exhaustiveness, and doc drift in CI. A PR that skipped the pre-commit hook still meets these checks.
