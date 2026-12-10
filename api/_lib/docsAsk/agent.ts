@@ -198,7 +198,9 @@ export function requestParams(
     cache_control: { type: 'ephemeral' },
     system: [
       { type: 'text', text: SYSTEM_PROMPT },
-      { type: 'text', text: corpus.map, cache_control: { type: 'ephemeral' } },
+      // Every reader shares this block, and questions often come more than
+      // 5 minutes apart, so it outlives the default lifetime.
+      { type: 'text', text: corpus.map, cache_control: { type: 'ephemeral', ttl: '1h' } },
     ],
     tools,
     ...(lastRound ? { tool_choice: { type: 'none' as const } } : {}),
