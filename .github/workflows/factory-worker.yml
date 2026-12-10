@@ -1,4 +1,8 @@
 name: Factory worker
+# The dispatcher reads the numbers in the run name to tell which issue and PR
+# each live run holds, and treats a live run with no number as holding all.
+run-name: >-
+  Factory worker #${{ inputs.issue }}${{ inputs.pr != 0 && format(', fix #{0}', inputs.pr) || '' }}
 
 # One agent run on one queued issue, or one fix round on the factory's open PR
 # for it. factory-dispatch.yml starts both.
@@ -29,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: factory-worker
+  group: factory-worker-${{ inputs.issue }}
   cancel-in-progress: false
 
 env:

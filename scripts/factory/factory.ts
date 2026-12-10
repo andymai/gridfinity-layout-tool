@@ -23,6 +23,10 @@ import {
   summarizeSession,
   isEligibleForWork,
   isStaleRunning,
+  freeWorkerSlots,
+  heldTargets,
+  isHeld,
+  isLive,
   isTrustedAuthor,
   normalizeLogin,
   parseConfig,
@@ -42,6 +46,7 @@ import {
   type IssueSummary,
   type LabelPlan,
   type Outcome,
+  type WorkerRun,
 } from './queue.core.ts';
 import {
   ACTIONS_APP_ID,
@@ -101,12 +106,7 @@ const INTAKE_WORKFLOW = 'factory-intake.yml';
 const RUNNER_REF = 'factory/runner';
 const MAX_FAILED_JOBS = 4;
 
-interface RunSummary {
-  readonly status: string;
-  readonly createdAt: string;
-}
-
-function runsOf(workflow: string, dailyCap: number): RunSummary[] {
+function runsOf(workflow: string, dailyCap: number): WorkerRun[] {
   const limit = String(Math.max(50, dailyCap + 5));
   const args = [
     'run',
@@ -116,19 +116,18 @@ function runsOf(workflow: string, dailyCap: number): RunSummary[] {
     '--limit',
     limit,
     '--json',
-    'status,createdAt',
+    'status,createdAt,displayTitle',
   ];
-  return parseJson(gh(args), 'gh run list') as RunSummary[];
+  return parseJson(gh(args), 'gh run list') as WorkerRun[];
 }
 
-const workerRuns = (config: FactoryConfig): RunSummary[] =>
-  runsOf(WORKER_WORKFLOW, config.dailyCap);
+const workerRuns = (config: FactoryConfig): WorkerRun[] =>
+  runsOf(WORKER_WORKFLOW, Math.max(config.dailyCap, config.maxWorkers));
 
-const runsSince = (runs: readonly RunSummary[], start: Date): number =>
+const runsSince = (runs: readonly WorkerRun[], start: Date): number =>
   runs.filter((r) => Date.parse(r.createdAt) >= start.getTime()).length;
 
-const hasActiveRun = (runs: readonly RunSummary[]): boolean =>
-  runs.some((r) => r.status !== 'completed');
+const hasActiveRun = (runs: readonly WorkerRun[]): boolean => runs.some(isLive);
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -219,7 +218,11 @@ function settleClosedPulls(config: FactoryConfig): void {
 }
 
 /** A run that GitHub cancels before it starts leaves its task marked running, so the task goes back in the queue. */
-function requeueAbandoned(workerActive: boolean, now: Date, config: FactoryConfig): void {
+function requeueAbandoned(
+  held: ReadonlySet<number> | 'all',
+  now: Date,
+  config: FactoryConfig
+): void {
   const stale = [
     { label: LABEL.running, requeue: LABEL.queued },
     { label: LABEL.fixing, requeue: LABEL.fix },
@@ -227,7 +230,7 @@ function requeueAbandoned(workerActive: boolean, now: Date, config: FactoryConfi
   for (const { label, requeue } of stale) {
     for (const item of listIssues(config, label)) {
       const labeledAt = labeledTimes(item.number, label).at(-1) ?? item.createdAt;
-      if (isStaleRunning(labeledAt, now, workerActive, config)) {
+      if (isStaleRunning(labeledAt, now, isHeld(item.number, held), config)) {
         removeLabel(item.number, label);
         addLabels(item.number, [requeue]);
         note(`Queued #${item.number} again: it was marked ${label}, and no worker run was live.`);
@@ -242,7 +245,16 @@ function startWorker(issue: number, fix?: PullDetail): void {
   gh(args);
 }
 
-/** The next dispatch must see the new run as live, or it can start a second task. */
+/** The next dispatch must see the new run as live, or it can start more runs than its slots. */
+async function awaitWorkerListed(target: number, config: FactoryConfig): Promise<void> {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await sleep(5_000);
+    const held = heldTargets(workerRuns(config));
+    if (held !== 'all' && held.has(target)) return;
+  }
+  note(`The worker run for #${target} did not show in the run list within 60 s.`);
+}
+
 async function awaitRunListed(workflow: string, dailyCap: number): Promise<void> {
   for (let attempt = 0; attempt < 12; attempt++) {
     await sleep(5_000);
@@ -316,13 +328,14 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
 }
 
 /** A queued fix round goes before new work: it finishes a PR that is already open. */
-function startFixRound(config: FactoryConfig): boolean {
+function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): number | null {
   const queued = listIssues(config, LABEL.fix)
-    .filter((i) => i.isPullRequest)
+    .filter((i) => i.isPullRequest && !taken.has(i.number))
     .sort((a, b) => a.number - b.number);
   for (const item of queued) {
     const pr = fetchPull(item.number);
     const issue = parseFactoryBranch(pr.headRef);
+    if (issue !== null && taken.has(issue)) continue;
     removeLabel(pr.number, LABEL.fix);
     if (pr.state !== 'open' || issue === null || !isAgentPr(pr, repo(), config)) {
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
@@ -337,9 +350,9 @@ function startFixRound(config: FactoryConfig): boolean {
       throw error;
     }
     note(`Started a fix round on PR #${pr.number}.`);
-    return true;
+    return pr.number;
   }
-  return false;
+  return null;
 }
 
 async function dispatch(config: FactoryConfig): Promise<void> {
@@ -426,52 +439,71 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     note(`Intake: ${error instanceof Error ? error.message : String(error)}`);
   }
   const runs = workerRuns(config);
-  const workerActive = hasActiveRun(runs);
-  requeueAbandoned(workerActive, now, config);
-  if (workerActive) {
-    note('A worker run is live, so nothing new starts.');
+  const held = heldTargets(runs);
+  requeueAbandoned(held, now, config);
+  if (held === 'all') {
+    note('A worker run from an older factory-worker.yml is live, so nothing new starts.');
     return;
   }
 
-  if (runsSince(runs, startOfUtcDay(now)) >= config.dailyCap) {
+  let slots = freeWorkerSlots(runs, now, config);
+  if (slots === 0) {
     note(
-      `The daily cap of ${config.dailyCap} worker runs is reached. The queue waits for the next UTC day.`
+      runsSince(runs, startOfUtcDay(now)) >= config.dailyCap
+        ? `The daily cap of ${config.dailyCap} worker runs is reached. The queue waits for the next UTC day.`
+        : `${runs.filter(isLive).length} worker runs are live, the most at one time, so nothing new starts.`
     );
     return;
   }
 
-  if (startFixRound(config)) {
-    await awaitRunListed(WORKER_WORKFLOW, config.dailyCap);
-    return;
+  const taken = new Set(held);
+  while (slots > 0) {
+    const pr = startFixRound(config, taken);
+    if (pr === null) break;
+    taken.add(pr);
+    slots--;
+    await awaitWorkerListed(pr, config);
   }
 
-  let pick = pickNext(queuedTasks(config, justQueued), now, config);
-  if (pick.next === null && pick.waitMs !== null) {
-    note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
-    await sleep(pick.waitMs + 5_000);
-    if (hasActiveRun(workerRuns(config))) {
-      note('A worker run started during the wait, so nothing new starts.');
+  let waited = false;
+  let started = 0;
+  while (slots > 0) {
+    const pick = pickNext(
+      // After the wait the label list is current, and an old copy could undo a pause.
+      queuedTasks(config, waited ? [] : justQueued).filter((task) => !taken.has(task.number)),
+      new Date(),
+      config
+    );
+    if (pick.next === null && pick.waitMs !== null && !waited) {
+      note(`The next task leaves its grace period in ${Math.ceil(pick.waitMs / 1000)} s. Waiting.`);
+      await sleep(pick.waitMs + 5_000);
+      waited = true;
+      const fresh = workerRuns(config);
+      if (heldTargets(fresh) === 'all') return;
+      slots = Math.min(slots, freeWorkerSlots(fresh, new Date(), config));
+      continue;
+    }
+    if (pick.next === null) {
+      if (started === 0) note('No task is ready.');
       return;
     }
-    pick = pickNext(queuedTasks(config, []), new Date(), config);
-  }
-  if (pick.next === null) {
-    note('No task is ready.');
-    return;
-  }
 
-  const issue = pick.next.number;
-  removeLabel(issue, LABEL.queued);
-  addLabels(issue, [LABEL.running]);
-  try {
-    startWorker(issue);
-  } catch (error) {
-    removeLabel(issue, LABEL.running);
-    addLabels(issue, [LABEL.queued]);
-    throw error;
+    const issue = pick.next.number;
+    removeLabel(issue, LABEL.queued);
+    addLabels(issue, [LABEL.running]);
+    try {
+      startWorker(issue);
+    } catch (error) {
+      removeLabel(issue, LABEL.running);
+      addLabels(issue, [LABEL.queued]);
+      throw error;
+    }
+    note(`Started the worker on #${issue}.`);
+    taken.add(issue);
+    slots--;
+    started++;
+    await awaitWorkerListed(issue, config);
   }
-  note(`Started the worker on #${issue}.`);
-  await awaitRunListed(WORKER_WORKFLOW, config.dailyCap);
 }
 
 const fixPr = (): number => Number(process.env.FACTORY_PR ?? '0');
