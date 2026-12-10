@@ -20,6 +20,21 @@ describe('assignDrawers', () => {
     expect(unitFits(unit('tall', { height: 7 }), top)).toBe(false);
   });
 
+  it('sends a unit that may not turn to a drawer that holds it as given', () => {
+    const narrow: DrawerSpace = { name: 'Narrow', width: 1, depth: 4, height: 6 };
+    const wide: DrawerSpace = { name: 'Wide', width: 4, depth: 1, height: 6 };
+    const long = unit('long', { width: 4, depth: 1 });
+    expect(unitFits({ ...long, turn: false }, narrow)).toBe(false);
+    expect(assignDrawers([narrow, wide], [long], []).byDrawer).toEqual([[0], []]);
+    expect(assignDrawers([narrow, wide], [{ ...long, turn: false }], []).byDrawer).toEqual([
+      [],
+      [0],
+    ]);
+    expect(assignDrawers([narrow], [{ ...long, turn: false }], []).left).toEqual([
+      { unit: 0, reason: 'too-large' },
+    ]);
+  });
+
   it('keeps a category whole in the first drawer with the room', () => {
     const units = [
       ...Array.from({ length: 3 }, (_, i) => unit(`a${i}`, { category: 'A' })),

@@ -149,6 +149,39 @@ describe('runPlanDrawers', () => {
     expect(data?.drawers.map((drawer) => drawer.bins.length)).toEqual([1, 1, 1]);
   });
 
+  it('sends a bin that may not turn to the drawer that holds it as given, and keeps turn in its link', async () => {
+    const result = run({
+      drawers: [
+        { name: 'Narrow', grid: { width: 1, depth: 4, height: 6 } },
+        { name: 'Wide', grid: { width: 4, depth: 1, height: 6 } },
+      ],
+      bins: [{ label: 'Knives', width: 4, depth: 1, height: 3, turn: false }],
+    });
+    const data = planDrawersData.parse(result.data);
+    expect(data.drawers.map((drawer) => [drawer.name, drawer.bins.length])).toEqual([
+      ['Narrow', 0],
+      ['Wide', 1],
+    ]);
+    expect(data.drawers[1].bins[0]).toMatchObject({ width: 4, depth: 1 });
+    const wide = await decodePlanLink(
+      data.drawers[1].link.slice(data.drawers[1].link.indexOf('=') + 1)
+    );
+    expect(isOk(wide) && wide.value.input.bins).toEqual([
+      { label: 'Knives', width: 4, depth: 1, height: 3, turn: false },
+    ]);
+
+    const narrowOnly = planDrawersData.parse(
+      run({
+        drawers: [{ name: 'Narrow', grid: { width: 1, depth: 4, height: 6 } }],
+        bins: [{ label: 'Knives', width: 4, depth: 1, height: 3, turn: false }],
+      }).data
+    );
+    expect(narrowOnly.drawers[0].stashed).toEqual([]);
+    expect(narrowOnly.left).toEqual([
+      { label: 'Knives', reason: 'larger than the floor of each drawer that it can go in' },
+    ]);
+  });
+
   it('sizes each drawer in half units when a bin has half units', async () => {
     const result = run({
       drawers: [{ name: 'Small', drawer: { width: 64, depth: 64, unit: 'mm' } }],

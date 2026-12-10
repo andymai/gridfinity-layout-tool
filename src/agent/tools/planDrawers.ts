@@ -102,6 +102,7 @@ export function runPlanDrawers(input: PlanDrawersInput, context: ToolContext): P
       category: bin.category,
       use: bin.use,
       drawer: bin.drawer,
+      turn: bin.turn,
       bin,
     }))
   );
