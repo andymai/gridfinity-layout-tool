@@ -108,13 +108,15 @@ export function listReviews(pr: number): Review[] {
 export interface PullDetail extends PullSummary {
   readonly state: string;
   readonly nodeId: string;
+  /** null until GitHub computes it. */
+  readonly mergeable: boolean | null;
 }
 
 export function fetchPull(pr: number): PullDetail {
   return ghJson([
     `repos/${repo()}/pulls/${pr}`,
     '--jq',
-    '{number, state, nodeId: .node_id, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name]}',
+    '{number, state, mergeable, nodeId: .node_id, author: .user.login, headRef: .head.ref, headSha: .head.sha, headRepo: (.head.repo.full_name // null), labels: [.labels[].name]}',
   ]) as PullDetail;
 }
 

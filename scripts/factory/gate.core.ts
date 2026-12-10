@@ -13,10 +13,13 @@ export const REQUIRED_CHECKS = ['Conventional Commit', 'Build', 'Unit Tests Comp
 export const NUDGE_AFTER_MIN = 15;
 export const HANDOFF_AFTER_MIN = 60;
 export const CHECKS_STALL_MIN = 120;
+export const MAX_CONFLICT_ROUNDS = 2;
+export const MERGEABLE_RETRY_MIN = 5;
 /** A rerun that the gate's token starts may start no workflow_run event when it ends, so the gate looks again while checks run. */
 export const RERUN_WAKE_MIN = 20;
 
 const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff]);
+export const isBusy = (labels: readonly string[]): boolean => labels.some((l) => BUSY.has(l));
 const FAILED: ReadonlySet<string> = new Set([
   'failure',
   'timed_out',
@@ -161,7 +164,7 @@ export type GateAction =
   | { readonly kind: 'none' }
   | { readonly kind: 'rerun'; readonly checks: readonly string[] }
   | { readonly kind: 'nudge' }
-  | { readonly kind: 'fix'; readonly reason: string }
+  | { readonly kind: 'fix'; readonly reason: string; readonly conflict: boolean }
   | { readonly kind: 'handoff'; readonly reason: string };
 
 export interface GateInput {
@@ -174,7 +177,14 @@ export interface GateInput {
   /** Minutes since the gate first saw the head commit. */
   readonly waitedMin: number;
   readonly nudged: boolean;
+  /**
+   * GitHub runs no CI on a PR that conflicts with main, so only a merge of main can move it.
+   * Null until GitHub computes it, and neither a fix round nor a hand-off is safe before then.
+   */
+  readonly conflicted: boolean | null;
+  /** Fix rounds for the review and the checks. Rounds that merged main count apart. */
   readonly fixRoundsUsed: number;
+  readonly conflictRoundsUsed: number;
   readonly maxFixRounds: number;
 }
 
@@ -238,7 +248,7 @@ export function commitGate(headSha: string, agentVerdicts: readonly GreptileVerd
 export function nextWakeMin(input: GateInput, action: GateAction): number | null {
   if (!input.agent || !input.enabled) return null;
   if (action.kind === 'fix' || action.kind === 'handoff') return null;
-  if (input.labels.some((l) => BUSY.has(l))) return null;
+  if (isBusy(input.labels)) return null;
   const nudged = input.nudged || action.kind === 'nudge';
   const marks = [
     ...(action.kind === 'rerun' ? [input.waitedMin + RERUN_WAKE_MIN] : []),
@@ -251,9 +261,19 @@ export function nextWakeMin(input: GateInput, action: GateAction): number | null
 }
 
 export function nextAction(input: GateInput): GateAction {
-  if (!input.agent || !input.enabled || input.labels.some((l) => BUSY.has(l))) return NONE;
+  if (!input.agent || !input.enabled || isBusy(input.labels)) return NONE;
+  if (input.conflicted === null) return NONE;
   const { ci, greptile, waitedMin } = input;
   const sha = input.headSha.slice(0, 7);
+
+  if (input.conflicted) {
+    return input.conflictRoundsUsed >= MAX_CONFLICT_ROUNDS
+      ? {
+          kind: 'handoff',
+          reason: `${sha} still conflicts with main after ${MAX_CONFLICT_ROUNDS} fix rounds that merged main.`,
+        }
+      : { kind: 'fix', conflict: true, reason: `${sha} conflicts with main.` };
+  }
 
   // A rerun costs minutes; a fix round costs a commit and a new review.
   if (ci.kind === 'failed' && ci.retryable.length > 0 && greptile !== 'rejected') {
@@ -290,7 +310,7 @@ export function nextAction(input: GateInput): GateAction {
       reason: `${reasons} after ${input.maxFixRounds} fix rounds.`,
     };
   }
-  return { kind: 'fix', reason: `${reasons}.` };
+  return { kind: 'fix', conflict: false, reason: `${reasons}.` };
 }
 
 export interface InlineFinding {
@@ -315,6 +335,7 @@ export interface FixBriefInput {
   readonly failedJobs: readonly FailedJob[];
   readonly maintainerComments: readonly { readonly author: string; readonly body: string }[];
   readonly taskBrief: string;
+  readonly mergingMain: boolean;
 }
 
 const MAX_TEXT = 2000;
@@ -354,12 +375,19 @@ export function tailOfLog(log: string): string {
 
 export function buildFixBrief(input: FixBriefInput): string {
   const sha = input.headSha.slice(0, 7);
-  const parts = [
-    `# Fix round ${input.round} of ${input.maxRounds} for PR #${input.pr}`,
-    `This branch is the factory's open PR for the task below. Fix what the review and the checks found on commit ${sha}, and commit on this branch. \`git diff ${input.mainSha}...HEAD\` shows the whole PR.`,
+  const parts = input.mergingMain
+    ? [
+        `# Fix round for PR #${input.pr}: merge main`,
+        `This branch is the factory's open PR for the task below, and it conflicts with main. The run started \`git merge ${input.mainSha}\`, and the merge waits for you. Resolve each conflict marker so that both the PR's change and main's change hold, then run the checks, \`git add\` the files, and \`git commit\` to finish the merge. Do not abort the merge. \`git diff ${input.mainSha}\` shows what the PR changes on main.`,
+      ]
+    : [
+        `# Fix round ${input.round} of ${input.maxRounds} for PR #${input.pr}`,
+        `This branch is the factory's open PR for the task below. Fix what the review and the checks found on commit ${sha}, and commit on this branch. \`git diff ${input.mainSha}...HEAD\` shows the whole PR.`,
+      ];
+  parts.push(
     'When a finding is wrong, leave the code as it is and give the reason in .factory/pr-body.md.',
-    'The installed packages and src/i18n/locales/en.json come from main. After a change to en.ts, run `pnpm run build:en-locale`. If the PR changes the dependencies, report failed: a fix round cannot install packages.',
-  ];
+    'The installed packages and src/i18n/locales/en.json come from main. After a change to en.ts, run `pnpm run build:en-locale`. If the PR changes the dependencies, report failed: a fix round cannot install packages.'
+  );
   if (input.greptileSummary !== null || input.findings.length > 0) {
     parts.push(`## Greptile review of ${sha}`);
     if (input.greptileSummary !== null) parts.push(cleanReviewText(input.greptileSummary));

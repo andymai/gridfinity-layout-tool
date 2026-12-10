@@ -12,7 +12,8 @@ import { LABEL, parseConfig, type FactoryConfig } from './queue.core.ts';
 import {
   ACTIONS_APP_ID,
   GATE_CHECK,
-  NUDGE_AFTER_MIN,
+  MERGEABLE_RETRY_MIN,
+  isBusy,
   REQUIRED_CHECKS,
   ciState,
   commitGate,
@@ -147,12 +148,18 @@ function rerun(checks: readonly HeadCheck[], names: readonly string[]): void {
 }
 
 const nudgeMarker = (sha: string): string => `<!-- factory-gate:nudge:${sha} -->`;
+const MERGE_ROUND_MARKER = '<!-- factory-gate:merge-main -->';
 
-function wasNudged(pr: number, sha: string): boolean {
+function gateComments(pr: number): string[] {
   return ghLines<string>(
     `repos/${repo()}/issues/${pr}/comments?per_page=100`,
     '.[] | select(.user.login == "github-actions[bot]") | .body'
-  ).some((body) => body.includes(nudgeMarker(sha)));
+  );
+}
+
+/** GitHub computes this on request, so null means not known yet. */
+function mergeable(pr: number): boolean | null {
+  return ghJson([`repos/${repo()}/pulls/${pr}`, '--jq', '.mergeable']) as boolean | null;
 }
 
 function act(
@@ -177,9 +184,11 @@ function act(
       addLabels(pr.number, [LABEL.fix]);
       postComment(
         pr.number,
-        `Fix round ${round} of ${config.fixRounds} is queued. ${action.reason}`
+        action.conflict
+          ? `A fix round that merges main is queued. ${action.reason}\n\n${MERGE_ROUND_MARKER}`
+          : `Fix round ${round} of ${config.fixRounds} is queued. ${action.reason}`
       );
-      note(`#${pr.number}: queued fix round ${round}.`);
+      note(`#${pr.number}: queued ${action.conflict ? 'a merge of main' : `fix round ${round}`}.`);
       return;
     case 'handoff':
       addLabels(pr.number, [LABEL.handoff]);
@@ -221,7 +230,13 @@ function evaluateCommit(
   const wakes: number[] = [];
   const actions = agents.map((pr, i) => {
     const greptile = verdicts[i] ?? 'none';
-    const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length;
+    const busy = isBusy(pr.labels);
+    const comments = busy ? [] : gateComments(pr.number);
+    const state = busy ? true : mergeable(pr.number);
+    // A merge to main triggers no event on this PR, so read the state again soon.
+    if (state === null) wakes.push(Date.now() + MERGEABLE_RETRY_MIN * 60_000);
+    const mergeRounds = comments.filter((body) => body.includes(MERGE_ROUND_MARKER)).length;
+    const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length - mergeRounds;
     const input = {
       agent: true,
       enabled,
@@ -230,9 +245,10 @@ function evaluateCommit(
       greptile,
       ci,
       waitedMin,
-      nudged:
-        greptile === 'none' && waitedMin >= NUDGE_AFTER_MIN ? wasNudged(pr.number, sha) : false,
+      nudged: comments.some((body) => body.includes(nudgeMarker(sha))),
+      conflicted: state === null ? null : !state,
       fixRoundsUsed: roundsUsed,
+      conflictRoundsUsed: mergeRounds,
       maxFixRounds: config.fixRounds,
     };
     const action = nextAction(input);

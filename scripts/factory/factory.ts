@@ -10,7 +10,7 @@
  *   node scripts/factory/factory.ts session <execution-file>
  */
 
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   LABEL,
@@ -548,7 +548,22 @@ function failedJobs(sha: string): FailedJob[] {
  * Only Greptile's own review of the head commit, and text from maintainers. A
  * comment from anyone else on a public PR must not steer the worker.
  */
-function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryConfig): void {
+/** GitHub computes this on request, so a first read can be null. */
+async function mergesCleanly(pr: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { mergeable } = fetchPull(pr);
+    if (mergeable !== null) return mergeable;
+    await sleep(3_000);
+  }
+  throw new Error(`GitHub did not say within 30 s whether PR #${pr} merges with main.`);
+}
+
+async function writeFixBrief(
+  issue: number,
+  pr: number,
+  dir: string,
+  config: FactoryConfig
+): Promise<void> {
   const detail = fetchDetail(issue, config);
   if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
     throw new Error(`#${issue} is not an open issue by a trusted author.`);
@@ -557,6 +572,8 @@ function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryCo
   if (!target.labels.includes(LABEL.fixing)) {
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
   }
+
+  const mergingMain = !(await mergesCleanly(pr));
 
   const conversation = listComments(pr);
   const inline = ghLines<ReviewComment>(
@@ -588,17 +605,22 @@ function writeFixBrief(issue: number, pr: number, dir: string, config: FactoryCo
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
       taskBrief: buildBrief(detail, config),
+      mergingMain,
     })
   );
+  // The work job merges main before the agent starts, so the merge never runs PR code.
+  if (mergingMain && process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, 'merge_main=true\n');
+  }
   note(`Wrote the fix brief for PR #${pr}.`);
 }
 
-function brief(issue: number, dir: string, config: FactoryConfig): void {
+async function brief(issue: number, dir: string, config: FactoryConfig): Promise<void> {
   // A result.json that is already here would decide the run without the agent.
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   if (fixPr() > 0) {
-    writeFixBrief(issue, fixPr(), dir, config);
+    await writeFixBrief(issue, fixPr(), dir, config);
     return;
   }
   const detail = fetchDetail(issue, config);
@@ -618,10 +640,14 @@ function fetchWork(dir: string, branch: string): string | null {
   return branch;
 }
 
-function refusal(start: string, branch: string): string | null {
+/**
+ * After a merge of main, `start..branch` also holds main's own commits, so the
+ * files compare with the merged main and the log leaves main's commits out.
+ */
+function refusal(start: string, branch: string, mergedMain: string | null = null): string | null {
   // Without --no-renames a rename lists only its new path, and without -z git
   // quotes unusual paths, so a protected path could pass the prefix check.
-  const changed = git(['diff', '--name-only', '--no-renames', '-z', start, branch])
+  const changed = git(['diff', '--name-only', '--no-renames', '-z', mergedMain ?? start, branch])
     .split('\0')
     .filter(Boolean);
   const blocked = protectedPaths(changed);
@@ -629,7 +655,8 @@ function refusal(start: string, branch: string): string | null {
     const list = blocked.map((p) => `\`${p}\``).join(', ');
     return `The change edits ${list}. The factory does not publish changes to CI, review, deploy, or agent settings, so a person must make that part.`;
   }
-  if (hasDeployMarker(git(['log', '--format=%B', `${start}..${branch}`]))) {
+  const own = mergedMain === null ? [] : [`^${mergedMain}`];
+  if (hasDeployMarker(git(['log', '--format=%B', `${start}..${branch}`, ...own]))) {
     return 'A commit message contains `[preview]` or `[deploy]`. The factory does not publish work that starts a Vercel build.';
   }
   return null;
@@ -765,7 +792,8 @@ function pushFix(dir: string, result: AgentResult | null): FixOutcome {
   if (fetchWork(dir, branch) === null) {
     return { status: 'handoff', reason: 'The fix round made no commits.' };
   }
-  const refused = refusal(start, branch);
+  const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
+  const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
@@ -863,7 +891,7 @@ switch (command) {
     await dispatch(config);
     break;
   case 'brief':
-    brief(issueArg(arg), env('FACTORY_DIR'), config);
+    await brief(issueArg(arg), env('FACTORY_DIR'), config);
     break;
   case 'publish':
     await publish(issueArg(arg), env('FACTORY_DIR'), config);

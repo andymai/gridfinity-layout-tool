@@ -63,6 +63,7 @@ jobs:
     outputs:
       base_sha: ${{ steps.base.outputs.sha }}
       start_sha: ${{ steps.start.outputs.sha }}
+      merged_main: ${{ steps.start.outputs.merged_main }}
     env:
       FACTORY_DIR: ${{ github.workspace }}/.factory
     steps:
@@ -88,6 +89,7 @@ jobs:
           save-cache: 'false'
 
       - name: Write the brief
+        id: brief
         run: node scripts/factory/factory.ts brief "$ISSUE"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,16 +102,34 @@ jobs:
       # it could start a process that reads the agent's token in a later step.
       # The packages and en.json above come from main, and the switch runs no
       # git hooks, since core.hooksPath points into the work tree.
+      # A PR that conflicts with main gets main merged in here, with the
+      # conflicts left for the agent. A merge needs the history back to the
+      # merge base, so only that round fetches all of it.
       - name: Start the work branch
         id: start
+        env:
+          MERGE_MAIN: ${{ steps.brief.outputs.merge_main }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
           if [ "$FACTORY_PR" != "0" ]; then
+            if [ "$MERGE_MAIN" = "true" ]; then
+              git fetch --quiet --unshallow origin "$FACTORY_BASE_REF"
+            fi
             git fetch --quiet origin "refs/heads/$FACTORY_BRANCH"
             git -c core.hooksPath=/dev/null switch -c "$FACTORY_BRANCH" FETCH_HEAD
           else
             git -c core.hooksPath=/dev/null switch -c "$FACTORY_BRANCH"
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$MERGE_MAIN" = "true" ]; then
+            # A merge checks for an identity even with --no-commit. The agent's
+            # commit sets its own later.
+            git -c core.hooksPath=/dev/null -c user.name="daiku-kun[bot]" \
+              -c user.email="367112255+daiku-kun[bot]@users.noreply.github.com" \
+              merge --no-ff --no-commit "$BASE_SHA" || true
+            git rev-parse --verify --quiet MERGE_HEAD >/dev/null
+            echo "merged_main=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # The action installs bubblewrap only when allowed_non_write_users is set.
       # With it, the scrub below also puts the agent's commands in their own PID
@@ -242,4 +262,6 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           WORK_RESULT: ${{ needs.work.result }}
           FACTORY_START_SHA: ${{ needs.work.outputs.start_sha }}
+          FACTORY_MERGED_MAIN: ${{ needs.work.outputs.merged_main }}
+          FACTORY_BASE_SHA: ${{ needs.work.outputs.base_sha }}
           FACTORY_DIR: ${{ runner.temp }}/factory
