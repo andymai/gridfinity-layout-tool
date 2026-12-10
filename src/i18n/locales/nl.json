@@ -6215,6 +6215,8 @@
   "askAi.change.category": "categorie “{name}”",
   "askAi.change.items": "bevat {items}",
   "askAi.change.noItems": "bevat niets",
+  "askAi.change.design": "gekoppeld ontwerp “{name}”",
+  "askAi.change.noDesign": "geen gekoppeld ontwerp",
   "askAi.change.moveBin": "“{label}” verplaatsen naar {x}, {y}",
   "askAi.change.moveBinLayer": "“{label}” verplaatsen naar {x}, {y} op layer {layer}",
   "askAi.change.stashBin": "“{label}” in de stash leggen",

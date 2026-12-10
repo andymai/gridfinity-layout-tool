@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.569.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.568.0...gridfinity-layout-tool-v4.569.0) (2026-12-10)
+
+
+### Features
+
+* **ask-ai:** link bins to a design from a layout change ([#5706](https://github.com/andymai/gridfinity-layout-tool/issues/5706)) ([c446e82](https://github.com/andymai/gridfinity-layout-tool/commit/c446e8274012e5fe680dc5a3d12035a14a0373b5))
+* **ask-ai:** open the tool that a proposed change is for ([#5702](https://github.com/andymai/gridfinity-layout-tool/issues/5702)) ([9eb9d24](https://github.com/andymai/gridfinity-layout-tool/commit/9eb9d245d5545c1198e27ac1fe273942917b3bed))
+* **factory:** hold a queued task while an issue it depends on is open ([#5704](https://github.com/andymai/gridfinity-layout-tool/issues/5704)) ([7cbf2aa](https://github.com/andymai/gridfinity-layout-tool/commit/7cbf2aa62de8276c9d2a477722a8bdc30380e9fd))
+* **factory:** post a weekly report of factory work and what waits for a maintainer ([#5699](https://github.com/andymai/gridfinity-layout-tool/issues/5699)) ([d12f87b](https://github.com/andymai/gridfinity-layout-tool/commit/d12f87bfa84e6a7330a117a10080242a78ecdf8d))
+* **factory:** wake the dispatcher and the gate at their deadlines with a timer ([#5697](https://github.com/andymai/gridfinity-layout-tool/issues/5697)) ([8cc7159](https://github.com/andymai/gridfinity-layout-tool/commit/8cc7159aa561557193864c1ebb1f98ef51fe047c))
+
 ## [4.568.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.567.0...gridfinity-layout-tool-v4.568.0) (2026-12-10)
 
 

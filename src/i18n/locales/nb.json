@@ -6215,6 +6215,8 @@
   "askAi.change.category": "kategori «{name}»",
   "askAi.change.items": "inneholder {items}",
   "askAi.change.noItems": "inneholder ingenting",
+  "askAi.change.design": "koblet design «{name}»",
+  "askAi.change.noDesign": "uten koblet design",
   "askAi.change.moveBin": "Flytt «{label}» til {x}, {y}",
   "askAi.change.moveBinLayer": "Flytt «{label}» til {x}, {y} på lag {layer}",
   "askAi.change.stashBin": "Legg «{label}» i stash",

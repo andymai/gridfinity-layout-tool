@@ -48,6 +48,7 @@ function report(overrides: Partial<IssueSummary> = {}): IssueSummary {
     state: 'open',
     isPullRequest: false,
     intakeSource: null,
+    dependsOn: [],
     ...overrides,
   };
 }

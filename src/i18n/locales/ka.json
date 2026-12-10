@@ -6215,6 +6215,8 @@
   "askAi.change.category": "კატეგორია „{name}“",
   "askAi.change.items": "შეიცავს: {items}",
   "askAi.change.noItems": "არაფერს შეიცავს",
+  "askAi.change.design": "დაკავშირებული დიზაინი „{name}“",
+  "askAi.change.noDesign": "დაკავშირებული დიზაინის გარეშე",
   "askAi.change.moveBin": "„{label}“-ის გადატანა პოზიციაზე {x}, {y}",
   "askAi.change.moveBinLayer": "„{label}“-ის გადატანა პოზიციაზე {x}, {y}, ფენაზე {layer}",
   "askAi.change.stashBin": "„{label}“-ის დროებით საცავში გადატანა",

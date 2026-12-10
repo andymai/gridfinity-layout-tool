@@ -4,6 +4,7 @@ import type { PullSummary, Review } from './gate.core.ts';
 import { intakeSource } from './intake.core.ts';
 import {
   LABEL,
+  parseDependsOn,
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
@@ -144,6 +145,7 @@ function toSummary(issue: RestIssue, bot: string): IssueSummary {
     state: issue.state === 'closed' ? 'closed' : 'open',
     isPullRequest: issue.pull_request !== undefined,
     intakeSource: intakeSource(issue.user.login, issue.body ?? '', bot),
+    dependsOn: parseDependsOn(issue.body ?? ''),
   };
 }
 

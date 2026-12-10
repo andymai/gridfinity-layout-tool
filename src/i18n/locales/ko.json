@@ -6049,6 +6049,8 @@
   "askAi.change.category": "카테고리 “{name}”",
   "askAi.change.items": "내용물: {items}",
   "askAi.change.noItems": "내용물 없음",
+  "askAi.change.design": "연결된 디자인 “{name}”",
+  "askAi.change.noDesign": "연결된 디자인 없음",
   "askAi.change.moveBin": "“{label}”을(를) {x}, {y}(으)로 이동",
   "askAi.change.moveBinLayer": "“{label}”을(를) 레이어 {layer}의 {x}, {y}(으)로 이동",
   "askAi.change.stashBin": "“{label}”을(를) 임시 보관함에 넣기",

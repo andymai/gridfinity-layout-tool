@@ -214,6 +214,31 @@ describe('contextMessage on the app door', () => {
   });
 
   // A plan of generic bins ignores what the chat designed and what the drawer holds.
+  it('proposes a change from any tool, because the app opens the tool that shows it', () => {
+    const app = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain(
+      'The app opens the tool that a change is for, and shows the change there'
+    );
+    expect(app).toContain(
+      'the bin designer for a new design (propose_design_changes with target new)'
+    );
+    expect(app).toContain('never tell the reader to open a tool or to ask again for them');
+    // A change to a design that exists is for the design on screen, which the reader opens.
+    expect(app).toContain('needs that design open in the bin designer');
+    expect(app).toContain('propose the change when they say that it is open');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('The app opens the tool');
+  });
+
+  it('links bins of the open layout to a design, and offers only what a tool does', () => {
+    const app = contextMessage(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('call propose_changes with one updateBin for each bin');
+    expect(app).toContain('give set.design the id of the design');
+    expect(app).toContain('the answer of a new design gives its id');
+    expect(app).toContain('set width, depth and height in the same updateBin when they differ');
+    expect(app).toContain('Offer a next step only when one of your tools does it.');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('set.design');
+  });
+
   it('asks what a drawer holds before a plan, and plans the designs of the chat', () => {
     const app = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(app).toContain('Know what goes in a drawer before you plan it.');

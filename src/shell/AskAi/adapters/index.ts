@@ -49,13 +49,17 @@ const designerAdapter = lazyAdapter(
   'app/designer'
 );
 
+export function adapterOf(mode: AskAiMode): AskAiAdapter {
+  if (mode === 'layout') return layoutAdapter;
+  if (mode === 'baseplate') return baseplateAdapter;
+  return designerAdapter;
+}
+
 /** The adapter of the tool on screen. The designer's starts to load when the designer opens. */
 export function useAskAiAdapter(mode: AskAiMode): AskAiAdapter {
   useEffect(() => {
     if (mode === 'designer') void designerAdapter.ready?.();
     if (mode === 'baseplate') void baseplateAdapter.ready?.();
   }, [mode]);
-  if (mode === 'layout') return layoutAdapter;
-  if (mode === 'baseplate') return baseplateAdapter;
-  return designerAdapter;
+  return adapterOf(mode);
 }

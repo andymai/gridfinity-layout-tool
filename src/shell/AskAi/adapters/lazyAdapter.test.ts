@@ -127,3 +127,32 @@ describe('lazyAdapter', () => {
     await expect(adapter.check?.()).rejects.toThrow();
   });
 });
+
+describe('a lazy adapter whose tool loads its work after it opens', () => {
+  it('settles after its code loads and its tool settles', async () => {
+    const order: string[] = [];
+    let settle = (): void => {};
+    const real: AskAiAdapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      settled: () =>
+        new Promise((resolve) => {
+          order.push('settling');
+          settle = resolve;
+        }),
+    };
+    const adapter = lazyAdapter(() => Promise.resolve(real), 'app/designer');
+    const done = adapter.settled?.().then(() => order.push('settled'));
+    await vi.waitFor(() => expect(order).toEqual(['settling']));
+    settle();
+    await done;
+    expect(order).toEqual(['settling', 'settled']);
+  });
+
+  it('settles with its code for a tool that has nothing to wait for', async () => {
+    const real = { place: () => 'app/baseplate', openDesign: () => null };
+    const adapter = lazyAdapter(() => Promise.resolve(real), 'app/baseplate');
+    await expect(adapter.settled?.()).resolves.toBeUndefined();
+    expect(adapter.loaded?.()).toBe(real);
+  });
+});

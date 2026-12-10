@@ -48,6 +48,17 @@ describe('costUsd', () => {
     expect(costUsd('claude-opus-5-5', usage)).toBeCloseTo(4 + 20 + 0.2 + 5);
   });
 
+  it('prices Sonnet 5.5, and the Sonnet 5 that its refusals fall back to, on their own cards', () => {
+    const usage = {
+      input_tokens: 1_000_000,
+      output_tokens: 1_000_000,
+      cache_read_input_tokens: 1_000_000,
+      cache_creation_input_tokens: 1_000_000,
+    };
+    expect(costUsd('claude-sonnet-5-5', usage)).toBeCloseTo(2 + 10 + 0.1 + 2.5);
+    expect(costUsd('claude-sonnet-5', usage)).toBeCloseTo(2 + 10 + 0.2 + 2.5);
+  });
+
   it('prices Haiku 5.5 on its card for the prompt length', () => {
     const short = { input_tokens: 1_000_000 / 20, output_tokens: 1_000_000 };
     expect(costUsd('claude-haiku-5-5', short)).toBeCloseTo(0.1 / 20 + 0.5);

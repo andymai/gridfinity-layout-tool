@@ -137,7 +137,7 @@ describe('the chat history in the panel', () => {
     expect(screen.queryByText('About Beta?')).not.toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(titleButton('Alpha?')).toBeInTheDocument();
-    expect(field()).toHaveFocus();
+    await waitFor(() => expect(field()).toHaveFocus());
     // The yes to reads was for the chat that the panel left.
     expect(useAskAiPrefs.getState().readsChat).toBe(false);
 
@@ -249,7 +249,7 @@ describe('the chat history in the panel', () => {
     expect(screen.getByRole('heading', { name: 'New chat' })).toBeInTheDocument();
     expect(within(screen.getByRole('heading', { level: 2 })).queryByRole('button')).toBeNull();
     expect(screen.queryByText('About Beta?')).not.toBeInTheDocument();
-    expect(field()).toHaveFocus();
+    await waitFor(() => expect(field()).toHaveFocus());
   });
 
   it('closes the menu and turns its button off while an answer streams', async () => {

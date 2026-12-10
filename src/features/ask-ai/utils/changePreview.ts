@@ -7,6 +7,9 @@ import type { Bin, BinId, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
 
+/** The name of each design that a set links a bin to, by its id. */
+export type DesignNames = Readonly<Record<string, string>>;
+
 export interface PreviewBin {
   readonly label: string;
   readonly x: number;
@@ -48,7 +51,13 @@ type ChangeOp = ProposeChangesInput['ops'][number];
  * change. Walk the ops in order with `note`, so a later op sees what an
  * earlier one did.
  */
-export function opNames(input: ProposeChangesInput, layout: Layout, t: TFunction, locale: string) {
+export function opNames(
+  input: ProposeChangesInput,
+  layout: Layout,
+  t: TFunction,
+  locale: string,
+  designs: DesignNames = {}
+) {
   const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
   const sizes = new Map<string, readonly [number, number]>(
     layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
@@ -104,6 +113,11 @@ export function opNames(input: ProposeChangesInput, layout: Layout, t: TFunction
       }
       if (set.category !== undefined) changes.push(category(set.category));
       if (set.items !== undefined) changes.push(items(set.items));
+      if (set.design === null) changes.push(t('askAi.change.noDesign'));
+      else if (set.design !== undefined) {
+        const name = Object.hasOwn(designs, set.design) ? designs[set.design] : set.design;
+        changes.push(t('askAi.change.design', { name }));
+      }
       return changes;
     },
     /** Records what the op adds or renames, for the ops after it. */
@@ -134,9 +148,10 @@ export function describeOps(
   input: ProposeChangesInput,
   layout: Layout,
   t: TFunction,
-  locale: string
+  locale: string,
+  designs?: DesignNames
 ): string[] {
-  const on = opNames(input, layout, t, locale);
+  const on = opNames(input, layout, t, locale, designs);
   return input.ops.map((op) => {
     const line = describeOp(op, on, t);
     on.note(op);
@@ -190,7 +205,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
   }
 }
 
-// What the card outlines: a set that clears or replaces the items changes the bin too.
+// What the card outlines: a set that clears or replaces the items, or that
+// links the bin to a design, changes the bin too.
 const placeOf = (bin: Bin): string =>
   JSON.stringify([
     bin.layerId,
@@ -202,6 +218,7 @@ const placeOf = (bin: Bin): string =>
     bin.label,
     bin.category,
     (bin.items ?? []).map((item) => [item.name, item.qty ?? null, item.note ?? null]),
+    bin.linkedDesignId ?? null,
   ]);
 
 const footprintOf = (bin: Bin): string =>
@@ -258,10 +275,12 @@ export function previewChanges(
   open: OpenLayout | null,
   input: unknown,
   t: TFunction,
-  locale: string
+  locale: string,
+  designs?: DesignNames
 ): ChangePreview {
   const parsed = proposeChangesInput.safeParse(input);
-  const lines = parsed.success && open ? describeOps(parsed.data, open.layout, t, locale) : [];
+  const lines =
+    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs) : [];
   const prepared = prepareChanges(open, input);
   if (prepared.kind === 'unavailable') return { kind: 'unavailable', lines };
   if (prepared.kind === 'refused') {

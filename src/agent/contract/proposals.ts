@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { CHANGE_SET_LIMITS, changeOpSchema, changeSetSchema } from '@/core/cqrs/changeSet/schema';
+import {
+  CHANGE_SET_LIMITS,
+  plainChangeOpSchema,
+  plainChangeSetSchema,
+} from '@/core/cqrs/changeSet/schema';
 import { settingChange } from './baseplateChanges';
 import { CUTOUT_CHANGE_LIMITS, cutoutChange } from './cutoutChanges';
 import { MAX_SETTING_CHANGES } from './designChanges';
@@ -21,7 +25,8 @@ export const mcpProposeChangesInput = z
         "One short sentence that says what the changes do, in the maker's language. The app shows it on the proposal, and it names the Undo step."
       ),
     ops: z
-      .array(changeOpSchema)
+      // This server holds no list of the maker's designs, so its ops name none.
+      .array(plainChangeOpSchema)
       .min(1)
       .max(CHANGE_SET_LIMITS.OPS_MAX)
       .describe('The edits, in order. Each op sees the layout as the ops before it left it.'),
@@ -76,7 +81,7 @@ const kept = {
 
 /** A proposal as the account keeps it, for the app to preview and apply. */
 export const storedProposal = z.discriminatedUnion('kind', [
-  z.object({ ...kept, kind: z.literal('layout'), changeSet: changeSetSchema }).strict(),
+  z.object({ ...kept, kind: z.literal('layout'), changeSet: plainChangeSetSchema }).strict(),
   z
     .object({
       ...kept,

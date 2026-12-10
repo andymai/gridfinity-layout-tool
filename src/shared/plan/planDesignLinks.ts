@@ -1,9 +1,8 @@
 import { STAGING_ID } from '@/core/constants';
 import { binId, designId } from '@/core/types';
-import type { Bin, BinId, DesignId, Layout } from '@/core/types';
+import type { BinId, DesignId, Layout } from '@/core/types';
 import { linkedDesignFacts } from '@/shared/utils/placedSlant';
-import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
-import { isTurnedPlacement } from '@/shared/utils/placementTurn';
+import { hasDesignSize } from '@/shared/utils/placementTurn';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { PlanBin } from './planInput';
 
@@ -19,18 +18,6 @@ export function planDesigns(bins: readonly PlanBin[]): ReadonlyMap<BinId, Design
       if (design !== undefined) designs.set(planBinId(index), designId(design));
     });
   return designs;
-}
-
-const EPS = 1e-6;
-const same = (a: number, b: number): boolean => Math.abs(a - b) < EPS;
-
-/** The bin has the design's size, as placed or as a quarter turn of it. */
-function hasDesignSize(bin: Bin, facts: LinkedSlantFacts): boolean {
-  const { width, depth, height } = facts;
-  if (width === undefined || depth === undefined || height === undefined) return false;
-  const footprint =
-    (same(bin.width, width) && same(bin.depth, depth)) || isTurnedPlacement(bin, { width, depth });
-  return footprint && same(bin.height, height);
 }
 
 /**

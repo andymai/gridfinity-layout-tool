@@ -1,5 +1,5 @@
 import { deflateSync, strToU8 } from 'fflate';
-import { changeSetSchema } from '@/core/cqrs/changeSet/schema';
+import { plainChangeSetSchema } from '@/core/cqrs/changeSet/schema';
 import type { ChangeSet } from '@/core/cqrs/changeSet/schema';
 import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
@@ -58,7 +58,7 @@ export async function decodeChangeLink(value: string): Promise<Result<ChangeSet,
   } catch {
     return err({ kind: 'malformed' });
   }
-  const parsed = changeSetSchema.safeParse(json);
+  const parsed = plainChangeSetSchema.safeParse(json);
   if (!parsed.success) {
     return err({ kind: 'invalid', issues: parsed.error.issues.map((issue) => issue.message) });
   }

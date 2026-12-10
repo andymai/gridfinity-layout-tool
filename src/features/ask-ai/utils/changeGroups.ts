@@ -2,6 +2,7 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import type { Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { opNames } from './changePreview';
+import type { DesignNames } from './changePreview';
 
 /** What a change set does, by kind, as the card sums it up: no places, only what changes. */
 export type ChangeGroup =
@@ -60,9 +61,10 @@ export function changeGroups(
   layout: Layout,
   after: Layout | null,
   t: TFunction,
-  locale: string
+  locale: string,
+  designs?: DesignNames
 ): ChangeGroup[] {
-  const on = opNames(input, layout, t, locale);
+  const on = opNames(input, layout, t, locale, designs);
   const added = new Map<
     string,
     {

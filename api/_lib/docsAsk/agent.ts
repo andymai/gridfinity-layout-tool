@@ -15,7 +15,7 @@ type ToolUnion = Anthropic.Beta.BetaToolUnion;
 type ContentBlock = Anthropic.Beta.BetaContentBlock;
 export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 
-export const MODEL = 'claude-opus-5-5';
+export const MODEL = 'claude-sonnet-5-5';
 export const EFFORT: Effort = 'medium';
 
 /** The commands whose turn sets a change: a plan, an arrangement or a cleanup. */

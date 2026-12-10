@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { useDesignerInit } from './useDesignerInit';
+import { designerStartupOver, onDesignerStartupEnd } from '../utils/designerStartup';
 import { useDesignerStore } from '../store/designer';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { ok, err, storageUnavailable } from '@/core/result';
@@ -130,6 +131,79 @@ describe('useDesignerInit', () => {
 
     // Should not crash, currentDesignId stays null
     expect(useDesignerStore.getState().currentDesignId).toBeNull();
+  });
+
+  it('signals no end for a load that ends after the designer closed', async () => {
+    const ended = vi.fn();
+    const stop = onDesignerStartupEnd(ended);
+    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(mockDesign.id);
+    let finish: (
+      value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
+    ) => void = () => {};
+    vi.mocked(DesignerStorage.initializeDesigner).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const closed = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(DesignerStorage.initializeDesigner).toHaveBeenCalled());
+    closed.unmount();
+    await act(async () => {
+      finish(err(storageUnavailable('indexedDB', new Error('storage error'))));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // The next designer has its own load, and a wait for it must not end on this one.
+    expect(ended).not.toHaveBeenCalled();
+    expect(designerStartupOver()).toBe(false);
+    stop();
+  });
+
+  it('signals the end of the startup load, with a design open and with none', async () => {
+    const ended = vi.fn(() => useDesignerStore.getState().currentDesignId);
+    const stop = onDesignerStartupEnd(ended);
+    vi.mocked(DesignerStorage.setActiveDesignId).mockImplementation(() => {});
+
+    let finish: (
+      value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
+    ) => void = () => {};
+    vi.mocked(DesignerStorage.initializeDesigner).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const first = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(DesignerStorage.initializeDesigner).toHaveBeenCalled());
+    // A load that waits is not an end.
+    expect(ended).not.toHaveBeenCalled();
+    expect(designerStartupOver()).toBe(false);
+    await act(async () => {
+      finish(ok(mockDesign));
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(ended).toHaveReturnedWith('init-design-123'));
+    first.unmount();
+
+    useDesignerStore.setState({ currentDesignId: null });
+    ended.mockClear();
+    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(mockDesign.id);
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValueOnce(
+      err(storageUnavailable('indexedDB', new Error('storage error')))
+    );
+    const second = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(ended).toHaveReturnedWith(null));
+    // A caller that asks after the load still learns that it ended, while the designer is open.
+    expect(designerStartupOver()).toBe(true);
+    second.unmount();
+    expect(designerStartupOver()).toBe(false);
+
+    stop();
+    ended.mockClear();
+    useDesignerStore.setState({ currentDesignId: null });
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValueOnce(ok(mockDesign));
+    renderHook(() => useDesignerInit());
+    await waitFor(() => expect(useDesignerStore.getState().currentDesignId).not.toBeNull());
+    expect(ended).not.toHaveBeenCalled();
   });
 
   it('reports no restore failure when there was no remembered design to open', async () => {

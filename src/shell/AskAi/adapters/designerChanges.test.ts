@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { useSyncPhysicalUnits } from '@/features/bin-designer/hooks/useSyncPhysicalUnits';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { formatProposeDesignChanges } from '@/agent/contract';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
@@ -190,14 +191,21 @@ describe('applyDesignCall', () => {
       call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
     );
     expect(card.data).toMatchObject({ target: 'new', name: 'Spice tray', plan: null });
-    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toEqual({
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    const opened = new URLSearchParams(window.location.search).get('id');
+    expect(window.location.pathname).toBe('/designer');
+    expect(opened).toBeTruthy();
+    // The answer names the new design, so a layout change can link bins to it.
+    expect(made).toEqual({
       outcome: 'applied',
       created: true,
+      designId: opened,
       resized: 0,
       unlinked: 0,
     });
-    expect(window.location.pathname).toBe('/designer');
-    expect(new URLSearchParams(window.location.search).get('id')).toBeTruthy();
+    expect(formatProposeDesignChanges(made, 'Spice tray')).toContain(
+      `with the id ${JSON.stringify(opened)}`
+    );
   });
 });
 

@@ -6547,6 +6547,8 @@
   "askAi.change.category": "категорія «{name}»",
   "askAi.change.items": "містить {items}",
   "askAi.change.noItems": "нічого не містить",
+  "askAi.change.design": "пов’язаний дизайн «{name}»",
+  "askAi.change.noDesign": "без пов’язаного дизайну",
   "askAi.change.moveBin": "Перемістити «{label}» у {x}, {y}",
   "askAi.change.moveBinLayer": "Перемістити «{label}» у {x}, {y} на шарі {layer}",
   "askAi.change.stashBin": "Перемістити «{label}» до сховку",

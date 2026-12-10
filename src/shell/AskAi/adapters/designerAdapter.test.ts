@@ -21,8 +21,19 @@ vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) =>
   },
 }));
 
+const startup = vi.hoisted(() => ({ ended: new Set<() => void>(), over: false }));
+vi.mock('@/features/bin-designer/utils/designerStartup', () => ({
+  designerStartupOver: () => startup.over,
+  onDesignerStartupEnd: (listener: () => void) => {
+    startup.ended.add(listener);
+    return () => startup.ended.delete(listener);
+  },
+}));
+
 beforeEach(() => {
   controller.started = 0;
+  startup.ended.clear();
+  startup.over = false;
   resetAllStores();
 });
 
@@ -234,5 +245,86 @@ describe('the design preview', () => {
     designerAdapter.clearPreview?.();
     await designerAdapter.prepareChange?.({ id: 'x', name: 'other', input: {} });
     expect(controller.started).toBe(0);
+  });
+});
+
+describe('the wait for the designer to hold its design', () => {
+  it('ends at once when a design is open', async () => {
+    useDesignerStore.setState({ currentDesignId: 'd1' });
+    await expect(designerAdapter.settled?.()).resolves.toBeUndefined();
+  });
+
+  it('ends when the design that the designer loads at its start opens', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    let settled = false;
+    const wait = designerAdapter.settled?.().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    useDesignerStore.setState({ designName: 'Still loading' });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    useDesignerStore.setState({ currentDesignId: 'd1' });
+    await wait;
+    expect(settled).toBe(true);
+    expect(startup.ended.size).toBe(0);
+  });
+
+  it('ends when the startup load ends with no design, and waits for a load that is slow', async () => {
+    vi.useFakeTimers();
+    try {
+      useDesignerStore.setState({ currentDesignId: null });
+      let settled = false;
+      const wait = designerAdapter.settled?.().then(() => {
+        settled = true;
+      });
+      // A slow load still ends a preview when it lands, so the wait does not give up on it.
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(settled).toBe(false);
+      for (const end of startup.ended) end();
+      await wait;
+      expect(settled).toBe(true);
+      expect(startup.ended.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends at once when the startup load ended with no design before the wait started', async () => {
+    vi.useFakeTimers();
+    try {
+      useDesignerStore.setState({ currentDesignId: null });
+      startup.over = true;
+      let settled = false;
+      void designerAdapter.settled?.().then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(true);
+      expect(startup.ended.size).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends by itself for a designer that never starts', async () => {
+    vi.useFakeTimers();
+    try {
+      useDesignerStore.setState({ currentDesignId: null });
+      let settled = false;
+      const wait = designerAdapter.settled?.().then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(19_900);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      await wait;
+      expect(settled).toBe(true);
+      expect(startup.ended.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

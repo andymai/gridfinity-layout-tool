@@ -7577,6 +7577,8 @@ const en: Record<string, string> = {
   'askAi.change.category': 'category “{name}”',
   'askAi.change.items': 'holds {items}',
   'askAi.change.noItems': 'holds nothing',
+  'askAi.change.design': 'linked design “{name}”',
+  'askAi.change.noDesign': 'no linked design',
   'askAi.change.moveBin': 'Move “{label}” to {x}, {y}',
   'askAi.change.moveBinLayer': 'Move “{label}” to {x}, {y} on layer {layer}',
   'askAi.change.stashBin': 'Put “{label}” in the stash',
