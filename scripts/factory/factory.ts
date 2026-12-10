@@ -40,6 +40,7 @@ import {
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
+  type LabelPlan,
   type Outcome,
 } from './queue.core.ts';
 import {
@@ -185,11 +186,18 @@ function reconcile(config: FactoryConfig): IssueSummary[] {
   return queued;
 }
 
-/** A task keeps factory:pr-open after its PR closes, merged or not. */
+/** Adds before it removes: a task left with no factory label queues again. */
+function applyPlan(issue: number, plan: LabelPlan): void {
+  addLabels(issue, plan.add);
+  for (const label of plan.remove) removeLabel(issue, label);
+  if (plan.comment !== null) postComment(issue, plan.comment);
+}
+
 function settleClosedPulls(config: FactoryConfig): void {
   const tasks = [
     ...listIssues(config, LABEL.prOpen),
     ...listIssues(config, LABEL.prOpen, 'closed'),
+    ...listIssues(config, LABEL.failed),
   ].filter((t) => !t.isPullRequest);
   if (tasks.length === 0) return;
   const agentPulls = (state: 'open' | 'closed') =>
@@ -203,13 +211,9 @@ function settleClosedPulls(config: FactoryConfig): void {
     const latest = closed.find((pr) => parseFactoryBranch(pr.headRef) === task.number) ?? null;
     const plan = settlePrOpen(task, open.has(task.number), latest);
     if (plan === null) continue;
-    for (const label of plan.remove) removeLabel(task.number, label);
-    addLabels(task.number, plan.add);
-    if (plan.comment !== null) postComment(task.number, plan.comment);
+    applyPlan(task.number, plan);
     note(
-      plan.comment === null
-        ? `#${task.number} is closed, so it loses ${LABEL.prOpen}.`
-        : `#${task.number} stopped: PR #${latest?.number} closed without a merge.`
+      `#${task.number}: added ${plan.add.join(', ') || 'none'}, removed ${plan.remove.join(', ')}.`
     );
   }
 }
@@ -797,10 +801,7 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
     outcome = result;
   }
 
-  const plan = planFinish(outcome, runUrl(), config);
-  for (const label of plan.remove) removeLabel(issue, label);
-  addLabels(issue, plan.add);
-  if (plan.comment !== null) postComment(issue, plan.comment);
+  applyPlan(issue, planFinish(outcome, runUrl(), config));
   note(
     `Finished #${issue}: ${outcome.status}${outcome.status === 'pr_opened' ? ` (#${outcome.pr})` : ''}.`
   );

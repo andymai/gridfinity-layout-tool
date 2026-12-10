@@ -484,6 +484,21 @@ describe('settlePrOpen', () => {
     expect(plan?.remove).toEqual([LABEL.prOpen]);
     expect(plan?.comment).toContain('PR #9');
   });
+
+  it('takes a failed task back when its PR opens again', () => {
+    const failed = issue({ number: 5, labels: [LABEL.failed] });
+    expect(settlePrOpen(failed, true, { number: 9, merged: false })).toEqual({
+      add: [LABEL.prOpen],
+      remove: [LABEL.failed],
+      comment: null,
+    });
+  });
+
+  it('leaves a failed task with no open PR alone', () => {
+    const failed = issue({ number: 5, labels: [LABEL.failed] });
+    expect(settlePrOpen(failed, false, { number: 9, merged: false })).toBeNull();
+    expect(settlePrOpen({ ...failed, state: 'closed' }, false, null)).toBeNull();
+  });
 });
 
 describe('summarizeSession', () => {

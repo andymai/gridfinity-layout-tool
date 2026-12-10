@@ -379,18 +379,27 @@ export interface ClosedPull {
 }
 
 /**
- * The labels of a task marked factory:pr-open. `latest` is its most recent
- * closed agent PR. A merged PR closes its task a moment later, and an open
- * task with no factory label queues again, so only a closed task loses the
- * label after a merge.
+ * The labels of a task marked factory:pr-open or factory:failed. `latest` is
+ * its most recent closed agent PR. A merged PR closes its task a moment later,
+ * and an open task with no factory label queues again, so only a closed task
+ * loses the label after a merge. A reopened PR takes its task back from
+ * factory:failed, or a reply would start a second PR.
  */
 export function settlePrOpen(
   task: IssueSummary,
   hasOpenPr: boolean,
   latest: ClosedPull | null
 ): LabelPlan | null {
-  if (task.state === 'closed') return { add: [], remove: [LABEL.prOpen], comment: null };
-  if (hasOpenPr || latest === null || latest.merged) return null;
+  const prOpen = task.labels.includes(LABEL.prOpen);
+  if (task.state === 'closed') {
+    return prOpen ? { add: [], remove: [LABEL.prOpen], comment: null } : null;
+  }
+  if (hasOpenPr) {
+    return task.labels.includes(LABEL.failed)
+      ? { add: [LABEL.prOpen], remove: [LABEL.failed], comment: null }
+      : null;
+  }
+  if (!prOpen || latest === null || latest.merged) return null;
   return {
     add: [LABEL.failed],
     remove: [LABEL.prOpen],
