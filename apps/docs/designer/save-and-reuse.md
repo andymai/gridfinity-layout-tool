@@ -36,7 +36,7 @@ You never need to press save. The bin designer keeps the open design in your lib
 
 To open the library, click the button next to the design name. Its tooltip reads <Ui k="binDesigner.openDesignList" />, and on a wide screen the button reads <Ui k="binDesigner.designs" />. On a phone, tap the design name. The <Ui k="binDesigner.savedDesigns" /> list opens. Click a design to open it, or click <Ui k="binDesigner.newDesign" /> to start a new bin. The current design stays in the library.
 
-Each design has a menu with these actions:
+Each design has a menu. To open it, click the ⋮ button of the design. On a wide screen, the button shows only when you point to the design or focus it with the keyboard. On a narrow screen, such as a phone, it always shows. The menu has these actions:
 
 | Action                                                                          | What it does                                                                                      |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ Each design has a menu with these actions:
 
 The library lives in your browser. Sign in to keep the same designs on every device. See [Accounts and sync](../sharing/accounts-and-sync) and [Saved designs](../concepts/saved-designs).
 
-<Screenshot id="designer-save-and-reuse-library" alt="The Saved designs list with design thumbnails, the tag filter bar and the menu of one design open." spec="Bin designer, Saved designs dialog open with 5 or more designs, two of them tagged. Open the three-dot menu of one design so its actions show. Crop to the dialog." />
+<Screenshot id="designer-save-and-reuse-library" alt="The Saved designs list with design thumbnails, the tag filter bar and the menu of one design open from its ⋮ button." spec="Bin designer, Saved designs dialog open with 5 or more designs, two of them tagged. Open the three-dot menu of one design so its actions show. Crop to the dialog." />
 
 ## Keep named versions
 

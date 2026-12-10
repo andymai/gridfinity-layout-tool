@@ -105,6 +105,16 @@ describe('the Ask AI corpus of the real docs', () => {
       for (const key of Object.keys(table)) expect(keys.has(key)).toBe(true);
   });
 
+  it('puts the theme setting in the Appearance section', () => {
+    const page = readDocPages().find((doc) => doc.file.endsWith('settings/settings.md'));
+    if (!page) throw new Error('settings/settings.md not found');
+    const sections = pageSections('/settings/settings', 'Settings', pageMarkdown(page, ctx));
+    const theme = new RegExp(`^\\|\\s*${label('settings.theme')}\\s*\\|`, 'm');
+    const holders = sections.filter((section) => theme.test(section.text));
+    expect(holders).toHaveLength(1);
+    expect(holders[0]?.heading).toContain(label('settings.tabs.appearance'));
+  });
+
   it('is the same on a second build', () => {
     expect(askCorpus(ctx).version).toBe(corpus.version);
   });
