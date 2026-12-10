@@ -40,7 +40,7 @@ import type { DesignCallData } from './designCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
-import { isRealLayoutId } from '@/core/constants';
+import { SHARED_PREVIEW_ID, isRealLayoutId } from '@/core/constants';
 import { designId } from '@/core/types';
 import { err, getUserMessage, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
@@ -70,6 +70,10 @@ const source: ReaderSource = {
   openId: () => {
     const id = useLayoutStore.getState().activeLayoutId;
     return isRealLayoutId(id) ? id : null;
+  },
+  preview: () => {
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    return activeLayoutId === SHARED_PREVIEW_ID ? layout : null;
   },
 };
 
@@ -124,8 +128,9 @@ function readTitle(
     return t('askAi.read.layouts', { count: (data as MyLayoutsData).total });
   }
   if (name === 'read_my_layout') {
-    const layout = (data as ReadMyLayoutData).layout;
-    return layout ? t('askAi.read.layout', { name: layout.name }) : t('askAi.read.noLayout');
+    const { layout, preview } = data as ReadMyLayoutData;
+    if (layout === null) return t('askAi.read.noLayout');
+    return t(preview ? 'askAi.read.preview' : 'askAi.read.layout', { name: layout.name });
   }
   return t('askAi.read.settings');
 }

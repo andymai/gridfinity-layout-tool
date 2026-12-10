@@ -7476,6 +7476,7 @@ const en: Record<string, string> = {
   'askAi.read.layouts': 'Your saved layouts ({count})',
   'askAi.read.layout': 'Your layout “{name}”',
   'askAi.read.noLayout': 'A layout that you do not have',
+  'askAi.read.preview': 'The preview “{name}” on screen',
   'askAi.read.settings': 'Your printer settings',
   'askAi.read.designs': 'Your saved designs ({count})',
   'askAi.read.design': 'Your design “{name}”',

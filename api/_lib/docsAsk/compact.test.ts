@@ -198,6 +198,19 @@ describe('compactTurn', () => {
     ]);
   });
 
+  it('keeps the preview mark of a trimmed layout read', () => {
+    const shown: ClientResult = {
+      callId: 'toolu_1',
+      status: 'shared',
+      data: { layout: layout(80), preview: true },
+    };
+    const messages = [[read('toolu_1')], [answer('A plan.')]];
+    const compact = compactTurn({ locale: 'en', messages, results: [shown] }, run);
+    const data = readMyLayoutData.parse((compact.results?.[0] as { data: unknown }).data);
+    expect(data.layout?.bins[0].items).toEqual([]);
+    expect(data.preview).toBe(true);
+  });
+
   it('keeps a trimmed layout read valid at the largest item count', () => {
     const full = layout(80);
     const crowded = {

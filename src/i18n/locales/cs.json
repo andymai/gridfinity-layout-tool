@@ -6287,6 +6287,7 @@
   "askAi.read.layouts": "Tvá uložená rozvržení ({count})",
   "askAi.read.layout": "Tvé rozvržení „{name}“",
   "askAi.read.noLayout": "Rozvržení, které nemáš",
+  "askAi.read.preview": "Náhled „{name}“ na obrazovce",
   "askAi.read.settings": "Nastavení tvé tiskárny",
   "askAi.read.designs": "Tvé uložené návrhy ({count})",
   "askAi.read.design": "Tvůj návrh „{name}“",

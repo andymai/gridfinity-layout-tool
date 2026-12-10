@@ -87,6 +87,7 @@ function compactLayoutRead(data: unknown): unknown {
   if (formatReadMyLayout(parsed.data).length <= LAYOUT_COMPACT_CHARS) return data;
   const { layout } = parsed.data;
   return {
+    ...parsed.data,
     layout: {
       ...layout,
       bins: layout.bins.map((bin) => ({

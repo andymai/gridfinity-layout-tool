@@ -5,7 +5,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 ## Key files
 
 - `utils/askAiChat.ts`: the one session for the page. Each change publishes a new snapshot for `useSyncExternalStore`, because React Compiler skips a child whose props keep their identity.
-- `utils/browserCalls.ts`: runs the browser calls. `propose_changes` runs `prepareChanges` on the open layout, and Apply runs the set again before `layout.applyChangeSet`, so one Undo reverts it.
+- `utils/browserCalls.ts`: runs the browser calls. `propose_changes` runs `prepareChanges` on the open layout, and Apply runs the set again before `layout.applyChangeSet`, so one Undo reverts it. A read without an id gives the preview on screen (`SHARED_PREVIEW_ID`) with `preview: true`, and `prepareChanges` refuses that preview.
 - `utils/changePreview.ts` and `utils/changeGroups.ts`: the change card's map and its summary by kind.
 - `store/askAiDecisions.ts`: what became of each change card, for the row that stays.
 - `adapter.ts`: what each tool gives the panel (its place, its open design), from one adapter per tool in `src/shell/AskAi/adapters`.

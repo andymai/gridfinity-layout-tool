@@ -5953,6 +5953,7 @@
   "askAi.read.layouts": "저장된 레이아웃 ({count})",
   "askAi.read.layout": "내 레이아웃 “{name}”",
   "askAi.read.noLayout": "내게 없는 레이아웃",
+  "askAi.read.preview": "화면의 미리 보기 “{name}”",
   "askAi.read.settings": "내 프린터 설정",
   "askAi.read.designs": "저장된 디자인 ({count})",
   "askAi.read.design": "디자인 “{name}”",
