@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import {
+  chunkImports,
+  largestLazyLoad,
+  precacheFiles,
+  requestBudgetErrors,
+  type ChunkImports,
+} from './check-request-budget';
+
+const BUDGET = { jsFiles: 10, lazyLoadFiles: 3, precacheFiles: 4 };
+
+function graph(edges: Record<string, Partial<ChunkImports>>): Map<string, ChunkImports> {
+  return new Map(
+    Object.entries(edges).map(([file, imports]) => [file, { loads: [], lazy: [], ...imports }])
+  );
+}
+
+describe('chunkImports', () => {
+  it('separates the files a chunk loads with it from the files it loads on demand', () => {
+    const code =
+      'import{a as b}from"./vendor-abc.js";import"./side-def.js";' +
+      'export{c}from"./shared-ghi.js";' +
+      'const d=()=>load(()=>import(`./Modal-jkl.js`),deps([0,1]));' +
+      'const e=()=>import("./Page-mno.js");';
+    expect(chunkImports(code)).toEqual({
+      loads: ['vendor-abc.js', 'side-def.js', 'shared-ghi.js'],
+      lazy: ['Modal-jkl.js', 'Page-mno.js'],
+    });
+  });
+
+  it('counts a file once and ignores imports from other places', () => {
+    const code =
+      'import{a}from"./vendor-abc.js";import{b}from"./vendor-abc.js";' +
+      'import x from"https://example.com/x.js";const y=import("https://example.com/y.js");';
+    expect(chunkImports(code)).toEqual({ loads: ['vendor-abc.js'], lazy: [] });
+  });
+});
+
+describe('largestLazyLoad', () => {
+  const chunks = graph({
+    'main.js': { loads: ['vendor.js'], lazy: ['Designer.js', 'Modal.js'] },
+    'vendor.js': {},
+    'Designer.js': { loads: ['vendor.js', 'three.js', 'shared.js'], lazy: ['Export.js'] },
+    'three.js': { loads: ['shared.js'] },
+    'shared.js': {},
+    'Modal.js': { loads: ['shared.js'] },
+    'Export.js': { loads: ['Designer.js', 'zip.js'] },
+    'zip.js': {},
+  });
+
+  it('counts the static graph behind each lazy import, without the startup files', () => {
+    expect(largestLazyLoad(chunks, ['main.js'])).toEqual({ file: 'Export.js', files: 5 });
+  });
+
+  it('leaves out a file that the startup graph loads already', () => {
+    expect(largestLazyLoad(chunks, ['main.js', 'Designer.js'])).toEqual({
+      file: 'Export.js',
+      files: 2,
+    });
+  });
+
+  it('stops at an import cycle', () => {
+    const cycle = graph({
+      'main.js': { lazy: ['a.js'] },
+      'a.js': { loads: ['b.js'] },
+      'b.js': { loads: ['a.js'] },
+    });
+    expect(largestLazyLoad(cycle, ['main.js'])).toEqual({ file: 'a.js', files: 2 });
+  });
+
+  it('reports nothing for a build without lazy imports', () => {
+    expect(largestLazyLoad(graph({ 'main.js': {} }), ['main.js'])).toEqual({ file: '', files: 0 });
+  });
+});
+
+describe('precacheFiles', () => {
+  it('reads each entry of the precache list', () => {
+    const serviceWorker =
+      'e.precacheAndRoute([{url:"icons/favicon.svg",revision:"cb12"},' +
+      '{url:"assets/main-abc.js",revision:null},{url:"index.html",revision:"ff00"}],{})';
+    expect(precacheFiles(serviceWorker)).toEqual([
+      'icons/favicon.svg',
+      'assets/main-abc.js',
+      'index.html',
+    ]);
+  });
+});
+
+describe('requestBudgetErrors', () => {
+  const atLimit = { jsFiles: 10, lazyLoad: { file: 'Designer.js', files: 3 }, precacheFiles: 4 };
+
+  it('passes at the limits', () => {
+    expect(requestBudgetErrors(atLimit, BUDGET)).toEqual([]);
+  });
+
+  it('names each limit that the build passes', () => {
+    const over = { jsFiles: 11, lazyLoad: { file: 'Designer.js', files: 4 }, precacheFiles: 5 };
+    expect(requestBudgetErrors(over, BUDGET)).toEqual([
+      '11 JS files in the build, over the limit of 10',
+      'Designer.js loads 4 JS files on first use, over the limit of 3',
+      '5 files in the service worker precache, over the limit of 4',
+    ]);
+  });
+});

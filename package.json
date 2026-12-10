@@ -49,8 +49,8 @@
     "test:visual": "playwright test -c playwright-ct.config.ts",
     "test:visual:update": "playwright test -c playwright-ct.config.ts --update-snapshots",
     "prepare": "husky",
-    "size": "size-limit && tsx scripts/check-startup-budget.ts",
-    "size:check": "size-limit --limit && tsx scripts/check-startup-budget.ts",
+    "size": "size-limit && tsx scripts/check-startup-budget.ts && tsx scripts/check-request-budget.ts",
+    "size:check": "size-limit --limit && tsx scripts/check-startup-budget.ts && tsx scripts/check-request-budget.ts",
     "check:boundaries": "./scripts/check-module-boundaries.sh",
     "check:boundaries:staged": "./scripts/check-module-boundaries.sh --staged",
     "check:i18n": "tsx scripts/check-i18n-keys.ts",
@@ -96,6 +96,11 @@
   "startupBudget": {
     "gzipKb": 590,
     "files": 8
+  },
+  "requestBudget": {
+    "jsFiles": 220,
+    "lazyLoadFiles": 30,
+    "precacheFiles": 50
   },
   "size-limit": [
     {
