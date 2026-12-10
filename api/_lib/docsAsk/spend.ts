@@ -3,35 +3,49 @@ import type { Redis } from 'ioredis';
 import { appAskSpendKey, docsAskSpendKey } from '../redisKeys.js';
 import type { Door } from './tools.js';
 
-/** USD per million tokens: input, output, cache read, cache write (5-minute TTL). */
+/** USD per million tokens. `cacheWrite` is the 5-minute write, `cacheWriteHour` the 1-hour one. */
 interface Prices {
   readonly input: number;
   readonly output: number;
   readonly cacheRead: number;
   readonly cacheWrite: number;
+  readonly cacheWriteHour: number;
   /** A second card for a prompt of more than `above` tokens. */
   readonly longPrompt?: { readonly above: number; readonly prices: Prices };
 }
 
 const PRICES: Readonly<Record<string, Prices>> = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWriteHour: 8 },
+  'claude-sonnet-5-5': {
+    input: 2,
+    output: 10,
+    cacheRead: 0.1,
+    cacheWrite: 2.5,
+    cacheWriteHour: 4,
+  },
   // A refusal of Sonnet 5.5 falls back to this model.
-  'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+  'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5, cacheWriteHour: 4 },
   'claude-haiku-5-5': {
     input: 0.1,
     output: 0.5,
     cacheRead: 0.01,
     cacheWrite: 0.125,
+    cacheWriteHour: 0.2,
     longPrompt: {
       above: 100_000,
-      prices: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 },
+      prices: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625, cacheWriteHour: 1 },
     },
   },
 };
 // A refusal fallback can answer on a model this table does not list. Pricing
 // it like an older Opus keeps the cap on the safe side.
-const UNLISTED: Prices = { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 };
+const UNLISTED: Prices = {
+  input: 5,
+  output: 25,
+  cacheRead: 0.5,
+  cacheWrite: 6.25,
+  cacheWriteHour: 10,
+};
 
 export const DEFAULT_DAILY_CAP_USD = 5;
 /** The app door's own share, counted apart, so neither door can spend the other's money. */
@@ -43,9 +57,9 @@ export const DEFAULT_APP_DAILY_CAP_USD = 20;
  */
 export const ROUND_RESERVE_USD = 0.5;
 
-/** The reserve plus a cold write of the whole request to the cache, at the unlisted price. */
+/** The reserve plus a cold 1-hour write of the whole request to the cache, at the unlisted price. */
 export function roundReserveUsd(inputTokens: number): number {
-  return ROUND_RESERVE_USD + (Math.max(0, inputTokens) * UNLISTED.cacheWrite) / 1_000_000;
+  return ROUND_RESERVE_USD + (Math.max(0, inputTokens) * UNLISTED.cacheWriteHour) / 1_000_000;
 }
 const SPEND_TTL_SECONDS = 2 * 24 * 60 * 60;
 
@@ -54,6 +68,10 @@ export interface Usage {
   readonly output_tokens: number;
   readonly cache_read_input_tokens?: number | null;
   readonly cache_creation_input_tokens?: number | null;
+  readonly cache_creation?: {
+    readonly ephemeral_1h_input_tokens: number;
+    readonly ephemeral_5m_input_tokens: number;
+  } | null;
 }
 
 export function costUsd(model: string, usage: Usage): number {
@@ -63,11 +81,14 @@ export function costUsd(model: string, usage: Usage): number {
     (usage.cache_read_input_tokens ?? 0) +
     (usage.cache_creation_input_tokens ?? 0);
   const p = card.longPrompt && prompt > card.longPrompt.above ? card.longPrompt.prices : card;
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const hour = Math.min(written, usage.cache_creation?.ephemeral_1h_input_tokens ?? 0);
   return (
     (usage.input_tokens * p.input +
       usage.output_tokens * p.output +
       (usage.cache_read_input_tokens ?? 0) * p.cacheRead +
-      (usage.cache_creation_input_tokens ?? 0) * p.cacheWrite) /
+      hour * p.cacheWriteHour +
+      (written - hour) * p.cacheWrite) /
     1_000_000
   );
 }

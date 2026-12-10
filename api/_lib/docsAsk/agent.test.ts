@@ -5,8 +5,14 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, runAgent, turnEffort } from './agent.js';
-import type { AgentEvent, AgentOptions, AgentProgress, RoundBudget } from './agent.js';
+import { EFFORT, MODEL, runAgent, turnEffort, withDelta } from './agent.js';
+import type {
+  AgentEvent,
+  AgentOptions,
+  AgentProgress,
+  PartialUsage,
+  RoundBudget,
+} from './agent.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import { requestTokens } from './size.js';
@@ -366,9 +372,14 @@ describe('runAgent', () => {
       },
       system: [
         { type: 'text', text: SYSTEM_PROMPT },
-        { type: 'text', text: 'the page map', cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: 'the page map', cache_control: { type: 'ephemeral', ttl: '1h' } },
       ],
     });
+    expect(calls[0]?.cache_control).toEqual({ type: 'ephemeral' });
+    expect(calls[0]?.system).toEqual([
+      { type: 'text', text: SYSTEM_PROMPT },
+      { type: 'text', text: 'the page map', cache_control: { type: 'ephemeral', ttl: '1h' } },
+    ]);
     expect(calls[0]?.betas).toEqual([
       'thinking-binding-controls-2026-08-01',
       'server-side-fallback-2026-07-01',
@@ -655,5 +666,41 @@ describe('runAgent', () => {
     await expect(runAgent(options(client, [], budget(), progress))).rejects.toThrow('third');
     expect(progress.generations).toHaveLength(1);
     expect(progress.steps).toEqual(['Reading Layouts › Work in layers']);
+  });
+});
+
+describe('withDelta', () => {
+  it('keeps the cache write split of message_start, which a delta does not carry', () => {
+    const split = { ephemeral_1h_input_tokens: 27_000, ephemeral_5m_input_tokens: 2_000 };
+    const start: PartialUsage = {
+      model: MODEL,
+      input_tokens: 10,
+      output_tokens: 1,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 29_000,
+      cache_creation: split,
+      fallback_credit: null,
+      inference_geo: null,
+      iterations: null,
+      output_tokens_details: null,
+      server_tool_use: null,
+      service_tier: null,
+      speed: null,
+    };
+    const merged = withDelta(start, {
+      input_tokens: 12,
+      output_tokens: 400,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 29_000,
+      fallback_credit: null,
+      iterations: null,
+      output_tokens_details: null,
+      server_tool_use: null,
+    });
+    expect(merged?.cache_creation).toEqual(split);
+    expect(merged?.input_tokens).toBe(12);
+    expect(costUsd(MODEL, merged ?? start)).toBeCloseTo(
+      costUsd(MODEL, { ...start, input_tokens: 12 })
+    );
   });
 });

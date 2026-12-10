@@ -66,6 +66,34 @@ describe('costUsd', () => {
     expect(costUsd('claude-haiku-5-5', long)).toBeCloseTo(0.5 / 5);
   });
 
+  it('charges 1-hour cache writes at twice the input price, and the rest at the 5-minute price', () => {
+    const usage = {
+      input_tokens: 0,
+      output_tokens: 0,
+      cache_creation_input_tokens: 29_000,
+      cache_creation: { ephemeral_1h_input_tokens: 27_000, ephemeral_5m_input_tokens: 2_000 },
+    };
+    // 27,000 × 4 + 2,000 × 2.5 per million.
+    expect(costUsd('claude-sonnet-5-5', usage)).toBeCloseTo(0.113, 6);
+  });
+
+  it('charges the 1-hour writes of a long Haiku 5.5 prompt at 1 dollar per million', () => {
+    const usage = {
+      input_tokens: 200_000,
+      output_tokens: 0,
+      cache_creation_input_tokens: 1_000_000,
+      cache_creation: { ephemeral_1h_input_tokens: 1_000_000, ephemeral_5m_input_tokens: 0 },
+    };
+    expect(costUsd('claude-haiku-5-5', usage)).toBeCloseTo(0.5 / 5 + 1, 6);
+  });
+
+  it('charges a usage without the split all at the 5-minute price, as before', () => {
+    const usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1_000_000 };
+    expect(costUsd('claude-sonnet-5-5', usage)).toBeCloseTo(2.5, 6);
+    expect(costUsd('claude-sonnet-5-5', { ...usage, cache_creation: null })).toBeCloseTo(2.5, 6);
+    expect(costUsd('claude-some-fallback', usage)).toBeCloseTo(6.25, 6);
+  });
+
   it('prices an unlisted fallback model above Opus 5.5', () => {
     const usage = { input_tokens: 1000, output_tokens: 1000 };
     expect(costUsd('claude-some-fallback', usage)).toBeGreaterThan(
@@ -101,6 +129,13 @@ it('holds more for a round with a larger request, enough to write it all to the 
     cache_creation_input_tokens: 200_000,
   });
   expect(roundReserveUsd(200_000)).toBeGreaterThanOrEqual(cold);
+  const coldHour = costUsd('claude-some-fallback', {
+    input_tokens: 0,
+    output_tokens: 16_000,
+    cache_creation_input_tokens: 200_000,
+    cache_creation: { ephemeral_1h_input_tokens: 200_000, ephemeral_5m_input_tokens: 0 },
+  });
+  expect(roundReserveUsd(200_000)).toBeGreaterThanOrEqual(coldHour);
 });
 
 it('counts the app door apart, against its own cap', async () => {
