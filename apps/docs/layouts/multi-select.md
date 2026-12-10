@@ -75,6 +75,7 @@ With two or more bins selected, the inspector on the right edits them all at onc
 
 - <Ui k="common.category" /> and <Ui k="inspector.layer" /> apply one value to every bin.
 - The <Ui k="common.height" /> buttons make every bin taller or shorter by the same step. A bin with a locked size does not change.
+- When the heights differ, <Ui k="inspector.multi.setAllShortest" /> and <Ui k="inspector.multi.setAllTallest" /> show under the height buttons. They give every bin the height of the shortest or the tallest bin. One undo puts all the old heights back.
 - <Ui k="inspector.clearance" /> shows when a selected bin has clearance. It changes the clearance of each bin.
 - To tag every bin with the same property, click <Ui k="inspector.setProperty" /> under <Ui k="inspector.customProperties" />. Type a name and a value, then click <Ui k="inspector.setOnAll" />.
 - <Ui k="inspector.lockAllSizes" /> locks the size of every selected bin.
