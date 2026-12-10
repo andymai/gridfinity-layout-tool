@@ -17,6 +17,7 @@
  *   scan:session:{token}            → ephemeral phone-scan handoff (traced SVG)
  *   binFiles:link:{uuid}            → design file + format behind a bin-files link, 24-hour TTL
  *   binFiles:made:{YYYY-MM-DD}      → bin print files made on one UTC day, 2-day TTL
+ *   binFiles:making:{folder}        → the request that is making one Blob folder's file, 5-minute TTL
  *   trace:tokens:{YYYY-MM-DD}       → GPU trace tokens handed out on one UTC day, 2-day TTL
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
@@ -215,6 +216,11 @@ export function binFilesLinkKey(id: string): string {
 /** Print files made in one UTC day, for the bin-files daily cap. */
 export function binFilesMadeKey(day: string): string {
   return `binFiles:made:${day}`;
+}
+
+/** The claim of the one request that makes a Blob folder's print file. */
+export function binFilesMakingKey(folder: string): string {
+  return `binFiles:making:${folder}`;
 }
 
 /** Trace tokens handed out in one UTC day, for the GPU trace's daily cap. */

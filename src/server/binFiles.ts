@@ -25,6 +25,8 @@ import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { copyOnMove } from '@/features/generation/worker/copyOnMove';
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
 import type { CombinedExportPieces } from '@/features/generation/worker/generators/combinedExport';
+import { clearAllCaches } from '@/features/generation/worker/generators/shapeCache';
+import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { TEXT_FONT_FILES } from '@/shared/fonts/fontFiles';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
@@ -106,8 +108,43 @@ const CONTENT_TYPES: Record<BinFileFormat | 'zip', string> = {
   zip: 'application/zip',
 };
 
-/** The design's file, as the designer's download gives it with Split off. */
-export async function makeBinFile(design: BinDesign, format: BinFileFormat): Promise<BinFile> {
+/**
+ * A trapped instance is corrupted (see `isWasmTrap`), so the next file loads a
+ * fresh kernel. The caches hold handles into the dead heap; their disposers
+ * may throw on it, which must not stop the replacement.
+ */
+function discardKernel(): void {
+  kernelLoad = null;
+  try {
+    clearAllCaches();
+  } catch {
+    // The caches are dropped either way; only the disposal failed.
+  }
+}
+
+let exportQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * The design's file, as the designer's download gives it with Split off.
+ *
+ * One file at a time per instance: the STEP compound reads the bin back from
+ * the module-level `getLastSolid` after an await, so an overlapping export
+ * would put another design's bin beside this one's companions.
+ */
+export function makeBinFile(design: BinDesign, format: BinFileFormat): Promise<BinFile> {
+  const run = exportQueue.then(async () => {
+    try {
+      return await makeBinFileNow(design, format);
+    } catch (e) {
+      if (isWasmTrap(e)) discardKernel();
+      throw e;
+    }
+  });
+  exportQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function makeBinFileNow(design: BinDesign, format: BinFileFormat): Promise<BinFile> {
   const { name, params } = design;
   await ensureKernel();
   await Promise.all([...new Set(collectTextFontFamilies(params))].map(ensureFont));

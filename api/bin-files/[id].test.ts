@@ -27,9 +27,16 @@ function fakeRedis() {
   };
   return {
     get: async (key: string) => live(key)?.value ?? null,
-    set: async (key: string, value: string, _ex: 'EX', seconds: number) => {
+    set: async (key: string, value: string, _ex: 'EX', seconds: number, nx?: 'NX') => {
+      if (nx === 'NX' && live(key)) return null;
       mocks.store.set(key, { value, expiresAt: Date.now() + seconds * 1000 });
       return 'OK';
+    },
+    // Only the claim's compare-and-delete calls eval.
+    eval: async (_script: string, _keys: number, key: string, token: string) => {
+      if (live(key)?.value !== token) return 0;
+      mocks.store.delete(key);
+      return 1;
     },
     multi() {
       let result = 0;
@@ -243,6 +250,31 @@ describe('GET /api/bin-files/:id', () => {
     expect(res._location).toBe('https://blob.example/cached.stl');
     expect(mocks.checkRateLimit).not.toHaveBeenCalled();
     expect(mocks.store.get(`binFiles:made:${day}`)?.value).toBe('5');
+  });
+
+  it('makes one file for simultaneous GETs, and charges the limits once', async () => {
+    let release = (): void => undefined;
+    mocks.makeBinFile.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { data: new Uint8Array([1]), fileName: 'bin.stl', contentType: 'model/stl' };
+    });
+    const link = await createBinFilesLink(designFile(MAGNET_BIN), 'stl');
+
+    const first = get(link);
+    await vi.waitFor(() => expect(mocks.makeBinFile).toHaveBeenCalledTimes(1));
+    const second = get(link);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+
+    const [a, b] = await Promise.all([first, second]);
+    expect(a._status).toBe(302);
+    expect(b._status).toBe(302);
+    expect(b._location).toBe(a._location);
+    expect(mocks.makeBinFile).toHaveBeenCalledTimes(1);
+    expect(mocks.checkRateLimit).toHaveBeenCalledTimes(1);
+    expect([...mocks.store.keys()].some((key) => key.startsWith('binFiles:making:'))).toBe(false);
   });
 
   it('fails closed in production without Redis', async () => {
