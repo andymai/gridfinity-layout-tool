@@ -42,6 +42,10 @@
     "api/sync/export.ts": {
       "maxDuration": 300
     },
+    "api/bin-files/[id].ts": {
+      "maxDuration": 300,
+      "includeFiles": "{node_modules/occt-wasm/dist/occt-wasm.wasm,src/shared/fonts/assets/*.ttf}"
+    },
     "api/**/*.ts": {
       "maxDuration": 60
     }
