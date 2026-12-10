@@ -44,6 +44,13 @@ function denseBox(x0: number, y0: number, x1: number, y1: number): Pt[] {
   });
 }
 
+/** The cells searched and edges read by one measure: time follows it, whatever the runner. */
+function workOf(cleaned: { path: PathPoint[]; holes: PathPoint[][] }, original: Region): number {
+  const work: GaugeWork = { spent: 0, most: Infinity };
+  new InwardGauge(original, work).measure(cleaned);
+  return work.spent;
+}
+
 describe('inwardDeviation', () => {
   const original = { outline: denseBox(0, 0, 20, 10), holes: [] };
 
@@ -362,17 +369,6 @@ describe('inwardDeviation, with islands that the cleaned pocket shrinks', () => 
 
 describe('inwardDeviation, with the slow cases of its grid', () => {
   const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
-  // The best of three runs after a warm-up: one run on a shared CI runner can stall.
-  const timeOf = (cleaned: { path: PathPoint[]; holes: PathPoint[][] }, original: Region) => {
-    inwardDeviation(cleaned, original);
-    let best = Infinity;
-    for (let run = 0; run < 3; run++) {
-      const start = performance.now();
-      inwardDeviation(cleaned, original);
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  };
 
   // Dense round islands make the cells small, and a long edge at a slant crosses many of them.
   it(
@@ -410,8 +406,8 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
       };
       const square = pocketAt(0);
       const slanted = pocketAt(45);
-      expect(timeOf(slanted.cleaned, slanted.original)).toBeLessThan(
-        4 * timeOf(square.cleaned, square.original) + 50
+      expect(workOf(slanted.cleaned, slanted.original)).toBeLessThan(
+        2 * workOf(square.cleaned, square.original)
       );
     },
     timeBudget(30_000)
@@ -450,7 +446,7 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
       const kept = { path: rings(outline), holes: [rings(box(15, 15, 65, 45))] };
       const shrunk = { path: rings(outline), holes: [rings(box(20, 20, 60, 40))] };
       expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
-      expect(timeOf(shrunk, original)).toBeLessThan(4 * timeOf(kept, original) + 50);
+      expect(workOf(shrunk, original)).toBeLessThan(5 * workOf(kept, original));
     },
     timeBudget(30_000)
   );
@@ -483,17 +479,6 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
       return fineBox(x, y, x + 3, y + 3);
     }),
   };
-  // The best of three runs after a warm-up, as above.
-  const timeOf = (cleaned: { path: PathPoint[]; holes: PathPoint[][] }) => {
-    inwardDeviation(cleaned, original);
-    let best = Infinity;
-    for (let run = 0; run < 3; run++) {
-      const start = performance.now();
-      inwardDeviation(cleaned, original);
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  };
 
   it(
     'reads the shortfall, and measures as fast as with none',
@@ -515,7 +500,7 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
       };
       const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
       expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
-      expect(timeOf(notched)).toBeLessThan(4 * timeOf(whole) + 50);
+      expect(workOf(notched, original)).toBeLessThan(3 * workOf(whole, original));
     },
     timeBudget(30_000)
   );
