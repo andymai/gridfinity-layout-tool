@@ -4,18 +4,21 @@
  * host give a reader one PostHog ID across the docs and the app.
  */
 
-/** Captures a `$pageview` when the path changed since the last one. */
-export type DocsPageChanged = () => void;
+/**
+ * Takes the address read when the page changed, not when this runs: changes
+ * made while posthog-js loads replay after the address has moved on.
+ */
+export type DocsPageChanged = (url: string) => void;
 
 /**
- * Starts PostHog for page views only, and captures the current page. Resolves
- * with null, without loading posthog-js, when there is no key or analytics is
- * off. `analyticsOn` is read again on each page change, so turning analytics
- * off in the app stops the counts without a reload.
+ * Resolves with null, without loading posthog-js, when there is no key or
+ * analytics is off. `analyticsOn` is read again on each page change, so
+ * turning analytics off in the app stops the counts without a reload.
  */
 export async function startDocsPageViews(
   key: string | undefined,
-  analyticsOn: () => boolean
+  analyticsOn: () => boolean,
+  firstUrl: string
 ): Promise<DocsPageChanged | null> {
   if (!key || !analyticsOn()) return null;
   const { default: posthog } = await import('posthog-js');
@@ -42,12 +45,13 @@ export async function startDocsPageViews(
   });
 
   let lastPath: string | null = null;
-  const pageChanged: DocsPageChanged = () => {
-    const path = window.location.pathname;
+  const pageChanged: DocsPageChanged = (url) => {
+    const path = new URL(url).pathname;
     if (path === lastPath || !analyticsOn()) return;
     lastPath = path;
-    posthog.capture('$pageview');
+    // These override the address PostHog would read from the window.
+    posthog.capture('$pageview', { $current_url: url, $pathname: path });
   };
-  pageChanged();
+  pageChanged(firstUrl);
   return pageChanged;
 }

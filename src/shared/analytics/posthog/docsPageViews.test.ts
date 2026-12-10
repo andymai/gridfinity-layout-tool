@@ -8,20 +8,23 @@ const posthog = vi.hoisted(() => ({
 
 vi.mock('posthog-js', () => ({ default: posthog }));
 
-import { startDocsPageViews } from './docsPageViews';
+import { startDocsPageViews } from '@/shared/analytics/posthog/docsPageViews';
 
-const pageViews = (): number =>
-  posthog.capture.mock.calls.filter(([name]) => name === '$pageview').length;
+const ORIGIN = 'https://gridfinitylayouttool.com';
+const BASICS = `${ORIGIN}/docs/baseplates/basics`;
+const LIDS = `${ORIGIN}/docs/designer/lids`;
+
+const pageViews = (): unknown[] =>
+  posthog.capture.mock.calls.filter(([name]) => name === '$pageview').map(([, props]) => props);
 
 beforeEach(() => {
   posthog.init.mockClear();
   posthog.capture.mockClear();
-  window.history.replaceState({}, '', '/docs/baseplates/basics');
 });
 
 describe('startDocsPageViews', () => {
   it('starts PostHog with the app host and storage, for page views only', async () => {
-    await startDocsPageViews('phc_test', () => true);
+    await startDocsPageViews('phc_test', () => true, BASICS);
 
     expect(posthog.init).toHaveBeenCalledTimes(1);
     expect(posthog.init).toHaveBeenCalledWith(
@@ -43,40 +46,53 @@ describe('startDocsPageViews', () => {
   });
 
   it('captures the first page, then one $pageview per page change', async () => {
-    const pageChanged = await startDocsPageViews('phc_test', () => true);
-    expect(pageViews()).toBe(1);
+    const pageChanged = await startDocsPageViews('phc_test', () => true, BASICS);
+    expect(pageViews()).toHaveLength(1);
 
     // The router hook also runs for the first page and for an anchor jump.
-    pageChanged?.();
-    window.history.pushState({}, '', '/docs/baseplates/basics#sizes');
-    pageChanged?.();
-    expect(pageViews()).toBe(1);
+    pageChanged?.(BASICS);
+    pageChanged?.(`${BASICS}#sizes`);
+    expect(pageViews()).toHaveLength(1);
 
-    window.history.pushState({}, '', '/docs/designer/lids');
-    pageChanged?.();
-    expect(pageViews()).toBe(2);
+    pageChanged?.(LIDS);
+    expect(pageViews()).toEqual([
+      { $current_url: BASICS, $pathname: '/docs/baseplates/basics' },
+      { $current_url: LIDS, $pathname: '/docs/designer/lids' },
+    ]);
+  });
+
+  it('counts each page a reader passed through before PostHog loaded', async () => {
+    // Pages A then B were opened while the chunks loaded, so the queued router
+    // hooks replay A and B after the start, when the address already reads B.
+    const pageChanged = await startDocsPageViews('phc_test', () => true, BASICS);
+    pageChanged?.(BASICS);
+    pageChanged?.(LIDS);
+
+    expect(pageViews()).toEqual([
+      { $current_url: BASICS, $pathname: '/docs/baseplates/basics' },
+      { $current_url: LIDS, $pathname: '/docs/designer/lids' },
+    ]);
   });
 
   it('stops counting when analytics is turned off after the start', async () => {
     let on = true;
-    const pageChanged = await startDocsPageViews('phc_test', () => on);
+    const pageChanged = await startDocsPageViews('phc_test', () => on, BASICS);
     on = false;
 
-    window.history.pushState({}, '', '/docs/designer/lids');
-    pageChanged?.();
+    pageChanged?.(LIDS);
 
-    expect(pageViews()).toBe(1);
+    expect(pageViews()).toHaveLength(1);
   });
 
   it('does not start PostHog with analytics off', async () => {
-    await expect(startDocsPageViews('phc_test', () => false)).resolves.toBeNull();
+    await expect(startDocsPageViews('phc_test', () => false, BASICS)).resolves.toBeNull();
     expect(posthog.init).not.toHaveBeenCalled();
     expect(posthog.capture).not.toHaveBeenCalled();
   });
 
   it('does not start PostHog without a key', async () => {
-    await expect(startDocsPageViews(undefined, () => true)).resolves.toBeNull();
-    await expect(startDocsPageViews('', () => true)).resolves.toBeNull();
+    await expect(startDocsPageViews(undefined, () => true, BASICS)).resolves.toBeNull();
+    await expect(startDocsPageViews('', () => true, BASICS)).resolves.toBeNull();
     expect(posthog.init).not.toHaveBeenCalled();
   });
 });

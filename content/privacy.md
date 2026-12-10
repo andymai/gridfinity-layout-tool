@@ -14,7 +14,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 ## Summary
 
 - We collect **anonymous analytics** to improve the app (you can opt out)
-- We count **page views** without cookies or an ID in your browser
+- When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -198,7 +198,7 @@ You can:
 - **Local data:** Stored indefinitely until you clear it
 - **Shared layouts:** Stored until you delete them (or we may remove inactive shares after 12 months)
 - **Analytics:** Retained by PostHog per their data retention policy
-- **Page view counts:** Retained by Vercel per their data retention policy
+- **Docs page views:** Retained by PostHog per their data retention policy, like the rest of the analytics
 - **Server error logs:** 14 days, then PostHog deletes them
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there

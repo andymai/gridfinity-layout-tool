@@ -62,11 +62,13 @@ function countDocsPageViews(router: Router): void {
   const key = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string | undefined;
   const analyticsOn = (): boolean => readerSettings(localStore()).analytics;
   if (!key || !analyticsOn()) return;
+  const firstUrl = window.location.href;
   const started = import('@/shared/analytics/posthog/docsPageViews')
-    .then(({ startDocsPageViews }) => startDocsPageViews(key, analyticsOn))
+    .then(({ startDocsPageViews }) => startDocsPageViews(key, analyticsOn, firstUrl))
     .catch(() => null);
   router.onAfterRouteChange = () => {
-    void started.then((pageChanged) => pageChanged?.());
+    const url = window.location.href;
+    void started.then((pageChanged) => pageChanged?.(url));
   };
 }
 
