@@ -20,11 +20,13 @@ import {
   greptileVerdict,
   isAgentPr,
   nextAction,
+  nextWakeMin,
   type CheckRun,
   type GateAction,
   type GateCheck,
   type PullSummary,
 } from './gate.core.ts';
+import { DISPATCH_WORKFLOW, GATE_WORKFLOW } from './wake.core.ts';
 import {
   addLabels,
   env,
@@ -36,6 +38,7 @@ import {
   note,
   postComment,
   repo,
+  scheduleWake,
 } from './github.ts';
 
 interface GateRun {
@@ -189,30 +192,37 @@ function act(
   }
 }
 
+interface Evaluation {
+  readonly actions: readonly GateAction['kind'][];
+  readonly wakeAt: number | null;
+}
+
 function evaluateCommit(
   sha: string,
   pulls: readonly PullSummary[],
   config: FactoryConfig,
   enabled: boolean
-): GateAction['kind'][] {
+): Evaluation {
   const latest = gateRuns(sha).at(0);
   const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
   if (agents.length === 0) {
     upsertCheck(sha, latest, commitGate(sha, []));
-    return [];
+    return { actions: [], wakeAt: null };
   }
 
   const checks = headChecks(sha);
   const verdicts = agents.map((pr) => greptileVerdict(listReviews(pr.number), checks, sha));
   upsertCheck(sha, latest, commitGate(sha, verdicts));
-  if (!enabled) return [];
+  if (!enabled) return { actions: [], wakeAt: null };
 
-  const waitedMin = latest === undefined ? 0 : (Date.now() - Date.parse(latest.startedAt)) / 60_000;
+  const firstSeen = latest === undefined ? Date.now() : Date.parse(latest.startedAt);
+  const waitedMin = (Date.now() - firstSeen) / 60_000;
   const ci = ciState(checks, REQUIRED_CHECKS);
-  return agents.map((pr, i) => {
+  const wakes: number[] = [];
+  const actions = agents.map((pr, i) => {
     const greptile = verdicts[i] ?? 'none';
     const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length;
-    const action = nextAction({
+    const input = {
       agent: true,
       enabled,
       headSha: sha,
@@ -224,19 +234,26 @@ function evaluateCommit(
         greptile === 'none' && waitedMin >= NUDGE_AFTER_MIN ? wasNudged(pr.number, sha) : false,
       fixRoundsUsed: roundsUsed,
       maxFixRounds: config.fixRounds,
-    });
+    };
+    const action = nextAction(input);
     act(pr, action, checks, roundsUsed + 1, config);
+    const wakeMin = nextWakeMin(input, action);
+    if (wakeMin !== null) wakes.push(firstSeen + wakeMin * 60_000);
     return action.kind;
   });
+  return { actions, wakeAt: wakes.length === 0 ? null : Math.min(...wakes) };
 }
 
 const config = parseConfig(process.env, env('GITHUB_REPOSITORY_OWNER'));
 const enabled = process.env.FACTORY_ENABLED === 'true';
 let failures = 0;
 let queuedFix = false;
+const wakes: number[] = [];
 for (const [sha, pulls] of groupByHead(listPulls())) {
   try {
-    if (evaluateCommit(sha, pulls, config, enabled).includes('fix')) queuedFix = true;
+    const { actions, wakeAt } = evaluateCommit(sha, pulls, config, enabled);
+    if (actions.includes('fix')) queuedFix = true;
+    if (wakeAt !== null) wakes.push(wakeAt);
   } catch (error) {
     failures++;
     const prs = pulls.map((pr) => `#${pr.number}`).join(', ');
@@ -245,5 +262,11 @@ for (const [sha, pulls] of groupByHead(listPulls())) {
     );
   }
 }
-if (queuedFix) gh(['workflow', 'run', 'factory-dispatch.yml']);
+if (queuedFix) gh(['workflow', 'run', DISPATCH_WORKFLOW]);
+try {
+  scheduleWake(GATE_WORKFLOW, wakes.length === 0 ? null : Math.min(...wakes));
+} catch (error) {
+  failures++;
+  process.stderr.write(`Wake: ${error instanceof Error ? error.message : String(error)}\n`);
+}
 if (failures > 0) process.exit(1);

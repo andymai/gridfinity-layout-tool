@@ -7,6 +7,7 @@ import {
   GREPTILE_CHECK,
   HANDOFF_AFTER_MIN,
   NUDGE_AFTER_MIN,
+  RERUN_WAKE_MIN,
   REQUIRED_CHECKS,
   buildFixBrief,
   ciState,
@@ -18,6 +19,7 @@ import {
   groupByHead,
   isAgentPr,
   nextAction,
+  nextWakeMin,
   parseFactoryBranch,
   reviewFindings,
   tailOfLog,
@@ -255,6 +257,29 @@ describe('groupByHead and commitGate', () => {
     expect(commitGate(HEAD, ['approved', 'approved']).conclusion).toBe('success');
     expect(commitGate(HEAD, ['approved', 'none']).conclusion).toBeNull();
     expect(commitGate(HEAD, ['approved', 'rejected']).conclusion).toBe('failure');
+  });
+});
+
+describe('nextWakeMin', () => {
+  const none = { kind: 'none' } as const;
+
+  it('wakes for the nudge, then for the hand-off, while Greptile has not reviewed', () => {
+    const waiting = input({ greptile: 'none', ci: { kind: 'pending' } });
+    expect(nextWakeMin(waiting, none)).toBe(NUDGE_AFTER_MIN);
+    expect(nextWakeMin({ ...waiting, waitedMin: 20 }, { kind: 'nudge' })).toBe(HANDOFF_AFTER_MIN);
+    expect(nextWakeMin({ ...waiting, waitedMin: 70, nudged: true }, none)).toBe(CHECKS_STALL_MIN);
+  });
+
+  it('wakes after a rerun, because its end can start no event', () => {
+    const rerun = { kind: 'rerun', checks: ['Build'] } as const;
+    expect(nextWakeMin(input({ waitedMin: 30 }), rerun)).toBe(30 + RERUN_WAKE_MIN);
+  });
+
+  it('has no deadline for a settled, busy, or human PR', () => {
+    expect(nextWakeMin(input(), none)).toBeNull();
+    expect(nextWakeMin(input({ greptile: 'none', labels: [LABEL.fixing] }), none)).toBeNull();
+    expect(nextWakeMin(input({ greptile: 'none', agent: false }), none)).toBeNull();
+    expect(nextWakeMin(input({ greptile: 'rejected' }), { kind: 'fix', reason: 'x' })).toBeNull();
   });
 });
 

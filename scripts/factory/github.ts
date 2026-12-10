@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import type { PullSummary, Review } from './gate.core.ts';
 import { intakeSource } from './intake.core.ts';
 import type { FactoryConfig, IssueDetail, IssueSummary, ThreadComment } from './queue.core.ts';
+import { TIMER_WORKFLOW, parseTimer, planWake, timerAt, type Timer } from './wake.core.ts';
 
 export function env(name: string): string {
   const value = process.env[name];
@@ -182,4 +183,29 @@ export function fetchDetail(issue: number, config: FactoryConfig): IssueDetail {
     url: raw.html_url,
     comments: listComments(issue),
   };
+}
+
+function activeTimers(): Timer[] {
+  return ['queued', 'in_progress'].flatMap((status) =>
+    ghLines<{ id: number; title: string }>(
+      `repos/${repo()}/actions/workflows/${TIMER_WORKFLOW}/runs?status=${status}&per_page=100`,
+      '.workflow_runs[] | {id, title: .display_title}'
+    ).flatMap((run) => parseTimer(run.id, run.title) ?? [])
+  );
+}
+
+/** Starts factory-timer.yml for the workflow at wantAt, unless a sooner timer waits already. */
+export function scheduleWake(workflow: string, wantAt: number | null): void {
+  const plan = planWake(activeTimers(), workflow, wantAt, new Date());
+  if (plan.kind === 'keep') return;
+  const at = timerAt(plan.at);
+  gh(['workflow', 'run', TIMER_WORKFLOW, '-f', `workflow=${workflow}`, '-f', `at=${at}`]);
+  note(`${workflow} runs again at ${at}.`);
+  for (const id of plan.cancel) {
+    try {
+      gh(['api', '-X', 'POST', `repos/${repo()}/actions/runs/${id}/cancel`]);
+    } catch {
+      // The timer finished between the list and the cancel.
+    }
+  }
 }

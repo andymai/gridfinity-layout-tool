@@ -13,6 +13,8 @@ export const REQUIRED_CHECKS = ['Conventional Commit', 'Build', 'Unit Tests Comp
 export const NUDGE_AFTER_MIN = 15;
 export const HANDOFF_AFTER_MIN = 60;
 export const CHECKS_STALL_MIN = 120;
+/** A rerun that the gate's token starts may start no workflow_run event when it ends. */
+export const RERUN_WAKE_MIN = 20;
 
 const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff]);
 const FAILED: ReadonlySet<string> = new Set([
@@ -227,6 +229,23 @@ export function commitGate(headSha: string, agentVerdicts: readonly GreptileVerd
       ? 'rejected'
       : 'none';
   return gateCheck({ agent: true, headSha, greptile });
+}
+
+/**
+ * The waited minutes at which the gate must look at the commit again when no
+ * event arrives: a nudge, a hand-off, a stall, or the end of a rerun.
+ */
+export function nextWakeMin(input: GateInput, action: GateAction): number | null {
+  if (!input.agent || !input.enabled) return null;
+  if (action.kind === 'rerun') return input.waitedMin + RERUN_WAKE_MIN;
+  if (action.kind === 'fix' || action.kind === 'handoff') return null;
+  if (input.labels.some((l) => BUSY.has(l))) return null;
+  const nudged = input.nudged || action.kind === 'nudge';
+  const marks = [
+    ...(input.greptile === 'none' ? [...(nudged ? [] : [NUDGE_AFTER_MIN]), HANDOFF_AFTER_MIN] : []),
+    ...(input.ci.kind === 'pending' ? [CHECKS_STALL_MIN] : []),
+  ].filter((m) => m > input.waitedMin);
+  return marks.length === 0 ? null : Math.min(...marks);
 }
 
 export function nextAction(input: GateInput): GateAction {

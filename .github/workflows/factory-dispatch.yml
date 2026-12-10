@@ -3,7 +3,9 @@ name: Factory dispatch
 # Keeps the factory queue moving: queues new issues from trusted authors and
 # approved intake tasks, requeues a blocked task when a maintainer replies,
 # starts triage on an outside report, and starts the worker on the next task.
-# Each run is idempotent, so any trigger can start it.
+# Each run is idempotent, so any trigger can start it. GitHub starts few of
+# the cron runs, so a run with work that waits for a time starts
+# factory-timer.yml, which starts this workflow again at that time.
 #
 # Off unless the repository variable FACTORY_ENABLED is 'true'.
 

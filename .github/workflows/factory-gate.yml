@@ -13,6 +13,9 @@ name: Factory gate
 #
 # The check is required, so the job runs even when FACTORY_ENABLED is off. Only
 # its actions stop.
+#
+# GitHub starts few of the cron runs, so a run with an agent PR that waits for
+# a time starts factory-timer.yml, which starts this workflow again at that time.
 
 on:
   pull_request_target:
