@@ -405,7 +405,8 @@ function afterFallback(blocks: StoredBlock[]): StoredBlock[] {
 
 // A finished turn with a fallback goes back as its answer text alone, as it
 // always has. A pending turn is the same turn going on, so it keeps the
-// fallback block, as the live loop does within one request.
+// fallback block, as the live loop does within one request. So does a closed
+// turn, which is a pending turn that the reader passed.
 function storedMessages(
   messages: readonly unknown[],
   clientTools: ClientTools,
@@ -502,13 +503,14 @@ function turnMessages(
   locale: string,
   clientTools: ClientTools
 ): MessageParam[] {
-  const messages = storedMessages(turn.messages, clientTools, false);
+  const closed = (turn.results ?? []).some((result) => result.status === 'skipped');
+  const messages = storedMessages(turn.messages, clientTools, closed);
   const last = messages?.at(-1) ?? [];
   // A refusal can end on thinking alone or on nothing, and an empty assistant
   // message would fail every later request of the chat. A closed turn ends on
   // the calls that the reader passed, and its skipped results answer them.
   const answered =
-    (turn.results ?? []).some((result) => result.status === 'skipped') ||
+    closed ||
     (!last.some((block) => block.type === 'tool_use') &&
       last.some((block) => block.type === 'text' && block.text.trim() !== ''));
   const full =

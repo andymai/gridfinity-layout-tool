@@ -829,6 +829,25 @@ describe('browser tool results', () => {
     ).toEqual([]);
   });
 
+  it('keeps the fallback of a closed turn, as its resume would, with the calls after it', () => {
+    const fallback = { type: 'fallback', from: { model: 'a' }, to: { model: 'b' }, trigger: null };
+    const skipped: StoredResult = { callId: 'toolu_b', status: 'skipped' };
+    const rebuilt = rebuildMessages(
+      corpus,
+      [withResults([skipped], [[thinking, call, fallback, browserCall]])],
+      run,
+      localeOf,
+      signed,
+      clientTools
+    );
+    expect(rebuilt.slice(0, context.length)).toEqual(context);
+    expect(rebuilt.at(-2)).toEqual({ role: 'assistant', content: [fallback, browserCall] });
+    expect(rebuilt.at(-1)).toEqual({
+      role: 'user',
+      content: [{ type: 'tool_result', tool_use_id: 'toolu_b', content: SKIPPED_CONTENT }],
+    });
+  });
+
   it('keeps only the answer text when a result is missing, broken or for an unknown tool', () => {
     const textOnly = [
       ...context,
