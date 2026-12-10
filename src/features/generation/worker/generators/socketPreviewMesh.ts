@@ -1,13 +1,14 @@
 /**
- * Preview mesh of the base socket, built from one tessellated foot per kind.
+ * The base socket built from one holed foot per kind, for preview (a mesh) and
+ * export (a compound of solids).
  *
  * The feet stop `CLEARANCE` short of each other, so the fused socket is just
- * its feet side by side: meshing one foot of each kind and copying it to every
- * cell gives the same triangles without a fuse or cut over the whole grid.
- * Export still fuses (`buildBaseSocket`), because a slicer needs one solid.
+ * its feet side by side: building one foot of each kind and copying it to every
+ * cell gives the same shape without a fuse or cut over the whole grid.
  */
 
 import {
+  compound,
   cutAll,
   getBounds,
   getKernelCapabilities,
@@ -296,6 +297,51 @@ function placeCopies(
   };
 }
 
+function planFeet(
+  scope: DisposalScope,
+  spec: BaseSocketSpec
+): { kinds: SocketFootKind[]; cutterFor: (chamfer: boolean) => Shape3D } {
+  const cutterFor = socketHoleCutters(scope, spec);
+  const reach = new Map<boolean, number>();
+  const holeReach = (chamfer: boolean): number => {
+    const known = reach.get(chamfer);
+    if (known !== undefined) return known;
+    const b = getBounds(cutterFor(chamfer));
+    const r = Math.max(Math.abs(b.xMin), Math.abs(b.xMax), Math.abs(b.yMin), Math.abs(b.yMax));
+    reach.set(chamfer, r);
+    return r;
+  };
+  const kinds = planSocketFootKinds(spec, holeReach);
+  if (kinds.length === 0) {
+    throw new Error('Invalid grid dimensions: at least one cell required');
+  }
+  return { kinds, cutterFor };
+}
+
+/**
+ * The export socket: one holed foot of each kind, copied to every cell and
+ * gathered into a compound. The copies never touch, so the compound has the
+ * shape of the fused `buildBaseSocket(spec)`; the export fuse into the body
+ * joins them. Not cached: the fused `socket` cache holds only the fused build.
+ */
+export function buildSocketExportSolid(spec: BaseSocketSpec): Shape3D {
+  return withScope((scope: DisposalScope) => {
+    const { kinds, cutterFor } = planFeet(scope, spec);
+    const copies: Shape3D[] = [];
+    for (const kind of kinds) {
+      const foot = buildFoot(scope, kind, spec.socketHeight, cutterFor);
+      for (const [cx, cy] of kind.centers) copies.push(translate(foot, [cx, cy, 0]));
+    }
+    if (copies.length === 1) return copies[0];
+    try {
+      return compound(copies);
+    } finally {
+      // The compound holds its own references to the copies.
+      for (const c of copies) c.delete();
+    }
+  });
+}
+
 /**
  * The socket `buildBaseSocket(spec)` would build, lifted by `zOffset`, as a
  * tagged mesh with its edge lines.
@@ -307,20 +353,7 @@ export function buildSocketPreviewMesh(
 ): CachedSocketMesh {
   const buildTime = getKernelCapabilities().tessellationModel === 'build-time';
   return withScope((scope: DisposalScope) => {
-    const cutterFor = socketHoleCutters(scope, spec);
-    const reach = new Map<boolean, number>();
-    const holeReach = (chamfer: boolean): number => {
-      const known = reach.get(chamfer);
-      if (known !== undefined) return known;
-      const b = getBounds(cutterFor(chamfer));
-      const r = Math.max(Math.abs(b.xMin), Math.abs(b.xMax), Math.abs(b.yMin), Math.abs(b.yMax));
-      reach.set(chamfer, r);
-      return r;
-    };
-    const kinds = planSocketFootKinds(spec, holeReach);
-    if (kinds.length === 0) {
-      throw new Error('Invalid grid dimensions: at least one cell required');
-    }
+    const { kinds, cutterFor } = planFeet(scope, spec);
     const parts = kinds.map((kind) => {
       const foot = buildFoot(scope, kind, spec.socketHeight, cutterFor);
       collectOrigins(foot, FeatureTag.SOCKET, new Map());
