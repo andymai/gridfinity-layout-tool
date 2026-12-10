@@ -73,7 +73,6 @@ describe('costUsd', () => {
       cache_creation_input_tokens: 29_000,
       cache_creation: { ephemeral_1h_input_tokens: 27_000, ephemeral_5m_input_tokens: 2_000 },
     };
-    // 27,000 × 4 + 2,000 × 2.5 per million.
     expect(costUsd('claude-sonnet-5-5', usage)).toBeCloseTo(0.113, 6);
   });
 
