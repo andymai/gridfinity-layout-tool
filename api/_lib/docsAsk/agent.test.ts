@@ -300,7 +300,7 @@ describe('runAgent', () => {
       content: [
         { type: 'thinking', thinking: 'first model', signature: 'sig' },
         declined,
-        { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-opus-4-8' } },
+        { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-sonnet-5' } },
         readCall,
       ],
       stopReason: 'tool_use',
@@ -429,11 +429,20 @@ describe('runAgent', () => {
     expect(turnEffort('app', { name: 'check', mode: 'designer', findings: [] }, 0)).toBe('medium');
   });
 
-  it('asks on the model and effort that a caller sets', async () => {
+  it('asks Sonnet 5.5 at medium effort when no caller sets them', async () => {
     const { client, calls } = scripted([answerRound]);
-    await runAgent({ ...options(client, []), model: 'claude-sonnet-5-5', effort: 'low' });
+    await runAgent(options(client, []));
     expect(calls[0]).toMatchObject({
       model: 'claude-sonnet-5-5',
+      output_config: { effort: 'medium' },
+    });
+  });
+
+  it('asks on the model and effort that a caller sets', async () => {
+    const { client, calls } = scripted([answerRound]);
+    await runAgent({ ...options(client, []), model: 'claude-opus-5-5', effort: 'low' });
+    expect(calls[0]).toMatchObject({
+      model: 'claude-opus-5-5',
       output_config: { effort: 'low' },
     });
   });

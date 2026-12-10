@@ -89,7 +89,7 @@ describe('writeSummary', () => {
     revised: Partial<Anthropic.Beta.BetaMessageDeltaUsage> = {}
   ) {
     const final = {
-      model: 'claude-opus-5-5',
+      model: 'claude-sonnet-5-5',
       stop_reason: 'end_turn',
       usage: { input_tokens: 1000, output_tokens: 200 },
       content: [{ type: 'text', text: '  Drawer 412 x 318 mm.  ' }],
@@ -113,15 +113,15 @@ describe('writeSummary', () => {
     return { stream, client: { beta: { messages: { stream } } } as unknown as Anthropic };
   }
 
-  it('asks Opus 5.5 with the summary prompt and the focus, and prices the call', async () => {
+  it('asks Sonnet 5.5 with the summary prompt and the focus, and prices the call', async () => {
     const { stream, client: fake } = client({});
     const written = await writeSummary(fake, 'Reader: Hi?', 'the drawer');
     expect(written.text).toBe('Drawer 412 x 318 mm.');
-    expect(written.costUsd).toBeCloseTo((1000 * 4 + 200 * 20) / 1_000_000);
+    expect(written.costUsd).toBeCloseTo((1000 * 2 + 200 * 10) / 1_000_000);
     expect(written.generation).toMatchObject({ inputTokens: 1000, outputTokens: 200, text: '' });
     expect(stream.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
-        model: 'claude-opus-5-5',
+        model: 'claude-sonnet-5-5',
         system: SUMMARY_PROMPT,
         messages: [
           {
@@ -135,7 +135,7 @@ describe('writeSummary', () => {
   });
 
   // The input the call reads and every output token it may write, at the model's price.
-  const estimate = costUsd('claude-opus-5-5', {
+  const estimate = costUsd('claude-sonnet-5-5', {
     input_tokens: estimateTokens([SUMMARY_PROMPT, 'Reader: Hi?']),
     output_tokens: 8000,
   });
@@ -169,7 +169,7 @@ describe('writeSummary', () => {
     const error = (await writeSummary(fake.client, 'Reader: Hi?').catch(
       (caught: unknown) => caught
     )) as { costUsd?: number };
-    const owed = costUsd('claude-opus-5-5', { ...revised, output_tokens: 8000 });
+    const owed = costUsd('claude-sonnet-5-5', { ...revised, output_tokens: 8000 });
     expect(owed).toBeGreaterThan(estimate);
     expect(error.costUsd).toBeGreaterThanOrEqual(owed);
   });
