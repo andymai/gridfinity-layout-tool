@@ -16,7 +16,16 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 /** Dimension constraints for bin parameters */
 export const DESIGNER_CONSTRAINTS = {
   MIN_DIMENSION: 0.5, // grid units
-  MAX_DIMENSION: 16, // grid units (expanded: standard Gridfinity supports large bins)
+  // Grid units. Matches `CONSTRAINTS.GRID_MAX`, so every bin still fits in a
+  // layout. `MAX_FOOTPRINT` is what bounds the cost of a long bin.
+  MAX_DIMENSION: 50,
+  // Square grid units (width × depth): a 32x32 bin. Export and split cost grow
+  // with the cell count, and 32x32 is the largest measured within budget.
+  MAX_FOOTPRINT: 1024,
+  // Grid units per side while a wall pattern, a floor pattern or a custom shape
+  // (cell mask) is on. Patterns cost far more than the plain bin, and a mask is
+  // sized in half cells up to `MAX_MASK_DIMENSION` (`src/shared/utils/cellMask.ts`).
+  MAX_PATTERN_DIMENSION: 16,
   DIMENSION_STEP: 0.5, // grid units
   MIN_HEIGHT: 2, // height units (1U = base only, 2U minimum for usable cavity)
   // A spacer is floorless, so the "usable cavity" rationale behind MIN_HEIGHT
@@ -244,6 +253,43 @@ export function minHeightUnits(
     (GRIDFINITY_SPEC.SOCKET_HEIGHT + DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM) / unit
   );
   return Math.max(DESIGNER_CONSTRAINTS.MIN_SPACER_HEIGHT, clearsSocket);
+}
+
+/**
+ * Largest side a bin may take against `otherSide`, kept on a multiple of `step`
+ * so a whole-unit input never lands on a half unit. `cap` is the per-side limit
+ * (`MAX_DIMENSION`, or `MAX_PATTERN_DIMENSION` while a pattern is on).
+ */
+export function maxBinSide(
+  otherSide: number,
+  cap: number = DESIGNER_CONSTRAINTS.MAX_DIMENSION,
+  step: number = DESIGNER_CONSTRAINTS.DIMENSION_STEP
+): number {
+  const { MAX_FOOTPRINT, MIN_DIMENSION } = DESIGNER_CONSTRAINTS;
+  const byFootprint =
+    Math.floor(MAX_FOOTPRINT / Math.max(otherSide, MIN_DIMENSION) / step + 1e-9) * step;
+  return Math.max(MIN_DIMENSION, Math.min(cap, byFootprint));
+}
+
+export function fitsFootprint(width: number, depth: number): boolean {
+  return width * depth <= DESIGNER_CONSTRAINTS.MAX_FOOTPRINT + 1e-9;
+}
+
+export function hasPatternSizeLimit(params: {
+  readonly wallPattern?: { readonly enabled: boolean };
+  readonly floorPattern?: { readonly enabled: boolean };
+  readonly cellMask?: unknown;
+}): boolean {
+  return (
+    params.wallPattern?.enabled === true ||
+    params.floorPattern?.enabled === true ||
+    params.cellMask !== undefined
+  );
+}
+
+export function fitsPatternSize(width: number, depth: number): boolean {
+  const max = DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION;
+  return width <= max && depth <= max;
 }
 
 /**

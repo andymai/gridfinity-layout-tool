@@ -51,6 +51,8 @@ function blockedMessage(reason: MergeBlockedReason, t: ReturnType<typeof useTran
       });
     case 'too-large':
       return t('designLinking.bento.blocked.tooLarge', { max: reason.max });
+    case 'footprint-too-large':
+      return t('designLinking.bento.blocked.footprintTooLarge', { max: reason.max });
     case 'invalid-params':
       return reason.message;
   }

@@ -20,6 +20,31 @@ describe('DimensionsSection', () => {
     expect(screen.getByLabelText('Height')).toBeInTheDocument();
   });
 
+  it('stops the depth input at 20 when the width is 50, and says why', () => {
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 50, depth: 20 } });
+    render(<DimensionsSection />);
+    expect(screen.getByLabelText('Depth')).toHaveAttribute('max', '20');
+    expect(screen.getByLabelText('Width')).toHaveAttribute('max', '50');
+    expect(
+      screen.getByText('Width × depth stops at 1024 square units, such as 32 × 32 or 50 × 20.')
+    ).toBeInTheDocument();
+  });
+
+  it('stops each input at 16 while a wall pattern is on, and says why', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true },
+      },
+    });
+    render(<DimensionsSection />);
+    expect(screen.getByLabelText('Width')).toHaveAttribute('max', '16');
+    expect(screen.getByLabelText('Depth')).toHaveAttribute('max', '16');
+    expect(
+      screen.getByText('Width and depth stop at 16 while a pattern or custom shape is on.')
+    ).toBeInTheDocument();
+  });
+
   it('renders the exterior-wall collar control with its mm readout', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, extraWallHeightMm: 8 },

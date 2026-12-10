@@ -16,6 +16,13 @@ import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 /** The bin height cap: the import dialog offers that range for a claim. */
 export const MAX_IMPORTED_MESH_HEIGHT_UNITS = 50;
 
+/**
+ * Grid units a side of an imported model's footprint: below the designer's
+ * `MAX_DIMENSION`, because sync holds every item envelope to it. A mesh is at
+ * most 1000 mm across, so it still covers any model.
+ */
+export const MAX_IMPORTED_MESH_SIDE_UNITS = 24;
+
 /** Sanity ceiling for the base64 payload of one asset (mirrors server cap). */
 export const MAX_IMPORTED_MESH_DATA_LENGTH = 900_000;
 

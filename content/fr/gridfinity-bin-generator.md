@@ -1,7 +1,7 @@
 ---
 title: Bins Gridfinity en STL avec compartiments et étiquettes
 description: Créez un bin Gridfinity à vos dimensions et téléchargez le STL. Avec compartiments, découpes à la forme de vos outils et étiquettes. Gratuit, en ligne.
-lastmod: 2026-11-30
+lastmod: 2026-12-10
 keywords: bin gridfinity stl, générateur de bins gridfinity stl, bins gridfinity personnalisés, bin gridfinity compartiments, découpes gridfinity outils, étiquettes gridfinity
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: Puis-je sauvegarder et reprendre plus tard ?
     a: Oui. Les designs sont sauvegardés automatiquement dans votre navigateur. Nommez un design et il persiste entre les sessions.
   - q: Quelle taille maximale pour un bin ?
-    a: Jusqu’à 16×16 unités de grille (672 mm × 672 mm). Pour plus grand, utilisez le planificateur de layout pour disposer plusieurs bins ensemble.
+    a: Jusqu’à 50 unités de grille (2100 mm) de côté, avec au plus 1024 unités carrées au total, par exemple 32×32 ou 50×20. Pour plus grand, utilisez le planificateur de layout pour disposer plusieurs bins ensemble.
   - q: Où trouver les plaques de base ?
     a: Utilisez le générateur de plaques pour créer une plaque dimensionnée à votre tiroir, avec trous d’aimants et marges optionnels. Export en STL, STEP ou 3MF.
 navCta:

@@ -134,7 +134,25 @@ describe('computeGrowToFit', () => {
 
   it('returns null past MAX_DIMENSION rather than growing partway', () => {
     const p = params();
+    expect(computeGrowToFit(p, [cutout({ width: 2200 })], false)).toBeNull();
+  });
+
+  it('grows a long bin past 16 units', () => {
+    // 900mm needs 22u (921.1mm interior).
+    const p = params();
+    expect(computeGrowToFit(p, [cutout({ width: 900 })], false)).toEqual({ width: 22, depth: 3 });
+  });
+
+  it('returns null when the grown bin would pass the footprint cap', () => {
+    // 33u × 32u is 1056 square units, past 1024.
+    const p = params();
+    expect(computeGrowToFit(p, [cutout({ width: 1360, depth: 1310 })], false)).toBeNull();
+  });
+
+  it('stops at 16 units while a pattern is on', () => {
+    const p = params({ wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true } });
     expect(computeGrowToFit(p, [cutout({ width: 900 })], false)).toBeNull();
+    expect(computeGrowToFit(p, [cutout({ width: 600 })], false)).toEqual({ width: 15, depth: 3 });
   });
 
   it('returns null for a custom (partial) footprint', () => {

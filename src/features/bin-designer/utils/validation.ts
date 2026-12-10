@@ -11,6 +11,9 @@ import {
   DESIGNER_CONSTRAINTS,
   GRIDFINITY,
   WALL_THICKNESS_OPTIONS,
+  fitsFootprint,
+  fitsPatternSize,
+  hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
 import { binDimensions } from './binDimensions';
@@ -58,6 +61,20 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       code: 'DIMENSION_OUT_OF_RANGE',
       message: `Depth must be between ${MIN_DIMENSION} and ${MAX_DIMENSION} units`,
       field: 'depth',
+    });
+  }
+  if (!fitsFootprint(params.width, params.depth)) {
+    return err({
+      code: 'FOOTPRINT_TOO_LARGE',
+      message: `Width × depth must be at most ${DESIGNER_CONSTRAINTS.MAX_FOOTPRINT} square units`,
+      field: 'width',
+    });
+  }
+  if (hasPatternSizeLimit(params) && !fitsPatternSize(params.width, params.depth)) {
+    return err({
+      code: 'PATTERN_SIZE_LIMIT',
+      message: `A wall pattern, floor pattern or custom shape needs width and depth of at most ${DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION} units`,
+      field: 'width',
     });
   }
   if (params.height < MIN_HEIGHT || params.height > MAX_HEIGHT) {

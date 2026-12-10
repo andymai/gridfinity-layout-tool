@@ -44,7 +44,13 @@ export type { DesignPreviewSession, DesignPreviewPhase } from './store/designPre
 
 // --- Constants ---
 // The client copy of the dimension limits that api/_lib/designerValidationConstants.ts enforces.
-export { DESIGNER_CONSTRAINTS } from './constants';
+export {
+  DESIGNER_CONSTRAINTS,
+  fitsFootprint,
+  fitsPatternSize,
+  hasPatternSizeLimit,
+  maxBinSide,
+} from './constants';
 
 // --- Storage ---
 // `saveDesign` is exposed for design-linking's layout→single-bin merge, which

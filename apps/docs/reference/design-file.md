@@ -55,17 +55,17 @@ The file wraps the bin settings in a small envelope:
 
 The `params` object has nine required fields. You can leave out every other setting, and the importer fills it with its default value.
 
-| Field           | Unit         | Range                                               | What it sets                                                        |
-| --------------- | ------------ | --------------------------------------------------- | ------------------------------------------------------------------- |
-| `width`         | Grid units   | 0.5 to 16, in steps of 0.5                          | Bin width                                                           |
-| `depth`         | Grid units   | 0.5 to 16, in steps of 0.5                          | Bin depth                                                           |
-| `height`        | Height units | 1 to 50. Only a spacer can be 1, other bins need 2. | Bin height                                                          |
-| `gridUnitMm`    | mm           | 20 to 60                                            | Size of one grid unit. Standard Gridfinity is 42.                   |
-| `heightUnitMm`  | mm           | 3 to 20                                             | Size of one height unit. Standard Gridfinity is 7.                  |
-| `wallThickness` | mm           | 0.4 to 2.4                                          | Outer wall thickness                                                |
-| `base`          |              |                                                     | The base, with a `style` such as `"standard"` or `"magnet"`         |
-| `style`         |              | `"standard"`, `"slotted"` or `"solid"`              | An open bin, a bin with divider slots, or a solid block for cutouts |
-| `compartments`  |              | 1 to 12 columns and 1 to 12 rows                    | The compartment grid                                                |
+| Field           | Unit         | Range                                                                                                     | What it sets                                                        |
+| --------------- | ------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `width`         | Grid units   | 0.5 to 50, in steps of 0.5. Width × depth at most 1024, and both at most 16 with a pattern or `cellMask`. | Bin width                                                           |
+| `depth`         | Grid units   | 0.5 to 50, in steps of 0.5                                                                                | Bin depth                                                           |
+| `height`        | Height units | 1 to 50. Only a spacer can be 1, other bins need 2.                                                       | Bin height                                                          |
+| `gridUnitMm`    | mm           | 20 to 60                                                                                                  | Size of one grid unit. Standard Gridfinity is 42.                   |
+| `heightUnitMm`  | mm           | 3 to 20                                                                                                   | Size of one height unit. Standard Gridfinity is 7.                  |
+| `wallThickness` | mm           | 0.4 to 2.4                                                                                                | Outer wall thickness                                                |
+| `base`          |              |                                                                                                           | The base, with a `style` such as `"standard"` or `"magnet"`         |
+| `style`         |              | `"standard"`, `"slotted"` or `"solid"`                                                                    | An open bin, a bin with divider slots, or a solid block for cutouts |
+| `compartments`  |              | 1 to 12 columns and 1 to 12 rows                                                                          | The compartment grid                                                |
 
 The `compartments` object has `cols`, `rows`, a divider `thickness` in mm, and a `cells` list. The `cells` list gives one compartment number for each grid cell, row by row. Cells with the same number make one large compartment.
 

@@ -28,7 +28,7 @@ describe('checkDesignOnBed', () => {
   });
 
   it('names the setting that is outside its range', () => {
-    expect(checkDesignOnBed({ ...params, width: 40 }, 256, 256)).toContainEqual({
+    expect(checkDesignOnBed({ ...params, width: 60 }, 256, 256)).toContainEqual({
       code: 'sizeOutOfRange',
       severity: 'problem',
       key: 'width',

@@ -101,13 +101,37 @@ describe('planMergedBin', () => {
 
     it('blocks a footprint past MAX_DIMENSION', () => {
       const wide = createTestLayout({
-        drawer: { width: gridUnits(40), depth: gridUnits(8), height: heightUnits(12) },
+        drawer: { width: gridUnits(60), depth: gridUnits(8), height: heightUnits(12) },
       });
-      // Two 9-unit bins: an 18-unit span whose GCD keeps the grid at 2 columns,
+      // Two 26-unit bins: a 52-unit span whose GCD keeps the grid at 2 columns,
       // so this reaches the size cap rather than tripping grid-overflow first.
-      const reason = expectErr(planMergedBin([bin('a', 0, 0, 9, 1), bin('b', 9, 0, 9, 1)], wide));
+      const reason = expectErr(
+        planMergedBin([bin('a', 0, 0, 26, 1), bin('b', 26, 0, 26, 1)], wide)
+      );
 
       expect(reason.kind).toBe('too-large');
+    });
+
+    it('blocks a footprint past MAX_FOOTPRINT', () => {
+      const big = createTestLayout({
+        drawer: { width: gridUnits(40), depth: gridUnits(40), height: heightUnits(12) },
+      });
+      // 40 × 33 is 1320 square units, past 1024, while each side is within 50.
+      const reason = expectErr(
+        planMergedBin([bin('a', 0, 0, 20, 33), bin('b', 20, 0, 20, 33)], big)
+      );
+
+      expect(reason).toEqual({ kind: 'footprint-too-large', width: 40, depth: 33, max: 1024 });
+    });
+
+    it('allows a 50 × 20 rectangle', () => {
+      const wide = createTestLayout({
+        drawer: { width: gridUnits(50), depth: gridUnits(20), height: heightUnits(12) },
+      });
+      const plan = expectOk(planMergedBin([bin('a', 0, 0, 25, 20), bin('b', 25, 0, 25, 20)], wide));
+
+      expect(plan.params.width).toBe(50);
+      expect(plan.params.depth).toBe(20);
     });
 
     it('allows a rectangle up to MAX_DIMENSION, since no cellMask caps it at 10', () => {

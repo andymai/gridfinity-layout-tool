@@ -139,6 +139,7 @@ import { MAX_MASK_DIMENSION } from '../../src/shared/utils/cellMask.js';
 import { BIN_PARAMS_KEYS } from '../../src/shared/schema/binDesignKeys.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/shared/constants/bin.js';
 import { migrateParams } from '../../src/features/bin-designer/constants/paramMigration.js';
+import { validateBinParams } from '../../src/features/bin-designer/utils/validation.js';
 import { MAX_CUTOUT_CORNER_RADIUS } from '../../src/shared/utils/wallCutoutPosition.js';
 import { PULL_TAB_LIMITS, PULL_TAB_WALLS } from '../../src/shared/utils/pullTabPlan.js';
 import { PULL_TAB_CENTER_AXES } from '../../src/shared/utils/pullTabCenterPlan.js';
@@ -225,6 +226,12 @@ const ALLOWLIST_MIRRORS: readonly (readonly [string, Allowlist, Allowlist])[] = 
 const BOUND_MIRRORS: readonly (readonly [string, number, number])[] = [
   ['MIN_DIMENSION', CONSTRAINTS.MIN_DIMENSION, DESIGNER_CONSTRAINTS.MIN_DIMENSION],
   ['MAX_DIMENSION', CONSTRAINTS.MAX_DIMENSION, DESIGNER_CONSTRAINTS.MAX_DIMENSION],
+  ['MAX_FOOTPRINT', CONSTRAINTS.MAX_FOOTPRINT, DESIGNER_CONSTRAINTS.MAX_FOOTPRINT],
+  [
+    'MAX_PATTERN_DIMENSION',
+    CONSTRAINTS.MAX_PATTERN_DIMENSION,
+    DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
+  ],
   ['MIN_HEIGHT', CONSTRAINTS.MIN_HEIGHT, DESIGNER_CONSTRAINTS.MIN_HEIGHT],
   ['MIN_SPACER_HEIGHT', CONSTRAINTS.MIN_SPACER_HEIGHT, DESIGNER_CONSTRAINTS.MIN_SPACER_HEIGHT],
   ['MIN_BODY_WALL_MM', CONSTRAINTS.MIN_BODY_WALL_MM, DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM],
@@ -437,6 +444,42 @@ describe('minimum bin height (cross-boundary mirror)', () => {
       });
     }
   );
+});
+
+describe('bin size limits (cross-boundary mirror)', () => {
+  const both = (extra: Record<string, unknown>): { client: boolean; server: boolean } => {
+    const params = migrateParams(extra);
+    const payload = { type: 'designer', version: 1, params };
+    const server = validateDesignerShare(
+      JSON.parse(JSON.stringify(payload)) as unknown,
+      Buffer.byteLength(JSON.stringify(payload), 'utf8')
+    ).valid;
+    return { client: validateBinParams(params).ok, server };
+  };
+
+  it.each([
+    [50, 20, true],
+    [32, 32, true],
+    [1, 50, true],
+    [50, 20.5, false],
+    [51, 1, false],
+    [33, 32, false],
+  ])('%s × %s: both accept it: %s', (width, depth, valid) => {
+    expect(both({ width, depth })).toEqual({ client: valid, server: valid });
+  });
+
+  it.each([
+    ['wall pattern', { wallPattern: { enabled: true, pattern: 'honeycomb' } }],
+    ['floor pattern', { floorPattern: { enabled: true, pattern: 'round' } }],
+    ['cell mask', { cellMask: { cols: 34, rows: 4, cells: new Array(34 * 4).fill(1) } }],
+  ])('both refuse a %s past 16 units and take it at 16', (_label, feature) => {
+    expect(both({ width: 17, depth: 2, ...feature })).toEqual({ client: false, server: false });
+    const atCap =
+      'cellMask' in feature
+        ? { cellMask: { cols: 32, rows: 4, cells: new Array(32 * 4).fill(1) } }
+        : feature;
+    expect(both({ width: 16, depth: 2, ...atCap })).toEqual({ client: true, server: true });
+  });
 });
 
 /**

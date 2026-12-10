@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins en bodemplaten online'
 description: Gratis Gridfinity-generator. Maak eigen bins en bodemplaten in je browser, bekijk in 3D en exporteer als STL, STEP of 3MF. Zonder account.
-lastmod: 2026-08-15
+lastmod: 2026-12-10
 keywords: gridfinity generator, gridfinity bin generator, gridfinity bodemplaat generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -82,7 +82,7 @@ faqs:
   - q: Kan de Gridfinity-generator bodemplaten met magneetgaten maken?
     a: Ja. De bodemplaat-generator kan 6 mm × 2 mm magneetgaten op elk rasterkruispunt toevoegen. Ze staan standaard uit — schakel ze in als je magneten wilt, of laat ze aan staan en laat de magneten gewoon weg bij het printen.
   - q: Zijn er groottelimieten in de Gridfinity-generator?
-    a: Bins kunnen tot 16 × 16 rastereenheden (672 mm × 672 mm) en 50 hoogte-eenheden (350 mm) hoog zijn. Bodemplaten kunnen groter zijn en worden automatisch opgedeeld in stukken die op je printbed passen wanneer nodig.
+    a: Bins kunnen tot 50 rastereenheden (2100 mm) per zijde en in totaal hooguit 1024 vierkante eenheden groot zijn, zoals 32 × 32 of 50 × 20, en 50 hoogte-eenheden (350 mm) hoog. Bodemplaten kunnen groter zijn en worden automatisch opgedeeld in stukken die op je printbed passen wanneer nodig.
   - q: Ondersteunt de Gridfinity-generator half-bin-formaten?
     a: Ja. Activeer half-bin-modus voor 0,5 eenheid precisie — daarmee maak je bins als 1,5 × 2,5 voor lastige lade-gaten. Half-bin-ondersteuning loopt door tot in de layout-planner zodat half-formaat bins netjes naast hele liggen.
   - q: Kan ik de bin-bodem en -wanden aanpassen?
@@ -141,7 +141,7 @@ Je kunt ook de [layout-planner](/) gebruiken om bins op een bodemplaat te leggen
 
 ### Afmetingen
 
-Breedte, diepte en hoogte. Breedte en diepte van 0,5 tot 16 rastereenheden (21 mm tot 672 mm). Hoogte van 2 tot 50 hoogte-eenheden (14 mm tot 350 mm). Een hoogte-eenheid is 7 mm — de standaard Gridfinity-eenheid uit Zack Freedmans originele spec.
+Breedte, diepte en hoogte. Breedte en diepte van 0,5 tot 50 rastereenheden (21 mm tot 2100 mm), en breedte × diepte is hooguit 1024 vierkante eenheden, zoals 32 × 32 of 50 × 20. Hoogte van 2 tot 50 hoogte-eenheden (14 mm tot 350 mm). Een hoogte-eenheid is 7 mm — de standaard Gridfinity-eenheid uit Zack Freedmans originele spec.
 
 ### Basisstijlen
 

@@ -622,6 +622,27 @@ describe('useBaseSection', () => {
 
       expect(useDesignerStore.getState().params.floorPattern?.scale).toBeCloseTo(0.8, 6);
     });
+
+    it('is disabled on a bin above 16 units, and says why', () => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 20 } });
+      const { result } = renderHook(() => useBaseSection());
+
+      expect(result.current.handlers.floorPatternDisabledReason).toBe(
+        'A pattern needs 16 grid units or less on each axis.'
+      );
+      act(() => result.current.handlers.toggleFloorPattern());
+      act(() => result.current.handlers.setFloorPatternType('round'));
+      expect(useDesignerStore.getState().params.floorPattern?.enabled).not.toBe(true);
+    });
+
+    it('turns on at 16 units', () => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 16, depth: 16 } });
+      const { result } = renderHook(() => useBaseSection());
+
+      expect(result.current.handlers.floorPatternDisabledReason).toBeUndefined();
+      act(() => result.current.handlers.toggleFloorPattern());
+      expect(useDesignerStore.getState().params.floorPattern?.enabled).toBe(true);
+    });
   });
 
   describe('lid-compatible bottom (#3036)', () => {

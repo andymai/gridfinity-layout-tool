@@ -431,7 +431,7 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       [room[0]],
       [...room, { path: 'height', value: 3 }],
       [{ path: 'width', value: 2.3 }, room[1]],
-      [{ path: 'width', value: 40 }, room[1]],
+      [{ path: 'width', value: 51 }, room[1]],
     ]) {
       const refused = { ...data, room: bad };
       expect(

@@ -514,16 +514,79 @@ describe('validateDesignerShare', () => {
 
     it('rejects width above maximum', () => {
       const payload = validPayload();
-      payload.params.width = 17;
+      payload.params.width = 51;
+      payload.params.depth = 1;
       const result = validateDesignerShare(payload, JSON.stringify(payload).length);
       expect(result.valid).toBe(false);
     });
 
-    it('accepts width at the 16 boundary (matches client MAX_DIMENSION)', () => {
+    it('accepts width at the 16 boundary', () => {
       const payload = validPayload();
       payload.params.width = 16;
       const result = validateDesignerShare(payload, JSON.stringify(payload).length);
       expect(result.valid).toBe(true);
+    });
+
+    const sized = (width: number, depth: number, extra: Record<string, unknown> = {}) => {
+      const payload = validPayload();
+      payload.params.width = width;
+      payload.params.depth = depth;
+      Object.assign(payload.params, extra);
+      return validateDesignerShare(payload, JSON.stringify(payload).length);
+    };
+
+    it.each([
+      [50, 20],
+      [32, 32],
+      [1, 50],
+    ])('accepts %s × %s', (width, depth) => {
+      expect(sized(width, depth).valid).toBe(true);
+    });
+
+    it.each([
+      [50, 20.5],
+      [51, 1],
+      [33, 32],
+    ])('rejects %s × %s', (width, depth) => {
+      expect(sized(width, depth).valid).toBe(false);
+    });
+
+    it('names the footprint cap', () => {
+      expect(sized(33, 32)).toEqual({
+        valid: false,
+        error: {
+          code: 'INVALID_PARAMS',
+          message: `width × depth must be at most ${CONSTRAINTS.MAX_FOOTPRINT} square grid units`,
+        },
+      });
+    });
+
+    const patternMessage = `a wall pattern, floor pattern or cellMask needs width and depth of at most ${CONSTRAINTS.MAX_PATTERN_DIMENSION}`;
+    const cellMask = { cols: 34, rows: 4, cells: new Array(34 * 4).fill(1) };
+
+    it.each([
+      ['a wall pattern', { wallPattern: { enabled: true, pattern: 'honeycomb' } }],
+      ['a floor pattern', { floorPattern: { enabled: true, pattern: 'round' } }],
+      ['a cellMask', { cellMask }],
+    ])('rejects %s on a bin above 16 units', (_label, extra) => {
+      expect(sized(17, 2, extra)).toEqual({
+        valid: false,
+        error: { code: 'INVALID_PARAMS', message: patternMessage },
+      });
+    });
+
+    it('accepts a disabled pattern on a bin above 16 units', () => {
+      const off = {
+        wallPattern: { enabled: false, pattern: 'honeycomb' },
+        floorPattern: { enabled: false, pattern: 'round' },
+      };
+      expect(sized(50, 20, off).valid).toBe(true);
+    });
+
+    it('accepts a pattern at 16 units', () => {
+      expect(sized(16, 16, { wallPattern: { enabled: true, pattern: 'honeycomb' } }).valid).toBe(
+        true
+      );
     });
 
     it('rejects height below minimum', () => {

@@ -43,7 +43,7 @@ import {
   LID_MAGNET_DEPTH_STEP_MM,
 } from '@/features/bin-designer/types';
 import { assessFloorPatternFit } from '@/features/bin-designer/utils/floorPatternFit';
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
+import { DESIGNER_CONSTRAINTS, fitsPatternSize } from '@/features/bin-designer/constants';
 import {
   DEFAULT_FOOT_LATTICE,
   DEFAULT_LIGHTWEIGHT_MODE,
@@ -448,18 +448,26 @@ export function useBaseSection() {
   // Drainage / ventilation holes through the floor slab and the feet below it.
   const floorPattern = params.floorPattern ?? DEFAULT_FLOOR_PATTERN_CONFIG;
   const floorPatternStatus = getFeatureStatus(params, 'floorPattern');
-  const floorPatternDisabledReason = floorPatternStatus.reason
-    ? t(floorPatternStatus.reason)
-    : undefined;
+  const tooLargeForFloorPattern = !fitsPatternSize(params.width, params.depth);
+  const floorPatternDisabledReason =
+    tooLargeForFloorPattern && !floorPattern.enabled
+      ? t('binDesigner.size.patternNeedsSmallBin', {
+          max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
+        })
+      : floorPatternStatus.reason
+        ? t(floorPatternStatus.reason)
+        : undefined;
 
   const toggleFloorPattern = useCallback(() => {
-    if (!floorPattern.enabled && !floorPatternStatus.available) return;
+    if (!floorPattern.enabled && (!floorPatternStatus.available || tooLargeForFloorPattern)) {
+      return;
+    }
     const { params: resolved } = resolveConstraints(params, {
       feature: 'floorPattern',
       enabled: !floorPattern.enabled,
     });
     commit(resolved);
-  }, [params, floorPattern.enabled, floorPatternStatus.available, commit]);
+  }, [params, floorPattern.enabled, floorPatternStatus.available, tooLargeForFloorPattern, commit]);
 
   const setFloorPatternType = useCallback(
     (pattern: WallPatternType | null) => {
@@ -474,9 +482,10 @@ export function useBaseSection() {
         return;
       }
       if (!isFloorPatternType(pattern)) return;
+      if (tooLargeForFloorPattern && !floorPattern.enabled) return;
       updateFloorPattern({ pattern, enabled: true });
     },
-    [params, commit, updateFloorPattern]
+    [params, commit, updateFloorPattern, tooLargeForFloorPattern, floorPattern.enabled]
   );
 
   const setFloorPatternScale = useCallback(

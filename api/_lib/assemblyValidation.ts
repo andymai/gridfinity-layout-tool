@@ -232,9 +232,18 @@ function validParams(type: string, params: unknown): boolean {
   }
 }
 
+/**
+ * Grid units a side for every item envelope, an imported model's included.
+ * MIRROR: `MAX_IMPORTED_MESH_SIDE_UNITS` in src/shared/items/importedMesh/descriptor.ts.
+ */
+export const ENVELOPE_MAX_SIDE_UNITS = 24;
+
 export function validateAssemblyEnvelope(envelope: unknown): AssemblyValidationResult {
   if (!isObject(envelope)) return fail('envelope must be an object');
-  if (!num(envelope.width, 0.5, 24) || !num(envelope.depth, 0.5, 24)) {
+  if (
+    !num(envelope.width, 0.5, ENVELOPE_MAX_SIDE_UNITS) ||
+    !num(envelope.depth, 0.5, ENVELOPE_MAX_SIDE_UNITS)
+  ) {
     return fail('envelope footprint out of range');
   }
   if (!num(envelope.gridUnitMm, 10, 100) || !num(envelope.heightUnitMm, 1, 20)) {

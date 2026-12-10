@@ -21,7 +21,8 @@ import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseC
 import { useTranslation } from '@/i18n';
 import type { MeshImportRotation } from '@/shared/generation/meshAsset';
 import { OFF_GRID_WARNING_MM } from '@/features/bin-designer/utils/meshGridDetection';
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
+import { DESIGNER_CONSTRAINTS, maxBinSide } from '@/features/bin-designer/constants/gridfinity';
+import { MAX_IMPORTED_MESH_SIDE_UNITS } from '@/shared/items/importedMesh/descriptor';
 import type { GridClaim, PendingBinImport } from './useImportBinDesign';
 
 const ROTATION_AXES: readonly (keyof MeshImportRotation)[] = ['x', 'y', 'z'];
@@ -166,7 +167,7 @@ export function ImportBinDialog({
                   })
                 }
                 min={DESIGNER_CONSTRAINTS.MIN_DIMENSION}
-                max={DESIGNER_CONSTRAINTS.MAX_DIMENSION}
+                max={maxBinSide(claim.depth, MAX_IMPORTED_MESH_SIDE_UNITS)}
                 step={DESIGNER_CONSTRAINTS.DIMENSION_STEP}
                 disabled={importing}
               />
@@ -184,7 +185,7 @@ export function ImportBinDialog({
                   })
                 }
                 min={DESIGNER_CONSTRAINTS.MIN_DIMENSION}
-                max={DESIGNER_CONSTRAINTS.MAX_DIMENSION}
+                max={maxBinSide(claim.width, MAX_IMPORTED_MESH_SIDE_UNITS)}
                 step={DESIGNER_CONSTRAINTS.DIMENSION_STEP}
                 disabled={importing}
               />

@@ -15,7 +15,7 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 import { AssembledHeightBreakdown } from '../AssembledHeightBreakdown';
-import { FieldLabel, LabelInfo, SubHeader } from '../shared';
+import { FieldLabel, Hint, LabelInfo, SubHeader } from '../shared';
 import { useDimensionsSection } from './useDimensionsSection';
 
 export function DimensionsSection() {
@@ -38,7 +38,7 @@ export function DimensionsSection() {
             onStep={handlers.handleWidthStep}
             min={state.minWidth}
             floor={state.dimensionFloor}
-            max={DESIGNER_CONSTRAINTS.MAX_DIMENSION}
+            max={state.maxWidth}
             step={state.dimensionStep}
             size={stepperSize}
             fullWidth
@@ -68,7 +68,7 @@ export function DimensionsSection() {
             onStep={handlers.handleDepthStep}
             min={state.minDepth}
             floor={state.dimensionFloor}
-            max={DESIGNER_CONSTRAINTS.MAX_DIMENSION}
+            max={state.maxDepth}
             step={state.dimensionStep}
             size={stepperSize}
             fullWidth
@@ -76,6 +76,7 @@ export function DimensionsSection() {
           />
         </div>
       </div>
+      {state.sizeLimitHint !== undefined && <Hint>{state.sizeLimitHint}</Hint>}
 
       {/* Physical dimensions display — the printed body, excluding the stacking
           lip. AssembledHeightBreakdown below gives the seated height. */}

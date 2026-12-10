@@ -16,8 +16,11 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { stlTo3MF } from '@/shared/generation/stlTo3mf';
 import type { GridfinityItem } from '@/shared/types/item';
 import { clamp } from '@/shared/utils/math';
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { MAX_IMPORTED_MESH_HEIGHT_UNITS } from '@/shared/items/importedMesh/descriptor';
+import { DESIGNER_CONSTRAINTS, maxBinSide } from '@/features/bin-designer/constants/gridfinity';
+import {
+  MAX_IMPORTED_MESH_HEIGHT_UNITS,
+  MAX_IMPORTED_MESH_SIDE_UNITS,
+} from '@/shared/items/importedMesh/descriptor';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
@@ -134,7 +137,7 @@ export function ImportedMeshPanel() {
                   label={t('binDesigner.importBin.widthUnits')}
                   value={envelope.width}
                   min={DESIGNER_CONSTRAINTS.MIN_DIMENSION}
-                  max={DESIGNER_CONSTRAINTS.MAX_DIMENSION}
+                  max={maxBinSide(envelope.depth, MAX_IMPORTED_MESH_SIDE_UNITS)}
                   step={DESIGNER_CONSTRAINTS.DIMENSION_STEP}
                   onChange={(width) => updateEnvelope({ width })}
                 />
@@ -142,7 +145,7 @@ export function ImportedMeshPanel() {
                   label={t('binDesigner.importBin.depthUnits')}
                   value={envelope.depth}
                   min={DESIGNER_CONSTRAINTS.MIN_DIMENSION}
-                  max={DESIGNER_CONSTRAINTS.MAX_DIMENSION}
+                  max={maxBinSide(envelope.width, MAX_IMPORTED_MESH_SIDE_UNITS)}
                   step={DESIGNER_CONSTRAINTS.DIMENSION_STEP}
                   onChange={(depth) => updateEnvelope({ depth })}
                 />

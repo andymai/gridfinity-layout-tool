@@ -1,7 +1,7 @@
 ---
 title: Gridfinity-Bins als STL mit Fächern und Beschriftung
 description: Erstelle ein Gridfinity-Bin in deiner Größe und lade die STL herunter. Mit Fächern, Aussparungen in Werkzeugform und Beschriftung. Kostenlos im Browser.
-lastmod: 2026-11-30
+lastmod: 2026-12-10
 keywords: gridfinity bin stl, gridfinity bins, gridfinity bin generator stl, custom gridfinity bins, gridfinity bin fächer, gridfinity bin beschriftung, gridfinity werkzeug aussparung
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: Kann ich speichern und später weitermachen?
     a: Ja. Designs werden automatisch im Browser gespeichert. Vergib einen Namen und sie bleiben sitzungsübergreifend erhalten.
   - q: Wie groß können Bins sein?
-    a: Bis zu 16×16 Rastereinheiten (672 mm × 672 mm). Für größere Flächen plane mehrere Bins gemeinsam im Layout-Planer.
+    a: Bis zu 50 Rastereinheiten (2100 mm) pro Seite und insgesamt höchstens 1024 Quadrat-Rastereinheiten, etwa 32×32 oder 50×20. Für größere Flächen plane mehrere Bins gemeinsam im Layout-Planer.
   - q: Wo bekomme ich Grundplatten her?
     a: Nutze den Grundplatten-Generator, um eine passende Grundplatte für deine Schublade zu erstellen — mit optionalen Magnetlöchern und Randabstand. Export als STL, STEP oder 3MF.
 navCta:

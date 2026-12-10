@@ -1,7 +1,7 @@
 ---
 title: Gridfinity bin-generator — Gratis STL-skaper på nett
 description: Gridfinity bin-generator med visuell editor og 3D-forhåndsvisning. Sett mål, legg til rom og utsparinger, eksporter som STL, STEP eller 3MF.
-lastmod: 2026-08-09
+lastmod: 2026-12-10
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity STL, egne gridfinity-bins, gridfinity designer, gridfinity online
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ faqs:
   - q: Kan jeg lagre og fortsette senere?
     a: Ja. Design lagres automatisk i nettleseren. Gi designet et navn så ligger det igjen mellom økter.
   - q: Hvor store kan bins være?
-    a: Opp til 16×16 rutenettsenheter (672 mm × 672 mm). For større flater kombinerer du flere bins i layout-planleggeren.
+    a: Opp til 50 rutenettsenheter (2100 mm) på hver side og høyst 1024 kvadratenheter totalt, for eksempel 32×32 eller 50×20. For større flater kombinerer du flere bins i layout-planleggeren.
   - q: Hvor får jeg grunnplater?
     a: Bruk grunnplate-generatoren til å lage en grunnplate tilpasset skuffen din, med valgfri magnethull og kantmargin. Eksporter som STL, STEP eller 3MF.
 navCta:

@@ -39,7 +39,7 @@ export const MASK_CELLS_PER_UNIT = 2;
 export const MASK_CELL_SIZE = 1 / MASK_CELLS_PER_UNIT;
 
 /**
- * Mirrors `DESIGNER_CONSTRAINTS.MAX_DIMENSION` (16u), which shared code cannot
+ * Mirrors `DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION` (16u), which shared code cannot
  * import. A bin wider than the cap cannot hold a custom shape at all.
  */
 export const MAX_MASK_DIMENSION = 16 * MASK_CELLS_PER_UNIT;

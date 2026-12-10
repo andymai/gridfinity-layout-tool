@@ -44,8 +44,11 @@ export const CUTOUT_CHANGE_LIMITS = {
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */
   ARRANGE_GAP_MAX_MM: 20,
-  /** The bin sizes that the designer takes, in grid units, in half-unit steps. */
-  BIN_UNITS: { min: 0.5, max: 16 },
+  /**
+   * The bin sizes that the designer takes, in grid units, in half-unit steps.
+   * The design rules' check also holds width × depth to the designer's footprint cap.
+   */
+  BIN_UNITS: { min: 0.5, max: 50 },
   /** Less plastic than this between two cuts, or in a wall, prints weak; the pocket checks' floor. */
   WALL_MIN_MM: 1.2,
   /** The thinnest floor under a pocket that the pocket checks pass, and that their fix leaves. */

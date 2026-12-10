@@ -100,14 +100,14 @@ describe('planToolSetPlacement', () => {
   });
 
   it('goes below the pockets when the bin cannot grow that wide', () => {
-    const wide = { ...params, width: 16, depth: 3, cutouts: [box('a', 3, 3, 600, 40)] };
+    const wide = { ...params, width: 50, depth: 3, cutouts: [box('a', 3, 3, 2000, 40)] };
     const plan = placed(wide, set(200, 60));
     expect(plan.dy).toBeGreaterThanOrEqual(43);
     expect(plan.dx).toBeCloseTo(3, 6);
   });
 
   it('refuses a set larger than any bin the designer can make', () => {
-    expect(planToolSetPlacement(params, set(1000, 60), false)).toBeNull();
+    expect(planToolSetPlacement(params, set(2200, 60), false)).toBeNull();
   });
 
   it('refuses a set that would land on a missing cell of a custom footprint', () => {

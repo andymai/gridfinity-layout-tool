@@ -8,6 +8,7 @@ import {
   type CellMask,
 } from '@/shared/utils/cellMask';
 import { useTranslation } from '@/i18n';
+import { DESIGNER_CONSTRAINTS, fitsPatternSize } from '@/features/bin-designer/constants';
 import { SHAPE_PRESETS, type ShapePresetId } from './shapePresets';
 
 function masksMatch(a: CellMask | undefined, b: CellMask | undefined): boolean {
@@ -114,7 +115,7 @@ export function useShapeSection() {
     if (isOpen) {
       setCellMask(undefined);
       setShapeEditorOpen(false);
-    } else {
+    } else if (fitsPatternSize(store.params.width, store.params.depth)) {
       setShapeEditorOpen(true);
     }
   }, [setCellMask, setShapeEditorOpen]);
@@ -187,12 +188,21 @@ export function useShapeSection() {
     [width, depth, t]
   );
 
+  // An open editor stays closable so an oversized loaded design can drop its mask.
+  const disabledReason =
+    !editingEnabled && !fitsPatternSize(width, depth)
+      ? t('binDesigner.size.customShapeNeedsSmallBin', {
+          max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
+        })
+      : undefined;
+
   return {
     state: {
       cols: displayMask.cols,
       rows: displayMask.rows,
       mask: displayMask,
       editingEnabled,
+      disabledReason,
       isCustom,
       presets,
     },

@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { CONSTRAINTS } from '@/core/constants';
-import { DESIGNER_CONSTRAINTS, GRIDFINITY, minHeightUnits } from './gridfinity';
+import {
+  DESIGNER_CONSTRAINTS,
+  GRIDFINITY,
+  fitsFootprint,
+  fitsPatternSize,
+  hasPatternSizeLimit,
+  maxBinSide,
+  minHeightUnits,
+} from './gridfinity';
 import { MAX_IMPORTED_MESH_HEIGHT_UNITS } from '@/shared/items/importedMesh/descriptor';
 import { MASK_CELLS_PER_UNIT, MAX_MASK_DIMENSION } from '@/shared/utils/cellMask';
 
@@ -130,7 +138,61 @@ describe('imported STL height', () => {
 describe('custom shape size', () => {
   // The store refuses a mask past the cap without a word, so a bin wider than
   // the cap shows a shape editor that ignores every click.
-  it('allows a mask for any footprint a bin can have', () => {
-    expect(MAX_MASK_DIMENSION).toBe(DESIGNER_CONSTRAINTS.MAX_DIMENSION * MASK_CELLS_PER_UNIT);
+  it('allows a mask for any footprint a custom shape can have', () => {
+    expect(MAX_MASK_DIMENSION).toBe(
+      DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION * MASK_CELLS_PER_UNIT
+    );
+  });
+});
+
+describe('bin size limits', () => {
+  it('reaches the largest layout grid on a side, within a 32 × 32 footprint', () => {
+    expect(DESIGNER_CONSTRAINTS.MAX_DIMENSION).toBe(50);
+    expect(DESIGNER_CONSTRAINTS.MAX_DIMENSION).toBe(CONSTRAINTS.GRID_MAX);
+    expect(DESIGNER_CONSTRAINTS.MAX_FOOTPRINT).toBe(1024);
+    expect(DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION).toBe(16);
+    expect(DESIGNER_CONSTRAINTS.MAX_HEIGHT).toBe(50);
+    expect(MAX_MASK_DIMENSION).toBe(32);
+  });
+
+  it.each([
+    [50, 20],
+    [32, 32],
+    [20, 50],
+    [1, 50],
+    [33, 31],
+    [20.5, 49.5],
+  ])('the side against %s stops at %s', (other, max) => {
+    expect(maxBinSide(other)).toBe(max);
+  });
+
+  it('stops on a whole unit in whole-unit mode', () => {
+    expect(maxBinSide(40)).toBe(25.5);
+    expect(maxBinSide(40, DESIGNER_CONSTRAINTS.MAX_DIMENSION, 1)).toBe(25);
+  });
+
+  it('stops at the pattern cap', () => {
+    expect(maxBinSide(2, DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION)).toBe(16);
+  });
+
+  it.each([
+    [50, 20, true],
+    [32, 32, true],
+    [1, 50, true],
+    [50, 20.5, false],
+    [33, 32, false],
+  ])('%s × %s fits the footprint: %s', (width, depth, fits) => {
+    expect(fitsFootprint(width, depth)).toBe(fits);
+  });
+
+  it('holds a pattern or a mask to 16 units a side', () => {
+    expect(hasPatternSizeLimit({ wallPattern: { enabled: true } })).toBe(true);
+    expect(hasPatternSizeLimit({ floorPattern: { enabled: true } })).toBe(true);
+    expect(hasPatternSizeLimit({ cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 1] } })).toBe(true);
+    expect(
+      hasPatternSizeLimit({ wallPattern: { enabled: false }, floorPattern: { enabled: false } })
+    ).toBe(false);
+    expect(fitsPatternSize(16, 16)).toBe(true);
+    expect(fitsPatternSize(16.5, 2)).toBe(false);
   });
 });

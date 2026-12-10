@@ -57,13 +57,16 @@ export function validateImportedMeshEnvelope(envelope: unknown): string | null {
       }
     }
   }
-  // The import dialog and the panel step the claim within a bin's footprint,
-  // tighter than an assembly's.
+  // A bin's bounds. The shared envelope check below then holds each side to
+  // `ENVELOPE_MAX_SIDE_UNITS`, where the import dialog and the panel stop.
   for (const axis of ['width', 'depth'] as const) {
     const value = envelope[axis];
     if (!isNumber(value) || !inRange(value, CONSTRAINTS.MIN_DIMENSION, CONSTRAINTS.MAX_DIMENSION)) {
       return `envelope.${axis} must be between ${CONSTRAINTS.MIN_DIMENSION} and ${CONSTRAINTS.MAX_DIMENSION}`;
     }
+  }
+  if ((envelope.width as number) * (envelope.depth as number) > CONSTRAINTS.MAX_FOOTPRINT + 1e-9) {
+    return `envelope.width × envelope.depth must be at most ${CONSTRAINTS.MAX_FOOTPRINT}`;
   }
   // The rest is the envelope every item kind shares: units, attachment, colors.
   const shared = validateAssemblyEnvelope(envelope);

@@ -11,4 +11,9 @@ export {
   DEFAULT_SPLIT_CONNECTOR_CONFIG,
   DISABLED_WALL_CUTOUT,
 } from '@/features/bin-designer/constants/defaults';
-export { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
+export {
+  GRIDFINITY,
+  DESIGNER_CONSTRAINTS,
+  fitsFootprint,
+  maxBinSide,
+} from '@/features/bin-designer/constants/gridfinity';
