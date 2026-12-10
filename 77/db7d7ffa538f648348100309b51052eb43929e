@@ -1,0 +1,21 @@
+src/features/ask-ai/README.md
+  s_6730eb4d5ad4dc::t_0c7385de51b611 8
+scripts/doc-budget.json
+  s_6730eb4d5ad4dc::t_72b221f60a537e 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77db7d7ffa538f648348100309b51052eb43929e",
+  "prompts": {},
+  "sessions": {
+    "s_6730eb4d5ad4dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97ecf1d2-4286-4721-9420-e6b9efe74252",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
