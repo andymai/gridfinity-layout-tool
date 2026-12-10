@@ -1,0 +1,122 @@
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_72518674e5096c::t_e13c1ba67e9013 11,19,73-75,80-82,157-164
+src/features/ask-ai/store/askAiDecisions.ts
+  s_72518674e5096c::t_f8c45970cfcbcd 14-15
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_72518674e5096c::t_f59f493577b13e 4-5,10,20,23-26,35,351-405,642
+src/shared/hooks/useThemeEffect.ts
+  s_72518674e5096c::t_03e68ead40351f 4,23,105-106
+api/_lib/docsAsk/clientTools.test.ts
+  s_72518674e5096c::t_9bbd1c1d6e3b2f 181,191,193-194,385
+src/agent/client/history.test.ts
+  s_72518674e5096c::t_213bcab59ccb31 310
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_72518674e5096c::t_250d19baddd18c 11-13,239-261
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_72518674e5096c::t_f0fb5877491bd0 4,168-174,178-198
+src/agent/server.ts
+  s_72518674e5096c::t_aad8e5a9a31f8f 74-82
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_72518674e5096c::t_5e4fb364b5e0fd 43-45,50,52,54-57,59,61,107,128
+src/shared/hooks/appearancePreview.ts
+  s_72518674e5096c::t_3c913b00f6f4aa 1-39
+src/agent/contract/appearanceChanges.test.ts
+  s_72518674e5096c::t_f9420a8f401bf2 1-32
+src/i18n/locales/es.json
+  s_72518674e5096c::t_bbeebf5cbe5d0f 6132,6192-6195
+src/i18n/locales/cs.json
+  s_72518674e5096c::t_921125bc08d5b8 6300,6360-6363
+src/i18n/locales/en.ts
+  s_72518674e5096c::t_0a8e403b7fe93b 7492,7558-7562
+api/_lib/docsAsk/tools.ts
+  s_72518674e5096c::t_62b9fba56b50ce 9,190-195
+src/features/ask-ai/hooks/useChangePreview.test.ts
+  s_72518674e5096c::t_129c0bc22583af 1,4-6,8,90-150
+src/i18n/locales/nl.json
+  s_72518674e5096c::t_ae2800d8dc5f02 6132,6192-6195
+src/i18n/locales/nb.json
+  s_72518674e5096c::t_1c185b5968e449 6132,6192-6195
+src/agent/contract/index.ts
+  s_72518674e5096c::t_38a8946deb79f1 47-64
+src/shared/components/preview/usePreviewColors.ts
+  s_72518674e5096c::t_59feaccc894d51 4,24,30,39
+src/features/ask-ai/components/AskAiAppearanceChanges/AskAiAppearanceChanges.tsx
+  s_72518674e5096c::t_ae1fe7f9079cc2 1-95
+src/agent/client/history.ts
+  s_72518674e5096c::t_5e433eee4acbe7 322
+src/i18n/locales/de.json
+  s_72518674e5096c::t_521297c784c2d9 6132,6192-6195
+src/i18n/locales/zh-CN.json
+  s_72518674e5096c::t_a20dfe13d5eff4 5966,6026-6029
+src/i18n/locales/uk.json
+  s_72518674e5096c::t_136f34b882ccbd 6464,6524-6527
+src/features/ask-ai/components/AskAiAppearanceChanges/index.ts
+  s_72518674e5096c::t_50dbb6265853d6 1
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_72518674e5096c::t_20157fea2e47d5 187-220
+src/i18n/locales/fr.json
+  s_72518674e5096c::t_e55693775ca507 6132,6192-6195
+src/i18n/locales/ko.json
+  s_72518674e5096c::t_93cce92191620e 5966,6026-6029
+src/shared/hooks/useThemeEffect.test.ts
+  s_72518674e5096c::t_423df73be4b661 1-38
+src/features/ask-ai/components/AskAiAppearanceChanges/AskAiAppearanceChanges.test.tsx
+  s_72518674e5096c::t_3a89d968e112ea 1-93
+src/i18n/locales/sv.json
+  s_72518674e5096c::t_8ccbbdc943dc3f 6132,6192-6195
+src/agent/changes/appearanceChanges.ts
+  s_72518674e5096c::t_0ea1007769d957 1-77
+src/features/ask-ai/utils/appearanceCalls.test.ts
+  s_72518674e5096c::t_58a840191b312e 1-96
+src/i18n/locales/pl.json
+  s_72518674e5096c::t_a931deae9cef08 6464,6524-6527
+src/i18n/locales/it.json
+  s_72518674e5096c::t_2e9b469c0217ce 6132,6192-6195
+apps/docs/getting-started/ask-ai.md
+  s_72518674e5096c::t_1204188bfa3a41 14,70,72,101
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_72518674e5096c::t_b6a4d89339cfc5 21,95-104
+src/features/ask-ai/utils/appearanceCalls.ts
+  s_72518674e5096c::t_ffa493a4215215 124-134
+  s_72518674e5096c::t_1043ebaba3ba97 1-123
+api/_lib/docsAsk/prompt.test.ts
+  s_72518674e5096c::t_35e84e48ee8e8c 154-159
+src/i18n/locales/ka.json
+  s_72518674e5096c::t_c9ae09a2c3c9cf 6132,6192-6195
+api/_lib/docsAsk/clientTools.ts
+  s_72518674e5096c::t_ceedfc7ad6d4fa 6-7,14,22,33,48,227-239
+src/i18n/locales/pt-BR.json
+  s_72518674e5096c::t_8a14bbc82725b9 6132,6192-6195
+src/shared/hooks/appearancePreview.test.ts
+  s_72518674e5096c::t_fbc2782b81cec8 1-42
+src/features/ask-ai/utils/browserCalls.ts
+  s_72518674e5096c::t_7d92b47e7becb8 3,25,41,214,263,321,329,371-381
+src/agent/changes/appearanceChanges.test.ts
+  s_72518674e5096c::t_6b97822f0387cc 1-85
+src/features/ask-ai/hooks/useChangePreview.ts
+  s_72518674e5096c::t_a02653e67d0fc1 2-4,8-12,17-27,32,76-90
+src/i18n/locales/ja.json
+  s_72518674e5096c::t_21fe0f3e56d2a9 5966,6026-6029
+src/agent/contract/appearanceChanges.ts
+  s_72518674e5096c::t_f7ed26f477e684 1-86
+api/_lib/docsAsk/prompt.ts
+  s_72518674e5096c::t_b5ec792f2db516 90
+api/_lib/agent/index.ts
+  s_72518674e5096c::t_54c7211ba40765 32-33,54,75,108-109,182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e172e2caf162ad45bc2e9e94dad63bd960e939a2",
+  "prompts": {},
+  "sessions": {
+    "s_72518674e5096c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0a3a0509-c5ec-4bb5-afb7-69b2ed1c5d62",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
