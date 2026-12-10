@@ -143,7 +143,6 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
 
   const { navigateToPlanner: leaveDesigner, navigateToDesigner } = useDesignerRouting();
   const { navigateToPlanner: leaveBaseplate, navigateToBaseplate } = useBaseplateRouting();
-  // A change from Ask AI shows in its own tool, so the app opens that tool as the reader would.
   const openTool = useCallback(
     async (tool: AskAiMode) => {
       if (tool === 'designer') navigateToDesigner();

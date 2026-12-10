@@ -8,7 +8,10 @@ import type { DesignerState } from '@/features/bin-designer/types/designerState'
 import type { BinParams } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { checkDesignOnBed } from '@/features/bin-designer/utils/designChecks';
-import { onDesignerStartupEnd } from '@/features/bin-designer/utils/designerStartup';
+import {
+  designerStartupOver,
+  onDesignerStartupEnd,
+} from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
@@ -75,7 +78,9 @@ const NEVER_STARTED_MS = 20_000;
  * starts its load, such as one whose code did not arrive.
  */
 function designerSettled(): Promise<void> {
-  if (useDesignerStore.getState().currentDesignId !== null) return Promise.resolve();
+  if (useDesignerStore.getState().currentDesignId !== null || designerStartupOver()) {
+    return Promise.resolve();
+  }
   return new Promise((resolve) => {
     const stops: (() => void)[] = [];
     const done = (): void => {

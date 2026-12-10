@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { useDesignerInit } from './useDesignerInit';
-import { onDesignerStartupEnd } from '../utils/designerStartup';
+import { designerStartupOver, onDesignerStartupEnd } from '../utils/designerStartup';
 import { useDesignerStore } from '../store/designer';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { ok, err, storageUnavailable } from '@/core/result';
@@ -133,6 +133,32 @@ describe('useDesignerInit', () => {
     expect(useDesignerStore.getState().currentDesignId).toBeNull();
   });
 
+  it('signals no end for a load that ends after the designer closed', async () => {
+    const ended = vi.fn();
+    const stop = onDesignerStartupEnd(ended);
+    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(mockDesign.id);
+    let finish: (
+      value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
+    ) => void = () => {};
+    vi.mocked(DesignerStorage.initializeDesigner).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const closed = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(DesignerStorage.initializeDesigner).toHaveBeenCalled());
+    closed.unmount();
+    await act(async () => {
+      finish(err(storageUnavailable('indexedDB', new Error('storage error'))));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // The next designer has its own load, and a wait for it must not end on this one.
+    expect(ended).not.toHaveBeenCalled();
+    expect(designerStartupOver()).toBe(false);
+    stop();
+  });
+
   it('signals the end of the startup load, with a design open and with none', async () => {
     const ended = vi.fn(() => useDesignerStore.getState().currentDesignId);
     const stop = onDesignerStartupEnd(ended);
@@ -150,6 +176,7 @@ describe('useDesignerInit', () => {
     await waitFor(() => expect(DesignerStorage.initializeDesigner).toHaveBeenCalled());
     // A load that waits is not an end.
     expect(ended).not.toHaveBeenCalled();
+    expect(designerStartupOver()).toBe(false);
     await act(async () => {
       finish(ok(mockDesign));
       await Promise.resolve();
@@ -165,7 +192,10 @@ describe('useDesignerInit', () => {
     );
     const second = renderHook(() => useDesignerInit());
     await waitFor(() => expect(ended).toHaveReturnedWith(null));
+    // A caller that asks after the load still learns that it ended, while the designer is open.
+    expect(designerStartupOver()).toBe(true);
     second.unmount();
+    expect(designerStartupOver()).toBe(false);
 
     stop();
     ended.mockClear();

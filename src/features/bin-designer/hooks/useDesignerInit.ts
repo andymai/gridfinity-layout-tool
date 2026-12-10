@@ -40,7 +40,7 @@ import {
   registryKnifeRestFields,
 } from '../store/customBinRegistry';
 import { isBinDesign } from '../utils/designKind';
-import { designerStartupEnded } from '../utils/designerStartup';
+import { designerStartupEnded, designerStartupReset } from '../utils/designerStartup';
 import type { BinParams, SavedDesign } from '../types';
 
 /**
@@ -103,6 +103,16 @@ export function useDesignerInit(): DesignerInit {
     },
     [loadDesign]
   );
+
+  // The next designer has its own startup load, so the end of this one stops with it.
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      designerStartupReset();
+    };
+  }, []);
 
   useEffect(() => {
     // Skip if URL has a design ID - useDesignerUrlSync will handle it
@@ -176,7 +186,7 @@ export function useDesignerInit(): DesignerInit {
       }
       hasInitialized.current = true;
       initInProgress.current = false;
-      if (startup) designerStartupEnded();
+      if (startup && open.current) designerStartupEnded();
     };
 
     void doInit();

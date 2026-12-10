@@ -21,8 +21,9 @@ vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) =>
   },
 }));
 
-const startup = vi.hoisted(() => ({ ended: new Set<() => void>() }));
+const startup = vi.hoisted(() => ({ ended: new Set<() => void>(), over: false }));
 vi.mock('@/features/bin-designer/utils/designerStartup', () => ({
+  designerStartupOver: () => startup.over,
   onDesignerStartupEnd: (listener: () => void) => {
     startup.ended.add(listener);
     return () => startup.ended.delete(listener);
@@ -32,6 +33,7 @@ vi.mock('@/features/bin-designer/utils/designerStartup', () => ({
 beforeEach(() => {
   controller.started = 0;
   startup.ended.clear();
+  startup.over = false;
   resetAllStores();
 });
 
@@ -284,6 +286,24 @@ describe('the wait for the designer to hold its design', () => {
       await wait;
       expect(settled).toBe(true);
       expect(startup.ended.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends at once when the startup load ended with no design before the wait started', async () => {
+    vi.useFakeTimers();
+    try {
+      useDesignerStore.setState({ currentDesignId: null });
+      startup.over = true;
+      let settled = false;
+      void designerAdapter.settled?.().then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(true);
+      expect(startup.ended.size).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
     }
