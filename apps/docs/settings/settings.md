@@ -32,6 +32,10 @@ Changed something and want it back? Each section has a <Ui k="settings.section.r
 
 ## Preferences
 
+<Ui k="settings.groups.preferences" /> is a group of tabs in Settings: <Ui k="settings.tabs.general" />, <Ui k="settings.tabs.appearance" /> and <Ui k="settings.tabs.accessibility" />. [Accessibility](#accessibility) has its own section below.
+
+### General
+
 The <Ui k="settings.tabs.general" /> tab:
 
 | Setting                                         | What it does                                                                                                                                                                                                                                            |
@@ -43,6 +47,8 @@ The <Ui k="settings.tabs.general" /> tab:
 | <Ui k="settings.askAi.show" />                  | Shows the **Ask AI** button, its shortcut and its links in each tool. The setting shows only where [Ask AI in the app](../getting-started/ask-ai) is available.                                                                                         |
 | <Ui k="settings.general.installApp" />          | Installs the Layout Tool as an app with its own window. See [Install and work offline](./offline#install-the-app).                                                                                                                                      |
 | <Ui k="settings.spacemouse" />                  | Turns on a 3Dconnexion SpaceMouse. See [SpaceMouse](./spacemouse).                                                                                                                                                                                      |
+
+### Appearance
 
 The <Ui k="settings.tabs.appearance" /> tab:
 
