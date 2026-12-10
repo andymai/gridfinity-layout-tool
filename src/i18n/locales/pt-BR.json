@@ -6215,6 +6215,8 @@
   "askAi.change.category": "categoria “{name}”",
   "askAi.change.items": "contém {items}",
   "askAi.change.noItems": "não contém nada",
+  "askAi.change.design": "design vinculado “{name}”",
+  "askAi.change.noDesign": "sem design vinculado",
   "askAi.change.moveBin": "Mover “{label}” para {x}, {y}",
   "askAi.change.moveBinLayer": "Mover “{label}” para {x}, {y} no layer {layer}",
   "askAi.change.stashBin": "Colocar “{label}” no stash",

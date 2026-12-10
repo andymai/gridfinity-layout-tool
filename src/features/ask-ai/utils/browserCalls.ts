@@ -13,6 +13,7 @@ import {
   formatReadMyCutouts,
   formatReadMyDesign,
   formatReadMyLayout,
+  proposeChangesInput,
   readPhotoOutlinesInput,
 } from '@/agent/contract';
 import type {
@@ -49,6 +50,7 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import type { Mutations } from '@/shared/contexts';
 import type { TFunction } from '@/i18n';
 import type { AskAiMode } from './askAiMode';
+import type { DesignNames } from './changePreview';
 
 /** The layout that the editor shows, which a change set must name. */
 export function openLayout(): OpenLayout | null {
@@ -143,6 +145,25 @@ function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown)
 export interface ChangeCallData {
   readonly input: unknown;
   readonly layoutId: string | null;
+  /** The name of each design that the set links a bin to, as the card shows it. */
+  readonly designs?: DesignNames;
+}
+
+/** The names of the designs that a set links bins to. A set with no link reads no design. */
+async function linkedNames(input: unknown): Promise<DesignNames | undefined> {
+  const parsed = proposeChangesInput.safeParse(input);
+  if (!parsed.success) return undefined;
+  const ids = new Set(
+    parsed.data.ops.flatMap((op) =>
+      op.op === 'updateBin' && typeof op.set.design === 'string' ? [op.set.design] : []
+    )
+  );
+  if (ids.size === 0) return undefined;
+  const listed = await getDesignStorePort()?.listDesignSummaries({ thumbnails: false });
+  if (listed === undefined || !isOk(listed)) return undefined;
+  return Object.fromEntries(
+    listed.value.filter((design) => ids.has(design.id)).map((design) => [design.id, design.name])
+  );
 }
 
 const summaryOf = (input: unknown): string => {
@@ -238,8 +259,13 @@ async function prepareCall(
     }
   }
   if (call.name === PROPOSE_CHANGES) {
+    const designs = await linkedNames(call.input).catch(() => undefined);
     const open = openLayout();
-    const data: ChangeCallData = { input: call.input, layoutId: open?.id ?? null };
+    const data: ChangeCallData = {
+      input: call.input,
+      layoutId: open?.id ?? null,
+      ...(designs === undefined ? {} : { designs }),
+    };
     const change = { ...unavailable, kind: 'change' as const, title: summaryOf(call.input), data };
     const prepared = prepareChanges(open, call.input);
     if (prepared.kind === 'unavailable') return change;

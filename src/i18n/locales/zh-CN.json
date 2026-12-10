@@ -6049,6 +6049,8 @@
   "askAi.change.category": "分类“{name}”",
   "askAi.change.items": "内含 {items}",
   "askAi.change.noItems": "不含物品",
+  "askAi.change.design": "关联设计“{name}”",
+  "askAi.change.noDesign": "无关联设计",
   "askAi.change.moveBin": "将“{label}”移到 {x}, {y}",
   "askAi.change.moveBinLayer": "将“{label}”移到第 {layer} 层的 {x}, {y}",
   "askAi.change.stashBin": "将“{label}”移入暂存区",

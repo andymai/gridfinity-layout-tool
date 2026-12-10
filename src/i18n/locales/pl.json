@@ -6547,6 +6547,8 @@
   "askAi.change.category": "kategoria „{name}”",
   "askAi.change.items": "zawiera {items}",
   "askAi.change.noItems": "nic nie zawiera",
+  "askAi.change.design": "powiązany projekt „{name}”",
+  "askAi.change.noDesign": "bez powiązanego projektu",
   "askAi.change.moveBin": "Przenieś „{label}” do {x}, {y}",
   "askAi.change.moveBinLayer": "Przenieś „{label}” do {x}, {y} na warstwie {layer}",
   "askAi.change.stashBin": "Odłóż „{label}” do Stash",

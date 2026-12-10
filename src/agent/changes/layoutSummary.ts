@@ -113,6 +113,7 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
         category: clip(categoryOf.get(bin.category) ?? '', 24),
         items: items.slice(0, READER_LIMITS.ITEMS_PER_BIN).map((item) => clip(item.name, 48)),
         moreItems: Math.max(0, items.length - READER_LIMITS.ITEMS_PER_BIN),
+        ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),

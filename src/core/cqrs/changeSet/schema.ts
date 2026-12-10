@@ -51,37 +51,76 @@ const size = {
   height: z.number().describe('Height in height units.'),
 };
 
-export const changeOpSchema = z.discriminatedUnion('op', [
-  z
-    .object({
-      op: z.literal('addBin'),
-      ref: newRef.optional(),
-      layer: layerRef,
-      ...position,
-      ...size,
-      label: label.optional(),
-      category: categoryRef.optional(),
-      items: items.optional().describe('What the bin holds.'),
-    })
-    .strict(),
-  z
-    .object({
-      op: z.literal('updateBin'),
-      bin: binRef,
-      set: z
-        .object({ ...size, label, category: categoryRef, items })
-        .partial()
-        .strict()
-        .refine((set) => Object.keys(set).length > 0, 'Name at least one field to change.')
-        .describe('Only the fields to change.'),
-    })
-    .strict(),
+const design = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{1,64}$/)
+  .nullable()
+  .describe(
+    "The id of the reader's saved bin design that this bin is, from list_my_designs. The layout then prints that design for the bin. The bin must have the width, depth and height of the design; the width and depth can be swapped. null removes the link."
+  );
+
+const addBinOp = z
+  .object({
+    op: z.literal('addBin'),
+    ref: newRef.optional(),
+    layer: layerRef,
+    ...position,
+    ...size,
+    label: label.optional(),
+    category: categoryRef.optional(),
+    items: items.optional().describe('What the bin holds.'),
+  })
+  .strict();
+
+const updateFields = { ...size, label, category: categoryRef, items };
+const named = (set: object): boolean => Object.keys(set).length > 0;
+const NAME_ONE = 'Name at least one field to change.';
+const ONLY_CHANGED = 'Only the fields to change.';
+
+const laterOps = [
   z.object({ op: z.literal('moveBin'), bin: binRef, layer: layerRef, ...position }).strict(),
   z.object({ op: z.literal('stashBin'), bin: binRef }).strict(),
   z.object({ op: z.literal('deleteBin'), bin: binRef }).strict(),
   z.object({ op: z.literal('addCategory'), ref: newRef, name: label.min(1) }).strict(),
   z.object({ op: z.literal('addLayer'), ref: newRef }).strict(),
+] as const;
+
+export const changeOpSchema = z.discriminatedUnion('op', [
+  addBinOp,
+  z
+    .object({
+      op: z.literal('updateBin'),
+      bin: binRef,
+      set: z
+        .object({ ...updateFields, design })
+        .partial()
+        .strict()
+        .refine(named, NAME_ONE)
+        .describe(ONLY_CHANGED),
+    })
+    .strict(),
+  ...laterOps,
 ]);
+
+/** The ops for a caller with no list of the reader's designs, which names no design. */
+export const plainChangeOpSchema = z.discriminatedUnion('op', [
+  addBinOp,
+  z
+    .object({
+      op: z.literal('updateBin'),
+      bin: binRef,
+      set: z.object(updateFields).partial().strict().refine(named, NAME_ONE).describe(ONLY_CHANGED),
+    })
+    .strict(),
+  ...laterOps,
+]);
+
+const setFields = {
+  v: z.literal(1),
+  layoutId: z.string().min(1).max(64),
+  baseRev: z.string().min(1).max(32),
+  summary: z.string().trim().min(1).max(CHANGE_SET_LIMITS.SUMMARY_MAX_LENGTH),
+};
 
 /**
  * A set of edits to one layout, previewed before it applies. `baseRev` is the
@@ -90,11 +129,16 @@ export const changeOpSchema = z.discriminatedUnion('op', [
  */
 export const changeSetSchema = z
   .object({
-    v: z.literal(1),
-    layoutId: z.string().min(1).max(64),
-    baseRev: z.string().min(1).max(32),
-    summary: z.string().trim().min(1).max(CHANGE_SET_LIMITS.SUMMARY_MAX_LENGTH),
+    ...setFields,
     ops: z.array(changeOpSchema).min(1).max(CHANGE_SET_LIMITS.OPS_MAX),
+  })
+  .strict();
+
+/** A change set that arrives from outside the app, in a link or from an account, which names no design. */
+export const plainChangeSetSchema = z
+  .object({
+    ...setFields,
+    ops: z.array(plainChangeOpSchema).min(1).max(CHANGE_SET_LIMITS.OPS_MAX),
   })
   .strict();
 

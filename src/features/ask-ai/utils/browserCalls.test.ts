@@ -12,6 +12,8 @@ import { designId } from '@/core/types';
 import type { Exchange } from '@/agent/client/session';
 import type { ReadPhotoOutlinesData } from '@/agent/contract';
 import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
+import type { ChangeCallData } from './browserCalls';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { readPhotoOutlines } from './photoTrace';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
@@ -457,6 +459,75 @@ describe('the read of the tools in a photo', () => {
     expect(newestPhoto([asked(older), asked()])).toBe(older);
     expect(newestPhoto([asked()])).toBeNull();
     expect(newestPhoto([])).toBeNull();
+  });
+});
+
+describe('a layout change that links bins to a design', () => {
+  const listed = vi.fn(() =>
+    Promise.resolve(
+      ok([
+        { id: designId('tray'), name: 'Tray' },
+        { id: designId('other'), name: 'Other' },
+      ])
+    )
+  );
+  const linkTo = (design: string | null) => ({
+    summary: 'Link the bin',
+    ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { design } }],
+  });
+  const prepare = async (input: unknown) =>
+    (await prepareCalls([{ id: 'c', name: 'propose_changes', input }], t))[0];
+
+  beforeEach(() => {
+    listed.mockClear();
+    registerDesignStorePort({ listDesignSummaries: listed } as unknown as DesignStorePort);
+    registerLinkedSlantResolver((id) =>
+      id === 'tray' ? { width: 2, depth: 2, height: 3 } : undefined
+    );
+  });
+  afterEach(() => {
+    resetDesignStorePort();
+    registerLinkedSlantResolver(null);
+  });
+
+  it('carries the name of each design that the set names, for the card', async () => {
+    const card = await prepare(linkTo('tray'));
+    expect(card).toMatchObject({ kind: 'change', unavailable: false });
+    expect(card?.settled).toBeUndefined();
+    expect((card?.data as ChangeCallData).designs).toEqual({ tray: 'Tray' });
+  });
+
+  it('reads no design for a set with no link, and carries no names', async () => {
+    for (const input of [addAt(3), linkTo(null)]) {
+      const card = await prepare(input);
+      expect(card?.data).not.toHaveProperty('designs');
+    }
+    expect(listed).not.toHaveBeenCalled();
+  });
+
+  it('sends a link to a design that the reader does not have back at once', async () => {
+    const card = await prepare(linkTo('gone'));
+    expect(card?.settled).toMatchObject({
+      outcome: 'refused',
+      change: 1,
+      reason: expect.stringContaining('list_my_designs'),
+    });
+  });
+
+  it('prepares on the layout that is open when the names arrive', async () => {
+    listed.mockImplementationOnce(() => {
+      useLayoutStore.setState({ activeLayoutId: layoutId('shop') });
+      return Promise.resolve(ok([{ id: designId('tray'), name: 'Tray' }]));
+    });
+    const card = await prepare(linkTo('tray'));
+    expect((card?.data as ChangeCallData).layoutId).toBe('shop');
+  });
+
+  it('still prepares the card when the design store fails', async () => {
+    listed.mockRejectedValueOnce(new Error('idb'));
+    const card = await prepare(linkTo('tray'));
+    expect(card).toMatchObject({ kind: 'change', unavailable: false });
+    expect(card?.data).not.toHaveProperty('designs');
   });
 });
 

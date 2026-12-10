@@ -89,6 +89,8 @@ const layoutBin = z
     category: z.string().max(24),
     items: z.array(z.string().max(48)).max(READER_LIMITS.ITEMS_PER_BIN),
     moreItems: count,
+    /** The id of the saved design that the bin links to. */
+    design: entityId.optional(),
   })
   .strict();
 
@@ -203,7 +205,7 @@ export function formatMyLayout(data: MyLayoutData): string {
             ? ` Holds ${bin.moreItems} items, not listed here.`
             : '';
       lines.push(
-        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}.${items}`
+        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}.${items}`
       );
     }
     if (data.moreBins > 0) lines.push(`- and ${data.moreBins} more bins.`);

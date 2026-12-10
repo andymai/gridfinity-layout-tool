@@ -57,6 +57,21 @@ describe('change links', () => {
     });
   });
 
+  it('refuses a set that links a bin to a design, which no link can know', async () => {
+    const linked: ChangeSet = {
+      ...set,
+      ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { design: 'design_1' } }],
+    };
+    expect(await decodeChangeLink(value(encodeChangeLink(linked)))).toMatchObject({
+      error: { kind: 'invalid' },
+    });
+    const plain: ChangeSet = {
+      ...set,
+      ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { height: 4 } }],
+    };
+    expect(isOk(await decodeChangeLink(value(encodeChangeLink(plain))))).toBe(true);
+  });
+
   it('refuses a set that the app could not inflate, however small it compresses', async () => {
     // Each name is 48 characters of 3 bytes each: 100 such updates make about 290 KB of JSON.
     const items = Array.from(

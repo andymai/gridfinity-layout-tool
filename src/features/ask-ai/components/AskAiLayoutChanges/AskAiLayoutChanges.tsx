@@ -193,6 +193,7 @@ export function AskAiLayoutChanges({
     useShallow((s) => ({ activeLayoutId: s.activeLayoutId, layout: s.layout }))
   );
   const input = (call.data as ChangeCallData | null)?.input;
+  const designs = (call.data as ChangeCallData | null)?.designs;
   const elsewhere = !call.unavailable && activeLayoutId !== layoutOf(call);
   // The layout can change while the card waits, so the preview follows it.
   const preview = useMemo(
@@ -201,15 +202,16 @@ export function AskAiLayoutChanges({
         activeLayoutId === null || elsewhere ? null : { id: activeLayoutId, layout },
         input,
         t,
-        locale
+        locale,
+        designs
       ),
-    [activeLayoutId, elsewhere, layout, input, t, locale]
+    [activeLayoutId, elsewhere, layout, input, t, locale, designs]
   );
   const groups = useMemo(() => {
     const parsed = proposeChangesInput.safeParse(input);
     if (!parsed.success || preview.kind !== 'preview') return [];
-    return changeGroups(parsed.data, layout, preview.after, t, locale);
-  }, [input, layout, preview, t, locale]);
+    return changeGroups(parsed.data, layout, preview.after, t, locale, designs);
+  }, [input, layout, preview, t, locale, designs]);
   const list = useMemo(() => unitList(locale), [locale]);
   const activeLayerId = useSelectionStore((s) => s.activeLayerId);
   const onGrid = useMemo(

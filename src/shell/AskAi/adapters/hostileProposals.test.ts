@@ -24,6 +24,7 @@ import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { Mutations } from '@/shared/contexts';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -212,6 +213,7 @@ const layoutSubject: HostileSubject = {
   valid: [
     { path: 'ops.0', value: addBin },
     { path: 'ops.1.set', value: { height: 5, label: 'Big pliers' } },
+    { path: 'ops.1.set.design', value: 'tray' },
   ],
   input: (edits, extra = {}) => ({
     ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
@@ -246,14 +248,18 @@ const layoutSubject: HostileSubject = {
     { path: 'ops', item: addBin, indexed: false },
   ],
   objects: ['ops.0.layer', 'ops.1.bin', 'ops.1.set'],
-  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id'],
-  texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0'],
+  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id', 'ops.1.set.design'],
+  texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0', 'ops.1.set.design'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
   reset: () => {
     endLayoutPreview();
     resetAllStores();
     useHistoryStore.getState().clear();
     openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    // The one design that this reader has, at the size that the update leaves the bin.
+    registerLinkedSlantResolver((id) =>
+      id === 'tray' ? { width: 1, depth: 1, height: 4 } : undefined
+    );
     resetCounts();
   },
   run: (calls, beforeApply) =>

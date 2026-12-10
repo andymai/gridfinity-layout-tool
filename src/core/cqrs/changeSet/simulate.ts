@@ -2,9 +2,13 @@ import { produce } from 'immer';
 import type { Draft } from 'immer';
 import * as z from 'zod';
 import { CATEGORY_COLOR_PALETTE, STAGING_ID } from '@/core/constants';
-import { err, isErr, ok } from '@/core/result';
+import { err, isErr, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import type { Layout } from '@/core/types';
+import { designId } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
+import { linkedDesignFacts } from '@/shared/utils/placedSlant';
+import { hasDesignSize } from '@/shared/utils/placementTurn';
+import { canPlaceBin } from '@/shared/utils/validation';
 import { getCommandSchema } from '../validation/schemas';
 import type { CommandType } from '../commands';
 import type { CommandDefShape, HandleCtx } from '../v2/types';
@@ -55,6 +59,33 @@ function describeError(error: unknown): string {
     if (typeof message === 'string') return message;
   }
   return String(error);
+}
+
+/**
+ * Why the bin cannot be the design, or null when it can. The command links a
+ * bin to any id, because the editor asks about a size that differs after it
+ * links. A change set has no later question, so it links only what prints
+ * right as it is.
+ *
+ * `before` is the layout without this update. `canPlaceBin` passes each
+ * problem that the bin has already in the layout that it reads, so the layout
+ * with the link in it would pass every problem of the link.
+ */
+function linkProblem(design: string, bin: Bin, before: Layout): string | null {
+  const facts = linkedDesignFacts(designId(design));
+  if (facts === undefined) {
+    return `No saved design has the id "${design}". list_my_designs gives the ids.`;
+  }
+  const { width, depth, height } = facts;
+  if (width === undefined || depth === undefined || height === undefined) {
+    return `"${design}" is not a bin design with a size, so no bin links to it here.`;
+  }
+  if (!hasDesignSize(bin, facts)) {
+    return `The design is ${width} x ${depth} x ${height}, and the bin is ${bin.width} x ${bin.depth} x ${bin.height}. Set width, depth and height in this updateBin to the size of the design, or name a design of the size of the bin.`;
+  }
+  if (bin.layerId === STAGING_ID) return null;
+  const placed = canPlaceBin(bin, bin.layerId, before, bin.id);
+  return placed.valid ? null : `The bin has no room for this design where it is: ${placed.reason}.`;
 }
 
 /**
@@ -155,6 +186,8 @@ export function simulateChangeSet(
   let current = layout;
   const events: ChangeSetEvent[] = [];
   const refs = new Map<string, { kind: RefKind; id: string }>();
+  // The design that this set linked each bin to, which a later update of the bin must still fit.
+  const linked = new Map<string, string>();
 
   for (const [opIndex, op] of changeSet.ops.entries()) {
     const fail = (reason: string): Result<never, ChangeSetFailure> =>
@@ -222,7 +255,7 @@ export function simulateChangeSet(
       case 'updateBin': {
         const bin = resolve(op.bin, 'bin');
         if (isErr(bin)) return fail(bin.error);
-        const { category: categoryRef, items: names, ...fields } = op.set;
+        const { category: categoryRef, items: names, design, ...fields } = op.set;
         const category = categoryRef ? resolve(categoryRef, 'category') : ok(undefined);
         if (isErr(category)) return fail(category.error);
         step = runStep(
@@ -233,11 +266,20 @@ export function simulateChangeSet(
               ...fields,
               ...(category.value !== undefined ? { category: category.value } : {}),
               ...(names !== undefined ? { items: toItems(names) } : {}),
+              ...(design !== undefined ? { linkedDesignId: design } : {}),
             },
           },
           current,
           env
         );
+        if (design === null) linked.delete(bin.value);
+        else if (design !== undefined) linked.set(bin.value, design);
+        const link = linked.get(bin.value);
+        if (isOk(step) && link !== undefined) {
+          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
+          const problem = updated ? linkProblem(link, updated, current) : null;
+          if (problem !== null) return fail(problem);
+        }
         break;
       }
       case 'moveBin': {

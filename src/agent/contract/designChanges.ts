@@ -60,6 +60,8 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       outcome: z.literal('applied'),
       /** A new design was made and opened. */
       created: z.boolean(),
+      /** The id of that new design, which a layout change can link bins to. */
+      designId: z.string().max(64).optional(),
       /** Placed bins of the open layout that the change resized, and those it unlinked. */
       resized: count,
       unlinked: count,
@@ -96,7 +98,8 @@ export function formatProposeDesignChanges(
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
   if (data.created) {
-    return `The reader made the new design (${JSON.stringify(summary)}), and the bin designer opened it.${pockets}`;
+    const id = data.designId === undefined ? '' : `, with the id ${JSON.stringify(data.designId)}`;
+    return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}`;
   }
   const linked =
     data.resized + data.unlinked === 0
