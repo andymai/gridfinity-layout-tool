@@ -1,8 +1,8 @@
 import { createHmac } from 'crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { DECLINED_CONTENT, OVER_LIMIT_CONTENT } from './clientTools.js';
-import type { ClientResult, ClientTool } from './clientTools.js';
+import { DECLINED_CONTENT, OVER_LIMIT_CONTENT, SKIPPED_CONTENT } from './clientTools.js';
+import type { ClientResult, ClientTool, StoredResult } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import {
   MAX_CHAT_TURNS,
@@ -293,6 +293,34 @@ describe('askRequestSchema', () => {
     expect(askRequestSchema.safeParse({ ...valid, turns: [{ ...later, v: 'x' }] }).success).toBe(
       false
     );
+  });
+
+  it('takes a skipped result in a stored turn, and never in the results of a resume', () => {
+    const skipped = { callId: 'toolu_b', status: 'skipped' };
+    const closed = { ...turn([[answer]]), results: [skipped] };
+    expect(askRequestSchema.safeParse({ ...valid, turns: [closed] }).success).toBe(true);
+    const resume = {
+      op: 'resume',
+      sessionId: valid.sessionId,
+      pending: {
+        question: 'Q?',
+        page: '/a',
+        locale: 'en',
+        messages: [[{ type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} }]],
+        results: [],
+        rounds: 1,
+        tokens: 1_000,
+        issuedAt: 1_000_000,
+        nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+        signature: 'a'.repeat(64),
+      },
+      results: [skipped],
+      turns: [],
+    };
+    expect(resumeRequestSchema.safeParse(resume).success).toBe(false);
+    const passed = { ...resume.pending, results: [skipped] };
+    expect(askRequestSchema.safeParse({ ...valid, passed }).success).toBe(false);
+    expect(askRequestSchema.safeParse({ ...valid, passed: resume.pending }).success).toBe(true);
   });
 
   it('takes a signed summary of the earlier chat, and a compaction request with a focus', () => {
@@ -683,12 +711,15 @@ describe('browser tool results', () => {
   };
   const context = userTurn(corpus, 'How do layers work?', '/layouts/layers', 'en');
 
-  function withResults(results: ClientResult[]): StoredTurn {
+  function withResults(
+    results: StoredResult[],
+    messages: unknown[][] = [[browserCall], [answer]]
+  ): StoredTurn {
     const fields = {
       question: 'How do layers work?',
       page: '/layouts/layers',
       locale: 'en',
-      messages: [[browserCall], [answer]],
+      messages,
       v: 2 as const,
       results,
     };
@@ -770,6 +801,32 @@ describe('browser tool results', () => {
       clientTools
     );
     expect(declined.at(-2)).toMatchObject({ content: [{ content: DECLINED_CONTENT }] });
+  });
+
+  it('ends a closed turn on the calls that the reader passed, each answered as skipped', () => {
+    const skipped: StoredResult = { callId: 'toolu_b', status: 'skipped' };
+    const passed = [[thinking, browserCall]];
+    const rebuilt = rebuildMessages(
+      corpus,
+      [withResults([skipped], passed)],
+      run,
+      localeOf,
+      signed,
+      clientTools
+    );
+    expect(rebuilt).toHaveLength(context.length + 2);
+    expect(rebuilt.at(-2)).toMatchObject({
+      role: 'assistant',
+      content: [{ type: 'thinking' }, { type: 'tool_use', id: 'toolu_b' }],
+    });
+    expect(rebuilt.at(-1)).toEqual({
+      role: 'user',
+      content: [{ type: 'tool_result', tool_use_id: 'toolu_b', content: SKIPPED_CONTENT }],
+    });
+    // Without its skipped result, a turn that stops at a call holds no answer to keep.
+    expect(
+      rebuildMessages(corpus, [withResults([], passed)], run, localeOf, signed, clientTools)
+    ).toEqual([]);
   });
 
   it('keeps only the answer text when a result is missing, broken or for an unknown tool', () => {
