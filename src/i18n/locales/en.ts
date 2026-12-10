@@ -7489,6 +7489,7 @@ const en: Record<string, string> = {
   'askAi.step.readPhotoOutlines': 'Tracing the tools in your photo',
   'askAi.step.proposeChanges': 'Preparing changes to your layout',
   'askAi.step.proposeBaseplateChanges': 'Preparing changes to your baseplate',
+  'askAi.step.proposeAppearanceChanges': 'Preparing changes to the appearance',
   'askAi.step.proposeDesignChanges': 'Preparing changes to your design',
   'askAi.step.proposeCutoutChanges': 'Preparing changes to your pockets',
   'askAi.step.notShared': 'Not shared',
@@ -7554,6 +7555,11 @@ const en: Record<string, string> = {
   'askAi.change.baseplateOnly':
     'These changes are for the baseplate page. Switch to {tool} to apply them.',
   'askAi.change.previewing': 'The baseplate shows these changes until you choose.',
+  'askAi.change.refusedAppearance': 'These changes do not fit the settings now: {reason}',
+  'askAi.appearance.previewing': 'The app shows these changes until you choose.',
+  'askAi.appearance.backgroundWhere':
+    'The background shows behind the 3D preview in Bins and Baseplate.',
+  'askAi.appearance.densityAtApply': 'The UI density changes when you apply.',
   'askAi.change.previewingLayout': 'The grid shows these changes until you choose.',
   'askAi.change.previewingLayers':
     'The grid shows these changes one layer at a time. Switch layers to see them all.',

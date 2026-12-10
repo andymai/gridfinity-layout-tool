@@ -1,5 +1,6 @@
 import {
   DESIGN_READER_TOOL_NAMES,
+  PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
@@ -21,6 +22,7 @@ import type {
   MyDesignsData,
   MyLayoutsData,
   MySettingsData,
+  ProposeAppearanceChangesData,
   ProposeBaseplateChangesData,
   ProposeChangesData,
   ProposeCutoutChangesData,
@@ -36,6 +38,7 @@ import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/cha
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
 import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
+import { prepareAppearanceCall } from './appearanceCalls';
 import type { DesignCallData } from './designCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
@@ -208,6 +211,7 @@ function toolOfChange(call: BrowserCall): AskAiMode | null {
 
 const CHANGES: ReadonlySet<string> = new Set([
   PROPOSE_CHANGES,
+  PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
@@ -256,6 +260,7 @@ async function prepareCall(
     unavailable: true,
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call);
+  if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
       return (await prepareChange?.(call)) ?? designElsewhere(call);
@@ -313,6 +318,7 @@ export function prepareCalls(
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
   const kinds = [
     PROPOSE_CHANGES,
+    PROPOSE_APPEARANCE_CHANGES,
     PROPOSE_BASEPLATE_CHANGES,
     PROPOSE_DESIGN_CHANGES,
     PROPOSE_CUTOUT_CHANGES,
@@ -320,6 +326,7 @@ export function prepareCalls(
   const mixed = kinds.length > 1;
   const refusals: Readonly<Record<string, readonly [unknown, unknown]>> = {
     [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
+    [PROPOSE_APPEARANCE_CHANGES]: [MIXED_APPEARANCE_SETS, SEVERAL_APPEARANCE_SETS],
     [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
     [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
     [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
@@ -360,6 +367,17 @@ const MIXED_DESIGN_SETS: ProposeDesignChangesData = {
   outcome: 'refused',
   path: null,
   reason: MIXED,
+};
+const MIXED_APPEARANCE_SETS: ProposeAppearanceChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason:
+    'Appearance changes take a card of their own, with no layout, baseplate or design change in the same request. Propose one of them now, and the other in a later answer.',
+};
+const SEVERAL_APPEARANCE_SETS: ProposeAppearanceChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: 'The app takes one set of appearance changes at a time. Put every change in one call.',
 };
 const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
   outcome: 'refused',

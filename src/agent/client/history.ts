@@ -319,6 +319,7 @@ export function messageText(content: unknown): string {
 // The contract owns these names. Its modules carry their schemas, which the docs panel does not load.
 const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'propose_changes',
+  'propose_appearance_changes',
   'propose_baseplate_changes',
   'propose_design_changes',
   'propose_cutout_changes',

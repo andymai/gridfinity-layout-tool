@@ -8,6 +8,7 @@ import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { isBaseplateCall } from '../../utils/baseplateCalls';
+import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -15,6 +16,7 @@ import { AskAiDesignChanges } from '../AskAiDesignChanges';
 import { AskAiLayoutChanges } from '../AskAiLayoutChanges';
 import { AskAiNote } from '../AskAiNote';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
+import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 
 export interface AskAiRequestCardProps {
   readonly request: ReaderRequest;
@@ -68,12 +70,16 @@ export function AskAiRequestCard({
   const readable = reads.some((call) => !call.unavailable);
   const change = changeState(changes);
   const changeTool = changes[0] ? toolOf(changes[0]) : null;
-  const inTool = changeTool === toolMode;
+  // Appearance settings belong to no tool, so they apply from any of them.
+  const anyTool = changes.length > 0 && isAppearanceCall(changes[0]);
+  const inTool = anyTool || changeTool === toolMode;
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
     inTool &&
     changes.some(
-      (call) => !call.unavailable && (isDesignCall(call) || layoutOf(call) === activeLayoutId)
+      (call) =>
+        !call.unavailable &&
+        (isDesignCall(call) || isAppearanceCall(call) || layoutOf(call) === activeLayoutId)
     );
   const busy = request.state !== 'asking';
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
@@ -148,7 +154,14 @@ export function AskAiRequestCard({
         </div>
       </div>
       {changes.map((call) =>
-        isDesignCall(call) ? (
+        isAppearanceCall(call) ? (
+          <AskAiAppearanceChanges
+            key={call.id}
+            call={call}
+            previewing={asking}
+            toolMode={toolMode}
+          />
+        ) : isDesignCall(call) ? (
           <AskAiDesignChanges key={call.id} call={call} previewing={inTool && asking} />
         ) : isBaseplateCall(call) ? (
           <AskAiSettingChanges key={call.id} call={call} previewing={inTool && asking} />

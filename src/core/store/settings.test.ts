@@ -7,6 +7,7 @@ import {
   normalizeSortOrder,
   DEFAULT_STL_SEARCH_SITES,
   STL_SEARCH_CONSTRAINTS,
+  onSettingsWrite,
 } from '@/core/store/settings';
 import type { BinListSortOrder, STLSearchSite } from '@/core/store/settings';
 import { resetAllStores, createIsolatedLocalStorageMock } from '@/test/testUtils';
@@ -234,6 +235,20 @@ describe('settings store', () => {
       expect(DEFAULT_SETTINGS.defaultPrintBedSize).toBe(256);
       expect(DEFAULT_SETTINGS.defaultGridUnitMm).toBe(42);
       expect(DEFAULT_SETTINGS.defaultHeightUnitMm).toBe(7);
+    });
+  });
+
+  describe('write listeners', () => {
+    it('get the keys that each write set, also when no value changed', () => {
+      const writes: (readonly string[])[] = [];
+      const stop = onSettingsWrite((keys) => writes.push(keys));
+      const store = useSettingsStore.getState();
+      store.updateSetting('theme', store.settings.theme);
+      store.updateSettings({ accentColor: 'sky', uiDensity: 'compact' });
+      store.resetSettingKeys(['previewBackground']);
+      stop();
+      store.updateSetting('theme', 'light');
+      expect(writes).toEqual([['theme'], ['accentColor', 'uiDensity'], ['previewBackground']]);
     });
   });
 

@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
+import { useSettingsStore } from '@/core/store';
+import { setAppearancePreview, shownAppearance } from '@/shared/hooks/appearancePreview';
+import { changeOwnerOf } from '../adapter';
+import {
+  applyAppearanceCall,
+  isAppearanceCall,
+  prepareAppearanceCall,
+  showAppearancePreview,
+} from './appearanceCalls';
+
+const settings = () => useSettingsStore.getState().settings;
+
+const call = (set: readonly { path: string; value: string }[], id = 'c1') =>
+  prepareAppearanceCall({
+    id,
+    name: PROPOSE_APPEARANCE_CHANGES,
+    input: { summary: 'Lighter look', set },
+  });
+
+describe('appearance calls', () => {
+  beforeEach(() => {
+    useSettingsStore.getState().updateSettings({
+      theme: 'dark',
+      accentColor: 'amber',
+      uiDensity: 'default',
+      previewBackground: 'theme',
+    });
+  });
+
+  afterEach(() => {
+    setAppearancePreview(null);
+    useSettingsStore
+      .getState()
+      .resetSettingKeys(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
+  });
+
+  it('prepares a card that lists the settings that move', () => {
+    const card = call([{ path: 'theme', value: 'light' }]);
+    expect(isAppearanceCall(card)).toBe(true);
+    expect(card.settled).toBeUndefined();
+    expect(card.title).toBe('Lighter look');
+    expect(card.data).toMatchObject({ changes: [{ path: 'theme', from: 'dark', to: 'light' }] });
+  });
+
+  it('sends a refusal back at once, with no card', () => {
+    const card = call([{ path: 'theme', value: 'sepia' }]);
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'theme' });
+  });
+
+  it('shows the theme, the accent and the background, and keeps the density for Apply', () => {
+    const card = call([
+      { path: 'theme', value: 'light' },
+      { path: 'accentColor', value: 'sky' },
+      { path: 'uiDensity', value: 'compact' },
+      { path: 'previewBackground', value: '#34363b' },
+    ]);
+    showAppearancePreview(card);
+    expect(shownAppearance('theme')).toBe('light');
+    expect(shownAppearance('accentColor')).toBe('sky');
+    expect(shownAppearance('previewBackground')).toBe('#34363b');
+    expect(settings()).toMatchObject({ theme: 'dark', uiDensity: 'default' });
+  });
+
+  it('applies on the settings as they are at Apply, and the card Undo reverts it', () => {
+    const card = call([{ path: 'previewBackground', value: '#ffffff' }]);
+    useSettingsStore.getState().updateSetting('theme', 'light');
+
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(settings()).toMatchObject({ theme: 'light', previewBackground: '#ffffff' });
+
+    const owner = changeOwnerOf('appearance');
+    expect(owner?.canUndo('c1')).toBe(true);
+    owner?.undo('c1');
+    expect(settings()).toMatchObject({ theme: 'light', previewBackground: 'theme' });
+    expect(owner?.canUndo('c1')).toBe(false);
+  });
+
+  it('says when the browser refuses to save an applied set, which still shows', () => {
+    const card = call([{ path: 'theme', value: 'light' }], 'c4');
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    try {
+      expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(settings().theme).toBe('light');
+    expect(changeOwnerOf('appearance')?.canUndo('c4')).toBe(true);
+  });
+
+  it('offers no Undo once a later edit changed the settings', () => {
+    applyAppearanceCall(call([{ path: 'theme', value: 'light' }], 'c2'));
+    useSettingsStore.getState().updateSetting('accentColor', 'rose');
+
+    const owner = changeOwnerOf('appearance');
+    expect(owner?.canUndo('c2')).toBe(false);
+    owner?.undo('c2');
+    expect(settings()).toMatchObject({ theme: 'light', accentColor: 'rose' });
+  });
+
+  it('refuses at Apply when the settings already hold the values', () => {
+    const card = call([{ path: 'theme', value: 'light' }], 'c3');
+    useSettingsStore.getState().updateSetting('theme', 'light');
+    expect(applyAppearanceCall(card)).toMatchObject({ outcome: 'refused', path: null });
+    expect(changeOwnerOf('appearance')?.canUndo('c3')).toBe(false);
+  });
+});

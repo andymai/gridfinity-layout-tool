@@ -1,7 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
+import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
+import { useSettingsStore } from '@/core/store';
+import { setAppearancePreview, shownAppearance } from '@/shared/hooks/appearancePreview';
 import { useAskAiDecisions } from '../store/askAiDecisions';
+import { prepareAppearanceCall } from '../utils/appearanceCalls';
 import { useChangePreview } from './useChangePreview';
 
 const plateChange: PreparedCall = {
@@ -82,5 +86,84 @@ describe('useChangePreview', () => {
     useAskAiDecisions.getState().record('toolu_b', { outcome: 'declined', summary: 'Add magnets' });
     rerender();
     expect(tool.clearPreview).toHaveBeenCalledOnce();
+  });
+
+  describe('an appearance change', () => {
+    const lighter = (id = 'toolu_a'): PreparedCall =>
+      prepareAppearanceCall({
+        id,
+        name: PROPOSE_APPEARANCE_CHANGES,
+        input: { summary: 'Light', set: [{ path: 'theme', value: 'light' }] },
+      });
+
+    beforeEach(() => {
+      setAppearancePreview(null);
+      useSettingsStore.getState().updateSetting('theme', 'dark');
+    });
+
+    afterEach(() => {
+      setAppearancePreview(null);
+      useSettingsStore.getState().resetSettingKeys(['theme', 'accentColor']);
+    });
+
+    it('shows in any tool, past the tool adapter, until the wait ends', () => {
+      const tool = adapter();
+      const change = lighter();
+      const { rerender } = renderHook(
+        ({ exchanges }) => useChangePreview(exchanges, tool, 'layout'),
+        { initialProps: { exchanges: [exchange('asking', change)] } }
+      );
+      expect(tool.preview).not.toHaveBeenCalled();
+      expect(shownAppearance('theme')).toBe('light');
+      expect(useSettingsStore.getState().settings.theme).toBe('dark');
+      rerender({ exchanges: [exchange(null, change)] });
+      expect(shownAppearance('theme')).toBe('dark');
+    });
+
+    it("ends at once on Don't apply", () => {
+      const change = lighter();
+      const { rerender } = renderHook(() =>
+        useChangePreview([exchange('asking', change)], adapter(), 'designer')
+      );
+      expect(shownAppearance('theme')).toBe('light');
+      useAskAiDecisions.setState({
+        decisions: { toolu_a: { outcome: 'declined', summary: 'Light' } },
+      });
+      rerender();
+      expect(shownAppearance('theme')).toBe('dark');
+    });
+
+    it('ends when the reader picks the saved value again', () => {
+      renderHook(() =>
+        useChangePreview([exchange('asking', lighter('toolu_p'))], adapter(), 'layout')
+      );
+      expect(shownAppearance('theme')).toBe('light');
+      useSettingsStore.getState().updateSetting('theme', 'dark');
+      expect(shownAppearance('theme')).toBe('dark');
+    });
+
+    it('keeps showing when the reader picks the saved value of another setting', () => {
+      renderHook(() =>
+        useChangePreview([exchange('asking', lighter('toolu_o'))], adapter(), 'layout')
+      );
+      const { defaultDrawerWidth } = useSettingsStore.getState().settings;
+      useSettingsStore.getState().updateSetting('defaultDrawerWidth', defaultDrawerWidth);
+      expect(shownAppearance('theme')).toBe('light');
+    });
+
+    it('ends for good at a hand edit, so the reader sees what they picked', () => {
+      const tool = adapter();
+      const { rerender } = renderHook(
+        ({ exchanges }) => useChangePreview(exchanges, tool, 'layout'),
+        { initialProps: { exchanges: [exchange('asking', lighter('toolu_h'))] } }
+      );
+      expect(shownAppearance('theme')).toBe('light');
+      useSettingsStore.getState().updateSetting('accentColor', 'rose');
+      expect(shownAppearance('theme')).toBe('dark');
+      // A new copy of the same call, as a chat update can make.
+      rerender({ exchanges: [exchange('asking', lighter('toolu_h'))] });
+      expect(shownAppearance('theme')).toBe('dark');
+      expect(shownAppearance('accentColor')).toBe('rose');
+    });
   });
 });

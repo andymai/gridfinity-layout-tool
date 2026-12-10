@@ -3,12 +3,15 @@ import {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
   PROPOSE_CHANGES,
+  APPEARANCE_CHANGES_DECLINED,
+  APPEARANCE_CHANGES_UNAVAILABLE,
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
+  PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
@@ -16,6 +19,7 @@ import {
   formatMyDesigns,
   formatProposeCutoutChanges,
   formatProposeDesignChanges,
+  formatProposeAppearanceChanges,
   formatProposeBaseplateChanges,
   formatMyLayouts,
   formatMySettings,
@@ -26,6 +30,7 @@ import {
   formatReadMyLayout,
   formatReadPhotoOutlines,
   myDesignsData,
+  proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeCutoutChangesData,
   proposeDesignChangesData,
@@ -40,6 +45,7 @@ import {
 } from '../agent/index.js';
 import type {
   MyDesignsData,
+  ProposeAppearanceChangesData,
   ProposeBaseplateChangesData,
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
@@ -218,6 +224,19 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
 export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
   ...CLIENT_TOOLS,
   ...APP_READS,
+  [
+    PROPOSE_APPEARANCE_CHANGES,
+    {
+      kind: 'change',
+      label: () => 'Preparing changes to the appearance',
+      step: { key: 'proposeAppearanceChanges' },
+      output: proposeAppearanceChangesData,
+      format: (data, input) =>
+        formatProposeAppearanceChanges(data as ProposeAppearanceChangesData, summaryOf(input)),
+      declined: APPEARANCE_CHANGES_DECLINED,
+      unavailable: APPEARANCE_CHANGES_UNAVAILABLE,
+    },
+  ],
   [
     PROPOSE_BASEPLATE_CHANGES,
     {

@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo } from 'react';
 import { create } from 'zustand';
-import { useSettingsStore } from '@/core/store';
 import { useThreeColors, type ThreeColors } from '@/shared/hooks/useThemeEffect';
+import { shownAppearance, useShownAppearance } from '@/shared/hooks/appearancePreview';
 import { previewPalette } from './previewPalette';
 
 /**
@@ -21,13 +21,13 @@ export function isPreviewCaptureThemeOnly(): boolean {
 }
 
 export function hasCustomPreviewBackground(): boolean {
-  return useSettingsStore.getState().settings.previewBackground !== 'theme';
+  return shownAppearance('previewBackground') !== 'theme';
 }
 
 /** True while this canvas draws a picked backdrop color, not the theme's. */
 export function useCustomPreviewBackdrop(): boolean {
   const inScope = useContext(PreviewBackgroundScope);
-  const background = useSettingsStore((s) => s.settings.previewBackground);
+  const background = useShownAppearance('previewBackground');
   const themeOnly = useCaptureColors((s) => s.themeOnly);
   return inScope && !themeOnly && background !== 'theme';
 }
@@ -36,7 +36,7 @@ export function useCustomPreviewBackdrop(): boolean {
 export function usePreviewColors(): ThreeColors {
   const theme = useThreeColors();
   const custom = useCustomPreviewBackdrop();
-  const background = useSettingsStore((s) => s.settings.previewBackground);
+  const background = useShownAppearance('previewBackground');
   return useMemo(
     () => (custom ? previewPalette(theme, background) : theme),
     [custom, theme, background]

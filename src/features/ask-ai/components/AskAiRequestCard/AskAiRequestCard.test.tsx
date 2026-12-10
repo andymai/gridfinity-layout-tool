@@ -8,6 +8,9 @@ import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiRequestCard } from './AskAiRequestCard';
+import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
+import { useSettingsStore } from '@/core/store';
+import { prepareAppearanceCall } from '../../utils/appearanceCalls';
 
 const request = (calls: ReaderRequest['calls']): ReaderRequest => ({
   pending: {},
@@ -231,6 +234,29 @@ describe('AskAiRequestCard', () => {
     expect(
       screen.getByText('These changes are for the bin designer. Switch to Bins to apply them.')
     ).toBeInTheDocument();
+  });
+
+  it('applies appearance changes from any tool, with the rows of Settings', () => {
+    useSettingsStore.getState().updateSetting('theme', 'dark');
+    const look = request([
+      prepareAppearanceCall({
+        id: 'toolu_a',
+        name: PROPOSE_APPEARANCE_CHANGES,
+        input: { summary: 'Use the light theme', set: [{ path: 'theme', value: 'light' }] },
+      }),
+    ]);
+    for (const toolMode of ['layout', 'designer', 'baseplate'] as const) {
+      const onAnswer = vi.fn();
+      const { unmount } = render(
+        <AskAiRequestCard request={look} onAnswer={onAnswer} toolMode={toolMode} />
+      );
+      expect(screen.getByText('Use the light theme')).toBeInTheDocument();
+      expect(screen.getByText('Appearance')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+      expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+      unmount();
+    }
+    useSettingsStore.getState().resetSettingKeys(['theme']);
   });
 
   it('says what Apply does on the first change card, until the first Apply', () => {

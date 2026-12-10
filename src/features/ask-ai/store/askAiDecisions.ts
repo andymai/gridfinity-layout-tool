@@ -11,8 +11,8 @@ export interface Decision {
   /** The layout after an applied set, with the bins it added or changed marked. */
   readonly grid?: { readonly width: number; readonly depth: number };
   readonly bins?: readonly PreviewBin[];
-  /** A change of the open bin design, whose Undo the designer owns. */
-  readonly tool?: 'design';
+  /** A change whose Undo its own owner keeps: the open bin design, or the appearance settings. */
+  readonly tool?: 'design' | 'appearance';
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
 }

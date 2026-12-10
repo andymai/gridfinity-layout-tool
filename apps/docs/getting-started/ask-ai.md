@@ -11,6 +11,7 @@ sources:
   - src/shell/AskAi/
   - src/agent/contract/commands.ts
   - src/agent/contract/cutoutChanges.ts
+  - src/agent/contract/appearanceChanges.ts
   - src/core/cqrs/changeSet/schema.ts
   - api/_lib/docsAsk/tools.ts
 ---
@@ -66,8 +67,9 @@ Answers can be wrong. Check each change before you apply it, and check each size
 | Layout editor       | Plan a drawer from its size. Add, move, resize, rename and delete bins. Set what a bin holds. Put bins in the stash. Add categories and layers. Link bins to a design. |
 | Bin designer        | Change the settings of the open design, or start a new design. Add, change, arrange and remove pockets. Add a tool set. Cut a pocket for a tool in a photo.            |
 | Baseplate generator | Change the baseplate settings of the open layout.                                                                                                                      |
+| Any tool            | Change the theme, the accent color, the UI density and the background behind the 3D preview.                                                                           |
 
-You can ask from any tool. When a change is for another tool, the app opens that tool and shows the change there: the layout editor for a layout change, the baseplate generator for a baseplate change, and the bin designer for a new design. For a change to a design that you have already, open the design in the bin designer first.
+You can ask from any tool. When a change is for another tool, the app opens that tool and shows the change there: the layout editor for a layout change, the baseplate generator for a baseplate change, and the bin designer for a new design. An appearance change opens no tool. For a change to a design that you have already, open the design in the bin designer first.
 
 ## Let Ask AI read your work
 
@@ -96,6 +98,7 @@ While a card waits for your answer, the tool shows the change:
 - **Layout editor.** Dashed outlines on the grid mark the bins that the change adds, moves or edits. The grid dims each bin that leaves its place. The grid shows one layer at a time, so switch layers to see a change on another layer. When the change adds a layer, the grid shows that layer only after you apply the change. You can still edit the layout, and the outlines follow your edits.
 - **Bin designer.** The 3D preview shows the changed bin. For a change to pockets, the cutout editor marks the pockets as ghosts. When placed bins link to the design, the card lists the bins that resize, keep their size or unlink.
 - **Baseplate generator.** The preview shows the changed baseplate.
+- **Appearance.** The app shows the new theme, accent color and background. The UI density changes when you apply the change. To revert an appearance change, click <Ui k="common.undo" /> on its card. Undo in the app does not revert it.
 
 <Screenshot id="getting-started-ask-ai-design" alt="The bin designer with a Preview badge on the 3D view. The view shows a taller bin with a label tab, and the Proposed change card lists the height and the label tab." spec="Bin designer, desktop 1440 x 900 px, a 2 x 1 bin of 6 units named Marker bin, Ask AI open. Ask for a taller bin with a label tab. Crop from the right edge of the side panel to the right edge of the window, below the header." />
 

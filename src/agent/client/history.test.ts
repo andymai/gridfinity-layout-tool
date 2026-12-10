@@ -307,7 +307,7 @@ describe('the change sets of a stored turn', () => {
     const names = Object.entries(contract)
       .filter(([key]) => key.startsWith('PROPOSE_'))
       .map(([, name]) => name as string);
-    expect(names).toHaveLength(4);
+    expect(names).toHaveLength(5);
     const messages = [names.map((name, index) => call(`toolu_${index}`, name))];
     expect(changeCalls({ messages })).toEqual(
       names.map((_, index) => ({ id: `toolu_${index}`, summary: `Set toolu_${index}` }))

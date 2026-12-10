@@ -151,6 +151,12 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/baseplate', 'en', 'app')).toContain(
       'propose_baseplate_changes'
     );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
+      'call propose_appearance_changes; the reader applies it from any tool'
+    );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain(
+      'propose_appearance_changes'
+    );
   });
 
   it('guides /arrange to one arrangement through the pocket tool, and the shrink to the design tool', () => {

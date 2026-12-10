@@ -40,20 +40,25 @@ export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiD
     });
   const step = undoStepOf(callId);
   const layoutOnTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
-  // A design change is on top of the designer's own history, in that design.
-  const owner = decision?.tool === 'design' ? changeOwnerOf('design') : undefined;
+  // A design change is on top of the designer's own history, in that design;
+  // an appearance change, while the settings still hold what it wrote.
+  const owner = decision?.tool === undefined ? undefined : changeOwnerOf(decision.tool);
   const subscribe = useCallback(
     (listener: () => void) => owner?.subscribe(listener) ?? noop,
     [owner]
   );
-  const designOnTop = useSyncExternalStore(subscribe, () => owner?.canUndo(callId) ?? false);
+  const ownerOnTop = useSyncExternalStore(subscribe, () => owner?.canUndo(callId) ?? false);
   const design = decision?.tool === 'design';
+  const appearance = decision?.tool === 'appearance';
   const onTop = design
-    ? designOnTop && toolMode === 'designer' && decision.created !== true
-    : layoutOnTop;
+    ? ownerOnTop && toolMode === 'designer' && decision.created !== true
+    : appearance
+      ? ownerOnTop
+      : layoutOnTop;
   // In a shared live room a restore can drop the others' edits, which skip the
-  // command bus, so the row offers no Undo there.
+  // command bus, so the row offers no Undo there. Appearance is this device's own.
   const { isCollaborative } = useCollabMode();
+  const sharedRoom = isCollaborative && !appearance;
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   return (
@@ -99,7 +104,7 @@ export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiD
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
       </div>
-      {applied && onTop && !isCollaborative && (
+      {applied && onTop && !sharedRoom && (
         <Button
           size="sm"
           variant="secondary"
@@ -120,7 +125,7 @@ export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiD
               ))}
             </svg>
           }
-          onClick={() => (design ? owner?.undo(callId) : useHistoryStore.getState().undo())}
+          onClick={() => (owner ? owner.undo(callId) : useHistoryStore.getState().undo())}
         >
           {t('common.undo')}
         </Button>
