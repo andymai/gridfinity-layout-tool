@@ -87,6 +87,7 @@ graph TB
 | `/api/community/prints`         | PUT            | 10/day     | Create or replace the caller's own print report                  |
 | `/api/community/prints`         | DELETE         | 60/day     | Delete the caller's own print report                             |
 | `/api/community/prints`         | POST           | 10/hour    | `{ action: 'report' }` flag someone else's print report          |
+| `/api/bin-files/[id]`           | GET            | 30/hour    | A bin's print file, made once, as a 302 to its blob              |
 
 See [`auth/README.md`](./auth/README.md) for the OAuth setup and [`sync/README.md`](./sync/README.md) for sync semantics, quotas, and the LWW + tombstone state machine.
 
@@ -117,6 +118,10 @@ Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the 
 ## OAuth for assistants (`oauth/`, `_lib/oauth/`)
 
 Our OAuth 2.1 server gives an assistant a token for a maker's account. Off unless `MCP_ACCOUNT_ACCESS_ENABLED=true`: each endpoint then refuses, except `oauth/grants.ts`, `oauth/proposals.ts` and `oauth/versions.ts`, which need only the app session. `staff` opens it only to the account ids in `MCP_ACCOUNT_ACCESS_STAFF` (`oauth/consent.ts`, `_lib/mcp/accountAuth.ts`). `oauth/metadata.ts` serves both discovery documents (the `/.well-known/` rewrites). `oauth/authorize.ts` resolves the client from its metadata document (`_lib/oauth/client.ts`, with the SSRF guards) and keeps the request for 10 minutes. A cookie ties the request to its browser. The POST of `oauth/consent.ts` makes the code. `oauth/token.ts` exchanges a code with its PKCE verifier, or a refresh token. `_lib/oauth/store.ts` holds the rules: Redis keeps a code or a token only as a hash, and a grant record holds the account, the client and the scopes. A code or a refresh token works one time, and a second use ends the grant. `mcp/account.ts` serves the MCP tools to a call with an access token for this resource (`_lib/mcp/accountAuth.ts`), and answers 401 with a challenge without one. Both MCP endpoints run `_lib/mcp/door.ts` with one daily cap. `library:read` runs the reads (`_lib/mcp/accountTools.ts`), `library:write` the saves (`_lib/mcp/accountStore.ts`) and the proposals (`_lib/mcp/proposalStore.ts`), and `library:edit` the direct changes and the kept versions (`_lib/mcp/editTools.ts`). Each grant lists all of these tools. A call without its scope gets 403 with an `insufficient_scope` challenge (`scopeChallenge`), so a client can ask the maker for the scope.
+
+## Bin print files (`bin-files/[id].ts`, `_lib/binFilesLink.ts`)
+
+`createBinFilesLink(designFile, format)` keeps the design and the format in Redis for 24 hours under a random UUID and returns `/api/bin-files/<uuid>`. A GET answers 302 to the Blob `bin-files/<sha256 of design, format, app version>/<file name>`, which the first GET makes: the designer's download with Split off, a 3MF with `DEFAULT_PRINT_SETTINGS`. 410 for an unknown or expired link, 422 with the reason for an STL imprint or a design that fails the designer's rules, 500 when generation fails, 503 unless `BIN_FILES_ENABLED=true`. A new file counts against `binFiles.make` (30 an hour per IP) and `BIN_FILES_DAILY_CAP` (300 a day, closed in production without Redis); a redirect to an existing blob counts for neither. `scripts/build-bin-files-server.ts` bundles `src/server/binFiles.ts` with the kernel, which reads `node_modules/occt-wasm/dist/occt-wasm.wasm` and `src/shared/fonts/assets/` from disk, so the function's `includeFiles` must ship them.
 
 ## GPU trace token (`trace-token.ts`, `_lib/traceToken.ts`)
 

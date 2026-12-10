@@ -12,19 +12,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadFont } from 'brepjs';
 import { isErr } from '@/core/result';
-import type { TextFontFamily } from '@/shared/types/bin';
+import { TEXT_FONT_FILES } from '@/shared/fonts/fontFiles';
+
+export { TEXT_FONT_FILES };
 
 const FONT_DIR = resolve(import.meta.dirname, '..', 'shared', 'fonts', 'assets');
-
-export const TEXT_FONT_FILES: Record<TextFontFamily, string> = {
-  atkinson: 'AtkinsonHyperlegible-Regular.ttf',
-  'atkinson-bold': 'AtkinsonHyperlegible-Bold.ttf',
-  'jetbrains-mono': 'JetBrainsMono-Regular.ttf',
-  'jetbrains-mono-bold': 'JetBrainsMono-Bold.ttf',
-  'barlow-condensed': 'BarlowCondensed-SemiBold.ttf',
-  poppins: 'Poppins-SemiBold.ttf',
-  'allerta-stencil': 'AllertaStencil-Regular.ttf',
-};
 
 /** Faces a design using the shipped defaults can reach. */
 export const DEFAULT_TEST_FONTS = ['atkinson', 'atkinson-bold', 'allerta-stencil'] as const;

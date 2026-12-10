@@ -50,8 +50,8 @@ import {
   buildBinDownloadPayload,
   buildReportIssueUrl,
   buildSplit3MFPieces,
-  runSplitBinExport,
 } from '@/features/bin-designer/utils/binDownloadHelpers';
+import { runSplitBinExport } from '@/features/bin-designer/utils/splitBinExport';
 import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
 import {

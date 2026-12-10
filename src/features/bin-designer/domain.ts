@@ -393,6 +393,52 @@ export function readDesignFile(json: string): { name: string; params: Settings }
   return loaded === null ? null : { name: name.trim().slice(0, 64), params: loaded };
 }
 
+export interface DesignForFilesRefusal {
+  readonly kind: 'file' | 'imprint' | 'rules';
+  readonly reason: string;
+}
+
+const hasMeshCutout = (cutouts: unknown): boolean =>
+  Array.isArray(cutouts) &&
+  cutouts.some(
+    (c: unknown) =>
+      typeof c === 'object' && c !== null && (c as { shape?: unknown }).shape === 'mesh'
+  );
+
+/**
+ * The design that a print file is made from, or why it cannot be made. Its
+ * imprints are checked before the load, which refuses a mesh pocket whose
+ * file it does not hold.
+ */
+export function designForFiles(
+  json: string
+): Result<{ name: string; params: BinParams }, DesignForFilesRefusal> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    raw = null;
+  }
+  const params = (raw as { params?: { cutouts?: unknown; lid?: { cutouts?: unknown } } } | null)
+    ?.params;
+  if (hasMeshCutout(params?.cutouts) || hasMeshCutout(params?.lid?.cutouts)) {
+    return err({
+      kind: 'imprint',
+      reason: 'The design has an STL imprint, and the server does not make files with one.',
+    });
+  }
+  const read = readDesignFile(json);
+  if (read === null) {
+    return err({ kind: 'file', reason: 'The design file is not one that the bin designer opens.' });
+  }
+  const problem = RULES.check(read.params);
+  if (problem !== null) {
+    const where = problem.path === null ? '' : `${problem.path}: `;
+    return err({ kind: 'rules', reason: `${where}${problem.reason}` });
+  }
+  return ok({ name: read.name, params: read.params as unknown as BinParams });
+}
+
 /** Settings from outside the designer, as it loads them. Null for settings that it refuses. */
 export function loadBinDesign(params: unknown): Settings | null {
   if (!validateImportedBinParams(params, plain).valid) return null;

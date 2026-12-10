@@ -1,0 +1,71 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { BIN_FILE_FORMATS, BIN_FILES_APP_VERSION } from './binFiles/index.js';
+import type { BinFileFormat } from './binFiles/index.js';
+import { binFilesLinkKey } from './redisKeys.js';
+import { getRedis } from './rateLimit.js';
+import { getBaseUrl } from './shared.js';
+
+export const BIN_FILES_LINK_TTL_SECONDS = 24 * 60 * 60;
+export const BIN_FILES_DEFAULT_DAILY_CAP = 300;
+
+export interface BinFilesLinkRecord {
+  /** The design file JSON. */
+  readonly design: string;
+  readonly format: BinFileFormat;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function isBinFilesLinkId(id: unknown): id is string {
+  return typeof id === 'string' && UUID_RE.test(id);
+}
+
+export function isBinFileFormat(format: unknown): format is BinFileFormat {
+  return (BIN_FILE_FORMATS as readonly unknown[]).includes(format);
+}
+
+/**
+ * A link that makes the design's print file on its first GET, valid for 24
+ * hours. Throws without Redis, which holds the design behind the link.
+ */
+export async function createBinFilesLink(
+  designFile: string | object,
+  format: BinFileFormat
+): Promise<string> {
+  const redis = getRedis();
+  if (!redis) throw new Error('Bin-files links need Redis.');
+  const id = randomUUID();
+  const record: BinFilesLinkRecord = {
+    design: typeof designFile === 'string' ? designFile : JSON.stringify(designFile),
+    format,
+  };
+  await redis.set(binFilesLinkKey(id), JSON.stringify(record), 'EX', BIN_FILES_LINK_TTL_SECONDS);
+  return `${getBaseUrl()}/api/bin-files/${id}`;
+}
+
+export function parseBinFilesLinkRecord(raw: string): BinFilesLinkRecord | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof value !== 'object' || value === null) return null;
+  const { design, format } = value as Record<string, unknown>;
+  return typeof design === 'string' && isBinFileFormat(format) ? { design, format } : null;
+}
+
+/**
+ * The Blob folder of a design's file. The app version is in the hash, so a
+ * release that changes the geometry makes the file again.
+ */
+export function binFilesFolder(record: BinFilesLinkRecord): string {
+  const hash = createHash('sha256')
+    .update(record.design)
+    .update('\0')
+    .update(record.format)
+    .update('\0')
+    .update(BIN_FILES_APP_VERSION)
+    .digest('hex');
+  return `bin-files/${hash}/`;
+}
