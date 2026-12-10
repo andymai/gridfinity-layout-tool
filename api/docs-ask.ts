@@ -163,7 +163,7 @@ function sizeAfter(turn: TurnRequest, stored: StoredTurn | null, tokens: number 
 async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undefined> {
   const { source, run, tools, head, dropped } = turn.chat;
   const sent: unknown[] = [...turn.earlier.messages];
-  const traceId = randomUUID();
+  const traceId = turn.earlier.trace?.id ?? randomUUID();
   const started = performance.now();
   const abort = new AbortController();
   // The request ended when its body was read; only the response closes when the reader leaves.
@@ -299,6 +299,8 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     generations: progress.generations,
     photo: turn.photo !== undefined,
     staff: turn.staff,
+    earlier: turn.earlier.trace,
+    waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,
   });
   return undefined;
 }

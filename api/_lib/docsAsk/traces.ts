@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FeedbackDetail } from '../agent/index.js';
 import { captureServerEvent } from '../serverEvents.js';
 
@@ -44,6 +45,17 @@ export interface AskTrace {
   readonly photo: boolean;
   /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
   readonly staff: boolean;
+  /** The question's earlier requests, from the envelope that this request resumes. */
+  readonly earlier?: EarlierRequests;
+  /** The names of the browser calls that this request ended to wait for. */
+  readonly waitsFor?: readonly string[];
+}
+
+export interface EarlierRequests {
+  readonly seconds: number;
+  readonly costUsd: number;
+  readonly steps: readonly string[];
+  readonly links: readonly string[];
 }
 
 // A tab's chat id is the distinct id, so events carry no person profile.
@@ -101,11 +113,18 @@ function toolMessages(before: Generation | undefined): unknown[] {
   );
 }
 
+/**
+ * A question is one trace over its requests. PostHog shows the input and the
+ * output of a trace's earliest `$ai_trace` event, so a request that waits for
+ * the browser sends a span instead, and the request that ends the question
+ * sends the one `$ai_trace` event, with the totals of the whole question.
+ */
 export function sendAskTrace(trace: AskTrace): void {
   const shared = {
     $ai_trace_id: trace.traceId,
     $ai_session_id: trace.sessionId,
     docs_ask_staff: trace.staff,
+    docs_ask_door: trace.door,
   };
   for (const [index, g] of trace.generations.entries()) {
     send('$ai_generation', trace.sessionId, {
@@ -134,6 +153,20 @@ export function sendAskTrace(trace: AskTrace): void {
   }
   // No generation of this request follows a round that waits for the browser or that ends the turn early.
   const unread = toolMessages(trace.generations.at(-1));
+  if (trace.waitsFor !== undefined) {
+    // A latency on the span would stop PostHog from summing the generations' latency.
+    send('$ai_span', trace.sessionId, {
+      ...shared,
+      $ai_parent_id: trace.traceId,
+      $ai_span_id: randomUUID(),
+      $ai_span_name: 'browser-wait',
+      $ai_input_state: { calls: trace.waitsFor },
+      $ai_output_state: { toolResults: unread },
+    });
+    return;
+  }
+  const { earlier } = trace;
+  const costUsd = trace.generations.reduce((sum, g) => sum + g.costUsd, 0);
   send('$ai_trace', trace.sessionId, {
     ...shared,
     $ai_span_name: 'docs-ask',
@@ -142,16 +175,15 @@ export function sendAskTrace(trace: AskTrace): void {
       answer: trace.answer,
       ...(unread.length > 0 ? { toolResults: unread } : {}),
     },
-    $ai_latency: trace.latencySeconds,
+    $ai_latency: (earlier?.seconds ?? 0) + trace.latencySeconds,
     $ai_is_error: trace.error !== null,
     ...(trace.error === null ? {} : { $ai_error: trace.error }),
-    docs_ask_door: trace.door,
     docs_ask_corpus_version: trace.corpusVersion,
-    docs_ask_steps: trace.steps,
-    docs_ask_pages: trace.links,
+    docs_ask_steps: [...(earlier?.steps ?? []), ...trace.steps],
+    docs_ask_pages: [...(earlier?.links ?? []), ...trace.links],
     docs_ask_doc_gap: trace.docGap,
     docs_ask_photo: trace.photo,
-    docs_ask_cost_usd: trace.generations.reduce((sum, g) => sum + g.costUsd, 0),
+    docs_ask_cost_usd: (earlier?.costUsd ?? 0) + costUsd,
   });
 }
 
