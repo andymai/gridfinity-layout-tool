@@ -1,0 +1,24 @@
+api/functionFiles.test.ts
+  s_92ac8ecdf864f5::t_e000ff2309c014 5,39-54,56-58,60
+  s_92ac8ecdf864f5::t_77ba4d1fc97aa3 55,59
+  s_92ac8ecdf864f5::t_1393e34049db7c 61
+vercel.json
+  s_92ac8ecdf864f5::t_77ba4d1fc97aa3 42-44
+  s_92ac8ecdf864f5::t_bdee7dc76e23d4 35,39,41,45-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "25dc988777b34279c9d8ef09d54584aae71c5d94",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
