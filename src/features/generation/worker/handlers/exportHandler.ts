@@ -2,7 +2,6 @@
  * EXPORT, EXPORT_BASEPLATE, EXPORT_DIVIDERS, and EXPORT_COMBINED message handlers.
  */
 
-import { unwrap, compound, exportSTEP, translate } from 'brepjs';
 import type {
   ExportMessage,
   ExportBaseplateMessage,
@@ -16,45 +15,21 @@ import type {
   ExportFitTestMessage,
   ExportDividersMessage,
   ExportCombinedMessage,
-  ExportCombinedPayload,
-  CombinedCompanion,
   CombinedExportPiece,
 } from '../../bridge/types';
-import type { BinParams } from '@/shared/types/bin';
-import { dividerInterior, slottedHasDividers } from '@/shared/utils/slotMath';
 import { exportBin } from '../generators/binGenerator';
-import { deriveDimensions } from '../generators/pipeline/context';
-import { getLastSolid } from '../generators/shapeCache';
+import { exportCombinedPieces } from '../generators/combinedExport';
 import { exportBaseplate, exportConnectorKey } from '../generators/baseplateGenerator';
 import { exportMargin } from '../generators/baseplateMargin';
 import { exportConnectorSample } from '../generators/connectorSample';
 import { exportLabelPlates } from '../generators/labelPlateBuilder';
 import { exportLabelFitSample } from '../generators/labelFitSample';
-import { exportDividers, exportDividerPiecesSeparately } from '../generators/dividerExport';
-import { buildUniqueDividerPieces } from '../generators/dividerBuilder';
-import { exportLidPieces } from '../generators/lidOrchestrator';
-import { slideLidPlanForParams } from '@/shared/types/bin';
-import {
-  buildAssembledFeetSolids,
-  exportDetachableFeet,
-} from '../generators/detachableFeetOrchestrator';
-import {
-  buildSeatedSlideTray,
-  exportSlideTrayPieces,
-  shouldGenerateSlideTray,
-} from '../generators/slideOrchestrator';
-import { buildKnifeRestSolid, exportKnifeRestPieces } from '../generators/knifeRestBuilder';
-import { knifeRestMatedOffset, planKnifeRest } from '@/shared/utils/knifeRestPlan';
+import { exportDividers } from '../generators/dividerExport';
 import { exportSlideFitSample } from '../generators/slideFitSample';
 import { exportDividerFitSample } from '../generators/dividerFitSample';
 import { exportFitTestSlice } from '../generators/fitTestSlice';
 import { exportFitTestOutline } from '../generators/fitTestOutline';
 import { ensureDesignFonts, ensureFontsLoaded } from '../wasmInstantiator';
-import type { FaceGroupData } from '@/shared/types/generation';
-import { buildLid, buildStackPlate } from '../generators/lidBuilder';
-import { lidAnchorZ } from '../generators/lidConstants';
-import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/shared/types/bin';
-import { hasDetachableFeet, shouldGenerateLid } from '@/shared/types/bin';
 import {
   runExport,
   reportProgress,
@@ -62,8 +37,6 @@ import {
   extractExportTransferBuffers,
   latchOutOfMemory,
 } from './workerContext';
-import { buildPlacedSlantSupport, exportSlantSupport } from '../generators/slantSupportBuilder';
-import { planSlantSupport } from '@/shared/utils/slantPlan';
 
 export async function handleExport(message: ExportMessage): Promise<void> {
   const payload = message.payload;
@@ -303,248 +276,23 @@ export async function handleExportDividers(message: ExportDividersMessage): Prom
   );
 }
 
-/** The parts a combined export builds after the bin, in the order it builds them. */
-const COMPANIONS: readonly CombinedCompanion[] = [
-  'dividers',
-  'lid',
-  'feet',
-  'slide-tray',
-  'knife-rest',
-  'slant-support',
-];
-
-function hasRemovableDividers(params: BinParams): boolean {
-  return params.style === 'slotted' && slottedHasDividers(params.slotConfig);
-}
-
-/** Whether the design has `companion`, by the test its exporter starts with. */
-function hasCompanion(companion: CombinedCompanion, params: BinParams): boolean {
-  switch (companion) {
-    case 'dividers':
-      return hasRemovableDividers(params);
-    case 'lid':
-      return shouldGenerateLid(params);
-    case 'feet':
-      return hasDetachableFeet(params.base);
-    case 'slide-tray':
-      return shouldGenerateSlideTray(params);
-    case 'knife-rest':
-      return planKnifeRest(params)?.style === 'companion';
-    case 'slant-support':
-      return planSlantSupport(params) !== null;
-  }
-}
-
-interface CompanionExport {
-  readonly pieces: readonly CombinedExportPiece[];
-  readonly lidFaceGroups?: readonly FaceGroupData[];
-}
-
-function labelled(label: string, exported: { readonly data: ArrayBuffer } | null): CompanionExport {
-  return { pieces: exported ? [{ data: exported.data, label }] : [] };
-}
-
-/** One companion's pieces, or none when the design does not have it. */
-async function exportCompanion(
-  companion: CombinedCompanion,
-  payload: ExportCombinedPayload
-): Promise<CompanionExport> {
-  const { params, format, tolerance, angularTolerance, bedFit } = payload;
-  switch (companion) {
-    case 'dividers':
-      return {
-        pieces: hasRemovableDividers(params)
-          ? await exportDividerPiecesSeparately(params, format, tolerance, angularTolerance, bedFit)
-          : [],
-      };
-    case 'lid':
-      return exportLidPieces(params, format, tolerance, angularTolerance, bedFit);
-    case 'feet':
-      return labelled(
-        'feet',
-        await exportDetachableFeet(params, format, tolerance, angularTolerance)
-      );
-    case 'slide-tray':
-      return {
-        pieces: await exportSlideTrayPieces(params, format, tolerance, angularTolerance, bedFit),
-      };
-    case 'knife-rest':
-      return {
-        pieces: await exportKnifeRestPieces(params, format, tolerance, angularTolerance, bedFit),
-      };
-    case 'slant-support':
-      return labelled(
-        'slant-support',
-        await exportSlantSupport(params, format, tolerance, angularTolerance)
-      );
-  }
-}
-
 /**
- * Combined bin + dividers export.
- *
- * Returns labeled pieces for the main thread to package per format:
- * - STL: multiple pieces (bin + divider per axis) → main thread ZIPs them
- * - STEP: single compound assembly piece, unless `separatePieces` asks for one
- *   file per part (a split export takes its companions this way)
- * - No dividers: single bin piece (same as regular export)
+ * Combined bin + companions export. Returns labeled pieces for the main thread
+ * to package per format; see `exportCombinedPieces`.
  */
 export async function handleExportCombined(message: ExportCombinedMessage): Promise<void> {
   const { payload } = message;
-  const { params, requestId, format, separatePieces, only } = payload;
-  await ensureDesignFonts(params);
+  const { requestId, ...input } = payload;
+  await ensureDesignFonts(input.params);
 
   await runExport(
     requestId,
     'COMBINED_EXPORT_RESULT',
-    async () => {
-      if (only) {
-        const part = await exportCompanion(only, payload);
-        reportProgress(requestId, 'merge', 1);
-        return { pieces: part.pieces, format, lidFaceGroups: part.lidFaceGroups };
-      }
-
-      // Export the bin first (regenerates solid if needed). exportBin runs
-      // at the fixed export tolerance; the explicit `tolerance` /
-      // `angularTolerance` from the payload still flow into divider and lid
-      // exports below which carry their own tessellation knobs. The bin is the
-      // bulk of the work, so map its progress to 0–95% and report 100% once the
-      // (fast) divider/lid pieces finish below.
-      const binResult = await exportBin(params, format, (p) =>
-        reportProgress(requestId, 'merge', p * 0.95)
-      );
-
-      // Read from the same list the piece loop below walks, so a part added
-      // there cannot take the bin-only return and drop out of the export.
-      const companions = COMPANIONS.filter((c) => hasCompanion(c, params));
-
-      if (companions.length === 0) {
-        reportProgress(requestId, 'merge', 1);
-        return {
-          pieces: [{ data: binResult.data, label: 'bin' }] as CombinedExportPiece[],
-          format,
-          faceGroups: binResult.faceGroups,
-        };
-      }
-
-      if (format === 'step' && separatePieces !== true) {
-        // STEP: create compound assembly of bin + divider solids + lid
-        const binSolid = getLastSolid();
-        if (!binSolid) throw new Error('Failed to get bin solid for compound assembly');
-
-        const { innerW, innerD } = dividerInterior(params);
-        const stepDims = deriveDimensions(params, true);
-        const wallHeight = stepDims.wallHeight;
-        const hasLip = params.base.stackingLip;
-
-        const hasLid = companions.includes('lid');
-        const dividerSolids = companions.includes('dividers')
-          ? buildUniqueDividerPieces(params, innerW, innerD, wallHeight, hasLip).map((p) => p.shape)
-          : [];
-        // Lid is built in lid-local Z (Y=0 = lid floor top). Lift it so the
-        // mating cavity (Y = anchorZ, negative) sits on the bin's stacking-lip
-        // top, matching the preview's lidGroupZ. `lipTopZ` rather than a local
-        // restatement of it: the bin's own magnet posts derive from the same
-        // plane, so a second opinion here parts them.
-        // try/finally releases divider + lid solids even if compound or
-        // exportSTEP throws (binSolid is owned by shapeCache; don't free it).
-        // A sliding lid does not mate onto the lip: it hangs in a channel a
-        // fixed depth under the WALL top, which is the plane its whole plan is
-        // stated against. Its XY placement is already baked into the plate, so
-        // the assembly only has to seat it in Z.
-        const slidePlan = slideLidPlanForParams(params).geometry;
-        const lidZ = slidePlan
-          ? stepDims.wallTopZ - slidePlan.plateTopBelowWallTopMm
-          : stepDims.lipTopZ -
-            lidAnchorZ(params.heightUnitMm, LID_FIT_CLEARANCE, resolveLidCavityExtraMm(params));
-        let lidSolid = hasLid ? buildLid(params) : null;
-        // Separate baseplate (glue-on) rides on top of the lid floor in the
-        // assembly, at the same lift as the lid. buildStackPlate returns null
-        // unless the lid opted into separateStackPlate.
-        let stackPlateSolid = hasLid ? buildStackPlate(params) : null;
-        // Separate solids inside the compound, never fused into the bin — they
-        // are pressed on after printing.
-        const feetSolids = buildAssembledFeetSolids(params) ?? [];
-        // The rest is built in its own print frame, centred on itself, so the
-        // assembly has to step it out past the exit wall — left where it is, it
-        // would sit inside the block it stands next to.
-        const restPlan = companions.includes('knife-rest') ? planKnifeRest(params) : null;
-        let restSolid = restPlan ? buildKnifeRestSolid(params, restPlan, true) : null;
-        const slantSupportPlan = planSlantSupport(params);
-        const supportSolid = slantSupportPlan
-          ? buildPlacedSlantSupport(params, slantSupportPlan, true)
-          : null;
-        const traySolid = companions.includes('slide-tray') ? buildSeatedSlideTray(params) : null;
-        try {
-          if (lidSolid) {
-            const positioned = translate(lidSolid, [0, 0, lidZ]);
-            lidSolid.delete();
-            lidSolid = positioned;
-          }
-          if (stackPlateSolid) {
-            const positioned = translate(stackPlateSolid, [0, 0, lidZ]);
-            stackPlateSolid.delete();
-            stackPlateSolid = positioned;
-          }
-          if (restSolid && restPlan) {
-            const offset = knifeRestMatedOffset(params, restPlan);
-            const positioned = translate(restSolid, [offset.x, offset.y, 0]);
-            restSolid.delete();
-            restSolid = positioned;
-          }
-          const assembly = compound([
-            binSolid,
-            ...dividerSolids,
-            ...(lidSolid ? [lidSolid] : []),
-            ...(stackPlateSolid ? [stackPlateSolid] : []),
-            ...feetSolids,
-            ...(restSolid ? [restSolid] : []),
-            ...(supportSolid ? [supportSolid] : []),
-            ...(traySolid ? [traySolid] : []),
-          ]);
-          const blob = unwrap(exportSTEP(assembly));
-
-          reportProgress(requestId, 'merge', 1);
-          return {
-            pieces: [
-              { data: await blob.arrayBuffer(), label: 'assembly' },
-            ] as CombinedExportPiece[],
-            format,
-          };
-        } finally {
-          for (const d of dividerSolids) d.delete();
-          for (const f of feetSolids) f.delete();
-          lidSolid?.delete();
-          stackPlateSolid?.delete();
-          restSolid?.delete();
-          supportSolid?.delete();
-          traySolid?.delete();
-        }
-      }
-
-      // STL/3MF (and STEP under `separatePieces`): export bin + dividers + lid
-      // as separate labeled pieces. Every companion exporter below already
-      // takes the format, so STEP falls through with no special casing.
-      const pieces: CombinedExportPiece[] = [{ data: binResult.data, label: 'bin' }];
-      let lidFaceGroups: readonly FaceGroupData[] | undefined;
-      for (const [index, companion] of COMPANIONS.entries()) {
-        try {
-          const part = await exportCompanion(companion, payload);
-          pieces.push(...part.pieces);
-          lidFaceGroups ??= part.lidFaceGroups;
-        } catch (e) {
-          // The bin is done and its bytes live outside the kernel's heap, so
-          // they go back with the parts still to build. The main thread builds
-          // each of those on a new worker.
-          if (!latchOutOfMemory(e)) throw e;
-          const unfinished = COMPANIONS.slice(index).filter((c) => hasCompanion(c, params));
-          return { pieces, format, faceGroups: binResult.faceGroups, lidFaceGroups, unfinished };
-        }
-      }
-
-      reportProgress(requestId, 'merge', 1);
-      return { pieces, format, faceGroups: binResult.faceGroups, lidFaceGroups };
-    },
+    () =>
+      exportCombinedPieces(input, {
+        onProgress: (p) => reportProgress(requestId, 'merge', p),
+        canResumeAfter: latchOutOfMemory,
+      }),
     'Combined export failed',
     (p) => p.pieces.map((piece: CombinedExportPiece) => piece.data),
     classifyExportError

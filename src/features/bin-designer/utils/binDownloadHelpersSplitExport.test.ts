@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { runSplitBinExport } from './binDownloadHelpers';
+import { runSplitBinExport } from './splitBinExport';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_SPLIT_CONNECTOR_CONFIG,

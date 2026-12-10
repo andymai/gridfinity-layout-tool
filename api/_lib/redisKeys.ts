@@ -15,6 +15,8 @@
  *   ratelimit:{action}:{scope}      → sliding-window rate-limit counter
  *   session:{token}                 → user session record (sync feature)
  *   scan:session:{token}            → ephemeral phone-scan handoff (traced SVG)
+ *   binFiles:link:{uuid}            → design file + format behind a bin-files link, 24-hour TTL
+ *   binFiles:made:{YYYY-MM-DD}      → bin print files made on one UTC day, 2-day TTL
  *   trace:tokens:{YYYY-MM-DD}       → GPU trace tokens handed out on one UTC day, 2-day TTL
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
@@ -203,6 +205,16 @@ export function appAskPersonKey(day: string, person: string): string {
 /** Calls to the public MCP server in one UTC day, for its daily cap. */
 export function mcpCallsKey(day: string): string {
   return `mcp:calls:${day}`;
+}
+
+/** A bin-files link: the design file and the format, under a random UUID, 24-hour TTL. */
+export function binFilesLinkKey(id: string): string {
+  return `binFiles:link:${id}`;
+}
+
+/** Print files made in one UTC day, for the bin-files daily cap. */
+export function binFilesMadeKey(day: string): string {
+  return `binFiles:made:${day}`;
 }
 
 /** Trace tokens handed out in one UTC day, for the GPU trace's daily cap. */

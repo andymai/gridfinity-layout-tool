@@ -1,4 +1,4 @@
-import { put, head, del, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
+import { put, head, del, list, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import type { PutBlobResult, HeadBlobResult } from '@vercel/blob';
 
 /**
@@ -169,6 +169,12 @@ export async function putContentAddressed(
     if (raced) return raced.url;
     throw error;
   }
+}
+
+/** The URL of a blob whose path starts with `prefix`, or null when there is none. */
+export async function firstBlobUrlUnder(prefix: string): Promise<string | null> {
+  const { blobs } = await list({ prefix, limit: 1 });
+  return blobs[0]?.url ?? null;
 }
 
 /**
