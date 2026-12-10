@@ -414,7 +414,7 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
       };
       const square = pocketAt(0);
       const slanted = pocketAt(45);
-      // 1.03 times the square's; a box of each whole edge, not of its pieces, makes it 3.5.
+      // Guards against boxing each whole edge rather than its pieces.
       const most = 2 * spentOn(square.cleaned, square.original);
       expect(spentOn(slanted.cleaned, slanted.original, most)).toBeLessThan(most);
     },
@@ -454,7 +454,7 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
       const kept = { path: rings(outline), holes: [rings(box(15, 15, 65, 45))] };
       const shrunk = { path: rings(outline), holes: [rings(box(20, 20, 60, 40))] };
       expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
-      // 3.4 times the kept island's; searching out to the edge, not stopping deep outside, makes it 43.
+      // Guards against searching out to the edge rather than stopping deep outside.
       const most = 5 * spentOn(kept, original);
       expect(spentOn(shrunk, original, most)).toBeLessThan(most);
     },
@@ -510,8 +510,7 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
       };
       const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
       expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
-      // 1.85 times the whole's; letting the shortfall end the dropped islands' early stop
-      // makes it past 3.
+      // Guards against the shortfall ending the dropped islands' early stop.
       const most = 3 * spentOn(whole, original);
       expect(spentOn(notched, original, most)).toBeLessThan(most);
     },
