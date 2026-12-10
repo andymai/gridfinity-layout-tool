@@ -133,6 +133,15 @@ describe('useChangePreview', () => {
       expect(shownAppearance('theme')).toBe('dark');
     });
 
+    it('ends when the reader picks the saved value again', () => {
+      renderHook(() =>
+        useChangePreview([exchange('asking', lighter('toolu_p'))], adapter(), 'layout')
+      );
+      expect(shownAppearance('theme')).toBe('light');
+      useSettingsStore.getState().updateSetting('theme', 'dark');
+      expect(shownAppearance('theme')).toBe('dark');
+    });
+
     it('ends for good at a hand edit, so the reader sees what they picked', () => {
       const tool = adapter();
       const { rerender } = renderHook(

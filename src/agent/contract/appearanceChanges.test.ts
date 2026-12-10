@@ -8,6 +8,11 @@ describe('formatProposeAppearanceChanges', () => {
     expect(text).toContain('The Undo on the card');
   });
 
+  it('tells the model to warn the reader when the browser refused the save', () => {
+    const text = formatProposeAppearanceChanges({ outcome: 'applied', unsaved: true }, 'Light');
+    expect(text).toContain('refused to save them, so a reload loses them');
+  });
+
   it('quotes the refused setting and the reason', () => {
     const text = formatProposeAppearanceChanges(
       { outcome: 'refused', path: 'theme', reason: 'theme takes dark, light, system.' },

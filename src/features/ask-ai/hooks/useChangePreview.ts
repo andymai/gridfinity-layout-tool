@@ -79,9 +79,13 @@ export function useChangePreview(
     showAppearancePreview(appearance);
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
     const stop = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
-        endAppearancePreview(appearance);
-      }
+      if (state.settings === before.settings) return;
+      const moved = APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key]);
+      // A pick of the saved value writes nothing new, but the reader still chose it.
+      const repicked = Object.entries(state.settings).every(
+        ([key, value]) => before.settings[key as keyof typeof before.settings] === value
+      );
+      if (moved || repicked) endAppearancePreview(appearance);
     });
     return () => {
       stop();

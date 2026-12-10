@@ -57,7 +57,13 @@ export type ProposeAppearanceChangesInput = z.infer<typeof proposeAppearanceChan
 
 /** What the browser sends back for appearance changes that the reader saw. */
 export const proposeAppearanceChangesData = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('applied') }).strict(),
+  z
+    .object({
+      outcome: z.literal('applied'),
+      /** The settings changed in this tab, but the browser refused to save them. */
+      unsaved: z.literal(true).optional(),
+    })
+    .strict(),
   z
     .object({
       outcome: z.literal('refused'),
@@ -81,6 +87,9 @@ export function formatProposeAppearanceChanges(
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_appearance_changes again, or tell the reader what stops them.`;
+  }
+  if (data.unsaved === true) {
+    return `The reader applied the appearance changes (${JSON.stringify(summary)}), and the app shows them, but the browser refused to save them, so a reload loses them. Tell the reader that their browser storage is full or blocked.`;
   }
   return `The reader applied the appearance changes (${JSON.stringify(summary)}). They hold on this device only. The Undo on the card in the panel reverts them; the app's Undo does not.`;
 }

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
 import { setAppearancePreview, shownAppearance } from '@/shared/hooks/appearancePreview';
@@ -75,6 +75,20 @@ describe('appearance calls', () => {
     owner?.undo('c1');
     expect(settings()).toMatchObject({ theme: 'light', previewBackground: 'theme' });
     expect(owner?.canUndo('c1')).toBe(false);
+  });
+
+  it('says when the browser refuses to save an applied set, which still shows', () => {
+    const card = call([{ path: 'theme', value: 'light' }], 'c4');
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    try {
+      expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(settings().theme).toBe('light');
+    expect(changeOwnerOf('appearance')?.canUndo('c4')).toBe(true);
   });
 
   it('offers no Undo once a later edit changed the settings', () => {

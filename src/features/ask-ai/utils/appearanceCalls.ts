@@ -4,6 +4,8 @@ import type { ProposeAppearanceChangesData } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
+import { isOk, ok } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import type { ShownAppearance } from '@/shared/hooks/appearancePreview';
@@ -79,7 +81,7 @@ export function showAppearancePreview(call: PreparedCall): void {
   setAppearancePreview(Object.keys(shown).length === 0 ? null : shown);
 }
 
-function write(values: AppearanceSettings): void {
+function write(values: AppearanceSettings): Result<void, StorageError> {
   const current = saved();
   const updates = Object.fromEntries(
     APPEARANCE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
@@ -87,7 +89,9 @@ function write(values: AppearanceSettings): void {
       values[key],
     ])
   );
-  if (Object.keys(updates).length > 0) useSettingsStore.getState().updateSettings(updates);
+  return Object.keys(updates).length > 0
+    ? useSettingsStore.getState().updateSettings(updates)
+    : ok(undefined);
 }
 
 // The settings before and after each applied card, in this page only: a reload clears its Undo.
@@ -111,9 +115,10 @@ export function applyAppearanceCall(call: PreparedCall): ProposeAppearanceChange
   }
   if (prepared.kind === 'refused') return prepared.data;
   const from = saved();
-  write(prepared.next);
+  const stored = write(prepared.next);
   steps.set(call.id, { from, to: prepared.next });
-  return { outcome: 'applied' };
+  // The store holds the new values even when the browser refuses to save them.
+  return isOk(stored) ? { outcome: 'applied' } : { outcome: 'applied', unsaved: true };
 }
 
 registerChangeOwner('appearance', {
