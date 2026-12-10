@@ -237,7 +237,6 @@ interface MeshParts {
   readonly edgeLines: ArrayLike<number>;
 }
 
-/** Copy each foot mesh to its centers, lifted by `zOffset`, into one mesh. */
 function placeCopies(
   parts: ReadonlyArray<{ part: MeshParts; centers: ReadonlyArray<readonly [number, number]> }>,
   zOffset: number
