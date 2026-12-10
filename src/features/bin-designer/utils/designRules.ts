@@ -1,7 +1,7 @@
 import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
 import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
+import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
@@ -127,6 +127,12 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
         reason: `${key} goes from ${MIN_DIMENSION} to ${MAX_DIMENSION} grid units.`,
       };
     }
+  }
+  if (!fitsFootprint(params.width, params.depth)) {
+    return {
+      path: 'width',
+      reason: `width × depth is at most ${DESIGNER_CONSTRAINTS.MAX_FOOTPRINT} square grid units.`,
+    };
   }
   // The least height depends on the base, which the designer's own checks know.
   if (!within(params.height, Number.MIN_VALUE, MAX_HEIGHT, false)) {

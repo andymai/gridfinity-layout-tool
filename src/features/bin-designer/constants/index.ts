@@ -3,6 +3,10 @@ export {
   DESIGNER_CONSTRAINTS,
   WALL_THICKNESS_OPTIONS,
   minHeightUnits,
+  maxBinSide,
+  fitsFootprint,
+  fitsPatternSize,
+  hasPatternSizeLimit,
 } from './gridfinity';
 export {
   DEFAULT_ACCENT_BAND,

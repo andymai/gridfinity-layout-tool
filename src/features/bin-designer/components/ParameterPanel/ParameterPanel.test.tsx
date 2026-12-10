@@ -184,7 +184,7 @@ describe('ParameterPanel', () => {
 
     const widthInput = screen.getByLabelText('Width');
     expect(widthInput).toHaveAttribute('min', '1');
-    expect(widthInput).toHaveAttribute('max', '16');
+    expect(widthInput).toHaveAttribute('max', '50');
     expect(widthInput).toHaveAttribute('step', '1');
 
     const heightInput = screen.getByLabelText('Height');

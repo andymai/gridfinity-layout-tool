@@ -412,12 +412,13 @@ describe('useBinResizedListener', () => {
         type: 'bin-resized',
         binId: binId('bin-1'),
         linkedDesignId: IMPORTED,
-        newDimensions: { width: 20, depth: 2, height: 4 },
+        newDimensions: { width: 50, depth: 40, height: 4 },
         previousDimensions: { width: 2, depth: 2, height: 4 },
       });
 
       await vi.waitFor(() => expect(events).toHaveLength(1));
-      expect(events[0].dimensions).toEqual({ width: 16, depth: 2, height: 4 });
+      // Sync holds an imported model's envelope to 24 units a side.
+      expect(events[0].dimensions).toEqual({ width: 24, depth: 24, height: 4 });
       off();
       unmount();
     });

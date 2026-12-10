@@ -2,7 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
-import { WALL_THICKNESS_OPTIONS } from '@/features/bin-designer/constants';
+import {
+  DESIGNER_CONSTRAINTS,
+  WALL_THICKNESS_OPTIONS,
+  fitsPatternSize,
+} from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import { getFeatureStatus } from '@/shared/constraints';
 import type {
@@ -110,21 +114,28 @@ export function useWallsSection() {
     [updateWallPattern]
   );
 
-  // Pattern selection handler
+  // An enabled pattern stays switchable so an oversized loaded design can turn it off.
+  const tooLargeForPattern = !wallPattern.enabled && !fitsPatternSize(params.width, params.depth);
+
   const handlePatternChange = useCallback(
     (pattern: WallPatternType | null) => {
       if (pattern === null) {
         updateWallPattern({ enabled: false });
-      } else {
+      } else if (!tooLargeForPattern) {
         updateWallPattern({ enabled: true, pattern });
       }
     },
-    [updateWallPattern]
+    [updateWallPattern, tooLargeForPattern]
   );
 
-  // Constraint-driven pattern availability
   const patternStatus = getFeatureStatus(params, 'wallPattern');
-  const patternDisabledReason = patternStatus.reason ? t(patternStatus.reason) : undefined;
+  const patternDisabledReason = tooLargeForPattern
+    ? t('binDesigner.size.patternNeedsSmallBin', {
+        max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
+      })
+    : patternStatus.reason
+      ? t(patternStatus.reason)
+      : undefined;
 
   // Partial note for UI hint when some (but not all) walls are slotted
   const someWallsSlotted = useMemo(() => {
@@ -428,7 +439,7 @@ export function useWallsSection() {
       pattern: wallPattern.pattern,
       patternScalePercent,
       patternWebThickness,
-      patternDisabled: !patternStatus.available,
+      patternDisabled: !patternStatus.available || tooLargeForPattern,
       patternDisabledReason,
       patternPartialNote,
       patternSides,

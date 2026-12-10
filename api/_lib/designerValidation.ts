@@ -355,6 +355,31 @@ function validateInsert(insert: unknown, index: number): string | null {
 }
 
 /**
+ * Width × depth cap, and the per-side cap a wall pattern, a floor pattern or a
+ * cell mask holds the bin to. Mirrors `fitsFootprint`, `hasPatternSizeLimit`
+ * and `fitsPatternSize` in `src/features/bin-designer/constants/gridfinity.ts`.
+ * Runs after width and depth are known to be numbers.
+ */
+function validateFootprint(params: Record<string, unknown>): string | null {
+  const width = params.width as number;
+  const depth = params.depth as number;
+  if (width * depth > CONSTRAINTS.MAX_FOOTPRINT + 1e-9) {
+    return `width × depth must be at most ${CONSTRAINTS.MAX_FOOTPRINT} square grid units`;
+  }
+  const max = CONSTRAINTS.MAX_PATTERN_DIMENSION;
+  if (width <= max && depth <= max) return null;
+  const enabled = (value: unknown): boolean => isObject(value) && value.enabled === true;
+  if (
+    enabled(params.wallPattern) ||
+    enabled(params.floorPattern) ||
+    params.cellMask !== undefined
+  ) {
+    return `a wall pattern, floor pattern or cellMask needs width and depth of at most ${max}`;
+  }
+  return null;
+}
+
+/**
  * Validate and normalize a designer share payload according to server-side constraints.
  *
  * @param body - The parsed request payload to validate; expected shape: `{ type: 'designer', version: 1, params: { ... } }`.
@@ -414,6 +439,8 @@ export function validateDesignerShare(
       `depth must be ${CONSTRAINTS.MIN_DIMENSION}-${CONSTRAINTS.MAX_DIMENSION}`
     );
   }
+  const sizeErr = validateFootprint(params);
+  if (sizeErr) return validationError('INVALID_PARAMS', sizeErr);
   // Mirrors `minHeightUnits` in `src/features/bin-designer/constants/gridfinity.ts`,
   // including its EFFECTIVE-spacer condition: `deriveDimensions` makes the flag
   // inert on a flat base (no socket to shell through), so a crafted

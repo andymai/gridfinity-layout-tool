@@ -51,7 +51,7 @@ describe('detectGridFromSize', () => {
     expect(tiny.depth).toBe(0.5);
     expect(tiny.heightUnits).toBe(1);
 
-    const huge = detectGridFromSize({ x: 900, y: 900, z: 4000 });
+    const huge = detectGridFromSize({ x: 2300, y: 2300, z: 4000 });
     expect(huge.width).toBe(DESIGNER_CONSTRAINTS.MAX_DIMENSION);
     expect(huge.depth).toBe(DESIGNER_CONSTRAINTS.MAX_DIMENSION);
     expect(huge.heightUnits).toBe(DESIGNER_CONSTRAINTS.MAX_HEIGHT);

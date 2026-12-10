@@ -33,6 +33,40 @@ describe('useWallsSection', () => {
     expect(result.current.state.options[0]).toHaveProperty('description');
   });
 
+  it('disables the wall pattern on a bin above 16 units, and says why', () => {
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 50, depth: 3 } });
+    const { result } = renderHook(() => useWallsSection());
+    expect(result.current.state.patternDisabled).toBe(true);
+    expect(result.current.state.patternDisabledReason).toBe(
+      'A pattern needs 16 grid units or less on each axis.'
+    );
+
+    act(() => result.current.handlers.handlePatternChange('honeycomb'));
+    expect(useDesignerStore.getState().params.wallPattern.enabled).toBe(false);
+  });
+
+  it('offers the wall pattern at 16 units', () => {
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 16, depth: 16 } });
+    const { result } = renderHook(() => useWallsSection());
+    expect(result.current.state.patternDisabled).toBe(false);
+    act(() => result.current.handlers.handlePatternChange('honeycomb'));
+    expect(useDesignerStore.getState().params.wallPattern.enabled).toBe(true);
+  });
+
+  it('lets an oversized design turn its pattern off', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        width: 20,
+        wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true },
+      },
+    });
+    const { result } = renderHook(() => useWallsSection());
+    expect(result.current.state.patternDisabled).toBe(false);
+    act(() => result.current.handlers.handlePatternChange(null));
+    expect(useDesignerStore.getState().params.wallPattern.enabled).toBe(false);
+  });
+
   it('warns that the pattern stops below the extra wall height', () => {
     useDesignerStore.setState({
       params: {

@@ -2314,6 +2314,13 @@ const en: Record<string, string> = {
   'binDesigner.layoutSwitch.open': 'Switch to another bin in this layout',
   'binDesigner.layoutSwitch.allDesigns': 'All designs…',
   'binDesigner.dimensions': 'Dimensions',
+  'binDesigner.size.cappedByFootprint':
+    'Width × depth stops at {max} square units, such as 32 × 32 or 50 × 20.',
+  'binDesigner.size.cappedByPattern':
+    'Width and depth stop at {max} while a pattern or custom shape is on.',
+  'binDesigner.size.patternNeedsSmallBin': 'A pattern needs {max} grid units or less on each axis.',
+  'binDesigner.size.customShapeNeedsSmallBin':
+    'A custom shape needs {max} grid units or less on each axis.',
   'binDesigner.shape.section.footprint': 'Footprint',
   'binDesigner.interiorDimensions': 'Inside',
   'binDesigner.interiorDimensionsHint':
@@ -6637,6 +6644,8 @@ const en: Record<string, string> = {
     'These bins need a {cols} x {rows} compartment grid, and the limit is {max}. Merge a smaller group, or line the bins up on a coarser grid.',
   'designLinking.bento.blocked.tooLarge':
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
+  'designLinking.bento.blocked.footprintTooLarge':
+    'A merged bin can be at most {max} square grid units in all. Merge a smaller group.',
   'designLinking.bento.toast.created': 'Bento created with {count} compartments.',
   'designLinking.bento.toast.replaceFailed':
     'Bento created, but it would not fit where those bins were, so they were left in place.',

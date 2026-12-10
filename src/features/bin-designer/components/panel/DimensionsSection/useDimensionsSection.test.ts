@@ -107,7 +107,7 @@ describe('useDimensionsSection', () => {
 
   it('clamps width to max dimension', () => {
     useDesignerStore.setState({
-      params: { ...DEFAULT_BIN_PARAMS, width: 16 },
+      params: { ...DEFAULT_BIN_PARAMS, width: 50, depth: 1 },
     });
 
     const { result } = renderHook(() => useDimensionsSection());
@@ -116,8 +116,71 @@ describe('useDimensionsSection', () => {
       result.current.handlers.handleWidthStep(1);
     });
 
-    // Should stay at 16 (MAX_DIMENSION)
+    expect(useDesignerStore.getState().params.width).toBe(50);
+  });
+
+  it('stops the depth at 20 when the width is 50', () => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 50, depth: 20 },
+    });
+
+    const { result } = renderHook(() => useDimensionsSection());
+    expect(result.current.state.maxDepth).toBe(20);
+    expect(result.current.state.maxWidth).toBe(50);
+    expect(result.current.state.sizeLimitHint).toBe(
+      'Width × depth stops at 1024 square units, such as 32 × 32 or 50 × 20.'
+    );
+
+    act(() => {
+      result.current.handlers.handleDepthStep(1);
+    });
+    expect(useDesignerStore.getState().params.depth).toBe(20);
+  });
+
+  it('stops each side at 32 on a 32 × 32 bin', () => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 32, depth: 32 },
+    });
+
+    const { result } = renderHook(() => useDimensionsSection());
+    expect(result.current.state.maxWidth).toBe(32);
+    expect(result.current.state.maxDepth).toBe(32);
+  });
+
+  it('offers the full 50 on a small bin, with no hint', () => {
+    const { result } = renderHook(() => useDimensionsSection());
+    expect(result.current.state.maxWidth).toBe(50);
+    expect(result.current.state.maxDepth).toBe(50);
+    expect(result.current.state.sizeLimitHint).toBeUndefined();
+  });
+
+  it.each([
+    ['a wall pattern', { wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true } }],
+    ['a floor pattern', { floorPattern: { enabled: true, pattern: 'round' as const } }],
+    ['a custom shape', { cellMask: { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) } }],
+  ])('stops each side at 16 with %s on, and says why', (_label, feature) => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 16, depth: 2, ...feature },
+    });
+
+    const { result } = renderHook(() => useDimensionsSection());
+    expect(result.current.state.maxWidth).toBe(16);
+    expect(result.current.state.maxDepth).toBe(16);
+    expect(result.current.state.sizeLimitHint).toBe(
+      'Width and depth stop at 16 while a pattern or custom shape is on.'
+    );
+
+    act(() => {
+      result.current.handlers.handleWidthStep(1);
+    });
     expect(useDesignerStore.getState().params.width).toBe(16);
+  });
+
+  it('stops each side at 16 while the custom shape editor is open', () => {
+    useDesignerStore.setState({ ui: { ...DEFAULT_UI_STATE, shapeEditorOpen: true } });
+
+    const { result } = renderHook(() => useDimensionsSection());
+    expect(result.current.state.maxWidth).toBe(16);
   });
 
   it('auto-enables half-bin mode when width is set to a fractional value', () => {

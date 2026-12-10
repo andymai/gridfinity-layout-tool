@@ -1,7 +1,12 @@
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { DESIGNER_CONSTRAINTS, minHeightUnits } from '@/features/bin-designer/constants';
+import {
+  DESIGNER_CONSTRAINTS,
+  hasPatternSizeLimit,
+  maxBinSide,
+  minHeightUnits,
+} from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
 import { binInteriorDimensions } from '@/features/bin-designer/utils/interiorDimensions';
 import { isFractional } from '@/core/constants';
@@ -23,6 +28,7 @@ export function useDimensionsSection() {
     gridUnitMmY,
     heightUnitMm,
     halfGridMode,
+    patternLimited,
     setParam,
     setParams,
     toggleHalfGridMode,
@@ -42,6 +48,7 @@ export function useDimensionsSection() {
       gridUnitMmY: s.params.gridUnitMmY,
       heightUnitMm: s.params.heightUnitMm,
       halfGridMode: s.ui.halfGridMode,
+      patternLimited: hasPatternSizeLimit(s.params) || s.ui.shapeEditorOpen,
       setParam: s.setParam,
       setParams: s.setParams,
       toggleHalfGridMode: s.toggleHalfGridMode,
@@ -66,17 +73,32 @@ export function useDimensionsSection() {
     heightUnitMm
   );
 
+  const sideCap = patternLimited
+    ? DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION
+    : DESIGNER_CONSTRAINTS.MAX_DIMENSION;
+  // Whole units in whole-unit mode, so stepping never lands on a half unit; but
+  // never below a value the bin already holds legally.
+  const sideMax = (current: number, other: number): number =>
+    Math.max(
+      maxBinSide(other, sideCap, dimensionStep),
+      Math.min(current, maxBinSide(other, sideCap))
+    );
+  const maxWidth = sideMax(width, depth);
+  const maxDepth = sideMax(depth, width);
+  const sizeLimitHint = patternLimited
+    ? t('binDesigner.size.cappedByPattern', { max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION })
+    : maxWidth < sideCap || maxDepth < sideCap
+      ? t('binDesigner.size.cappedByFootprint', { max: DESIGNER_CONSTRAINTS.MAX_FOOTPRINT })
+      : undefined;
+
   const widthMm = width * gridUnitMm;
   const depthMm = depth * (gridUnitMmY ?? gridUnitMm);
   const heightMm = height * heightUnitMm;
 
   const stepDimension = useCallback(
-    (key: 'width' | 'depth', current: number, delta: number) => {
+    (key: 'width' | 'depth', current: number, delta: number, max: number) => {
       const next = current + delta * dimensionStep;
-      const clamped = Math.min(
-        DESIGNER_CONSTRAINTS.MAX_DIMENSION,
-        Math.max(DESIGNER_CONSTRAINTS.MIN_DIMENSION, next)
-      );
+      const clamped = Math.min(max, Math.max(DESIGNER_CONSTRAINTS.MIN_DIMENSION, next));
       if (isFractional(clamped) && !halfGridMode) toggleHalfGridMode();
       setParam(key, clamped);
     },
@@ -84,13 +106,13 @@ export function useDimensionsSection() {
   );
 
   const handleWidthStep = useCallback(
-    (delta: number) => stepDimension('width', width, delta),
-    [stepDimension, width]
+    (delta: number) => stepDimension('width', width, delta, maxWidth),
+    [stepDimension, width, maxWidth]
   );
 
   const handleDepthStep = useCallback(
-    (delta: number) => stepDimension('depth', depth, delta),
-    [stepDimension, depth]
+    (delta: number) => stepDimension('depth', depth, delta, maxDepth),
+    [stepDimension, depth, maxDepth]
   );
 
   const handleHeightStep = useCallback(
@@ -164,6 +186,9 @@ export function useDimensionsSection() {
       dimensionFloor,
       minWidth,
       minDepth,
+      maxWidth,
+      maxDepth,
+      sizeLimitHint,
       minHeight,
       // A base-only bin's wall is 0 and its real height comes from `assembledHeight`, so
       // `height` drives nothing. Showing a stepper that moves an inert number

@@ -16,7 +16,11 @@ import { describe, expect, it } from 'vitest';
 
 import { unwrap } from '../../src/core/result/index.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/features/bin-designer/constants/defaults.js';
-import { DESIGNER_CONSTRAINTS } from '../../src/features/bin-designer/constants/gridfinity.js';
+import {
+  DESIGNER_CONSTRAINTS,
+  fitsFootprint,
+  maxBinSide,
+} from '../../src/features/bin-designer/constants/gridfinity.js';
 import { MAX_MESH_ASSET_TRIANGLES, encodeMeshData } from '../../src/shared/generation/meshAsset.js';
 import type { MeshAsset } from '../../src/shared/generation/meshAsset.js';
 import { meshAssetFile } from '../../src/shared/generation/meshRefs.js';
@@ -24,8 +28,10 @@ import { createDefaultEnvelope } from '../../src/shared/items/defaultEnvelope.js
 import {
   MAX_IMPORTED_MESH_DATA_LENGTH,
   MAX_IMPORTED_MESH_HEIGHT_UNITS,
+  MAX_IMPORTED_MESH_SIDE_UNITS,
   importedMeshSchema,
 } from '../../src/shared/items/importedMesh/descriptor.js';
+import { ENVELOPE_MAX_SIDE_UNITS } from './assemblyValidation.js';
 import type {
   AttachmentConfig,
   ImportedMeshStructure,
@@ -119,10 +125,10 @@ describe('an imported design the client writes (cross-boundary mirror)', () => {
 
   it.each([
     ['the smallest', DESIGNER_CONSTRAINTS.MIN_DIMENSION, true],
-    ['the largest', DESIGNER_CONSTRAINTS.MAX_DIMENSION, true],
+    ['the largest', MAX_IMPORTED_MESH_SIDE_UNITS, true],
     [
       'one step past the largest',
-      DESIGNER_CONSTRAINTS.MAX_DIMENSION + DESIGNER_CONSTRAINTS.DIMENSION_STEP,
+      MAX_IMPORTED_MESH_SIDE_UNITS + DESIGNER_CONSTRAINTS.DIMENSION_STEP,
       false,
     ],
     [
@@ -131,8 +137,26 @@ describe('an imported design the client writes (cross-boundary mirror)', () => {
       false,
     ],
   ])('takes a footprint claim at %s step only if the panel offers it', (_label, units, ok) => {
-    const envelope = { ...DEFAULT_ENVELOPE, width: units, depth: units };
+    // The panel's depth input stops where the footprint cap does.
+    const depth = Math.min(units, maxBinSide(units, MAX_IMPORTED_MESH_SIDE_UNITS));
+    const envelope = { ...DEFAULT_ENVELOPE, width: units, depth };
     expect(validateImportedMeshEnvelope(envelope) === null).toBe(ok);
+  });
+
+  it('stops the claim where sync holds every item envelope', () => {
+    expect(ENVELOPE_MAX_SIDE_UNITS).toBe(MAX_IMPORTED_MESH_SIDE_UNITS);
+    expect(MAX_IMPORTED_MESH_SIDE_UNITS).toBeLessThanOrEqual(DESIGNER_CONSTRAINTS.MAX_DIMENSION);
+  });
+
+  it.each([
+    [33, 32],
+    [50, 20.5],
+  ])('refuses a %s × %s claim for its footprint, as the client does', (width, depth) => {
+    expect(fitsFootprint(width, depth)).toBe(false);
+    const envelope = { ...DEFAULT_ENVELOPE, width, depth };
+    expect(validateImportedMeshEnvelope(envelope)).toBe(
+      `envelope.width × envelope.depth must be at most ${CONSTRAINTS.MAX_FOOTPRINT}`
+    );
   });
 });
 

@@ -256,24 +256,24 @@
         "width": {
           "type": "number",
           "minimum": 0.5,
-          "maximum": 16,
+          "maximum": 50,
           "multipleOf": 0.5,
           "x-constant": {
             "minimum": "DESIGNER_CONSTRAINTS.MIN_DIMENSION",
             "maximum": "DESIGNER_CONSTRAINTS.MAX_DIMENSION"
           },
-          "description": "Width in grid units. 0.5 increments allowed."
+          "description": "Width in grid units. 0.5 increments allowed. Width × depth is at most 1024 (DESIGNER_CONSTRAINTS.MAX_FOOTPRINT), and both are at most 16 (MAX_PATTERN_DIMENSION) with a wall pattern, a floor pattern or a cellMask."
         },
         "depth": {
           "type": "number",
           "minimum": 0.5,
-          "maximum": 16,
+          "maximum": 50,
           "multipleOf": 0.5,
           "x-constant": {
             "minimum": "DESIGNER_CONSTRAINTS.MIN_DIMENSION",
             "maximum": "DESIGNER_CONSTRAINTS.MAX_DIMENSION"
           },
-          "description": "Depth in grid units. 0.5 increments allowed."
+          "description": "Depth in grid units. 0.5 increments allowed. See width for the footprint and pattern limits."
         },
         "height": {
           "type": "number",

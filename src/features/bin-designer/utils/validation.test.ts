@@ -29,7 +29,7 @@ describe('validateBinParams', () => {
     });
 
     it('should reject width above maximum', () => {
-      const result = validateBinParams(makeParams({ width: 17 }));
+      const result = validateBinParams(makeParams({ width: 51, depth: 1 }));
       const error = expectErr(result);
       expect(error.code).toBe('DIMENSION_OUT_OF_RANGE');
     });
@@ -40,7 +40,7 @@ describe('validateBinParams', () => {
     });
 
     it('should reject depth above maximum', () => {
-      const result = validateBinParams(makeParams({ depth: 17 }));
+      const result = validateBinParams(makeParams({ width: 1, depth: 51 }));
       expectErr(result);
     });
 
@@ -537,8 +537,55 @@ describe('validateBinParams', () => {
       expectOk(validateBinParams(makeParams({ width: 7 })));
     });
 
-    it('should accept 16-unit width (maximum)', () => {
+    it('should accept 16-unit width', () => {
       expectOk(validateBinParams(makeParams({ width: 16 })));
+    });
+
+    it.each([
+      [50, 20],
+      [32, 32],
+      [1, 50],
+    ])('should accept %s × %s', (width, depth) => {
+      expectOk(validateBinParams(makeParams({ width, depth })));
+    });
+
+    it.each([
+      [50, 20.5],
+      [51, 1],
+      [33, 32],
+    ])('should reject %s × %s', (width, depth) => {
+      expectErr(validateBinParams(makeParams({ width, depth })));
+    });
+
+    it('names the footprint when width × depth passes the cap', () => {
+      expect(expectErr(validateBinParams(makeParams({ width: 33, depth: 32 }))).code).toBe(
+        'FOOTPRINT_TOO_LARGE'
+      );
+    });
+
+    describe('a pattern or a custom shape', () => {
+      const wallPattern = { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true };
+      const floorPattern = { enabled: true, pattern: 'round' as const };
+      const cellMask = { cols: 34, rows: 4, cells: Array<0 | 1>(34 * 4).fill(1) };
+
+      it.each([
+        ['wall pattern', { wallPattern }],
+        ['floor pattern', { floorPattern }],
+        ['custom shape', { cellMask }],
+      ])('rejects a %s on a bin above 16 units', (_label, feature) => {
+        const error = expectErr(validateBinParams(makeParams({ width: 17, depth: 2, ...feature })));
+        expect(error.code).toBe('PATTERN_SIZE_LIMIT');
+      });
+
+      it('accepts a pattern at 16 units', () => {
+        expectOk(
+          validateBinParams(makeParams({ width: 16, depth: 16, wallPattern, floorPattern }))
+        );
+      });
+
+      it('accepts a bin above 16 units with every pattern off', () => {
+        expectOk(validateBinParams(makeParams({ width: 17, depth: 2 })));
+      });
     });
 
     it('should accept height 15', () => {
@@ -553,8 +600,8 @@ describe('validateBinParams', () => {
       expectErr(validateBinParams(makeParams({ height: DESIGNER_CONSTRAINTS.MAX_HEIGHT + 1 })));
     });
 
-    it('should reject width 16.5', () => {
-      expectErr(validateBinParams(makeParams({ width: 16.5 })));
+    it('should reject width 50.5', () => {
+      expectErr(validateBinParams(makeParams({ width: 50.5, depth: 1 })));
     });
   });
 });

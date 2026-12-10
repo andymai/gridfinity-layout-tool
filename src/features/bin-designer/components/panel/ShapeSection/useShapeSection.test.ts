@@ -186,4 +186,37 @@ describe('useShapeSection', () => {
       expect(useDesignerStore.getState().params.cellMask?.cells[0]).toBe(0);
     });
   });
+
+  describe('on a bin above 16 units', () => {
+    beforeEach(() => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 17, depth: 3 } });
+    });
+
+    it('disables the custom shape and says why', () => {
+      const { result } = renderHook(() => useShapeSection());
+      expect(result.current.state.disabledReason).toBe(
+        'A custom shape needs 16 grid units or less on each axis.'
+      );
+    });
+
+    it('does not open the editor', () => {
+      const { result } = renderHook(() => useShapeSection());
+      act(() => result.current.handlers.toggleEditingEnabled());
+      expect(useDesignerStore.getState().ui.shapeEditorOpen).toBe(false);
+    });
+
+    it('lets an open editor close', () => {
+      useDesignerStore.setState({ ui: { ...DEFAULT_UI_STATE, shapeEditorOpen: true } });
+      const { result } = renderHook(() => useShapeSection());
+      expect(result.current.state.disabledReason).toBeUndefined();
+      act(() => result.current.handlers.toggleEditingEnabled());
+      expect(useDesignerStore.getState().ui.shapeEditorOpen).toBe(false);
+    });
+  });
+
+  it('offers the custom shape at 16 units', () => {
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 16, depth: 16 } });
+    const { result } = renderHook(() => useShapeSection());
+    expect(result.current.state.disabledReason).toBeUndefined();
+  });
 });

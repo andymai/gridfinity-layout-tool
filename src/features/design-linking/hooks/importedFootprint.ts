@@ -3,13 +3,17 @@ import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import {
   DESIGNER_CONSTRAINTS,
+  maxBinSide,
   loadDesign,
   saveDesign,
   upsertRegistryEntry,
   registryEdgeFields,
   useDesignerStore,
 } from '@/features/bin-designer';
-import { MAX_IMPORTED_MESH_HEIGHT_UNITS } from '@/shared/items/importedMesh/descriptor';
+import {
+  MAX_IMPORTED_MESH_HEIGHT_UNITS,
+  MAX_IMPORTED_MESH_SIDE_UNITS,
+} from '@/shared/items/importedMesh/descriptor';
 
 interface Area {
   readonly width: number;
@@ -68,10 +72,11 @@ export async function saveImportedFootprint(
     'turned' in orientation
       ? orientation.turned
       : isTransposed(orientation.previous, orientation.designBefore ?? before);
-  const { MIN_DIMENSION, MAX_DIMENSION } = DESIGNER_CONSTRAINTS;
+  const { MIN_DIMENSION } = DESIGNER_CONSTRAINTS;
+  const side = MAX_IMPORTED_MESH_SIDE_UNITS;
   // Sync refuses an imported footprint outside these (api/_lib/importedMeshValidation.ts).
-  const width = clamp(turned ? size.depth : size.width, MIN_DIMENSION, MAX_DIMENSION);
-  const depth = clamp(turned ? size.width : size.depth, MIN_DIMENSION, MAX_DIMENSION);
+  const width = clamp(turned ? size.depth : size.width, MIN_DIMENSION, side);
+  const depth = clamp(turned ? size.width : size.depth, MIN_DIMENSION, maxBinSide(width, side));
   const heightUnits = clamp(Math.round(size.height), 1, MAX_IMPORTED_MESH_HEIGHT_UNITS);
 
   const saved = await saveDesign({

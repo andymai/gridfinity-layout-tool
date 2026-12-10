@@ -206,7 +206,7 @@ describe('checkDesign', () => {
 
   it('names the setting that is out of range', () => {
     const params = useDesignerStore.getState().params;
-    expect(checkDesign({ ...params, width: 40 })).toContainEqual(
+    expect(checkDesign({ ...params, width: 60 })).toContainEqual(
       expect.objectContaining({ code: 'sizeOutOfRange', key: 'width' })
     );
   });

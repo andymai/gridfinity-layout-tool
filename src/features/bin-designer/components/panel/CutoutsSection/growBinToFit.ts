@@ -12,7 +12,11 @@
  * non-square grid pitch can't drift out of sync with a hand-inverted formula.
  */
 
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
+import {
+  DESIGNER_CONSTRAINTS,
+  fitsFootprint,
+  hasPatternSizeLimit,
+} from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
@@ -31,15 +35,16 @@ export interface GrowTarget {
 
 /**
  * Smallest step ≥ `from` whose interior reaches `requiredMm`, or `null` past
- * `MAX_DIMENSION`. `measure` takes grid units and returns interior mm.
+ * `max`. `measure` takes grid units and returns interior mm.
  */
 function growAxis(
   from: number,
   requiredMm: number,
   step: number,
+  max: number,
   measure: (units: number) => number
 ): number | null {
-  for (let units = from; units <= DESIGNER_CONSTRAINTS.MAX_DIMENSION; units += step) {
+  for (let units = from; units <= max; units += step) {
     if (measure(units) >= requiredMm - EPSILON) return units;
   }
   return null;
@@ -55,7 +60,9 @@ function growAxis(
  *   cells, so a larger bin does not imply a larger usable region.
  * - A cutout hanging past the origin side (negative bounds, reachable via
  *   rotation or path vertices). Only the far edges move when the bin grows.
- * - A footprint that needs more than `MAX_DIMENSION` grid units.
+ * - A footprint that needs more than `MAX_DIMENSION` grid units on a side
+ *   (`MAX_PATTERN_DIMENSION` with a pattern on), or more than `MAX_FOOTPRINT`
+ *   in all.
  *
  * `step` follows the user's half-grid mode: 1u when off, 0.5u when on. A width
  * that is already fractional keeps its fraction either way — growing is not the
@@ -82,12 +89,15 @@ export function computeGrowToFit(
   if (requiredW <= innerW + EPSILON && requiredD <= innerD + EPSILON) return null;
 
   const step = halfGridMode ? 0.5 : 1;
-  const width = growAxis(params.width, requiredW, step, (units) =>
+  const max = hasPatternSizeLimit(params)
+    ? DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION
+    : DESIGNER_CONSTRAINTS.MAX_DIMENSION;
+  const width = growAxis(params.width, requiredW, step, max, (units) =>
     units === params.width ? innerW : cutoutInterior({ ...params, width: units }).innerW
   );
-  const depth = growAxis(params.depth, requiredD, step, (units) =>
+  const depth = growAxis(params.depth, requiredD, step, max, (units) =>
     units === params.depth ? innerD : cutoutInterior({ ...params, depth: units }).innerD
   );
-  if (width === null || depth === null) return null;
+  if (width === null || depth === null || !fitsFootprint(width, depth)) return null;
   return { width, depth };
 }

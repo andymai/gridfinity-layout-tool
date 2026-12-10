@@ -47,7 +47,7 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 | ------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MAX_COMPARTMENT_GRID`         | `12`   | `CompartmentConfig.cols` (maximum), `CompartmentConfig.rows` (maximum)                                                                                                  |
 | `MAX_COMPARTMENT_THICKNESS`    | `2.4`  | `CompartmentConfig.thickness` (maximum)                                                                                                                                 |
-| `MAX_DIMENSION`                | `16`   | `BinParams.depth` (maximum), `BinParams.width` (maximum)                                                                                                                |
+| `MAX_DIMENSION`                | `50`   | `BinParams.depth` (maximum), `BinParams.width` (maximum)                                                                                                                |
 | `MAX_DIVIDER_CLEARANCE`        | `0.3`  | `DividerPieceConfig.clearance` (maximum)                                                                                                                                |
 | `MAX_DIVIDER_PIECE_FIT`        | `0.3`  | `DividerPieceConfig.pieceFit` (maximum)                                                                                                                                 |
 | `MAX_DIVIDER_THICKNESS`        | `2.4`  | `DividerPieceConfig.thickness` (maximum)                                                                                                                                |

@@ -32,6 +32,7 @@ export function ShapeSection() {
       label={t('binDesigner.shape.customShape')}
       checked={state.editingEnabled}
       onChange={handlers.toggleEditingEnabled}
+      disabledReason={state.disabledReason}
       badge={
         <FeatureTip
           tip="customShape"

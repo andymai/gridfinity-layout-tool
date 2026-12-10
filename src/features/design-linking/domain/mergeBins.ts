@@ -26,6 +26,7 @@ import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_SPLIT_CONNECTOR_CONFIG,
   DESIGNER_CONSTRAINTS,
+  fitsFootprint,
 } from '@/shared/constants/bin';
 import {
   normalizeIdsWithRemap,
@@ -48,7 +49,7 @@ export type MergeBlockedReason =
       readonly max: number;
     }
   | {
-      readonly kind: 'too-large';
+      readonly kind: 'too-large' | 'footprint-too-large';
       readonly width: number;
       readonly depth: number;
       readonly max: number;
@@ -225,6 +226,14 @@ export function planMergedBin(
       width: widthUnits,
       depth: depthUnits,
       max: MAX_DIMENSION,
+    });
+  }
+  if (!fitsFootprint(widthUnits, depthUnits)) {
+    return err({
+      kind: 'footprint-too-large',
+      width: widthUnits,
+      depth: depthUnits,
+      max: DESIGNER_CONSTRAINTS.MAX_FOOTPRINT,
     });
   }
 

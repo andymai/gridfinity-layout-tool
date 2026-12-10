@@ -8,7 +8,11 @@
  */
 export const CONSTRAINTS = {
   MIN_DIMENSION: 0.5,
-  MAX_DIMENSION: 16,
+  MAX_DIMENSION: 50,
+  // Width × depth, in square grid units.
+  MAX_FOOTPRINT: 1024,
+  // Per side while a wall pattern, a floor pattern or a cell mask is on.
+  MAX_PATTERN_DIMENSION: 16,
   MIN_HEIGHT: 2,
   // A spacer is floorless, so the usable-cavity rationale behind MIN_HEIGHT
   // doesn't apply to it.
@@ -127,8 +131,8 @@ export const CONSTRAINTS = {
   // 200-500KB; this bounds a crafted blob without pinching real imports.
   MAX_MESH_DATA_LENGTH: 900_000,
   MAX_MESH_SIZE_MM: 1000,
-  // Mask cells are half-bin resolution: MAX_DIMENSION (16) × 2 = 32 cells per
-  // side. Mirrors MAX_MASK_DIMENSION in `src/shared/utils/cellMask.ts`.
+  // Mask cells are half-bin resolution: MAX_PATTERN_DIMENSION (16) × 2 = 32
+  // cells per side. Mirrors MAX_MASK_DIMENSION in `src/shared/utils/cellMask.ts`.
   MAX_MASK_DIMENSION: 32,
 } as const;
 
