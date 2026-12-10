@@ -63,6 +63,7 @@ import {
   shouldTriage,
   type Reaction,
 } from './intake.core.ts';
+import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
   env,
@@ -82,6 +83,7 @@ import {
   removeLabel,
   repo,
   runUrl,
+  scheduleWake,
   type PullDetail,
 } from './github.ts';
 
@@ -302,6 +304,44 @@ function startFixRound(config: FactoryConfig): boolean {
 }
 
 async function dispatch(config: FactoryConfig): Promise<void> {
+  try {
+    await dispatchWork(config);
+  } finally {
+    try {
+      scheduleWake(DISPATCH_WORKFLOW, dispatchWake(config));
+    } catch (error) {
+      process.exitCode = 1;
+      note(`Wake: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+
+function dispatchWake(config: FactoryConfig): number | null {
+  const now = new Date();
+  const issues = listIssues(config);
+  const held = [LABEL.running, LABEL.fixing, LABEL.triaging];
+  const heldSince = new Map(
+    issues.flatMap((issue): [number, string][] => {
+      const label = held.find((l) => issue.labels.includes(l));
+      if (label === undefined) return [];
+      return [[issue.number, labeledTimes(issue.number, label).at(-1) ?? issue.createdAt]];
+    })
+  );
+  const today = startOfUtcDay(now);
+  return dispatchWakeAt(
+    {
+      now,
+      issues,
+      heldSince,
+      workerCapReached: runsSince(workerRuns(config), today) >= config.dailyCap,
+      intakeCapReached:
+        runsSince(runsOf(INTAKE_WORKFLOW, config.intakeDailyCap), today) >= config.intakeDailyCap,
+    },
+    config
+  );
+}
+
+async function dispatchWork(config: FactoryConfig): Promise<void> {
   const justQueued = reconcile(config);
 
   const now = new Date();

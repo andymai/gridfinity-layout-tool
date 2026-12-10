@@ -1,0 +1,56 @@
+# GitHub starts few of this repo's cron runs, so the factory sets its own
+# deadlines. The dispatcher and the gate start this workflow when they have work
+# that waits for a time. It sleeps until then and starts that workflow again.
+# The run-name carries the deadline: scripts/factory/wake.core.ts reads it to
+# keep one timer for each workflow.
+name: Factory timer
+run-name: Wake ${{ inputs.workflow }} at ${{ inputs.at }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      workflow:
+        description: The factory workflow to start.
+        required: true
+        type: choice
+        options:
+          - factory-dispatch.yml
+          - factory-gate.yml
+      at:
+        description: When to start it, in UTC, such as 2026-12-10T01:00:00Z.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  wake:
+    name: Wake
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      actions: write
+    steps:
+      - name: Wait for the deadline
+        env:
+          AT: ${{ inputs.at }}
+        run: |
+          if ! [[ "$AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+            echo "::error::at must be a UTC time such as 2026-12-10T01:00:00Z."
+            exit 1
+          fi
+          wait=$(( $(date -u -d "$AT" +%s) - $(date -u +%s) ))
+          if (( wait > 19200 )); then
+            echo "::error::$AT is more than 5 h 20 min away."
+            exit 1
+          fi
+          if (( wait > 0 )); then sleep "$wait"; fi
+
+      - name: Start the workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW: ${{ inputs.workflow }}
+        run: gh workflow run "$WORKFLOW"
