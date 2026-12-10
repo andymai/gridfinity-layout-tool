@@ -52,14 +52,12 @@ const count = (value: number): number => (Number.isFinite(value) && value > 0 ? 
 const bounded = (list: readonly string[]): string[] =>
   list.slice(0, TRACE_LIST_MAX).map((item) => item.slice(0, TRACE_ITEM_MAX));
 
-/** What one request did, as its progress counted it. */
 export interface RequestPart {
   readonly generations: readonly { readonly costUsd: number }[];
   readonly steps: readonly string[];
   readonly links: readonly string[];
 }
 
-/** The trace of the question after this request: the envelope's trace plus this request's part. */
 export function nextTrace(
   earlier: PendingTrace | undefined,
   id: string,
