@@ -21,8 +21,17 @@ vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) =>
   },
 }));
 
+const startup = vi.hoisted(() => ({ ended: new Set<() => void>() }));
+vi.mock('@/features/bin-designer/utils/designerStartup', () => ({
+  onDesignerStartupEnd: (listener: () => void) => {
+    startup.ended.add(listener);
+    return () => startup.ended.delete(listener);
+  },
+}));
+
 beforeEach(() => {
   controller.started = 0;
+  startup.ended.clear();
   resetAllStores();
 });
 
@@ -257,9 +266,10 @@ describe('the wait for the designer to hold its design', () => {
     useDesignerStore.setState({ currentDesignId: 'd1' });
     await wait;
     expect(settled).toBe(true);
+    expect(startup.ended.size).toBe(0);
   });
 
-  it('ends by itself for a designer whose design did not open', async () => {
+  it('ends when the startup load ends with no design, and waits for a load that is slow', async () => {
     vi.useFakeTimers();
     try {
       useDesignerStore.setState({ currentDesignId: null });
@@ -267,11 +277,32 @@ describe('the wait for the designer to hold its design', () => {
       const wait = designerAdapter.settled?.().then(() => {
         settled = true;
       });
-      await vi.advanceTimersByTimeAsync(3900);
+      // A slow load still ends a preview when it lands, so the wait does not give up on it.
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(settled).toBe(false);
+      for (const end of startup.ended) end();
+      await wait;
+      expect(settled).toBe(true);
+      expect(startup.ended.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends by itself for a designer that never starts', async () => {
+    vi.useFakeTimers();
+    try {
+      useDesignerStore.setState({ currentDesignId: null });
+      let settled = false;
+      const wait = designerAdapter.settled?.().then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(19_900);
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(200);
       await wait;
       expect(settled).toBe(true);
+      expect(startup.ended.size).toBe(0);
     } finally {
       vi.useRealTimers();
     }

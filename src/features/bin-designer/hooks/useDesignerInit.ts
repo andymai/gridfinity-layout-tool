@@ -40,6 +40,7 @@ import {
   registryKnifeRestFields,
 } from '../store/customBinRegistry';
 import { isBinDesign } from '../utils/designKind';
+import { designerStartupEnded } from '../utils/designerStartup';
 import type { BinParams, SavedDesign } from '../types';
 
 /**
@@ -142,6 +143,7 @@ export function useDesignerInit(): DesignerInit {
         initInProgress.current = false;
         return;
       }
+      const startup = !hasInitialized.current;
 
       if (!hasInitialized.current) {
         // First load - try to restore previous session or create new
@@ -174,6 +176,7 @@ export function useDesignerInit(): DesignerInit {
       }
       hasInitialized.current = true;
       initInProgress.current = false;
+      if (startup) designerStartupEnded();
     };
 
     void doInit();
