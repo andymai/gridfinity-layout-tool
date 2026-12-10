@@ -37,32 +37,52 @@ vi.mock('@/features/ask-ai/components/AskAiProposalReview', () => ({
 vi.mock('../DesignProposalReview', () => ({
   DesignProposalReview: () => <div data-testid="design-review" />,
 }));
+const opened = vi.hoisted(() => ({
+  tool: (() => Promise.resolve(null)) as (tool: string) => Promise<unknown>,
+  settled: [] as string[],
+}));
+vi.mock('../adapters', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  adapterOf: (mode: string) => ({
+    place: () => `app/${mode}`,
+    openDesign: () => null,
+    settled: () => {
+      opened.settled.push(`${mode} at ${window.location.pathname}`);
+      return Promise.resolve();
+    },
+  }),
+}));
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
     variant,
     mode,
     findControl,
     onLeave,
+    openTool,
   }: {
     variant: string;
     mode: string;
     findControl?: (label: string) => (() => void) | null;
     onLeave: (to: 'control' | 'plan') => void;
-  }) => (
-    <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
-      <textarea aria-label="Your question" ref={(field) => field?.focus()} />
-      {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
-      <button type="button" onClick={() => onLeave('control')}>
-        Show me
-      </button>
-      <button type="button" onClick={() => findControl?.('Half-grid mode')?.()}>
-        Point at it
-      </button>
-      <button type="button" onClick={() => onLeave('plan')}>
-        Open as preview
-      </button>
-    </div>
-  ),
+    openTool: (tool: string) => Promise<unknown>;
+  }) => {
+    opened.tool = openTool;
+    return (
+      <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
+        <textarea aria-label="Your question" ref={(field) => field?.focus()} />
+        {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
+        <button type="button" onClick={() => onLeave('control')}>
+          Show me
+        </button>
+        <button type="button" onClick={() => findControl?.('Half-grid mode')?.()}>
+          Point at it
+        </button>
+        <button type="button" onClick={() => onLeave('plan')}>
+          Open as preview
+        </button>
+      </div>
+    );
+  },
 }));
 
 beforeEach(() => {
@@ -317,6 +337,31 @@ describe('AskAiMount', () => {
     fireEvent.keyDown(await screen.findByTestId('proposal-review'), { key: 'Enter' });
     expect(editor).toHaveBeenCalledTimes(1);
     window.removeEventListener('keydown', editor);
+  });
+
+  it('opens the tool of a change as the tool switcher does, and gives its adapter once the tool settles', async () => {
+    window.history.pushState(null, '', '/');
+    opened.settled = [];
+    useAskAiStore.setState({ open: true });
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    await screen.findByTestId('panel');
+
+    const place = async (tool: string): Promise<string> => {
+      let there: { place: () => string } | null = null;
+      await act(async () => {
+        there = (await opened.tool(tool)) as { place: () => string };
+      });
+      return (there as { place: () => string } | null)?.place() ?? '';
+    };
+    expect(await place('designer')).toBe('app/designer');
+    expect(await place('baseplate')).toBe('app/baseplate');
+    expect(await place('layout')).toBe('app/layout');
+    // Each tool is on screen before the wait for its work starts.
+    expect(opened.settled).toEqual([
+      'designer at /designer',
+      'baseplate at /baseplate',
+      'layout at /',
+    ]);
   });
 
   it('shows the review of a bin design in the bin designer only', async () => {

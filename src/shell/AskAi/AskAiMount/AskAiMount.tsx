@@ -12,7 +12,7 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { TabletPanelOverlay } from '@/shell/Tablet/TabletPanelOverlay';
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
-import { useAskAiAdapter } from '../adapters';
+import { adapterOf, useAskAiAdapter } from '../adapters';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
 import { findLabelTarget, labelTargetsFor } from '../labelTargets';
 
@@ -141,8 +141,19 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     };
   }, [variant, mode, t]);
 
-  const { navigateToPlanner: leaveDesigner } = useDesignerRouting();
-  const { navigateToPlanner: leaveBaseplate } = useBaseplateRouting();
+  const { navigateToPlanner: leaveDesigner, navigateToDesigner } = useDesignerRouting();
+  const { navigateToPlanner: leaveBaseplate, navigateToBaseplate } = useBaseplateRouting();
+  const openTool = useCallback(
+    async (tool: AskAiMode) => {
+      if (tool === 'designer') navigateToDesigner();
+      else if (tool === 'baseplate') navigateToBaseplate();
+      else leaveDesigner();
+      const there = adapterOf(tool);
+      await there.settled?.();
+      return there;
+    },
+    [navigateToDesigner, navigateToBaseplate, leaveDesigner]
+  );
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
       // A plan opens as a preview in the layout editor, so the reader goes there to see it.
@@ -166,6 +177,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
             findControl={findControl}
             onLeave={onLeave}
             adapter={adapter}
+            openTool={openTool}
           />
         </Suspense>
       </AskAiOfflineBoundary>

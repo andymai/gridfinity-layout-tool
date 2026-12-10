@@ -43,6 +43,10 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
       void ready().then(() => loaded?.clearPreview?.());
     },
     loaded: () => loaded,
+    settled: async () => {
+      await ready();
+      await loaded?.settled?.();
+    },
     situation: {
       subscribe: (listener) => {
         let stop = loaded?.situation?.subscribe(listener);

@@ -39,6 +39,8 @@ export interface AskAiAdapter {
   ready?(): Promise<void>;
   /** The tool's own adapter once its code has loaded, for a tool whose adapter loads apart. */
   loaded?(): AskAiAdapter | null;
+  /** Resolves once the tool holds the work that it shows, for a tool that loads its work after it opens. */
+  settled?(): Promise<void>;
   /** The page value for the part of the tool on screen now, which the server words. */
   place(): string;
   /** The design that the bin designer shows, for read_my_design; null in the other tools. */

@@ -8,6 +8,10 @@ import type { DesignerState } from '@/features/bin-designer/types/designerState'
 import type { BinParams } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { checkDesignOnBed } from '@/features/bin-designer/utils/designChecks';
+import {
+  designerStartupOver,
+  onDesignerStartupEnd,
+} from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
@@ -64,8 +68,39 @@ function designerSituation(): AskAiSituation {
   return params.base.solid && params.cutouts.length > 0 ? 'pockets' : 'default';
 }
 
+const NEVER_STARTED_MS = 20_000;
+
+/**
+ * A designer that opens for the first time loads its design after it mounts,
+ * and that load ends a preview and names another design than a change
+ * prepared before it. So the wait ends with that load, however slow, with a
+ * design open or with none. The time limit is only for a designer that never
+ * starts its load, such as one whose code did not arrive.
+ */
+function designerSettled(): Promise<void> {
+  if (useDesignerStore.getState().currentDesignId !== null || designerStartupOver()) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const stops: (() => void)[] = [];
+    const done = (): void => {
+      for (const stop of stops.splice(0)) stop();
+      resolve();
+    };
+    const timer = setTimeout(done, NEVER_STARTED_MS);
+    stops.push(
+      () => clearTimeout(timer),
+      useDesignerStore.subscribe((state) => {
+        if (state.currentDesignId !== null) done();
+      }),
+      onDesignerStartupEnd(done)
+    );
+  });
+}
+
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
+  settled: designerSettled,
   situation: {
     subscribe: (listener) => useDesignerStore.subscribe(listener),
     get: designerSituation,

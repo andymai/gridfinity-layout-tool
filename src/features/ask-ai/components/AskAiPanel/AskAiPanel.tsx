@@ -13,6 +13,7 @@ import { useTranslation } from '@/i18n';
 import { CheckUnavailable } from '../../adapter';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
+import type { OpenTool } from '../../hooks/useAskAiChat';
 import { useAttachedPhoto } from '../../hooks/useAttachedPhoto';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
@@ -51,6 +52,8 @@ export interface AskAiPanelProps {
   readonly onLeave?: (to: 'control' | 'plan') => void;
   /** The tool's own part: where in it the reader is, and its data for reads. */
   readonly adapter?: AskAiAdapter | null;
+  /** Puts another tool on screen, for a change that shows and applies only there. */
+  readonly openTool?: OpenTool;
 }
 
 type PlanMap = Record<string, PlanView>;
@@ -72,9 +75,10 @@ export function AskAiPanel({
   findControl,
   onLeave,
   adapter = null,
+  openTool,
 }: AskAiPanelProps) {
   const t = useTranslation();
-  useChatBridge(adapter);
+  useChatBridge(adapter, mode, openTool);
   const situation = useSituation(adapter);
   // A thumb goes to the developer only with this setting on.
   const canRate = useSettingsStore((state) => state.settings.analyticsEnabled);
