@@ -130,7 +130,7 @@ Type `/` at the start of a question to see the commands of the tool on screen.
 | `/arrange`          | Bin designer  | Packs and lines up the pockets, and finds the smallest bin that holds them. |
 | `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter.      |
 
-`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin that is larger than the print bed.
+`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin that is larger than the print bed. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
 
 ## Send a photo
 
