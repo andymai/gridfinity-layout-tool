@@ -102,6 +102,21 @@ export function postedOutcome(
   return outcomes.at(-1) ?? null;
 }
 
+/** The App's last question, which a reply must follow; its label can land later. */
+export function lastQuestionAt(
+  comments: readonly ThreadComment[],
+  config: FactoryConfig
+): string | null {
+  return (
+    comments
+      .filter(
+        (c) =>
+          normalizeLogin(c.author) === config.bot && c.body.includes(outcomeMarker(LABEL.asked))
+      )
+      .at(-1)?.createdAt ?? null
+  );
+}
+
 export interface Reaction {
   readonly user: string;
   readonly content: string;

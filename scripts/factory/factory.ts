@@ -55,6 +55,7 @@ import {
   approvedBy,
   awaitsApproval,
   hasReporterReplyAfter,
+  lastQuestionAt,
   maintainerIsEngaged,
   postedOutcome,
   shouldTriage,
@@ -142,10 +143,12 @@ function reconcile(config: FactoryConfig): void {
       continue;
     }
     if (issue.labels.includes(LABEL.asked)) {
-      const askedAt = labeledTimes(issue.number, LABEL.asked).at(-1) ?? issue.createdAt;
-      if (
-        hasReporterReplyAfter(listComments(issue.number, askedAt), askedAt, issue.author, config)
-      ) {
+      const comments = listComments(issue.number);
+      const askedAt =
+        lastQuestionAt(comments, config) ??
+        labeledTimes(issue.number, LABEL.asked).at(-1) ??
+        issue.createdAt;
+      if (hasReporterReplyAfter(comments, askedAt, issue.author, config)) {
         removeLabel(issue.number, LABEL.asked);
         note(`#${issue.number} has a reply, so it goes back to triage.`);
       }

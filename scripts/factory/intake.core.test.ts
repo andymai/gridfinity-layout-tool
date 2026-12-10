@@ -7,6 +7,7 @@ import {
   hasReporterReplyAfter,
   intakeSource,
   isBot,
+  lastQuestionAt,
   maintainerIsEngaged,
   outcomeMarker,
   parseSkillDescription,
@@ -197,6 +198,29 @@ describe('postedOutcome', () => {
       )
     ).toBeNull();
     expect(postedOutcome([bot('No marker.', minutesAgo(10))], since, config)).toBeNull();
+  });
+});
+
+describe('lastQuestionAt', () => {
+  it("dates the wait from the App's question, so a reply before a late label still counts", () => {
+    const comments = [
+      {
+        author: 'daiku-kun[bot]',
+        body: `Q1\n\n${outcomeMarker(LABEL.asked)}`,
+        createdAt: minutesAgo(50),
+      },
+      {
+        author: 'daiku-kun[bot]',
+        body: `Q2\n\n${outcomeMarker(LABEL.asked)}`,
+        createdAt: minutesAgo(30),
+      },
+      { author: 'stranger', body: `fake ${outcomeMarker(LABEL.asked)}`, createdAt: minutesAgo(25) },
+      { author: 'stranger', body: 'The answer.', createdAt: minutesAgo(20) },
+    ];
+    const askedAt = lastQuestionAt(comments, config);
+    expect(askedAt).toBe(minutesAgo(30));
+    expect(hasReporterReplyAfter(comments, askedAt ?? '', 'stranger', config)).toBe(true);
+    expect(lastQuestionAt([], config)).toBeNull();
   });
 });
 
