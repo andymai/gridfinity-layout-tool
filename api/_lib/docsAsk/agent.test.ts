@@ -5,7 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, runAgent, turnEffort, withDelta } from './agent.js';
+import { EFFORT, MODEL, doorEffort, runAgent, withDelta } from './agent.js';
 import type {
   AgentEvent,
   AgentOptions,
@@ -428,16 +428,9 @@ describe('runAgent', () => {
     expect(texts).toEqual(halves);
   });
 
-  it("thinks harder on a turn that goes on from the reader's data or sets a change", () => {
-    expect(turnEffort('docs', undefined, 0)).toBe(EFFORT);
-    expect(turnEffort('app', undefined, 0)).toBe('medium');
-    expect(turnEffort('app', undefined, 1)).toBe('high');
-    expect(turnEffort('app', { name: 'smooth' }, 0)).toBe('high');
-    expect(turnEffort('app', { name: 'arrange' }, 0)).toBe('high');
-    expect(
-      turnEffort('app', { name: 'plan', width: 400, depth: 300, unit: 'mm', holds: '' }, 0)
-    ).toBe('high');
-    expect(turnEffort('app', { name: 'check', mode: 'designer', findings: [] }, 0)).toBe('medium');
+  it('thinks harder at the app door, where changes get decided', () => {
+    expect(doorEffort('docs')).toBe(EFFORT);
+    expect(doorEffort('app')).toBe('high');
   });
 
   it('asks Sonnet 5.5 at medium effort when no caller sets them', async () => {

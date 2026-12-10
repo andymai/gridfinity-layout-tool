@@ -8,7 +8,7 @@ import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, ToolCall } from './traces.js';
-import type { AskCommand, PlanView } from '../agent/index.js';
+import type { PlanView } from '../agent/index.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
@@ -18,24 +18,12 @@ export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 export const MODEL = 'claude-sonnet-5-5';
 export const EFFORT: Effort = 'medium';
 
-/** The commands whose turn sets a change: a plan, an arrangement or a cleanup. */
-const CHANGE_COMMANDS: ReadonlySet<AskCommand['name']> = new Set(['plan', 'arrange', 'smooth']);
-
 /**
- * The effort of a turn. In the app, a turn that goes on from the reader's own
- * data (a resume after browser calls) or that a change command starts is where
- * a change gets decided, so it thinks harder; other turns answer at EFFORT.
+ * The app door decides changes, so it thinks harder. Each request of a door
+ * keeps one level: a new level starts a new messages cache, so a resume at
+ * another level than its ask writes the whole chat again.
  */
-export function turnEffort(
-  door: 'app' | 'docs',
-  command: AskCommand | undefined,
-  browserResults: number
-): Effort {
-  if (door !== 'app') return EFFORT;
-  return browserResults > 0 || (command !== undefined && CHANGE_COMMANDS.has(command.name))
-    ? 'high'
-    : EFFORT;
-}
+export const doorEffort = (door: 'app' | 'docs'): Effort => (door === 'app' ? 'high' : EFFORT);
 
 /**
  * How much of a round's text waits before it streams: text that a tool call
@@ -84,7 +72,7 @@ export interface AgentOptions {
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
-  /** The eval compares models and effort levels; production uses MODEL and turnEffort. */
+  /** The eval compares models and effort levels; production uses MODEL and doorEffort. */
   readonly model?: string;
   readonly effort?: Effort;
   /** Tools that the reader's browser runs. A call to one ends the request until the reader answers. */
