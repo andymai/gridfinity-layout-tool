@@ -4,7 +4,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AskCommand } from './_lib/agent/index.js';
 import { changesOn, doorAccess, doorOf } from './_lib/docsAsk/access.js';
 import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
-import { runAgent, turnEffort } from './_lib/docsAsk/agent.js';
+import { doorEffort, runAgent } from './_lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './_lib/docsAsk/agent.js';
 import { resting, roundBudget } from './_lib/docsAsk/budget.js';
 import { clientToolsFor, type ClientResult } from './_lib/docsAsk/clientTools.js';
@@ -200,7 +200,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
-      effort: turnEffort(turn.door, turn.command, turn.earlier.results.length),
+      effort: doorEffort(turn.door),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,

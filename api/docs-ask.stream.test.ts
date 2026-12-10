@@ -716,19 +716,41 @@ describe('docs-ask streaming', () => {
       }
     });
 
-    it('thinks harder on an app turn that sets a change, and keeps the docs door as it is', async () => {
+    it('asks and resumes an app turn at one effort, so the resume reads the cache of its ask', async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
       const efforts: (string | undefined)[] = [];
-      for (let i = 0; i < 3; i++) {
+      const seen = (options: AgentOptions) => efforts.push(options.effort);
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen(options);
+        return Promise.resolve(result('Fine.'));
+      });
+      await post({ ...questionFor('docs'), op: 'ask' });
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen(options);
+        options.send({ type: 'message', content: [browserCall] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
+        });
+      });
+      const { events } = await post({ ...questionFor('app'), op: 'ask' });
+      const { pending } = events.find((e) => e.event === 'pending')?.data as { pending: unknown };
+      for (let i = 0; i < 2; i++) {
         mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
-          efforts.push(options.effort);
+          seen(options);
           return Promise.resolve(result('Fine.'));
         });
       }
-      await post({ ...questionFor('docs'), op: 'ask' });
-      await post({ ...questionFor('app'), op: 'ask' });
+      await post({
+        op: 'resume',
+        door: 'app',
+        sessionId: SESSION,
+        pending,
+        results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
+        turns: [],
+      });
       await post({ ...questionFor('app'), op: 'ask', command: { name: 'smooth' } });
-      expect(efforts).toEqual([EFFORT, 'medium', 'high']);
+      expect(efforts).toEqual([EFFORT, 'high', 'high', 'high']);
     });
 
     it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {
