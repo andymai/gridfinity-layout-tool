@@ -5,6 +5,7 @@ import {
   InwardGauge,
   inwardDeviation,
   islandsApart,
+  type CleanedRings,
   type GaugeWork,
 } from './inwardDeviation';
 import type { Region } from './mirror';
@@ -42,6 +43,20 @@ function denseBox(x0: number, y0: number, x1: number, y1: number): Pt[] {
       y: a.y + ((b.y - a.y) * k) / n,
     }));
   });
+}
+
+/**
+ * The work of one measure, which time follows, so that a busy runner fails no speed check.
+ * Past `most` it stops, so that a check of a path gone slow fails at once.
+ */
+function spentOn(cleaned: CleanedRings, original: Region, most = Infinity): number {
+  const work: GaugeWork = { spent: 0, most };
+  try {
+    new InwardGauge(original, work).measure(cleaned);
+  } catch (error) {
+    if (!(error instanceof GaugeOverworked)) throw error;
+  }
+  return work.spent;
 }
 
 describe('inwardDeviation', () => {
@@ -362,17 +377,6 @@ describe('inwardDeviation, with islands that the cleaned pocket shrinks', () => 
 
 describe('inwardDeviation, with the slow cases of its grid', () => {
   const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
-  // The best of three runs after a warm-up: one run on a shared CI runner can stall.
-  const timeOf = (cleaned: { path: PathPoint[]; holes: PathPoint[][] }, original: Region) => {
-    inwardDeviation(cleaned, original);
-    let best = Infinity;
-    for (let run = 0; run < 3; run++) {
-      const start = performance.now();
-      inwardDeviation(cleaned, original);
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  };
 
   // Dense round islands make the cells small, and a long edge at a slant crosses many of them.
   it(
@@ -410,9 +414,9 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
       };
       const square = pocketAt(0);
       const slanted = pocketAt(45);
-      expect(timeOf(slanted.cleaned, slanted.original)).toBeLessThan(
-        4 * timeOf(square.cleaned, square.original) + 50
-      );
+      // Guards against boxing each whole edge rather than its pieces.
+      const most = 2 * spentOn(square.cleaned, square.original);
+      expect(spentOn(slanted.cleaned, slanted.original, most)).toBeLessThan(most);
     },
     timeBudget(30_000)
   );
@@ -450,7 +454,9 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
       const kept = { path: rings(outline), holes: [rings(box(15, 15, 65, 45))] };
       const shrunk = { path: rings(outline), holes: [rings(box(20, 20, 60, 40))] };
       expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
-      expect(timeOf(shrunk, original)).toBeLessThan(4 * timeOf(kept, original) + 50);
+      // Guards against searching out to the edge rather than stopping deep outside.
+      const most = 5 * spentOn(kept, original);
+      expect(spentOn(shrunk, original, most)).toBeLessThan(most);
     },
     timeBudget(30_000)
   );
@@ -483,17 +489,6 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
       return fineBox(x, y, x + 3, y + 3);
     }),
   };
-  // The best of three runs after a warm-up, as above.
-  const timeOf = (cleaned: { path: PathPoint[]; holes: PathPoint[][] }) => {
-    inwardDeviation(cleaned, original);
-    let best = Infinity;
-    for (let run = 0; run < 3; run++) {
-      const start = performance.now();
-      inwardDeviation(cleaned, original);
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  };
 
   it(
     'reads the shortfall, and measures as fast as with none',
@@ -515,7 +510,9 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
       };
       const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
       expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
-      expect(timeOf(notched)).toBeLessThan(4 * timeOf(whole) + 50);
+      // Guards against the shortfall ending the dropped islands' early stop.
+      const most = 3 * spentOn(whole, original);
+      expect(spentOn(notched, original, most)).toBeLessThan(most);
     },
     timeBudget(30_000)
   );
