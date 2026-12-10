@@ -1,0 +1,27 @@
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_92ac8ecdf864f5::t_b3b39180f68763 517-525
+src/core/cqrs/changeSet/simulate.ts
+  s_92ac8ecdf864f5::t_b3b39180f68763 185-186,271-274,276-277
+src/core/cqrs/changeSet/schema.ts
+  s_92ac8ecdf864f5::t_b3b39180f68763 125-129
+src/features/ask-ai/utils/browserCalls.ts
+  s_92ac8ecdf864f5::t_b3b39180f68763 263
+src/core/cqrs/changeSet/simulate.test.ts
+  s_92ac8ecdf864f5::t_1c86a1ffb5f01a 245-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7beca9144ea3060c5fa657511988e4fb1725f11",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
