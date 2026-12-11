@@ -162,6 +162,20 @@
       "projectionId": "analytics-events",
       "before": "46fff56e5d6a7405f2bed4bb823f1049d4f9f446",
       "after": "09a2a94196c0fc30a70e0a63191f958529f866b4"
+    },
+    {
+      "id": "json-schemas-pr-5763",
+      "title": "#5763 feat(bin-designer): add a Draft profile to Taper walls (#5763)",
+      "projectionId": "json-schemas",
+      "before": "0f8e74e650e0c87bbcd13250fae240eecf609f57",
+      "after": "7f485fee7844adf5166a99a9acd336b4942500ac"
+    },
+    {
+      "id": "json-schemas-pr-5397",
+      "title": "#5397 feat(bin-designer): add a trapezoid cutout shape to the model and generator (#5397)",
+      "projectionId": "json-schemas",
+      "before": "007ff3c0775b5eb5385ce712f21c5b0e7f288089",
+      "after": "7c8c2220edd4cbcda71f00fb15b650ba2aab6824"
     }
   ]
 }
