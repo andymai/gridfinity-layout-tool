@@ -1,0 +1,86 @@
+src/agent/contract/layoutFile.ts
+  s_eabd821adbd889::t_af134ce8c0607a 2,18-21,23,50-55
+  s_eabd821adbd889::t_3d81d268699d24 3,22
+api/_lib/binFilesLink.ts
+  s_eabd821adbd889::t_50cf705c491a9a 10-11,14,64
+src/agent/contract/tool.ts
+  s_eabd821adbd889::t_af134ce8c0607a 12,21
+src/agent/tools/layoutFile.ts
+  s_eabd821adbd889::t_af134ce8c0607a 33-36,102,105,110-111,115-124,138
+  s_eabd821adbd889::t_2e75c63455274a 12,103-104,106-109,112-114
+  s_eabd821adbd889::t_3050d871f0761f 11
+api/_lib/mcp/printFiles.test.ts
+  s_eabd821adbd889::t_56a4c43446b33a 38-63,168-180
+  s_eabd821adbd889::t_d8cd03178db95b 181
+src/server/binFiles.test.ts
+  s_eabd821adbd889::t_5eab6ad0660aae 295
+  s_eabd821adbd889::t_e8b30089bed6a8 21,278-294
+  s_eabd821adbd889::t_9ab0a17a1ff018 312-314
+  s_eabd821adbd889::t_c6d0d26ff6d0e3 20,22-30,238-277,296-311,315-321
+api/README.md
+  s_eabd821adbd889::t_19c6190ddc1773 124
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_eabd821adbd889::t_8a331a2b356138 1110-1118,1190-1193
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_eabd821adbd889::t_2b3b9e34c64d90 18-19
+  s_eabd821adbd889::t_9ab0a17a1ff018 20
+api/_lib/mcp/server.ts
+  s_eabd821adbd889::t_50cf705c491a9a 241,258-268
+api/bin-files/[id].ts
+  s_eabd821adbd889::t_50cf705c491a9a 7,11,57-58,63
+  s_eabd821adbd889::t_2e75c63455274a 56,59-62,67,72,134
+src/shell/layoutExport/layoutExportFiles.ts
+  s_eabd821adbd889::t_2b3b9e34c64d90 8
+  s_eabd821adbd889::t_9ab0a17a1ff018 17-26
+api/_lib/binFiles/index.ts
+  s_eabd821adbd889::t_50cf705c491a9a 8,12
+src/shared/plan/layoutPrintFiles.ts
+  s_eabd821adbd889::t_e8b30089bed6a8 1-16
+  s_eabd821adbd889::t_63783ebe61f95f 17-18
+src/server/binFiles.ts
+  s_eabd821adbd889::t_babe97965dfcc5 25
+  s_eabd821adbd889::t_2e75c63455274a 50,192-194
+  s_eabd821adbd889::t_9ab0a17a1ff018 47-49,179-191,195-246,255
+  s_eabd821adbd889::t_de145fbbf0b839 262
+  s_eabd821adbd889::t_a7d5c7a3bc0173 51
+  s_eabd821adbd889::t_fe2db5f4a5fd34 256
+src/server/inProcessBridge.ts
+  s_eabd821adbd889::t_b91567505ef6df 1-71
+  s_eabd821adbd889::t_aa0da96b5f9679 75-77
+  s_eabd821adbd889::t_77f2eed8cc3143 72-74
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_eabd821adbd889::t_9ab0a17a1ff018 19,47-48
+skills/gridfinity-layout-tool/references/tools.md
+  s_eabd821adbd889::t_3d81d268699d24 45
+  s_eabd821adbd889::t_8c1a9fb15c730e 42-44
+src/features/bin-designer/domain.ts
+  s_eabd821adbd889::t_3e7d2b2ec94090 451-491
+src/agent/tools/layoutFile.test.ts
+  s_eabd821adbd889::t_167869399e5b7c 2,6,9,13,43,93,105,114,119,125,190-214
+  s_eabd821adbd889::t_bc823fa274f0e5 1,130,133-164,183-188
+  s_eabd821adbd889::t_86c4da7acf5635 60-61,66,68,73-74,85,87,92
+  s_eabd821adbd889::t_e8b30089bed6a8 165-180
+  s_eabd821adbd889::t_68df25e01aac20 181-182
+  s_eabd821adbd889::t_f0ba52736e3591 189
+api/bin-files/[id].test.ts
+  s_eabd821adbd889::t_b03931f2e53057 291-294
+  s_eabd821adbd889::t_019f3ca213756d 154-181,286,295-303
+  s_eabd821adbd889::t_56a4c43446b33a 21,79-85,193,283-285,287-290
+  s_eabd821adbd889::t_e73d19cc194645 304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "08e0c98198aa5cb953a1df58c7a16f92005e1525",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
