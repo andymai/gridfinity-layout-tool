@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   expire: vi.fn(),
   exec: vi.fn(),
   set: vi.fn(),
+  appendAssistantScanPhoto: vi.fn(),
   validateScanSvg: vi.fn(),
 }));
 
@@ -29,6 +30,10 @@ vi.mock('../_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
   getClientIP: () => '203.0.113.1',
+}));
+
+vi.mock('../_lib/assistantScan.js', () => ({
+  appendAssistantScanPhoto: mocks.appendAssistantScanPhoto,
 }));
 
 vi.mock('../_lib/scanSession.js', async (importOriginal) => ({
@@ -100,6 +105,10 @@ describe('scan-session/[token]', () => {
     mocks.zadd.mockReturnValue(chain);
     mocks.zremrangebyrank.mockReturnValue(chain);
     mocks.expire.mockReturnValue(chain);
+    mocks.appendAssistantScanPhoto.mockResolvedValue('added');
+    mocks.get.mockResolvedValue(
+      JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z' })
+    );
     mocks.exec.mockResolvedValue([]);
     mocks.exists.mockResolvedValue(1);
     mocks.set.mockResolvedValue('OK');
@@ -120,7 +129,7 @@ describe('scan-session/[token]', () => {
 
   describe('POST (phone upload)', () => {
     it('404s with EXPIRED when the session is gone', async () => {
-      mocks.exists.mockResolvedValue(0);
+      stored(null);
       const res = await handle('POST');
       expect(res._status).toBe(404);
       expect((res._body as { code: string }).code).toBe('EXPIRED');
@@ -144,6 +153,35 @@ describe('scan-session/[token]', () => {
       expect(JSON.parse(value)).toMatchObject({ status: 'ready', svg: '<svg/>' });
       expect(flag).toBe('KEEPTTL');
     });
+
+    it('adds each photo of a scan for an assistant to its list', async () => {
+      stored(
+        JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z', assistant: true })
+      );
+      const res = await handle('POST', TOKEN, { svg: '<svg/>', seq: 1700 });
+      expect(res._status).toBe(200);
+      expect(mocks.appendAssistantScanPhoto).toHaveBeenCalledWith(expect.anything(), TOKEN, {
+        svg: '<svg/>',
+        seq: 1700,
+      });
+      expect(mocks.set).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['full', 409],
+      ['expired', 404],
+    ] as const)(
+      'refuses a photo that a %s scan for an assistant cannot take',
+      async (appended, status) => {
+        stored(
+          JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z', assistant: true })
+        );
+        mocks.appendAssistantScanPhoto.mockResolvedValue(appended);
+        const res = await handle('POST', TOKEN, { svg: '<svg/>', seq: 1 });
+        expect(res._status).toBe(status);
+        expect(mocks.set).not.toHaveBeenCalled();
+      }
+    );
 
     it('429s uploads when rate limited', async () => {
       mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });

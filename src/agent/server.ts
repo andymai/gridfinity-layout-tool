@@ -15,6 +15,18 @@ export type { PlanDrawersOutput } from './tools/planDrawers';
 export { checkLayoutData, checkLayoutInput } from './contract/layoutFile';
 export type { CheckLayoutData, CheckLayoutInput } from './contract/layoutFile';
 export { runCheckLayout } from './tools/layoutFile';
+export {
+  PHOTO_SCAN_LIMITS,
+  READ_PHOTO_SCAN_DESCRIPTION,
+  START_PHOTO_SCAN_DESCRIPTION,
+  readPhotoScanData,
+  readPhotoScanInput,
+  startPhotoScanData,
+  startPhotoScanInput,
+} from './contract/photoScan';
+export type { PageStep } from './contract/photoScan';
+export { runReadPhotoScan } from './tools/photoScan';
+export type { StoredPhotoScan } from './tools/photoScan';
 export type { CheckLayoutOutput } from './tools/layoutFile';
 export { PLAN_MAP_FONT, planMapSvg } from '@/shared/plan/planMapSvg';
 export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';

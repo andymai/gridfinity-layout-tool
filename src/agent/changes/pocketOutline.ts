@@ -1,5 +1,4 @@
-import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
-import type { TracedOutline } from '@/agent/reader/cutoutNew';
+import { CUTOUT_CHANGE_LIMITS } from '../contract';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import { simplifyRdp } from '@/shared/scanTrace/simplify';
 import type { Point } from '@/shared/scanTrace/types';
@@ -8,6 +7,18 @@ import type { Point } from '@/shared/scanTrace/types';
 const FIRST_TOLERANCE = 0.001;
 // The outlines of real traces fit one ring by the second doubling. One that needs more is too rough to be the edge of a tool.
 const MOST_STEPS = 2;
+
+type Ring = readonly (readonly [number, number])[];
+
+/** The outline of a tool from a photo trace, as the app keeps it: its long side along x, and y up. */
+export interface TracedOutline {
+  /** px for a photo that shows no scale: the pocket then needs the real length of the tool. */
+  readonly units: 'mm' | 'px';
+  readonly long: number;
+  /** How far the trace can lie outside the ring of the points, which hold fewer than the trace. */
+  readonly slack: number;
+  readonly points: Ring;
+}
 
 const hundredth = (value: number): number => Math.round(value * 100) / 100;
 

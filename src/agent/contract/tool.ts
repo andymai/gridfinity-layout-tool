@@ -16,6 +16,13 @@ export interface ToolContext {
     format: DesignExportFormat,
     kind: PrintFileKind
   ) => Promise<string | null>;
+  /**
+   * The photos of each scan that is still open, by scan id: the SVG that its
+   * page sent for each one, oldest first. A door without it reads no scan.
+   */
+  readonly scanPhotos?: (
+    scans: readonly string[]
+  ) => Promise<ReadonlyMap<string, readonly string[]>>;
 }
 
 export type PrintFileKind = 'bin' | 'baseplate' | 'layout';

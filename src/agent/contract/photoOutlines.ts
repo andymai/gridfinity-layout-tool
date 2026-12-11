@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SCAN_TRACE_REF_PART } from './photoScanRef';
 
 export const READ_PHOTO_OUTLINES = 'read_photo_outlines';
 
@@ -13,7 +14,8 @@ export const PHOTO_OUTLINE_LIMITS = {
 export const readPhotoOutlinesInput = z.object({}).strict();
 
 const PHOTO_KEY = /^[0-9a-f]{6}$/;
-export const PHOTO_TRACE_REF = /^[0-9a-f]{6}\.t\d{1,2}$/;
+// Ask AI names the outlines of a photo in the chat by its key; a scan of the MCP server by its id and the photo.
+export const PHOTO_TRACE_REF = new RegExp(`^(?:[0-9a-f]{6}|${SCAN_TRACE_REF_PART})\\.t\\d{1,2}$`);
 
 export const PHOTO_SCALES = ['paper', 'card', 'sheet', 'baseplate', 'strip', 'ruler'] as const;
 

@@ -15,6 +15,7 @@
  *   ratelimit:{action}:{scope}      → sliding-window rate-limit counter
  *   session:{token}                 → user session record (sync feature)
  *   scan:session:{token}            → ephemeral phone-scan handoff (traced SVG)
+ *   scan:session:{token}:photos     → the photos of a scan for an assistant (list)
  *   binFiles:link:{uuid}            → design file + format behind a bin-files link, 24-hour TTL
  *   binFiles:made:{YYYY-MM-DD}      → bin print files made on one UTC day, 2-day TTL
  *   binFiles:making:{folder}        → the request that is making one Blob folder's file, 5-minute TTL
@@ -183,6 +184,11 @@ export function userOauthGrantsKey(userId: string): string {
 /** Ephemeral phone-scan handoff record (traced SVG awaiting desktop pickup). */
 export function scanSessionKey(token: string): string {
   return `scan:session:${token}`;
+}
+
+/** The photos of a scan for an assistant, a list, oldest first. */
+export function scanSessionPhotosKey(token: string): string {
+  return `scan:session:${token}:photos`;
 }
 
 /** The phone's step reports for a scan session, a sorted set. Apart from the record, so a step never overwrites an outline. */

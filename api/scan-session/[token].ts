@@ -9,8 +9,11 @@ import {
   sendError,
 } from '../_lib/shared.js';
 import { scanSessionKey, scanSessionStepKey } from '../_lib/redisKeys.js';
+import { appendAssistantScanPhoto } from '../_lib/assistantScan.js';
 import {
+  ASSISTANT_SCAN_PHOTOS,
   SCAN_SESSION_TTL_SECONDS,
+  isAssistantScan,
   isScanPhoneStep,
   isScanSeq,
   scanStepMember,
@@ -24,8 +27,9 @@ import {
  * Phone-scan handoff endpoint, keyed by session token.
  *
  *   POST  /api/scan-session/:token  — phone uploads a traced outline SVG
- *                                     (`{ svg, seq }`), or reports where it is
- *                                     (`{ step, seq }`)
+ *                                     (`{ svg, seq }`), which a scan for an
+ *                                     assistant adds to its photos, or reports
+ *                                     where it is (`{ step, seq }`)
  *   GET   /api/scan-session/:token  — desktop polls; a `ready` result is
  *                                     delivered idempotently until the TTL expires,
  *                                     with the phone's step beside it
@@ -86,7 +90,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       // The session must still exist (not expired / already consumed).
-      if (!(await redis.exists(key))) {
+      const current = await redis.get(key);
+      if (current === null) {
         return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
       }
 
@@ -94,6 +99,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!validation.valid) {
         const status = validation.code === ErrorCode.SIZE_LIMIT ? 413 : 400;
         return res.status(status).json({ error: validation.error, code: validation.code });
+      }
+
+      if (isAssistantScan(current)) {
+        const appended = await appendAssistantScanPhoto(redis, token, {
+          svg: validation.svg,
+          ...(isScanSeq(body.seq) ? { seq: body.seq } : {}),
+        });
+        if (appended === 'expired') {
+          return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
+        }
+        if (appended === 'full') {
+          return sendError(
+            res,
+            409,
+            ErrorCode.SIZE_LIMIT,
+            `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes.`
+          );
+        }
+        return res.status(200).json({ ok: true });
       }
 
       const record: ScanSessionRecord = {

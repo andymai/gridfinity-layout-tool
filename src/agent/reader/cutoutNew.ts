@@ -1,20 +1,18 @@
-import { POCKET_OPTIONS, newPathPocket, newPocket } from '@/agent/contract';
+import {
+  PHOTO_SCAN_LIMITS,
+  POCKET_OPTIONS,
+  SCAN_TRACE_REF,
+  newPathPocket,
+  newPocket,
+} from '@/agent/contract';
 import type { NewPathPocket, NewPocket, PocketOption } from '@/agent/contract';
 import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
+import type { TracedOutline } from '../changes/pocketOutline';
+
+export type { TracedOutline } from '../changes/pocketOutline';
 
 type Settings = Record<string, unknown>;
-type Ring = readonly (readonly [number, number])[];
-
-/** The outline of a tool from a photo trace, as the app keeps it: its long side along x, and y up. */
-export interface TracedOutline {
-  /** px for a photo that shows no scale: the pocket then needs the real length of the tool. */
-  readonly units: 'mm' | 'px';
-  readonly long: number;
-  /** How far the trace can lie outside the ring of the points, which hold fewer than the trace. */
-  readonly slack: number;
-  readonly points: Ring;
-}
 
 /** What the editor needs to make a pocket hold the tool of a trace. */
 export interface TraceFit {
@@ -73,6 +71,7 @@ export const parseReason = (
 const NO_TRACES = 'This tool keeps no photo traces. Give the outline as points or as d.';
 const NO_TRACE =
   'The app holds no outline with that trace id now. After a reload, ask the reader to send the photo again, then call read_photo_outlines again. An outline that was too rough to keep has no id that works: cut a plain shape from its sizes.';
+const NO_SCAN_TRACE = `No open photo scan holds an outline with that trace. A scan lasts ${PHOTO_SCAN_LIMITS.MINUTES} minutes: read_photo_scan gives the traces of a scan, and start_photo_scan opens a new one.`;
 const NO_SCALE =
   'The photo of that trace shows no scale, so its outline has no size. Give lengthMm, the real length of the long side of the tool in mm.';
 const hundredth = (value: number): number => Math.round(value * 100) / 100;
@@ -87,7 +86,7 @@ function withTracedOutline(pocket: NewPathPocket, rules: NewPocketRules): Result
   if (trace === undefined) return ok({ pocket });
   if (rules.tracedOutline === undefined) return err(NO_TRACES);
   const outline = rules.tracedOutline(trace);
-  if (outline === null) return err(NO_TRACE);
+  if (outline === null) return err(SCAN_TRACE_REF.test(trace) ? NO_SCAN_TRACE : NO_TRACE);
   if (lengthMm === undefined && outline.units === 'px') return err(NO_SCALE);
   const factor = lengthMm === undefined ? 1 : lengthMm / outline.long;
   const sized = newPathPocket.safeParse({

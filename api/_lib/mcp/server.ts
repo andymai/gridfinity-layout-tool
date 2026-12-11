@@ -40,6 +40,7 @@ import { BIN_APP_META, BIN_APP_URI, registerBinApp } from './binApp.js';
 import { PLAN_APP_META, PLAN_APP_URI, registerPlanApp } from './planApp.js';
 import { svgPng } from './planImage.js';
 import { printFileLink } from './printFiles.js';
+import { photoScansOn, registerPhotoScanTools, scanPhotos } from './photoScans.js';
 import { registerPrompts } from './prompts.js';
 import { guardTools } from './toolGuard.js';
 
@@ -77,6 +78,9 @@ const SERVER_INSTRUCTIONS =
 // through a plan instead.
 const HALF_ONLY_HINT =
   'To plan this drawer in the app, call plan_layout with it and halfGrid: true.';
+
+const SCAN_POCKETS =
+  ' For the outline of a tool from a photo scan, a new pocket of shape path takes trace, the id that read_photo_scan gives, in place of points or d.';
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
 
@@ -127,7 +131,8 @@ export function createMcpServer(
     }
   );
   guardTools(server);
-  const context = { origin, printFileLink };
+  const scans = photoScansOn();
+  const context = { origin, printFileLink, ...(scans ? { scanPhotos } : {}) };
 
   server.registerTool(
     'drawer_fit',
@@ -354,8 +359,7 @@ export function createMcpServer(
     'design_bin',
     {
       title: 'Design a bin',
-      description:
-        "Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, and the bin design JSON Schema resource names all of them. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. For your own pockets in a solid bin, give pockets: each new pocket with a shape, a place and a size in mm, or with its own outline as points or SVG path data, a change or a removal by pocket id, or one of the cutout editor's arrange tools. The result then lists the pockets with their ids. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, a drawing of the bin from the top and from the front, and a link that opens the whole design in the bin designer as a new design. The drawing comes from the settings and not from the 3D model, so it leaves out wall features, the lean and the taper of a wall or a divider, a lid, and the shape of the feet and the lip. A finding with the severity problem stops a good print. A warning, such as a bin that prints in pieces, does not.",
+      description: `Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, and the bin design JSON Schema resource names all of them. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. For your own pockets in a solid bin, give pockets: each new pocket with a shape, a place and a size in mm, or with its own outline as points or SVG path data, a change or a removal by pocket id, or one of the cutout editor's arrange tools. The result then lists the pockets with their ids. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, a drawing of the bin from the top and from the front, and a link that opens the whole design in the bin designer as a new design. The drawing comes from the settings and not from the 3D model, so it leaves out wall features, the lean and the taper of a wall or a divider, a lid, and the shape of the feet and the lip. A finding with the severity problem stops a good print. A warning, such as a bin that prints in pieces, does not.${scans ? SCAN_POCKETS : ''}`,
       inputSchema: designBinInput,
       outputSchema: designBinData,
       annotations: { ...COMPUTE, title: 'Design a bin' },
@@ -439,6 +443,7 @@ export function createMcpServer(
     }
   );
 
+  if (scans) registerPhotoScanTools(server, origin);
   registerDocs(server, origin, docs);
   registerPrompts(server);
 
