@@ -1,0 +1,30 @@
+src/server/binFiles.ts
+  s_6190e7ddd2b2ef::t_6c836614d3bfd5 12,87-93,98
+  s_6190e7ddd2b2ef::t_c3dedd7f2f9ac4 84-86
+api/README.md
+  s_6190e7ddd2b2ef::t_6c836614d3bfd5 124
+scripts/build-bin-files-server.ts
+  s_6190e7ddd2b2ef::t_6c836614d3bfd5 20-22,102-105
+vercel.json
+  s_6190e7ddd2b2ef::t_6c836614d3bfd5 47
+api/functionFiles.test.ts
+  s_6190e7ddd2b2ef::t_c3dedd7f2f9ac4 60
+  s_6190e7ddd2b2ef::t_6c836614d3bfd5 55-57,61-64
+  s_6190e7ddd2b2ef::t_74797917eace7d 58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ec8dbef8f38da67c2165038c7e93d32e985c93f0",
+  "prompts": {},
+  "sessions": {
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
