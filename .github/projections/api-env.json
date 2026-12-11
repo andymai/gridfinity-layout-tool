@@ -1,0 +1,24 @@
+{
+  "id": "api-env",
+  "title": "API endpoints and their environment",
+  "extractor": {
+    "sources": [".github/projections/api-env/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".github/projections/api-env/extract.mjs"]
+  },
+  "inputs": {
+    "shared": ["REDIS_URL", "TOKEN_SALT", "VITE_PUBLIC_POSTHOG_KEY"]
+  },
+  "execution": {
+    "scope": ["api"],
+    "determinism": "pure"
+  },
+  "renderer": "graph-horizontal",
+  "presentation": {
+    "rendererOptions": {
+      "badges": "/data/traits",
+      "icon": "/data/icon",
+      "colorBy": "/data/category"
+    }
+  }
+}

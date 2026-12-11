@@ -1,0 +1,97 @@
+{
+  "format": "projections.bookmarks",
+  "version": 0,
+  "bookmarks": [
+    {
+      "id": "github-actions-jobs-ci-pr-5326",
+      "title": "#5326 ci: route generator shards to the mac mini when it has room, else the cloud (#5326)",
+      "projectionId": "github-actions-jobs-ci",
+      "before": "df928d143f1415843b8c1af786939c0a125852d2",
+      "after": "8d263f38ef6c671faf36468279f360a730b9b0b3"
+    },
+    {
+      "id": "github-actions-jobs-ci-pr-5414",
+      "title": "#5414 chore(trace): add the GPU trace service, not yet called by the app (#5414)",
+      "projectionId": "github-actions-jobs-ci",
+      "before": "ca436a8e41c56a08823eec419dca4f77792b3f30",
+      "after": "25dcad7d4d4a2496e728f33373bb38ba26bf13d0"
+    },
+    {
+      "id": "github-actions-jobs-ci-pr-5672",
+      "title": "#5672 chore(factory): run queued issues through an agent worker (#5672)",
+      "projectionId": "github-actions-jobs-ci",
+      "before": "1f2c22603e5bf9620e6d8436d4d289aa4602d6bf",
+      "after": "d46589f836bbc2d2c9355a3c1d47b8e28a7f86f9"
+    },
+    {
+      "id": "github-actions-jobs-factory-worker-pr-5682",
+      "title": "#5682 fix(factory): run the worker on its own ref (#5682)",
+      "projectionId": "github-actions-jobs-factory-worker",
+      "before": "de5f85beecc8794a1cfe96949c88f9541344658c",
+      "after": "13bfacb6117dbae7e4bd55af742748da5c97c94b"
+    },
+    {
+      "id": "github-actions-jobs-factory-worker-pr-5689",
+      "title": "#5689 feat(factory): add the factory gate, auto-merge, and fix rounds (#5689)",
+      "projectionId": "github-actions-jobs-factory-worker",
+      "before": "c78d6750016c3fbadd2ad2835db29034a523d186",
+      "after": "2de129c403b0f58bbb93040749cbdacdd2ddce4a"
+    },
+    {
+      "id": "github-actions-jobs-factory-worker-pr-5677",
+      "title": "#5677 fix(factory): give the worker agent explicit permissions (#5677)",
+      "projectionId": "github-actions-jobs-factory-worker",
+      "before": "5725422cda748d48b6c9cb5edb90bec9dd735017",
+      "after": "d2266eae121833ecc406e79d1b3d4129859caaad"
+    },
+    {
+      "id": "workspace-dependencies-pr-5524",
+      "title": "#5524 feat(mcp): return a picture of the plan from plan_layout (#5524)",
+      "projectionId": "workspace-dependencies",
+      "before": "885e73f2b847232d90a3baba303fd7c791b9e6b5",
+      "after": "687509bd0ec9dc251391daaebc5d19ef4d341ae6"
+    },
+    {
+      "id": "workspace-dependencies-pr-5157",
+      "title": "#5157 feat(docs): add the Ask AI panel, hidden until launch (#5157)",
+      "projectionId": "workspace-dependencies",
+      "before": "ae8ecb02584c6dc37ef76fbbb4b3b8050d335848",
+      "after": "b5dcd108277e3fe8f8297d122e223b073c8ca4f8"
+    },
+    {
+      "id": "workspace-dependencies-pr-5437",
+      "title": "#5437 chore(deps): bump @types/react from 19.3.0 to 19.3.1 in the react group (#5437)",
+      "projectionId": "workspace-dependencies",
+      "before": "04d508ad6f3c593a4d8173cfdb8e530eb87960ab",
+      "after": "5274c97fdedc42a8daa5884e027c395d5fa6d3a9"
+    },
+    {
+      "id": "cqrs-commands-pr-5266",
+      "title": "#5266 feat(cqrs): apply a previewed change set as one all-or-nothing edit",
+      "projectionId": "cqrs-commands",
+      "before": "cf0b64af1df2346a6b0d7f3bcb570ccb039a6553",
+      "after": "673a4cfe76961993fa3183cb567211fbc1876291"
+    },
+    {
+      "id": "cqrs-commands-pr-4992",
+      "title": "#4992 fix(layers): move a cleared layer's bins to the stash",
+      "projectionId": "cqrs-commands",
+      "before": "d1a46f5ae6fe41bdfadfd66f39be8d633f8fde17",
+      "after": "88e234a7fd6e6d708974444d01aa2ce2c5da218e"
+    },
+    {
+      "id": "api-env-pr-5733",
+      "title": "#5733 feat(api): make a bin's print files on the server behind a link that expires",
+      "projectionId": "api-env",
+      "before": "0c2323f21c483dd852983ed919ec52fac7acb05b",
+      "after": "c0446f1b3f1a3e481d07e5cf4d1b0039946cd4f9"
+    },
+    {
+      "id": "api-env-pr-5607",
+      "title": "#5607 feat(sync): sync the print settings and the default print bed with the account",
+      "projectionId": "api-env",
+      "before": "4753ece03b68ef4f24cc23a3d4b5250743201b78",
+      "after": "ee29e0db663744135c891c98c8d0cbf424fa8846"
+    }
+  ]
+}
