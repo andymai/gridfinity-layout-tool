@@ -109,7 +109,7 @@ const TEXT_BY_PLACEHOLDER: readonly (readonly [string, string])[] = [
 
 test.use({
   viewport: { width: 1440, height: 1000 },
-  reducedMotion: 'reduce',
+  contextOptions: { reducedMotion: 'reduce' },
   launchOptions: { args: ['--use-gl=angle'] },
 });
 
