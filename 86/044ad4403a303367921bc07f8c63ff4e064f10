@@ -1,0 +1,21 @@
+services/trace/tests/test_finish.py
+  s_eabd821adbd889::t_30c705fa5d0dae 3,94-100
+services/trace/trace_service/finish.py
+  s_eabd821adbd889::t_d7880cc54e31da 25,82-83,95,99-109,118-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "86044ad4403a303367921bc07f8c63ff4e064f10",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
