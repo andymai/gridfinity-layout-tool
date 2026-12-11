@@ -4,6 +4,7 @@
   "packages": {
     ".": {
       "release-type": "node",
+      "extra-files": [{ "type": "json", "path": "server.json", "jsonpath": "$.version" }],
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },
