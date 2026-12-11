@@ -1,0 +1,94 @@
+src/features/baseplate/utils/buildBaseplateExportPieces.ts
+  s_eabd821adbd889::t_ccac4c70bbb202 168-173,175
+src/shell/layoutExport/useLayoutExport.ts
+  s_eabd821adbd889::t_388b558a8e9110 107-108
+  s_eabd821adbd889::t_ab0f93ea3dc2e3 99-100,103-106,109-119,122-124,126-128,131,133,136,138,140,142
+  s_eabd821adbd889::t_e1f2e37f690d9b 2-3,8,24,28-30,32-35
+  s_eabd821adbd889::t_360156535d2448 31
+api/_lib/binFilesLink.ts
+  s_eabd821adbd889::t_e12b90a35d7b78 10-12,14,17,40-41,49,63-65,78
+  s_eabd821adbd889::t_c78c7b4cdb2fff 79
+api/_lib/mcp/printFiles.ts
+  s_eabd821adbd889::t_e12b90a35d7b78 2,7-8,11-13,17
+skills/gridfinity-layout-tool/references/tools.md
+  s_eabd821adbd889::t_8fd950035d9b1a 28
+api/bin-files/[id].ts
+  s_eabd821adbd889::t_26996c5b540c63 5-11,18,51-66,92-94,131,138
+  s_eabd821adbd889::t_1daebe368fe8ff 4
+api/README.md
+  s_eabd821adbd889::t_62d115945d7dba 124
+src/features/baseplate/utils/layoutBaseplateExport.test.ts
+  s_eabd821adbd889::t_7a8bc896f26918 1-3,6-22,24-47,49-67
+  s_eabd821adbd889::t_d3d73ba3e6b2de 4,23
+  s_eabd821adbd889::t_04c33031cfa0d2 5,48
+src/agent/tools/baseplateSetup.ts
+  s_eabd821adbd889::t_658efb7b622979 83,86,165-170,186-188,190,208
+  s_eabd821adbd889::t_d6f3889d1c4cd3 189
+src/features/baseplate/utils/layoutBaseplateExport.ts
+  s_eabd821adbd889::t_ccac4c70bbb202 1-65
+src/features/baseplate/hooks/useBaseplateExport.ts
+  s_eabd821adbd889::t_388b558a8e9110 115-139
+  s_eabd821adbd889::t_ccac4c70bbb202 114,142-143
+  s_eabd821adbd889::t_281f7dc0a035c9 26,141
+src/server/binFiles.ts
+  s_eabd821adbd889::t_de145fbbf0b839 4-5,17-25,35-39,52,150,153,163-187,189,202-221
+  s_eabd821adbd889::t_6dc9cb657e2059 188,190-201
+  s_eabd821adbd889::t_3665e10f8a0628 222
+src/agent/contract/tool.ts
+  s_eabd821adbd889::t_d293c64f56fdf4 10-12,15-17,21
+  s_eabd821adbd889::t_9acbe5eae5d386 22
+api/bin-files/[id].test.ts
+  s_eabd821adbd889::t_bd5d1174841cd1 7,20,77-78,157,223-251
+  s_eabd821adbd889::t_a9032c4d3eaa0d 252-253
+api/_lib/mcp/server.ts
+  s_eabd821adbd889::t_4472e0385ea80f 287-288,300-309
+src/server/binFiles.test.ts
+  s_eabd821adbd889::t_bd5d1174841cd1 184-187
+  s_eabd821adbd889::t_1a95ff91b361c4 17-20,163-183,188-227
+src/agent/tools/baseplateSetup.test.ts
+  s_eabd821adbd889::t_e08301ed2a70f7 1,7-8,10,281-313,315-337
+  s_eabd821adbd889::t_3a32d4ec119c6d 32-33,54-55,78-79,103,106,116,119,123,126-127,135,138-139,153-154,165-166,170-171,181-187,192,194,234-235,241-242,246-247,264,275
+  s_eabd821adbd889::t_44b5d045fcdb4b 338
+  s_eabd821adbd889::t_d6f3889d1c4cd3 314
+src/agent/contract/baseplateSetup.ts
+  s_eabd821adbd889::t_d293c64f56fdf4 3,52-57,94-97,99
+  s_eabd821adbd889::t_d6f3889d1c4cd3 98
+api/_lib/mcp/printFiles.test.ts
+  s_eabd821adbd889::t_26996c5b540c63 64,70,72-76,82
+  s_eabd821adbd889::t_4472e0385ea80f 39,45,49,122-140
+  s_eabd821adbd889::t_d850abee0001dd 141
+api/_lib/binFiles/index.ts
+  s_eabd821adbd889::t_e12b90a35d7b78 8-9
+scripts/build-bin-files-server.ts
+  s_eabd821adbd889::t_c7d6a0e762873a 59-70,73
+src/agent/tools/designBin.ts
+  s_eabd821adbd889::t_bd5d1174841cd1 260
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_eabd821adbd889::t_00d3ce79da9c80 1562-1570,1700,1702-1703
+  s_eabd821adbd889::t_f07093e1ce3ec6 1701
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_eabd821adbd889::t_ab0f93ea3dc2e3 24-25,145
+  s_eabd821adbd889::t_5f9a0766d834e1 19,68-69
+  s_eabd821adbd889::t_cf26fea2d54d0d 1-18,20-23,26-67,70-144,146-503
+src/shell/layoutExport/layoutExportFiles.ts
+  s_eabd821adbd889::t_5e292ff1e76ac8 72
+src/shell/layoutExport/exportLayoutFiles.test.ts
+  s_eabd821adbd889::t_037bd747377014 1,7,67-71,86-90,94
+  s_eabd821adbd889::t_c9d2a7b8892d06 2-6,8-66,72-85,91-93,95-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b2479f0fb98bd5c4dd15119f073532b7fc8bb6ae",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
