@@ -237,6 +237,25 @@ describe('v2 bin.update', () => {
       expect(cleared.value.event.payload.previous.slant).toEqual(SLANT);
     });
 
+    it('refuses a lean of zero that lets a held slant land its support on another bin', () => {
+      const held = makeBin('bin_1', {
+        slant: SLANT,
+        extendToMargin: true,
+        marginTaper: { enabled: true, profile: 'draft', bandHeight: 0, angleDeg: 3 },
+      });
+      const layout = makeLayout({ bins: [held, makeBin('behind', { y: gridUnits(1) })] });
+      const result = updateBin.handle(
+        {
+          id: 'bin_1',
+          updates: {
+            marginTaper: { enabled: true, profile: 'draft', bandHeight: 0, angleDeg: 0 },
+          },
+        },
+        { aggregate: layout }
+      );
+      expect(result.ok).toBe(false);
+    });
+
     it('refuses a slant whose end support lands on another bin', () => {
       const layout = makeLayout({
         bins: [makeBin('bin_1'), makeBin('behind', { y: gridUnits(1) })],

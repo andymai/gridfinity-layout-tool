@@ -288,6 +288,27 @@ describe('canPlaceBin', () => {
       });
     });
 
+    it('carries a bin’s own wall taper, which can hold its slant upright, when the caller omits it', () => {
+      const layout = makeSingleLayerLayout();
+      layout.bins = [
+        createTestBin({
+          id: binId('held'),
+          layerId: LAYER_1,
+          slant: { angleDeg: 40, side: 'back', endSupport: true },
+          extendToMargin: true,
+          marginTaper: { enabled: true, profile: 'draft', bandHeight: 0, angleDeg: 3 },
+        }),
+        createTestBin({ id: binId('behind'), layerId: LAYER_1, y: gridUnits(1) }),
+      ];
+      const stays = canPlaceBin(
+        placementRect({ x: 0, y: 0, width: 1, depth: 1, height: 3 }),
+        LAYER_1,
+        layout,
+        binId('held')
+      );
+      expect(stays).toEqual({ valid: true });
+    });
+
     it('carries a moved bin’s own clearance when the caller omits it', () => {
       const layout = makeTwoLayerLayout();
       layout.bins = [

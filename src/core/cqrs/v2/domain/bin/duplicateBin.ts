@@ -53,6 +53,7 @@ function findAdjacentPlacement(
         slant: bin.slant,
         halfTurned: bin.halfTurned,
         extendToMargin: bin.extendToMargin,
+        marginTaper: bin.marginTaper,
         overhang: bin.overhang,
       },
       bin.layerId,

@@ -279,7 +279,6 @@ describe('binTouchesDrawerEdge', () => {
 describe('a draft margin taper', () => {
   afterEach(() => registerLinkedSlantResolver(null));
 
-  // Abuts the left edge only.
   const draftBin = (angleDeg: number, extra: Partial<OverhangSource> = {}): OverhangSource => ({
     ...bin(0, 1, 1, 1, true),
     linkedDesignId: designId('d1'),
@@ -288,7 +287,6 @@ describe('a draft margin taper', () => {
   });
 
   it('flares each abutting edge by the lean over the linked design wall', () => {
-    // 6U socketed: 42 - 4.75 = 37.25 mm of wall; 37.25 * tan 5° = 3.26.
     registerLinkedSlantResolver(() => ({ height: 6 }));
     expect(
       resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate({ paddingLeft: mm(3) }))
@@ -313,7 +311,6 @@ describe('a draft margin taper', () => {
   });
 
   it('counts a flat base and a collar in the wall', () => {
-    // 42 mm with no socket, plus a 7 mm collar: 49 * tan 5° = 4.29.
     registerLinkedSlantResolver(() => ({ height: 6, flatBase: true, extraWallMm: 7 }));
     expect(resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate())?.left).toBe(4.29);
   });

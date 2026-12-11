@@ -49,8 +49,6 @@ describe('countBinExports', () => {
 });
 
 describe('placedBinExport with a draft margin taper', () => {
-  // A flat base has no socket: the whole 42 mm of a 6U bin leans, and
-  // 42 * tan 5° = 3.67. The layout alone takes the standard socket, 3.26.
   const FLAT: BinParams = {
     ...DEFAULT_BIN_PARAMS,
     width: 1,

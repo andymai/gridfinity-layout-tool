@@ -59,6 +59,7 @@ export function createBinActions(setLocal: SetLocal, get: GetState) {
           'slant' in updates ||
           'overhang' in updates ||
           'extendToMargin' in updates ||
+          'marginTaper' in updates ||
           'halfTurned' in updates)
       ) {
         const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
@@ -71,6 +72,7 @@ export function createBinActions(setLocal: SetLocal, get: GetState) {
             slant: merged.slant,
             halfTurned: merged.halfTurned,
             extendToMargin: merged.extendToMargin,
+            marginTaper: merged.marginTaper,
             overhang: merged.overhang,
           },
           merged.layerId,

@@ -193,7 +193,6 @@ describe('ExtendToMarginToggle', () => {
     });
 
     it('keeps the rim when a flare becomes a draft', () => {
-      // A 6U bin has 37.25 mm of wall over the socket; 3.26 mm there is a 5° lean.
       const bin = edgeBin({
         height: heightUnits(6),
         extendToMargin: true,

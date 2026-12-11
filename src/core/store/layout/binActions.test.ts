@@ -30,6 +30,23 @@ describe('addBin', () => {
   });
 });
 
+describe('updateBin', () => {
+  it('refuses a lean of zero that lets a held slant land its support on another bin', () => {
+    const held = makeBin('bin_1', {
+      slant: { angleDeg: 40, side: 'back', endSupport: true },
+      extendToMargin: true,
+      marginTaper: { enabled: true, profile: 'draft', bandHeight: 0, angleDeg: 3 },
+    });
+    useLayoutStore.setState({
+      layout: makeLayout({ bins: [held, makeBin('behind', { y: gridUnits(1) })] }),
+    });
+    const result = useLayoutStore.getState().updateBin(held.id, {
+      marginTaper: { enabled: true, profile: 'draft', bandHeight: 0, angleDeg: 0 },
+    });
+    expect(isOk(result)).toBe(false);
+  });
+});
+
 describe('duplicateBin', () => {
   it('copies what bin.duplicate copies, so the copy is the bin each slot was checked for', () => {
     const source = leaningBack({
