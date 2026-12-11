@@ -1603,6 +1603,18 @@ describe('validateDesignerShare', () => {
       expect(result.valid).toBe(true);
     });
 
+    it('validates allWallsStyle as a style override', () => {
+      expect(
+        withSurfaceText({ walls: { front: 'ok' }, allWallsStyle: { mode: 'emboss' } }).valid
+      ).toBe(true);
+      expect(withSurfaceText({ walls: { front: 'ok' }, allWallsStyle: { depth: 99 } }).valid).toBe(
+        false
+      );
+      expect(
+        withSurfaceText({ walls: { front: 'ok' }, allWallsStyle: { mode: 'blast' } }).valid
+      ).toBe(false);
+    });
+
     it('accepts a bare lid text string', () => {
       expect(withSurfaceText({ lidText: 'Cables' }).valid).toBe(true);
     });

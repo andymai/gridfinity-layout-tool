@@ -271,11 +271,10 @@ export function useWallsSection() {
   // wall text. A solid bin's outer face is the same wall as a hollow one's —
   // the glyphs land on it identically, whatever is behind them.
   const wallTexts = params.surfaceText?.walls ?? {};
-  // Anchor and mode both resolve through the shared surface style over the
-  // design defaults, the same layering the worker applies.
   const wallTextAnchor: TextAnchor =
-    params.surfaceText?.style?.anchor ?? params.textDefaults.anchor;
-  const wallTextMode: TextMode = params.surfaceText?.style?.mode ?? params.textDefaults.mode;
+    params.surfaceText?.allWallsStyle?.anchor ?? params.textDefaults.anchor;
+  const wallTextMode: TextMode =
+    params.surfaceText?.allWallsStyle?.mode ?? params.textDefaults.mode;
   const hasAnyWallText = Object.values(wallTexts).some(
     (text) => typeof text === 'string' && text.trim() !== ''
   );
@@ -334,7 +333,7 @@ export function useWallsSection() {
 
   const setTextMode = useCallback(
     (mode: TextMode) => {
-      setSurfaceTextStyle({ ...params.surfaceText?.style, mode });
+      setSurfaceTextStyle({ ...params.surfaceText?.allWallsStyle, mode });
     },
     [params.surfaceText, setSurfaceTextStyle]
   );

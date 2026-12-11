@@ -1,5 +1,5 @@
 /**
- * Surface-text actions: lid and floor text, per-wall text + alignment + shared style,
+ * Surface-text actions: lid and floor text, per-wall text + alignment + wall style,
  * and the label-tab row texts. Each collapses the `surfaceText`/`label` config
  * back to absent when nothing remains so pre-feature designs serialize
  * byte-identically.
@@ -185,7 +185,7 @@ export function createSurfaceTextActions(set: Set, get: Get) {
         const anyInside = Object.keys(wallFaces).length > 0;
         // Inside text starts near the rim: anchored low, it sits by the floor
         // where whatever the bin holds covers it.
-        const sharedAnchor = rest.style?.anchor ?? state.params.textDefaults.anchor;
+        const sharedAnchor = rest.allWallsStyle?.anchor ?? state.params.textDefaults.anchor;
         const insideStyle = anyInside
           ? prevInside?.anchor !== undefined
             ? prevInside
@@ -204,7 +204,8 @@ export function createSurfaceTextActions(set: Set, get: Get) {
       const { params } = get();
       const st = params.surfaceText;
       if (st?.wallFaces === undefined) return;
-      const current = st.insideStyle?.anchor ?? st.style?.anchor ?? params.textDefaults.anchor;
+      const current =
+        st.insideStyle?.anchor ?? st.allWallsStyle?.anchor ?? params.textDefaults.anchor;
       if (current === anchor) return;
       set((state) => {
         pushHistoryEntry(state);
@@ -216,24 +217,25 @@ export function createSurfaceTextActions(set: Set, get: Get) {
     setSurfaceTextStyle: (overrides: TextStyleOverride | null) => {
       set((state) => {
         pushHistoryEntry(state);
-        const { style: _drop, ...rest } = state.params.surfaceText ?? {};
+        const { allWallsStyle: _drop, ...rest } = state.params.surfaceText ?? {};
         const next = {
           ...rest,
-          ...(overrides !== null && Object.keys(overrides).length > 0 ? { style: overrides } : {}),
+          ...(overrides !== null && Object.keys(overrides).length > 0
+            ? { allWallsStyle: overrides }
+            : {}),
         };
         state.params.surfaceText = Object.keys(next).length > 0 ? next : undefined;
       });
     },
 
-    /** Anchor for every surface, written onto the shared style. */
     setSurfaceTextAnchor: (anchor: TextAnchor) => {
       const { params } = get();
-      const current = params.surfaceText?.style?.anchor ?? params.textDefaults.anchor;
+      const current = params.surfaceText?.allWallsStyle?.anchor ?? params.textDefaults.anchor;
       if (current === anchor) return;
       set((state) => {
         pushHistoryEntry(state);
         const rest = state.params.surfaceText ?? {};
-        state.params.surfaceText = { ...rest, style: { ...rest.style, anchor } };
+        state.params.surfaceText = { ...rest, allWallsStyle: { ...rest.allWallsStyle, anchor } };
       });
     },
 

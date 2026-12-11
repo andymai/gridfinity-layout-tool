@@ -74,7 +74,7 @@ describe('computeWallTextLayouts', () => {
     // centred case off the defaults would stop testing centring the moment the
     // default look changed.
     const layouts = computeWallTextLayouts(
-      makeParams({ front: 'Cables' }, {}, { style: { anchor: 'center' } }),
+      makeParams({ front: 'Cables' }, {}, { allWallsStyle: { anchor: 'center' } }),
       DIMS
     );
     expect(layouts).toHaveLength(1);
@@ -135,7 +135,7 @@ describe('computeWallTextLayouts', () => {
         {},
         // Both flags stated: the shipped default already unifies, so an
         // "independent" case that inherited it would compare a size with itself.
-        { style: { sizeMode: 'auto', maxFontSize: 40, uniformAcrossWalls: false } }
+        { allWallsStyle: { sizeMode: 'auto', maxFontSize: 40, uniformAcrossWalls: false } }
       ),
       DIMS
     );
@@ -146,7 +146,7 @@ describe('computeWallTextLayouts', () => {
       makeParams(
         { front: 'A', left: 'LONGER CAPTION' },
         {},
-        { style: { sizeMode: 'auto', maxFontSize: 40, uniformAcrossWalls: true } }
+        { allWallsStyle: { sizeMode: 'auto', maxFontSize: 40, uniformAcrossWalls: true } }
       ),
       DIMS
     );
@@ -164,15 +164,15 @@ describe('computeWallTextLayouts', () => {
     // Cap the size so the glyphs don't fill the whole band: full-band text
     // leaves anchoring nothing to move (all three placements coincide).
     const top = computeWallTextLayouts(
-      makeParams({ front: 'Cables' }, {}, { style: { maxFontSize: 6, anchor: 'top' } }),
+      makeParams({ front: 'Cables' }, {}, { allWallsStyle: { maxFontSize: 6, anchor: 'top' } }),
       DIMS
     )[0];
     const bottom = computeWallTextLayouts(
-      makeParams({ front: 'Cables' }, {}, { style: { maxFontSize: 6, anchor: 'bottom' } }),
+      makeParams({ front: 'Cables' }, {}, { allWallsStyle: { maxFontSize: 6, anchor: 'bottom' } }),
       DIMS
     )[0];
     const center = computeWallTextLayouts(
-      makeParams({ front: 'Cables' }, {}, { style: { maxFontSize: 6, anchor: 'center' } }),
+      makeParams({ front: 'Cables' }, {}, { allWallsStyle: { maxFontSize: 6, anchor: 'center' } }),
       DIMS
     )[0];
     expect(top.centerZ).toBeGreaterThan(center.centerZ);
@@ -303,13 +303,13 @@ describe('computeWallTextLayouts', () => {
 
   it('clamps emboss relief and keeps an engrave floor', () => {
     const emboss = computeWallTextLayouts(
-      makeParams({ front: 'Cables' }, {}, { style: { mode: 'emboss', depth: 5 } }),
+      makeParams({ front: 'Cables' }, {}, { allWallsStyle: { mode: 'emboss', depth: 5 } }),
       DIMS
     )[0];
     expect(emboss.depth).toBe(WALL_TEXT_MAX_EMBOSS);
 
     const engrave = computeWallTextLayouts(
-      makeParams({ front: 'Cables' }, {}, { style: { mode: 'engrave', depth: 5 } }),
+      makeParams({ front: 'Cables' }, {}, { allWallsStyle: { mode: 'engrave', depth: 5 } }),
       DIMS
     )[0];
     expect(engrave.depth).toBeCloseTo(
