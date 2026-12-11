@@ -1,0 +1,21 @@
+{
+  "id": "analytics-events",
+  "title": "PostHog events and the areas that send them",
+  "extractor": {
+    "sources": [".projections/analytics-events/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".projections/analytics-events/extract.mjs"]
+  },
+  "execution": {
+    "scope": ["src"],
+    "determinism": "pure"
+  },
+  "renderer": "graph-horizontal",
+  "presentation": {
+    "rendererOptions": {
+      "badges": "/data/traits",
+      "icon": "/data/icon",
+      "colorBy": "kind"
+    }
+  }
+}
