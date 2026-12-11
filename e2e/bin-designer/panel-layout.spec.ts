@@ -8,14 +8,6 @@ import { test, expect } from '../fixtures';
 // too, so a fix must delete its entry. Adding an entry loosens the guard.
 
 const KNOWN_LAYOUT_FAULTS: readonly string[] = [
-  'rail@280 spill [bd-lid] "100"',
-  'rail@280 spill [bd-lid] "div"',
-  'rail@280 spill [bd-wall-cutouts] "Auto"',
-  'rail@280 spill [bd-wall-cutouts] "Decrease Height (%)"',
-  'rail@280 spill [bd-wall-cutouts] "Decrease Span (%)"',
-  'rail@280 spill [bd-wall-cutouts] "Decrease Top corner radius (mm)"',
-  'rail@280 spill [bd-walls] "0.4"',
-  'rail@280 spill [bd-walls] "2.6"',
   'rail@280 wraps [bd-base] "Base only"',
   'rail@280 wraps [bd-interior] "Custom cutouts"',
   'rail@280 wraps [bd-interior] "Removable dividers"',
@@ -28,24 +20,8 @@ const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 wraps [bd-type] "The default look"',
   'rail@280 wraps [bd-type] "Through-cut"',
   'rail@280 wraps [bd-wall-cutouts] "U-shape"',
-  'rail@480 spill [bd-lid] "100"',
-  'rail@480 spill [bd-lid] "div"',
-  'rail@480 spill [bd-walls] "0.4"',
-  'rail@480 spill [bd-walls] "2.6"',
-  'scroll@280 spill [bd-lid] "100"',
-  'scroll@280 spill [bd-lid] "div"',
-  'scroll@280 spill [bd-wall-cutouts] "Auto"',
-  'scroll@280 spill [bd-wall-cutouts] "Decrease Height (%)"',
-  'scroll@280 spill [bd-wall-cutouts] "Decrease Span (%)"',
-  'scroll@280 spill [bd-wall-cutouts] "Decrease Top corner radius (mm)"',
-  'scroll@280 spill [bd-walls] "0.4"',
-  'scroll@280 spill [bd-walls] "2.6"',
   'scroll@280 wraps [bd-interior] "Removable dividers"',
   'scroll@280 wraps [bd-label-tabs] "One per compartment"',
-  'scroll@480 spill [bd-lid] "100"',
-  'scroll@480 spill [bd-lid] "div"',
-  'scroll@480 spill [bd-walls] "0.4"',
-  'scroll@480 spill [bd-walls] "2.6"',
 ];
 
 const VIEWS = ['scroll', 'rail'] as const;
