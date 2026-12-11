@@ -6663,7 +6663,7 @@
   "connect.host": "Prośba pochodzi z {host}. Zezwól tylko wtedy, gdy to Ty ją rozpocząłeś.",
   "connect.scopesHeading": "Asystent będzie mógł:",
   "connect.scope.read": "Przeglądać Twoje zapisane układy i projekty pojemników",
-  "connect.scope.write": "Zapisywać nowe układy i projekty pojemników oraz wysyłać Ci zmiany do sprawdzenia",
+  "connect.scope.write": "Zapisywać nowe układy, projekty pojemników i wycięcia oraz wysyłać Ci zmiany do sprawdzenia",
   "connect.scope.edit": "Zmieniać i usuwać Twoje zapisane układy i projekty pojemników oraz zmieniać ich nazwy",
   "connect.scope.editOff": "Gdy ta opcja jest wyłączona, asystent wysyła Ci każdą zmianę do sprawdzenia.",
   "connect.optionalHeading": "Możesz też pozwolić asystentowi:",

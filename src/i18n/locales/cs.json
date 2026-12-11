@@ -6491,7 +6491,7 @@
   "connect.host": "Žádost přichází z {host}. Povolte ji jen tehdy, pokud jste ji sami zahájili.",
   "connect.scopesHeading": "Asistent bude moci:",
   "connect.scope.read": "Zobrazit vaše uložená rozvržení a návrhy binů",
-  "connect.scope.write": "Ukládat nová rozvržení a návrhy binů a posílat vám změny ke kontrole",
+  "connect.scope.write": "Ukládat nová rozvržení, návrhy binů a výřezy a posílat vám změny ke kontrole",
   "connect.scope.edit": "Měnit, přejmenovávat a mazat vaše uložená rozvržení a návrhy binů",
   "connect.scope.editOff": "Když je to vypnuté, posílá vám každou změnu ke kontrole.",
   "connect.optionalHeading": "Můžete mu také povolit:",

@@ -6315,7 +6315,7 @@
   "connect.host": "Begäran kommer från {host}. Tillåt den bara om du själv startade den.",
   "connect.scopesHeading": "Den kan:",
   "connect.scope.read": "Se dina sparade layouter och lådkonstruktioner",
-  "connect.scope.write": "Spara nya layouter och lådkonstruktioner och skicka ändringar som du granskar",
+  "connect.scope.write": "Spara nya layouter, lådkonstruktioner och urtag och skicka ändringar som du granskar",
   "connect.scope.edit": "Ändra, byta namn på och ta bort dina sparade layouter och lådkonstruktioner",
   "connect.scope.editOff": "När detta är av skickar den varje ändring till dig för granskning.",
   "connect.optionalHeading": "Du kan också låta den:",

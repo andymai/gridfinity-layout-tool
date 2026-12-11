@@ -6141,7 +6141,7 @@
   "connect.host": "このリクエストは {host} から届いています。ご自身で開始した場合のみ許可してください。",
   "connect.scopesHeading": "許可すると次のことができます:",
   "connect.scope.read": "保存したレイアウトとビンのデザインを見る",
-  "connect.scope.write": "新しいレイアウトとビンのデザインを保存し、確認用の変更を送る",
+  "connect.scope.write": "新しいレイアウト、ビンのデザイン、切り欠きを保存し、確認用の変更を送る",
   "connect.scope.edit": "保存したレイアウトとビンのデザインを変更、名前変更、削除する",
   "connect.scope.editOff": "オフの場合、変更はすべて確認用に送られます。",
   "connect.optionalHeading": "次のことも許可できます:",

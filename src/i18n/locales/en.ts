@@ -5637,7 +5637,8 @@ const en: Record<string, string> = {
   'connect.host': 'The request comes from {host}. Allow it only if you started it.',
   'connect.scopesHeading': 'It can:',
   'connect.scope.read': 'See your saved layouts and bin designs',
-  'connect.scope.write': 'Save new layouts and bin designs, and send you changes to review',
+  'connect.scope.write':
+    'Save new layouts, bin designs and cutouts, and send you changes to review',
   'connect.scope.edit': 'Change, rename and delete your saved layouts and bin designs',
   'connect.scope.editOff': 'With this off, it sends each change for you to review.',
   'connect.optionalHeading': 'You can also let it:',

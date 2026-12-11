@@ -6315,7 +6315,7 @@
   "connect.host": "A solicitação vem de {host}. Permita somente se você a iniciou.",
   "connect.scopesHeading": "Ele poderá:",
   "connect.scope.read": "Ver seus layouts e designs de caixas salvos",
-  "connect.scope.write": "Salvar novos layouts e designs de caixas e enviar alterações para você revisar",
+  "connect.scope.write": "Salvar novos layouts, designs de caixas e recortes e enviar alterações para você revisar",
   "connect.scope.edit": "Alterar, renomear e excluir seus layouts e designs de caixas salvos",
   "connect.scope.editOff": "Com isso desativado, ele envia cada alteração para você revisar.",
   "connect.optionalHeading": "Você também pode deixá-lo:",

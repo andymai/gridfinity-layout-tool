@@ -6315,7 +6315,7 @@
   "connect.host": "Forespørselen kommer fra {host}. Tillat den bare hvis du startet den selv.",
   "connect.scopesHeading": "Den kan:",
   "connect.scope.read": "Se de lagrede oppsettene og boksdesignene dine",
-  "connect.scope.write": "Lagre nye oppsett og boksdesign, og sende deg endringer til gjennomgang",
+  "connect.scope.write": "Lagre nye oppsett, boksdesign og utskjæringer, og sende deg endringer til gjennomgang",
   "connect.scope.edit": "Endre, gi nytt navn til og slette de lagrede oppsettene og boksdesignene dine",
   "connect.scope.editOff": "Når dette er av, sender den hver endring til deg for gjennomgang.",
   "connect.optionalHeading": "Du kan også la den:",
