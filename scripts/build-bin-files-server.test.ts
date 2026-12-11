@@ -1,5 +1,14 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { forbiddenIn } from './build-bin-files-server';
+import vercelConfig from '../vercel.json';
+import { KERNEL_WASM_OUT, forbiddenIn } from './build-bin-files-server';
+
+describe('the kernel WASM copy', () => {
+  it('lands where the bin-files function ships it from', () => {
+    const relative = path.relative(path.resolve(import.meta.dirname, '..'), KERNEL_WASM_OUT);
+    expect(vercelConfig.functions['api/bin-files/[id].ts'].includeFiles).toContain(relative);
+  });
+});
 
 describe('forbiddenIn', () => {
   it('names browser app code in the bin files bundle', () => {

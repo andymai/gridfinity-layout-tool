@@ -52,6 +52,16 @@ describe('the duration caps in vercel.json', () => {
     }
   });
 
+  // pnpm links each package folder in node_modules, and Vercel fails the whole
+  // deploy when a function ships a file from a linked folder.
+  it('ship no file from node_modules through includeFiles', () => {
+    const configs: Record<string, { maxDuration?: number; includeFiles?: string }> =
+      vercelConfig.functions;
+    for (const [pattern, config] of Object.entries(configs)) {
+      expect(config.includeFiles ?? '', pattern).not.toMatch(/(^|[{,])node_modules\//);
+    }
+  });
+
   it('give each pattern a limit, and the catch-all one minute or less', () => {
     for (const [pattern, config] of Object.entries(functions)) {
       expect(config.maxDuration, pattern).toBeGreaterThan(0);
