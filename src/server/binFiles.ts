@@ -9,6 +9,7 @@
  * `?url` assets, which Node has neither.
  */
 
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { OcctWasmAdapter, loadFont, registerKernel } from 'brepjs';
@@ -80,13 +81,21 @@ export interface BinDesign {
 /** Where the kernel WASM and the font files are: the repository root, as Vercel lays it out. */
 const assetRoot = (): string => process.env.BIN_FILES_ASSET_ROOT ?? process.cwd();
 
+// Tests and dev read the package's own file, so a kernel bump needs no rebuild.
+// The function reads the copy from scripts/build-bin-files-server.ts that its
+// includeFiles ships.
+function kernelWasmPath(): string {
+  const own = path.join(assetRoot(), 'node_modules', 'occt-wasm', 'dist', 'occt-wasm.wasm');
+  return existsSync(own)
+    ? own
+    : path.join(assetRoot(), 'api', '_lib', 'binFiles', '_generated', 'occt-wasm.wasm');
+}
+
 let kernelLoad: Promise<void> | null = null;
 
 function ensureKernel(): Promise<void> {
   kernelLoad ??= (async () => {
-    const wasm = await readFile(
-      path.join(assetRoot(), 'node_modules', 'occt-wasm', 'dist', 'occt-wasm.wasm')
-    );
+    const wasm = await readFile(kernelWasmPath());
     const kernel = await OcctKernel.init({ wasm });
     registerKernel('occt-wasm', copyOnMove(OcctWasmAdapter.fromKernel(kernel)));
   })().catch((e: unknown) => {

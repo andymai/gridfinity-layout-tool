@@ -44,7 +44,7 @@
     },
     "api/bin-files/[id].ts": {
       "maxDuration": 300,
-      "includeFiles": "{node_modules/occt-wasm/dist/occt-wasm.wasm,src/shared/fonts/assets/*.ttf}"
+      "includeFiles": "{api/_lib/binFiles/_generated/occt-wasm.wasm,src/shared/fonts/assets/*.ttf}"
     },
     "api/**/*.ts": {
       "maxDuration": 60
