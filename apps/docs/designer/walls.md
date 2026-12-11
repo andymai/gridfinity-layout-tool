@@ -87,6 +87,8 @@ The pattern stops below <Ui k="binDesigner.extraWallHeight" />. For a taller pat
 3. Pick the walls in the wall picker.
 4. Set <Ui k="binDesigner.wallCutouts.span" /> and <Ui k="binDesigner.wallCutouts.height" />.
 
+A <Ui k="binDesigner.interior.solid.title" /> bin and a <Ui k="binDesigner.tile" /> bin cannot have wall cutouts. In a <Ui k="binDesigner.interior.solid.title" /> bin, [open a cutout through a wall](../cutouts/basics#open-a-cutout-through-a-wall) instead.
+
 | Shape                                           | The notch                     |
 | ----------------------------------------------- | ----------------------------- |
 | <Ui k="binDesigner.wallCutouts.shape.uShape" /> | A rectangular notch           |
