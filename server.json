@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.gridfinitylayouttool/gridfinity-layout-tool",
+  "title": "Gridfinity Layout Tool",
+  "description": "Plan Gridfinity drawers, bins and baseplates, with a link that opens each plan in the app.",
+  "version": "4.572.1",
+  "websiteUrl": "https://gridfinitylayouttool.com/docs/reference/ai-assistants",
+  "repository": {
+    "url": "https://github.com/andymai/gridfinity-layout-tool",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://gridfinitylayouttool.com/icons/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://gridfinitylayouttool.com/api/mcp"
+    }
+  ]
+}
