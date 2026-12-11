@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 
 /**
  * Reads that only the app door lists: the reader's bin designs and the
@@ -169,6 +170,10 @@ const size = (w: number, d: number): string => `${w} x ${d}`;
 const cutShort = (cut: MyDesignData['cut']): string =>
   `Lists cut short: ${cut.map((entry) => `${entry.path} (${entry.total} items, the first ${DESIGN_READER_LIMITS.LIST_ITEMS} shown)`).join('; ')}.`;
 
+const KUMIKO: readonly string[] = KUMIKO_PATTERN_TYPES;
+/** The settings JSON shows only the pattern in use, and the docs name each pattern by its panel label. */
+const WALL_PATTERNS = `wallPattern.pattern is one of ${WALL_PATTERN_TYPES.filter((pattern) => !KUMIKO.includes(pattern)).join(', ')}, or a Kumiko lattice: ${KUMIKO.join(', ')}. wallPattern.enabled turns it on. A Kumiko lattice runs around all four walls, so it needs a rectangular bin with no divider slots and no label slots.`;
+
 const linked = (n: number): string =>
   n === 0
     ? 'no bins in the open layout link to it'
@@ -210,6 +215,7 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
     `Bin design ${quote(design.name)} (${state.join(', ')}); ${linked(design.linkedBins)}.`,
     'Settings, as the bin designer stores them. width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.',
   ];
+  lines.push(WALL_PATTERNS);
   if (design.cut.length > 0) lines.push(cutShort(design.cut));
   if (design.omitted.length > 0) {
     lines.push(`Left out for size: ${design.omitted.join(', ')}.`);
