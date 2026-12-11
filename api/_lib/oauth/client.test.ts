@@ -197,8 +197,63 @@ describe('clientFromDocument', () => {
     ['a shared secret method', { token_endpoint_auth_method: 'client_secret_post' }],
     ['a key method', { token_endpoint_auth_method: 'private_key_jwt' }],
     ['a client secret', { client_secret: 's' }],
+    [
+      'a list of methods without none',
+      {
+        token_endpoint_auth_method: undefined,
+        token_endpoint_auth_methods_supported: ['private_key_jwt'],
+      },
+    ],
   ])('refuses %s, because only public clients get tokens', (_name, change) => {
     expect(read({ ...DOCUMENT, ...change })).toEqual({ ok: false, error: 'unsupported_client' });
+  });
+
+  // MCP SEP-3149: the list is authoritative, and the singular method is only the client's
+  // preference. The server must not refuse a client because of an unsupported preference.
+  it('takes a client whose list has none, whatever method it prefers', () => {
+    const chatgpt = {
+      client_id: CLIENT_ID,
+      client_name: 'ChatGPT',
+      redirect_uris: ['https://client.test/connector_platform_oauth_redirect'],
+      token_endpoint_auth_method: 'private_key_jwt',
+      token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+      grant_types: [
+        'authorization_code',
+        'refresh_token',
+        'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      ],
+      jwks_uri: 'https://client.test/oauth/jwks.json',
+    };
+    expect(read(chatgpt)).toEqual({
+      ok: true,
+      client: {
+        clientId: CLIENT_ID,
+        name: 'ChatGPT',
+        host: 'client.test',
+        redirectUris: ['https://client.test/connector_platform_oauth_redirect'],
+      },
+    });
+    expect(
+      read({
+        ...DOCUMENT,
+        token_endpoint_auth_method: undefined,
+        token_endpoint_auth_methods_supported: ['none'],
+      }).ok
+    ).toBe(true);
+  });
+
+  it.each([
+    [
+      'a preference outside the list',
+      {
+        token_endpoint_auth_methods_supported: ['private_key_jwt'],
+        token_endpoint_auth_method: 'none',
+      },
+    ],
+    ['a list that is not a list of text', { token_endpoint_auth_methods_supported: 'none' }],
+    ['an empty list', { token_endpoint_auth_methods_supported: [] }],
+  ])('refuses %s of methods', (_name, change) => {
+    expect(read({ ...DOCUMENT, ...change })).toEqual({ ok: false, error: 'invalid_document' });
   });
 
   it.each([

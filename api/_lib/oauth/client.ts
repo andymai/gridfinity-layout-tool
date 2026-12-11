@@ -153,6 +153,28 @@ function nameOf(value: unknown, host: string): string {
   return name === '' ? host : name;
 }
 
+/**
+ * The methods that the client can use at the token endpoint. MCP SEP-3149 makes the list
+ * authoritative and the singular field only a preference inside it, so ChatGPT, which prefers
+ * `private_key_jwt` and also lists `none`, is a public client here. Null for a document that
+ * breaks those rules. A document with neither field declares `none`.
+ */
+function authMethodsOf(fields: Record<string, unknown>): readonly string[] | null {
+  const list = fields.token_endpoint_auth_methods_supported;
+  const preferred = fields.token_endpoint_auth_method;
+  if (preferred !== undefined && typeof preferred !== 'string') return null;
+  if (list === undefined) return [preferred ?? 'none'];
+  if (
+    !Array.isArray(list) ||
+    list.length === 0 ||
+    !list.every((method): method is string => typeof method === 'string')
+  ) {
+    return null;
+  }
+  if (preferred !== undefined && !list.includes(preferred)) return null;
+  return list;
+}
+
 export function clientFromDocument(
   clientId: string,
   host: string,
@@ -163,8 +185,9 @@ export function clientFromDocument(
   }
   const fields = document as Record<string, unknown>;
   if (fields.client_id !== clientId) return { ok: false, error: 'invalid_document' };
-  const method = fields.token_endpoint_auth_method;
-  if ((method !== undefined && method !== 'none') || fields.client_secret !== undefined) {
+  const methods = authMethodsOf(fields);
+  if (methods === null) return { ok: false, error: 'invalid_document' };
+  if (!methods.includes('none') || fields.client_secret !== undefined) {
     return { ok: false, error: 'unsupported_client' };
   }
   const uris = fields.redirect_uris;
