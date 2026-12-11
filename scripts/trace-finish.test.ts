@@ -29,9 +29,9 @@ async function* inChunks(bytes: Buffer, size = 7_000): AsyncGenerator<Uint8Array
   for (let at = 0; at < bytes.length; at += size) yield bytes.subarray(at, at + size);
 }
 
-async function run(bytes: Buffer): Promise<string[]> {
+async function run(bytes: Buffer, chunk?: number): Promise<string[]> {
   const lines: string[] = [];
-  await runTraceFinish(inChunks(bytes), (line) => lines.push(line));
+  await runTraceFinish(inChunks(bytes, chunk), (line) => lines.push(line));
   return lines;
 }
 
@@ -57,6 +57,12 @@ describe('runTraceFinish', () => {
     await expect(
       run(input({ ...header, settings: { card: { longMm: 5, shortMm: 4 } } }))
     ).rejects.toThrow('card is not a size');
+  });
+
+  it('refuses a line past its limit, however the input is cut', async () => {
+    const long = input({ ...header, note: 'x'.repeat(70_000) });
+    await expect(run(long, long.length)).rejects.toThrow('A line is too long.');
+    await expect(run(long)).rejects.toThrow('A line is too long.');
   });
 });
 

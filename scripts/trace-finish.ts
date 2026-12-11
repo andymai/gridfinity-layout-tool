@@ -53,6 +53,7 @@ class Framed {
     for (;;) {
       const all = this.flat();
       const at = all.indexOf(0x0a);
+      if (at > limit) throw new Error('A line is too long.');
       if (at >= 0) {
         this.rest(all, at + 1);
         return all.subarray(0, at).toString('utf8');

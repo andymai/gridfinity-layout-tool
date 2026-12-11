@@ -44,5 +44,5 @@ export async function buildTraceFinish(outFile: string = TRACE_FINISH_OUT): Prom
 
 if (process.argv[1]?.endsWith('build-trace-finish.ts')) {
   await buildTraceFinish();
-  console.log(`✓ Wrote ${path.relative(ROOT, TRACE_FINISH_OUT)}`);
+  process.stdout.write(`✓ Wrote ${path.relative(ROOT, TRACE_FINISH_OUT)}\n`);
 }
