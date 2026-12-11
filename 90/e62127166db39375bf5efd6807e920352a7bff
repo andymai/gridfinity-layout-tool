@@ -1,0 +1,37 @@
+src/agent/tools/designBin.test.ts
+  s_eabd821adbd889::t_4edae3e253cae3 1326-1344
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_eabd821adbd889::t_0777886907fba4 19,21
+  s_eabd821adbd889::t_650f6d34b6ff7a 144
+src/features/bin-designer/utils/multiColorDesign.ts
+  s_eabd821adbd889::t_650f6d34b6ff7a 2,4,18-35
+src/agent/tools/designBin.ts
+  s_eabd821adbd889::t_0777886907fba4 13,254-255,258,260,263,320
+src/features/bin-designer/domain.ts
+  s_eabd821adbd889::t_0777886907fba4 28,414-421
+src/agent/contract/designBin.ts
+  s_eabd821adbd889::t_a84caed63313d5 175
+src/features/bin-designer/utils/multiColorDesign.test.ts
+  s_eabd821adbd889::t_4edae3e253cae3 3,19-43
+  s_eabd821adbd889::t_b5cc920de8594e 44
+api/_lib/mcp/server.ts
+  s_eabd821adbd889::t_a84caed63313d5 361,367-368
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_eabd821adbd889::t_762a1f84611382 2333,3181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90e62127166db39375bf5efd6807e920352a7bff",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
