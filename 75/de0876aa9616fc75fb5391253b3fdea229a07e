@@ -1,0 +1,72 @@
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureGuide.tsx
+  s_eabd821adbd889::t_fdf63cb3fdca62 199-214,222
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_eabd821adbd889::t_e695d7954f1d42 69,89,92-93,289,350-354,403
+src/i18n/locales/it.json
+  s_eabd821adbd889::t_aa12a39c55c912 4673-4674,4718-4719,4741
+src/i18n/locales/es.json
+  s_eabd821adbd889::t_34b40845b91573 4673-4674,4718-4719,4741
+src/shared/scanReview/scanFlow.test.ts
+  s_eabd821adbd889::t_1afee7a1683480 5
+  s_eabd821adbd889::t_b8edb1e2da17bd 396-412
+src/i18n/locales/de.json
+  s_eabd821adbd889::t_c9e6206cf388fa 4673-4674,4718-4719,4741
+src/i18n/locales/uk.json
+  s_eabd821adbd889::t_ac87e875286692 4883-4884,4928-4929,4951
+src/i18n/locales/ko.json
+  s_eabd821adbd889::t_9a85af23f911c4 4568-4569,4613-4614,4636
+src/i18n/locales/pl.json
+  s_eabd821adbd889::t_bbd40affdc192b 4883-4884,4928-4929,4951
+src/i18n/locales/fr.json
+  s_eabd821adbd889::t_d3bf5136dbe571 4673-4674,4718-4719,4741
+src/shell/scanBoot.tsx
+  s_eabd821adbd889::t_460bfc75222a4c 16,43
+src/features/scan-capture/scanRouting.ts
+  s_eabd821adbd889::t_656e9cf08e7966 27-31
+src/features/scan-capture/index.ts
+  s_eabd821adbd889::t_d8cb4e338613ba 10
+src/i18n/locales/en.ts
+  s_eabd821adbd889::t_35a550f0c8da7a 1785-1786,1920-1922,1932-1933
+src/i18n/locales/pt-BR.json
+  s_eabd821adbd889::t_425377db36567c 4673-4674,4718-4719,4741
+src/i18n/locales/ka.json
+  s_eabd821adbd889::t_2006aa0292eaef 1425,1545-1546,1555-1556
+src/features/scan-capture/components/ScanPage/ScanPage.tsx
+  s_eabd821adbd889::t_c0b75e83ed6836 15-16,19-24,42,47,62-69
+src/i18n/locales/sv.json
+  s_eabd821adbd889::t_01a40b55cc86d4 4673-4674,4718-4719,4741
+src/shared/scanReview/scanFlow.ts
+  s_eabd821adbd889::t_e4d99584cfc834 287-288,300-304
+src/features/scan-capture/components/ScanPage/ScanPage.test.tsx
+  s_eabd821adbd889::t_de5657559f3948 493-529
+src/i18n/locales/ja.json
+  s_eabd821adbd889::t_509ac256fa40fd 4568-4569,4613-4614,4636
+src/i18n/locales/nb.json
+  s_eabd821adbd889::t_edbb02e0b1bb5d 4673-4674,4718-4719,4741
+src/i18n/locales/nl.json
+  s_eabd821adbd889::t_d1de98ad4fce7a 4673-4674,4718-4719,4741
+src/i18n/locales/zh-CN.json
+  s_eabd821adbd889::t_5df216594e6787 4568-4569,4613-4614,4636
+src/features/scan-capture/scanRouting.test.ts
+  s_eabd821adbd889::t_cafe33ef629b81 2,39-47
+src/i18n/locales/cs.json
+  s_eabd821adbd889::t_0d001c0597c50b 4779-4780,4824-4825,4847
+src/agent/tools/photoScan.test.ts
+  s_eabd821adbd889::t_d70cfdbf296bd9 6,63-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "75de0876aa9616fc75fb5391253b3fdea229a07e",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
