@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.572.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.572.0...gridfinity-layout-tool-v4.572.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **api:** ship the bin-files kernel from a real folder ([#5768](https://github.com/andymai/gridfinity-layout-tool/issues/5768)) ([0641e62](https://github.com/andymai/gridfinity-layout-tool/commit/0641e62d81a2f7efc4189a3ede62b3e34247f217))
+
 ## [4.572.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.571.0...gridfinity-layout-tool-v4.572.0) (2026-12-11)
 
 
