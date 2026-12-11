@@ -6,7 +6,7 @@ import { OAUTH_SCOPES, readAccessToken } from '../oauth/store.js';
 import type { OAuthScope } from '../oauth/store.js';
 import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { ACCOUNT_READ_TOOL_NAMES } from './accountTools.js';
-import { ACCOUNT_WRITE_TOOL_NAMES } from './accountWriteTools.js';
+import { ACCOUNT_WRITE_TOOL_NAMES, CUTOUT_SAVE_TOOL_NAMES } from './accountWriteTools.js';
 import { refuse } from './door.js';
 import { ACCOUNT_EDIT_TOOL_NAMES } from './editTools.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES } from './proposalTools.js';
@@ -24,7 +24,10 @@ export function challenge(origin: string, error?: 'invalid_token'): string {
 
 const TOOLS_OF: readonly (readonly [OAuthScope, readonly string[]])[] = [
   ['library:read', ACCOUNT_READ_TOOL_NAMES],
-  ['library:write', [...ACCOUNT_WRITE_TOOL_NAMES, ...ACCOUNT_PROPOSAL_TOOL_NAMES]],
+  [
+    'library:write',
+    [...ACCOUNT_WRITE_TOOL_NAMES, ...CUTOUT_SAVE_TOOL_NAMES, ...ACCOUNT_PROPOSAL_TOOL_NAMES],
+  ],
   ['library:edit', ACCOUNT_EDIT_TOOL_NAMES],
 ];
 

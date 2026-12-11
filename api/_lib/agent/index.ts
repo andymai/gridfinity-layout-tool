@@ -149,6 +149,10 @@ export {
   runReadPhotoScan,
   startPhotoScanData,
   startPhotoScanInput,
+  SAVE_CUTOUTS_DESCRIPTION,
+  saveCutoutsInput,
+  savedCutoutsData,
+  cutoutsForLibrary,
   runDesignBins,
   runPlanDrawers,
   runPlanLayout,
@@ -160,6 +164,7 @@ export {
   baseplateSetupInput,
 } from './_generated/server.js';
 export type {
+  LibraryCutouts,
   StoredProposal,
   RefusalWords,
   AskCommand,

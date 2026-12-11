@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scopeChallenge, scopeOfCall } from './accountAuth.js';
 import { ACCOUNT_READ_TOOL_NAMES } from './accountTools.js';
-import { ACCOUNT_WRITE_TOOL_NAMES } from './accountWriteTools.js';
+import { ACCOUNT_WRITE_TOOL_NAMES, CUTOUT_SAVE_TOOL_NAMES } from './accountWriteTools.js';
 import { ACCOUNT_EDIT_TOOL_NAMES } from './editTools.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES } from './proposalTools.js';
 import { MCP_TOOL_NAMES } from './server.js';
@@ -11,7 +11,10 @@ const call = (name: unknown) => ({ jsonrpc: '2.0', id: 1, method: 'tools/call', 
 describe('scopeOfCall', () => {
   it.each([
     ['library:read', ACCOUNT_READ_TOOL_NAMES],
-    ['library:write', [...ACCOUNT_WRITE_TOOL_NAMES, ...ACCOUNT_PROPOSAL_TOOL_NAMES]],
+    [
+      'library:write',
+      [...ACCOUNT_WRITE_TOOL_NAMES, ...CUTOUT_SAVE_TOOL_NAMES, ...ACCOUNT_PROPOSAL_TOOL_NAMES],
+    ],
     ['library:edit', ACCOUNT_EDIT_TOOL_NAMES],
   ] as const)('gives %s for each of its tools', (scope, names) => {
     expect(names.length).toBeGreaterThan(0);

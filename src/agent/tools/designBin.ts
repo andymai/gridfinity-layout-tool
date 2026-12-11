@@ -109,7 +109,7 @@ function pocketLines(floor: DesignBinData['floor'], asked: boolean): string[] {
   ];
 }
 
-async function baseDesign(
+export async function baseDesign(
   link: string
 ): Promise<{ name: string; params: Record<string, unknown> } | null> {
   const decoded = await decodeDesignLink(

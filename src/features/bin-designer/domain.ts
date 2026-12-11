@@ -35,8 +35,12 @@ import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
 import { placedLabelPlates } from './utils/placedLabelPlates';
+import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
+import type { PickedContent } from './components/CutoutLibrary/libraryContent';
 
 export type { PrintEstimate } from './utils/printEstimates';
+export type { PickedContent } from './components/CutoutLibrary/libraryContent';
+export { contentBounds } from './components/CutoutLibrary/libraryContent';
 
 /**
  * The React-free entry of this feature for the agent tools, which run in a
@@ -527,4 +531,17 @@ export function loadBinDesign(params: unknown): Settings | null {
   const linked = linkedParams(migrated);
   if (linked === null || RULES.limits(linked as unknown as Settings) !== null) return null;
   return linked as unknown as Settings;
+}
+
+/** The pockets with these ids of a loaded design, as a save to the cutout library takes them. */
+export function libraryContentOf(settings: Settings, ids: readonly string[]): PickedContent {
+  const { cutouts, cutoutGroupNames, meshAssets } = settings as unknown as BinParams;
+  return pickLibraryContent(
+    {
+      cutouts,
+      ...(cutoutGroupNames === undefined ? {} : { cutoutGroupNames }),
+      ...(meshAssets === undefined ? {} : { meshAssets }),
+    },
+    ids
+  );
 }
