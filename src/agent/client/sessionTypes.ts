@@ -76,6 +76,8 @@ export interface ReaderRequest {
 export type NoticeCode =
   | 'refusal'
   | 'truncated'
+  /** The answer ended with no text, for example after the turn ran out of steps. */
+  | 'unfinished'
   | 'resting'
   /** This reader used the questions of one day. */
   | 'dailyLimit'

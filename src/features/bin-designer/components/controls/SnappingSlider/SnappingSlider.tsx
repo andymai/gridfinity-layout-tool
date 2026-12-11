@@ -47,7 +47,6 @@ interface SnappingSliderProps {
  */
 const STOP_INSET_PX = 12;
 
-/** CSS `left` for a stop at `pct` percent along the inset track. */
 function stopLeft(pct: number): string {
   return `calc(${STOP_INSET_PX}px + (100% - ${STOP_INSET_PX * 2}px) * ${pct / 100})`;
 }

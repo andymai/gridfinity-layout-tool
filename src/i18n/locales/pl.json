@@ -6423,6 +6423,7 @@
   "askAi.announce.condensing": "Ask AI streszcza wcześniejsze wiadomości.",
   "askAi.notice.refusal": "Ask AI nie może odpowiedzieć na to pytanie. Zadaj je inaczej.",
   "askAi.notice.truncated": "Odpowiedź urwała się przed końcem. Zapytaj ponownie i poproś o krótszą odpowiedź.",
+  "askAi.notice.unfinished": "Ask AI przerwał pracę przed napisaniem odpowiedzi. Proś o jedną zmianę naraz.",
   "askAi.notice.resting": "Dzienny limit Ask AI został wyczerpany.",
   "askAi.notice.dailyLimit": "Twój dzienny limit pytań został wyczerpany.",
   "askAi.notice.rateLimited": "W ciągu ostatniej godziny padło wiele pytań. Odczekaj kilka minut, a potem zapytaj ponownie.",

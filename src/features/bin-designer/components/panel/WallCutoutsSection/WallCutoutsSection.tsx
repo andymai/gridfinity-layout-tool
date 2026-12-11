@@ -59,11 +59,15 @@ function displayCorners(
  * an automatic minimum width around it: that minimum is what makes a narrow row
  * wrap instead of pushing the stepper out of its cell.
  */
-function WrapRow({ children }: { children: ReactNode }) {
+interface RowProps {
+  children: ReactNode;
+}
+
+function WrapRow({ children }: RowProps) {
   return <div className="flex flex-wrap items-end gap-2">{children}</div>;
 }
 
-function FieldGroup({ children }: { children: ReactNode }) {
+function FieldGroup({ children }: RowProps) {
   return <div className="flex flex-1 items-end gap-2">{children}</div>;
 }
 

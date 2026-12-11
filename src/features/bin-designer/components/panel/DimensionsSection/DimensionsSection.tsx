@@ -27,10 +27,11 @@ export function DimensionsSection() {
   return (
     <div className="space-y-3">
       <SubHeader>{t('binDesigner.dimensions')}</SubHeader>
-      {/* Width and Depth on same row with swap button */}
-      <div className="flex items-end gap-2">
-        {/* Width */}
-        <div className="flex min-w-0 flex-1 flex-col">
+      {/* Two steppers and the swap button need about 240 px. In a narrower
+          panel Depth wraps to its own row rather than each stepper squeezing
+          below its buttons' width and painting them over its neighbour. */}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="flex min-w-min flex-1 flex-col">
           <FieldLabel>{t('common.width')}</FieldLabel>
           <Stepper
             value={state.width}
@@ -59,8 +60,7 @@ export function DimensionsSection() {
           <ArrowLeftRightIcon size={isMobile ? 'md' : 'xs'} />
         </IconButton>
 
-        {/* Depth */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-min flex-1 flex-col">
           <FieldLabel>{t('common.depth')}</FieldLabel>
           <Stepper
             value={state.depth}
