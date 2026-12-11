@@ -119,6 +119,16 @@ export function overhangInDesign(
             right: taper.left,
             front: taper.back,
             back: taper.front,
+            ...(taper.angleDeg
+              ? {
+                  angleDeg: {
+                    left: taper.angleDeg.right,
+                    right: taper.angleDeg.left,
+                    front: taper.angleDeg.back,
+                    back: taper.angleDeg.front,
+                  },
+                }
+              : {}),
           },
         }
       : {}),

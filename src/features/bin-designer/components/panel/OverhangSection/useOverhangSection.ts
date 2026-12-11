@@ -185,6 +185,7 @@ export function useOverhangSection() {
     // each side's flare from its own base overhang, so an asymmetric bin stays
     // asymmetric and a side left at zero is not flared behind the user's back.
     const seed = total(storedFlare) > 0 ? storedFlare : base;
+    const profile = prev?.profile ?? 'chamfer';
     updateOverhang({
       left: base.left + seed.left,
       right: base.right + seed.right,
@@ -192,12 +193,16 @@ export function useOverhangSection() {
       back: base.back + seed.back,
       taper: {
         enabled: true,
-        profile: prev?.profile ?? 'chamfer',
+        profile,
         bandHeight: prevBand > 0 ? prevBand : defaultBand,
         ...seed,
+        // The store sync rebuilds a draft's flare from its angles alone.
+        ...(profile === 'draft'
+          ? { angleDeg: prev?.angleDeg ?? draftAnglesFromFlare(seed, draftWall) }
+          : {}),
       },
     });
-  }, [base, overhang.taper, storedFlare, taperEnabled, wallHeight, updateOverhang]);
+  }, [base, draftWall, overhang.taper, storedFlare, taperEnabled, wallHeight, updateOverhang]);
 
   const setTaperProfile = useCallback(
     (profile: WallTaperProfile) =>

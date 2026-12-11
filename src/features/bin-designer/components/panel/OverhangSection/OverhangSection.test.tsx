@@ -247,6 +247,45 @@ describe('OverhangSection', () => {
     );
   });
 
+  it('keeps a draft lean when Taper walls goes off and on again', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        overhang: {
+          left: 0,
+          right: 1.5,
+          front: 0,
+          back: 0,
+          enabled: true,
+          taper: {
+            enabled: true,
+            profile: 'draft',
+            bandHeight: 0,
+            left: 0,
+            right: 0,
+            front: 0,
+            back: 0,
+            angleDeg: { left: 0, right: 0, front: 0, back: 0 },
+          },
+        },
+      },
+    });
+    render(<OverhangSection />);
+    fireEvent.change(screen.getByRole('slider', { name: 'Lean Right in degrees' }), {
+      target: { value: '2' },
+    });
+    const leaned = useDesignerStore.getState().params.overhang;
+    expect(leaned?.taper?.right).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByText('Taper walls'));
+    expect(useDesignerStore.getState().params.overhang?.right).toBe(1.5);
+    fireEvent.click(screen.getByText('Taper walls'));
+    const back = useDesignerStore.getState().params.overhang;
+    expect(back?.taper?.angleDeg?.right).toBe(2);
+    expect(back?.taper?.right).toBe(leaned?.taper?.right);
+    expect(back?.right).toBe(leaned?.right);
+  });
+
   it('says how far a side can lean when the flare cap holds a steep draft', () => {
     useDesignerStore.setState({
       params: {
