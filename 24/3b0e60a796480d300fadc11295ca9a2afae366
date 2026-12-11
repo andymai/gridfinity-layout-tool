@@ -1,0 +1,25 @@
+scripts/build-bin-files-server.ts
+  s_6190e7ddd2b2ef::t_835236359484aa 23,103
+scripts/build-bin-files-server.test.ts
+  s_6190e7ddd2b2ef::t_835236359484aa 1,3-11
+src/server/binFiles.kernelCopy.test.ts
+  s_6190e7ddd2b2ef::t_835236359484aa 1-67
+src/server/binFiles.ts
+  s_6190e7ddd2b2ef::t_835236359484aa 84-86,88,91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "243b0e60a796480d300fadc11295ca9a2afae366",
+  "prompts": {},
+  "sessions": {
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
