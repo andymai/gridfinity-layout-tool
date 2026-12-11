@@ -12,7 +12,7 @@
  * transposed rectangle.
  */
 
-import { CARD_WIDTH_MM, CARD_HEIGHT_MM } from '@/shared/scanTrace';
+import { CARD_WIDTH_MM, CARD_HEIGHT_MM } from '@/shared/scanTrace/cardDetect';
 
 export interface CardSizeMm {
   /** The card's longer side. */
@@ -77,4 +77,13 @@ export function saveCardSize(size: CardSizeMm): void {
   } catch {
     // Private mode / quota — the size still applies to this session.
   }
+}
+
+/**
+ * Card size as the tracer's detect options. It steers the aspect ratio the
+ * detector looks for as well as the metric map, so a non-standard card is
+ * recognised as readily as an ID-1 one.
+ */
+export function cardOptions(size: CardSizeMm): { widthMm: number; heightMm: number } {
+  return { widthMm: size.longMm, heightMm: size.shortMm };
 }
