@@ -1,0 +1,23 @@
+scripts/build-trace-finish.ts
+  s_eabd821adbd889::t_df10b1cb62b3aa 47
+scripts/trace-finish.test.ts
+  s_eabd821adbd889::t_f8ead30967471c 32,34,61-66
+scripts/trace-finish.ts
+  s_eabd821adbd889::t_6932f65383ff70 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f74399569fa36455e41c3f80bde829e03f0d2cc9",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
