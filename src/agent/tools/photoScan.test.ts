@@ -4,7 +4,7 @@ import { PHOTO_TRACE_REF } from '@/agent/contract/photoOutlines';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { svgFromShapes } from '@/shared/scanReview/scanFlow';
 import type { Point, SceneShape } from '@/shared/scanTrace';
-import { runReadPhotoScan, scanTraceIds, scanTraceOutline } from './photoScan';
+import { runReadPhotoScan, scanTraceIds, scanTraceReader } from './photoScan';
 import type { StoredPhotoScan } from './photoScan';
 
 const SCAN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
@@ -98,19 +98,35 @@ describe('runReadPhotoScan', () => {
   });
 });
 
-describe('scanTraceOutline', () => {
+describe('scanTraceReader', () => {
+  const read = scanTraceReader(new Map([[SCAN, [TWO_TOOLS]]]));
+
   it('gives the outline of a trace as a pocket takes it, turned along x', () => {
-    const outline = scanTraceOutline([TWO_TOOLS], `${SCAN}.p1.t2`);
+    const outline = read(`${SCAN}.p1.t2`);
     expect(outline).toEqual(alignedOutline(DRIVER, 'mm'));
     expect(outline?.long).toBe(150);
   });
 
-  it('gives null for a photo or a tool that the scan does not hold', () => {
-    expect(scanTraceOutline([TWO_TOOLS], `${SCAN}.p2.t1`)).toBeNull();
-    expect(scanTraceOutline([TWO_TOOLS], `${SCAN}.p1.t3`)).toBeNull();
-    expect(scanTraceOutline([TWO_TOOLS], `${SCAN}.p0.t1`)).toBeNull();
-    expect(scanTraceOutline([TWO_TOOLS], `${SCAN}.p1.t0`)).toBeNull();
-    expect(scanTraceOutline([TWO_TOOLS], 'abc123.t1')).toBeNull();
+  it('gives null for a scan, a photo or a tool that it does not hold', () => {
+    for (const trace of [
+      `${SCAN}.p2.t1`,
+      `${SCAN}.p1.t3`,
+      `${SCAN}.p0.t1`,
+      `${SCAN}.p1.t0`,
+      '9b2f4c1e-0d3a-4e5f-8a6b-7c8d9e0f1a2b.p1.t1',
+      'abc123.t1',
+    ]) {
+      expect(read(trace), trace).toBeNull();
+    }
+  });
+
+  it('reads a hostile photo in one pass, and skips an outline with too many points', () => {
+    const open = `<svg data-scan-units="mm">${'<path d="M0 0'.repeat(40_000)}</svg>`;
+    const unclosed = `<svg data-scan-units="mm">${'<path'.repeat(100_000)}></svg>`;
+    const dense = `M${Array.from({ length: 12_000 }, (_, i) => `${Math.cos(i) * 50} ${Math.sin(i) * 50}`).join(' L')} Z`;
+    const huge = `<svg data-scan-units="mm"><path d="${dense}"/></svg>`;
+    const hostile = scanTraceReader(new Map([[SCAN, [open, unclosed, huge]]]));
+    for (const photo of [1, 2, 3]) expect(hostile(`${SCAN}.p${photo}.t1`)).toBeNull();
   });
 });
 

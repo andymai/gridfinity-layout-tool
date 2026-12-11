@@ -35,9 +35,31 @@ interface Sheet {
   readonly tools: readonly SheetTool[];
 }
 
-const PATH = /<path\b[^>]*?\sd="([^"]*)"/g;
-const MM = /<svg\b[^>]*\sdata-scan-units="mm"/;
-const SCALE = /<svg\b[^>]*\sdata-scan-scale="([a-z]+)"/;
+// What one photo may cost to read. The page sends a few hundred points for each tool.
+const PATHS_READ = 64;
+const RING_POINTS = 10_000;
+
+// Each pattern runs on the text of one tag, and none can rescan it.
+const D = /\sd="([^"]*)"/;
+const MM = /\sdata-scan-units="mm"/;
+const SCALE = /\sdata-scan-scale="([a-z]+)"/;
+
+/**
+ * The attribute text of the first `most` tags named `name`, in one pass from
+ * left to right: the SVG comes from anyone with the link of the scan.
+ */
+function tagsOf(svg: string, name: string, most: number): string[] {
+  const open = `<${name}`;
+  const tags: string[] = [];
+  let at = svg.indexOf(open);
+  while (at !== -1 && tags.length < most) {
+    const end = svg.indexOf('>', at);
+    if (end === -1) break;
+    if (/[\s/>]/.test(svg.charAt(at + open.length))) tags.push(svg.slice(at + open.length, end));
+    at = svg.indexOf(open, end + 1);
+  }
+  return tags;
+}
 
 const isScale = (value: string | undefined): value is PhotoScale['kind'] =>
   (PHOTO_SCALES as readonly string[]).includes(value ?? '');
@@ -62,13 +84,15 @@ function ringsOf(d: string): Point[][] {
 
 /** The tools of one photo of a scan: the first ring of each path is its outline, the others its holes. */
 function sheetOf(svg: string): Sheet {
-  const units = MM.test(svg) ? 'mm' : 'px';
-  const scale = svg.match(SCALE)?.[1];
+  const [root = ''] = tagsOf(svg, 'svg', 1);
+  const units = MM.test(root) ? 'mm' : 'px';
+  const scale = SCALE.exec(root)?.[1];
   const tools: SheetTool[] = [];
-  for (const [, d] of svg.matchAll(PATH)) {
+  for (const tag of tagsOf(svg, 'path', PATHS_READ)) {
     if (tools.length === PHOTO_SCAN_LIMITS.TOOLS) break;
-    const rings = ringsOf(d);
-    const outline = rings.length === 0 ? null : alignedOutline(rings[0], units);
+    const rings = ringsOf(D.exec(tag)?.[1] ?? '');
+    if (rings.length === 0 || rings[0].length > RING_POINTS) continue;
+    const outline = alignedOutline(rings[0], units);
     if (outline === null) continue;
     const short = Math.max(...outline.points.map(([, y]) => y));
     tools.push({ outline, short, rings });
@@ -76,13 +100,23 @@ function sheetOf(svg: string): Sheet {
   return { units, scale: units === 'mm' && isScale(scale) ? scale : null, tools };
 }
 
-/** The outline of a scan trace in the photos of its scan, or null when they hold none. */
-export function scanTraceOutline(photos: readonly string[], trace: string): TracedOutline | null {
-  const match = SCAN_TRACE_REF.exec(trace);
-  if (match === null) return null;
-  const photo = Number(match[2]);
-  const svg = photo >= 1 ? photos.at(photo - 1) : undefined;
-  return svg === undefined ? null : (sheetOf(svg).tools[Number(match[3]) - 1]?.outline ?? null);
+/** Reads the outline of each scan trace from the photos of its scan, and parses each photo once. */
+export function scanTraceReader(
+  photos: ReadonlyMap<string, readonly string[]>
+): (trace: string) => TracedOutline | null {
+  const sheets = new Map<string, Sheet>();
+  return (trace) => {
+    const match = SCAN_TRACE_REF.exec(trace);
+    if (match === null) return null;
+    const [, scan, photo, tool] = match;
+    const index = Number(photo) - 1;
+    const svg = index >= 0 ? photos.get(scan)?.at(index) : undefined;
+    if (svg === undefined) return null;
+    const key = `${scan}.${index}`;
+    const sheet = sheets.get(key) ?? sheetOf(svg);
+    sheets.set(key, sheet);
+    return sheet.tools[Number(tool) - 1]?.outline ?? null;
+  };
 }
 
 /** The scan ids that the new pockets of `changes` take a trace from. */
