@@ -1,0 +1,19 @@
+.oxfmtrc.json
+  s_eabd821adbd889::t_db3e877b1ef49b 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "57da41e8646b5422d434cc48bc101c8221feb79a",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
