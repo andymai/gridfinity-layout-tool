@@ -95,6 +95,20 @@ describe('AppVersionButton', () => {
     expect(useViewStore.getState().whatsNewOpen).toBe(false);
   });
 
+  // The footer puts the chip after the app name, near the right of a 232 px rail
+  // page. A centered bubble, laid out even while hidden, made the page scroll.
+  it('keeps the tooltip from reaching past the right of a start-aligned chip', () => {
+    render(<AppVersionButton />);
+    const tooltip = screen.getByRole('tooltip', { hidden: true });
+    expect(tooltip).toHaveClass('right-0');
+    expect(tooltip).not.toHaveClass('left-1/2');
+  });
+
+  it('keeps the tooltip centered under a centered chip', () => {
+    render(<AppVersionButton align="center" />);
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveClass('left-1/2');
+  });
+
   it('runs onBeforeAction first, so a panel can close behind it', async () => {
     const user = userEvent.setup();
     const onBeforeAction = vi.fn();
