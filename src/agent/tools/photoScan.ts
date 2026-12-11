@@ -33,6 +33,8 @@ interface Sheet {
   readonly units: 'mm' | 'px';
   readonly scale: PhotoScale['kind'] | null;
   readonly tools: readonly SheetTool[];
+  /** One for each path read, in order: the number of its trace, or null for a path that is none. */
+  readonly numbers: readonly (number | null)[];
 }
 
 // What one photo may cost to read. The page sends a few hundred points for each tool.
@@ -88,16 +90,31 @@ function sheetOf(svg: string): Sheet {
   const units = MM.test(root) ? 'mm' : 'px';
   const scale = SCALE.exec(root)?.[1];
   const tools: SheetTool[] = [];
+  const numbers: (number | null)[] = [];
   for (const tag of tagsOf(svg, 'path', PATHS_READ)) {
-    if (tools.length === PHOTO_SCAN_LIMITS.TOOLS) break;
-    const rings = ringsOf(D.exec(tag)?.[1] ?? '');
-    if (rings.length === 0 || rings[0].length > RING_POINTS) continue;
-    const outline = alignedOutline(rings[0], units);
-    if (outline === null) continue;
-    const short = Math.max(...outline.points.map(([, y]) => y));
-    tools.push({ outline, short, rings });
+    const tool = tools.length < PHOTO_SCAN_LIMITS.TOOLS ? sheetToolOf(tag, units) : null;
+    if (tool !== null) tools.push(tool);
+    numbers.push(tool === null ? null : tools.length);
   }
-  return { units, scale: units === 'mm' && isScale(scale) ? scale : null, tools };
+  return { units, scale: units === 'mm' && isScale(scale) ? scale : null, tools, numbers };
+}
+
+function sheetToolOf(tag: string, units: 'mm' | 'px'): SheetTool | null {
+  const rings = ringsOf(D.exec(tag)?.[1] ?? '');
+  if (rings.length === 0 || rings[0].length > RING_POINTS) return null;
+  const outline = alignedOutline(rings[0], units);
+  if (outline === null) return null;
+  const short = Math.max(...outline.points.map(([, y]) => y));
+  return { outline, short, rings };
+}
+
+/**
+ * The number that read_photo_scan gives the trace of each path of a photo, in
+ * the order of its paths: null for a path that is no trace. A path past the
+ * last one read has no entry.
+ */
+export function photoTraceNumbers(svg: string): (number | null)[] {
+  return [...sheetOf(svg).numbers];
 }
 
 /** Reads the outline of each scan trace from the photos of its scan, and parses each photo once. */

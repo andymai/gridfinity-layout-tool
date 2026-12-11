@@ -5,7 +5,7 @@ import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { svgFromShapes } from '@/shared/scanReview/scanFlow';
 import { rulerReference } from '@/shared/scanTrace';
 import type { Point, SceneShape } from '@/shared/scanTrace';
-import { runReadPhotoScan, scanTraceIds, scanTraceReader } from './photoScan';
+import { photoTraceNumbers, runReadPhotoScan, scanTraceIds, scanTraceReader } from './photoScan';
 import type { StoredPhotoScan } from './photoScan';
 
 const SCAN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
@@ -105,6 +105,28 @@ describe('runReadPhotoScan', () => {
     expect(run.data?.photos).toHaveLength(PHOTO_SCAN_LIMITS.PHOTOS);
     expect(run.data?.photos[0].tools).toHaveLength(PHOTO_SCAN_LIMITS.TOOLS);
     expect(run.data?.photos[0].tools[0].long).toBe(80);
+  });
+});
+
+describe('photoTraceNumbers', () => {
+  it('numbers each path of a photo as read_photo_scan numbers its traces', () => {
+    const svg = svgFromShapes([shape(WRENCH), shape(ring(5, 5, 5, 5)), shape(DRIVER)], 'mm');
+    expect(photoTraceNumbers(svg)).toEqual([1, null, 2]);
+    const read = runReadPhotoScan(stored([svg])).data?.photos[0].tools;
+    expect(read?.map((tool) => [tool.id, tool.long])).toEqual([
+      ['t1', 180],
+      ['t2', 150],
+    ]);
+  });
+
+  it('gives no number past the most tools that a photo holds', () => {
+    const many = Array.from({ length: PHOTO_SCAN_LIMITS.TOOLS + 2 }, (_, i) =>
+      shape(ring(i * 30, 0, i * 30 + 20, 80))
+    );
+    const numbers = photoTraceNumbers(svgFromShapes(many, 'mm'));
+    expect(numbers).toHaveLength(PHOTO_SCAN_LIMITS.TOOLS + 2);
+    expect(numbers.at(PHOTO_SCAN_LIMITS.TOOLS - 1)).toBe(PHOTO_SCAN_LIMITS.TOOLS);
+    expect(numbers.slice(PHOTO_SCAN_LIMITS.TOOLS)).toEqual([null, null]);
   });
 });
 

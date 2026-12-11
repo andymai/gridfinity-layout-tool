@@ -5,14 +5,15 @@
  *        then width * height * 4 bytes of RGBA
  *   out  {"ask": {"region", "hints"} | null}\n
  *   in   {"reply": <the service's trace result> | null}\n
- *   out  {"finished": <FinishedPhoto> | "none" | null}\n
+ *   out  {"finished": <FinishedPhoto, each tool with its trace number> | "none" | null}\n
  *
  * The GPU trace service (services/trace) drives it.
  * scripts/build-trace-finish.ts bundles it for the service's image.
  */
 import { pathToFileURL } from 'node:url';
+import { photoTraceNumbers } from '@/agent/tools/photoScan';
 import { finishPhoto, preparePhoto } from '@/shared/scanReview/photoFinish';
-import type { PhotoSettings } from '@/shared/scanReview/photoFinish';
+import type { FinishedPhoto, PhotoSettings } from '@/shared/scanReview/photoFinish';
 
 /** The long edge of the copy that the scan page traces (`decodeImageToCanvas`). */
 const MAX_TRACE_EDGE = 1280;
@@ -98,6 +99,28 @@ function settingsOf(value: unknown): PhotoSettings {
   return settings;
 }
 
+type NumberedPhoto = Omit<FinishedPhoto, 'tools'> & {
+  readonly tools: readonly (FinishedPhoto['tools'][number] & { readonly trace: number | null })[];
+};
+
+/**
+ * The photo with the number that read_photo_scan will give each tool's trace,
+ * so a picture of the photo can name the traces as the assistant reads them.
+ */
+export function withTraceNumbers<T extends FinishedPhoto | 'none' | null>(
+  finished: T
+): T extends FinishedPhoto ? NumberedPhoto : T;
+export function withTraceNumbers(
+  finished: FinishedPhoto | 'none' | null
+): NumberedPhoto | 'none' | null {
+  if (finished === null || finished === 'none') return finished;
+  const numbers = photoTraceNumbers(finished.svg);
+  return {
+    ...finished,
+    tools: finished.tools.map((tool, at) => ({ ...tool, trace: numbers.at(at) ?? null })),
+  };
+}
+
 export async function runTraceFinish(
   input: AsyncIterable<Uint8Array>,
   write: (line: string) => void
@@ -121,7 +144,8 @@ export async function runTraceFinish(
   const prepared = preparePhoto(image, sent, settings);
   write(`${JSON.stringify({ ask: prepared.ask })}\n`);
   const { reply } = JSON.parse(await framed.line(MAX_REPLY)) as { reply?: unknown };
-  write(`${JSON.stringify({ finished: finishPhoto(image, prepared, reply ?? null) })}\n`);
+  const finished = withTraceNumbers(finishPhoto(image, prepared, reply ?? null));
+  write(`${JSON.stringify({ finished })}\n`);
 }
 
 async function main(): Promise<void> {
