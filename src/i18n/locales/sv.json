@@ -6093,6 +6093,7 @@
   "askAi.announce.condensing": "Ask AI sammanfattar de tidigare meddelandena.",
   "askAi.notice.refusal": "Ask AI kan inte svara på den här frågan. Ställ den på ett annat sätt.",
   "askAi.notice.truncated": "Svaret tog slut innan det var klart. Fråga igen och be om ett kortare svar.",
+  "askAi.notice.unfinished": "Ask AI slutade innan det skrev ett svar. Be om en ändring i taget.",
   "askAi.notice.resting": "Ask AI har nått sin gräns för i dag.",
   "askAi.notice.dailyLimit": "Du har nått din gräns för frågor i dag.",
   "askAi.notice.rateLimited": "Du har ställt många frågor den senaste timmen. Vänta några minuter och fråga sedan igen.",

@@ -170,6 +170,21 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
   });
 
+  it('bounds the fixes of a refused change, and stops when a refusal names the size it needs', () => {
+    const app = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app');
+    expect(app).toContain('at most two times for one request');
+    expect(app).toContain('When a refusal names the size that the bin or the grid needs');
+    expect(app).toContain('call no more');
+    const arranged = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'arrange',
+    });
+    expect(arranged).not.toContain('fix a refused arrangement and call again');
+    expect(arranged).toContain('the rule for a refused change');
+    expect(contextMessage(corpus, '/designer/size-and-shape', 'en')).not.toContain(
+      'A refused change'
+    );
+  });
+
   it('keeps app answers short and on the whole chat, and designs around the item', () => {
     const app = contextMessage(corpus, 'app/designer', 'en', 'app');
     expect(app).toContain('at most three short lines');

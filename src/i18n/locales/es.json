@@ -6093,6 +6093,7 @@
   "askAi.announce.condensing": "Ask AI está resumiendo los mensajes anteriores.",
   "askAi.notice.refusal": "Ask AI no puede responder esta pregunta. Hazla de otra forma.",
   "askAi.notice.truncated": "La respuesta se cortó antes del final. Vuelve a preguntar y pide una respuesta más corta.",
+  "askAi.notice.unfinished": "Ask AI se detuvo antes de escribir una respuesta. Pide un cambio cada vez.",
   "askAi.notice.resting": "Ask AI llegó a su límite de hoy.",
   "askAi.notice.dailyLimit": "Llegaste a tu límite de preguntas de hoy.",
   "askAi.notice.rateLimited": "Hiciste muchas preguntas en la última hora. Espera unos minutos y vuelve a preguntar.",

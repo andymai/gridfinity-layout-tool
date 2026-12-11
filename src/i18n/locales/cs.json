@@ -6260,6 +6260,7 @@
   "askAi.announce.condensing": "Ask AI shrnuje starší zprávy.",
   "askAi.notice.refusal": "Ask AI na tuto otázku nemůže odpovědět. Zeptej se jinak.",
   "askAi.notice.truncated": "Odpověď skončila předčasně. Zeptej se znovu a požádej o kratší odpověď.",
+  "askAi.notice.unfinished": "Ask AI skončil dřív, než napsal odpověď. Požádej o jednu změnu najednou.",
   "askAi.notice.resting": "Ask AI dnes dosáhl svého limitu.",
   "askAi.notice.dailyLimit": "Tvůj dnešní limit otázek je vyčerpán.",
   "askAi.notice.rateLimited": "Za poslední hodinu přišlo hodně otázek. Počkej pár minut a pak se zeptej znovu.",

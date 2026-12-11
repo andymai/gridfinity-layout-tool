@@ -5,6 +5,7 @@ import type { DesignSummary } from '@/core/storage/designStorePort';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import {
   DESIGN_READER_LIMITS,
   formatReadMyBaseplate,
@@ -161,6 +162,23 @@ describe('the design reads', () => {
     ).length;
     expect(bytes).toBeLessThanOrEqual(DESIGN_READER_LIMITS.BYTES);
     expect(readMyDesignData.safeParse({ design: fitted, missing: null }).success).toBe(true);
+  });
+
+  it('names each wall pattern, with the Kumiko lattices apart, which the settings JSON shows only in use', () => {
+    const design = summarizeDesign(
+      { id: 'd', name: 'Plain', params: { width: 2 } },
+      { open: true, layout: null }
+    );
+    const text = formatReadMyDesign({ design, missing: null });
+    const line = text.split('\n').find((one) => one.startsWith('wallPattern.pattern is one of'));
+    const lists = /^wallPattern\.pattern is one of (.+), or a Kumiko lattice: (.+?)\. /.exec(
+      line ?? ''
+    );
+    if (lists === null) throw new Error(text);
+    const kumiko: readonly string[] = KUMIKO_PATTERN_TYPES;
+    expect(lists[1].split(', ')).toEqual(WALL_PATTERN_TYPES.filter((one) => !kumiko.includes(one)));
+    expect(lists[2].split(', ')).toEqual(kumiko);
+    expect(line).toContain('no divider slots and no label slots');
   });
 
   it('keeps a cut path within the contract, however deep the list sits', () => {

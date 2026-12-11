@@ -7455,6 +7455,8 @@ const en: Record<string, string> = {
   'askAi.announce.condensing': 'Ask AI is condensing the earlier messages.',
   'askAi.notice.refusal': 'Ask AI cannot answer this question. Ask it in another way.',
   'askAi.notice.truncated': 'The answer stopped before its end. Ask again for a shorter answer.',
+  'askAi.notice.unfinished':
+    'Ask AI stopped before it wrote an answer. Ask for one change at a time.',
   'askAi.notice.resting': 'Ask AI reached its limit for today.',
   'askAi.notice.dailyLimit': 'You reached your limit of questions for today.',
   'askAi.notice.rateLimited':

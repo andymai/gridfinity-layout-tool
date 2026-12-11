@@ -5928,6 +5928,7 @@
   "askAi.announce.condensing": "Ask AI が以前のメッセージを要約しています。",
   "askAi.notice.refusal": "Ask AI はこの質問に回答できません。別の聞き方で質問してください。",
   "askAi.notice.truncated": "回答が途中で止まりました。もう一度質問して、短い回答を求めてください。",
+  "askAi.notice.unfinished": "Ask AI は回答を書く前に止まりました。変更は一度に一つずつ依頼してください。",
   "askAi.notice.resting": "Ask AI は今日の上限に達しました。",
   "askAi.notice.dailyLimit": "今日の質問数の上限に達しました。",
   "askAi.notice.rateLimited": "この 1 時間に多くの質問がありました。数分待ってから、もう一度質問してください。",

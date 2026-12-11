@@ -210,7 +210,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
           {/* A narrow panel drops the icon so the hint keeps one line. */}
           <div
             data-testid="community-entry-icon"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105 @max-[18rem]:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105 @max-[16rem]:hidden"
           >
             <svg
               className="h-5 w-5 text-accent"
