@@ -1,0 +1,87 @@
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 2508-2529
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 125-156
+src/shared/utils/wallDraft.ts
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 86-110
+  s_6190e7ddd2b2ef::t_bfcc1677aab76b 85
+src/agent/tools/designBin.test.ts
+  s_6190e7ddd2b2ef::t_9a669025d97ec7 64-115
+  s_6190e7ddd2b2ef::t_2c255bc3251dcb 116-145,148-149
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 146-147
+src/shared/utils/wallDraft.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 11,132-142
+  s_6190e7ddd2b2ef::t_fcc9767f979caa 143-144
+src/features/bin-designer/utils/designRules.ts
+  s_6190e7ddd2b2ef::t_99e3ad09bb437a 6,349
+src/features/bin-designer/constants/paramMigration.ts
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 106,608-610
+src/agent/changes/designChanges.ts
+  s_6190e7ddd2b2ef::t_99e3ad09bb437a 27-32,347,384
+  s_6190e7ddd2b2ef::t_feea0a65031a89 350
+src/i18n/locales/cs.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5813
+src/i18n/locales/en.ts
+  s_6190e7ddd2b2ef::t_8989ed7f8debc2 3470-3471
+src/i18n/locales/nl.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/sv.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/es.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/uk.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5953
+src/features/whats-new/entries.ts
+  s_6190e7ddd2b2ef::t_782b76670c5dda 17-26
+  s_6190e7ddd2b2ef::t_2bcc5fe7dbf53c 16
+src/i18n/locales/it.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/fr.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+apps/docs/layouts/drawer-setup.md
+  s_6190e7ddd2b2ef::t_74f712f248037f 109-112
+src/features/bin-designer/components/panel/SlantSection/SlantSection.test.tsx
+  s_6190e7ddd2b2ef::t_c4c7b6a8c0a9fe 170
+src/i18n/locales/de.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/ja.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5527
+src/i18n/locales/pl.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5953
+src/features/bin-designer/components/panel/SlantSection/SlantSection.tsx
+  s_6190e7ddd2b2ef::t_8989ed7f8debc2 41-46
+src/i18n/locales/nb.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/features/bin-designer/search/designerControlRegistry.ts
+  s_6190e7ddd2b2ef::t_38fd8b63449e40 453-461
+src/i18n/locales/pt-BR.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/features/bin-designer/search/useDesignerSettingsSearch.test.tsx
+  s_6190e7ddd2b2ef::t_c4c7b6a8c0a9fe 66-71
+src/i18n/locales/ka.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 2781
+src/i18n/locales/ko.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5527
+src/features/whats-new/latest.ts
+  s_6190e7ddd2b2ef::t_253db6857f4219 17
+apps/docs/designer/size-and-shape.md
+  s_6190e7ddd2b2ef::t_74f712f248037f 121-127
+src/i18n/locales/zh-CN.json
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5527
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dd3d751ae0b53c77f54bbfe444eaf81a27ccf065",
+  "prompts": {},
+  "sessions": {
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
