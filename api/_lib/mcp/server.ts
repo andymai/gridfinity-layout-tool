@@ -358,14 +358,14 @@ export function createMcpServer(
             title: `Open “${run.data.name}” in the Gridfinity Layout Tool`,
             mimeType: 'text/html',
           },
-          ...(run.data.fileLink === undefined || input.exportFormat === undefined
+          ...(run.data.fileLink === undefined
             ? []
             : [
                 {
                   type: 'resource_link' as const,
                   uri: run.data.fileLink,
-                  name: `${run.data.name}.${input.exportFormat}`,
-                  title: `Download the ${input.exportFormat.toUpperCase()} file of “${run.data.name}”`,
+                  name: run.data.name,
+                  title: `Download the print file of “${run.data.name}”`,
                 },
               ]),
         ],

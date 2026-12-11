@@ -1323,6 +1323,25 @@ describe('runDesignBin with pockets', () => {
       expect(made.params.cutouts).toHaveLength(cutouts.length);
     });
 
+    it('asks for a 3MF file for a design that shows colors, as the export dialog does', async () => {
+      const output = await runDesignBin(
+        designBinInput.parse({
+          name: 'Tray',
+          set: [
+            ...room,
+            { path: 'featureColors.enabled', value: true },
+            { path: 'featureColors.body', value: '#ff0000' },
+          ],
+          exportFormat: 'stl',
+        }),
+        filing
+      );
+      expect(output.isError, output.content.slice(0, 300)).toBe(false);
+      expect(asked.map(({ format }) => format)).toEqual(['3mf']);
+      expect(output.content).toContain('For the 3MF file');
+      expect(output.content).toContain('STL and STEP files carry no colors');
+    });
+
     it('asks for no file without a format, and keeps the export dialog when none comes', async () => {
       const plain = await runDesignBin(designBinInput.parse({ name: 'Tray', set: room }), filing);
       expect(plain.data).not.toHaveProperty('fileLink');

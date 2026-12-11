@@ -10,6 +10,7 @@ import {
   pocketsOverLimit,
   checkBinDesign,
   prepareBinDesign,
+  printFileFormat,
   readDesignFile,
 } from '@/features/bin-designer/domain';
 import type { BinDrawing, PocketsRefusal } from '@/features/bin-designer/domain';
@@ -250,13 +251,16 @@ export async function runDesignBin(
       `The design is too large for a link (${url.error.chars} of ${DESIGN_LINK_MAX_CHARS} characters).`
     );
   }
+  const fileFormat =
+    input.exportFormat === undefined ? null : printFileFormat(settings, input.exportFormat);
   // The settings with each pocket: a file import builds no tool set from a recipe.
   const fileLink =
-    input.exportFormat === undefined || context.printFileLink === undefined
+    fileFormat === null || context.printFileLink === undefined
       ? null
-      : await context.printFileLink(designFileJson({ name, params: settings }), input.exportFormat);
+      : await context.printFileLink(designFileJson({ name, params: settings }), fileFormat);
   const dialogLink = exportUrl !== null && isOk(exportUrl) ? exportUrl.value : null;
   const format = input.exportFormat?.toUpperCase() ?? '';
+  const fileName = fileFormat?.toUpperCase() ?? '';
   const mm = binDesignSizeMm(settings);
   const size = {
     width: number(settings.width, 0),
@@ -313,7 +317,7 @@ export async function runDesignBin(
     ...(fileLink === null
       ? []
       : [
-          `For the ${format} file, give the person this download link. It works for 24 hours. The server makes the file on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece: ${fileLink}`,
+          `${fileFormat === input.exportFormat ? '' : `The design shows more than one color, and STL and STEP files carry no colors. `}For the ${fileName} file, give the person this download link. It works for 24 hours. The server makes the file on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece: ${fileLink}`,
         ]),
     ...(dialogLink === null
       ? []

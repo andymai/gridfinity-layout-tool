@@ -2330,7 +2330,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "string",
         },
         "fileLink": {
-          "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
+          "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
           "type": "string",
         },
         "findings": {
@@ -3178,7 +3178,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                         "type": "string",
                       },
                       "fileLink": {
-                        "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
+                        "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
                         "type": "string",
                       },
                       "findings": {

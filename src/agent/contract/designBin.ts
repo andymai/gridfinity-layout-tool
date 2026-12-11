@@ -172,7 +172,7 @@ export const designBinData = z.object({
     .string()
     .optional()
     .describe(
-      'With exportFormat, when the server makes print files: downloads the file for 24 hours. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.'
+      'With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.'
     ),
 });
 export type DesignBinData = z.infer<typeof designBinData>;
