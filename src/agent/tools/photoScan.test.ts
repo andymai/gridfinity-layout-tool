@@ -3,6 +3,7 @@ import { PHOTO_SCAN_LIMITS, SCAN_TRACE_REF } from '@/agent/contract';
 import { PHOTO_TRACE_REF } from '@/agent/contract/photoOutlines';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { svgFromShapes } from '@/shared/scanReview/scanFlow';
+import { rulerReference } from '@/shared/scanTrace';
 import type { Point, SceneShape } from '@/shared/scanTrace';
 import { runReadPhotoScan, scanTraceIds, scanTraceReader } from './photoScan';
 import type { StoredPhotoScan } from './photoScan';
@@ -57,6 +58,15 @@ describe('runReadPhotoScan', () => {
     expect(run.data?.photos[0]).toMatchObject({ units: 'photo', scale: null });
     expect(run.content).toContain('shows no scale');
     expect(run.content).toContain('lengthMm');
+  });
+
+  it('reads the scale that the page writes', () => {
+    const ruler = rulerReference({ x: 0, y: 0 }, { x: 200, y: 0 }, 100);
+    const svg = svgFromShapes([shape(WRENCH)], 'mm', false, ruler);
+    expect(runReadPhotoScan(stored([svg])).data?.photos[0]).toMatchObject({
+      units: 'mm',
+      scale: 'ruler',
+    });
   });
 
   it('reads what sized the photo when the page names it', () => {

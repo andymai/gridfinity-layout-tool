@@ -196,7 +196,22 @@ export function ReviewHint({
 }
 
 /** The outlines went on to the other device. */
-export function SentScreen({ t, count }: { readonly t: T; readonly count: number }) {
+export type SentTo = 'computer' | 'assistant';
+
+const SENT_BODY = {
+  computer: { one: 'scan.sent.body', many: 'scan.sent.bodyMany' },
+  assistant: { one: 'scan.sent.assistantBody', many: 'scan.sent.assistantBodyMany' },
+} as const;
+
+export function SentScreen({
+  t,
+  count,
+  sentTo = 'computer',
+}: {
+  readonly t: T;
+  readonly count: number;
+  readonly sentTo?: SentTo;
+}) {
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <SentIcon />
@@ -204,7 +219,7 @@ export function SentScreen({ t, count }: { readonly t: T; readonly count: number
         {t(count > 1 ? 'scan.sent.titleMany' : 'scan.sent.title')}
       </p>
       <p className="max-w-xs text-sm text-content-secondary">
-        {t(count > 1 ? 'scan.sent.bodyMany' : 'scan.sent.body')}
+        {t(count > 1 ? SENT_BODY[sentTo].many : SENT_BODY[sentTo].one)}
       </p>
     </div>
   );

@@ -66,7 +66,7 @@ import {
 } from './scanStatus';
 import { phoneStepOf, type ScanPhoneStep } from '../../scanPhoneStep';
 import { useScanSharpen } from './useScanSharpen';
-import type { Step } from './ScanCaptureGuide';
+import type { SentTo, Step } from './ScanCaptureGuide';
 
 /**
  * What became of the traced outlines: sent on to another device (the flow
@@ -86,9 +86,11 @@ interface ScanCaptureFlowProps {
   readonly onStep?: (step: ScanPhoneStep) => void;
   /** Closes the flow after Ask AI took the scan. The way to Ask AI shows only with it. */
   readonly onAskedAi?: () => void;
+  readonly sentTo?: SentTo;
 }
 
-export function ScanCaptureFlow({ onUse, layout, onStep, onAskedAi }: ScanCaptureFlowProps) {
+export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
+  const { onUse, layout, onStep, onAskedAi, sentTo = 'computer' } = props;
   const t = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -284,7 +286,7 @@ export function ScanCaptureFlow({ onUse, layout, onStep, onAskedAi }: ScanCaptur
     const rectified = shownScene(status, cardSize);
     const sending = visibleShapes(rectified.shapes, keepHoles, rectified.units);
     if (sending.length === 0) return;
-    const svg = svgFromShapes(sending, rectified.units, keepHoles);
+    const svg = svgFromShapes(sending, rectified.units, keepHoles, rectified.reference);
     const count = sending.length;
     setStatus({ ...status, sending: true });
     const outcome = await onUse(svg, count).catch(() => null);
@@ -345,6 +347,11 @@ export function ScanCaptureFlow({ onUse, layout, onStep, onAskedAi }: ScanCaptur
         {layout === 'page' && (
           <h1 className="text-center text-lg font-semibold">{t('scan.title')}</h1>
         )}
+        {sentTo === 'assistant' && step === 'capture' && (
+          <p className="pt-1 text-center text-sm text-content-secondary">
+            {t('scan.assistant.note')}
+          </p>
+        )}
         <ProgressSteps
           current={step}
           labels={[t('scan.step.capture'), t('scan.step.review'), t('scan.step.done')]}
@@ -393,7 +400,7 @@ export function ScanCaptureFlow({ onUse, layout, onStep, onAskedAi }: ScanCaptur
             </div>
           )}
 
-          {status.kind === 'sent' && <SentScreen t={t} count={status.count} />}
+          {status.kind === 'sent' && <SentScreen t={t} count={status.count} sentTo={sentTo} />}
 
           {status.kind === 'finished' && (
             <div className="flex flex-col items-center gap-3 py-16 text-center">

@@ -284,7 +284,8 @@ export function withoutShape(shapes: readonly SceneShape[], gone: SceneShape): S
 export function svgFromShapes(
   shapes: readonly SceneShape[],
   units: 'mm' | 'px',
-  keepHoles = false
+  keepHoles = false,
+  reference?: SceneReference | null
 ): string {
   const { minX, minY, w, h } = bounds(shapes.flatMap((s) => s.outputPoints));
   const local = (points: readonly Point[]) =>
@@ -296,8 +297,11 @@ export function svgFromShapes(
     const d = [s.outputPoints, ...holes.map((hole) => hole.outputPoints)].map(local).join(' ');
     return `<path d="${d}" fill-rule="evenodd"/>`;
   });
-  // Tag mm output so the desktop can skip its scale-confirm step.
-  const unitsAttr = units === 'mm' ? ' data-scan-units="mm"' : '';
+  // Tag mm output so the desktop can skip its scale-confirm step. An assistant
+  // reads what in the photo sized it, and a length the reader typed is not in it.
+  const typed = reference?.kind === 'ruler' && reference.ruler.fromTool === true;
+  const scale = reference && !typed ? ` data-scan-scale="${reference.kind}"` : '';
+  const unitsAttr = units === 'mm' ? ` data-scan-units="mm"${scale}` : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round1(w)} ${round1(h)}"${unitsAttr}>` +
     `${paths.join('')}</svg>`

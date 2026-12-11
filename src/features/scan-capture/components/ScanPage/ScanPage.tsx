@@ -12,9 +12,16 @@ import {
 
 interface ScanPageProps {
   readonly token: string;
+  /** The link came from an assistant, whose scan keeps each photo that the page sends. */
+  readonly forAssistant?: boolean;
 }
 
-export function ScanPage({ token }: ScanPageProps) {
+function uploadError(status: number, forAssistant: boolean): string {
+  if (status === 404) return forAssistant ? 'scan.error.expiredAssistant' : 'scan.error.expired';
+  return status === 409 ? 'scan.error.full' : 'scan.error.send';
+}
+
+export function ScanPage({ token, forAssistant = false }: ScanPageProps) {
   // The phone's clock numbers each report and each upload. The server orders by
   // that number, so a report that the network held back cannot undo a newer one.
   const lastSeq = useRef(0);
@@ -32,15 +39,12 @@ export function ScanPage({ token }: ScanPageProps) {
           body: JSON.stringify({ svg, seq: nextSeq() }),
         });
         if (res.ok) return { kind: 'sent' };
-        return {
-          kind: 'error',
-          messageKey: res.status === 404 ? 'scan.error.expired' : 'scan.error.send',
-        };
+        return { kind: 'error', messageKey: uploadError(res.status, forAssistant) };
       } catch {
         return { kind: 'error', messageKey: 'scan.error.send' };
       }
     },
-    [token, nextSeq]
+    [token, nextSeq, forAssistant]
   );
 
   const report = useCallback(
@@ -55,5 +59,12 @@ export function ScanPage({ token }: ScanPageProps) {
     [token, nextSeq]
   );
 
-  return <ScanCaptureFlow layout="page" onUse={upload} onStep={report} />;
+  return (
+    <ScanCaptureFlow
+      layout="page"
+      onUse={upload}
+      onStep={report}
+      sentTo={forAssistant ? 'assistant' : 'computer'}
+    />
+  );
 }

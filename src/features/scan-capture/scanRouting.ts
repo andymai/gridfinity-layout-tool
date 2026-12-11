@@ -24,3 +24,8 @@ export function getScanToken(pathname: string = window.location.pathname): strin
     return match[1];
   }
 }
+
+/** A link that an assistant gave: the page sends each photo to the assistant's scan. */
+export function isAssistantScanLink(search: string = window.location.search): boolean {
+  return new URLSearchParams(search).get('for') === 'assistant';
+}

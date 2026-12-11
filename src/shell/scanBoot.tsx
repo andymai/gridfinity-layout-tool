@@ -13,7 +13,7 @@ import { detectBrowserLocale } from '@/i18n/detection';
 import { isLocale } from '@/i18n/types';
 import type { Locale } from '@/i18n/types';
 import { useSettingsStore } from '@/core/store/settings';
-import { getScanToken } from '@/features/scan-capture';
+import { getScanToken, isAssistantScanLink } from '@/features/scan-capture';
 // ScanPage is imported from its module (not the feature barrel) so the tracer
 // it pulls stays in this lazy chunk and never leaks into the eager main bundle.
 import { ScanPage } from '@/features/scan-capture/components/ScanPage';
@@ -40,7 +40,7 @@ export function runScanBoot(): void {
         initialLocale={initialLocale}
         onLocaleChange={(locale) => useSettingsStore.getState().updateSetting('locale', locale)}
       >
-        <ScanPage token={token} />
+        <ScanPage token={token} forAssistant={isAssistantScanLink()} />
       </LocaleProvider>
     </ErrorBoundary>
   );

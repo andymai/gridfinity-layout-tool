@@ -7,4 +7,4 @@
  * lazily-imported `scanBoot` chunk imports `ScanPage` from its module directly.
  */
 
-export { isScanPath, getScanToken } from './scanRouting';
+export { isAssistantScanLink, isScanPath, getScanToken } from './scanRouting';
