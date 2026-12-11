@@ -39,6 +39,7 @@ import {
 import { exportMargin } from '@/features/generation/worker/generators/baseplateMargin';
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
 import type { CombinedExportPieces } from '@/features/generation/worker/generators/combinedExport';
+import { clearBaseplateCaches } from '@/features/generation/worker/generators/baseplateCaches';
 import { clearAllCaches } from '@/features/generation/worker/generators/shapeCache';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { TEXT_FONT_FILES } from '@/shared/fonts/fontFiles';
@@ -126,14 +127,16 @@ const CONTENT_TYPES: Record<BinFileFormat | 'zip', string> = {
 /**
  * A trapped instance is corrupted (see `isWasmTrap`), so the next file loads a
  * fresh kernel. The caches hold handles into the dead heap; their disposers
- * may throw on it, which must not stop the replacement.
+ * may throw on it, which must not stop the replacement or the other caches.
  */
 function discardKernel(): void {
   kernelLoad = null;
-  try {
-    clearAllCaches();
-  } catch {
-    // The caches are dropped either way; only the disposal failed.
+  for (const clear of [clearAllCaches, clearBaseplateCaches]) {
+    try {
+      clear();
+    } catch {
+      // The cache is dropped either way; only the disposal failed.
+    }
   }
 }
 

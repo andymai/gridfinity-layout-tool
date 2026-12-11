@@ -109,13 +109,22 @@ export class LRUCache<T> {
   }
 
   /** Calls onEvict for every entry, then clears the cache. */
+  /**
+   * Evicts every entry and empties the cache. A throwing eviction (a damaged
+   * handle) stops neither the others nor the clear; the first error is rethrown.
+   */
   dispose(): void {
-    if (this.onEvict) {
-      for (const [key, value] of this.map) {
-        this.onEvict(key, value);
-      }
-    }
+    const entries = [...this.map];
     this.map.clear();
     this.totalWeight = 0;
+    let failure: { error: unknown } | null = null;
+    for (const [key, value] of entries) {
+      try {
+        this.onEvict?.(key, value);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
   }
 }

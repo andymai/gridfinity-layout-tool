@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   init: vi.fn(async () => ({})),
   exportCombinedPieces: vi.fn(),
   clearAllCaches: vi.fn(),
+  clearBaseplateCaches: vi.fn(),
 }));
 
 vi.mock('occt-wasm', () => ({ OcctKernel: { init: mocks.init } }));
@@ -31,6 +32,11 @@ vi.mock('@/features/generation/worker/generators/shapeCache', () => ({
   clearAllCaches: mocks.clearAllCaches,
 }));
 
+vi.mock('@/features/generation/worker/generators/baseplateCaches', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  clearBaseplateCaches: mocks.clearBaseplateCaches,
+}));
+
 const { makeBinFile } = await import('./binFiles');
 
 const DESIGN: BinDesign = { name: 'Bin', params: DEFAULT_BIN_PARAMS };
@@ -38,6 +44,7 @@ const DESIGN: BinDesign = { name: 'Bin', params: DEFAULT_BIN_PARAMS };
 describe('makeBinFile on a shared instance', () => {
   beforeEach(() => {
     mocks.exportCombinedPieces.mockReset();
+    mocks.clearBaseplateCaches.mockReset();
     mocks.clearAllCaches.mockReset();
   });
 
@@ -79,8 +86,13 @@ describe('makeBinFile on a shared instance', () => {
     mocks.exportCombinedPieces.mockRejectedValueOnce(
       new WebAssembly.RuntimeError('memory access out of bounds')
     );
+    // The baseplate caches hold shapes too, and a throw from the first clear must not keep them.
+    mocks.clearAllCaches.mockImplementationOnce(() => {
+      throw new Error('damaged handle');
+    });
     await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('memory access out of bounds');
     expect(mocks.clearAllCaches).toHaveBeenCalledTimes(1);
+    expect(mocks.clearBaseplateCaches).toHaveBeenCalledTimes(1);
 
     await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('boolean failed');
     expect(mocks.init).toHaveBeenCalledTimes(loads + 1);
