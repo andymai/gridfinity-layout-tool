@@ -1,0 +1,260 @@
+src/features/generation/bridge/binParamsMessages.ts
+  s_6190e7ddd2b2ef::t_8ffa6ad479a732 1-37
+api/_lib/binFitValidation.ts
+  s_6190e7ddd2b2ef::t_4b86af37c9e4ae 13-14,34,96
+  s_6190e7ddd2b2ef::t_7383fce10625a7 97-98,104
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 23,68,74
+src/i18n/locales/fr.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/features/bin-inspector/components/Inspector/ExtendToMarginToggle/ExtendToMarginToggle.tsx
+  s_6190e7ddd2b2ef::t_ded7a7dc9d6dc1 37
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 15-19,27-34,54-62,73-74,79-80,83,85-88,90,93,100-101,105,116-131,134-151,154,159,161-165,171,176-219
+  s_6190e7ddd2b2ef::t_22d1583da7d434 107
+src/features/bin-designer/components/panel/OverhangSection/TaperProfileCards.test.tsx
+  s_6190e7ddd2b2ef::t_be817d85c6494f 45
+  s_6190e7ddd2b2ef::t_10c28f492f6faf 5-10,13,16,42-44,46-52
+src/i18n/locales/pt-BR.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/uk.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 2047,2049-2051
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4303-4305
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5953
+src/i18n/locales/zh-CN.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1951,1953-1955
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4084-4086
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5527
+src/features/bin-designer/components/panel/OverhangSection/OverhangSection.test.tsx
+  s_6190e7ddd2b2ef::t_1a2c99397ae152 12,205-249,289-315
+  s_6190e7ddd2b2ef::t_3688c57a67e701 316
+  s_6190e7ddd2b2ef::t_687932347df949 250-267,269-273,277-288
+  s_6190e7ddd2b2ef::t_bfef8393cce9c9 268,274-276
+src/features/generation/worker/generators/binGenerator.scenario.taper.test.ts
+  s_6190e7ddd2b2ef::t_0a9af371fc7061 25,351-399
+src/features/bin-designer/utils/designRules.ts
+  s_6190e7ddd2b2ef::t_61148ed1b696c3 224
+  s_6190e7ddd2b2ef::t_99e3ad09bb437a 6,349
+src/features/generation/bridge/binParamsMessages.test.ts
+  s_6190e7ddd2b2ef::t_003998617d3efa 1-28
+src/features/generation/bridge/meshDelivery.ts
+  s_6190e7ddd2b2ef::t_44416f5c7023e1 17,110
+public/schema/bin-design.schema.json
+  s_6190e7ddd2b2ef::t_37e2f18f9d036a 3425-3468
+  s_6190e7ddd2b2ef::t_73b42be829488b 3365-3367,3418-3421
+  s_6190e7ddd2b2ef::t_75a9be556678bf 3422-3424
+src/i18n/locales/de.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/es.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/shared/utils/wallDraft.ts
+  s_6190e7ddd2b2ef::t_093bbc19b23392 1-9,16-57,62-73,77-84,111-117,119-137
+  s_6190e7ddd2b2ef::t_9c38f4dbe8c3bb 58-61,74-76,118
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 10-15
+  s_6190e7ddd2b2ef::t_bfcc1677aab76b 85
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 86-110
+api/_lib/binFitValidation.crossBoundary.test.ts
+  s_6190e7ddd2b2ef::t_2b45a22255a48a 10,29-30,34-38
+src/shared/schema/binSchemaKeys.ts
+  s_6190e7ddd2b2ef::t_6e58dd524e9c8a 29,131
+docs/schemas/bin-design.md
+  s_6190e7ddd2b2ef::t_00b67db52509d0 756-759,778-783,785-786
+  s_6190e7ddd2b2ef::t_b68210712a3f50 767-776,784,787-793
+  s_6190e7ddd2b2ef::t_7376d896605cfe 777
+scripts/schema/bounds.test.ts
+  s_6190e7ddd2b2ef::t_73b42be829488b 42,212
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 342
+src/shared/utils/wallDraft.test.ts
+  s_6190e7ddd2b2ef::t_b0325b75e83866 1-10,12-131,145-153
+  s_6190e7ddd2b2ef::t_b921856e2cf1a8 154-155
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 11,132-142
+  s_6190e7ddd2b2ef::t_fcc9767f979caa 143-144
+src/i18n/locales/pl.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 2047,2049-2051
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4303-4305
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5953
+src/shared/utils/placedBinExport.ts
+  s_6190e7ddd2b2ef::t_a09edf9ef430e5 16,54-56
+src/shared/utils/overhang.ts
+  s_6190e7ddd2b2ef::t_c255c30dd8c01f 17,25,80-83,86
+src/shared/utils/validationSalvage.ts
+  s_6190e7ddd2b2ef::t_18b796aacbc0e7 81,84-85
+  s_6190e7ddd2b2ef::t_37352d5720a522 15
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 66,69-70
+src/features/bin-designer/components/panel/OverhangSection/OverhangSection.tsx
+  s_6190e7ddd2b2ef::t_d18ab04dce84b8 137,140-151,165-167,177-203,206-212
+src/features/generation/worker/generation.worker.ts
+  s_6190e7ddd2b2ef::t_2feddb693a500b 21-22,86-88
+api/_lib/binFitValidation.test.ts
+  s_6190e7ddd2b2ef::t_2b45a22255a48a 119-136
+  s_6190e7ddd2b2ef::t_21ad5d345f1cda 74-83
+src/features/bin-designer/store/designer.ts
+  s_6190e7ddd2b2ef::t_fce1817521d9df 28,40
+src/features/bin-designer/components/panel/OverhangSection/TaperProfileCards.tsx
+  s_6190e7ddd2b2ef::t_97eababd9fc4c7 2,4-8,26,28,35,44,50-52,80,116
+src/i18n/locales/ja.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1951,1953-1955
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4084-4086
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5527
+src/i18n/locales/ko.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1951,1953-1955
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4084-4086
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5527
+src/i18n/locales/nb.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/nl.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/i18n/locales/sv.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/core/types/overhang.ts
+  s_6190e7ddd2b2ef::t_0fd977cdbc55c6 47-48,50-52
+  s_6190e7ddd2b2ef::t_9c38f4dbe8c3bb 49
+  s_6190e7ddd2b2ef::t_6093c47f83d212 6-19
+src/shared/schema/binDesignKeys.ts
+  s_6190e7ddd2b2ef::t_6e58dd524e9c8a 37,61,67-69
+  s_6190e7ddd2b2ef::t_fc365107f874c1 70-71
+src/features/bin-designer/store/helpers.ts
+  s_6190e7ddd2b2ef::t_a09edf9ef430e5 32
+  s_6190e7ddd2b2ef::t_fce1817521d9df 83-88
+src/i18n/locales/cs.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 2015,2017-2019
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4230-4232
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5813
+src/features/bin-designer/components/panel/OverhangSection/useOverhangSection.ts
+  s_6190e7ddd2b2ef::t_e49a82caa28e19 209-215
+  s_6190e7ddd2b2ef::t_1120ceacc1bd77 12-16,35-36,58-69,149-153,165,208,247-249
+  s_6190e7ddd2b2ef::t_5877ff02e0fa91 188,196,199-202,205
+src/i18n/locales/en.ts
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 3073,3077-3079
+  s_6190e7ddd2b2ef::t_ceb821c0670ee9 3080
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 753-756
+  s_6190e7ddd2b2ef::t_8989ed7f8debc2 3470-3471
+src/features/bin-designer/constants/gridfinity.ts
+  s_6190e7ddd2b2ef::t_68386d228b6ad9 179-182
+src/features/bin-designer/utils/paramWrite.ts
+  s_6190e7ddd2b2ef::t_fce1817521d9df 8,53-55
+src/i18n/locales/ka.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 2425,2429-2431
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 579-581
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 2781
+src/i18n/locales/it.json
+  s_6190e7ddd2b2ef::t_1ae70ea190f1f4 1983,1985-1987
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 4157-4159
+  s_6190e7ddd2b2ef::t_9f1af5ee1a01c7 5669
+src/shared/utils/placementTurn.ts
+  s_6190e7ddd2b2ef::t_5877ff02e0fa91 122-131
+src/shared/utils/placementTurn.test.ts
+  s_6190e7ddd2b2ef::t_687932347df949 115-132
+src/shared/utils/placedSlant.ts
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 7,18-24,67
+  s_6190e7ddd2b2ef::t_ec1562751c1e82 1
+docs/schemas/constraints.md
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 54,87,246
+src/core/cqrs/validation/schemas.test.ts
+  s_6190e7ddd2b2ef::t_21ad5d345f1cda 284-293
+src/shared/utils/linkedDesignFacts.ts
+  s_6190e7ddd2b2ef::t_c10b9ad2b14277 1-45
+src/shared/schema/layoutKeys.ts
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 98
+src/shared/utils/drawerMargin.test.ts
+  s_6190e7ddd2b2ef::t_ec1562751c1e82 291-300,302-304,308-310
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 1,5,12-13,271-281,282-289,290,301,305-307,311-313,314-348
+  s_6190e7ddd2b2ef::t_553d57eac85550 349
+src/core/types/layout.ts
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 145,154,158-160
+src/shared/utils/validation.test.ts
+  s_6190e7ddd2b2ef::t_150ecb9c149bcd 738
+src/core/cqrs/validation/schemas.ts
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 12-13,130,134-138
+src/core/cqrs/v2/domain/bin/updateBin.ts
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 9-10,59,63-67
+  s_6190e7ddd2b2ef::t_3f0973b18a90f0 193-195
+  s_6190e7ddd2b2ef::t_ee9dcd055563f7 192,201,215
+src/features/bin-inspector/components/Inspector/ExtendToMarginToggle/ExtendToMarginToggle.test.tsx
+  s_6190e7ddd2b2ef::t_22d1583da7d434 155-174
+  s_6190e7ddd2b2ef::t_283395c11d01cf 154,175-195,196-252
+src/core/cqrs/v2/domain/bin/updateBin.test.ts
+  s_6190e7ddd2b2ef::t_21ad5d345f1cda 479-496
+  s_6190e7ddd2b2ef::t_fa2fa60ffe87d3 240-258
+src/shared/utils/placedBinExport.test.ts
+  s_6190e7ddd2b2ef::t_6b56a1bc5cada6 2,7,50-51,52-87
+  s_6190e7ddd2b2ef::t_757fc5b25e1c06 88
+public/schema/layout.schema.json
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 591,595-597,622-631
+src/shared/utils/drawerMargin.ts
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 14-16,20-27,29-30,90-91,110-129,142-143,147-150,165-169,172-175,188-197,220-222,227-228
+docs/schemas/layout.md
+  s_6190e7ddd2b2ef::t_af96a9f93e6880 208-210,218-224
+src/features/bin-inspector/README.md
+  s_6190e7ddd2b2ef::t_6aacaeafd7c985 77
+src/core/store/layout/binActions.ts
+  s_6190e7ddd2b2ef::t_ee9dcd055563f7 62,75
+src/core/cqrs/v2/domain/bin/duplicateBin.ts
+  s_6190e7ddd2b2ef::t_ee9dcd055563f7 56
+src/core/cqrs/v2/domain/bin/restoreBinsFromStaging.ts
+  s_6190e7ddd2b2ef::t_ee9dcd055563f7 108
+src/shared/utils/validationPlacement.test.ts
+  s_6190e7ddd2b2ef::t_3f53745592f9bc 291-311
+src/shared/utils/validationPlacement.ts
+  s_6190e7ddd2b2ef::t_ee9dcd055563f7 140,158-164,181
+src/core/store/layout/binActions.test.ts
+  s_6190e7ddd2b2ef::t_fa2fa60ffe87d3 33-49
+src/agent/changes/designChanges.ts
+  s_6190e7ddd2b2ef::t_99e3ad09bb437a 27-32,347,384
+  s_6190e7ddd2b2ef::t_feea0a65031a89 350
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 125-156
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 2508-2529
+src/features/bin-designer/constants/paramMigration.ts
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 106,608-610
+src/agent/tools/designBin.test.ts
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 144-145
+  s_6190e7ddd2b2ef::t_2c255bc3251dcb 114-143,146-147
+  s_6190e7ddd2b2ef::t_9a669025d97ec7 64-113,64-100,101-109,110-113
+src/features/whats-new/entries.ts
+  s_6190e7ddd2b2ef::t_782b76670c5dda 17-26
+  s_6190e7ddd2b2ef::t_2bcc5fe7dbf53c 16
+apps/docs/layouts/drawer-setup.md
+  s_6190e7ddd2b2ef::t_74f712f248037f 109-112
+src/features/bin-designer/components/panel/SlantSection/SlantSection.test.tsx
+  s_6190e7ddd2b2ef::t_c4c7b6a8c0a9fe 170
+src/features/bin-designer/components/panel/SlantSection/SlantSection.tsx
+  s_6190e7ddd2b2ef::t_8989ed7f8debc2 41-46
+src/features/bin-designer/search/designerControlRegistry.ts
+  s_6190e7ddd2b2ef::t_38fd8b63449e40 453-461
+src/features/bin-designer/search/useDesignerSettingsSearch.test.tsx
+  s_6190e7ddd2b2ef::t_c4c7b6a8c0a9fe 66-71
+src/features/whats-new/latest.ts
+  s_6190e7ddd2b2ef::t_253db6857f4219 17
+apps/docs/designer/size-and-shape.md
+  s_6190e7ddd2b2ef::t_74f712f248037f 121-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "981c3da33ae7c1f9eb756b9203fd1952622c0e17",
+  "prompts": {},
+  "sessions": {
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
