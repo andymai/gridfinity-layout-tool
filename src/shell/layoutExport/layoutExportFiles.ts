@@ -69,7 +69,7 @@ export async function combinedFiles(
  * colored 3MF objects instead of files.
  */
 export async function splitFiles(
-  bridge: GenerationBridge,
+  bridge: Pick<GenerationBridge, 'exportSplitBin' | 'exportCombined'>,
   exportable: LayoutExportable,
   split: LayoutSplitPlan,
   format: ExportFileFormat,
