@@ -34,6 +34,7 @@
     "build:en-locale": "tsx scripts/build-en-locale.ts",
     "build:agent-server": "tsx scripts/build-agent-server.ts",
     "build:bin-files-server": "tsx scripts/build-bin-files-server.ts",
+    "build:trace-finish": "tsx scripts/build-trace-finish.ts",
     "build:agent-skill": "pnpm run build:agent-server && tsx scripts/build-agent-skill.ts",
     "lint": "oxlint && pnpm run lint:i18n",
     "lint:fix": "oxlint --fix && pnpm run lint:i18n --fix",
