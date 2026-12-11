@@ -111,8 +111,31 @@ export function renderToolReference(tools: readonly Tool[]): string {
   ].join('\n');
 }
 
+// The Skill describes the server as production runs it, with the photo scan
+// switches on. The trace address and secret only let the server list
+// start_photo_upload: listing tools never calls the trace service.
+const PRODUCTION_SWITCHES: Readonly<Record<string, string>> = {
+  MCP_PHOTO_TRACE_ENABLED: 'true',
+  TRACE_SERVER_ENABLED: 'true',
+  TRACE_SERVER_URL: 'https://trace.invalid',
+  TRACE_TOKEN_SECRET: 'skill-build',
+};
+
+function productionServer(): ReturnType<typeof createMcpServer> {
+  const saved = Object.keys(PRODUCTION_SWITCHES).map((key) => [key, process.env[key]] as const);
+  Object.assign(process.env, PRODUCTION_SWITCHES);
+  try {
+    return createMcpServer('https://gridfinitylayouttool.com', 'skill');
+  } finally {
+    for (const [key, value] of saved) {
+      if (value === undefined) Reflect.deleteProperty(process.env, key);
+      else process.env[key] = value;
+    }
+  }
+}
+
 export async function listServerTools(): Promise<Tool[]> {
-  const server = createMcpServer('https://gridfinitylayouttool.com', 'skill');
+  const server = productionServer();
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'build-agent-skill', version: '1' });

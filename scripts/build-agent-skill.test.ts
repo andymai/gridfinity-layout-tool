@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { unzipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   listServerTools,
   REFERENCE_FILE,
@@ -42,6 +42,27 @@ describe('the published Agent Skill', () => {
     expect(description.length).toBeGreaterThan(0);
     expect(description.length).toBeLessThanOrEqual(200);
     expect(description).not.toMatch(/[<>]/);
+  });
+
+  it('lists the tools that production lists, and leaves the environment as it was', async () => {
+    const before = {
+      MCP_PHOTO_TRACE_ENABLED: 'false',
+      TRACE_SERVER_ENABLED: 'false',
+      TRACE_SERVER_URL: 'https://trace.example',
+      TRACE_TOKEN_SECRET: undefined,
+    };
+    for (const [key, value] of Object.entries(before)) vi.stubEnv(key, value);
+    try {
+      const names = (await listServerTools()).map((tool) => tool.name);
+      expect(names).toEqual(
+        expect.arrayContaining(['start_photo_scan', 'read_photo_scan', 'start_photo_upload'])
+      );
+      const after = Object.fromEntries(Object.keys(before).map((key) => [key, process.env[key]]));
+      expect(after).toEqual(before);
+      expect('TRACE_TOKEN_SECRET' in process.env).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('names only tools that the server lists', async () => {
