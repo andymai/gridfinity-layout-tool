@@ -36,9 +36,11 @@ describe.skipIf(!REDIS_TEST_URL)('assistant scan photos (real Redis)', () => {
     await redis.set(scanSessionKey(TOKEN), '{"status":"pending","assistant":true}', 'EX', 120);
   });
 
-  it('takes photos until the scan is full', async () => {
+  it('takes photos until the scan is full, and numbers each from 1', async () => {
     for (let i = 0; i < ASSISTANT_SCAN_PHOTOS; i++) {
-      expect(await appendAssistantScanPhoto(redis, TOKEN, { ...PHOTO, seq: i })).toBe('added');
+      expect(await appendAssistantScanPhoto(redis, TOKEN, { ...PHOTO, seq: i })).toEqual({
+        photo: i + 1,
+      });
     }
     expect(await appendAssistantScanPhoto(redis, TOKEN, PHOTO)).toBe('full');
     expect(await redis.llen(scanSessionPhotosKey(TOKEN))).toBe(ASSISTANT_SCAN_PHOTOS);
@@ -52,7 +54,9 @@ describe.skipIf(!REDIS_TEST_URL)('assistant scan photos (real Redis)', () => {
       Array.from({ length: 10 }, () => appendAssistantScanPhoto(redis, TOKEN, PHOTO))
     );
 
-    expect(outcomes.filter((outcome) => outcome === 'added')).toHaveLength(1);
+    expect(outcomes.filter((outcome) => typeof outcome === 'object')).toEqual([
+      { photo: ASSISTANT_SCAN_PHOTOS },
+    ]);
     expect(await redis.llen(list)).toBe(ASSISTANT_SCAN_PHOTOS);
   });
 
