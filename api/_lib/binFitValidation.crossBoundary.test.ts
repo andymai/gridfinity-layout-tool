@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BIN_OVERHANG_MM_MAX,
+  TAPER_ANGLE_DEG_MAX,
   TAPER_BAND_MM_MAX,
   TAPER_FLARE_MM_MAX,
   TAPER_PROFILES,
@@ -25,10 +26,16 @@ describe('bin fit bounds mirror the client', () => {
     expect(TAPER_BAND_MM_MAX).toBe(DESIGNER_CONSTRAINTS.MAX_TAPER_BAND);
     expect(DESIGNER_CONSTRAINTS.MIN_TAPER).toBe(0);
     expect(DESIGNER_CONSTRAINTS.MIN_TAPER_BAND).toBe(0);
+    expect(TAPER_ANGLE_DEG_MAX).toBe(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE);
+    expect(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE).toBe(0);
   });
 
   it('taper profiles', () => {
-    const client: Record<WallTaperProfile, true> = { chamfer: true, fillet: true };
+    const client: Record<WallTaperProfile, true> = {
+      chamfer: true,
+      fillet: true,
+      draft: true,
+    };
     expect([...TAPER_PROFILES].sort()).toEqual(Object.keys(client).sort());
   });
 });

@@ -34,6 +34,7 @@ import type {
   WallPatternSides,
   WallTaperConfig,
 } from '@/shared/types/bin';
+import type { WallTaperSides } from '@/core/types';
 import type { Assert, KeysMatch } from './assert';
 
 // Bin design document
@@ -57,9 +58,15 @@ export const WALL_TAPER_KEYS = [
   'right',
   'front',
   'back',
+  'angleDeg',
 ] as const;
 export type _WallTaperKeys = Assert<
   KeysMatch<keyof WallTaperConfig, (typeof WALL_TAPER_KEYS)[number]>
+>;
+
+export const WALL_TAPER_SIDES_KEYS = ['left', 'right', 'front', 'back'] as const;
+export type _WallTaperSidesKeys = Assert<
+  KeysMatch<keyof WallTaperSides, (typeof WALL_TAPER_SIDES_KEYS)[number]>
 >;
 
 export const BIN_PARAMS_KEYS = [

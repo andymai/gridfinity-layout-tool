@@ -5,6 +5,7 @@ import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/ut
 import { syncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
@@ -49,7 +50,9 @@ export function withoutSlantLip(params: BinParams): BinParams {
 
 /** What every store write derives from the params, in the store's order. */
 export function withStoreSyncs(params: BinParams): BinParams {
-  return withResolvedCutoutDepths(withoutSlantLip(withSyncedLidHeight(params)));
+  return withResolvedCutoutDepths(
+    withSyncedWallDraft(withoutSlantLip(withSyncedLidHeight(params)))
+  );
 }
 
 /**

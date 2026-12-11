@@ -3,7 +3,20 @@
  *. Lives in core alongside {@link OverhangConfig} so both the placed-bin
  * `Bin.marginTaper` and the bin-designer `WallTaperConfig` share one source.
  */
-export type WallTaperProfile = 'chamfer' | 'fillet';
+export const WALL_TAPER_PROFILES = ['chamfer', 'fillet', 'draft'] as const;
+
+/**
+ * `draft` leans the whole wall at an angle from the base to the rim, to follow
+ * a case or drawer whose walls are drafted. It builds as a full-height chamfer.
+ */
+export type WallTaperProfile = (typeof WALL_TAPER_PROFILES)[number];
+
+export interface WallTaperSides {
+  readonly left: number;
+  readonly right: number;
+  readonly front: number;
+  readonly back: number;
+}
 
 /**
  * Bottom-band taper on the outer wall for drawer-fit "curved" bins.
@@ -31,6 +44,12 @@ export interface WallTaperConfig {
   readonly right: number;
   readonly front: number;
   readonly back: number;
+  /**
+   * Draft only: the authored lean of each side, in degrees from vertical. The
+   * mm sides above are derived from it and the wall height by `withSyncedWallDraft`,
+   * so every reader of the mm keeps working and a height change keeps the angle.
+   */
+  readonly angleDeg?: WallTaperSides;
 }
 
 /**

@@ -22,6 +22,7 @@ import {
 } from './__kernel-tests__/meshAssertions';
 import { SOCKET_HEIGHT } from './generatorTypes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { taperWallHeightMm, withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -344,6 +345,55 @@ describe('bin wall taper geometry (#2933)', () => {
       expect(sectionHalfWidth(mesh, floorZ + z)).toBeLessThanOrEqual(
         bb.maxX - sides.right * (1 - z / bandHeight) + 0.05
       );
+    }
+  });
+});
+
+describe('wall draft (#5761)', () => {
+  it('leans one side at its angle over the whole wall, at any height', () => {
+    const generateBin = getGenerateBin();
+    const angle = 8;
+    for (const height of [4, 8]) {
+      const params = withSyncedWallDraft(
+        buildParams({
+          width: 2,
+          depth: 2,
+          height,
+          overhang: {
+            left: 0,
+            right: 0,
+            front: 0,
+            back: 0,
+            enabled: true,
+            taper: {
+              enabled: true,
+              profile: 'draft',
+              bandHeight: 0,
+              left: 0,
+              right: 0,
+              front: 0,
+              back: 0,
+              angleDeg: { left: 0, right: angle, front: 0, back: 0 },
+            },
+          },
+        })
+      );
+      const mesh = generateBin(params, undefined, true);
+      assertStructurallyValid(mesh, `draft at ${height}u`);
+      const topology = meshTopologyStats(mesh);
+      expect(topology.boundaryEdges).toBe(0);
+      expect(topology.nonManifoldEdges).toBe(0);
+
+      const wall = taperWallHeightMm(params);
+      const flare = params.overhang?.taper?.right ?? 0;
+      expect(flare / wall).toBeCloseTo(Math.tan((angle * Math.PI) / 180), 3);
+      const bb = boundingBox(mesh.vertices);
+      const floorZ = bb.minZ + SOCKET_HEIGHT;
+      // A straight lean from the base to the rim: the reach falls off linearly
+      // the whole way down, not only across a band near the floor.
+      for (const u of [0.25, 0.5, 0.75]) {
+        expect(sectionHalfWidth(mesh, floorZ + u * wall)).toBeCloseTo(bb.maxX - flare * (1 - u), 1);
+      }
     }
   });
 });

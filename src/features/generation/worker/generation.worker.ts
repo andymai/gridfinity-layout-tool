@@ -18,6 +18,8 @@ import './symbolDisposePolyfill';
 
 import type { WorkerMessage } from '../bridge/types';
 import type { KernelName } from '../bridge/types';
+import { mapBinParams } from '../bridge/binParamsMessages';
+import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { WasmLoadResult } from './wasmInstantiator';
 import { loadBrepkit, loadManifold, loadOcctWasm } from './wasmInstantiator';
 import { clearAllCaches } from './generators/shapeCache';
@@ -81,7 +83,9 @@ async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
 }
 
 self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
-  const message = event.data;
+  // A layout can change the base a stored design stands on, and with it the
+  // wall height a draft's flare is derived from.
+  const message = mapBinParams(event.data, withSyncedWallDraft);
   if (message.type === 'PUT_MESH') {
     receiveMeshFile(message.hash, message.bytes);
     return;

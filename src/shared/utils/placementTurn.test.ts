@@ -112,6 +112,24 @@ describe('overhangInDesign', () => {
     });
   });
 
+  it('takes a draft lean round with its sides', () => {
+    const taper = {
+      profile: 'draft' as const,
+      bandHeight: 0,
+      left: 3,
+      right: 0,
+      front: 0,
+      back: 0,
+      angleDeg: { left: 5, right: 0, front: 1, back: 0 },
+    };
+    expect(overhangInDesign({ ...overhang, taper }, { halfTurned: true }).taper?.angleDeg).toEqual({
+      left: 0,
+      right: 5,
+      front: 0,
+      back: 1,
+    });
+  });
+
   it('swaps opposite sides on a half-turned bin and keeps the rest', () => {
     expect(overhangInDesign(overhang, { halfTurned: true })).toEqual({
       left: 2,

@@ -134,18 +134,21 @@ export function OverhangSection() {
                       onChange={handlers.setTaperProfile}
                       chamferLabel={t('binDesigner.overhang.taper.profileChamfer')}
                       filletLabel={t('binDesigner.overhang.taper.profileFillet')}
+                      draftLabel={t('binDesigner.overhang.taper.profileDraft')}
                       groupLabel={t('binDesigner.overhang.taper.profile')}
                     />
-                    <OverhangSliderRow
-                      label={t('binDesigner.overhang.taper.bandHeight')}
-                      value={taper.bandHeight}
-                      onChange={handlers.setBandHeight}
-                      min={DESIGNER_CONSTRAINTS.MIN_TAPER_BAND}
-                      max={taper.maxBand}
-                      step={DESIGNER_CONSTRAINTS.TAPER_BAND_STEP}
-                      unit="mm"
-                      stacked={stacked}
-                    />
+                    {!taper.isDraft && (
+                      <OverhangSliderRow
+                        label={t('binDesigner.overhang.taper.bandHeight')}
+                        value={taper.bandHeight}
+                        onChange={handlers.setBandHeight}
+                        min={DESIGNER_CONSTRAINTS.MIN_TAPER_BAND}
+                        max={taper.maxBand}
+                        step={DESIGNER_CONSTRAINTS.TAPER_BAND_STEP}
+                        unit="mm"
+                        stacked={stacked}
+                      />
+                    )}
 
                     {/* Labelled group: the four side names repeat the overhang
                     block above, so the heading has to be programmatically
@@ -159,7 +162,9 @@ export function OverhangSection() {
                         id={taperSidesHeadingId}
                         className="mt-1 text-label font-medium text-content-tertiary"
                       >
-                        {t('binDesigner.overhang.taper.sidesHeading')}
+                        {taper.isDraft
+                          ? t('binDesigner.overhang.taper.draftSidesHeading')
+                          : t('binDesigner.overhang.taper.sidesHeading')}
                       </p>
                       {sides.map(({ side, label }) => (
                         <div
@@ -169,19 +174,42 @@ export function OverhangSection() {
                           onFocus={() => handlers.setHovered(side)}
                           onBlur={() => handlers.setHovered(null)}
                         >
-                          <OverhangSliderRow
-                            label={label}
-                            srLabel={t('binDesigner.overhang.taper.sideAria', { side: label })}
-                            value={taper.sides[side]}
-                            onChange={(v) => handlers.setTaperSide(side, v)}
-                            min={DESIGNER_CONSTRAINTS.MIN_TAPER}
-                            max={taper.maxPerSide}
-                            step={DESIGNER_CONSTRAINTS.TAPER_STEP}
-                            unit="mm"
-                            stacked={stacked}
-                          />
+                          {taper.isDraft ? (
+                            <OverhangSliderRow
+                              label={label}
+                              srLabel={t('binDesigner.overhang.taper.draftSideAria', {
+                                side: label,
+                              })}
+                              value={taper.angles[side]}
+                              onChange={(v) => handlers.setTaperSide(side, v)}
+                              min={DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE}
+                              max={DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE}
+                              step={DESIGNER_CONSTRAINTS.DRAFT_ANGLE_STEP}
+                              unit="°"
+                              stacked={stacked}
+                            />
+                          ) : (
+                            <OverhangSliderRow
+                              label={label}
+                              srLabel={t('binDesigner.overhang.taper.sideAria', { side: label })}
+                              value={taper.sides[side]}
+                              onChange={(v) => handlers.setTaperSide(side, v)}
+                              min={DESIGNER_CONSTRAINTS.MIN_TAPER}
+                              max={taper.maxPerSide}
+                              step={DESIGNER_CONSTRAINTS.TAPER_STEP}
+                              unit="mm"
+                              stacked={stacked}
+                            />
+                          )}
                         </div>
                       ))}
+                      {taper.cappedAngle !== null && (
+                        <p className="text-label text-content-tertiary">
+                          {t('binDesigner.overhang.taper.draftCapped', {
+                            angle: taper.cappedAngle,
+                          })}
+                        </p>
+                      )}
                     </div>
                   </>
                 }

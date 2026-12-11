@@ -26,6 +26,7 @@ import {
   WALL_PATTERN_KEYS,
   WALL_PATTERN_SIDES_KEYS,
   WALL_TAPER_KEYS,
+  WALL_TAPER_SIDES_KEYS,
 } from './binDesignKeys';
 import {
   ACCENT_BAND_KEYS,
@@ -127,4 +128,5 @@ export const BIN_SCHEMA_KEYS = {
   WallPatternConfig: WALL_PATTERN_KEYS,
   WallPatternSides: WALL_PATTERN_SIDES_KEYS,
   WallTaperConfig: WALL_TAPER_KEYS,
+  WallTaperSides: WALL_TAPER_SIDES_KEYS,
 } as const satisfies Record<string, readonly string[]>;

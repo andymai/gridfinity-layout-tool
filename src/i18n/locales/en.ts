@@ -3066,9 +3066,14 @@ const en: Record<string, string> = {
   'binDesigner.overhang.taper.profile': 'Profile',
   'binDesigner.overhang.taper.profileChamfer': 'Chamfer',
   'binDesigner.overhang.taper.profileFillet': 'Fillet',
+  'binDesigner.overhang.taper.profileDraft': 'Draft',
   'binDesigner.overhang.taper.bandHeight': 'Rises up',
   'binDesigner.overhang.taper.sidesHeading': 'Flare, per side',
   'binDesigner.overhang.taper.sideAria': 'Flare {side}',
+  'binDesigner.overhang.taper.draftSidesHeading': 'Lean, per side',
+  'binDesigner.overhang.taper.draftSideAria': 'Lean {side} in degrees',
+  'binDesigner.overhang.taper.draftCapped':
+    'At this wall height, a side leans at most {angle}\u00b0.',
   'binDesigner.overhang.placement.title': 'Overhang from the layout',
   'binDesigner.overhang.placement.marginHint':
     "This layout bin extends into the drawer margin, so it prints with the overhang below instead of this design's own.",

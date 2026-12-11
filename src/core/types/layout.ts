@@ -151,7 +151,7 @@ export interface Bin {
   // which this requires); `flare` is the only authored width, applied on every
   // abutting edge.
   marginTaper?: {
-    profile: WallTaperProfile;
+    profile: Exclude<WallTaperProfile, 'draft'>;
     bandHeight: number; // mm
     enabled?: boolean;
     flare?: number; // mm of extra width at the rim, beyond the padding

@@ -14,6 +14,7 @@
 
 import type { OverhangConfig, WallTaperConfig } from '@/shared/types/bin';
 import type { WallTaperProfile } from '@/core/types';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 
 /**
  * Resolved outer-wall taper: per-side base inset already clamped to that
@@ -21,7 +22,7 @@ import type { WallTaperProfile } from '@/core/types';
  * box builder (the only caller that knows it).
  */
 export interface ResolvedTaper {
-  readonly profile: WallTaperProfile;
+  readonly profile: Exclude<WallTaperProfile, 'draft'>;
   readonly bandHeight: number;
   readonly left: number;
   readonly right: number;
@@ -76,10 +77,13 @@ function resolveTaper(
   const right = clamp(taper.right, overhang.right);
   const front = clamp(taper.front, overhang.front);
   const back = clamp(taper.back, overhang.back);
-  const bandHeight = Math.max(0, taper.bandHeight);
+  const draft = taper.profile === 'draft';
+  // A band past any wall clamps to the whole wall at build, so a stored band
+  // left over from a chamfer never shortens a draft.
+  const bandHeight = draft ? DESIGNER_CONSTRAINTS.MAX_TAPER_BAND : Math.max(0, taper.bandHeight);
   const noInset = left <= 1e-6 && right <= 1e-6 && front <= 1e-6 && back <= 1e-6;
   if (bandHeight <= 1e-6 || noInset) return null;
-  return { profile: taper.profile, bandHeight, left, right, front, back };
+  return { profile: draft ? 'chamfer' : taper.profile, bandHeight, left, right, front, back };
 }
 
 /** Clamp an `OverhangConfig` to outward-only values; absent → all zero. */

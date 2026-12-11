@@ -9,6 +9,11 @@ import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { OverhangConfig, WallTaperConfig } from '@/features/bin-designer/types';
 import type { WallTaperProfile } from '@/core/types';
+import {
+  draftAnglesFromFlare,
+  maxDraftAngleDeg,
+  taperWallHeightMm,
+} from '@/shared/utils/wallDraft';
 
 const ZERO_OVERHANG: OverhangConfig = { left: 0, right: 0, front: 0, back: 0, feet: false };
 
@@ -26,6 +31,8 @@ function sidesOf(taper: WallTaperConfig | undefined): Sides {
 function total(s: Sides): number {
   return s.left + s.right + s.front + s.back;
 }
+
+const SIDE_NAMES: readonly OverhangSide[] = ['left', 'right', 'front', 'back'];
 
 export function useOverhangSection() {
   const { params, updateOverhang, setHoveredOverhangSide } = useDesignerStore(
@@ -47,6 +54,18 @@ export function useOverhangSection() {
   // with `enabled` absent is on when any side is non-zero, not off.
   const storedFlare = useMemo(() => sidesOf(taper), [taper]);
   const taperEnabled = taper?.enabled ?? (taper ? total(storedFlare) > 0 : false);
+
+  const draftWall = taperWallHeightMm(params);
+  const isDraft = taper?.profile === 'draft';
+  const storedAngles = taper?.angleDeg;
+  const angles: Sides = useMemo(
+    () => storedAngles ?? draftAnglesFromFlare(storedFlare, draftWall),
+    [storedAngles, storedFlare, draftWall]
+  );
+  // The flare cap holds a steep lean on a tall wall short of its angle.
+  const angleLimit = Math.floor(maxDraftAngleDeg(draftWall) * 10) / 10;
+  const cappedAngle =
+    isDraft && SIDE_NAMES.some((side) => angles[side] > angleLimit + 1e-9) ? angleLimit : null;
 
   // The stored `overhang` is the width at the rim and `taper` the inset back
   // down to the base, but the panel presents the base-anchored view the drawer
@@ -127,6 +146,11 @@ export function useOverhangSection() {
   const setTaperSide = useCallback(
     (side: OverhangSide, value: number) => {
       const c = overhang.taper;
+      if (c?.profile === 'draft') {
+        // The store sync derives the mm flare and the rim from the angle.
+        updateOverhang({ taper: { ...c, enabled: true, angleDeg: { ...angles, [side]: value } } });
+        return;
+      }
       updateOverhang({
         [side]: base[side] + value,
         taper: {
@@ -138,7 +162,7 @@ export function useOverhangSection() {
         },
       });
     },
-    [base, overhang.taper, storedFlare, updateOverhang]
+    [angles, base, overhang.taper, storedFlare, updateOverhang]
   );
 
   const toggleTaper = useCallback(() => {
@@ -161,6 +185,7 @@ export function useOverhangSection() {
     // each side's flare from its own base overhang, so an asymmetric bin stays
     // asymmetric and a side left at zero is not flared behind the user's back.
     const seed = total(storedFlare) > 0 ? storedFlare : base;
+    const profile = prev?.profile ?? 'chamfer';
     updateOverhang({
       left: base.left + seed.left,
       right: base.right + seed.right,
@@ -168,16 +193,26 @@ export function useOverhangSection() {
       back: base.back + seed.back,
       taper: {
         enabled: true,
-        profile: prev?.profile ?? 'chamfer',
+        profile,
         bandHeight: prevBand > 0 ? prevBand : defaultBand,
         ...seed,
+        // The store sync rebuilds a draft's flare from its angles alone.
+        ...(profile === 'draft'
+          ? { angleDeg: prev?.angleDeg ?? draftAnglesFromFlare(seed, draftWall) }
+          : {}),
       },
     });
-  }, [base, overhang.taper, storedFlare, taperEnabled, wallHeight, updateOverhang]);
+  }, [base, draftWall, overhang.taper, storedFlare, taperEnabled, wallHeight, updateOverhang]);
 
   const setTaperProfile = useCallback(
-    (profile: WallTaperProfile) => updateTaper({ profile }),
-    [updateTaper]
+    (profile: WallTaperProfile) =>
+      // A switch to a draft keeps the rim: each side leans as far as its flare reaches.
+      updateTaper(
+        profile === 'draft'
+          ? { profile, angleDeg: draftAnglesFromFlare(storedFlare, draftWall) }
+          : { profile }
+      ),
+    [draftWall, storedFlare, updateTaper]
   );
   const setBandHeight = useCallback((v: number) => updateTaper({ bandHeight: v }), [updateTaper]);
 
@@ -209,6 +244,9 @@ export function useOverhangSection() {
         profile: taper?.profile ?? 'chamfer',
         bandHeight: taper?.bandHeight ?? 0,
         sides: flare,
+        isDraft,
+        angles,
+        cappedAngle,
         maxPerSide: DESIGNER_CONSTRAINTS.MAX_TAPER,
         maxBand: Math.max(DESIGNER_CONSTRAINTS.TAPER_BAND_STEP, Math.round(wallHeight)),
       },

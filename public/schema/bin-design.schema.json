@@ -3362,8 +3362,9 @@
           "description": "Absent means enabled is inferred from any non-zero side."
         },
         "profile": {
-          "enum": ["chamfer", "fillet"],
-          "description": "Cross-section shape."
+          "enum": ["chamfer", "fillet", "draft"],
+          "x-constant": { "enum": "WALL_TAPER_PROFILES" },
+          "description": "Cross-section shape. draft leans the whole wall from the base to the rim at angleDeg; its sides and the rim overhang are derived from that angle and the wall height, and bandHeight is ignored."
         },
         "bandHeight": {
           "type": "number",
@@ -3414,6 +3415,57 @@
             "maximum": "DESIGNER_CONSTRAINTS.MAX_TAPER"
           },
           "description": "Magnitude on +Y in mm."
+        },
+        "angleDeg": {
+          "$ref": "#/$defs/WallTaperSides",
+          "description": "Draft only: the lean of each side, which the app keeps when the wall height changes."
+        }
+      }
+    },
+    "WallTaperSides": {
+      "type": "object",
+      "description": "A draft's lean on each side, in degrees from vertical. 0 keeps the side vertical.",
+      "required": ["left", "right", "front", "back"],
+      "properties": {
+        "left": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "x-constant": {
+            "minimum": "DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE"
+          },
+          "description": "-X wall."
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "x-constant": {
+            "minimum": "DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE"
+          },
+          "description": "+X wall."
+        },
+        "front": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "x-constant": {
+            "minimum": "DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE"
+          },
+          "description": "-Y wall."
+        },
+        "back": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "x-constant": {
+            "minimum": "DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE"
+          },
+          "description": "+Y wall."
         }
       }
     },
