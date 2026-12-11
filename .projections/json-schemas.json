@@ -1,0 +1,21 @@
+{
+  "id": "json-schemas",
+  "title": "Definitions in the served JSON schemas",
+  "extractor": {
+    "sources": [".projections/json-schemas/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".projections/json-schemas/extract.mjs"]
+  },
+  "relevance": ["public/schema/*.schema.json"],
+  "execution": {
+    "scope": ["public/schema"],
+    "determinism": "pure"
+  },
+  "renderer": "architecture",
+  "presentation": {
+    "rendererOptions": {
+      "icon": "/data/icon",
+      "colorBy": "kind"
+    }
+  }
+}
