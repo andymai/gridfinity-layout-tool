@@ -1,0 +1,76 @@
+src/shared/scanReview/photoFinish.test.ts
+  s_eabd821adbd889::t_29b2beeffe7c09 1-72,81
+  s_eabd821adbd889::t_664ea2d443fc77 73-80
+src/shared/scanReview/photoFinish.ts
+  s_eabd821adbd889::t_107f60f9404415 1-111
+scripts/trace-finish.ts
+  s_eabd821adbd889::t_582514013b72dc 1-7,9-13,15,17-56,58-101,124-146,149-156
+  s_eabd821adbd889::t_a46936a666de32 157-163
+  s_eabd821adbd889::t_0db3b13c20b617 8,14,16,102-123,147-148
+scripts/trace-finish.test.ts
+  s_eabd821adbd889::t_ac60738723916c 1-6,10-11,13-34,36,38-44,46-52,56,58-66,105-128
+  s_eabd821adbd889::t_4050b588d2adce 7-9,12,45,53-55,57,75-106
+.gitignore
+  s_eabd821adbd889::t_bc127f267ad6cb 131-133
+package.json
+  s_eabd821adbd889::t_4afbddae616905 37
+scripts/build-trace-finish.ts
+  s_eabd821adbd889::t_2a2ea62dd5dcd6 1-46,48
+src/shared/scanReview/cardSize.ts
+  s_eabd821adbd889::t_7a69886e653582 15,81-89
+src/shared/scanReview/scanFlow.ts
+  s_eabd821adbd889::t_a10ac1edbdffba 28-38
+src/shared/scanReview/scanShapes.ts
+  s_eabd821adbd889::t_5adbacded615ee 1-144
+src/shared/scanReview/serverTrace.ts
+  s_eabd821adbd889::t_1b10bbd2b62161 13-14,108,283-285
+src/shared/scanReview/serverTraceShapes.ts
+  s_eabd821adbd889::t_929912ccde1936 1-92
+src/shared/scanTrace/testing/cardScene.ts
+  s_eabd821adbd889::t_1ec72570a2da07 1-60
+services/trace/tests/test_photo.py
+  s_eabd821adbd889::t_abb63bd074ed5f 1-203
+services/trace/trace_service/finish.py
+  s_eabd821adbd889::t_ca921dc2930f74 1-131
+  s_eabd821adbd889::t_399bd296875216 132-136
+services/trace/trace_service/photo.py
+  s_eabd821adbd889::t_2f79044e2b9452 1-66
+services/trace/tests/test_finish.py
+  s_eabd821adbd889::t_514e31590b0eb0 1-114
+services/trace/README.md
+  s_eabd821adbd889::t_5a784e83612314 54-69,96,100-103
+services/trace/modal_app.py
+  s_eabd821adbd889::t_1370af621c3c46 4-6,12-14,20,28-33,64-65,68
+services/trace/tests/test_overlay_relay.py
+  s_eabd821adbd889::t_e144be0993ba3b 1-89
+services/trace/tests/test_tokens.py
+  s_eabd821adbd889::t_52ae478780e511 2-3,17-23,63-79
+services/trace/trace_service/overlay.py
+  s_eabd821adbd889::t_2d5d7b0c4282ef 1-41
+services/trace/trace_service/relay.py
+  s_eabd821adbd889::t_d17babaef0b0b5 1-65
+services/trace/trace_service/server.py
+  s_eabd821adbd889::t_98c5dc9e3f00d2 1-2,8-9,28,69,98-100,105,153,207-247,260-266,295-296
+services/trace/trace_service/tokens.py
+  s_eabd821adbd889::t_0fbb3937ce385d 5-6,16-17,20,35-40,43-48,64-66,69
+src/agent/tools/photoScan.test.ts
+  s_eabd821adbd889::t_b9aad653fea001 8,111-132
+src/agent/tools/photoScan.ts
+  s_eabd821adbd889::t_931a5ed89197d6 36-37,93,95-97,99-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "89b4b195738b3019eb690b2880e2c124bb40d33c",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
