@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.573.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.572.1...gridfinity-layout-tool-v4.573.0) (2026-12-11)
+
+
+### Features
+
+* **mcp:** add the MCP Registry entry for the public server ([#5773](https://github.com/andymai/gridfinity-layout-tool/issues/5773)) ([0c19b49](https://github.com/andymai/gridfinity-layout-tool/commit/0c19b49858d0f8cb44a8c8f282c08165da880fc3))
+* **mcp:** open a photo scan and cut pockets from its traces ([#5775](https://github.com/andymai/gridfinity-layout-tool/issues/5775)) ([14dc560](https://github.com/andymai/gridfinity-layout-tool/commit/14dc560e9a9f393454eaaa9bba6e48ef4e80f07b))
+* **mcp:** save scanned pockets to the cutout library ([#5778](https://github.com/andymai/gridfinity-layout-tool/issues/5778)) ([9d3d48b](https://github.com/andymai/gridfinity-layout-tool/commit/9d3d48b53d989ff0978fa187d6297c7ab2c35a10))
+* **mcp:** send a photo file to a photo scan ([#5790](https://github.com/andymai/gridfinity-layout-tool/issues/5790)) ([89edd58](https://github.com/andymai/gridfinity-layout-tool/commit/89edd58bf0a4e3f6b2b0c7785f855c0652dc4c66))
+* **scan:** run the scan page's trace steps in Node ([#5779](https://github.com/andymai/gridfinity-layout-tool/issues/5779)) ([9a527c0](https://github.com/andymai/gridfinity-layout-tool/commit/9a527c005fae602544536a7381415e0e816b522b))
+* **scan:** send phone scans to an assistant ([#5776](https://github.com/andymai/gridfinity-layout-tool/issues/5776)) ([e6aa068](https://github.com/andymai/gridfinity-layout-tool/commit/e6aa06897978f8dc210b0923b3f132d899ec4e13))
+* **trace:** trace an assistant's photo and send its outlines to the scan ([#5782](https://github.com/andymai/gridfinity-layout-tool/issues/5782)) ([f5a975c](https://github.com/andymai/gridfinity-layout-tool/commit/f5a975c1b98a0c0f96bee1ae6a9599b5fa90cc71))
+
+
+### Bug Fixes
+
+* **baseplate:** keep corner radius when vertical stack is turned on ([#5789](https://github.com/andymai/gridfinity-layout-tool/issues/5789)) ([e73994b](https://github.com/andymai/gridfinity-layout-tool/commit/e73994bf46e8d06300de5cafe941c4ec6adbb0a4))
+
 ## [4.572.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.572.0...gridfinity-layout-tool-v4.572.1) (2026-12-11)
 
 
