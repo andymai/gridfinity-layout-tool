@@ -99,8 +99,8 @@ modal deploy modal_app.py      # from this folder, as app gflt-trace
 
 It needs two Modal secrets, created by hand. `huggingface` holds `HF_TOKEN`
 for the gated SAM 3 weights, and only the image step that downloads them reads
-it. That step runs again when `trace_service/pins.py` or a package version
-changes, not when the source does. `gflt-trace`
+it. That step runs again when `trace_service/weights.py` or a package version
+changes, not when the rest of the source or `modal_app.py` does. `gflt-trace`
 holds `TRACE_TOKEN_SECRET`, `TRACE_ALLOWED_ORIGINS` and, for `/photo`,
 `TRACE_APP_ORIGIN`. `TRACE_MODAL_APP` and
 `TRACE_MODAL_SECRET` deploy another copy under other names.
@@ -111,7 +111,7 @@ and test dependencies. Everything but `models.py` must import without torch:
 
 ## Models
 
-| Model                    | Licence          | Notes                                                                                                                     |
-| ------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `facebook/sam3`          | Meta SAM License | Gated: the host's Hugging Face token must belong to an account that accepted it.                                          |
-| `ZhengPeng7/BiRefNet_HR` | MIT              | Runs remote code, so `models.py` pins the revision whose code was read. Bump it only after reading the new `birefnet.py`. |
+| Model                    | Licence          | Notes                                                                                                                      |
+| ------------------------ | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `facebook/sam3`          | Meta SAM License | Gated: the host's Hugging Face token must belong to an account that accepted it.                                           |
+| `ZhengPeng7/BiRefNet_HR` | MIT              | Runs remote code, so `weights.py` pins the revision whose code was read. Bump it only after reading the new `birefnet.py`. |

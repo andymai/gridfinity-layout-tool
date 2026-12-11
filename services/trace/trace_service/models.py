@@ -12,7 +12,7 @@ from functools import cache
 import numpy as np
 from PIL import Image
 
-from .pins import BIREFNET_REPO, BIREFNET_REVISION, SAM3_REPO, SAM3_REVISION
+from .weights import BIREFNET_REPO, BIREFNET_REVISION, SAM3_REPO, SAM3_REVISION
 
 BIREFNET_SIZE = 2048
 DETECT_PHRASE = 'tool'
