@@ -13,8 +13,10 @@ function plan(stored: StoredBaseplateParams, units: number, bedMm: number) {
   return { tiling, groups, towers: planPhysicalStacks(groups) };
 }
 
+// Square corners, so the four outer corner tiles match the interior ones.
 const stacking: StoredBaseplateParams = {
   ...DEFAULT_BASEPLATE_PARAMS,
+  cornerRadius: mm(0),
   stackPrint: { enabled: true, gapMm: 0.2 as never },
 };
 
@@ -132,14 +134,24 @@ describe('stack-print grouping', () => {
     ).toEqual(new Set(tiling.pieces.map((piece) => piece.label)));
   });
   it('dedupes an evenly-tiled drawer into one stackable group (16×16 @ 180mm)', () => {
-    // 16/4 = 4 → sixteen identical 4×4 tiles. Stacking strips connectors,
-    // magnets, and rounding, so all 16 tiles are byte-identical and dedupe.
+    // 16/4 = 4 → sixteen identical 4×4 tiles. Stacking strips connectors and
+    // magnets, and the corners are square, so all 16 tiles dedupe.
     const { tiling, groups, towers } = plan(stacking, 16, 180);
     expect(tiling.pieces).toHaveLength(16);
     expect(groups).toHaveLength(1);
     expect(groups[0].quantity).toBe(16);
     // 16 copies capped at 8 per tower → two towers of 8.
     expect(towers.map((t) => t.copies)).toEqual([8, 8]);
+  });
+
+  it('keeps the default rounded corner tiles out of the interior group while stacking', () => {
+    const { groups } = plan(
+      { ...DEFAULT_BASEPLATE_PARAMS, stackPrint: stacking.stackPrint },
+      16,
+      180
+    );
+    expect(groups.length).toBeGreaterThan(1);
+    expect(groups.reduce((s, g) => s + g.quantity, 0)).toBe(16);
   });
 
   it('does not over-merge a default (non-stacking) split — edges still distinguish pieces', () => {
