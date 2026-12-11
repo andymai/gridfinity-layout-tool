@@ -35,13 +35,16 @@ function extract() {
   const byLocation = new Map();
 
   for (const path of schemaFiles) {
+    // Fail loudly: skipping a broken file would show its definitions as deleted.
     let doc;
     try {
       doc = JSON.parse(readFileSync(join(request.root, path), 'utf8'));
-    } catch {
-      continue;
+    } catch (error) {
+      throw new Error(`json-schemas: cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) continue;
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+      throw new Error(`json-schemas: ${path} is not a JSON object`);
+    }
     const schema = nameOf(path);
     const fileName = path.slice(DIR.length + 1);
     const defs = doc.$defs && typeof doc.$defs === 'object' && !Array.isArray(doc.$defs) ? doc.$defs : {};
