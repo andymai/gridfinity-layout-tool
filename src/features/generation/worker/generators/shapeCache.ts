@@ -19,7 +19,7 @@
 import { clone, translate, unwrap } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { CacheStats } from './lruCache';
-import { LRUCache } from './lruCache';
+import { LRUCache, runEach } from './lruCache';
 import { buildCacheKey, quantize, compactKey } from './cacheKeyUtils';
 import { resolvePitch, pitchKeySegments, type GridUnitInput } from './gridPitch';
 import { GRIDFINITY } from '@/shared/constants/bin';
@@ -432,36 +432,34 @@ export function hasFeatureCache(feature: string, key: string): boolean {
 
 /** Clear all shape caches, disposing WASM handles. Required when switching geometry kernels in tests. */
 export function clearAllCaches(): void {
-  for (const cache of staticLruCaches) {
-    cache.dispose();
-  }
-  for (const cache of featureToolCaches.values()) {
-    cache.dispose();
-  }
-  for (const cache of shapeSetCaches.values()) {
-    cache.dispose();
-  }
-  clearSocketMeshCache();
-  clearTextMetricsMemo();
-  clearTextSolidCache();
-  if (patternTemplateCache) {
-    patternTemplateCache.shape.delete();
-    patternTemplateCache = null;
-  }
-  if (lastSolid) {
-    // Same defensive rationale as setLastSolid: the handle may be corrupt
-    // (e.g. mid-retry teardown after an export failure). Always null the
-    // pointer even if .delete() throws.
-    try {
-      lastSolid.delete();
-    } catch {
-      // Swallow — leaking one WASM handle is better than leaving the
-      // cache in an inconsistent state.
-    }
-    lastSolid = null;
-  }
-  lastSolidIsExportQuality = false;
-  lastSolidIdentity = null;
+  runEach([
+    ...[...staticLruCaches, ...featureToolCaches.values(), ...shapeSetCaches.values()].map(
+      (cache) => () => cache.dispose()
+    ),
+    clearSocketMeshCache,
+    clearTextMetricsMemo,
+    clearTextSolidCache,
+    () => {
+      const pattern = patternTemplateCache;
+      patternTemplateCache = null;
+      pattern?.shape.delete();
+    },
+    () => {
+      // Same defensive rationale as setLastSolid: the handle may be corrupt
+      // (e.g. mid-retry teardown after an export failure). Always null the
+      // pointer even if .delete() throws.
+      const solid = lastSolid;
+      lastSolid = null;
+      lastSolidIsExportQuality = false;
+      lastSolidIdentity = null;
+      try {
+        solid?.delete();
+      } catch {
+        // Swallow — leaking one WASM handle is better than leaving the
+        // cache in an inconsistent state.
+      }
+    },
+  ]);
 }
 
 /** Collect stats from all shape LRU caches. */

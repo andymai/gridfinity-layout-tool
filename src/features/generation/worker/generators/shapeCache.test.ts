@@ -285,6 +285,24 @@ describe('shape disposal', () => {
       expect(getPatternTemplateCache('k')).toBeNull();
     });
 
+    it('clears every cache and the singletons when a shape throws on delete', () => {
+      const damaged = mockShape();
+      damaged.delete.mockImplementation(() => {
+        throw new Error('damaged handle');
+      });
+      const wall = mockShape();
+      const solid = mockShape();
+      setFeatureCache('compartmentWalls', 'k', damaged);
+      setFeatureCache('labelTabs', 'k', wall);
+      setLastSolid(solid);
+
+      expect(() => clearAllCaches()).toThrow('damaged handle');
+
+      expect(wall.delete).toHaveBeenCalledOnce();
+      expect(solid.delete).toHaveBeenCalledOnce();
+      expect(getLastSolid()).toBeNull();
+    });
+
     it('disposes featureToolCache shapes', () => {
       const wall = mockShape();
       setFeatureCache('compartmentWalls', 'k', wall);
