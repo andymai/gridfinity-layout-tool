@@ -6315,7 +6315,7 @@
   "connect.host": "La demande vient de {host}. Autorisez-la seulement si vous l'avez lancée.",
   "connect.scopesHeading": "Il pourra :",
   "connect.scope.read": "Voir vos agencements et vos designs de bacs enregistrés",
-  "connect.scope.write": "Enregistrer de nouveaux agencements et designs de bacs, et vous envoyer des modifications à vérifier",
+  "connect.scope.write": "Enregistrer de nouveaux agencements, designs de bacs et découpes, et vous envoyer des modifications à vérifier",
   "connect.scope.edit": "Modifier, renommer et supprimer vos agencements et vos designs de bacs enregistrés",
   "connect.scope.editOff": "Si cette option est désactivée, il vous envoie chaque modification à vérifier.",
   "connect.optionalHeading": "Vous pouvez aussi l’autoriser à :",

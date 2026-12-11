@@ -6315,7 +6315,7 @@
   "connect.host": "Het verzoek komt van {host}. Sta het alleen toe als je het zelf hebt gestart.",
   "connect.scopesHeading": "De assistent kan:",
   "connect.scope.read": "Je opgeslagen indelingen en bakontwerpen bekijken",
-  "connect.scope.write": "Nieuwe indelingen en bakontwerpen opslaan en je wijzigingen ter controle sturen",
+  "connect.scope.write": "Nieuwe indelingen, bakontwerpen en uitsparingen opslaan en je wijzigingen ter controle sturen",
   "connect.scope.edit": "Je opgeslagen indelingen en bakontwerpen wijzigen, hernoemen en verwijderen",
   "connect.scope.editOff": "Als dit uit staat, stuurt de assistent je elke wijziging ter controle.",
   "connect.optionalHeading": "Je kunt de assistent ook toestaan:",

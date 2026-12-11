@@ -57,7 +57,7 @@ describe('ConnectPage', () => {
     expect(await screen.findByText(/Desk Helper wants to use/)).toBeInTheDocument();
     expect(screen.getByText(/comes from helper\.example/)).toBeInTheDocument();
     expect(screen.getByText('See your saved layouts and bin designs')).toBeInTheDocument();
-    expect(screen.getByText(/Save new layouts and bin designs/)).toBeInTheDocument();
+    expect(screen.getByText(/Save new layouts, bin designs and cutouts/)).toBeInTheDocument();
     expect(screen.getByText(/sends you to helper\.example/)).toBeInTheDocument();
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`/api/oauth/consent?request=${REQUEST}`);
   });

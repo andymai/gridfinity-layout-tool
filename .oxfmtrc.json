@@ -13,6 +13,7 @@
   "ignorePatterns": [
     "pnpm-lock.yaml",
     "CHANGELOG.md",
+    "server.json",
     "public/fonts/unicode-font-resolver/",
     "public/heifer/"
   ]
