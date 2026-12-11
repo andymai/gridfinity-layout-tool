@@ -21,6 +21,7 @@ const CHAT_KEY = 'gridfinity-docs:ask-ai';
 const NOTICES: Readonly<Record<NoticeCode, string>> = {
   refusal: 'Ask AI cannot answer this question. Ask it in another way, or search the docs.',
   truncated: 'The answer stopped before its end. Ask again for a shorter answer.',
+  unfinished: 'Ask AI stopped before it wrote an answer. Ask for one change at a time.',
   resting: 'Ask AI is off until tomorrow. You can still search the docs.',
   // Only the app door limits one reader's questions.
   dailyLimit: 'You reached your limit of questions for today. You can still search the docs.',

@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX, jpegSize } from '../agent/index.js';
 
@@ -84,3 +85,16 @@ export const MAX_PHOTO_TOKENS = photoTokens({
 /** What a later turn reads in place of the photo, which went to the model with its own question only. */
 export const photoNoteText = (size: { readonly width: number; readonly height: number }): string =>
   `[The reader sent a photo, ${size.width} × ${size.height} px, with this question. The model saw it only while it answered this question.]`;
+
+// The model sees a photo with its own question only. Later turns read its note.
+export function questionContent(
+  question: string,
+  photo?: PhotoNote | SentPhoto
+): string | Anthropic.Beta.BetaContentBlockParam[] {
+  if (photo === undefined) return question;
+  if (!('data' in photo)) return `${question}\n\n${photoNoteText(photo)}`;
+  return [
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.data } },
+    { type: 'text', text: question },
+  ];
+}

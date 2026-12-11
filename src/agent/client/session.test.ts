@@ -163,6 +163,19 @@ describe('createSession', () => {
     expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '' });
   });
 
+  it('shows the unfinished notice when the turn ends with no text', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['message', { content: [{ type: 'thinking', thinking: 'One more.', signature: 's' }] }],
+        ['notice', { code: 'unfinished' }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '', notice: 'unfinished' });
+  });
+
   it('asks, sends what the reader allowed with the envelope, and keeps the whole turn', async () => {
     fetchMock.mockResolvedValueOnce(pending());
     await session.ask('Q?', '/');

@@ -22,7 +22,7 @@ import {
   userTurn,
 } from './history.js';
 import type { ChatSummary, PendingTurn, StoredTurn } from './history.js';
-import { contextMessage } from './prompt.js';
+import { LAST_ROUND_NOTE, contextMessage } from './prompt.js';
 import { photoNoteText } from './photo.js';
 import type { ToolRun } from './tools.js';
 
@@ -919,6 +919,61 @@ describe('browser tool results', () => {
       role: 'user',
       content: [{ type: 'tool_result', tool_use_id: 'toolu_b', content: 'Desk holds 4 bins.' }],
     });
+  });
+
+  it('puts the last-round note where the live loop does: after a rebuild and a resume, not in a closed turn', () => {
+    const calls = Array.from({ length: 5 }, (_, i) => ({ ...browserCall, id: `toolu_${i}` }));
+    const sharedAll = calls.map((c): ClientResult => ({ ...shared, callId: c.id }));
+    const note = { role: 'system', content: LAST_ROUND_NOTE };
+    const rounds = calls.map((c) => [c]);
+
+    const rebuilt = rebuildMessages(
+      corpus,
+      [withResults(sharedAll, [...rounds, [answer]])],
+      run,
+      localeOf,
+      signed,
+      clientTools
+    );
+    expect(
+      rebuilt.filter((m) => m.role === 'system' && m.content === LAST_ROUND_NOTE)
+    ).toHaveLength(1);
+    expect(rebuilt.at(-2)).toEqual(note);
+    expect(rebuilt.at(-3)).toMatchObject({ content: [{ tool_use_id: 'toolu_4' }] });
+
+    const pending: PendingTurn = {
+      question: 'How do layers work?',
+      page: '/layouts/layers',
+      locale: 'en',
+      messages: rounds,
+      results: sharedAll.slice(0, 4),
+      rounds: 5,
+      tokens: 1_000,
+      issuedAt: 0,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+    };
+    const resumed = pendingMessages(
+      corpus,
+      pending,
+      [{ ...shared, callId: 'toolu_4' }],
+      run,
+      clientTools
+    );
+    expect(resumed?.at(-1)).toEqual(note);
+
+    const closed = rebuildMessages(
+      corpus,
+      [withResults([...sharedAll.slice(0, 4), { callId: 'toolu_4', status: 'skipped' }], rounds)],
+      run,
+      localeOf,
+      signed,
+      clientTools
+    );
+    expect(closed.at(-1)).toMatchObject({
+      content: [{ tool_use_id: 'toolu_4', content: SKIPPED_CONTENT }],
+    });
+    expect(closed).not.toContainEqual(note);
   });
 
   it('answers a round past the read limit with the over-limit error, as the live loop does', () => {

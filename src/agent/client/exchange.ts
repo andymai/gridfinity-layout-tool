@@ -26,6 +26,7 @@ export function isLive(exchange: Exchange): boolean {
 export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'refusal',
   'truncated',
+  'unfinished',
   'resting',
   'tooLong',
 ]);
