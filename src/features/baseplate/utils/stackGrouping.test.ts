@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeBaseplateTiling } from './splitPlanner';
 import { buildFullParams } from './buildFullParams';
 import { stackGroupsFromTiling, planPhysicalStacks, planStackPrint } from './stackPrint';
+import { groupPiecesByFingerprint } from './pieceFingerprint';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { mm, type StoredBaseplateParams } from '@/core/types';
 
@@ -145,13 +146,24 @@ describe('stack-print grouping', () => {
   });
 
   it('keeps the default rounded corner tiles out of the interior group while stacking', () => {
-    const { groups } = plan(
-      { ...DEFAULT_BASEPLATE_PARAMS, stackPrint: stacking.stackPrint },
-      16,
-      180
-    );
-    expect(groups.length).toBeGreaterThan(1);
-    expect(groups.reduce((s, g) => s + g.quantity, 0)).toBe(16);
+    const stored = { ...DEFAULT_BASEPLATE_PARAMS, stackPrint: stacking.stackPrint };
+    const full = buildFullParams(stored, 16, 16, 42, 'end', 'end');
+    const { tiling, groups } = plan(stored, 16, 180);
+    expect(tiling.pieces).toHaveLength(16);
+    expect(groups.map((g) => g.quantity).sort((a, b) => a - b)).toEqual([1, 1, 1, 1, 12]);
+
+    const cols = tiling.pieces.map((p) => p.col);
+    const rows = tiling.pieces.map((p) => p.row);
+    const isCorner = (i: number): boolean =>
+      (cols[i] === Math.min(...cols) || cols[i] === Math.max(...cols)) &&
+      (rows[i] === Math.min(...rows) || rows[i] === Math.max(...rows));
+    const fingerprintGroups = [...groupPiecesByFingerprint(tiling.pieces, full).values()];
+    const cornerIndices = tiling.pieces.map((_, i) => i).filter(isCorner);
+    expect(cornerIndices).toHaveLength(4);
+    for (const i of cornerIndices) {
+      const group = fingerprintGroups.find((g) => g.indices.includes(i));
+      expect(group?.indices, tiling.pieces[i].label).toEqual([i]);
+    }
   });
 
   it('does not over-merge a default (non-stacking) split — edges still distinguish pieces', () => {
