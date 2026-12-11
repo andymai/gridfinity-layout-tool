@@ -7,7 +7,8 @@ another copy under a different name.
 
 Two Modal secrets, created by hand and never kept in the repo:
 - `huggingface`: `HF_TOKEN` for an account with access to the gated
-  facebook/sam3 weights. Only the image build reads it.
+  facebook/sam3 weights. Only the image step that downloads the weights reads
+  it, and a change to the source or to this file does not run that step again.
 - `gflt-trace`: `TRACE_TOKEN_SECRET`, the value the app's API signs tokens
   with, and `TRACE_ALLOWED_ORIGINS`, the app's origin. `TRACE_APP_ORIGIN`, the
   app that POST /photo sends outlines to, turns that endpoint on.
@@ -21,6 +22,8 @@ from pathlib import Path
 
 import modal
 
+from trace_service import weights
+
 APP_NAME = os.environ.get('TRACE_MODAL_APP', 'gflt-trace')
 SERVICE_SECRET = os.environ.get('TRACE_MODAL_SECRET', 'gflt-trace')
 WEIGHTS = '/weights'
@@ -30,17 +33,6 @@ WEIGHTS = '/weights'
 FINISH_SCRIPT = Path(__file__).parent / 'trace_service' / 'finish.mjs'
 if modal.is_local() and not FINISH_SCRIPT.exists():
     raise RuntimeError('Build the trace steps first: pnpm run build:trace-finish')
-
-
-def download_weights() -> None:
-    """Both models at their pinned revisions, baked into the image, so a cold
-    start reads them from disk and needs no token."""
-    from huggingface_hub import snapshot_download
-
-    from trace_service import models
-
-    snapshot_download(models.SAM3_REPO, revision=models.SAM3_REVISION)
-    snapshot_download(models.BIREFNET_REPO, revision=models.BIREFNET_REVISION)
 
 
 # The versions the bench measured (runs/full5): the service is pinned to them.
@@ -65,9 +57,13 @@ image = (
         'nodejs-wheel-binaries==24.19.0',
     )
     .env({'HF_HOME': WEIGHTS})
-    .add_local_python_source('trace_service', copy=True, ignore=~modal.FilePatternMatcher('**/*.py', '**/finish.mjs'))
-    .run_function(download_weights, secrets=[modal.Secret.from_name('huggingface')])
+    # Only weights.py comes before the download, and the step imports it from
+    # the image, not this file: a change to the source, finish.mjs or this file
+    # would otherwise download the gated weights again.
+    .add_local_file(Path(__file__).parent / 'trace_service' / 'weights.py', '/root/trace_service/weights.py', copy=True)
+    .run_function(weights.download, secrets=[modal.Secret.from_name('huggingface')], include_source=False)
     .env({'HF_HUB_OFFLINE': '1'})
+    .add_local_python_source('trace_service', copy=True, ignore=~modal.FilePatternMatcher('**/*.py', '**/finish.mjs'))
     # Modal imports this file again in each container, where the deploy's
     # environment is gone: the names go into the image so both sides agree.
     .env({'TRACE_MODAL_APP': APP_NAME, 'TRACE_MODAL_SECRET': SERVICE_SECRET})
