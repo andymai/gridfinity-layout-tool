@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Deze schuine bin is te groot voor je printbed van {width} × {depth} mm.",
   "binDesigner.slant.title": "Schuinstand",
   "binDesigner.slant.hint": "Kantelt de bin naar één kant zodat hoge spullen in een ondiepe lade passen, terwijl de basis plat op het raster blijft. Bins in een rij leunen tegen elkaar.",
+  "binDesigner.slant.taperHint": "Om alleen enkele wanden naar buiten te laten hellen en de bak rechtop te houden, zoals voor een koffer met schuine zijkanten, gebruik je Lossing bij Wanden taps maken onder Overhang.",
   "binDesigner.slant.angle": "Hoek",
   "binDesigner.slant.angleAria": "Hellingshoek in graden",
   "binDesigner.slant.side": "Helt over naar",

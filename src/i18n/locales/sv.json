@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Den här lutande binen är för stor för din skrivarbädd på {width} × {depth} mm.",
   "binDesigner.slant.title": "Snedställning",
   "binDesigner.slant.hint": "Lutar binen åt ena sidan så att höga saker får plats i en grund låda, medan basen ligger plant i rutnätet. Biner i rad lutar mot varandra.",
+  "binDesigner.slant.taperHint": "Om du vill luta bara några väggar utåt och låta lådan stå rakt, till exempel i en väska med sneda sidor, använder du Släppvinkel under Fasa väggar i Överhäng.",
   "binDesigner.slant.angle": "Vinkel",
   "binDesigner.slant.angleAria": "Lutningsvinkel i grader",
   "binDesigner.slant.side": "Lutar mot",

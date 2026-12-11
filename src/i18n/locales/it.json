@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Questo bin inclinato è troppo grande per il tuo piano di stampa da {width} × {depth} mm.",
   "binDesigner.slant.title": "Obliquo",
   "binDesigner.slant.hint": "Inclina il bin da un lato perché gli oggetti alti entrino in un cassetto poco profondo, mentre la base resta piatta sulla griglia. I bin in fila si appoggiano l'uno all'altro.",
+  "binDesigner.slant.taperHint": "Per inclinare verso l’esterno solo alcune pareti e tenere il contenitore dritto, come per una valigetta con lati inclinati, usa Sformo in Rastrema pareti sotto Sporgenza.",
   "binDesigner.slant.angle": "Angolo",
   "binDesigner.slant.angleAria": "Angolo di inclinazione in gradi",
   "binDesigner.slant.side": "Si inclina verso",

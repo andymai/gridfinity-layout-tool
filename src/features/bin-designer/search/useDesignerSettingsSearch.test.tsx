@@ -63,6 +63,12 @@ describe('useDesignerSettingsSearch', () => {
     expect(hit?.highlight).toEqual([[12, 17]]);
   });
 
+  it('finds Taper walls first for a draft angle', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('draft angle', allAvailable));
+    expect(result.current[0]?.label).toBe('Taper walls');
+    expect(result.current[0]?.controlId).toBe('bd-overhang');
+  });
+
   it('matches a section by a synonym that is not in its label', () => {
     const { result } = renderHook(() => useDesignerSettingsSearch('drainage', allAvailable));
     expect(ids(result.current)).toContain('bd-floor-pattern');

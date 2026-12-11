@@ -5950,6 +5950,7 @@
   "binDesigner.printFit.slantTooLarge": "Ten pochylony bin jest za duży na stół {width} × {depth} mm.",
   "binDesigner.slant.title": "Skos",
   "binDesigner.slant.hint": "Pochyla bin na jedną stronę, żeby wysokie przedmioty zmieściły się w płytkiej szufladzie, a jego podstawa zostaje płasko na siatce. Biny w rzędzie opierają się o siebie.",
+  "binDesigner.slant.taperHint": "Aby odchylić na zewnątrz tylko niektóre ścianki i zostawić pojemnik prosto, na przykład w walizce o skośnych bokach, użyj opcji Pochylenie w Zwężaj ścianki w sekcji Nawis.",
   "binDesigner.slant.angle": "Kąt",
   "binDesigner.slant.angleAria": "Kąt pochylenia w stopniach",
   "binDesigner.slant.side": "Pochyla się w stronę",

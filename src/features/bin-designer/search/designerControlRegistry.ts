@@ -450,7 +450,15 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-taper',
     labelKey: 'binDesigner.overhang.taper.title',
     section: 'bd-overhang',
-    keywords: ['taper', 'flare', 'angled walls', 'draft'],
+    keywords: [
+      'taper',
+      'flare',
+      'angled walls',
+      'draft',
+      'draft angle',
+      'angled wall',
+      'lean one wall',
+    ],
   },
   // Shape
   {

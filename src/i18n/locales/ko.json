@@ -5524,6 +5524,7 @@
   "binDesigner.printFit.slantTooLarge": "이 기울어진 수납통은 {width} × {depth} mm 프린트 베드보다 큽니다.",
   "binDesigner.slant.title": "경사",
   "binDesigner.slant.hint": "수납통을 한쪽으로 기울여 키 큰 물건이 얕은 서랍에 들어가게 하고, 베이스는 그리드 위에 평평하게 유지합니다. 한 줄로 놓인 수납통은 서로 기댑니다.",
+  "binDesigner.slant.taperHint": "빈은 똑바로 두고 일부 벽만 바깥으로 기울이려면(옆면이 비스듬한 케이스처럼) 오버행의 벽 테이퍼에서 구배를 사용하세요.",
   "binDesigner.slant.angle": "각도",
   "binDesigner.slant.angleAria": "경사 각도(도)",
   "binDesigner.slant.side": "기우는 방향",

@@ -38,7 +38,12 @@ export function SlantSection() {
           <FeatureTip
             tip="slant"
             feature={t('binDesigner.slant.title')}
-            detail={t('binDesigner.slant.hint')}
+            detail={
+              <div className="space-y-2">
+                <p>{t('binDesigner.slant.hint')}</p>
+                <p>{t('binDesigner.slant.taperHint')}</p>
+              </div>
+            }
           />
         </>
       }

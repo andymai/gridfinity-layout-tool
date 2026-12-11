@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Este bin inclinado es demasiado grande para tu cama de impresión de {width} × {depth} mm.",
   "binDesigner.slant.title": "Inclinado",
   "binDesigner.slant.hint": "Inclina el bin hacia un lado para que los objetos altos quepan en un cajón poco profundo, mientras su base sigue plana en la cuadrícula. Los bins de una fila se apoyan entre sí.",
+  "binDesigner.slant.taperHint": "Para inclinar hacia fuera solo algunas paredes y mantener el contenedor recto, como en un maletín con lados inclinados, usa Desmoldeo en Estrechar paredes dentro de Voladizo.",
   "binDesigner.slant.angle": "Ángulo",
   "binDesigner.slant.angleAria": "Ángulo de inclinación en grados",
   "binDesigner.slant.side": "Se inclina hacia",
