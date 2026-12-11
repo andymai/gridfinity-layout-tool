@@ -1,0 +1,25 @@
+src/server/binFiles.ts
+  s_eabd821adbd889::t_85648b8c1e7a93 42,130,134-139
+src/server/binFiles.serial.test.ts
+  s_eabd821adbd889::t_b7d5af8850598b 16,35-39,47,89-92,95
+src/features/generation/worker/generators/lruCache.test.ts
+  s_eabd821adbd889::t_b7d5af8850598b 139-153
+src/features/generation/worker/generators/lruCache.ts
+  s_eabd821adbd889::t_85648b8c1e7a93 112-115,117,120-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "194b3f30ad932d675d1f8450f14a047e399a890d",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
