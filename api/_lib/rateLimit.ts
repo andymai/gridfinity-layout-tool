@@ -24,6 +24,7 @@ export type RateLimitAction =
   | 'scan.poll'
   | 'trace.token'
   | 'binFiles.make'
+  | 'binFiles.makeLayout'
   | 'kofi.webhook'
   | 'supporters.read'
   | 'supporters.me'
@@ -104,6 +105,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // Each GPU trace token is one photo traced on a paid GPU, keyed by IP.
   'trace.token': { limit: 30, windowSeconds: 3600 }, // 30/hour per IP
   'binFiles.make': { limit: 30, windowSeconds: 3600 }, // 30 new print files/hour per IP
+  // A layout ZIP holds up to LAYOUT_FILE_BIN_FILES_MAX bin files and a baseplate.
+  'binFiles.makeLayout': { limit: 3, windowSeconds: 3600 }, // 3 new layout ZIPs/hour per IP
   // Ko-fi webhook — keyed by client IP. Only ever hit after the verification
   // token matches, so this is a backstop against a leaked token, not the front
   // door. Generous enough that a burst of real donations can't be dropped.

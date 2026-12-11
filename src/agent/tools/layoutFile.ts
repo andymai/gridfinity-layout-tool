@@ -1,5 +1,6 @@
 import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
+import type { Layout } from '@/core/types';
 import { LAYOUT_LINK_MAX_CHARS, layoutLinkUrl } from '@/shared/plan/layoutLink';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { validateImport } from '@/shared/utils/validationImport';
@@ -8,6 +9,12 @@ import { CHECK_LAYOUT_LIMITS } from '../contract/layoutFile';
 import type { CheckLayoutData, CheckLayoutInput } from '../contract/layoutFile';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { checkLayout } from '../changes/layoutChecks';
+import { linkedDesignsForFiles } from '@/features/bin-designer/domain';
+import {
+  countLayoutBinFiles,
+  linkedDesignIds,
+  tooManyBinFiles,
+} from '@/shared/plan/layoutPrintFiles';
 
 export interface CheckLayoutOutput extends ToolOutput<CheckLayoutData> {
   readonly map: PlanMapSource | null;
@@ -28,7 +35,49 @@ function designCounts(file: Record<string, unknown>): { carried: number; skipped
   return { carried: list.length - skipped, skipped };
 }
 
-export function runCheckLayout(input: CheckLayoutInput, context: ToolContext): CheckLayoutOutput {
+/**
+ * The download link for the ZIP of Export Layout, when the call asks for one
+ * and the server makes print files, and what the person needs to know about it.
+ */
+async function layoutFileLink(
+  layout: Layout,
+  input: CheckLayoutInput,
+  context: ToolContext
+): Promise<{ readonly link: string | null; readonly lines: readonly string[] }> {
+  const format = input.exportFormat;
+  if (format === undefined || context.printFileLink === undefined) return { link: null, lines: [] };
+  const reads = linkedDesignsForFiles(input.layout.linkedDesigns, linkedDesignIds(layout.bins));
+  const refusals = reads.flatMap(({ read }) =>
+    read.ok
+      ? []
+      : [`The server makes no print file for the bins of ${read.error.label}: ${read.error.reason}`]
+  );
+  const params = new Map(
+    reads.flatMap(({ id, read }) => (read.ok ? [[id, read.value.params] as const] : []))
+  );
+  const count = countLayoutBinFiles(layout, (id) => params.get(id) ?? null);
+  const tooMany = tooManyBinFiles(count);
+  if (tooMany !== null) {
+    return { link: null, lines: [`${tooMany} design_bins gives the file of each bin.`] };
+  }
+  const link =
+    count === 0
+      ? null
+      : await context.printFileLink(JSON.stringify(input.layout), format, 'layout');
+  if (link === null) return { link: null, lines: refusals };
+  return {
+    link,
+    lines: [
+      ...refusals,
+      `For the ZIP of the print files in ${format.toUpperCase()}, give the person this download link. It works for 24 hours. It holds each bin with a design, their label plates, the baseplate and a manifest, as the export of the app with the default print settings. A bin with no design is not in it: design_bins gives the file of such a bin. The server makes the ZIP on the first open, which can take some minutes for a large layout: ${link}`,
+    ],
+  };
+}
+
+export async function runCheckLayout(
+  input: CheckLayoutInput,
+  context: ToolContext
+): Promise<CheckLayoutOutput> {
   const checked = validateImport(input.layout);
   if (!checked.valid) {
     const shown = checked.errors.slice(0, CHECK_LAYOUT_LIMITS.ERRORS);
@@ -94,6 +143,9 @@ export function runCheckLayout(input: CheckLayoutInput, context: ToolContext): C
   lines.push(
     'The link opens the layout as a preview. The app keeps it only when the reader saves it.'
   );
+  const printFiles = await layoutFileLink(layout, input, context);
+  lines.push(...printFiles.lines);
+  const fileLink = printFiles.link;
   return {
     isError: false,
     content: lines.join('\n'),
@@ -107,6 +159,7 @@ export function runCheckLayout(input: CheckLayoutInput, context: ToolContext): C
       findings,
       designs: designs.carried,
       link: url.value,
+      ...(fileLink === null ? {} : { fileLink }),
     },
   };
 }

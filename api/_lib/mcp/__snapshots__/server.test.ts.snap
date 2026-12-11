@@ -1107,6 +1107,15 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
+        "exportFormat": {
+          "description": "Gives fileLink in the result when the server makes print files: a ZIP of the files of each bin with a design (linkedDesignId and its entry in linkedDesigns), their label plates and the baseplate. A design makes one bin file, and more when its bins print different captions, overhangs or slants. A layout whose export makes more than 16 bin files gets no link. stl for each slicer, 3mf for one slicer project with the parts on build plates, step for CAD.",
+          "enum": [
+            "stl",
+            "3mf",
+            "step",
+          ],
+          "type": "string",
+        },
         "layout": {
           "additionalProperties": {},
           "description": "A whole layout file, as Export Layout of the app writes it: version "1.0", name, drawer (width and depth in grid units, height in height units), gridUnitMm, heightUnitMm, categories, layers (the first is the bottom) and bins. Each bin has an id, the layerId of its layer or \`__staging__\` for the stash, x from the left and y from the front in grid units, width, depth, height in height units, and the id of its category. Read the docs page "Layout file format" for every field.",
@@ -1177,6 +1186,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "maximum": 9007199254740991,
           "minimum": -9007199254740991,
           "type": "integer",
+        },
+        "fileLink": {
+          "description": "With exportFormat, when the server makes print files and a bin has a design: downloads the ZIP of the layout export for 24 hours, with the default print settings. The server makes it on the first open, which can take some minutes for a large layout.",
+          "type": "string",
         },
         "findings": {
           "description": "What the placement checks of the app found. Empty when they found nothing.",

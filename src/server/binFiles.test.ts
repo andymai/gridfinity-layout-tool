@@ -17,7 +17,17 @@ import { handleExportCombined } from '@/features/generation/worker/handlers/expo
 import { runBaseplateSetup } from '@/agent/tools/baseplateSetup';
 import { baseplateSetupInput } from '@/agent/contract';
 import type { Layout } from '@/core/types';
-import { designForFiles, layoutForFiles, makeBaseplateFile, makeBinFile } from './binFiles';
+import { designId, gridUnits, heightUnits } from '@/core/types';
+import { LAYOUT_FILE_BIN_FILES_MAX } from '@/shared/plan/layoutPrintFiles';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
+import {
+  designForFiles,
+  layoutExportForFiles,
+  layoutForFiles,
+  makeBaseplateFile,
+  makeBinFile,
+  makeLayoutFile,
+} from './binFiles';
 import type { BinDesign } from './binFiles';
 
 const workerResult = vi.hoisted(() => ({ current: null as unknown }));
@@ -224,4 +234,99 @@ describe('layoutForFiles', () => {
     expect(empty.ok).toBe(false);
     if (!empty.ok) expect(empty.error.reason).toContain('Missing version');
   });
+});
+
+/** A layout file as "export with designs" writes it: two bins of one design and a bin of none. */
+function layoutFile(designs: readonly { id: string; name: string; params: unknown }[]): string {
+  const layout = createTestLayout({
+    name: 'Desk drawer',
+    drawer: { width: gridUnits(3), depth: gridUnits(2), height: heightUnits(6) },
+    bins: [
+      createTestBin({ x: gridUnits(0), y: gridUnits(0), linkedDesignId: designId('d1') }),
+      createTestBin({ x: gridUnits(1), y: gridUnits(0), linkedDesignId: designId('d1') }),
+      createTestBin({ x: gridUnits(2), y: gridUnits(0) }),
+    ],
+  });
+  return JSON.stringify({ ...layout, linkedDesigns: designs });
+}
+
+const SMALL_BIN = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 3 };
+const CAPTIONED_BIN = {
+  ...SMALL_BIN,
+  label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'text' },
+};
+
+describe('layoutExportForFiles', () => {
+  it('reads each linked design as the designer would, and a missing or refused one as null', () => {
+    const read = layoutExportForFiles(
+      layoutFile([
+        { id: 'd1', name: 'Cup', params: SMALL_BIN },
+        { id: 'd9', name: 'Unused', params: SMALL_BIN },
+      ])
+    );
+    if (!read.ok) throw new Error(read.error.reason);
+    expect(read.value.loaded.map(({ id, design }) => [id, design?.name])).toEqual([['d1', 'Cup']]);
+
+    const refused = layoutExportForFiles(
+      layoutFile([{ id: 'd1', name: 'Cup', params: { ...SMALL_BIN, width: 0 } }])
+    );
+    if (!refused.ok) throw new Error(refused.error.reason);
+    expect(refused.value.loaded).toEqual([{ id: 'd1', design: null }]);
+    expect(layoutExportForFiles(layoutFile([])).ok).toBe(true);
+  });
+
+  it('refuses a layout that the app does not import', () => {
+    const read = layoutExportForFiles('{"linkedDesigns": []}');
+    expect(read.ok).toBe(false);
+  });
+
+  it('refuses a layout whose export makes more bin files than one link makes', () => {
+    // One design, but its label tab prints each bin's own caption: a file for each bin.
+    const count = LAYOUT_FILE_BIN_FILES_MAX + 1;
+    const captioned = Array.from({ length: count }, (_, i) =>
+      createTestBin({
+        x: gridUnits(i % 3),
+        y: gridUnits(Math.floor(i / 3)),
+        label: `Drawer ${i}`,
+        linkedDesignId: designId('d1'),
+      })
+    );
+    const layout = createTestLayout({
+      drawer: { width: gridUnits(3), depth: gridUnits(6), height: heightUnits(6) },
+      bins: captioned,
+    });
+    const linkedDesigns = [{ id: 'd1', name: 'Tagged', params: CAPTIONED_BIN }];
+    const read = layoutExportForFiles(JSON.stringify({ ...layout, linkedDesigns }));
+    expect(read.ok ? null : read.error.reason).toBe(
+      `The layout export makes ${count} bin files, and one print file link makes ${LAYOUT_FILE_BIN_FILES_MAX} at most.`
+    );
+    const fewer = { ...layout, bins: captioned.slice(0, 2), linkedDesigns };
+    const ok = layoutExportForFiles(JSON.stringify(fewer));
+    expect(ok.ok ? ok.value.binFiles : null).toBe(2);
+  });
+});
+
+describe('makeLayoutFile', () => {
+  it(
+    'makes the ZIP of the layout export: the linked bins, the baseplate and the manifest',
+    async () => {
+      const read = layoutExportForFiles(layoutFile([{ id: 'd1', name: 'Cup', params: SMALL_BIN }]));
+      if (!read.ok) throw new Error(read.error.reason);
+      const file = await makeLayoutFile(read.value, 'stl');
+      expect(file.fileName).toBe('Desk-drawer.zip');
+      expect(file.contentType).toBe('application/zip');
+      const entries = unzipSync(file.data);
+      const names = Object.keys(entries);
+      expect(names).toContain('manifest.txt');
+      const bins = names.filter((name) => name.startsWith('bins/') && name.endsWith('.stl'));
+      expect(bins).toHaveLength(1);
+      expect(names.some((name) => name.startsWith('baseplate/') && name.endsWith('.stl'))).toBe(
+        true
+      );
+      for (const name of names.filter((n) => n.endsWith('.stl'))) {
+        expect(stlTriangles(entries[name]), name).toBeGreaterThan(0);
+      }
+    },
+    TIMEOUT
+  );
 });

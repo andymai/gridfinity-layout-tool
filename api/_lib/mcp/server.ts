@@ -238,7 +238,7 @@ export function createMcpServer(
       annotations: { ...COMPUTE, title: 'Check a layout file' },
     },
     async (input) => {
-      const run = runCheckLayout(input, context);
+      const run = await runCheckLayout(input, context);
       if (run.isError || run.data === undefined) return refusal(run);
       const map = run.map === null ? null : planMapSvg(run.map);
       const picture = map === null ? null : await svgPng(map.svg, map.width);
@@ -255,6 +255,17 @@ export function createMcpServer(
             title: `Open “${run.data.title}” in the Gridfinity Layout Tool`,
             mimeType: 'text/html',
           },
+          ...(run.data.fileLink === undefined
+            ? []
+            : [
+                {
+                  type: 'resource_link' as const,
+                  uri: run.data.fileLink,
+                  name: `${run.data.title}.zip`,
+                  title: `Download the print files of “${run.data.title}”`,
+                  mimeType: 'application/zip',
+                },
+              ]),
         ],
         structuredContent: run.data,
       };

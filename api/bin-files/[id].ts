@@ -4,9 +4,11 @@ import type { Redis } from 'ioredis';
 import {
   BIN_FILES_APP_VERSION,
   designForFiles,
+  layoutExportForFiles,
   layoutForFiles,
   makeBaseplateFile,
   makeBinFile,
+  makeLayoutFile,
 } from '../_lib/binFiles/index.js';
 import type { BinFile } from '../_lib/binFiles/index.js';
 import {
@@ -51,16 +53,25 @@ async function releaseClaim(redis: Redis, key: string, token: string): Promise<v
 /** The file's maker, or why the app would refuse the file behind the link. */
 function makerOf(
   record: BinFilesLinkRecord
-): { readonly make: () => Promise<BinFile> } | { readonly reason: string } {
+): { readonly make: () => Promise<BinFile>; readonly files: number } | { readonly reason: string } {
+  if (record.kind === 'layout') {
+    const source = layoutExportForFiles(record.design);
+    if (!source.ok) return { reason: source.error.reason };
+    // The daily cap counts files: each bin file of the ZIP, and its baseplate.
+    return {
+      make: () => makeLayoutFile(source.value, record.format),
+      files: source.value.binFiles + 1,
+    };
+  }
   if (record.kind === 'baseplate') {
     const layout = layoutForFiles(record.design);
     return layout.ok
-      ? { make: () => makeBaseplateFile(layout.value, record.format) }
+      ? { make: () => makeBaseplateFile(layout.value, record.format), files: 1 }
       : { reason: layout.error.reason };
   }
   const design = designForFiles(record.design);
   return design.ok
-    ? { make: () => makeBinFile(design.value, record.format) }
+    ? { make: () => makeBinFile(design.value, record.format), files: 1 }
     : { reason: design.error.reason };
 }
 
@@ -118,11 +129,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
-      const limit = await checkRateLimit(getClientIP(req), 'binFiles.make');
+      const limit = await checkRateLimit(
+        getClientIP(req),
+        record.kind === 'layout' ? 'binFiles.makeLayout' : 'binFiles.make'
+      );
       if (!limit.allowed) {
         return rateLimited(res, limit.retryAfterSeconds, 'Too many print files. Try again later.');
       }
-      const made = await countToday(binFilesMadeKey, 'Bin files');
+      const made = await countToday(binFilesMadeKey, 'Bin files', maker.files);
       if (made > capFromEnv(process.env.BIN_FILES_DAILY_CAP, BIN_FILES_DEFAULT_DAILY_CAP)) {
         return rateLimited(res, undefined, 'Print files have reached their daily limit.');
       }

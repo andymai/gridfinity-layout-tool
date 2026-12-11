@@ -7,11 +7,11 @@ import { getBaseUrl } from './shared.js';
 export const BIN_FILES_LINK_TTL_SECONDS = 24 * 60 * 60;
 export const BIN_FILES_DEFAULT_DAILY_CAP = 300;
 
-/** A bin from its design file, or a baseplate from its layout file. */
-export type BinFilesKind = 'bin' | 'baseplate';
+/** A bin from its design file, or a baseplate or the whole layout export from a layout file. */
+export type BinFilesKind = 'bin' | 'baseplate' | 'layout';
 
 export interface BinFilesLinkRecord {
-  /** The design file JSON, or for a baseplate the layout file JSON. */
+  /** The design file JSON, or for a baseplate or a layout the layout file JSON. */
   readonly design: string;
   readonly format: BinFileFormat;
   readonly kind: BinFilesKind;
@@ -61,7 +61,7 @@ export function parseBinFilesLinkRecord(raw: string): BinFilesLinkRecord | null 
   }
   if (typeof value !== 'object' || value === null) return null;
   const { design, format, kind = 'bin' } = value as Record<string, unknown>;
-  if (kind !== 'bin' && kind !== 'baseplate') return null;
+  if (kind !== 'bin' && kind !== 'baseplate' && kind !== 'layout') return null;
   return typeof design === 'string' && isBinFileFormat(format) ? { design, format, kind } : null;
 }
 

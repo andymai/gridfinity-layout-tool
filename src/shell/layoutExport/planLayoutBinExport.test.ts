@@ -5,6 +5,7 @@ import { createTestBin } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { SavedDesign, BinParams } from '@/features/bin-designer';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { countBinExports } from '@/shared/utils/placedBinExport';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 
@@ -983,6 +984,17 @@ describe('planLayoutBinExport', () => {
       const captions = result.exportable.map((e) => e.params.compartments.compartmentTexts?.[0]);
       expect(captions.sort()).toEqual(['Bolts', 'Screws']);
       expect(result.manifestBins.map((b) => b.quantity)).toEqual([1, 1]);
+    });
+
+    it('plans as many files as countBinExports counts', () => {
+      const bins = [
+        ...screwsAndBolts(),
+        { ...linkedBin('d1', { label: 'Screws' }), id: createTestBin({ x: gridUnits(2) }).id },
+      ];
+      const params = design('d1', 'Box', LABELED).params ?? null;
+      const counted = countBinExports(bins, () => params, { drawer: DRAWER, baseplate: undefined });
+      expect(counted).toBe(2);
+      expect(plan(bins).exportable).toHaveLength(counted);
     });
 
     it('names each file after the label it prints', () => {

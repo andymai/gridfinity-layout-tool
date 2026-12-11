@@ -9,7 +9,7 @@ export interface ToolContext {
   /**
    * A download link that makes a print file on the server, or null when the
    * door makes none. A door without it gives no download link. The file is a
-   * bin design file, or a layout file for its baseplate.
+   * bin design file, or a layout file for its baseplate or its whole export.
    */
   readonly printFileLink?: (
     file: string,
@@ -18,7 +18,7 @@ export interface ToolContext {
   ) => Promise<string | null>;
 }
 
-export type PrintFileKind = 'bin' | 'baseplate';
+export type PrintFileKind = 'bin' | 'baseplate' | 'layout';
 
 export interface ToolOutput<Data = unknown> {
   readonly isError: boolean;
