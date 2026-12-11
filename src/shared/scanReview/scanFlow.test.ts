@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
 import { err, ok } from '@/core/result';
 import type { SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
+import { rulerReference, toolLengthReference } from '@/shared/scanTrace';
 import {
   MAX_AUTO_REFINE,
   sharpenOnServer,
@@ -391,6 +392,23 @@ describe('svgFromShapes', () => {
 
   it('leaves an unscaled outline untagged', () => {
     expect(svgFromShapes([box(0, 0, 5, 5)], 'px')).not.toContain('data-scan-units');
+  });
+
+  it('names what in the photo sized a scaled outline', () => {
+    const ruler = rulerReference({ x: 0, y: 0 }, { x: 200, y: 0 }, 100);
+    expect(svgFromShapes([box(0, 0, 5, 5)], 'mm', false, ruler)).toContain(
+      'data-scan-units="mm" data-scan-scale="ruler"'
+    );
+    expect(svgFromShapes([box(0, 0, 5, 5)], 'mm')).not.toContain('data-scan-scale');
+    expect(svgFromShapes([box(0, 0, 5, 5)], 'px', false, ruler)).not.toContain('data-scan-scale');
+  });
+
+  it('names no scale for a length that the reader typed, which is not in the photo', () => {
+    const typed = toolLengthReference(box(0, 0, 200, 40).imagePoints, 150);
+    expect(typed?.kind).toBe('ruler');
+    const svg = svgFromShapes([box(0, 0, 5, 5)], 'mm', false, typed);
+    expect(svg).toContain('data-scan-units="mm"');
+    expect(svg).not.toContain('data-scan-scale');
   });
 });
 

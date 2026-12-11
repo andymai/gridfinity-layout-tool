@@ -490,6 +490,43 @@ describe('ScanPage', () => {
     vi.unstubAllGlobals();
   });
 
+  describe('for an assistant', () => {
+    it('says that each outline goes to the assistant, and names its scale', async () => {
+      mockTraceSegmented.mockReturnValue(ok(SCENE_MM));
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} forAssistant />);
+      expect(screen.getByText('scan.assistant.note')).toBeInTheDocument();
+
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+
+      expect(await screen.findByText('scan.sent.assistantBody')).toBeInTheDocument();
+      expect(screen.queryByText('scan.sent.body')).toBeNull();
+      expect(lastUploadedSvg(fetchMock)).toContain('data-scan-scale="card"');
+      vi.unstubAllGlobals();
+    });
+
+    it('keeps the note away from a scan for the computer', () => {
+      render(<ScanPage token={TOKEN} />);
+      expect(screen.queryByText('scan.assistant.note')).toBeNull();
+    });
+
+    it.each([
+      [404, 'scan.error.expiredAssistant'],
+      [409, 'scan.error.full'],
+    ])('sends the maker back to the assistant when the upload gets %i', async (status, key) => {
+      mockTraceSegmented.mockReturnValue(ok(SCENE_MM));
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status }));
+      render(<ScanPage token={TOKEN} forAssistant />);
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+
+      expect(await screen.findByText(key)).toBeInTheDocument();
+      vi.unstubAllGlobals();
+    });
+  });
+
   describe('reference card size', () => {
     async function openEditor(): Promise<void> {
       render(<ScanPage token={TOKEN} />);

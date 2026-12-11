@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isScanPath, getScanToken } from './scanRouting';
+import { isAssistantScanLink, isScanPath, getScanToken } from './scanRouting';
 
 const TOKEN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 
@@ -34,5 +34,14 @@ describe('getScanToken', () => {
   it('returns null when there is no token', () => {
     expect(getScanToken('/scan')).toBeNull();
     expect(getScanToken('/designer')).toBeNull();
+  });
+});
+
+describe('isAssistantScanLink', () => {
+  it('matches only the link that an assistant gives', () => {
+    expect(isAssistantScanLink('?for=assistant')).toBe(true);
+    expect(isAssistantScanLink('?x=1&for=assistant')).toBe(true);
+    expect(isAssistantScanLink('')).toBe(false);
+    expect(isAssistantScanLink('?for=desktop')).toBe(false);
   });
 });

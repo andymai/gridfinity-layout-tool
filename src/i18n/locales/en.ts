@@ -1782,6 +1782,8 @@ const en: Record<string, string> = {
   'toast.scanImport.fileTooLarge': 'Outline file is too large (max 5 MB)',
   'toast.svgExport.nothingToExport': 'Nothing in the selection has an outline to export',
   'scan.title': 'Scan a tool',
+  'scan.assistant.note':
+    'Your assistant gets each outline that you send, so you can scan several tools.',
   'scan.step.capture': 'Capture',
   'scan.step.review': 'Review',
   'scan.step.done': 'Done',
@@ -1915,6 +1917,9 @@ const en: Record<string, string> = {
   'scan.sent.body': 'It’s now in the bin designer on your computer.',
   'scan.sent.titleMany': 'Outlines sent!',
   'scan.sent.bodyMany': 'They’re now in the bin designer on your computer.',
+  'scan.sent.assistantBody': 'Your assistant can use it now. Go back to your chat to keep going.',
+  'scan.sent.assistantBodyMany':
+    'Your assistant can use them now. Go back to your chat to keep going.',
   'scan.sent.another': 'Scan another',
   'scan.sent.done': 'Done',
   'scan.finished.title': 'All set!',
@@ -1924,6 +1929,8 @@ const en: Record<string, string> = {
     'Couldn’t find a clear outline. Use a plain, high-contrast background and retake.',
   'scan.error.send': 'Couldn’t send the outline. Check your connection and try again.',
   'scan.error.expired': 'This scan link expired. Start a new scan from your computer.',
+  'scan.error.expiredAssistant': 'This scan link expired. Ask your assistant for a new one.',
+  'scan.error.full': 'This scan takes no more photos. Ask your assistant for a new scan link.',
   'toast.layoutRecovered': 'Layout recovered from backup storage',
   'toast.layoutNotFound': 'Layout not found',
   'toast.layoutSwitchFailed': 'Failed to switch layout',
