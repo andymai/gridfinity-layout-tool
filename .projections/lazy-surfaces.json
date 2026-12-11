@@ -1,0 +1,26 @@
+{
+  "id": "lazy-surfaces",
+  "title": "Parts of the app that load on demand",
+  "extractor": {
+    "sources": [".projections/lazy-surfaces/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".projections/lazy-surfaces/extract.mjs"]
+  },
+  "relevance": [
+    "src/App.lazyComponents.ts",
+    "src/shell/**/*.tsx",
+    "src/features/*/components/**/*.tsx"
+  ],
+  "execution": {
+    "scope": ["src"],
+    "determinism": "pure"
+  },
+  "renderer": "architecture",
+  "presentation": {
+    "rendererOptions": {
+      "badges": "/data/traits",
+      "icon": "/data/icon",
+      "colorBy": "kind"
+    }
+  }
+}

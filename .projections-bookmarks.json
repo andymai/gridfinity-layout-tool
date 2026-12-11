@@ -120,6 +120,20 @@
       "projectionId": "assistant-tools",
       "before": "e6aa06897978f8dc210b0923b3f132d899ec4e13",
       "after": "9d3d48b53d989ff0978fa187d6297c7ab2c35a10"
+    },
+    {
+      "id": "lazy-surfaces-pr-5532",
+      "title": "#5532 feat(oauth): add the consent page for an assistant that asks for account access (#5532)",
+      "projectionId": "lazy-surfaces",
+      "before": "d4139ea314b8f1551c450ff73eb47ef32fb3c6d6",
+      "after": "a09d4a53d1b67de8f0bff191d3cf7f0ae99dab0d"
+    },
+    {
+      "id": "lazy-surfaces-pr-5093",
+      "title": "#5093 feat(labels): open the label maker on its own page at /labels (#5093)",
+      "projectionId": "lazy-surfaces",
+      "before": "1118c4978100a7479da2dbea8f43eb6e5f9d8a5e",
+      "after": "df0b41361226dd96d08db593deecbf5adaddee97"
     }
   ]
 }
