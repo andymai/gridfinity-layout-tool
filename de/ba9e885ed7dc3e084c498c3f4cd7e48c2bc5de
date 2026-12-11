@@ -1,0 +1,19 @@
+api/_lib/mcp/photoScans.ts
+  s_eabd821adbd889::t_e31ec785ebda71 8-9,18,128-131,137,140,142,144-146,150,156-158,161-163,166,280-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "deba9e885ed7dc3e084c498c3f4cd7e48c2bc5de",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
