@@ -1,0 +1,50 @@
+services/trace/tests/test_photo.py
+  s_eabd821adbd889::t_abb63bd074ed5f 1-203
+services/trace/trace_service/finish.py
+  s_eabd821adbd889::t_ca921dc2930f74 1-131
+  s_eabd821adbd889::t_399bd296875216 132-136
+services/trace/trace_service/photo.py
+  s_eabd821adbd889::t_2f79044e2b9452 1-66
+services/trace/tests/test_finish.py
+  s_eabd821adbd889::t_514e31590b0eb0 1-114
+scripts/trace-finish.test.ts
+  s_eabd821adbd889::t_4050b588d2adce 7-9,12,45,53-55,57,69-100
+scripts/trace-finish.ts
+  s_eabd821adbd889::t_0db3b13c20b617 8,14,16,101-122,146-147
+services/trace/README.md
+  s_eabd821adbd889::t_5a784e83612314 54-69,96,100-103
+services/trace/modal_app.py
+  s_eabd821adbd889::t_1370af621c3c46 4-6,12-14,20,28-33,64-65,68
+services/trace/tests/test_overlay_relay.py
+  s_eabd821adbd889::t_e144be0993ba3b 1-89
+services/trace/tests/test_tokens.py
+  s_eabd821adbd889::t_52ae478780e511 2-3,17-23,63-79
+services/trace/trace_service/overlay.py
+  s_eabd821adbd889::t_2d5d7b0c4282ef 1-41
+services/trace/trace_service/relay.py
+  s_eabd821adbd889::t_d17babaef0b0b5 1-65
+services/trace/trace_service/server.py
+  s_eabd821adbd889::t_98c5dc9e3f00d2 1-2,8-9,28,69,98-100,105,153,207-247,260-266,295-296
+services/trace/trace_service/tokens.py
+  s_eabd821adbd889::t_0fbb3937ce385d 5-6,16-17,20,35-40,43-48,64-66,69
+src/agent/tools/photoScan.test.ts
+  s_eabd821adbd889::t_b9aad653fea001 8,111-132
+src/agent/tools/photoScan.ts
+  s_eabd821adbd889::t_931a5ed89197d6 36-37,93,95-97,99-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1182dec338bc0a98d98bce2c0d00cdf897936ec",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
