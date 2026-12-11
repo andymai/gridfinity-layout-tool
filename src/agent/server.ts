@@ -27,6 +27,13 @@ export {
 export type { PageStep } from './contract/photoScan';
 export { runReadPhotoScan } from './tools/photoScan';
 export type { StoredPhotoScan } from './tools/photoScan';
+export {
+  SAVE_CUTOUTS_DESCRIPTION,
+  saveCutoutsInput,
+  savedCutoutsData,
+} from './contract/saveCutouts';
+export { cutoutsForLibrary } from './tools/saveCutouts';
+export type { LibraryCutouts } from './tools/saveCutouts';
 export type { CheckLayoutOutput } from './tools/layoutFile';
 export { PLAN_MAP_FONT, planMapSvg } from '@/shared/plan/planMapSvg';
 export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';

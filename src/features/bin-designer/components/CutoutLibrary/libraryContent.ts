@@ -11,7 +11,7 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { resolveCutoutLeanDeg } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { groupChain } from '@/features/bin-designer/utils/cutoutHierarchy';
+import { groupChain, outermostGroup } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type {
   CutoutLibraryContent,
   LibraryParams,
@@ -111,6 +111,34 @@ export function toLibraryContent(
       ...(meshAssets ? { meshAssets } : {}),
     },
   };
+}
+
+export type PickedContent =
+  | { readonly kind: 'picked'; readonly content: CutoutLibraryContent; readonly count: number }
+  | { readonly kind: 'unknown'; readonly id: string; readonly known: readonly string[] }
+  | { readonly kind: 'mesh' }
+  | { readonly kind: 'empty' };
+
+/**
+ * The cutouts with these ids as a save takes them. Each brings the whole of its
+ * outermost group, as a click on a grouped cutout selects it in the editor.
+ */
+export function pickLibraryContent(params: LibraryParams, ids: readonly string[]): PickedContent {
+  const all = params.cutouts;
+  const known = all.map((c) => c.id);
+  const missing = ids.find((id) => !known.includes(id));
+  if (missing !== undefined) return { kind: 'unknown', id: missing, known };
+  const named = new Set(ids);
+  const groups = new Set(
+    all.filter((c) => named.has(c.id)).flatMap((c) => outermostGroup(c) ?? [])
+  );
+  const chosen = all.filter((c) => {
+    const group = outermostGroup(c);
+    return named.has(c.id) || (group !== null && groups.has(group));
+  });
+  if (chosen.some((c) => c.meshId)) return { kind: 'mesh' };
+  const content = toLibraryContent(chosen, all, params);
+  return content === null ? { kind: 'empty' } : { kind: 'picked', content, count: chosen.length };
 }
 
 export interface PlacedContent {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   redis: true,
@@ -142,6 +142,7 @@ vi.mock('../serverEvents.js', () => ({
 }));
 
 import {
+  cutoutsForLibrary,
   err,
   ok,
   planForSave,
@@ -320,6 +321,72 @@ describe('syncStore.addDesign', () => {
     expect(saved).toMatchObject({ ok: false, error: { reason: 'invalid' } });
     expect(mocks.blobs).toEqual([]);
     expect(mocks.entries).toEqual([]);
+  });
+});
+
+describe('syncStore.addCutoutItem', () => {
+  const content = async () => {
+    const run = await runDesignBin(
+      {
+        name: 'Pliers',
+        set: [{ path: 'width', value: 3 }],
+        pockets: [
+          { path: 'new.1', value: { shape: 'rectangle', x: 10, y: 10, width: 40, depth: 20 } },
+        ],
+      },
+      { origin: 'https://example.test' }
+    );
+    if (run.data === undefined) throw new Error(run.content);
+    const ids = (run.data.floor?.pockets ?? []).map((pocket) => pocket.id);
+    const picked = await cutoutsForLibrary({ base: run.data.link, pockets: ids, name: 'Pliers' });
+    if (!picked.ok) throw new Error(picked.error);
+    return picked.value.content;
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('writes an item of the cutout library, with the id form of the library', async () => {
+    vi.stubEnv('CUTOUT_LIBRARY_SYNC_ENABLED', 'true');
+    const saved = await syncStore.addCutoutItem('u1', { name: 'Pliers', content: await content() });
+    if (!saved.ok) throw new Error(saved.error.message);
+    expect(saved.value.id).toMatch(/^clib_[0-9a-f-]{36}$/);
+    const [blob] = mocks.blobs;
+    expect(blob.path).toBe(`users/u1/cutoutItems/${saved.value.id}.json`);
+    expect(blob.value).toMatchObject({
+      modifiedAt: saved.value.modifiedAt,
+      schemaVersion: 1,
+      cutoutItem: {
+        name: 'Pliers',
+        folderId: null,
+        content: { params: { cutouts: [expect.objectContaining({ shape: 'rectangle' })] } },
+      },
+    });
+    expect(mocks.quota[0]).toMatchObject(['u1', 'cutoutItems', { op: 'put' }]);
+    expect(mocks.entries[0]).toMatchObject({
+      userId: 'u1',
+      kind: 'cutoutItems',
+      id: saved.value.id,
+    });
+  });
+
+  it('writes nothing while the library does not sync', async () => {
+    vi.stubEnv('CUTOUT_LIBRARY_SYNC_ENABLED', 'false');
+    const saved = await syncStore.addCutoutItem('u1', { name: 'Pliers', content: await content() });
+    expect(saved).toMatchObject({ ok: false, error: { reason: 'unavailable' } });
+    expect(mocks.blobs).toEqual([]);
+    expect(mocks.entries).toEqual([]);
+  });
+
+  it('writes nothing for content that the validation of sync refuses', async () => {
+    vi.stubEnv('CUTOUT_LIBRARY_SYNC_ENABLED', 'true');
+    const saved = await syncStore.addCutoutItem('u1', {
+      name: 'Pliers',
+      content: { params: { cutouts: [] } },
+    });
+    expect(saved).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+    expect(mocks.blobs).toEqual([]);
   });
 });
 

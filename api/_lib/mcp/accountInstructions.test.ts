@@ -34,6 +34,18 @@ describe('accountInstructions', () => {
     }
   );
 
+  it('names save_cutouts only while it is on, with its access', () => {
+    for (const grant of GRANTS) {
+      const write = (grant as readonly string[]).includes('library:write');
+      expect(accountInstructions(grant)).not.toContain('save_cutouts');
+      const naming = sentences(accountInstructions(grant, true)).filter((part) =>
+        part.includes('save_cutouts')
+      );
+      expect(naming).toHaveLength(1);
+      expect(naming[0].includes('does not have access')).toBe(!write);
+    }
+  });
+
   it('tells a grant with a missing scope what a call of such a tool does', () => {
     const rule = 'Its call asks for the access, and only the maker can give it';
     for (const grant of GRANTS) {

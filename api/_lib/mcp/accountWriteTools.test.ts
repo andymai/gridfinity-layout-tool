@@ -1,8 +1,20 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const scans = vi.hoisted(() => ({ open: new Map<string, readonly string[]>() }));
+vi.mock('./photoScans.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  scanPhotos: (ids: readonly string[]) =>
+    Promise.resolve(new Map([...scans.open].filter(([id]) => ids.includes(id)))),
+}));
+
 import type { AccountStore, SaveResult } from './accountStore.js';
-import { ACCOUNT_WRITE_TOOL_NAMES, registerAccountWriteTools } from './accountWriteTools.js';
+import {
+  ACCOUNT_WRITE_TOOL_NAMES,
+  CUTOUT_SAVE_TOOL_NAMES,
+  registerAccountWriteTools,
+} from './accountWriteTools.js';
 import { needsAccess } from './scopeGate.js';
 import { createMcpServer } from './server.js';
 
@@ -17,13 +29,20 @@ function fakeStore(result: SaveResult = { ok: true, value: { id: ID, modifiedAt:
   store: AccountStore;
   saves: [string, { name?: string; bins?: unknown[] }][];
   designs: [string, { name: string; params: unknown }][];
+  items: [string, { name: string; content: unknown }][];
 } {
   const saves: [string, { name?: string; bins?: unknown[] }][] = [];
   const designs: [string, { name: string; params: unknown }][] = [];
+  const items: [string, { name: string; content: unknown }][] = [];
   return {
     saves,
     designs,
+    items,
     store: {
+      addCutoutItem: (userId, item) => {
+        items.push([userId, item]);
+        return Promise.resolve(result);
+      },
       addDesign: (userId, design) => {
         designs.push([userId, design]);
         return Promise.resolve(result);
@@ -186,5 +205,115 @@ describe('save_design', () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
     expect(JSON.stringify(result.content)).toContain('not saved. Too many saves.');
+  });
+});
+
+const SCAN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+const WRENCH_PHOTO =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24" data-scan-units="mm"><path d="M0 0 L120 0 L120 24 L0 24 Z"/></svg>';
+const TRACED = {
+  name: 'Wrench',
+  set: [
+    { path: 'width', value: 4 },
+    { path: 'depth', value: 2 },
+  ],
+  pockets: [{ path: 'new.1', value: { shape: 'path', x: 10, y: 10, trace: `${SCAN}.p1.t1` } }],
+};
+
+describe('with photo scans and the cutout library', () => {
+  const on = (photo: string, library: string) => {
+    vi.stubEnv('MCP_PHOTO_TRACE_ENABLED', photo);
+    vi.stubEnv('CUTOUT_LIBRARY_SYNC_ENABLED', library);
+  };
+  const listed = async () =>
+    (await (await connect(['library:write'], fakeStore().store)).listTools()).tools.map(
+      (tool) => tool.name
+    );
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    scans.open.clear();
+  });
+
+  it('lists save_cutouts only while photo scans are on and the library syncs', async () => {
+    on('true', 'true');
+    expect(await listed()).toEqual(expect.arrayContaining([...CUTOUT_SAVE_TOOL_NAMES]));
+    for (const [photo, library] of [
+      ['true', 'false'],
+      ['false', 'true'],
+    ]) {
+      on(photo, library);
+      const names = await listed();
+      for (const name of CUTOUT_SAVE_TOOL_NAMES) expect(names).not.toContain(name);
+    }
+  });
+
+  it('saves a design with the outline of a scan trace', async () => {
+    on('true', 'false');
+    scans.open.set(SCAN, [WRENCH_PHOTO]);
+    const { store, designs } = fakeStore();
+    const client = await connect(['library:write'], store);
+    const result = await client.callTool({ name: 'save_design', arguments: TRACED });
+    expect(result.isError).toBeFalsy();
+    const [cutout] = (designs[0][1].params as { cutouts: { shape: string }[] }).cutouts;
+    expect(cutout.shape).toBe('path');
+  });
+
+  it('saves the chosen pockets of a design as one new library item', async () => {
+    on('true', 'true');
+    scans.open.set(SCAN, [WRENCH_PHOTO]);
+    const { store, items } = fakeStore();
+    const client = await connect(['library:write'], store);
+    const designed = await client.callTool({ name: 'design_bin', arguments: TRACED });
+    const data = designed.structuredContent as {
+      link: string;
+      floor: { pockets: { id: string }[] };
+    };
+    const result = await client.callTool({
+      name: 'save_cutouts',
+      arguments: { base: data.link, pockets: [data.floor.pockets[0].id], name: 'Wrench' },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(items).toHaveLength(1);
+    expect(items[0][0]).toBe('u1');
+    expect(items[0][1]).toMatchObject({
+      name: 'Wrench',
+      content: { params: { cutouts: [expect.objectContaining({ shape: 'path' })] } },
+    });
+    expect(result.structuredContent).toEqual({ itemId: ID, name: 'Wrench', cutouts: 1 });
+    expect(JSON.stringify(result.content)).toContain('cutout library');
+  });
+
+  it('saves nothing for a pocket id that the design does not hold, or without library:write', async () => {
+    on('true', 'true');
+    const designed = await (
+      await connect(['library:write'], fakeStore().store)
+    ).callTool({
+      name: 'design_bin',
+      arguments: {
+        ...TRACED,
+        pockets: [
+          { path: 'new.1', value: { shape: 'circle', x: 20, y: 20, width: 10, depth: 10 } },
+        ],
+      },
+    });
+    const link = (designed.structuredContent as { link: string }).link;
+    const { store, items } = fakeStore();
+    const unknown = await (
+      await connect(['library:write'], store)
+    ).callTool({
+      name: 'save_cutouts',
+      arguments: { base: link, pockets: ['pocket-7'], name: 'x' },
+    });
+    expect(unknown.isError).toBe(true);
+    expect(JSON.stringify(unknown.content)).toContain('pocket-7');
+    const denied = await (
+      await connect(['library:read'], store)
+    ).callTool({
+      name: 'save_cutouts',
+      arguments: { base: link, pockets: ['pocket-1'], name: 'x' },
+    });
+    expect(denied.content).toEqual([{ type: 'text', text: needsAccess('library:write') }]);
+    expect(items).toEqual([]);
   });
 });

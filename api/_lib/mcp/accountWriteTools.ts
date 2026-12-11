@@ -1,18 +1,28 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import {
+  SAVE_CUTOUTS_DESCRIPTION,
+  cutoutsForLibrary,
   designBinInput,
   isOk,
   mcpPlanLayoutInput,
   planForSave,
   runDesignBin,
+  saveCutoutsInput,
+  savedCutoutsData,
   savedDesignData,
   savedLayoutData,
 } from '../agent/index.js';
+import { cutoutLibrarySyncEnabled } from '../cutoutLibraryValidation.js';
 import type { McpAccount } from './accountSource.js';
 import type { AccountStore } from './accountStore.js';
+import { photoScansOn, scanPhotos } from './photoScans.js';
 import { registerForScope } from './scopeGate.js';
 
 export const ACCOUNT_WRITE_TOOL_NAMES = ['save_layout', 'save_design'] as const;
+export const CUTOUT_SAVE_TOOL_NAMES = ['save_cutouts'] as const;
+
+/** A library save is how a scanned tool reaches other bins, so it ships with the scan tools. */
+export const cutoutSavesOn = (): boolean => photoScansOn() && cutoutLibrarySyncEnabled();
 
 const WRITE = {
   readOnlyHint: false,
@@ -29,9 +39,10 @@ export function registerAccountWriteTools(
   store: AccountStore,
   origin: string
 ): void {
-  registerForScope(server, account.scopes, 'library:write', () =>
-    saveTools(server, account, store, origin)
-  );
+  registerForScope(server, account.scopes, 'library:write', () => {
+    saveTools(server, account, store, origin);
+    if (cutoutSavesOn()) saveCutoutsTool(server, account, store);
+  });
 }
 
 function saveTools(
@@ -84,7 +95,10 @@ function saveTools(
       annotations: { ...WRITE, title: 'Save a bin design to my account' },
     },
     async (input) => {
-      const run = await runDesignBin(input, { origin });
+      const run = await runDesignBin(input, {
+        origin,
+        ...(photoScansOn() ? { scanPhotos } : {}),
+      });
       if (run.isError || run.data === undefined || run.design === undefined) {
         return { content: [text(run.content)], isError: true };
       }
@@ -102,6 +116,39 @@ function saveTools(
           ),
         ],
         structuredContent: { designId: saved.value.id, design: run.data },
+      };
+    }
+  );
+}
+
+function saveCutoutsTool(server: McpServer, account: McpAccount, store: AccountStore): void {
+  server.registerTool(
+    'save_cutouts',
+    {
+      title: 'Save pockets to my cutout library',
+      description: SAVE_CUTOUTS_DESCRIPTION,
+      inputSchema: saveCutoutsInput,
+      outputSchema: savedCutoutsData,
+      annotations: { ...WRITE, title: 'Save pockets to my cutout library' },
+    },
+    async (input) => {
+      const picked = await cutoutsForLibrary(input);
+      if (!isOk(picked)) return { content: [text(picked.error)], isError: true };
+      const { name, content, count } = picked.value;
+      const saved = await store.addCutoutItem(account.userId, { name, content });
+      if (!isOk(saved)) {
+        return {
+          content: [text(`The pockets were not saved. ${saved.error.message}`)],
+          isError: true,
+        };
+      }
+      return {
+        content: [
+          text(
+            `Saved ${count === 1 ? '1 cutout' : `${count} cutouts`} as ${JSON.stringify(name)}, a new item in the cutout library of the account (id ${JSON.stringify(saved.value.id)}). It shows in the library of the bin designer after the next sync.`
+          ),
+        ],
+        structuredContent: { itemId: saved.value.id, name, cutouts: count },
       };
     }
   );

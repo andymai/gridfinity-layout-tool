@@ -176,6 +176,7 @@ function fakes(
       },
       addLayout: never,
       addDesign: never,
+      addCutoutItem: never,
       replaceLayout: (userId, id, by, edit) => {
         if (options.refusal) return Promise.resolve(err(options.refusal));
         if (id !== stored.id) {
