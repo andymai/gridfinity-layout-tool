@@ -1,5 +1,3 @@
-/** The collapsed "tab text" group: the shared size control and a link to Typography. */
-
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { LabelSizeControl } from '../../controls';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';

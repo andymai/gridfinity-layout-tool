@@ -18,7 +18,7 @@ import { isPartialMask } from '@/shared/utils/cellMask';
 import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
-import { binHasText } from '@/features/bin-designer/utils/binText';
+import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
 
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { PullTabSection } from '../../panel/PullTabSection';
@@ -77,13 +77,13 @@ export function BinScrollPanel({
   const t = useTranslation();
   const fit = useToolPanelFit();
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
-  const { showLabelTabs, isCustomShape, hasText } = useDesignerStore(
+  const { showLabelTabs, isCustomShape } = useDesignerStore(
     useShallow((s) => ({
       showLabelTabs: s.params.style === 'standard',
       isCustomShape: isPartialMask(s.params.cellMask),
-      hasText: binHasText(s.params),
     }))
   );
+  const hasText = useDesignHasText();
   const { bedFitShown, slantTooLarge, fitsDiagonally, printBedSize } = useSplitOptionsSection();
 
   const [open, setOpen] = useState<Record<PanelGroup, boolean>>({
