@@ -33,6 +33,7 @@ import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
+import { placedLabelPlates } from './utils/placedLabelPlates';
 
 export type { PrintEstimate } from './utils/printEstimates';
 
@@ -458,6 +459,28 @@ export interface LinkedDesignRefusal {
  * The design behind each id, from a layout file's `linkedDesigns`, read as
  * `designForFiles` reads a design file.
  */
+/**
+ * How many label plates the layout export makes for the bins, before its bed-fit check
+ * drops a plate that no sheet holds.
+ */
+export function countLabelPlates<Id extends string>(
+  bins: readonly { readonly linkedDesignId?: Id; readonly label: string }[],
+  paramsOf: (id: Id) => BinParams | null,
+  nozzleSizeMm: number
+): number {
+  const labels = new Map<Id, string[]>();
+  for (const { linkedDesignId, label } of bins) {
+    if (linkedDesignId !== undefined)
+      labels.set(linkedDesignId, [...(labels.get(linkedDesignId) ?? []), label]);
+  }
+  let count = 0;
+  for (const [id, binLabels] of labels) {
+    const params = paramsOf(id);
+    if (params !== null) count += placedLabelPlates(params, '', binLabels, nozzleSizeMm).length;
+  }
+  return count;
+}
+
 export function linkedDesignsForFiles<Id extends string>(
   linkedDesigns: unknown,
   ids: readonly Id[]

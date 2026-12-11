@@ -14,7 +14,6 @@ import type { SplitExportParts } from '@/features/bin-designer/utils/binDownload
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import type { LayoutExportable, LayoutSplitPlan } from './planLayoutBinExport';
 
-/** The ZIP name of a layout export: the name with only letters, digits, - and _. */
 export function layoutZipBaseName(name: string): string {
   const cleaned = name
     .trim()

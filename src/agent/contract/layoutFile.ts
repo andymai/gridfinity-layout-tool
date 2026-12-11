@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { DESIGN_EXPORT_FORMATS } from '@/shared/plan/designLink';
-import { LAYOUT_FILE_BIN_FILES_MAX } from '@/shared/plan/layoutPrintFiles';
+import {
+  LAYOUT_FILE_BIN_FILES_MAX,
+  LAYOUT_FILE_LABEL_PLATES_MAX,
+} from '@/shared/plan/layoutPrintFiles';
 import { MAX_INFLATED_BYTES } from '@/shared/plan/planLink';
 import { checkFinding } from './checks';
 
@@ -19,7 +22,7 @@ export const checkLayoutInput = z.object({
     .enum(DESIGN_EXPORT_FORMATS)
     .optional()
     .describe(
-      `Gives fileLink in the result when the server makes print files: a ZIP of the files of each bin with a design (linkedDesignId and its entry in linkedDesigns), their label plates and the baseplate. A design makes one bin file, and more when its bins print different captions, overhangs or slants. A layout whose export makes more than ${LAYOUT_FILE_BIN_FILES_MAX} bin files gets no link. stl for each slicer, 3mf for one slicer project with the parts on build plates, step for CAD.`
+      `Gives fileLink in the result when the server makes print files: a ZIP of the files of each bin with a design (linkedDesignId and its entry in linkedDesigns), their label plates and the baseplate. A design makes one bin file, and more when its bins print different captions, overhangs or slants. A layout whose export makes more than ${LAYOUT_FILE_BIN_FILES_MAX} bin files, or more than ${LAYOUT_FILE_LABEL_PLATES_MAX} label plates, gets no link. stl for each slicer, 3mf for one slicer project with the parts on build plates, step for CAD.`
     ),
 });
 export type CheckLayoutInput = z.infer<typeof checkLayoutInput>;

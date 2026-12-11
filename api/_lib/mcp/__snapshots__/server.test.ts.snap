@@ -1108,7 +1108,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "exportFormat": {
-          "description": "Gives fileLink in the result when the server makes print files: a ZIP of the files of each bin with a design (linkedDesignId and its entry in linkedDesigns), their label plates and the baseplate. A design makes one bin file, and more when its bins print different captions, overhangs or slants. A layout whose export makes more than 16 bin files gets no link. stl for each slicer, 3mf for one slicer project with the parts on build plates, step for CAD.",
+          "description": "Gives fileLink in the result when the server makes print files: a ZIP of the files of each bin with a design (linkedDesignId and its entry in linkedDesigns), their label plates and the baseplate. A design makes one bin file, and more when its bins print different captions, overhangs or slants. A layout whose export makes more than 16 bin files, or more than 120 label plates, gets no link. stl for each slicer, 3mf for one slicer project with the parts on build plates, step for CAD.",
           "enum": [
             "stl",
             "3mf",

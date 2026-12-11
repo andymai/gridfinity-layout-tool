@@ -16,13 +16,17 @@ import { OcctKernel } from 'occt-wasm';
 import { CONSTRAINTS } from '@/core/constants';
 import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import type { Layout } from '@/core/types';
+import type { DesignId, Layout } from '@/core/types';
 import { buildBaseplateExportPieces } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import {
   baseplateDownload,
   layoutBaseplateExportInput,
 } from '@/features/baseplate/utils/layoutBaseplateExport';
-import { designForFiles, linkedDesignsForFiles } from '@/features/bin-designer/domain';
+import {
+  countLabelPlates,
+  designForFiles,
+  linkedDesignsForFiles,
+} from '@/features/bin-designer/domain';
 import type { DesignForFilesRefusal } from '@/features/bin-designer/domain';
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
 import {
@@ -49,10 +53,10 @@ import { layoutZipBaseName } from '@/shell/layoutExport/layoutExportFiles';
 import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
 import {
   countLayoutBinFiles,
+  layoutFileTooLarge,
   linkedDesignIds,
-  tooManyBinFiles,
 } from '@/shared/plan/layoutPrintFiles';
-import { inProcessBridge } from './inProcessBridge';
+import { inProcessBridge, watchTraps } from './inProcessBridge';
 
 export { designForFiles };
 export type { DesignForFilesRefusal };
@@ -214,9 +218,11 @@ export function layoutExportForFiles(
   const params = new Map(
     loaded.flatMap(({ id, design }) => (design ? [[id, design.params] as const] : []))
   );
-  const binFiles = countLayoutBinFiles(layout, (id) => params.get(id) ?? null);
-  const tooMany = tooManyBinFiles(binFiles);
-  if (tooMany !== null) return err({ reason: tooMany });
+  const paramsOf = (id: DesignId): BinParams | null => params.get(id) ?? null;
+  const binFiles = countLayoutBinFiles(layout, paramsOf);
+  const labelPlates = countLabelPlates(layout.bins, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm);
+  const tooLarge = layoutFileTooLarge({ binFiles, labelPlates });
+  if (tooLarge !== null) return err({ reason: tooLarge });
   return ok({ layout, loaded, binFiles });
 }
 
@@ -233,6 +239,7 @@ export function makeLayoutFile(
 ): Promise<BinFile> {
   return queued(async () => {
     await ensureKernel();
+    const watched = watchTraps(inProcessBridge(ensureFonts));
     const result = await exportLayoutFiles({
       ...source,
       printSettings: DEFAULT_PRINT_SETTINGS,
@@ -240,10 +247,11 @@ export function makeLayoutFile(
       format,
       zipBaseName: layoutZipBaseName(source.layout.name),
       fileNameConfig: DEFAULT_EXPORT_FILE_NAME_CONFIG,
-      bridge: inProcessBridge(ensureFonts),
+      bridge: watched.bridge,
       pool: null,
       resolveMeshAsset: () => Promise.resolve(null),
     });
+    watched.rethrow();
     if (result.kind === 'nothing') throw new Error('The layout export made no file.');
     return {
       data: new Uint8Array(await result.zip.arrayBuffer()),

@@ -1,6 +1,7 @@
 import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
-import type { Layout } from '@/core/types';
+import type { DesignId, Layout } from '@/core/types';
+import type { BinParams } from '@/shared/types/bin';
 import { LAYOUT_LINK_MAX_CHARS, layoutLinkUrl } from '@/shared/plan/layoutLink';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { validateImport } from '@/shared/utils/validationImport';
@@ -9,11 +10,12 @@ import { CHECK_LAYOUT_LIMITS } from '../contract/layoutFile';
 import type { CheckLayoutData, CheckLayoutInput } from '../contract/layoutFile';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { checkLayout } from '../changes/layoutChecks';
-import { linkedDesignsForFiles } from '@/features/bin-designer/domain';
+import { countLabelPlates, linkedDesignsForFiles } from '@/features/bin-designer/domain';
+import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import {
   countLayoutBinFiles,
+  layoutFileTooLarge,
   linkedDesignIds,
-  tooManyBinFiles,
 } from '@/shared/plan/layoutPrintFiles';
 
 export interface CheckLayoutOutput extends ToolOutput<CheckLayoutData> {
@@ -55,10 +57,17 @@ async function layoutFileLink(
   const params = new Map(
     reads.flatMap(({ id, read }) => (read.ok ? [[id, read.value.params] as const] : []))
   );
-  const count = countLayoutBinFiles(layout, (id) => params.get(id) ?? null);
-  const tooMany = tooManyBinFiles(count);
-  if (tooMany !== null) {
-    return { link: null, lines: [`${tooMany} design_bins gives the file of each bin.`] };
+  const paramsOf = (id: DesignId): BinParams | null => params.get(id) ?? null;
+  const count = countLayoutBinFiles(layout, paramsOf);
+  const tooLarge = layoutFileTooLarge({
+    binFiles: count,
+    labelPlates: countLabelPlates(layout.bins, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm),
+  });
+  if (tooLarge !== null) {
+    return {
+      link: null,
+      lines: [`${tooLarge} design_bin gives the file of one design in each call.`],
+    };
   }
   const link =
     count === 0
@@ -69,7 +78,7 @@ async function layoutFileLink(
     link,
     lines: [
       ...refusals,
-      `For the ZIP of the print files in ${format.toUpperCase()}, give the person this download link. It works for 24 hours. It holds each bin with a design, their label plates, the baseplate and a manifest, as the export of the app with the default print settings. A bin with no design is not in it: design_bins gives the file of such a bin. The server makes the ZIP on the first open, which can take some minutes for a large layout: ${link}`,
+      `For the ZIP of the print files in ${format.toUpperCase()}, give the person this download link. It works for 24 hours. It holds each bin with a design, their label plates, the baseplate and a manifest, as the export of the app with the default print settings. A bin with no design is not in it: design_bin gives the file of such a bin. The server makes the ZIP on the first open, which can take some minutes for a large layout: ${link}`,
     ],
   };
 }

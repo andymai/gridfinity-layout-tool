@@ -18,7 +18,12 @@ import { runBaseplateSetup } from '@/agent/tools/baseplateSetup';
 import { baseplateSetupInput } from '@/agent/contract';
 import type { Layout } from '@/core/types';
 import { designId, gridUnits, heightUnits } from '@/core/types';
-import { LAYOUT_FILE_BIN_FILES_MAX } from '@/shared/plan/layoutPrintFiles';
+import {
+  LAYOUT_FILE_BIN_FILES_MAX,
+  LAYOUT_FILE_LABEL_PLATES_MAX,
+} from '@/shared/plan/layoutPrintFiles';
+import { STAGING_ID } from '@/core/constants';
+import { countLabelPlates } from '@/features/bin-designer/domain';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import {
   designForFiles,
@@ -255,6 +260,14 @@ const CAPTIONED_BIN = {
   ...SMALL_BIN,
   label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'text' },
 };
+const SOCKET_BIN: BinParams = {
+  ...DEFAULT_BIN_PARAMS,
+  width: 2,
+  depth: 1,
+  height: 3,
+  label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket', depth: 14 },
+  compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
+};
 
 describe('layoutExportForFiles', () => {
   it('reads each linked design as the designer would, and a missing or refused one as null', () => {
@@ -303,6 +316,25 @@ describe('layoutExportForFiles', () => {
     const fewer = { ...layout, bins: captioned.slice(0, 2), linkedDesigns };
     const ok = layoutExportForFiles(JSON.stringify(fewer));
     expect(ok.ok ? ok.value.binFiles : null).toBe(2);
+  });
+
+  it('refuses a layout whose label plates pass the limit, with one bin file for all', () => {
+    // Socket plates repeat for each placed bin, stashed ones too, but the bins share a file.
+    const perBin = countLabelPlates([{ linkedDesignId: 'd1', label: '' }], () => SOCKET_BIN, 0.4);
+    expect(perBin).toBeGreaterThan(1);
+    const count = Math.floor(LAYOUT_FILE_LABEL_PLATES_MAX / perBin) + 1;
+    const stashed = Array.from({ length: count }, () =>
+      createTestBin({ layerId: STAGING_ID, linkedDesignId: designId('d1') })
+    );
+    const layout = createTestLayout({ bins: stashed });
+    const linkedDesigns = [{ id: 'd1', name: 'Sockets', params: SOCKET_BIN }];
+    const read = layoutExportForFiles(JSON.stringify({ ...layout, linkedDesigns }));
+    expect(read.ok ? null : read.error.reason).toBe(
+      `The layout export makes ${count * perBin} label plates, and one print file link makes ${LAYOUT_FILE_LABEL_PLATES_MAX} at most.`
+    );
+    const fewer = { ...layout, bins: stashed.slice(0, count - 1), linkedDesigns };
+    const ok = layoutExportForFiles(JSON.stringify(fewer));
+    expect(ok.ok ? ok.value.binFiles : null).toBe(1);
   });
 });
 

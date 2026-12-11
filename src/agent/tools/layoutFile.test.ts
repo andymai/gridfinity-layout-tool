@@ -3,7 +3,10 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readFileSync } from 'node:fs';
 import { STAGING_ID } from '@/core/constants';
 import { LAYOUT_HASH_PREFIX, decodeLayoutLink } from '@/shared/plan/layoutLink';
-import { LAYOUT_FILE_BIN_FILES_MAX } from '@/shared/plan/layoutPrintFiles';
+import {
+  LAYOUT_FILE_BIN_FILES_MAX,
+  LAYOUT_FILE_LABEL_PLATES_MAX,
+} from '@/shared/plan/layoutPrintFiles';
 import { expectOk } from '@/test/testUtils';
 import { checkLayoutData, checkLayoutInput } from '../contract/layoutFile';
 import type { PrintFileKind } from '../contract/tool';
@@ -205,6 +208,30 @@ describe('runCheckLayout', () => {
       expect(asked).toEqual([]);
       expect(result.content).toContain(
         `The layout export makes ${count} bin files, and one print file link makes ${LAYOUT_FILE_BIN_FILES_MAX} at most.`
+      );
+    });
+
+    it('asks for no file when the label plates pass the limit of one link', async () => {
+      const sockets = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket', depth: 14 },
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
+      };
+      const stashed = {
+        ...file(),
+        bins: Array.from({ length: LAYOUT_FILE_LABEL_PLATES_MAX + 1 }, (_, n) =>
+          bin(`b${n}`, STAGING_ID, 0, 0, { width: 2, linkedDesignId: 'd1' })
+        ),
+        linkedDesigns: [{ id: 'd1', name: 'Sockets', params: sockets }],
+      };
+      const result = await withFile(stashed, 'stl');
+      expect(result.data?.fileLink).toBeUndefined();
+      expect(asked).toEqual([]);
+      expect(result.content).toMatch(
+        new RegExp(
+          `The layout export makes \\d+ label plates, and one print file link makes ${LAYOUT_FILE_LABEL_PLATES_MAX} at most\\. design_bin gives the file of one design in each call\\.`
+        )
       );
     });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin, DesignId } from '@/core/types';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { createTestBin } from '@/test/testUtils';
 import { countBinExports } from './placedBinExport';

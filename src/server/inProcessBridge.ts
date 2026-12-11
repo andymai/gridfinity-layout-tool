@@ -12,6 +12,7 @@ import { exportMargin } from '@/features/generation/worker/generators/baseplateM
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
 import { exportLabelPlates } from '@/features/generation/worker/generators/labelPlateBuilder';
 import { exportSplitBin } from '@/features/generation/worker/generators/splitBinBuilder';
+import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import type { LayoutExportBridge } from '@/shell/layoutExport/exportLayoutFiles';
 import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import { collectTextFontFamilies } from '@/shared/utils/textFonts';
@@ -73,5 +74,46 @@ export function inProcessBridge(ensureFonts: EnsureFonts): LayoutExportBridge {
       ...(await exportConnectorKey(params, format, options?.tolerance, options?.angularTolerance)),
       format,
     }),
+  };
+}
+
+export interface WatchedBridge {
+  readonly bridge: LayoutExportBridge;
+  /** Throws the first trap, after an export whose fallbacks caught it. */
+  readonly rethrow: () => void;
+}
+
+/**
+ * The layout export keeps a good archive when a label sheet or the baseplate fails, so a
+ * trap there never reaches `queued`, which replaces the kernel. This keeps the first trap,
+ * refuses each later call on the broken heap, and lets the caller raise the trap after.
+ */
+export function watchTraps(bridge: LayoutExportBridge): WatchedBridge {
+  let trap: Error | null = null;
+  const guard =
+    <Args extends unknown[], Result>(call: (...args: Args) => Promise<Result>) =>
+    async (...args: Args): Promise<Result> => {
+      if (trap !== null) throw trap;
+      try {
+        return await call(...args);
+      } catch (e) {
+        if (isWasmTrap(e)) trap ??= new Error('The kernel trapped.', { cause: e });
+        throw e;
+      }
+    };
+  return {
+    bridge: {
+      exportBin: guard(bridge.exportBin.bind(bridge)),
+      exportCombined: guard(bridge.exportCombined.bind(bridge)),
+      exportItem: guard(bridge.exportItem.bind(bridge)),
+      exportLabelPlates: guard(bridge.exportLabelPlates.bind(bridge)),
+      exportSplitBin: guard(bridge.exportSplitBin.bind(bridge)),
+      exportBaseplate: guard(bridge.exportBaseplate.bind(bridge)),
+      exportMargin: guard(bridge.exportMargin.bind(bridge)),
+      exportConnectorKey: guard(bridge.exportConnectorKey.bind(bridge)),
+    },
+    rethrow: () => {
+      if (trap !== null) throw trap;
+    },
   };
 }
