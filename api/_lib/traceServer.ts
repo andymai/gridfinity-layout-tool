@@ -18,7 +18,6 @@ export function traceServer(): TraceServer | null {
 
 const dailyCap = (): number => capFromEnv(process.env.TRACE_DAILY_CAP, DEFAULT_DAILY_CAP);
 
-/** Counts one trace token against `TRACE_DAILY_CAP`: false once today is past it. */
 export async function traceTokenAllowed(): Promise<boolean> {
   return (await countToday(traceTokensKey, 'Trace')) <= dailyCap();
 }

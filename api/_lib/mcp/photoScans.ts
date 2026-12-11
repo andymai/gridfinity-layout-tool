@@ -5,6 +5,8 @@ import {
   READ_PHOTO_SCAN_DESCRIPTION,
   START_PHOTO_SCAN_DESCRIPTION,
   START_PHOTO_UPLOAD_DESCRIPTION,
+  err,
+  ok,
   readPhotoScanData,
   readPhotoScanInput,
   runReadPhotoScan,
@@ -13,7 +15,7 @@ import {
   startPhotoUploadData,
   startPhotoUploadInput,
 } from '../agent/index.js';
-import type { PageStep, StoredPhotoScan } from '../agent/index.js';
+import type { PageStep, Result, StoredPhotoScan } from '../agent/index.js';
 import { checkRateLimit, getClientIP, getRedis } from '../rateLimit.js';
 import {
   scanSessionKey,
@@ -123,45 +125,45 @@ async function qrPng(link: string): Promise<string | null> {
 
 const NO_SCAN = `No open photo scan has that id. A scan lasts ${PHOTO_SCAN_LIMITS.MINUTES} minutes: call start_photo_scan for a new one.`;
 
-type Upload =
-  | { readonly token: string; readonly server: TraceServer }
-  | { readonly refused: string };
+interface Upload {
+  readonly token: string;
+  readonly server: TraceServer;
+}
 
 /**
  * A token for one photo of an open scan, counted against the caller's address,
  * the scan and the day. Throws when Redis does.
  */
-async function uploadToken(scan: string, address: string): Promise<Upload> {
+async function uploadToken(scan: string, address: string): Promise<Result<Upload, string>> {
   const server = traceServer();
   const redis = getRedis();
-  if (server === null || redis === null) return { refused: UNAVAILABLE };
+  if (server === null || redis === null) return err(UNAVAILABLE);
   const stored = await readPhotoScan(scan);
-  if (stored === null) return { refused: NO_SCAN };
+  if (stored === null) return err(NO_SCAN);
   if (stored.photos.length >= ASSISTANT_SCAN_PHOTOS) {
-    return {
-      refused: `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes. Call start_photo_scan for a new one.`,
-    };
+    return err(
+      `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes. Call start_photo_scan for a new one.`
+    );
   }
   const limit = await checkRateLimit(address, 'trace.token');
   if (!limit.allowed) {
-    return { refused: 'Too many photo uploads from this address. Try again in an hour.' };
+    return err('Too many photo uploads from this address. Try again in an hour.');
   }
   const key = scanSessionUploadsKey(scan);
   // Made with the scan's time left first, so that the count ends with the scan.
   await redis.set(key, '0', 'EX', Math.max(1, stored.expiresInSeconds), 'NX');
   if ((await redis.incr(key)) > UPLOADS_PER_SCAN) {
-    return {
-      refused: `This scan gave ${UPLOADS_PER_SCAN} upload commands, the most that it gives. Call start_photo_scan for a new one.`,
-    };
+    return err(
+      `This scan gave ${UPLOADS_PER_SCAN} upload commands, the most that it gives. Call start_photo_scan for a new one.`
+    );
   }
   if (!(await assistantTraceTokenAllowed())) {
-    return {
-      refused:
-        'The trace service reached its photos for today. Try again tomorrow, or use the link of start_photo_scan.',
-    };
+    return err(
+      'The trace service reached its photos for today. Try again tomorrow, or use the link of start_photo_scan.'
+    );
   }
   const token = mintTraceToken(server.secret, Math.floor(Date.now() / 1000), randomUUID(), scan);
-  return { token, server };
+  return ok({ token, server });
 }
 
 /** Starts a container while the agent runs the command. The token stays good for the photo. */
@@ -275,8 +277,9 @@ export function registerPhotoScanTools(server: McpServer, origin: string): void 
     async ({ scan }, ctx) => {
       // The door passes the request on, with its forwarded address.
       const address = ctx.http?.req ? getClientIP(ctx.http.req) : 'unknown';
-      const upload = await uploadToken(scan, address);
-      if ('refused' in upload) return { content: [text(upload.refused)], isError: true as const };
+      const minted = await uploadToken(scan, address);
+      if (!minted.ok) return { content: [text(minted.error)], isError: true as const };
+      const upload = minted.value;
       await warm(upload.server, upload.token);
       const url = `${upload.server.url}/photo`;
       const command = uploadCommand(url, upload.token);
