@@ -1,12 +1,25 @@
-import { createHmac } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import { describe, expect, it } from 'vitest';
-import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken, traceTokenValid } from './traceToken.js';
+import {
+  TRACE_TOKEN_TTL_SECONDS,
+  mintTraceToken,
+  relaySigned,
+  traceTokenValid,
+} from './traceToken.js';
 
 // The same literal sits in services/trace/tests/test_tokens.py: if either side
 // changes the format, one of the two tests fails.
 const PARITY_TOKEN =
   'v1.eyJleHAiOjE3MDAwMDAzMDAsIm5vbmNlIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAwIn0.zbqGY4j0XbiNeiCzkbmLluXiWah1cRGreN30KzdhT9w';
 const NOW = 1_700_000_000;
+// The same literals sit in services/trace/tests: a token for one photo of a
+// scan, and the header that the service relays the photo's outlines with.
+const SCAN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+const PARITY_SCAN_TOKEN =
+  'v1.eyJleHAiOjE3MDAwMDAzMDAsIm5vbmNlIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAwIiwic2NhbiI6IjNmMjUwNGUwLTRmODktNDFkMy05YTBjLTAzMDVlODJjMzMwMSJ9.fRszv589d0OyXJYfA6b6fuuc3O6cy1XgVadoOvbkrGE';
+const PARITY_RELAY = 'v1.1700000300.2lxY16Xffpn3yTBkpen9G92_wli6yAkMR2vKyyAv0jo';
+// The service signs a relay for 120 s, so it reaches the app before then.
+const RELAY_NOW = 1_700_000_200;
 
 describe('trace tokens', () => {
   it('signs the format the trace service verifies', () => {
@@ -44,5 +57,45 @@ describe('trace tokens', () => {
       const sig = createHmac('sha256', 's').update(signed).digest('base64url');
       expect(traceTokenValid('s', `${signed}.${sig}`, NOW)).toBe(false);
     }
+  });
+
+  it('names the scan of a token for one photo, as the service reads it', () => {
+    expect(mintTraceToken('parity-secret', NOW, '00000000-0000-4000-8000-000000000000', SCAN)).toBe(
+      PARITY_SCAN_TOKEN
+    );
+    expect(traceTokenValid('parity-secret', PARITY_SCAN_TOKEN, NOW)).toBe(true);
+  });
+});
+
+describe('relayed outlines', () => {
+  it('holds a header that the trace service signed for that scan and those outlines', () => {
+    expect(relaySigned('parity-secret', SCAN, '<svg/>', PARITY_RELAY, RELAY_NOW)).toBe(true);
+  });
+
+  it('refuses another scan, other outlines, another secret, a late or a malformed header', () => {
+    const other = '3f2504e0-4f89-41d3-9a0c-0305e82c3302';
+    expect(relaySigned('parity-secret', other, '<svg/>', PARITY_RELAY, RELAY_NOW)).toBe(false);
+    expect(relaySigned('parity-secret', SCAN, '<svg />', PARITY_RELAY, RELAY_NOW)).toBe(false);
+    expect(relaySigned('other', SCAN, '<svg/>', PARITY_RELAY, RELAY_NOW)).toBe(false);
+    expect(relaySigned('parity-secret', SCAN, '<svg/>', PARITY_RELAY, RELAY_NOW + 100)).toBe(false);
+    for (const header of [
+      undefined,
+      '',
+      'v1.only',
+      'v2.1700000300.x',
+      'v1.soon.x',
+      `${PARITY_RELAY}.x`,
+    ]) {
+      expect(relaySigned('parity-secret', SCAN, '<svg/>', header, RELAY_NOW)).toBe(false);
+    }
+  });
+
+  it('refuses a header that lives longer than the service gives one', () => {
+    const exp = NOW + 3600;
+    const digest = createHash('sha256').update('<svg/>').digest('hex');
+    const mac = createHmac('sha256', 's')
+      .update(`relay.v1.${SCAN}.${exp}.${digest}`)
+      .digest('base64url');
+    expect(relaySigned('s', SCAN, '<svg/>', `v1.${exp}.${mac}`, NOW)).toBe(false);
   });
 });

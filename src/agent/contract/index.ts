@@ -118,10 +118,13 @@ export {
   PHOTO_SCAN_LIMITS,
   READ_PHOTO_SCAN_DESCRIPTION,
   START_PHOTO_SCAN_DESCRIPTION,
+  START_PHOTO_UPLOAD_DESCRIPTION,
   readPhotoScanData,
   readPhotoScanInput,
   startPhotoScanData,
   startPhotoScanInput,
+  startPhotoUploadData,
+  startPhotoUploadInput,
 } from './photoScan';
 export type {
   PageStep,
@@ -129,6 +132,8 @@ export type {
   ReadPhotoScanInput,
   ScanPhoto,
   StartPhotoScanData,
+  StartPhotoUploadData,
+  StartPhotoUploadInput,
 } from './photoScan';
 export { PHOTO_SCAN_ID, SCAN_TRACE_REF } from './photoScanRef';
 export {

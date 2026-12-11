@@ -64,6 +64,24 @@ export const readPhotoScanData = z.object({
 });
 export type ReadPhotoScanData = z.infer<typeof readPhotoScanData>;
 
+export const startPhotoUploadInput = z
+  .object({
+    scan: z.string().regex(PHOTO_SCAN_ID).describe('The scan id that start_photo_scan gave.'),
+  })
+  .strict();
+export type StartPhotoUploadInput = z.infer<typeof startPhotoUploadInput>;
+
+export const startPhotoUploadData = z.object({
+  scan: z.string(),
+  url: z.string().describe("The app's trace service, which takes the photo."),
+  token: z.string().describe('The bearer token for one photo of this scan.'),
+  expiresInSeconds: z.number().int().describe('How long the token holds.'),
+  command: z.string().describe('The curl command that sends the photo, with PHOTO for its path.'),
+});
+export type StartPhotoUploadData = z.infer<typeof startPhotoUploadData>;
+
+export const START_PHOTO_UPLOAD_DESCRIPTION = `Send one photo file from this computer to an open photo scan, when you can run a shell command and the person has the photo as a file. Returns a curl command for one photo. The app's trace service traces the photo as the scan page does, adds the outlines to the scan, and answers with a picture of the outlines on the photo. The service does not keep the photo: only the outlines reach the scan. Show the picture to the person and ask which outlines are right, then call read_photo_scan and cut pockets only from those. When you cannot run a command, give the person the link of start_photo_scan.`;
+
 export const START_PHOTO_SCAN_DESCRIPTION = `Open a photo scan: a page of the app where the person photographs tools on a sheet of paper, a printed calibration sheet, a baseplate or next to a bank card, and the app traces each tool to its outline in mm. The person reviews the outlines on that page and removes a wrong one before the page sends them, and can send up to ${PHOTO_SCAN_LIMITS.PHOTOS} photos. The page traces on their device, or on the app's GPU server when their setting allows it. The scan lasts ${PHOTO_SCAN_LIMITS.MINUTES} minutes. Returns the link and a QR code of it for a phone. Give the person the link, ask them to tell you when the page has sent the photos, then call read_photo_scan.`;
 
 export const READ_PHOTO_SCAN_DESCRIPTION =

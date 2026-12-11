@@ -129,6 +129,8 @@ Our OAuth 2.1 server gives an assistant a token for a maker's account. Off unles
 
 With `MCP_PHOTO_TRACE_ENABLED=true`, `/api/mcp` and `/api/mcp/account` list `start_photo_scan` and `read_photo_scan`. A scan is a phone-scan session (`scan-session/[token].ts`) whose record holds `assistant: true` and lives 30 minutes. Its page is `/scan/<id>?for=assistant`. Each upload to it adds a photo to `scan:session:<id>:photos`, up to 8 (409 past that), and none replaces another. `read_photo_scan` parses each photo's SVG into outlines (`src/agent/tools/photoScan.ts`), and `design_bin` takes `trace "<id>.p<n>.t<n>"` in a path pocket through `ToolContext.scanPhotos`. The photo stays on the device or goes to the GPU trace service as in the app; only the outlines reach Redis. Opening a scan counts as an MCP call (`mcp.call`, the daily cap), and an upload counts against `scan.upload`.
 
+With the trace service on too (`_lib/traceServer.ts`), both list `start_photo_upload`: a curl command with a 5-minute token whose `scan` claim names one open scan. The service relays the outlines with `X-Trace-Relay`, which `relaySigned` checks, and a signed relay skips `scan.upload`. A scan gives 16 tokens, each held to `trace.token` and to half of `TRACE_DAILY_CAP`.
+
 On `/api/mcp/account`, `save_design` reads the same traces, and `save_cutouts` (`library:write`) saves pockets of a design link as one item of the cutout library (`AccountStore.addCutoutItem`, `clib_<uuid>`). It is listed only while both `MCP_PHOTO_TRACE_ENABLED` and `CUTOUT_LIBRARY_SYNC_ENABLED` are `true`. The item passes the validation of a client `PUT` to `/api/sync/cutoutItems`, so it syncs to the app as any other item.
 
 ## GPU trace token (`trace-token.ts`, `_lib/traceToken.ts`)

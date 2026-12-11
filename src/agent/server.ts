@@ -19,10 +19,13 @@ export {
   PHOTO_SCAN_LIMITS,
   READ_PHOTO_SCAN_DESCRIPTION,
   START_PHOTO_SCAN_DESCRIPTION,
+  START_PHOTO_UPLOAD_DESCRIPTION,
   readPhotoScanData,
   readPhotoScanInput,
   startPhotoScanData,
   startPhotoScanInput,
+  startPhotoUploadData,
+  startPhotoUploadInput,
 } from './contract/photoScan';
 export type { PageStep } from './contract/photoScan';
 export { runReadPhotoScan } from './tools/photoScan';

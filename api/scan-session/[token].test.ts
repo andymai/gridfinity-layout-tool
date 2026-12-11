@@ -5,8 +5,8 @@
  * rather than 500.
  */
 
-import { randomUUID } from 'crypto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { createHash, createHmac, randomUUID } from 'crypto';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const mocks = vi.hoisted(() => ({
@@ -65,14 +65,25 @@ function createResponse() {
 
 const TOKEN = randomUUID();
 
-async function handle(method: string, token: unknown = TOKEN, body: unknown = {}) {
+async function handle(
+  method: string,
+  token: unknown = TOKEN,
+  body: unknown = {},
+  headers: Record<string, string> = {}
+) {
   const res = createResponse();
   const mod = await import('./[token].js');
-  await mod.default(
-    { method, query: { token }, headers: {}, body } as unknown as VercelRequest,
-    res
-  );
+  await mod.default({ method, query: { token }, headers, body } as unknown as VercelRequest, res);
   return res;
+}
+
+/** The header that the trace service relays outlines with, as services/trace/trace_service/relay.py signs it. */
+function relayHeader(secret: string, scan: string, svg: string, exp: number): string {
+  const digest = createHash('sha256').update(svg).digest('hex');
+  const mac = createHmac('sha256', secret)
+    .update(`relay.v1.${scan}.${exp}.${digest}`)
+    .digest('base64url');
+  return `v1.${exp}.${mac}`;
 }
 
 /** What Redis holds for the session, and the newest report of its phone. */
@@ -105,7 +116,7 @@ describe('scan-session/[token]', () => {
     mocks.zadd.mockReturnValue(chain);
     mocks.zremrangebyrank.mockReturnValue(chain);
     mocks.expire.mockReturnValue(chain);
-    mocks.appendAssistantScanPhoto.mockResolvedValue('added');
+    mocks.appendAssistantScanPhoto.mockResolvedValue({ photo: 3 });
     mocks.get.mockResolvedValue(
       JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z' })
     );
@@ -154,12 +165,13 @@ describe('scan-session/[token]', () => {
       expect(flag).toBe('KEEPTTL');
     });
 
-    it('adds each photo of a scan for an assistant to its list', async () => {
+    it('adds each photo of a scan for an assistant to its list, and gives its number', async () => {
       stored(
         JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z', assistant: true })
       );
       const res = await handle('POST', TOKEN, { svg: '<svg/>', seq: 1700 });
       expect(res._status).toBe(200);
+      expect(res._body).toEqual({ ok: true, photo: 3 });
       expect(mocks.appendAssistantScanPhoto).toHaveBeenCalledWith(expect.anything(), TOKEN, {
         svg: '<svg/>',
         seq: 1700,
@@ -187,6 +199,48 @@ describe('scan-session/[token]', () => {
       mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
       const res = await handle('POST');
       expect(res._status).toBe(429);
+    });
+
+    describe('relayed by the trace service', () => {
+      const SECRET = 'relay-secret';
+      const now = () => Math.floor(Date.now() / 1000);
+
+      beforeEach(() => {
+        vi.stubEnv('TRACE_TOKEN_SECRET', SECRET);
+        stored(
+          JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z', assistant: true })
+        );
+        mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+      });
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+
+      it('takes the outlines without the limit of one address, which every assistant shares', async () => {
+        const header = relayHeader(SECRET, TOKEN, '<svg/>', now() + 120);
+        const res = await handle('POST', TOKEN, { svg: '<svg/>' }, { 'x-trace-relay': header });
+        expect(res._status).toBe(200);
+        expect(res._body).toEqual({ ok: true, photo: 3 });
+        expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['another scan', () => relayHeader(SECRET, randomUUID(), '<svg/>', now() + 120)],
+        ['other outlines', () => relayHeader(SECRET, TOKEN, '<svg />', now() + 120)],
+        ['another secret', () => relayHeader('other', TOKEN, '<svg/>', now() + 120)],
+        ['an old header', () => relayHeader(SECRET, TOKEN, '<svg/>', now() - 1)],
+      ])('holds a header for %s to the limit of its address', async (_, header) => {
+        const res = await handle('POST', TOKEN, { svg: '<svg/>' }, { 'x-trace-relay': header() });
+        expect(res._status).toBe(429);
+        expect(mocks.appendAssistantScanPhoto).not.toHaveBeenCalled();
+      });
+
+      it('holds every upload to the limit while the app has no trace secret', async () => {
+        vi.stubEnv('TRACE_TOKEN_SECRET', '');
+        const header = relayHeader('', TOKEN, '<svg/>', now() + 120);
+        const res = await handle('POST', TOKEN, { svg: '<svg/>' }, { 'x-trace-relay': header });
+        expect(res._status).toBe(429);
+      });
     });
   });
 

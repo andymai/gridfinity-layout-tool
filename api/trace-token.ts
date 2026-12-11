@@ -1,9 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { capFromEnv, countToday } from './_lib/dailyCount.js';
 import { checkRateLimit, getClientIP } from './_lib/rateLimit.js';
 import { logger } from './_lib/logger.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
-import { traceTokensKey } from './_lib/redisKeys.js';
 import {
   ErrorCode,
   methodNotAllowed,
@@ -11,22 +9,8 @@ import {
   sendError,
   serviceUnavailable,
 } from './_lib/shared.js';
+import { traceServer, traceTokenAllowed } from './_lib/traceServer.js';
 import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken } from './_lib/traceToken.js';
-
-const DEFAULT_DAILY_CAP = 2_000;
-
-interface TraceServer {
-  readonly url: string;
-  readonly secret: string;
-}
-
-/** The trace service, or null while it is switched off or not configured. */
-function traceServer(): TraceServer | null {
-  const url = process.env.TRACE_SERVER_URL;
-  const secret = process.env.TRACE_TOKEN_SECRET;
-  if (process.env.TRACE_SERVER_ENABLED !== 'true' || !url || !secret) return null;
-  return { url: url.replace(/\/+$/, ''), secret };
-}
 
 /**
  * GET: whether server tracing is on, so the app shows its Labs card and asks
@@ -57,8 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!rateLimit.allowed) {
       return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many traces. Try again later.');
     }
-    const cap = capFromEnv(process.env.TRACE_DAILY_CAP, DEFAULT_DAILY_CAP);
-    if ((await countToday(traceTokensKey, 'Trace')) > cap) {
+    if (!(await traceTokenAllowed())) {
       return serviceUnavailable(res, 'Server tracing is busy today.');
     }
     const now = Math.floor(Date.now() / 1000);
