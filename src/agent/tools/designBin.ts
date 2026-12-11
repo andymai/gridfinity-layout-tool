@@ -17,6 +17,7 @@ import {
   DESIGN_HASH_PREFIX,
   DESIGN_LINK_MAX_CHARS,
   decodeDesignLink,
+  designFileJson,
   designLinkUrl,
 } from '@/shared/plan/designLink';
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
@@ -249,6 +250,13 @@ export async function runDesignBin(
       `The design is too large for a link (${url.error.chars} of ${DESIGN_LINK_MAX_CHARS} characters).`
     );
   }
+  // The settings with each pocket: a file import builds no tool set from a recipe.
+  const fileLink =
+    input.exportFormat === undefined || context.printFileLink === undefined
+      ? null
+      : await context.printFileLink(designFileJson({ name, params: settings }), input.exportFormat);
+  const dialogLink = exportUrl !== null && isOk(exportUrl) ? exportUrl.value : null;
+  const format = input.exportFormat?.toUpperCase() ?? '';
   const mm = binDesignSizeMm(settings);
   const size = {
     width: number(settings.width, 0),
@@ -302,11 +310,18 @@ export async function runDesignBin(
       : `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found:`,
     ...findings.map((finding) => `- ${finding.text}`),
     `Open it in the bin designer as a new design: ${url.value}`,
-    ...(exportUrl !== null && isOk(exportUrl)
-      ? [
-          `For the ${input.exportFormat?.toUpperCase()} file, give the person this link. It opens the design with the export dialog open, and the person starts the download there: ${exportUrl.value}`,
-        ]
-      : []),
+    ...(fileLink === null
+      ? []
+      : [
+          `For the ${format} file, give the person this download link. It works for 24 hours. The server makes the file on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece: ${fileLink}`,
+        ]),
+    ...(dialogLink === null
+      ? []
+      : [
+          fileLink === null
+            ? `For the ${format} file, give the person this link. It opens the design with the export dialog open, and the person starts the download there: ${dialogLink}`
+            : `To split the bin for the print bed or to use their own print settings, the person opens the export dialog with this link instead: ${dialogLink}`,
+        ]),
     'To change this design again, call design_bin with this link as base.',
     `The settings, as the bin designer stores them, with no cutouts: the link holds those. ${UNITS}`,
     JSON.stringify(stored),
@@ -326,7 +341,8 @@ export async function runDesignBin(
       bedMm,
       findings,
       link: url.value,
-      ...(exportUrl !== null && isOk(exportUrl) ? { exportLink: exportUrl.value } : {}),
+      ...(dialogLink === null ? {} : { exportLink: dialogLink }),
+      ...(fileLink === null ? {} : { fileLink }),
     },
   };
 }

@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { BIN_FILE_FORMATS, BIN_FILES_APP_VERSION } from './binFiles/index.js';
 import type { BinFileFormat } from './binFiles/index.js';
 import { binFilesLinkKey } from './redisKeys.js';
 import { getRedis } from './rateLimit.js';
@@ -20,8 +19,12 @@ export function isBinFilesLinkId(id: unknown): id is string {
   return typeof id === 'string' && UUID_RE.test(id);
 }
 
+// The MCP functions make links, and a value import of the bundle would load the
+// kernel into each of them. The key type keeps this list equal to the bundle's.
+const FORMATS: Record<BinFileFormat, true> = { stl: true, '3mf': true, step: true };
+
 export function isBinFileFormat(format: unknown): format is BinFileFormat {
-  return (BIN_FILE_FORMATS as readonly unknown[]).includes(format);
+  return typeof format === 'string' && Object.hasOwn(FORMATS, format);
 }
 
 /**
@@ -59,13 +62,13 @@ export function parseBinFilesLinkRecord(raw: string): BinFilesLinkRecord | null 
  * The Blob folder of a design's file. The app version is in the hash, so a
  * release that changes the geometry makes the file again.
  */
-export function binFilesFolder(record: BinFilesLinkRecord): string {
+export function binFilesFolder(record: BinFilesLinkRecord, appVersion: string): string {
   const hash = createHash('sha256')
     .update(record.design)
     .update('\0')
     .update(record.format)
     .update('\0')
-    .update(BIN_FILES_APP_VERSION)
+    .update(appVersion)
     .digest('hex');
   return `bin-files/${hash}/`;
 }

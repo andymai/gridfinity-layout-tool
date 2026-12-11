@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { designForFiles, makeBinFile } from '../_lib/binFiles/index.js';
+import { BIN_FILES_APP_VERSION, designForFiles, makeBinFile } from '../_lib/binFiles/index.js';
 import {
   BIN_FILES_DEFAULT_DAILY_CAP,
   binFilesFolder,
@@ -70,7 +70,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 422, ErrorCode.VALIDATION_ERROR, design.error.reason);
     }
 
-    const folder = binFilesFolder(record);
+    const folder = binFilesFolder(record, BIN_FILES_APP_VERSION);
     const existing = await firstBlobUrlUnder(folder);
     if (existing !== null) return res.redirect(302, existing);
 
