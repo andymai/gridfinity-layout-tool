@@ -348,6 +348,39 @@ jobs:
           REDIS_TEST_URL: redis://localhost:6379
         run: pnpm vitest run --project=integration
 
+  # The bin designer panel's layout guard needs a real browser: jsdom performs
+  # no layout. Its own job, outside the unit test gate, so the ruleset can
+  # require it or not on its own.
+  panel-layout:
+    name: Panel layout
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm + Node and install dependencies
+        uses: ./.github/actions/setup-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check the designer panel layout
+        run: pnpm exec playwright test e2e/bin-designer/panel-layout.spec.ts --project=chromium
+
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panel-layout-traces
+          path: test-results/
+          retention-days: 7
+
   # Single stable gate that passes only if every Unit Tests shard passed.
   # Branch protection requires this one context instead of the individual
   # shard names, so shard/group counts can change without updating the ruleset.
