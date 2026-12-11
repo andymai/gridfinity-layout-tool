@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.573.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.573.0...gridfinity-layout-tool-v4.573.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **factory:** read a null mergeable state as not known yet ([#5802](https://github.com/andymai/gridfinity-layout-tool/issues/5802)) ([7061f8b](https://github.com/andymai/gridfinity-layout-tool/commit/7061f8baae2e71bee036680db65fee4c232c9b09))
+* **mcp:** name the 503 answers that an upload sends again ([#5799](https://github.com/andymai/gridfinity-layout-tool/issues/5799)) ([1d52a87](https://github.com/andymai/gridfinity-layout-tool/commit/1d52a87079f8f6293ab9930445ac47c318deed7e))
+
 ## [4.573.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.572.1...gridfinity-layout-tool-v4.573.0) (2026-12-11)
 
 
