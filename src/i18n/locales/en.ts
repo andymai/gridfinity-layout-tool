@@ -2638,11 +2638,9 @@ const en: Record<string, string> = {
   'binDesigner.textColor.turnOnMultiColor': 'Turn on multi-color',
   'binDesigner.textMode.throughCutStencilNote':
     'Through-cut uses Allerta Stencil so letter centers stay attached.',
-  'binDesigner.textFont': 'Font',
   'binDesigner.tabText.sharedTypeNote':
     'Case, size and tracking come from the design-wide type style.',
   'binDesigner.tabText.editTypography': 'Open typography',
-  'binDesigner.textDepth': 'Text depth',
   'binDesigner.textSize': 'Label size',
   'binDesigner.textSizeMax': 'Max label size',
   'binDesigner.textSizeCapHint': 'Tabs in a row share a size, so a longer label shrinks the rest.',

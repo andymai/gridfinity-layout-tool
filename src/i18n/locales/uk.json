@@ -2423,8 +2423,6 @@
   "binDesigner.tags.suggestionsLabel": "Наявні теги",
   "binDesigner.tabText.sharedTypeNote": "Регістр, розмір і трекінг береться зі стилю типографіки всього дизайну.",
   "binDesigner.tabText.editTypography": "Відкрити типографіку",
-  "binDesigner.textDepth": "Глибина тексту",
-  "binDesigner.textFont": "Шрифт",
   "binDesigner.textMode": "Оздоблення",
   "binDesigner.textMode.emboss": "Тиснення",
   "binDesigner.textMode.engrave": "Гравірувати",

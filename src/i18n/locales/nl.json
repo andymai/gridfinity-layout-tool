@@ -2359,8 +2359,6 @@
   "binDesigner.tags.suggestionsLabel": "Bestaande labels",
   "binDesigner.tabText.sharedTypeNote": "Kapitalisatie, grootte en spatiëring komen uit de designbrede typografiestijl.",
   "binDesigner.tabText.editTypography": "Typografie openen",
-  "binDesigner.textDepth": "Tekstdiepte",
-  "binDesigner.textFont": "Lettertype",
   "binDesigner.textMode": "Afwerking",
   "binDesigner.textMode.emboss": "Reliëf",
   "binDesigner.textMode.engrave": "Graveren",

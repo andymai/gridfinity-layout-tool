@@ -2359,8 +2359,6 @@
   "binDesigner.tags.suggestionsLabel": "Etiquetas existentes",
   "binDesigner.tabText.sharedTypeNote": "Caixa, tamanho e espaçamento vêm do estilo tipográfico do design.",
   "binDesigner.tabText.editTypography": "Abrir tipografia",
-  "binDesigner.textDepth": "Profundidade do texto",
-  "binDesigner.textFont": "Fonte",
   "binDesigner.textMode": "Acabamento",
   "binDesigner.textMode.emboss": "Relevo",
   "binDesigner.textMode.engrave": "Gravar",

@@ -2327,8 +2327,6 @@
   "binDesigner.tags.suggestionsLabel": "기존 태그",
   "binDesigner.tabText.sharedTypeNote": "대소문자·크기·자간은 디자인 전체 타이포그래피 스타일을 따릅니다.",
   "binDesigner.tabText.editTypography": "타이포그래피 열기",
-  "binDesigner.textDepth": "텍스트 깊이",
-  "binDesigner.textFont": "글꼴",
   "binDesigner.textMode": "마감",
   "binDesigner.textMode.emboss": "양각",
   "binDesigner.textMode.engrave": "음각",
