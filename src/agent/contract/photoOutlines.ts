@@ -129,7 +129,6 @@ const MISSING: Record<NonNullable<ReadPhotoOutlinesData['missing']>, string> = {
 };
 
 const NO_SCALE_WAY = 'ask the reader for the real length of one tool, and scale the px sizes by it';
-/** The app reads no ruler in a photo by itself, and a model that sums its traced pieces gets a wrong scale. */
 const RULER_WAY =
   'A ruler or a tape measure in the photo gives no scale that the app reads. Take no scale from its outlines: the trace often cuts it into pieces, and a ruler is longer than its marks. Trace a photo in the cutout editor reads it: Draw a ruler marks a known length on it, and the Ask AI button there sends the scan with that scale (read_page /cutouts/photo-trace).';
 
