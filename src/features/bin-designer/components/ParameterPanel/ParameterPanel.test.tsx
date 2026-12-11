@@ -29,6 +29,16 @@ describe('ParameterPanel', () => {
     expect(screen.getByRole('button', { name: 'Finishing' })).toBeInTheDocument();
   });
 
+  it('drops the community card icon in a narrow panel so the hint keeps one line', () => {
+    render(<ParameterPanel />);
+
+    const icon = screen.getByTestId('community-entry-icon');
+    expect(icon).toHaveClass('@max-[18rem]:hidden');
+    expect(icon.closest('.\\@container')).toContainElement(
+      screen.getByText('Bins other makers shared')
+    );
+  });
+
   it('switches to the compact rail from the view toggle', () => {
     render(<ParameterPanel />);
 

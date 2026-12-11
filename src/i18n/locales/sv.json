@@ -1810,7 +1810,7 @@
   "binDesigner.lid.section.text": "Locktext",
   "binDesigner.lid.section.topSurface": "Ovansida",
   "binDesigner.lid.section.tray": "Organiseringsbricka",
-  "binDesigner.lid.separateStackPlate": "Separat bottenplatta (limmas fast)",
+  "binDesigner.lid.separateStackPlate": "Fastlimmad bottenplatta",
   "binDesigner.lid.separateStackPlateHint": "Bottenplattan skrivs ut platt för sig (rutnät upp, limyta ner) så att locket förblir stödfritt. Limma fast den på lockets ovansida efter utskrift.",
   "binDesigner.lid.side.back": "Bak",
   "binDesigner.lid.side.front": "Fram",
