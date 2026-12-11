@@ -23,7 +23,8 @@ function literalAfter(text, start, open, close) {
   let depth = 0;
   for (let i = from; i < text.length; i += 1) {
     if (text[i] === open) depth += 1;
-    else if (text[i] === close && --depth === 0) return { body: text.slice(from + 1, i), at: from + 1 };
+    else if (text[i] === close && --depth === 0)
+      return { body: text.slice(from + 1, i), at: from + 1 };
   }
   return null;
 }
@@ -34,7 +35,8 @@ function topLevelObjects(body) {
   let begin = -1;
   for (let i = 0; i < body.length; i += 1) {
     if (body[i] === '{' && depth++ === 0) begin = i;
-    else if (body[i] === '}' && --depth === 0) objects.push({ text: body.slice(begin, i + 1), at: begin });
+    else if (body[i] === '}' && --depth === 0)
+      objects.push({ text: body.slice(begin, i + 1), at: begin });
   }
   return objects;
 }
@@ -48,7 +50,9 @@ function shortcutKeys() {
   if (decl < 0) return new Map();
   const block = literalAfter(text, decl, '{', '}');
   const keys = new Map();
-  for (const m of (block?.body ?? '').matchAll(/\b([A-Z][A-Z0-9_]*)\s*:\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g)) {
+  for (const m of (block?.body ?? '').matchAll(
+    /\b([A-Z][A-Z0-9_]*)\s*:\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g
+  )) {
     const strings = [...m[2].matchAll(/['"]([^'"]*)['"]/g)].map((s) => s[1]);
     keys.set(m[1], m[2].startsWith('[') ? strings : strings[0]);
   }
@@ -146,7 +150,11 @@ function extract() {
       ],
     };
     const module = moduleOf(category);
-    relationships[`contains:${module}->${entityId}`] = { kind: 'contains', from: module, to: entityId };
+    relationships[`contains:${module}->${entityId}`] = {
+      kind: 'contains',
+      from: module,
+      to: entityId,
+    };
   }
   return { entities, relationships };
 }
