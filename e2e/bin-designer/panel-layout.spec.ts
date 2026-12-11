@@ -266,11 +266,17 @@ async function openDesigner(page: Page, view: string, width: number): Promise<vo
     [VIEW_MODE_KEY, PANEL_WIDTH_KEY, view, String(width)] as const
   );
   await page.goto('/designer');
+  // The production build serves a prerendered panel first, then swaps in the
+  // app behind a full-page spinner. Only the live app mounts the 3D canvas.
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 120_000 });
   await expect(page.getByPlaceholder(/^Search settings/)).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready);
   await settle(page);
-  const panelWidth = (await panel(page).boundingBox())?.width ?? 0;
-  expect(Math.round(panelWidth)).toBe(width);
+  await expect
+    .poll(async () => Math.round((await panel(page).boundingBox())?.width ?? 0), {
+      timeout: 30_000,
+    })
+    .toBe(width);
 }
 
 /** The rail's group tabs, or a single no-op step for the scroll view. */
