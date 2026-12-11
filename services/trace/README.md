@@ -98,7 +98,9 @@ modal deploy modal_app.py      # from this folder, as app gflt-trace
 ```
 
 It needs two Modal secrets, created by hand. `huggingface` holds `HF_TOKEN`
-for the gated SAM 3 weights, and only the image build reads it. `gflt-trace`
+for the gated SAM 3 weights, and only the image step that downloads them reads
+it. That step runs again when `trace_service/pins.py` or a package version
+changes, not when the source does. `gflt-trace`
 holds `TRACE_TOKEN_SECRET`, `TRACE_ALLOWED_ORIGINS` and, for `/photo`,
 `TRACE_APP_ORIGIN`. `TRACE_MODAL_APP` and
 `TRACE_MODAL_SECRET` deploy another copy under other names.
