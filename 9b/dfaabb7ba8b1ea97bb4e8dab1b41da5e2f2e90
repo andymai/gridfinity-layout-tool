@@ -1,0 +1,60 @@
+src/agent/contract/tool.ts
+  s_eabd821adbd889::t_af134ce8c0607a 12,21
+src/shell/layoutExport/layoutExportFiles.ts
+  s_eabd821adbd889::t_2b3b9e34c64d90 8
+  s_eabd821adbd889::t_9ab0a17a1ff018 17-26
+src/agent/contract/layoutFile.ts
+  s_eabd821adbd889::t_af134ce8c0607a 2,17-22,49-54
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_eabd821adbd889::t_2b3b9e34c64d90 18-19
+  s_eabd821adbd889::t_9ab0a17a1ff018 20
+src/server/binFiles.ts
+  s_eabd821adbd889::t_a7d5c7a3bc0173 49,257-258,264
+  s_eabd821adbd889::t_9ab0a17a1ff018 46-48,175-247
+  s_eabd821adbd889::t_f5874f4e01c3c9 248
+src/server/binFiles.test.ts
+  s_eabd821adbd889::t_c6d0d26ff6d0e3 20-29,237-292,296-302
+  s_eabd821adbd889::t_9ab0a17a1ff018 293-295
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_eabd821adbd889::t_9ab0a17a1ff018 19,47-48
+api/_lib/binFilesLink.ts
+  s_eabd821adbd889::t_50cf705c491a9a 10-11,14,64
+src/agent/tools/layoutFile.ts
+  s_eabd821adbd889::t_af134ce8c0607a 31-34,100-110,124
+api/bin-files/[id].ts
+  s_eabd821adbd889::t_50cf705c491a9a 7,11,57-62
+src/agent/tools/layoutFile.test.ts
+  s_eabd821adbd889::t_bc823fa274f0e5 1,7,130-168
+  s_eabd821adbd889::t_86c4da7acf5635 40,57-58,63,65,70-71,82,84,89-90,102,111,116,122,127
+  s_eabd821adbd889::t_f0ba52736e3591 169
+api/bin-files/[id].test.ts
+  s_eabd821adbd889::t_56a4c43446b33a 21,79-85,165,255-286
+  s_eabd821adbd889::t_b03931f2e53057 287-290
+src/server/inProcessBridge.ts
+  s_eabd821adbd889::t_b91567505ef6df 1-69
+  s_eabd821adbd889::t_77f2eed8cc3143 70-72
+  s_eabd821adbd889::t_aa0da96b5f9679 73-75
+api/_lib/mcp/printFiles.test.ts
+  s_eabd821adbd889::t_56a4c43446b33a 38-63,168-180
+  s_eabd821adbd889::t_d8cd03178db95b 181
+api/_lib/mcp/server.ts
+  s_eabd821adbd889::t_50cf705c491a9a 241,258-268
+api/_lib/binFiles/index.ts
+  s_eabd821adbd889::t_50cf705c491a9a 8,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9bdfaabb7ba8b1ea97bb4e8dab1b41da5e2f2e90",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
