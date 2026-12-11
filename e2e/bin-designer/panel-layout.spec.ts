@@ -1,19 +1,11 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 
-/**
- * Layout guard for the bin designer's settings panel.
- *
- * This lives in e2e because the faults are geometric: jsdom performs no
- * layout, so a control that spills out of its row or a label that wraps is
- * invisible to a unit test. Each run opens every group of one panel view at
- * one panel width, turns on the features that reveal the most controls, and
- * measures the rendered boxes.
- *
- * KNOWN_LAYOUT_FAULTS is a ratchet. A fault that is not listed fails, and a
- * listed fault that no longer occurs fails too, so a fix must delete its entry
- * and the list can only shrink. Adding an entry is loosening the guard.
- */
+// This lives in e2e because the faults are geometric: jsdom performs no
+// layout, so a unit test cannot see a control that spills out of its row.
+//
+// KNOWN_LAYOUT_FAULTS is a ratchet. A listed fault that no longer occurs fails
+// too, so a fix must delete its entry. Adding an entry loosens the guard.
 
 const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 clipped [bd-colors] "Label tab"',
@@ -21,7 +13,11 @@ const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 clipped [bd-label-tabs] "Label tab"',
   'rail@280 clipped [bd-label-tabs] "Text color"',
   'rail@280 clipped [bd-type] "Text color"',
-  'rail@280 h-scroll',
+  'rail@280 h-scroll "Features"',
+  'rail@280 h-scroll "Interior"',
+  'rail@280 h-scroll "Print"',
+  'rail@280 h-scroll "Shape"',
+  'rail@280 h-scroll "Style"',
   'rail@280 spill [bd-dimensions] "Increase Depth"',
   'rail@280 spill [bd-dimensions] "Increase Width"',
   'rail@280 spill [bd-lid] "100"',
@@ -37,8 +33,10 @@ const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 wraps [bd-interior] "Custom cutouts"',
   'rail@280 wraps [bd-interior] "Removable dividers"',
   'rail@280 wraps [bd-label-tabs] "One per compartment"',
+  'rail@280 wraps [bd-label-tabs] "Supports in body color"',
   'rail@280 wraps [bd-label-tabs] "Swappable label"',
   'rail@280 wraps [bd-label-tabs] "Through-cut"',
+  'rail@280 wraps [bd-lid] "Separate baseplate (glue-on)"',
   'rail@280 wraps [bd-type] "Bold sans caps"',
   'rail@280 wraps [bd-type] "Monospace caps"',
   'rail@280 wraps [bd-type] "Tall narrow caps"',
@@ -149,7 +147,6 @@ async function fillCaptions(page: Page): Promise<void> {
   }
 }
 
-/** Opens every disclosure whose content is a region, skipping menus and popovers. */
 async function expandDisclosures(page: Page): Promise<void> {
   const root = panel(page);
   for (let pass = 0; pass < 4; pass++) {
@@ -173,9 +170,9 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(300);
 }
 
-async function measureFaults(page: Page, prefix: string): Promise<string[]> {
+async function measureFaults(page: Page, prefix: string, group: string): Promise<string[]> {
   return panel(page).evaluate(
-    (aside, { prefix, spill, maxWords }) => {
+    (aside, { prefix, group, spill, maxWords }) => {
       const box = aside.getBoundingClientRect();
       const faults = new Set<string>();
       const visible = (el: Element) =>
@@ -204,7 +201,7 @@ async function measureFaults(page: Page, prefix: string): Promise<string[]> {
           (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
           el.scrollWidth > el.clientWidth + 1
         ) {
-          faults.add(`${prefix} h-scroll`);
+          faults.add(`${prefix} h-scroll ${where(el)}"${group}"`);
         }
 
         if (rect.right > box.right + 1 || rect.left < box.left - 1) {
@@ -232,7 +229,7 @@ async function measureFaults(page: Page, prefix: string): Promise<string[]> {
         }
 
         const role = el.getAttribute('role');
-        if (el.tagName === 'BUTTON' || role === 'radio' || role === 'tab') {
+        if (['BUTTON', 'LABEL'].includes(el.tagName) || role === 'radio' || role === 'tab') {
           const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             const text = node.textContent?.trim() ?? '';
@@ -253,7 +250,7 @@ async function measureFaults(page: Page, prefix: string): Promise<string[]> {
       }
       return [...faults];
     },
-    { prefix, spill: SPILL_TOLERANCE_PX, maxWords: SHORT_LABEL_MAX_WORDS }
+    { prefix, group, spill: SPILL_TOLERANCE_PX, maxWords: SHORT_LABEL_MAX_WORDS }
   );
 }
 
@@ -279,16 +276,28 @@ async function openDesigner(page: Page, view: string, width: number): Promise<vo
     .toBe(width);
 }
 
-/** The rail's group tabs, or a single no-op step for the scroll view. */
-async function groupSteps(page: Page, view: string): Promise<(() => Promise<void>)[]> {
-  if (view === 'scroll') return [async () => {}];
+interface GroupStep {
+  name: string;
+  open: () => Promise<void>;
+}
+
+async function groupSteps(page: Page, view: string): Promise<GroupStep[]> {
+  if (view === 'scroll') return [{ name: 'all groups', open: async () => {} }];
   const tabs = page.getByRole('tablist', { name: 'Panel sections' }).getByRole('tab');
-  const steps: (() => Promise<void>)[] = [];
+  const steps: GroupStep[] = [];
   for (const tab of await tabs.all()) {
     if (await tab.isDisabled()) continue;
-    steps.push(async () => {
-      await tab.click();
-      await page.waitForTimeout(300);
+    const name = await tab.evaluate((el) => {
+      const labelledBy = el.getAttribute('aria-labelledby');
+      const byId = labelledBy ? document.getElementById(labelledBy)?.textContent : null;
+      return (el.getAttribute('aria-label') ?? byId ?? (el as HTMLElement).innerText).trim();
+    });
+    steps.push({
+      name,
+      open: async () => {
+        await tab.click();
+        await page.waitForTimeout(300);
+      },
     });
   }
   return steps;
@@ -306,7 +315,7 @@ test.describe('Bin designer panel layout', () => {
 
         // Features turned on in a later group can add controls to an earlier
         // one, so every group is set up before any group is measured.
-        for (const open of steps) {
+        for (const { open } of steps) {
           await open();
           await enableSwitches(page);
           await fillCaptions(page);
@@ -314,11 +323,11 @@ test.describe('Bin designer panel layout', () => {
         }
 
         const found = new Set<string>();
-        for (const open of steps) {
+        for (const { name, open } of steps) {
           await open();
           await expandDisclosures(page);
           await settle(page);
-          for (const fault of await measureFaults(page, prefix)) found.add(fault);
+          for (const fault of await measureFaults(page, prefix, name)) found.add(fault);
         }
 
         const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
