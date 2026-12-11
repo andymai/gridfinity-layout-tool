@@ -8,10 +8,10 @@ import {
   methodNotAllowed,
   sendError,
 } from '../_lib/shared.js';
-import { scanSessionKey, scanSessionPhotosKey, scanSessionStepKey } from '../_lib/redisKeys.js';
+import { scanSessionKey, scanSessionStepKey } from '../_lib/redisKeys.js';
+import { appendAssistantScanPhoto } from '../_lib/assistantScan.js';
 import {
   ASSISTANT_SCAN_PHOTOS,
-  ASSISTANT_SCAN_TTL_SECONDS,
   SCAN_SESSION_TTL_SECONDS,
   isAssistantScan,
   isScanPhoneStep,
@@ -20,7 +20,6 @@ import {
   isValidScanToken,
   shownScanStep,
   validateScanSvg,
-  type AssistantScanPhoto,
   type ScanSessionRecord,
 } from '../_lib/scanSession.js';
 
@@ -103,8 +102,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       if (isAssistantScan(current)) {
-        const photosKey = scanSessionPhotosKey(token);
-        if ((await redis.llen(photosKey)) >= ASSISTANT_SCAN_PHOTOS) {
+        const appended = await appendAssistantScanPhoto(redis, token, {
+          svg: validation.svg,
+          ...(isScanSeq(body.seq) ? { seq: body.seq } : {}),
+        });
+        if (appended === 'expired') {
+          return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
+        }
+        if (appended === 'full') {
           return sendError(
             res,
             409,
@@ -112,17 +117,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes.`
           );
         }
-        const ttl = await redis.ttl(key);
-        const photo: AssistantScanPhoto = {
-          svg: validation.svg,
-          ...(isScanSeq(body.seq) ? { seq: body.seq } : {}),
-        };
-        await redis
-          .multi()
-          .rpush(photosKey, JSON.stringify(photo))
-          // The photos end with their scan, as the reports do.
-          .expire(photosKey, ttl > 0 ? ttl : ASSISTANT_SCAN_TTL_SECONDS)
-          .exec();
         return res.status(200).json({ ok: true });
       }
 

@@ -14,10 +14,6 @@ const store = vi.hoisted(() => ({
 
 function fakeRedis() {
   const chain = {
-    rpush(key: string, value: string) {
-      store.lists.set(key, [...(store.lists.get(key) ?? []), value]);
-      return chain;
-    },
     expire(key: string, seconds: number) {
       store.ttls.set(key, seconds);
       return chain;
@@ -34,7 +30,22 @@ function fakeRedis() {
     },
     get: async (key: string) => store.values.get(key) ?? null,
     ttl: async (key: string) => (store.values.has(key) ? (store.ttls.get(key) ?? -1) : -2),
-    llen: async (key: string) => store.lists.get(key)?.length ?? 0,
+    // The append script of assistantScan.ts, which the integration suite runs on a real Redis.
+    eval: async (
+      _lua: string,
+      _keys: number,
+      scan: string,
+      list: string,
+      photo: string,
+      most: number
+    ) => {
+      if (!store.values.has(scan)) return -1;
+      const photos = store.lists.get(list) ?? [];
+      if (photos.length >= most) return 0;
+      store.lists.set(list, [...photos, photo]);
+      store.ttls.set(list, store.ttls.get(scan) ?? -1);
+      return 1;
+    },
     lrange: async (key: string, from: number, to: number) =>
       (store.lists.get(key) ?? []).slice(from, to + 1),
     zrevrange: async () => [],
