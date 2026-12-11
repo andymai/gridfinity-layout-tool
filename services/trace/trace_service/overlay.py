@@ -10,7 +10,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 COLOURS = [(255, 64, 129), (0, 200, 255), (255, 200, 0), (120, 255, 90), (190, 120, 255), (255, 140, 40)]
 LINE_PX = 3
-# A photo under its outlines: JPEG keeps it a tenth of the size of a PNG.
 QUALITY = 88
 
 

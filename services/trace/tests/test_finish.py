@@ -1,5 +1,6 @@
 import json
 import shutil
+import time
 import textwrap
 
 import pytest
@@ -88,6 +89,13 @@ def test_a_step_that_hangs_is_stopped_at_the_deadline(script):
         run.ask()
         with pytest.raises(finish.FinishError):
             run.finish(None)
+
+
+def test_the_deadline_leaves_out_the_wait_for_the_model(script):
+    with steps(script, timeout=0.5) as run:
+        run.ask()
+        time.sleep(1.0)
+        assert run.finish(None) == {'svg': '<svg/>', 'reply': None}
 
 
 def test_copies_the_photo_at_the_sizes_the_scan_page_uses():

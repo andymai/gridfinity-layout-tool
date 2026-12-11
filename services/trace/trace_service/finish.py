@@ -22,7 +22,7 @@ FINISH_SCRIPT = Path(__file__).with_name('finish.mjs')
 # of the copy it sends the model (`UPLOAD_LIMITS` in serverTrace.ts).
 TRACE_EDGE = 1280
 SENT_EDGE = 4096
-# The steps take well under a second each for a 1280 px copy.
+# For each Node step: the wait for the model between them has no deadline here.
 TIMEOUT_S = 60.0
 
 
@@ -79,9 +79,8 @@ class NodeSteps:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
-        # A step that hangs is killed, which ends the read that waits on it.
-        self._timer = threading.Timer(timeout, self._process.kill)
-        self._timer.start()
+        self._timeout = timeout
+        self._timer: threading.Timer | None = None
         self._stderr = b''
         self._ended = False
 
@@ -93,13 +92,21 @@ class NodeSteps:
 
     def ask(self) -> dict | None:
         """What to send the model; None when the photo stays with the colour pass."""
-        self._write(self._input)
-        return self._read('ask')
+        return self._step(self._input, 'ask')
 
     def finish(self, reply: dict | None):
         """The finished photo, 'none' when it holds no tool, or None for a reply the steps cannot read."""
-        self._write((json.dumps({'reply': reply}) + '\n').encode())
-        return self._read('finished')
+        return self._step((json.dumps({'reply': reply}) + '\n').encode(), 'finished')
+
+    def _step(self, data: bytes, key: str):
+        # A step that hangs is killed, which ends the read that waits on it.
+        self._timer = threading.Timer(self._timeout, self._process.kill)
+        self._timer.start()
+        try:
+            self._write(data)
+            return self._read(key)
+        finally:
+            self._timer.cancel()
 
     def close(self) -> None:
         self._end()
@@ -108,7 +115,8 @@ class NodeSteps:
         if self._ended:
             return
         self._ended = True
-        self._timer.cancel()
+        if self._timer is not None:
+            self._timer.cancel()
         if self._process.poll() is None:
             self._process.kill()
         _out, self._stderr = self._process.communicate()
