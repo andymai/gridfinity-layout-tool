@@ -5928,6 +5928,7 @@
   "askAi.announce.condensing": "Ask AI 正在压缩较早的消息。",
   "askAi.notice.refusal": "Ask AI 无法回答这个问题。请换一种方式提问。",
   "askAi.notice.truncated": "回答在结束前中断了。请重新提问，并要求更简短的回答。",
+  "askAi.notice.unfinished": "Ask AI 在写出回答前停止了。请一次只要求一项更改。",
   "askAi.notice.resting": "Ask AI 今天已达到使用上限。",
   "askAi.notice.dailyLimit": "你今天的提问次数已达上限。",
   "askAi.notice.rateLimited": "你在过去一小时内提了很多问题。请等几分钟，然后再问。",

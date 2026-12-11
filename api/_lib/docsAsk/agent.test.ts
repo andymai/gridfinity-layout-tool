@@ -14,7 +14,7 @@ import type {
   RoundBudget,
 } from './agent.js';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { LAST_ROUND_NOTE, SYSTEM_PROMPT } from './prompt.js';
 import { requestTokens } from './size.js';
 import { costUsd } from './spend.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
@@ -490,6 +490,64 @@ describe('runAgent', () => {
     expect(calls).toHaveLength(6);
     expect(calls[4]?.tool_choice).toBeUndefined();
     expect(calls[5]?.tool_choice).toEqual({ type: 'none' });
+  });
+
+  it('tells the last round, after the results that it reads, that no tool runs and it must answer', async () => {
+    const { client, calls } = scripted([
+      toolRound,
+      toolRound,
+      toolRound,
+      toolRound,
+      toolRound,
+      answerRound,
+    ]);
+    await runAgent(options(client, []));
+    const note = { role: 'system', content: LAST_ROUND_NOTE };
+    expect(calls[4]?.messages).not.toContainEqual(note);
+    expect(calls[5]?.messages.at(-2)).toMatchObject({
+      role: 'user',
+      content: [{ type: 'tool_result' }],
+    });
+    expect(calls[5]?.messages.at(-1)).toEqual(note);
+  });
+
+  it('says that no answer came when the last round ends on thinking alone', async () => {
+    const thinkingOnly: Round = {
+      events: [
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'thinking_delta', thinking: 'One more arrangement.' },
+        },
+      ],
+      content: [{ type: 'thinking', thinking: 'One more arrangement.', signature: 's' }],
+      stopReason: 'end_turn',
+    };
+    const { client } = scripted([
+      toolRound,
+      toolRound,
+      toolRound,
+      toolRound,
+      toolRound,
+      thinkingOnly,
+    ]);
+    const events: AgentEvent[] = [];
+    const result = await runAgent(options(client, events));
+    expect(result.answer).toBe('');
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'unfinished' });
+  });
+
+  it('sends no unfinished notice with an answer, or with a stop that has its own notice', async () => {
+    const answered = scripted([answerRound]);
+    const answeredEvents: AgentEvent[] = [];
+    await runAgent(options(answered.client, answeredEvents));
+    const cut = scripted([{ ...answerRound, content: [], stopReason: 'max_tokens' }]);
+    const cutEvents: AgentEvent[] = [];
+    await runAgent(options(cut.client, cutEvents));
+    const codes = [...answeredEvents, ...cutEvents].flatMap((e) =>
+      e.type === 'notice' ? [e.code] : []
+    );
+    expect(codes).toEqual(['truncated']);
   });
 
   it('tries a round again after a dropped stream', async () => {

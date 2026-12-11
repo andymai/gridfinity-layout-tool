@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { LAST_ROUND_NOTE, MAX_ROUNDS, SYSTEM_PROMPT, feedsLastRound } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
@@ -32,7 +32,6 @@ export const doorEffort = (door: 'app' | 'docs'): Effort => (door === 'app' ? 'h
  */
 const HELD_CHARS = 280;
 const MAX_TOKENS = 16_000;
-export const MAX_ROUNDS = 6;
 const MAX_RETRIES = 2;
 const BETAS: Anthropic.Beta.AnthropicBeta[] = [
   'thinking-binding-controls-2026-08-01',
@@ -55,7 +54,11 @@ export type AgentEvent =
   | { type: 'text'; text: string }
   /** One assistant message as the API returned it, for the panel to send back next turn. */
   | { type: 'message'; content: ContentBlock[] }
-  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' | 'tooLong'; backAt?: string }
+  | {
+      type: 'notice';
+      code: 'refusal' | 'truncated' | 'resting' | 'tooLong' | 'unfinished';
+      backAt?: string;
+    }
   /** A plan for the panel to draw where the answer writes its handle. */
   | { type: 'plan'; plan: PlanView };
 type StepEvent = Extract<AgentEvent, { type: 'step' }>;
@@ -476,6 +479,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     messages.push({ role: 'assistant', content });
     const answered = results.filter((result) => result !== null);
     messages.push({ role: 'user', content: answered });
+    if (feedsLastRound(round)) messages.push({ role: 'system', content: LAST_ROUND_NOTE });
     const used = message.usage;
     floor =
       used.input_tokens +
@@ -483,6 +487,10 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       (used.cache_creation_input_tokens ?? 0) +
       used.output_tokens +
       estimateTokens(answered);
+  }
+  // A round that ends on thinking alone writes no answer, and no other notice explains it.
+  if (stopReason === 'end_turn' && answer.trim() === '') {
+    options.send({ type: 'notice', code: 'unfinished' });
   }
   return { answer, steps, links, generations, stopReason, pending: null };
 }
