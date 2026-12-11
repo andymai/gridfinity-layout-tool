@@ -148,6 +148,20 @@
       "projectionId": "command-palette",
       "before": "c6010f58f4281448fc12e9f7ae769e81ffdff8c4",
       "after": "1e6e8e4f2e6b4429421cde92c51bcf01614e3e6c"
+    },
+    {
+      "id": "analytics-events-pr-5261",
+      "title": "#5261 feat(analytics): count a plan link that becomes a saved layout (#5261)",
+      "projectionId": "analytics-events",
+      "before": "33f86ba11901baeedecdb19505f8671c5be598cd",
+      "after": "b351bd3f5a1686986089cdaf7d380e87def8673d"
+    },
+    {
+      "id": "analytics-events-pr-5177",
+      "title": "#5177 feat(cutouts): export and import a whole library folder as one file (#5177)",
+      "projectionId": "analytics-events",
+      "before": "46fff56e5d6a7405f2bed4bb823f1049d4f9f446",
+      "after": "09a2a94196c0fc30a70e0a63191f958529f866b4"
     }
   ]
 }

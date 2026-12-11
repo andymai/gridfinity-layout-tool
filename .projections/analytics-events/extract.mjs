@@ -71,7 +71,7 @@ function callSites(path) {
   return sites;
 }
 
-const isSnakeCase = (name) => /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(name);
+const isSnakeCase = (name) => /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(name);
 
 function extract() {
   const entities = {};
