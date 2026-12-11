@@ -1,0 +1,26 @@
+src/shared/utils/placementTurn.ts
+  s_6190e7ddd2b2ef::t_5877ff02e0fa91 122-131
+src/shared/utils/placementTurn.test.ts
+  s_6190e7ddd2b2ef::t_687932347df949 115-132
+src/features/bin-designer/components/panel/OverhangSection/useOverhangSection.ts
+  s_6190e7ddd2b2ef::t_5877ff02e0fa91 188,196,199-202,205
+src/features/bin-designer/components/panel/OverhangSection/OverhangSection.test.tsx
+  s_6190e7ddd2b2ef::t_687932347df949 250-267,269-273,277-288
+  s_6190e7ddd2b2ef::t_bfef8393cce9c9 268,274-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c326f9972dfa6bf6851ec3326d751394c1b5d7ac",
+  "prompts": {},
+  "sessions": {
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
