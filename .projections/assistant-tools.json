@@ -1,0 +1,21 @@
+{
+  "id": "assistant-tools",
+  "title": "Assistant tools and the agent cores they call",
+  "extractor": {
+    "sources": [".projections/assistant-tools/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".projections/assistant-tools/extract.mjs"]
+  },
+  "execution": {
+    "scope": ["api/_lib/mcp", "api/_lib/docsAsk"],
+    "determinism": "pure"
+  },
+  "renderer": "architecture",
+  "presentation": {
+    "rendererOptions": {
+      "badges": "/data/traits",
+      "icon": "/data/icon",
+      "colorBy": "kind"
+    }
+  }
+}

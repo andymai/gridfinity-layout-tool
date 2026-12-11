@@ -106,6 +106,20 @@
       "projectionId": "feature-api",
       "before": "2379f491b15da8a52593094c278d6288112403f3",
       "after": "d32cd2bb9152c9ae7cfd4e700454818e850d6d2c"
+    },
+    {
+      "id": "assistant-tools-pr-5775",
+      "title": "#5775 feat(mcp): open a photo scan and cut pockets from its traces (#5775)",
+      "projectionId": "assistant-tools",
+      "before": "0c19b49858d0f8cb44a8c8f282c08165da880fc3",
+      "after": "14dc560e9a9f393454eaaa9bba6e48ef4e80f07b"
+    },
+    {
+      "id": "assistant-tools-pr-5778",
+      "title": "#5778 feat(mcp): save scanned pockets to the cutout library (#5778)",
+      "projectionId": "assistant-tools",
+      "before": "e6aa06897978f8dc210b0923b3f132d899ec4e13",
+      "after": "9d3d48b53d989ff0978fa187d6297c7ab2c35a10"
     }
   ]
 }
