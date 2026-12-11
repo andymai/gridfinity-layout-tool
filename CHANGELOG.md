@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.572.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.571.0...gridfinity-layout-tool-v4.572.0) (2026-12-11)
+
+
+### Features
+
+* **bin-designer:** add a Draft profile to Taper walls ([#5763](https://github.com/andymai/gridfinity-layout-tool/issues/5763)) ([7f485fe](https://github.com/andymai/gridfinity-layout-tool/commit/7f485fee7844adf5166a99a9acd336b4942500ac))
+* **bin-designer:** point Slant users to the Draft taper ([#5766](https://github.com/andymai/gridfinity-layout-tool/issues/5766)) ([a569c54](https://github.com/andymai/gridfinity-layout-tool/commit/a569c542d3d564db4595b65f1c00f71962834f88))
+* **bin-inspector:** lean a placed bin's wall with a Draft taper ([#5764](https://github.com/andymai/gridfinity-layout-tool/issues/5764)) ([d127d9b](https://github.com/andymai/gridfinity-layout-tool/commit/d127d9ba45b4bc484ca7526c8f7c31213e43bfc1))
+* **mcp:** give a download link for the baseplate file from baseplate_setup ([#5758](https://github.com/andymai/gridfinity-layout-tool/issues/5758)) ([3fdda91](https://github.com/andymai/gridfinity-layout-tool/commit/3fdda912a847e4d0e7f7de885edc64fb73654263))
+* **mcp:** give a download link for the layout ZIP from check_layout ([#5760](https://github.com/andymai/gridfinity-layout-tool/issues/5760)) ([d273514](https://github.com/andymai/gridfinity-layout-tool/commit/d2735140df97e8190a9843d59bce1b5bbf03841f))
+* **mcp:** give a download link for the print file from design_bin ([#5756](https://github.com/andymai/gridfinity-layout-tool/issues/5756)) ([e539d81](https://github.com/andymai/gridfinity-layout-tool/commit/e539d81ec834fd23d1df39ab122e7e42a08cef3f))
+
+
+### Bug Fixes
+
+* **agent:** let design_bin and Ask AI lean a wall at a draft angle ([#5765](https://github.com/andymai/gridfinity-layout-tool/issues/5765)) ([328238c](https://github.com/andymai/gridfinity-layout-tool/commit/328238c6d26a5f3f634d6660858aacdb6ac074db))
+* **oauth:** accept a client document that lists none beside a preferred method ([#5762](https://github.com/andymai/gridfinity-layout-tool/issues/5762)) ([0f8e74e](https://github.com/andymai/gridfinity-layout-tool/commit/0f8e74e650e0c87bbcd13250fae240eecf609f57))
+
 ## [4.571.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.570.0...gridfinity-layout-tool-v4.571.0) (2026-12-11)
 
 
