@@ -83,6 +83,41 @@ describe('Tooltip', () => {
       );
       expect(screen.getByRole('tooltip')).toHaveClass(expectedClass);
     });
+
+    it('centers a top bubble on its trigger by default', () => {
+      render(
+        <Tooltip content="Undo">
+          <button type="button">Trigger</button>
+        </Tooltip>
+      );
+      expect(screen.getByRole('tooltip')).toHaveClass('left-1/2', '-translate-x-1/2');
+    });
+
+    it.each(['top', 'bottom'] as const)(
+      'lines a %s bubble up with the right edge of its trigger when end-aligned',
+      (placement) => {
+        render(
+          <Tooltip content="Undo" placement={placement} align="end">
+            <button type="button">Trigger</button>
+          </Tooltip>
+        );
+        const tooltip = screen.getByRole('tooltip');
+        expect(tooltip).toHaveClass('right-0');
+        expect(tooltip).not.toHaveClass('left-1/2');
+        expect(tooltip).not.toHaveClass('-translate-x-1/2');
+      }
+    );
+
+    it('ignores the alignment for a side placement', () => {
+      render(
+        <Tooltip content="Undo" placement="right" align="end">
+          <button type="button">Trigger</button>
+        </Tooltip>
+      );
+      const tooltip = screen.getByRole('tooltip');
+      expect(tooltip).toHaveClass('left-full', 'top-1/2');
+      expect(tooltip).not.toHaveClass('right-0');
+    });
   });
 
   describe('interactions', () => {

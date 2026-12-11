@@ -20,6 +20,20 @@ describe('DimensionsSection', () => {
     expect(screen.getByLabelText('Height')).toBeInTheDocument();
   });
 
+  // jsdom has no layout, so this pins the classes the narrow-panel fit relies on.
+  // `panel-layout.spec.ts` measures the real thing in Chromium.
+  it('wraps Depth to its own row before a stepper shrinks below its buttons', () => {
+    render(<DimensionsSection />);
+    const widthColumn = screen.getByLabelText('Width').closest('.flex-col');
+    const depthColumn = screen.getByLabelText('Depth').closest('.flex-col');
+    expect(widthColumn?.parentElement).toBe(depthColumn?.parentElement);
+    expect(widthColumn?.parentElement).toHaveClass('flex-wrap');
+    for (const column of [widthColumn, depthColumn]) {
+      expect(column).toHaveClass('min-w-min', 'flex-1');
+      expect(column).not.toHaveClass('min-w-0');
+    }
+  });
+
   it('stops the depth input at 20 when the width is 50, and says why', () => {
     useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 50, depth: 20 } });
     render(<DimensionsSection />);
