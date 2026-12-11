@@ -1,0 +1,25 @@
+{
+  "id": "cqrs-commands",
+  "title": "CQRS commands and events",
+  "extractor": {
+    "sources": [".github/projections/cqrs-commands/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".github/projections/cqrs-commands/extract.mjs"]
+  },
+  "relevance": [
+    "src/core/cqrs/**",
+    "src/features/*/subscribers.ts",
+    "src/features/*/hooks/*WriteBack.ts"
+  ],
+  "execution": {
+    "determinism": "pure"
+  },
+  "renderer": "architecture",
+  "presentation": {
+    "rendererOptions": {
+      "badges": "/data/traits",
+      "icon": "/data/icon",
+      "colorBy": "kind"
+    }
+  }
+}

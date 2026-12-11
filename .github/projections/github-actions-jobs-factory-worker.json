@@ -1,0 +1,13 @@
+{
+  "id": "github-actions-jobs-factory-worker",
+  "title": "GitHub Actions jobs: factory-worker.yml",
+  "extractor": "github-actions-jobs",
+  "renderer": "github-actions",
+  "inputs": {
+    "workflowPath": ".github/workflows/factory-worker.yml"
+  },
+  "presentation": {
+    "versionAttributes": ["ref", "uses", "container", "image", "action"]
+  },
+  "relevance": [".github/workflows/factory-worker.yml"]
+}

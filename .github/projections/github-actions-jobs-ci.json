@@ -1,0 +1,13 @@
+{
+  "id": "github-actions-jobs-ci",
+  "title": "GitHub Actions jobs: ci.yml",
+  "extractor": "github-actions-jobs",
+  "renderer": "github-actions",
+  "inputs": {
+    "workflowPath": ".github/workflows/ci.yml"
+  },
+  "presentation": {
+    "versionAttributes": ["ref", "uses", "container", "image", "action"]
+  },
+  "relevance": [".github/workflows/ci.yml"]
+}
