@@ -508,10 +508,10 @@ describe('buildFullParams', () => {
       expect(result.cornerRadii).toEqual(stored.cornerRadii);
     });
 
-    it('still squares the implicit default radius when stacking, so even tiles dedupe', () => {
+    it('keeps the implicit default radius when stacking (#5774)', () => {
       const stored = { ...storedBase, stackPrint: { enabled: true, gapMm: mm(0.2) } };
       const result = buildFullParams(stored, 10, 8, 42, 'end', 'end');
-      expect(result.cornerRadius).toBe(0);
+      expect(result.cornerRadius).toBeUndefined();
       expect(result.cornerRadii).toBeUndefined();
     });
   });

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeBaseplateTiling } from './splitPlanner';
 import { buildFullParams } from './buildFullParams';
 import { stackGroupsFromTiling, planPhysicalStacks, planStackPrint } from './stackPrint';
+import { groupPiecesByFingerprint } from './pieceFingerprint';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { mm, type StoredBaseplateParams } from '@/core/types';
 
@@ -13,8 +14,10 @@ function plan(stored: StoredBaseplateParams, units: number, bedMm: number) {
   return { tiling, groups, towers: planPhysicalStacks(groups) };
 }
 
+// Square corners, so the four outer corner tiles match the interior ones.
 const stacking: StoredBaseplateParams = {
   ...DEFAULT_BASEPLATE_PARAMS,
+  cornerRadius: mm(0),
   stackPrint: { enabled: true, gapMm: 0.2 as never },
 };
 
@@ -132,14 +135,35 @@ describe('stack-print grouping', () => {
     ).toEqual(new Set(tiling.pieces.map((piece) => piece.label)));
   });
   it('dedupes an evenly-tiled drawer into one stackable group (16×16 @ 180mm)', () => {
-    // 16/4 = 4 → sixteen identical 4×4 tiles. Stacking strips connectors,
-    // magnets, and rounding, so all 16 tiles are byte-identical and dedupe.
+    // 16/4 = 4 → sixteen identical 4×4 tiles. Stacking strips connectors and
+    // magnets, and the corners are square, so all 16 tiles dedupe.
     const { tiling, groups, towers } = plan(stacking, 16, 180);
     expect(tiling.pieces).toHaveLength(16);
     expect(groups).toHaveLength(1);
     expect(groups[0].quantity).toBe(16);
     // 16 copies capped at 8 per tower → two towers of 8.
     expect(towers.map((t) => t.copies)).toEqual([8, 8]);
+  });
+
+  it('keeps the default rounded corner tiles out of the interior group while stacking', () => {
+    const stored = { ...DEFAULT_BASEPLATE_PARAMS, stackPrint: stacking.stackPrint };
+    const full = buildFullParams(stored, 16, 16, 42, 'end', 'end');
+    const { tiling, groups } = plan(stored, 16, 180);
+    expect(tiling.pieces).toHaveLength(16);
+    expect(groups.map((g) => g.quantity).sort((a, b) => a - b)).toEqual([1, 1, 1, 1, 12]);
+
+    const cols = tiling.pieces.map((p) => p.col);
+    const rows = tiling.pieces.map((p) => p.row);
+    const isCorner = (i: number): boolean =>
+      (cols[i] === Math.min(...cols) || cols[i] === Math.max(...cols)) &&
+      (rows[i] === Math.min(...rows) || rows[i] === Math.max(...rows));
+    const fingerprintGroups = [...groupPiecesByFingerprint(tiling.pieces, full).values()];
+    const cornerIndices = tiling.pieces.map((_, i) => i).filter(isCorner);
+    expect(cornerIndices).toHaveLength(4);
+    for (const i of cornerIndices) {
+      const group = fingerprintGroups.find((g) => g.indices.includes(i));
+      expect(group?.indices, tiling.pieces[i].label).toEqual([i]);
+    }
   });
 
   it('does not over-merge a default (non-stacking) split — edges still distinguish pieces', () => {
