@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import vercelConfig from '../vercel.json';
@@ -57,5 +57,44 @@ describe('the duration caps in vercel.json', () => {
       expect(config.maxDuration, pattern).toBeGreaterThan(0);
     }
     expect(functions['api/**/*.ts']?.maxDuration).toBeLessThanOrEqual(60);
+  });
+});
+
+const VALUE_IMPORT =
+  /^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"](\.{1,2}\/[^'"]+)['"]/gm;
+const DYNAMIC_IMPORT = /import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
+
+/** The repository files that a file loads at run time, through relative imports. */
+function loadedFrom(entry: string): Set<string> {
+  const seen = new Set<string>();
+  const visit = (file: string): void => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = readFileSync(join(ROOT, file), 'utf8');
+    const specs = [...source.matchAll(VALUE_IMPORT), ...source.matchAll(DYNAMIC_IMPORT)].map(
+      (match) => match[1] ?? ''
+    );
+    for (const spec of specs) {
+      const base = join(dirname(file), spec).replace(/\.js$/, '');
+      const found = [`${base}.ts`, `${base}.js`, `${base}/index.ts`].find((path) =>
+        existsSync(join(ROOT, path))
+      );
+      if (found !== undefined) visit(found.replaceAll('\\', '/'));
+    }
+  };
+  visit(entry);
+  return seen;
+}
+
+describe('the MCP functions', () => {
+  it('make print file links without loading the print file bundle, which holds the kernel', () => {
+    for (const entry of ['api/mcp.ts', 'api/mcp/account.ts']) {
+      const loaded = loadedFrom(entry);
+      expect(loaded.has('api/_lib/binFilesLink.ts'), entry).toBe(true);
+      expect(
+        [...loaded].filter((file) => file.startsWith('api/_lib/binFiles/')),
+        entry
+      ).toEqual([]);
+    }
   });
 });

@@ -25,6 +25,7 @@ import type { BinDrawing } from './utils/binDrawing';
 import { cutoutRules } from './utils/cutoutRules';
 import { checkDesignOnBed } from './utils/designChecks';
 import { designRules } from './utils/designRules';
+import { colorSafeFormat } from './utils/multiColorDesign';
 import { linkedParams } from './utils/linkedParams';
 import { pocketFindings } from './utils/pocketFindings';
 import { toolSetStep } from './utils/toolSetStep';
@@ -410,6 +411,14 @@ const hasMeshCutout = (cutouts: unknown): boolean =>
  * imprints are checked before the load, which refuses a mesh pocket whose
  * file it does not hold.
  */
+/** The format of a print file of the design, as the export dialog would take it. */
+export function printFileFormat<Format extends 'stl' | '3mf' | 'step'>(
+  settings: Settings,
+  asked: Format
+): Format | '3mf' {
+  return colorSafeFormat(settings as unknown as BinParams, asked);
+}
+
 export function designForFiles(
   json: string
 ): Result<{ name: string; params: BinParams }, DesignForFilesRefusal> {

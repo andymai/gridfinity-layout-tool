@@ -88,7 +88,7 @@ export const designBinInput = z
       .enum(DESIGN_EXPORT_FORMATS)
       .optional()
       .describe(
-        'Gives exportLink in the result, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.'
+        'Gives exportLink in the result, and fileLink when the server makes print files, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.'
       ),
   })
   .strict();
@@ -167,6 +167,12 @@ export const designBinData = z.object({
     .optional()
     .describe(
       'With exportFormat: opens the design as link does, with the export dialog open on that format. The person starts the download there with one click. The app changes a format that the design cannot have, such as stl for a design with colors.'
+    ),
+  fileLink: z
+    .string()
+    .optional()
+    .describe(
+      'With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.'
     ),
 });
 export type DesignBinData = z.infer<typeof designBinData>;

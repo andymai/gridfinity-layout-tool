@@ -1,15 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { designBinData, designBinInput } from '@/agent/contract';
 import type { DesignBinInput } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { readDesignFile } from '@/features/bin-designer/domain';
+import { designForFiles, readDesignFile } from '@/features/bin-designer/domain';
 import {
   DESIGN_HASH_PREFIX,
   DESIGN_LINK_MAX_CHARS,
   decodeDesignLink,
   designLinkUrl,
 } from '@/shared/plan/designLink';
+import type { DesignExportFormat } from '@/shared/plan/designLink';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { toolSetStep } from '@/features/bin-designer/utils/toolSetStep';
@@ -1271,6 +1272,88 @@ describe('runDesignBin with pockets', () => {
     expect(designBinInput.safeParse({ name: 'Tray', set: room, exportFormat: 'obj' }).success).toBe(
       false
     );
+  });
+
+  describe('with a print file service', () => {
+    const asked: { file: string; format: DesignExportFormat }[] = [];
+    const filing = {
+      ...context,
+      printFileLink: async (file: string, format: DesignExportFormat) => {
+        asked.push({ file, format });
+        return `https://example.test/api/bin-files/${asked.length}`;
+      },
+    };
+    beforeEach(() => {
+      asked.length = 0;
+    });
+
+    it('gives a download link for a design file that the server makes the file from', async () => {
+      const output = await runDesignBin(
+        designBinInput.parse({ name: 'Tray', set: room, exportFormat: 'stl' }),
+        filing
+      );
+      expect(output.isError, output.content.slice(0, 300)).toBe(false);
+      expect(designBinData.strict().safeParse(output.data).success).toBe(true);
+      const { fileLink, exportLink } = output.data ?? {};
+      expect(fileLink).toBe('https://example.test/api/bin-files/1');
+      expect(output.content).toContain(`${fileLink}`);
+      expect(output.content).toContain(`${exportLink}`);
+      expect(asked.map(({ format }) => format)).toEqual(['stl']);
+      const made = expectOk(designForFiles(asked[0]?.file ?? ''));
+      expect(made.name).toBe('Tray');
+      expect(made.params).toMatchObject({ width: 3, depth: 2, height: 6 });
+    });
+
+    it('sends each pocket of a tool set in the file, not the recipe of the link', async () => {
+      const output = await runDesignBin(
+        {
+          name: 'Hex keys',
+          set: [],
+          toolSet: { family: 'hexKey', units: 'metric', sizes: ['2', '3', '4'] },
+          exportFormat: '3mf',
+        },
+        filing
+      );
+      expect(output.isError, output.content.slice(0, 300)).toBe(false);
+      const sent = JSON.parse(asked[0]?.file ?? '{}') as Record<string, unknown>;
+      expect(sent).not.toHaveProperty('toolSets');
+      const made = expectOk(designForFiles(asked[0]?.file ?? ''));
+      const cutouts = (output.design?.params.cutouts ?? []) as unknown[];
+      expect(cutouts.length).toBeGreaterThan(0);
+      expect(made.params.cutouts).toHaveLength(cutouts.length);
+    });
+
+    it('asks for a 3MF file for a design that shows colors, as the export dialog does', async () => {
+      const output = await runDesignBin(
+        designBinInput.parse({
+          name: 'Tray',
+          set: [
+            ...room,
+            { path: 'featureColors.enabled', value: true },
+            { path: 'featureColors.body', value: '#ff0000' },
+          ],
+          exportFormat: 'stl',
+        }),
+        filing
+      );
+      expect(output.isError, output.content.slice(0, 300)).toBe(false);
+      expect(asked.map(({ format }) => format)).toEqual(['3mf']);
+      expect(output.content).toContain('For the 3MF file');
+      expect(output.content).toContain('STL and STEP files carry no colors');
+    });
+
+    it('asks for no file without a format, and keeps the export dialog when none comes', async () => {
+      const plain = await runDesignBin(designBinInput.parse({ name: 'Tray', set: room }), filing);
+      expect(plain.data).not.toHaveProperty('fileLink');
+      expect(asked).toEqual([]);
+
+      const off = await runDesignBin(
+        designBinInput.parse({ name: 'Tray', set: room, exportFormat: 'step' }),
+        { ...context, printFileLink: async () => null }
+      );
+      expect(off.data).not.toHaveProperty('fileLink');
+      expect(off.content).toContain('For the STEP file, give the person this link.');
+    });
   });
 
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {

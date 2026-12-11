@@ -39,6 +39,7 @@ import type { DocsLoader } from './docs.js';
 import { BIN_APP_META, BIN_APP_URI, registerBinApp } from './binApp.js';
 import { PLAN_APP_META, PLAN_APP_URI, registerPlanApp } from './planApp.js';
 import { svgPng } from './planImage.js';
+import { printFileLink } from './printFiles.js';
 import { registerPrompts } from './prompts.js';
 import { guardTools } from './toolGuard.js';
 
@@ -126,7 +127,7 @@ export function createMcpServer(
     }
   );
   guardTools(server);
-  const context = { origin };
+  const context = { origin, printFileLink };
 
   server.registerTool(
     'drawer_fit',
@@ -357,6 +358,16 @@ export function createMcpServer(
             title: `Open “${run.data.name}” in the Gridfinity Layout Tool`,
             mimeType: 'text/html',
           },
+          ...(run.data.fileLink === undefined
+            ? []
+            : [
+                {
+                  type: 'resource_link' as const,
+                  uri: run.data.fileLink,
+                  name: run.data.name,
+                  title: `Download the print file of “${run.data.name}”`,
+                },
+              ]),
         ],
         structuredContent: run.data,
         ...(run.drawing === undefined ? {} : { _meta: { [BIN_APP_META]: run.drawing } }),

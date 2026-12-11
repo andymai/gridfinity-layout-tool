@@ -241,9 +241,13 @@ describe('GET /api/bin-files/:id', () => {
     const link = await createBinFilesLink(designFile(MAGNET_BIN), 'stl');
     // Another link to the same design and format made the file earlier.
     const { binFilesFolder, parseBinFilesLinkRecord } = await import('../_lib/binFilesLink.js');
+    const { BIN_FILES_APP_VERSION } = await import('../_lib/binFiles/index.js');
     const record = parseBinFilesLinkRecord([...mocks.store.values()].at(-1)?.value ?? '');
     if (record === null) throw new Error('no link record');
-    mocks.blobs.set(`${binFilesFolder(record)}bin.stl`, 'https://blob.example/cached.stl');
+    mocks.blobs.set(
+      `${binFilesFolder(record, BIN_FILES_APP_VERSION)}bin.stl`,
+      'https://blob.example/cached.stl'
+    );
 
     const res = await get(link);
     expect(res._status).toBe(302);

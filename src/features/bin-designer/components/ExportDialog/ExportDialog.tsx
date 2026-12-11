@@ -16,10 +16,9 @@ import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { useLabelPlateExport } from '@/features/bin-designer/hooks/useLabelPlateExport';
-import { computeActiveZones, isSingleColor } from '@/features/bin-designer/types/featureColors';
+import { computeActiveZones } from '@/features/bin-designer/types/featureColors';
 import { zoneLabel } from '@/features/bin-designer/utils/zoneLabels';
-import { anyCompartmentColored } from '@/features/bin-designer/utils/compartmentColorUnits';
-import { anyCutoutColored } from '@/shared/generation/cutoutColorUnits';
+import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { SlicerHandoffPreview } from './SlicerHandoffPreview';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_PIN_MM } from '@/features/bin-designer/types/lid';
@@ -142,14 +141,7 @@ export function ExportDialog() {
     [params, printBedSize, printBedDepth]
   );
 
-  // Colored cutouts and compartments are multi-color on their own; zone colors
-  // count only with the toggle on and a zone that differs from the body. STL
-  // and STEP silently drop this color data, so we steer the user toward 3MF.
-  const isMultiColor = useMemo(() => {
-    if (anyCutoutColored(params.cutouts) || anyCompartmentColored(params)) return true;
-    if (!params.featureColors.enabled) return false;
-    return !isSingleColor(params.featureColors, computeActiveZones(params));
-  }, [params]);
+  const isMultiColor = useMemo(() => showsColors(params), [params]);
 
   // A mesh imprint is carved out of the tessellated mesh, after the BREP solid
   // exists, so there is no solid that describes the design and `binExporter`

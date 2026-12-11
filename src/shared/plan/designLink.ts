@@ -37,14 +37,7 @@ export type DesignLinkError =
  * migrations of a file import, so a link has no rules of its own to keep in step.
  */
 export function encodeDesignLink(design: LinkedDesign): Result<string, DesignTooLarge> {
-  const file = {
-    type: 'gridfinity-bin-design',
-    version: '1.0',
-    name: design.name,
-    params: design.params,
-    ...(design.toolSets === undefined ? {} : { toolSets: design.toolSets }),
-  };
-  const bytes = strToU8(JSON.stringify(file));
+  const bytes = strToU8(designFileJson(design));
   // A reader of version 1 would open a version 2 design with no tool pockets.
   const version = design.toolSets === undefined ? 1 : DESIGN_LINK_VERSION;
   const encoded = `v${version}.${toBase64Url(deflateSync(bytes))}`;
@@ -53,6 +46,17 @@ export function encodeDesignLink(design: LinkedDesign): Result<string, DesignToo
   return encoded.length > DESIGN_LINK_MAX_CHARS || bytes.byteLength > MAX_INFLATED_BYTES
     ? err({ kind: 'too-large', chars: encoded.length })
     : ok(encoded);
+}
+
+/** The design file of a design, as a link and a file import read it. */
+export function designFileJson(design: LinkedDesign): string {
+  return JSON.stringify({
+    type: 'gridfinity-bin-design',
+    version: '1.0',
+    name: design.name,
+    params: design.params,
+    ...(design.toolSets === undefined ? {} : { toolSets: design.toolSets }),
+  });
 }
 
 export function designLinkUrl(

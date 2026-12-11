@@ -2146,7 +2146,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "object",
         },
         "exportFormat": {
-          "description": "Gives exportLink in the result, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.",
+          "description": "Gives exportLink in the result, and fileLink when the server makes print files, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.",
           "enum": [
             "stl",
             "3mf",
@@ -2327,6 +2327,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         },
         "exportLink": {
           "description": "With exportFormat: opens the design as link does, with the export dialog open on that format. The person starts the download there with one click. The app changes a format that the design cannot have, such as stl for a design with colors.",
+          "type": "string",
+        },
+        "fileLink": {
+          "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
           "type": "string",
         },
         "findings": {
@@ -2970,7 +2974,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "type": "object",
               },
               "exportFormat": {
-                "description": "Gives exportLink in the result, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.",
+                "description": "Gives exportLink in the result, and fileLink when the server makes print files, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.",
                 "enum": [
                   "stl",
                   "3mf",
@@ -3171,6 +3175,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                       },
                       "exportLink": {
                         "description": "With exportFormat: opens the design as link does, with the export dialog open on that format. The person starts the download there with one click. The app changes a format that the design cannot have, such as stl for a design with colors.",
+                        "type": "string",
+                      },
+                      "fileLink": {
+                        "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
                         "type": "string",
                       },
                       "findings": {

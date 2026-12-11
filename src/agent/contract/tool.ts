@@ -1,3 +1,4 @@
+import type { DesignExportFormat } from '@/shared/plan/designLink';
 import type { PlanView } from './planLayout';
 import type { DrawerFitData, PlanLayoutData } from './results';
 
@@ -5,6 +6,14 @@ import type { DrawerFitData, PlanLayoutData } from './results';
 export interface ToolContext {
   /** The app origin that links in a result point to. */
   readonly origin: string;
+  /**
+   * A download link that makes a design file's print file on the server, or
+   * null when the door makes none. A door without it gives no download link.
+   */
+  readonly printFileLink?: (
+    designFile: string,
+    format: DesignExportFormat
+  ) => Promise<string | null>;
 }
 
 export interface ToolOutput<Data = unknown> {
