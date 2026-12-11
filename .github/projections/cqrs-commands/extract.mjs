@@ -15,7 +15,7 @@ const read = (path) => readFileSync(join(request.root, path), 'utf8');
 const stripComments = (text) =>
   text
     .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
-    .replace(/^\s*\/\/.*$/gm, '');
+    .replace(/^\s*\/\/.*$/gm, (comment) => comment.replace(/[^\n]/g, ' '));
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 const evidence = (source, text, index) => [

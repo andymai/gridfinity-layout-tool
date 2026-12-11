@@ -16,7 +16,7 @@ const read = (path) => readFileSync(join(request.root, path), 'utf8');
 const stripComments = (text) =>
   text
     .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
-    .replace(/^\s*\/\/.*$/gm, '');
+    .replace(/^\s*\/\/.*$/gm, (comment) => comment.replace(/[^\n]/g, ' '));
 
 // Vercel builds api/ files as functions, except under a `_` segment; only a default-exported handler makes one a route.
 const isEndpoint = (path) =>
@@ -69,7 +69,7 @@ function reachableEnv(entry) {
   return { direct, all };
 }
 
-const HTTP = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const HTTP = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const METHOD = HTTP.join('|');
 
 function ownMethods(text) {
