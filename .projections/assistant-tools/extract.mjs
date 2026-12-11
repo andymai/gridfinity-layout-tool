@@ -32,7 +32,6 @@ function skipString(text, start) {
   return text.length;
 }
 
-// Index of the bracket that closes the one at `open`, past strings, templates and comments.
 function matchClose(text, open) {
   const stack = [];
   let i = open;
@@ -52,7 +51,6 @@ function matchClose(text, open) {
   return text.length;
 }
 
-// Value names imported from the agent barrel: the cores a tool can call.
 function agentImports(text) {
   const names = new Set();
   const pattern = /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
@@ -86,7 +84,6 @@ function constObject(text, name) {
   return m ? objectAt(text, m.index + m[0].length - 1) : '';
 }
 
-// The hints of an `annotations` literal, following spreads of the file's own constants in order.
 function hints(text, body, seen = new Set()) {
   const set = {};
   for (const part of body.split(',')) {
@@ -136,7 +133,6 @@ function mcpTools() {
 const namesIn = (condition) =>
   [...condition.matchAll(/\bname\s*===\s*'([a-z0-9_]+)'/g)].map((m) => m[1]);
 
-// The `if (name === '…') { … }` blocks of `text`, each with the tool names of its condition.
 function nameBlocks(text) {
   const blocks = [];
   for (const m of text.matchAll(/\bif\s*\(/g)) {
