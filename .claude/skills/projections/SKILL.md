@@ -22,7 +22,7 @@ Compare a change with `projections compare <before>..<after> -p <id> --trust`. T
 3. Run `projections compare <sha>^..<sha> -p <id> --trust` for each merge that the task names, and make sure that the output shows the change.
 4. Add each of those merges to `.projections-bookmarks.json`, with `before` as the parent and `after` as the merge.
 
-In the factory worker, the sandbox cannot run `projections check` or extract older commits, and the worker cannot edit `.claude/`. There, do steps 1 and 4, and run `projections show -p <id> --trust` on the working tree. A maintainer runs steps 2 and 3 on the PR.
+In the factory worker, the sandbox cannot run `projections check` or extract older commits, and the worker cannot edit `.claude/`. There, do steps 1 and 4. The sandbox puts device files such as `.bashrc` at the repo root, and the CLI's copy of the working tree refuses them. So commit first, then run `projections show HEAD -p <id> --in-place --trust`. A maintainer runs steps 2 and 3 on the PR.
 
 ## Traps
 
