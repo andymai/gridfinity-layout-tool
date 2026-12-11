@@ -20,6 +20,7 @@ const OUT_DIR = path.join(ROOT, 'api/_lib/binFiles/_generated');
 // pnpm links node_modules/occt-wasm, and Vercel refuses a deploy whose function
 // ships a file from a linked folder, so the function ships this copy instead.
 const KERNEL_WASM = path.join(ROOT, 'node_modules/occt-wasm/dist/occt-wasm.wasm');
+export const KERNEL_WASM_OUT = path.join(OUT_DIR, 'occt-wasm.wasm');
 
 const EXTERNAL = new Set(
   Object.entries(pkg.dependencies as Record<string, string>)
@@ -99,7 +100,7 @@ async function main(): Promise<void> {
   if (problems.length > 0) {
     throw new Error(`The bin files bundle pulls in browser app code:\n${problems.join('\n')}`);
   }
-  fs.copyFileSync(KERNEL_WASM, path.join(OUT_DIR, 'occt-wasm.wasm'));
+  fs.copyFileSync(KERNEL_WASM, KERNEL_WASM_OUT);
   console.log(
     `✓ Wrote ${path.relative(ROOT, OUT_DIR)}/binFiles.js, binFiles.d.ts and occt-wasm.wasm`
   );
