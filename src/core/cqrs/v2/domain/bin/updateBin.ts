@@ -6,6 +6,8 @@
  */
 
 import { z } from 'zod';
+import { WALL_TAPER_PROFILES } from '@/core/types';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import type { Result, ValidationError, LayoutError } from '@/core/result';
 import { ok, err } from '@/core/result';
 import { STAGING_ID, CONSTRAINTS } from '@/core/constants';
@@ -54,10 +56,15 @@ const updatesSchema = z
     linkedDesignId: z.string().nullable(),
     extendToMargin: z.boolean(),
     marginTaper: z.object({
-      profile: z.enum(['chamfer', 'fillet']),
+      profile: z.enum(WALL_TAPER_PROFILES),
       bandHeight: z.number().min(0),
       enabled: z.boolean().optional(),
       flare: z.number().min(0).optional(),
+      angleDeg: z
+        .number()
+        .min(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE)
+        .max(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE)
+        .optional(),
     }),
     overhang: overhangSchema,
     locked: z.boolean(),

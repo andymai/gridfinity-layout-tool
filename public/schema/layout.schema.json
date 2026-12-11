@@ -588,12 +588,13 @@
     },
     "MarginTaper": {
       "type": "object",
-      "description": "Outer-wall taper for a drawer-margin bin, angling the wall outward over bandHeight so it reaches into a drawer's curved sides while the base stays flat. Requires extendToMargin.",
+      "description": "Outer-wall taper for a drawer-margin bin, angling the wall outward over bandHeight so it reaches into a drawer's curved sides while the base stays flat. Requires extendToMargin. It also flares a bin on a drawer edge with no padding.",
       "required": ["profile", "bandHeight"],
       "properties": {
         "profile": {
-          "enum": ["chamfer", "fillet"],
-          "description": "Cross-section shape of the taper."
+          "enum": ["chamfer", "fillet", "draft"],
+          "x-constant": { "enum": "WALL_TAPER_PROFILES" },
+          "description": "Cross-section shape of the taper. draft leans the whole wall from the base to the rim at angleDeg; its flare comes from that angle and the linked design's wall height, and bandHeight and flare are ignored."
         },
         "bandHeight": {
           "type": "number",
@@ -618,6 +619,16 @@
             "maximum": "DESIGNER_CONSTRAINTS.MAX_TAPER"
           },
           "description": "Extra width in mm at the rim beyond the padding. The only authored width; applied on every abutting edge."
+        },
+        "angleDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "x-constant": {
+            "minimum": "DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE"
+          },
+          "description": "A draft's lean in degrees from vertical, applied on every abutting edge."
         }
       }
     },

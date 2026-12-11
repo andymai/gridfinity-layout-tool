@@ -750,6 +750,10 @@ const en: Record<string, string> = {
   'inspector.taper.profile': 'Profile',
   'inspector.taper.chamfer': 'Chamfer',
   'inspector.taper.fillet': 'Fillet',
+  'inspector.taper.draft': 'Draft',
+  'inspector.taper.lean': 'Lean',
+  'inspector.taper.noPadding':
+    'No drawer padding here, but Taper walls can still lean the wall out above the base.',
   'inspector.taper.height': 'Taper height',
   'inspector.taper.flare': 'Flare',
   'inspector.taper.flareDetail':

@@ -63,10 +63,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isMarginTaper(value: unknown): value is NonNullable<Bin['marginTaper']> {
   return (
     isRecord(value) &&
-    (value.profile === 'chamfer' || value.profile === 'fillet') &&
+    WALL_TAPER_PROFILES.some((profile) => profile === value.profile) &&
     isNonNegative(value.bandHeight) &&
     isOptionalBoolean(value.enabled) &&
-    (value.flare === undefined || isNonNegative(value.flare))
+    (value.flare === undefined || isNonNegative(value.flare)) &&
+    (value.angleDeg === undefined || isNonNegative(value.angleDeg))
   );
 }
 

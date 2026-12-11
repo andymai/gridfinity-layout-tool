@@ -142,7 +142,7 @@ export interface Bin {
   // margin on every drawer edge it abuts. A flag, not mm: the actual
   // per-side overhang is derived live from `baseplateParams.padding*` at
   // render/export, so it tracks later padding changes. Applies only while the
-  // bin abuts a padded edge; dormant otherwise.
+  // bin abuts a padded edge, or a taper flares it on an edge it abuts.
   extendToMargin?: boolean;
   // Opt-in outer-wall taper for a drawer-margin bin: over `bandHeight`
   // mm the wall angles outward from the padding-wide base up to the rim, so the
@@ -151,10 +151,13 @@ export interface Bin {
   // which this requires); `flare` is the only authored width, applied on every
   // abutting edge.
   marginTaper?: {
-    profile: Exclude<WallTaperProfile, 'draft'>;
+    profile: WallTaperProfile;
     bandHeight: number; // mm
     enabled?: boolean;
     flare?: number; // mm of extra width at the rim, beyond the padding
+    // A draft's lean (degrees) on every abutting edge. It takes the place of
+    // `flare` and `bandHeight`: the flare follows from the linked design's wall.
+    angleDeg?: number;
   };
   // Explicit per-placement overhang (mm), authored by "Expand to Fit" so several
   // bins can tile a span that isn't a whole number of grid units while sharing

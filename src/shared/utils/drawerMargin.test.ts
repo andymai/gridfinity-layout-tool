@@ -1,14 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import {
   binMarginSides,
   binCanExtendToMargin,
+  binTouchesDrawerEdge,
   designKindExtendsToMargin,
   resolveBinMarginOverhang,
   resolveBinOverhang,
   binOverhangSides,
 } from './drawerMargin';
 import type { OverhangSource } from './drawerMargin';
-import { gridUnits, mm } from '@/core/types';
+import { registerLinkedSlantResolver } from './linkedDesignFacts';
+import { designId, gridUnits, mm } from '@/core/types';
 import type { Drawer, StoredBaseplateParams } from '@/core/types';
 
 const DRAWER: Pick<Drawer, 'width' | 'depth'> = {
@@ -263,6 +265,88 @@ describe('resolveBinMarginOverhang', () => {
       marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: false },
     };
     expect(resolveBinMarginOverhang(b, DRAWER, solid)?.taper).toBeUndefined();
+  });
+});
+
+describe('binTouchesDrawerEdge', () => {
+  it('is true on any drawer edge, padded or not, and false inside', () => {
+    expect(binTouchesDrawerEdge(bin(0, 1, 1, 1), DRAWER)).toBe(true);
+    expect(binTouchesDrawerEdge(bin(4, 3, 1, 1), DRAWER)).toBe(true);
+    expect(binTouchesDrawerEdge(bin(1, 1, 1, 1), DRAWER)).toBe(false);
+  });
+});
+
+describe('a draft margin taper', () => {
+  afterEach(() => registerLinkedSlantResolver(null));
+
+  // Abuts the left edge only.
+  const draftBin = (angleDeg: number, extra: Partial<OverhangSource> = {}): OverhangSource => ({
+    ...bin(0, 1, 1, 1, true),
+    linkedDesignId: designId('d1'),
+    marginTaper: { profile: 'draft', bandHeight: 6, enabled: true, angleDeg },
+    ...extra,
+  });
+
+  it('flares each abutting edge by the lean over the linked design wall', () => {
+    // 6U socketed: 42 - 4.75 = 37.25 mm of wall; 37.25 * tan 5° = 3.26.
+    registerLinkedSlantResolver(() => ({ height: 6 }));
+    expect(
+      resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate({ paddingLeft: mm(3) }))
+    ).toEqual({
+      enabled: true,
+      left: 6.26,
+      right: 0,
+      front: 0,
+      back: 0,
+      feet: false,
+      taper: {
+        enabled: true,
+        profile: 'draft',
+        bandHeight: 6,
+        left: 3.26,
+        right: 0,
+        front: 0,
+        back: 0,
+        angleDeg: { left: 5, right: 0, front: 0, back: 0 },
+      },
+    });
+  });
+
+  it('counts a flat base and a collar in the wall', () => {
+    // 42 mm with no socket, plus a 7 mm collar: 49 * tan 5° = 4.29.
+    registerLinkedSlantResolver(() => ({ height: 6, flatBase: true, extraWallMm: 7 }));
+    expect(resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate())?.left).toBe(4.29);
+  });
+
+  it('takes the placement height when the registry does not know the design', () => {
+    const b = draftBin(5, { linkedDesignId: undefined, height: 6 });
+    expect(resolveBinMarginOverhang(b, DRAWER, baseplate())?.left).toBe(3.26);
+  });
+
+  it('flares a drawer edge with no padding, or with no baseplate at all', () => {
+    registerLinkedSlantResolver(() => ({ height: 6 }));
+    expect(resolveBinMarginOverhang(draftBin(5), DRAWER, baseplate())?.left).toBe(3.26);
+    expect(resolveBinMarginOverhang(draftBin(5), DRAWER, undefined)?.taper?.left).toBe(3.26);
+  });
+
+  it('lets a chamfer flare an edge with no padding too', () => {
+    const b = {
+      ...bin(0, 1, 1, 1, true),
+      marginTaper: { profile: 'chamfer' as const, bandHeight: 6, enabled: true, flare: 4 },
+    };
+    expect(resolveBinMarginOverhang(b, DRAWER, baseplate())).toMatchObject({ left: 4, right: 0 });
+  });
+
+  it('stays dormant with no padding and no lean, or away from every edge', () => {
+    registerLinkedSlantResolver(() => ({ height: 6 }));
+    expect(resolveBinMarginOverhang(draftBin(0), DRAWER, baseplate())).toBeNull();
+    const inside = draftBin(5, { x: gridUnits(1) });
+    expect(resolveBinMarginOverhang(inside, DRAWER, baseplate({ paddingLeft: mm(3) }))).toBeNull();
+  });
+
+  it('holds the flare at the 42 mm cap', () => {
+    registerLinkedSlantResolver(() => ({ height: 20 }));
+    expect(resolveBinMarginOverhang(draftBin(45), DRAWER, baseplate())?.taper?.left).toBe(42);
   });
 });
 

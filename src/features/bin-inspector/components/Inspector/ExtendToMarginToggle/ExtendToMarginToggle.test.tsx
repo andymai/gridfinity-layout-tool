@@ -151,4 +151,104 @@ describe('ExtendToMarginToggle', () => {
     );
     expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).toBeEnabled();
   });
+
+  it('keeps the flare when the taper height changes', () => {
+    const bin = edgeBin({
+      extendToMargin: true,
+      marginTaper: { profile: 'chamfer', bandHeight: 6, enabled: true, flare: 4 },
+    });
+    render(
+      <ExtendToMarginToggle
+        bin={bin}
+        drawer={DRAWER}
+        baseplate={baseplate({ paddingLeft: mm(3) })}
+      />
+    );
+    fireEvent.change(screen.getByRole('slider', { name: /taper height/i }), {
+      target: { value: '8' },
+    });
+    expect(updateBin).toHaveBeenCalledWith(bin.id, {
+      marginTaper: { profile: 'chamfer', bandHeight: 8, enabled: true, flare: 4 },
+    });
+  });
+
+  describe('a draft taper', () => {
+    const PADDED = baseplate({ paddingLeft: mm(3) });
+    const draft = (angleDeg: number, height = 6): Bin =>
+      edgeBin({
+        height: heightUnits(height),
+        extendToMargin: true,
+        marginTaper: { profile: 'draft', bandHeight: 6, enabled: true, angleDeg },
+      });
+
+    it('takes a lean in degrees in place of the taper height and the flare', () => {
+      const bin = draft(3);
+      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={PADDED} />);
+      expect(screen.queryByText('Taper height')).toBeNull();
+      expect(screen.queryByText('Flare')).toBeNull();
+      fireEvent.change(screen.getByRole('slider', { name: /lean/i }), { target: { value: '4' } });
+      expect(updateBin).toHaveBeenCalledWith(bin.id, {
+        marginTaper: { profile: 'draft', bandHeight: 6, enabled: true, angleDeg: 4 },
+      });
+    });
+
+    it('keeps the rim when a flare becomes a draft', () => {
+      // A 6U bin has 37.25 mm of wall over the socket; 3.26 mm there is a 5° lean.
+      const bin = edgeBin({
+        height: heightUnits(6),
+        extendToMargin: true,
+        marginTaper: { profile: 'chamfer', bandHeight: 6, enabled: true, flare: 3.26 },
+      });
+      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={PADDED} />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Draft' }));
+      expect(updateBin).toHaveBeenCalledWith(bin.id, {
+        marginTaper: expect.objectContaining({ profile: 'draft', angleDeg: 5 }),
+      });
+    });
+
+    it('says how far the wall can lean when the flare cap holds it', () => {
+      render(<ExtendToMarginToggle bin={draft(45, 20)} drawer={DRAWER} baseplate={PADDED} />);
+      expect(screen.getByText(/leans at most/i)).toBeDefined();
+    });
+  });
+
+  describe('on a drawer edge with no padding', () => {
+    it('shows only the taper, which turns the margin on with it', () => {
+      const bin = edgeBin();
+      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={baseplate()} />);
+      expect(screen.queryByRole('switch', { name: /extend into drawer margin/i })).toBeNull();
+      expect(screen.getByText(/no drawer padding here/i)).toBeDefined();
+      const taper = screen.getByRole('switch', { name: /taper walls/i });
+      expect(taper).not.toBeChecked();
+      fireEvent.click(taper);
+      expect(updateBin).toHaveBeenCalledWith(bin.id, {
+        extendToMargin: true,
+        marginTaper: expect.objectContaining({ enabled: true }),
+      });
+    });
+
+    it('turns both off together', () => {
+      const bin = edgeBin({
+        extendToMargin: true,
+        marginTaper: { profile: 'draft', bandHeight: 6, enabled: true, angleDeg: 2 },
+      });
+      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={baseplate()} />);
+      fireEvent.click(screen.getByRole('switch', { name: /taper walls/i }));
+      expect(updateBin).toHaveBeenCalledWith(bin.id, {
+        extendToMargin: false,
+        marginTaper: expect.objectContaining({ enabled: false, angleDeg: 2 }),
+      });
+    });
+
+    it('shows nothing for a bin with no linked design', () => {
+      const { container } = render(
+        <ExtendToMarginToggle
+          bin={edgeBin({ linkedDesignId: undefined })}
+          drawer={DRAWER}
+          baseplate={baseplate()}
+        />
+      );
+      expect(container.firstChild).toBeNull();
+    });
+  });
 });

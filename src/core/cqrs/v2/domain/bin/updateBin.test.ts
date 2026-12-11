@@ -457,4 +457,22 @@ describe('v2 bin.update', () => {
       );
     });
   });
+
+  describe('margin taper', () => {
+    const marginTaper = (extra: Record<string, unknown>) =>
+      updateBin.payload.safeParse({
+        id: 'bin_1',
+        updates: { marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, ...extra } },
+      }).success;
+
+    it('takes a draft with a lean from 0 to 45 degrees', () => {
+      expect(marginTaper({ angleDeg: 0 })).toBe(true);
+      expect(marginTaper({ angleDeg: 2.5 })).toBe(true);
+      expect(marginTaper({ angleDeg: 45 })).toBe(true);
+    });
+
+    it.each([46, -1])('refuses a lean of %s degrees', (angleDeg) => {
+      expect(marginTaper({ angleDeg })).toBe(false);
+    });
+  });
 });

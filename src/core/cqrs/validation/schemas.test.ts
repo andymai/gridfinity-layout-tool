@@ -281,6 +281,16 @@ describe('bin.update schema', () => {
     const result = z.safeParse(schema, { id: 'bin-1', updates: { linkedDesignId: null } });
     expect(result.success).toBe(true);
   });
+
+  it('accepts a draft margin taper and refuses a lean past 45 degrees', () => {
+    const update = (angleDeg: number) =>
+      z.safeParse(schema, {
+        id: 'bin-1',
+        updates: { marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, angleDeg } },
+      }).success;
+    expect(update(5)).toBe(true);
+    expect(update(46)).toBe(false);
+  });
 });
 
 describe('bin.deleteBatch schema', () => {

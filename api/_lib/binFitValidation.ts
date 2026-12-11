@@ -20,6 +20,7 @@ export interface MarginTaperShape {
   bandHeight: number;
   enabled?: boolean;
   flare?: number;
+  angleDeg?: number;
 }
 
 export interface WallTaperShape {
@@ -64,11 +65,13 @@ function sanitizeMarginTaper(value: unknown): MarginTaperShape | undefined {
   const bandHeight = mmWithin(value.bandHeight, TAPER_BAND_MM_MAX);
   if (bandHeight === undefined) return undefined;
   const flare = mmWithin(value.flare, TAPER_FLARE_MM_MAX);
+  const angleDeg = mmWithin(value.angleDeg, TAPER_ANGLE_DEG_MAX);
   return {
     profile: value.profile,
     bandHeight,
     ...(isBoolean(value.enabled) ? { enabled: value.enabled } : {}),
     ...(flare === undefined ? {} : { flare }),
+    ...(angleDeg === undefined ? {} : { angleDeg }),
   };
 }
 

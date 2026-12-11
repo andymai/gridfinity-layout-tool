@@ -735,7 +735,7 @@ describe('salvageImport', () => {
     const fit = {
       clearanceHeight: heightUnits(1),
       extendToMargin: true,
-      marginTaper: { profile: 'fillet' as const, bandHeight: 12 },
+      marginTaper: { profile: 'draft' as const, bandHeight: 0, angleDeg: 3 },
       overhang: { left: 0, right: 7, front: 0, back: 0 },
       locked: true,
       slant: { angleDeg: 40, side: 'back' as const, endSupport: true },

@@ -11,14 +11,23 @@
  *
  * `resolveBinOverhang` is the chokepoint that reconciles the two; everything
  * downstream (2D grid, isometric preview, export) goes through it. The
- * `binMarginSides`/`binCanExtendToMargin` pair stays padding-only, because the
- * inspector toggle's visibility must depend on padding alone — an authored
- * flare widens the resolved overhang but must not make the control appear.
+ * `binMarginSides`/`binCanExtendToMargin` pair stays padding-only: it decides
+ * whether the margin toggle appears. A taper also widens a bin on a drawer edge
+ * with no padding, so its control appears on any edge, `binTouchesDrawerEdge`.
  * Whether the linked design can extend at all is `designKindExtendsToMargin`.
  */
 
-import type { OverhangConfig, StoredBaseplateParams, WallTaperProfile } from '@/core/types';
+import type {
+  DesignId,
+  OverhangConfig,
+  StoredBaseplateParams,
+  WallTaperProfile,
+  WallTaperSides,
+} from '@/core/types';
+import { CONSTRAINTS } from '@/core/constants';
 import type { ItemKind } from '@/shared/types/item';
+import { linkedDesignFacts } from './linkedDesignFacts';
+import { clampDraftAngle, draftFlareSides, taperWallHeightMm } from './wallDraft';
 
 /** Per-side padding (mm) a bin could claim on each drawer edge it abuts. */
 export interface MarginSides {
@@ -78,6 +87,8 @@ export function binMarginSides(
   };
 }
 
+const sidesOf = (deg: number): WallTaperSides => ({ left: deg, right: deg, front: deg, back: deg });
+
 /** Total claimable margin (mm) across all abutting edges. */
 function sidesTotal(s: MarginSides): number {
   return s.left + s.right + s.front + s.back;
@@ -96,6 +107,26 @@ export function binCanExtendToMargin(
   return sidesTotal(binMarginSides(bin, drawer, baseplate)) > EPS;
 }
 
+export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean {
+  return Object.values(abuttingEdges(bin, drawer)).some(Boolean);
+}
+
+/**
+ * The wall a placed bin's draft leans over, from its linked design's facts.
+ * The layout's low-profile foot is not known here, so this takes the standard
+ * socket; the export derives the flare again from the design as it builds it.
+ */
+export function placedTaperWallMm(bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>): number {
+  const facts =
+    bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
+  return taperWallHeightMm({
+    height: facts?.height ?? bin.height ?? 0,
+    heightUnitMm: facts?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT,
+    base: { style: facts?.flatBase === true ? 'flat' : 'standard' },
+    extraWallHeightMm: facts?.extraWallMm,
+  });
+}
+
 /**
  * Whether a linked design of this kind can grow into the drawer margin. Only a
  * parametric bin has walls to widen: the layout export prints an imported mesh
@@ -108,19 +139,21 @@ export function designKindExtendsToMargin(kind: ItemKind | undefined): boolean {
 
 /**
  * The live {@link OverhangConfig} for a bin that has opted into extending, or
- * `null` when it hasn't opted in, abuts no padded edge (dormant), or is linked
- * to a design kind that cannot extend. mm come from the current padding;
+ * `null` when it hasn't opted in, neither fills padding nor flares on any edge
+ * it abuts (dormant), or is linked to a design kind that cannot extend. mm come from the current padding;
  * `feet` matches the baseplate's over-tile margin.
  */
 export function resolveBinMarginOverhang(
-  bin: Pick<OverhangSource, 'x' | 'y' | 'width' | 'depth' | 'extendToMargin' | 'marginTaper'>,
+  bin: Pick<
+    OverhangSource,
+    'x' | 'y' | 'width' | 'depth' | 'extendToMargin' | 'marginTaper' | 'linkedDesignId' | 'height'
+  >,
   drawer: DrawerSize,
   baseplate: StoredBaseplateParams | undefined,
   linkedKind?: ItemKind
 ): OverhangConfig | null {
   if (!bin.extendToMargin || !designKindExtendsToMargin(linkedKind)) return null;
   const sides = binMarginSides(bin, drawer, baseplate);
-  if (sidesTotal(sides) <= EPS) return null;
   const feet = baseplate?.overTile ?? false;
   // Flare widens the wall *above* the padding so the bin can reach into
   // a drawer's curved sides, which the flat baseplate padding can't describe.
@@ -129,9 +162,17 @@ export function resolveBinMarginOverhang(
   // the padding. Composes with over-tile feet: those are framed from the base,
   // which the flare never narrows.
   const mt = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
-  const flare = Math.max(0, mt?.flare ?? 0);
+  const angle = mt?.profile === 'draft' ? clampDraftAngle(mt.angleDeg ?? 0) : 0;
+  const flare =
+    mt?.profile === 'draft'
+      ? draftFlareSides(sidesOf(angle), placedTaperWallMm(bin)).left
+      : Math.max(0, mt?.flare ?? 0);
   const abuts = abuttingEdges(bin, drawer);
   const flareOf = (side: keyof MarginSides): number => (abuts[side] ? flare : 0);
+  const leanOf = (side: keyof MarginSides): number => (abuts[side] ? angle : 0);
+  if (sidesTotal(sides) <= EPS && !(flare > EPS && binTouchesDrawerEdge(bin, drawer))) {
+    return null;
+  }
   // A zero flare is no taper at all under the additive model, so drop the
   // config rather than hand downstream an all-zero inset to resolve away.
   const taper =
@@ -144,6 +185,16 @@ export function resolveBinMarginOverhang(
           right: flareOf('right'),
           front: flareOf('front'),
           back: flareOf('back'),
+          ...(mt.profile === 'draft'
+            ? {
+                angleDeg: {
+                  left: leanOf('left'),
+                  right: leanOf('right'),
+                  front: leanOf('front'),
+                  back: leanOf('back'),
+                },
+              }
+            : {}),
         }
       : undefined;
   return {
@@ -166,10 +217,15 @@ export function resolveBinMarginOverhang(
 export interface OverhangSource extends BinRect {
   readonly extendToMargin?: boolean;
   readonly overhang?: OverhangConfig;
+  /** A draft's flare comes from the wall it leans over, which these find. */
+  readonly linkedDesignId?: DesignId;
+  readonly height?: number;
   readonly marginTaper?: {
     readonly profile: WallTaperProfile;
     readonly bandHeight: number;
     readonly enabled?: boolean;
+    /** A draft's lean in degrees, the same on every abutting edge. */
+    readonly angleDeg?: number;
     /**
      * Extra width (mm) at the rim beyond the drawer padding, on every abutting
      * edge. A single value rather than per-side, matching `profile`/`bandHeight`
