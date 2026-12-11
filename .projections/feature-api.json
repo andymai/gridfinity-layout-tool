@@ -1,0 +1,39 @@
+{
+  "id": "feature-api",
+  "title": "Feature slice public API",
+  "extractor": "typescript-public-api",
+  "renderer": "api",
+  "inputs": {
+    "tsconfig": "tsconfig.app.json",
+    "entrypoints": {
+      "./ask-ai": "src/features/ask-ai/index.ts",
+      "./baseplate": "src/features/baseplate/index.ts",
+      "./bin-designer": "src/features/bin-designer/index.ts",
+      "./bin-inspector": "src/features/bin-inspector/index.ts",
+      "./bin-recommender": "src/features/bin-recommender/index.ts",
+      "./categories": "src/features/categories/index.ts",
+      "./cloud-share": "src/features/cloud-share/index.ts",
+      "./command-palette": "src/features/command-palette/index.ts",
+      "./community": "src/features/community/index.ts",
+      "./connect": "src/features/connect/index.ts",
+      "./design-linking": "src/features/design-linking/index.ts",
+      "./drawer-shape": "src/features/drawer-shape/index.ts",
+      "./engagement": "src/features/engagement/index.ts",
+      "./generation": "src/features/generation/index.ts",
+      "./grid-editor": "src/features/grid-editor/index.ts",
+      "./inspiration-gallery": "src/features/inspiration-gallery/index.ts",
+      "./labels": "src/features/labels/index.ts",
+      "./labs": "src/features/labs/index.ts",
+      "./layers": "src/features/layers/index.ts",
+      "./layout-library": "src/features/layout-library/index.ts",
+      "./onboarding": "src/features/onboarding/index.ts",
+      "./places": "src/features/places/index.ts",
+      "./print-export": "src/features/print-export/index.ts",
+      "./scan-capture": "src/features/scan-capture/index.ts",
+      "./snapshots": "src/features/snapshots/index.ts",
+      "./staging": "src/features/staging/index.ts",
+      "./supporters": "src/features/supporters/index.ts",
+      "./whats-new": "src/features/whats-new/index.ts"
+    }
+  }
+}

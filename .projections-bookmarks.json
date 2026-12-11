@@ -92,6 +92,20 @@
       "projectionId": "api-env",
       "before": "4753ece03b68ef4f24cc23a3d4b5250743201b78",
       "after": "ee29e0db663744135c891c98c8d0cbf424fa8846"
+    },
+    {
+      "id": "feature-api-pr-5776",
+      "title": "#5776 feat(scan): send phone scans to an assistant (#5776)",
+      "projectionId": "feature-api",
+      "before": "14dc560e9a9f393454eaaa9bba6e48ef4e80f07b",
+      "after": "e6aa06897978f8dc210b0923b3f132d899ec4e13"
+    },
+    {
+      "id": "feature-api-pr-5732",
+      "title": "#5732 feat(bin-designer): allow bins up to 50 units on a side and 1024 square units in all (#5732)",
+      "projectionId": "feature-api",
+      "before": "2379f491b15da8a52593094c278d6288112403f3",
+      "after": "d32cd2bb9152c9ae7cfd4e700454818e850d6d2c"
     }
   ]
 }
