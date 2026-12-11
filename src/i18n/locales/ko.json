@@ -6141,7 +6141,7 @@
   "connect.host": "이 요청은 {host}에서 왔습니다. 직접 시작한 경우에만 허용하세요.",
   "connect.scopesHeading": "허용하면 다음을 할 수 있습니다:",
   "connect.scope.read": "저장한 레이아웃과 빈 디자인 보기",
-  "connect.scope.write": "새 레이아웃과 빈 디자인을 저장하고 검토할 변경 사항 보내기",
+  "connect.scope.write": "새 레이아웃, 빈 디자인, 컷아웃을 저장하고 검토할 변경 사항 보내기",
   "connect.scope.edit": "저장한 레이아웃과 빈 디자인 변경, 이름 바꾸기, 삭제",
   "connect.scope.editOff": "꺼 두면 변경할 때마다 검토하도록 보냅니다.",
   "connect.optionalHeading": "다음도 허용할 수 있습니다:",

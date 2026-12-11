@@ -35,6 +35,7 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 - Set `width`, `depth` and `height` first, then `compartments.cols` and `compartments.rows`, `label.enabled` or `scoop.enabled` where they help. The result lists every setting by name.
 - For a set of combination wrenches or hex keys, give `toolSet` with the family, the units and the sizes. The bin becomes solid and grows to hold a pocket for each size. The refusal of an unknown size lists the sizes of the catalog.
 - For other items, give `pockets`: `new.<n>` with a shape, `x`, `y`, `width` and `depth` in mm adds a pocket to a solid bin. Shape `path` takes an outline: `points` or SVG path data. A later call changes a pocket by its id.
+- To make pockets in the shape of the person's tools, call `start_photo_scan` and give the person the link. When they say that the page sent the photos, call `read_photo_scan`, and give `design_bin` a pocket of shape `path` with a trace. Ask how thick each tool is before you set the depth. When you can run shell commands and the person has a photo file, call `start_photo_upload` and run its command. Show the person the picture that it saves, and cut pockets only from the outlines that they keep.
 - To change the same design again, give the link from the result as `base`. A second tool set goes in the same way.
 - Give the person the link, unchanged. It opens the bin designer and saves the design as a new one.
 

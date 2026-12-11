@@ -24,20 +24,23 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 
 ## What the assistant can do
 
-| Tool              | What it does                                                                           |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| `drawer_fit`      | Fits the grid to a drawer that you measured, with the spare room and the tallest bins  |
-| `plan_layout`     | Places bins in a drawer, and gives a picture of the plan and a link that opens it      |
-| `plan_drawers`    | Shares bins between the drawers of a cabinet or trolley, and plans each drawer         |
-| `check_layout`    | Checks a whole layout file, and gives a picture of it and a link that opens it         |
-| `split_plan`      | Splits a baseplate into pieces that fit your print bed                                 |
-| `baseplate_setup` | Sets up a baseplate for your drawer or grid and your print bed, and gives a link to it |
-| `bin_size_for`    | Gives the bin size that makers most often use for a label, such as "M3 screws"         |
-| `print_estimate`  | Estimates filament, print time and cost for standard bins                              |
-| `design_bin`      | Designs a custom bin or a tool tray, and gives a drawing of it and a link to it        |
-| `design_bins`     | Designs up to 8 custom bins in one call, each with a drawing and a link                |
-| `docs_search`     | Searches these docs for a question about the app                                       |
-| `docs_read`       | Reads one page of these docs                                                           |
+| Tool                 | What it does                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `drawer_fit`         | Fits the grid to a drawer that you measured, with the spare room and the tallest bins  |
+| `plan_layout`        | Places bins in a drawer, and gives a picture of the plan and a link that opens it      |
+| `plan_drawers`       | Shares bins between the drawers of a cabinet or trolley, and plans each drawer         |
+| `check_layout`       | Checks a whole layout file, and gives a picture of it and a link that opens it         |
+| `split_plan`         | Splits a baseplate into pieces that fit your print bed                                 |
+| `baseplate_setup`    | Sets up a baseplate for your drawer or grid and your print bed, and gives a link to it |
+| `bin_size_for`       | Gives the bin size that makers most often use for a label, such as "M3 screws"         |
+| `print_estimate`     | Estimates filament, print time and cost for standard bins                              |
+| `design_bin`         | Designs a custom bin or a tool tray, and gives a drawing of it and a link to it        |
+| `design_bins`        | Designs up to 8 custom bins in one call, each with a drawing and a link                |
+| `start_photo_scan`   | Opens a photo scan, and gives a link and a QR code to the scan page                    |
+| `read_photo_scan`    | Reads the outlines that the scan page sent, with the size of each tool                 |
+| `start_photo_upload` | Gives a command that sends a photo file from your computer to a photo scan             |
+| `docs_search`        | Searches these docs for a question about the app                                       |
+| `docs_read`          | Reads one page of these docs                                                           |
 
 The assistant chooses the bin sizes in a plan, so treat them as a starting point. The other numbers come from the same code that the app runs.
 
@@ -120,7 +123,7 @@ The assistant must support sign-in to an MCP server. The account address also ha
 | On the page                    | The tools that it gives                                                                                          |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | <Ui k="connect.scope.read" />  | `list_my_layouts`, `list_my_folders`, `read_my_layout`, `read_my_baseplate`, `list_my_designs`, `read_my_design` |
-| <Ui k="connect.scope.write" /> | `save_layout`, `save_design`, `propose_changes`, `propose_design_changes`, `list_proposals`                      |
+| <Ui k="connect.scope.write" /> | `save_layout`, `save_design`, `save_cutouts`, `propose_changes`, `propose_design_changes`, `list_proposals`      |
 | <Ui k="connect.scope.edit" />  | `apply_changes`, `rename_item`, `tag_design`, `move_layout`, `delete_layout`, `list_versions`, `restore_version` |
 
 The page gives the last row as an option. Without it, the assistant sends each change to a saved item for you to review. A save always makes a new layout or a new design.
@@ -138,6 +141,16 @@ A restored layout loses each change after the copy, also a change that you made 
 ### End the access
 
 Under <Ui k="connect.assistants.heading" />, click <Ui k="connect.assistants.end" /> next to the assistant. To give an assistant different access, end its access, then connect it again.
+
+## Scan your tools from a photo
+
+The assistant can make pockets in the shape of your tools. It opens a photo scan with `start_photo_scan` and gives you a link and a QR code. The link opens the scan page of the app on your phone. Lay the tools apart on a sheet of paper, the calibration sheet or a baseplate, or put a bank card beside them. Then take a photo from straight above. The page traces the tools as [Trace a photo](../cutouts/photo-trace) explains. Remove a wrong outline before the page sends them. You can send up to 8 photos in 30 minutes.
+
+The assistant then reads the size of each outline, and `design_bin` cuts a pocket in the shape of a tool. A photo shows no thickness, so the assistant asks you how thick each tool is.
+
+An assistant that can run commands on your computer, such as Claude Code, can also send a photo file that you have. Our GPU server traces the photo and sends the outlines to the scan. The assistant then shows you a picture of the outlines on your photo, each with a name such as t1. Tell it which outlines are right, and it cuts pockets only from those.
+
+At the [account address](#connect-your-account), the assistant can also save the pockets of a design to your [cutout library](../cutouts/library) when you ask it to.
 
 ## Add the Agent Skill
 

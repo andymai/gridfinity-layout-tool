@@ -6315,7 +6315,7 @@
   "connect.host": "Die Anfrage kommt von {host}. Erlaube sie nur, wenn du sie selbst gestartet hast.",
   "connect.scopesHeading": "Der Assistent kann:",
   "connect.scope.read": "Deine gespeicherten Layouts und Behälter-Designs ansehen",
-  "connect.scope.write": "Neue Layouts und Behälter-Designs speichern und dir Änderungen zur Prüfung senden",
+  "connect.scope.write": "Neue Layouts, Behälter-Designs und Ausschnitte speichern und dir Änderungen zur Prüfung senden",
   "connect.scope.edit": "Deine gespeicherten Layouts und Behälter-Designs ändern, umbenennen und löschen",
   "connect.scope.editOff": "Ist das aus, sendet er dir jede Änderung zur Prüfung.",
   "connect.optionalHeading": "Du kannst ihm außerdem erlauben:",

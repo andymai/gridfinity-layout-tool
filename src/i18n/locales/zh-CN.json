@@ -6141,7 +6141,7 @@
   "connect.host": "此请求来自 {host}。只有在你自己发起时才允许。",
   "connect.scopesHeading": "它可以：",
   "connect.scope.read": "查看你保存的布局和收纳盒设计",
-  "connect.scope.write": "保存新的布局和收纳盒设计，并向你发送待审核的更改",
+  "connect.scope.write": "保存新的布局、收纳盒设计和挖槽，并向你发送待审核的更改",
   "connect.scope.edit": "更改、重命名和删除你保存的布局和收纳盒设计",
   "connect.scope.editOff": "关闭时，它会把每项更改发给你审核。",
   "connect.optionalHeading": "你还可以允许它：",
