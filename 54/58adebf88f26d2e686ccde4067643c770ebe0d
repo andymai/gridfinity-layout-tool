@@ -1,0 +1,19 @@
+.claude/skills/ask-ai/SKILL.md
+  s_980381f61d66a1::t_46f95842eff79f 91-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5458adebf88f26d2e686ccde4067643c770ebe0d",
+  "prompts": {},
+  "sessions": {
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
