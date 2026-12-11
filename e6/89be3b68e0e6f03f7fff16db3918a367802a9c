@@ -1,0 +1,27 @@
+scripts/build-agent-skill.test.ts
+  s_eabd821adbd889::t_7e360c014468c7 3,47-67
+scripts/build-agent-skill.ts
+  s_eabd821adbd889::t_f12762fc664950 114-136,138
+scripts/doc-budget.json
+  s_eabd821adbd889::t_2dda4797dc59a2 46
+skills/gridfinity-layout-tool/SKILL.md
+  s_eabd821adbd889::t_f00c434ac59807 38
+skills/gridfinity-layout-tool/references/tools.md
+  s_eabd821adbd889::t_559769558dbafb 49,219-226,240-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e689be3b68e0e6f03f7fff16db3918a367802a9c",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
