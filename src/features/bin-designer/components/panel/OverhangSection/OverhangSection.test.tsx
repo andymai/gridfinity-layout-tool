@@ -9,6 +9,7 @@ import { createDefaultLayout } from '@/core/constants';
 import { createTestBin } from '@/test/testUtils';
 import { binId, designId, gridUnits, mm } from '@/core/types';
 import type { CellMask } from '@/shared/utils/cellMask';
+import { taperWallHeightMm } from '@/shared/utils/wallDraft';
 
 describe('OverhangSection', () => {
   beforeEach(() => {
@@ -199,6 +200,79 @@ describe('OverhangSection', () => {
     // Base stays at nominal, so the taper never cuts below the footprint.
     expect(stored?.back).toBe(15);
     expect(stored?.taper?.back).toBe(15);
+  });
+
+  it('leans a side by degrees with the Draft profile, over the base it keeps', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        overhang: {
+          left: 0,
+          right: 1.5,
+          front: 0,
+          back: 0,
+          enabled: true,
+          taper: {
+            enabled: true,
+            profile: 'chamfer',
+            bandHeight: 10,
+            left: 0,
+            right: 0,
+            front: 0,
+            back: 0,
+          },
+        },
+      },
+    });
+    render(<OverhangSection />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Draft' }));
+    expect(screen.queryByText('Rises up')).toBeNull();
+    expect(screen.getByText('Lean, per side')).toBeDefined();
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Lean Right in degrees' }), {
+      target: { value: '2' },
+    });
+    const params = useDesignerStore.getState().params;
+    const flare = Math.round(taperWallHeightMm(params) * Math.tan((2 * Math.PI) / 180) * 100) / 100;
+    expect(params.overhang?.taper?.angleDeg?.right).toBe(2);
+    expect(params.overhang?.taper?.right).toBe(flare);
+    expect(params.overhang?.right).toBeCloseTo(1.5 + flare, 9);
+
+    useDesignerStore.getState().setParam('height', DEFAULT_BIN_PARAMS.height + 6);
+    const taller = useDesignerStore.getState().params;
+    expect(taller.overhang?.taper?.angleDeg?.right).toBe(2);
+    expect((taller.overhang?.taper?.right ?? 0) / taperWallHeightMm(taller)).toBeCloseTo(
+      Math.tan((2 * Math.PI) / 180),
+      3
+    );
+  });
+
+  it('says how far a side can lean when the flare cap holds a steep draft', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        height: 20,
+        overhang: {
+          left: 0,
+          right: 0,
+          front: 0,
+          back: 0,
+          enabled: true,
+          taper: {
+            enabled: true,
+            profile: 'draft',
+            bandHeight: 0,
+            left: 0,
+            right: 0,
+            front: 0,
+            back: 0,
+            angleDeg: { left: 0, right: 45, front: 0, back: 0 },
+          },
+        },
+      },
+    });
+    render(<OverhangSection />);
+    expect(screen.getByText(/At this wall height, a side leans at most/)).toBeDefined();
   });
 
   it('holds the base steady when the taper is toggled off', () => {

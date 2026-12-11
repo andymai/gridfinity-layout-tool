@@ -39,6 +39,7 @@ import {
   STACK_PRINT_MIN_GAP_MM,
   SLANT_MAX_DEG,
   SLANT_SIDES,
+  WALL_TAPER_PROFILES,
 } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import {
@@ -208,6 +209,7 @@ const SOURCES: Record<string, unknown> = {
   PULL_TAB_CENTER_AXES,
   SLANT_SIDES,
   SLANT_MAX_DEG,
+  WALL_TAPER_PROFILES,
   PARTIAL_DIVIDER_STYLES,
   SLIDE_RAIL_MOUNTS,
   SLOT_LAYOUTS,
@@ -337,7 +339,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 294;
+const MIN_ANNOTATED_BOUNDS = 303;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

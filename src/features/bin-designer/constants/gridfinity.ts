@@ -176,6 +176,10 @@ export const DESIGNER_CONSTRAINTS = {
   // plus MAX_EXTRA_WALL_HEIGHT. Clamped to the real wall height at build.
   MAX_TAPER_BAND: 1100,
   TAPER_BAND_STEP: 0.5, // mm
+  // Draft lean from vertical. Past 45° an outward wall prints as a steep overhang.
+  MIN_DRAFT_ANGLE: 0, // degrees
+  MAX_DRAFT_ANGLE: 45, // degrees
+  DRAFT_ANGLE_STEP: 0.1, // degrees
   // Extra exterior wall height — raises the perimeter walls + stacking lip
   // above the nominal bin height (collar). Bounds mirror the lid's
   // extraHeightMm so a bin-side collar and a taller lid stay symmetric.

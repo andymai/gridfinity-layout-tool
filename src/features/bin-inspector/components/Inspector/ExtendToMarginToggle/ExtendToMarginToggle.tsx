@@ -25,7 +25,7 @@ import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { binCanExtendToMargin, designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
 import { useTranslation } from '@/i18n';
 import { LabelInfo } from '@/shared/components/InfoDot';
-import type { Bin, Drawer, StoredBaseplateParams, WallTaperProfile } from '@/core/types';
+import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
 import type { Result, LayoutError } from '@/core/result';
 
 interface ExtendToMarginToggleProps {
@@ -64,7 +64,7 @@ export function ExtendToMarginToggle({
   const taperOn = marginTaper?.enabled === true;
   const maxBand = Math.max(TAPER_BAND_STEP, Math.round(bin.height * HEIGHT_UNIT_MM));
 
-  const profileOptions: SegmentedControlOption<WallTaperProfile>[] = [
+  const profileOptions: SegmentedControlOption<NonNullable<Bin['marginTaper']>['profile']>[] = [
     { value: 'chamfer', label: t('inspector.taper.chamfer') },
     { value: 'fillet', label: t('inspector.taper.fillet') },
   ];

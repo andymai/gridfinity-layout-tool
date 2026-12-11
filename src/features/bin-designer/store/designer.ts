@@ -25,7 +25,7 @@ import {
   createPersistenceSlice,
 } from './slices';
 import type { Set } from './slices/paramSlice/types';
-import { syncCutoutDepths, syncLidHeightUnits, syncSlantLip } from './helpers';
+import { syncCutoutDepths, syncLidHeightUnits, syncSlantLip, syncWallDraft } from './helpers';
 
 export const useDesignerStore = create<DesignerState>()(
   immer((rawSet, get) => {
@@ -37,6 +37,7 @@ export const useDesignerStore = create<DesignerState>()(
         fn(state);
         syncLidHeightUnits(state);
         syncSlantLip(state);
+        syncWallDraft(state);
         syncCutoutDepths(state);
       });
     // Wrapped at composition time (not per call site) so every path that

@@ -14,39 +14,17 @@ import { getMeshFile } from '@/shared/generation/meshStore';
 import type { BinParams } from '@/shared/types/bin';
 import type { GridfinityItem } from '@/shared/types/item';
 import type { DropMeshMessage, PutMeshMessage, WorkerMessage } from './types';
+import { carriesBinParams, mapBinParams } from './binParamsMessages';
 
 /** Per worker. Past it, the files least recently needed are dropped. */
 export const MESH_DELIVERY_MAX_BYTES = 32 * 1024 * 1024;
 
-type BinParamsMessage = Extract<
-  WorkerMessage,
-  { readonly payload: { readonly params: BinParams } }
->;
 type ItemMessage = Extract<WorkerMessage, { readonly payload: { readonly item: GridfinityItem } }>;
-
-const BIN_PARAMS_MESSAGES: Record<BinParamsMessage['type'], true> = {
-  GENERATE: true,
-  ESTIMATE: true,
-  WARM: true,
-  GENERATE_SPLIT_PREVIEW: true,
-  GENERATE_SPLIT_PREVIEW_RANGE: true,
-  EXPORT: true,
-  EXPORT_DIVIDERS: true,
-  EXPORT_COMBINED: true,
-  EXPORT_SPLIT: true,
-  EXPORT_SPLIT_RANGE: true,
-  EXPORT_FIT_TEST: true,
-  EXPORT_DIVIDER_FIT_SAMPLE: true,
-};
 
 const ITEM_MESSAGES: Record<ItemMessage['type'], true> = {
   GENERATE_ITEM: true,
   EXPORT_ITEM: true,
 };
-
-function carriesBinParams(message: WorkerMessage): message is BinParamsMessage {
-  return message.type in BIN_PARAMS_MESSAGES;
-}
 
 function carriesItem(message: WorkerMessage): message is ItemMessage {
   return message.type in ITEM_MESSAGES;
@@ -129,10 +107,7 @@ export async function prepareMeshes(
     const apply =
       prepared.params === message.payload.params
         ? unchanged
-        : (m: WorkerMessage): WorkerMessage =>
-            carriesBinParams(m)
-              ? ({ ...m, payload: { ...m.payload, params: prepared.params } } as WorkerMessage)
-              : m;
+        : (m: WorkerMessage): WorkerMessage => mapBinParams(m, () => prepared.params);
     return ok({ files, pending: prepared.pending, apply });
   }
   if (carriesItem(message)) {

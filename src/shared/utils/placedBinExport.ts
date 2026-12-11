@@ -13,6 +13,7 @@ import { overhangKey as resolvedOverhangKey, resolveOverhang } from './overhang'
 import { placementCaption, withPlacedTabCaption } from './placedCaption';
 import { overhangInDesign, placedSideInDesign } from './placementTurn';
 import { normalizeSlant } from './slantPlan';
+import { withSyncedWallDraft } from './wallDraft';
 
 export interface PlacementContext {
   readonly drawer: Pick<Drawer, 'width' | 'depth'>;
@@ -50,7 +51,9 @@ export function placedBinExport(
   const placed = bin.slant
     ? { ...bin.slant, side: placedSideInDesign(bin.slant.side, bin, designParams) }
     : bin.slant;
-  const slanted = normalizeSlant(placed ? { ...fitted, slant: placed } : fitted);
+  const slanted = withSyncedWallDraft(
+    normalizeSlant(placed ? { ...fitted, slant: placed } : fitted)
+  );
   const params = withPlacedTabCaption(slanted, bin.label);
   // Keyed only when the label reaches the mesh, so every other design still
   // ships one file for all its bins.

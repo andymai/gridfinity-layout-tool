@@ -753,7 +753,10 @@ the overhang region has a flat bottom unless `feet` is set. Ignored for
 ### WallTaperConfig
 
 Stored rim-anchored: the wall is full width at the rim and angles inward over
-`bandHeight`, so the base never drops below the nominal footprint.
+`bandHeight`, so the base never drops below the nominal footprint. A `draft`
+leans the whole wall at `angleDeg`, to follow a case with drafted walls; the app
+derives the four mm sides and the rim overhang from the angle and the wall
+height, so hand-written mm sides are replaced on import.
 
 <!-- schema:WallTaperConfig -->
 
@@ -761,15 +764,33 @@ Stored rim-anchored: the wall is full width at the rim and angles inward over
 
 <!-- generated:start -->
 
-| Field        | Type                      | Required | Default | Constraint    | Notes                                                                                  |
-| ------------ | ------------------------- | -------- | ------- | ------------- | -------------------------------------------------------------------------------------- |
-| `enabled`    | `boolean`                 |          |         |               | Absent means enabled is inferred from any non-zero side.                               |
-| `profile`    | `"chamfer"` \| `"fillet"` | yes      |         |               | Cross-section shape.                                                                   |
-| `bandHeight` | `number`                  | yes      |         | >= 0, <= 1100 | How far up the wall the taper rises in mm, clamped to wall height at build.            |
-| `left`       | `number`                  | yes      |         | >= 0, <= 42   | Magnitude on -X in mm. Chamfer: base inset. Fillet: radius. 0 keeps the side vertical. |
-| `right`      | `number`                  | yes      |         | >= 0, <= 42   | Magnitude on +X in mm.                                                                 |
-| `front`      | `number`                  | yes      |         | >= 0, <= 42   | Magnitude on -Y in mm.                                                                 |
-| `back`       | `number`                  | yes      |         | >= 0, <= 42   | Magnitude on +Y in mm.                                                                 |
+| Field        | Type                                   | Required | Default | Constraint    | Notes                                                                                                                                                                                            |
+| ------------ | -------------------------------------- | -------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`    | `boolean`                              |          |         |               | Absent means enabled is inferred from any non-zero side.                                                                                                                                         |
+| `profile`    | `"chamfer"` \| `"fillet"` \| `"draft"` | yes      |         |               | Cross-section shape. draft leans the whole wall from the base to the rim at angleDeg; its sides and the rim overhang are derived from that angle and the wall height, and bandHeight is ignored. |
+| `bandHeight` | `number`                               | yes      |         | >= 0, <= 1100 | How far up the wall the taper rises in mm, clamped to wall height at build.                                                                                                                      |
+| `left`       | `number`                               | yes      |         | >= 0, <= 42   | Magnitude on -X in mm. Chamfer: base inset. Fillet: radius. 0 keeps the side vertical.                                                                                                           |
+| `right`      | `number`                               | yes      |         | >= 0, <= 42   | Magnitude on +X in mm.                                                                                                                                                                           |
+| `front`      | `number`                               | yes      |         | >= 0, <= 42   | Magnitude on -Y in mm.                                                                                                                                                                           |
+| `back`       | `number`                               | yes      |         | >= 0, <= 42   | Magnitude on +Y in mm.                                                                                                                                                                           |
+| `angleDeg`   | [`WallTaperSides`](#walltapersides)    |          |         |               | Draft only: the lean of each side, which the app keeps when the wall height changes.                                                                                                             |
+
+<!-- generated:end -->
+
+### WallTaperSides
+
+<!-- schema:WallTaperSides -->
+
+<a id="walltapersides"></a>
+
+<!-- generated:start -->
+
+| Field   | Type     | Required | Default | Constraint  | Notes    |
+| ------- | -------- | -------- | ------- | ----------- | -------- |
+| `left`  | `number` | yes      |         | >= 0, <= 45 | -X wall. |
+| `right` | `number` | yes      |         | >= 0, <= 45 | +X wall. |
+| `front` | `number` | yes      |         | >= 0, <= 45 | -Y wall. |
+| `back`  | `number` | yes      |         | >= 0, <= 45 | +Y wall. |
 
 <!-- generated:end -->
 

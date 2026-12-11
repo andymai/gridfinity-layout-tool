@@ -1,10 +1,11 @@
 /**
- * Chamfer vs fillet picker, drawn rather than named.
+ * Chamfer, fillet or draft picker, drawn rather than named.
  *
- * The two profiles differ only in the shape of the wall's bottom band, which a
- * text label cannot convey — you had to generate the bin to see which one you
- * had picked. Each card carries a wall cross-section: chamfer cuts a straight
- * bevel, fillet sweeps a concave quarter-ellipse into the same corner.
+ * The profiles differ only in the shape of the wall, which a text label cannot
+ * convey — you had to generate the bin to see which one you had picked. Each
+ * card carries a wall cross-section: chamfer cuts a straight bevel, fillet
+ * sweeps a concave quarter-ellipse into the same corner, and draft leans the
+ * whole wall from the base to the rim.
  *
  * The drawings are idealised, not scaled to the live taper — at a few
  * millimetres of inset both profiles flatten to the same near-vertical line and
@@ -22,14 +23,16 @@ import { Button, cn } from '@/design-system';
 // then runs back to the inset base at x=12; the floor closes it at y=34.
 const CHAMFER_PATH = 'M34 4 L34 14 L12 34';
 const FILLET_PATH = 'M34 4 L34 14 A22 20 0 0 1 12 34';
+const DRAFT_PATH = 'M34 4 L24 34';
 
-const PROFILES: readonly WallTaperProfile[] = ['chamfer', 'fillet'];
+const PROFILES: readonly WallTaperProfile[] = ['chamfer', 'fillet', 'draft'];
 
 export interface TaperProfileCardsProps {
   value: WallTaperProfile;
   onChange: (profile: WallTaperProfile) => void;
   chamferLabel: string;
   filletLabel: string;
+  draftLabel: string;
   groupLabel: string;
 }
 
@@ -38,13 +41,15 @@ export function TaperProfileCards({
   onChange,
   chamferLabel,
   filletLabel,
+  draftLabel,
   groupLabel,
 }: TaperProfileCardsProps) {
   const groupRef = useRef<HTMLDivElement>(null);
 
   const cards = [
-    { value: 'chamfer' as const, label: chamferLabel, path: CHAMFER_PATH },
-    { value: 'fillet' as const, label: filletLabel, path: FILLET_PATH },
+    { value: 'chamfer' as const, label: chamferLabel, path: CHAMFER_PATH, baseX: 12 },
+    { value: 'fillet' as const, label: filletLabel, path: FILLET_PATH, baseX: 12 },
+    { value: 'draft' as const, label: draftLabel, path: DRAFT_PATH, baseX: 24 },
   ];
 
   const handleKeyDown = useCallback(
@@ -72,7 +77,7 @@ export function TaperProfileCards({
       aria-label={groupLabel}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="grid grid-cols-2 gap-2"
+      className="grid grid-cols-3 gap-2"
     >
       {cards.map((card) => {
         const selected = card.value === value;
@@ -108,7 +113,7 @@ export function TaperProfileCards({
               >
                 {/* Nominal footprint — where the taper returns to */}
                 <path
-                  d="M12 4 L12 36"
+                  d={`M${card.baseX} 4 L${card.baseX} 36`}
                   stroke="currentColor"
                   strokeWidth="1"
                   strokeDasharray="2 2"

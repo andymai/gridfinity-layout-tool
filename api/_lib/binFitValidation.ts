@@ -10,7 +10,8 @@ import { isBoolean, isNumber, isObject, inRange } from './validationUtils.js';
 export const BIN_OVERHANG_MM_MAX = 42;
 export const TAPER_FLARE_MM_MAX = 42;
 export const TAPER_BAND_MM_MAX = 1100;
-export const TAPER_PROFILES = ['chamfer', 'fillet'] as const;
+export const TAPER_ANGLE_DEG_MAX = 45;
+export const TAPER_PROFILES = ['chamfer', 'fillet', 'draft'] as const;
 
 type TaperProfile = (typeof TAPER_PROFILES)[number];
 
@@ -29,6 +30,7 @@ export interface WallTaperShape {
   right: number;
   front: number;
   back: number;
+  angleDeg?: Sides;
 }
 
 export interface BinOverhangShape {
@@ -88,11 +90,15 @@ function sanitizeWallTaper(value: unknown): WallTaperShape | undefined {
   const bandHeight = mmWithin(value.bandHeight, TAPER_BAND_MM_MAX);
   const taperSides = sides(value, TAPER_FLARE_MM_MAX);
   if (bandHeight === undefined || !taperSides) return undefined;
+  const angleDeg = isObject(value.angleDeg)
+    ? sides(value.angleDeg, TAPER_ANGLE_DEG_MAX)
+    : undefined;
   return {
     ...(isBoolean(value.enabled) ? { enabled: value.enabled } : {}),
     profile: value.profile,
     bandHeight,
     ...taperSides,
+    ...(angleDeg ? { angleDeg } : {}),
   };
 }
 

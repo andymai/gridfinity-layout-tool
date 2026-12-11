@@ -29,6 +29,7 @@ import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents'
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
 import { withoutSlantLip, withSyncedLidHeight } from '@/features/bin-designer/utils/paramWrite';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
 /**
  * The user's saved "default for new bins", or the factory defaults.
@@ -77,6 +78,12 @@ export function syncLidHeightUnits(state: Draft<DesignerState>): void {
 export function syncSlantLip(state: Draft<DesignerState>): void {
   const synced = withoutSlantLip(state.params);
   if (synced !== state.params) state.params.base = castDraft(synced.base);
+}
+
+/** A draft keeps its angle when the wall height moves, so its mm flare is re-derived. */
+export function syncWallDraft(state: Draft<DesignerState>): void {
+  const synced = withSyncedWallDraft(state.params);
+  if (synced !== state.params) state.params.overhang = castDraft(synced.overhang);
 }
 
 /**

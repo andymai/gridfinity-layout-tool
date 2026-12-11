@@ -106,6 +106,24 @@ describe('sanitizeBinFitFields', () => {
     expect(sanitizeBinFitFields({ overhang: { ...flared, right: 73 } })).toEqual({});
   });
 
+  it('keeps a draft with its angles, and drops only a malformed angle set', () => {
+    const draft = {
+      ...wallTaper,
+      profile: 'draft',
+      right: 1.29,
+      angleDeg: { left: 0, right: 2, front: 0, back: 0 },
+    };
+    const drafted = { ...overhang, right: 1.29, taper: draft };
+    expect(sanitizeBinFitFields({ overhang: drafted })).toEqual({ overhang: drafted });
+
+    const { angleDeg: _angles, ...noAngles } = draft;
+    for (const angleDeg of [{ ...draft.angleDeg, right: 46 }, { left: 0 }, 'steep']) {
+      expect(
+        sanitizeBinFitFields({ overhang: { ...drafted, taper: { ...draft, angleDeg } } })
+      ).toEqual({ overhang: { ...drafted, taper: noAngles } });
+    }
+  });
+
   it('keeps one field when its neighbour is malformed', () => {
     expect(sanitizeBinFitFields({ clearanceHeight: 1.5, overhang: { left: 'wide' } })).toEqual({
       clearanceHeight: 1.5,
