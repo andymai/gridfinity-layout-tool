@@ -1,0 +1,41 @@
+src/server/binFiles.test.ts
+  s_eabd821adbd889::t_e8b30089bed6a8 21,278-294
+  s_eabd821adbd889::t_5eab6ad0660aae 295
+api/bin-files/[id].ts
+  s_eabd821adbd889::t_2e75c63455274a 56,59-62,67,72,134
+src/agent/tools/layoutFile.test.ts
+  s_eabd821adbd889::t_e8b30089bed6a8 5,164-179
+  s_eabd821adbd889::t_68df25e01aac20 180-181
+src/agent/tools/layoutFile.ts
+  s_eabd821adbd889::t_2e75c63455274a 11,102-103,105-108,111-113
+skills/gridfinity-layout-tool/references/tools.md
+  s_eabd821adbd889::t_8c1a9fb15c730e 42-44
+  s_eabd821adbd889::t_3d81d268699d24 45
+src/agent/contract/layoutFile.ts
+  s_eabd821adbd889::t_3d81d268699d24 3,22
+src/server/binFiles.ts
+  s_eabd821adbd889::t_2e75c63455274a 50,194-196
+src/shared/plan/layoutPrintFiles.ts
+  s_eabd821adbd889::t_e8b30089bed6a8 1-16
+api/bin-files/[id].test.ts
+  s_eabd821adbd889::t_019f3ca213756d 154-181,286,295-303
+  s_eabd821adbd889::t_e73d19cc194645 304
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_eabd821adbd889::t_8a331a2b356138 1110-1118,1190-1193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1267a9efc595a1b07e7f27adb6fe3d84a42aa2f",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
