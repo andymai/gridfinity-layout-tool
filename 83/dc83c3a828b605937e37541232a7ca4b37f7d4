@@ -1,0 +1,27 @@
+api/_lib/assistantScan.ts
+  s_eabd821adbd889::t_eb4b24bd4dccfc 1-34
+api/_lib/assistantScan.integration.test.ts
+  s_eabd821adbd889::t_83f920994842fd 1-75
+api/_lib/mcp/photoScans.test.ts
+  s_eabd821adbd889::t_ed1a18da606ec1 33-48
+api/scan-session/[token].test.ts
+  s_eabd821adbd889::t_f147d5812c7665 25,35-38,108,157,163-166,170-184
+api/scan-session/[token].ts
+  s_eabd821adbd889::t_d0c4297fcdbb92 11-12,105-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83dc83c3a828b605937e37541232a7ca4b37f7d4",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
