@@ -3,6 +3,7 @@ import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { validateCompartmentGrid } from '@/features/bin-designer/utils/compartments';
@@ -345,6 +346,7 @@ export function designRules(options: {
 }): DesignRules {
   return {
     migrate: (params) => migrateParams(params) as unknown as Settings,
+    derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
     check: (params) => checkDesign(asParams(params), options.t),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),

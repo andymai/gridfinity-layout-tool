@@ -24,6 +24,12 @@ export type SettingShape =
 export interface DesignRules {
   /** The designer's migration, which fills and cleans settings as a load does. */
   migrate(params: Settings): Settings;
+  /**
+   * The settings that follow from others as given, with no clamp: a draft's mm
+   * flare and rim from its angles. A change is held to these, not to the
+   * values it named.
+   */
+  derive?(params: Settings): Settings;
   /** The designer's own checks, as an English reason and the setting it names, or null. */
   check(params: Settings): { readonly path: string | null; readonly reason: string } | null;
   /** The settings of a new design. */
@@ -338,9 +344,10 @@ function prepare(
     if (reset !== null) return refused(change.path, reset);
   }
   const paths = [...new Set(set.map((change) => change.path))];
+  const derived = rules.derive?.(params) ?? params;
   for (const path of paths) {
     // Compared with the settings after every change, since a later change can refine an earlier one.
-    const intended = valueAt(params, path);
+    const intended = valueAt(derived, path);
     const kept = valueAt(cleaned, path);
     if (intended !== undefined && !sameSettings(kept, intended)) {
       return refused(
@@ -374,7 +381,7 @@ function prepare(
     return refused(null, 'The designer could not write these settings.');
   }
   for (const path of paths) {
-    const intended = valueAt(params, path);
+    const intended = valueAt(derived, path);
     if (intended !== undefined && !sameSettings(valueAt(after, path), intended)) {
       const reason = probeLater
         ? overwrittenReason(path, intended, after, rules)

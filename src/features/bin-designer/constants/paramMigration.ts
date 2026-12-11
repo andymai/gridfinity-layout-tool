@@ -103,7 +103,7 @@ import {
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
-import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
+import { withClampedDraftAngles, withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
 export { migrateWalls } from './paramMigrationWalls';
 export type { LegacyWallConfig } from './paramMigrationWalls';
@@ -605,7 +605,9 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
   });
-  return withResolvedCutoutDepths(withSyncedWallDraft(normalizeSlant(migrated)));
+  return withResolvedCutoutDepths(
+    withSyncedWallDraft(withClampedDraftAngles(normalizeSlant(migrated)))
+  );
 }
 
 function optionalInteriorFillet(raw: unknown): Pick<BinParams, 'interiorFilletMm'> {

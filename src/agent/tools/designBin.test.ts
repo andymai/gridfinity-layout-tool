@@ -61,6 +61,90 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(data.link);
   });
 
+  it('leans a wall at a draft angle, and keeps the angle when the height changes', async () => {
+    const lean = (taper: Record<string, unknown> | undefined): number => {
+      const right = taper?.right;
+      return typeof right === 'number' ? right : NaN;
+    };
+    const first = await runDesignBin(
+      {
+        name: 'Case bin',
+        set: [
+          { path: 'height', value: 4 },
+          {
+            path: 'overhang',
+            value: {
+              enabled: true,
+              left: 0,
+              right: 0,
+              front: 0,
+              back: 0,
+              taper: {
+                enabled: true,
+                profile: 'draft',
+                bandHeight: 0,
+                left: 0,
+                right: 0,
+                front: 0,
+                back: 0,
+                angleDeg: { left: 0, right: 2, front: 0, back: 0 },
+              },
+            },
+          },
+        ],
+      },
+      context
+    );
+    expect(first.isError).toBe(false);
+    const overhang = first.data?.settings.overhang as Record<string, unknown> | undefined;
+    const taper = overhang?.taper as Record<string, unknown> | undefined;
+    expect(lean(taper)).toBe(0.81);
+    expect(overhang?.right).toBe(0.81);
+
+    const taller = await runDesignBin(
+      { name: 'Case bin', set: [{ path: 'height', value: 8 }], base: first.data?.link },
+      context
+    );
+    const tallTaper = (taller.data?.settings.overhang as Record<string, unknown> | undefined)
+      ?.taper as Record<string, unknown> | undefined;
+    expect(lean(tallTaper)).toBe(1.79);
+    expect(tallTaper?.angleDeg).toEqual({ left: 0, right: 2, front: 0, back: 0 });
+  });
+
+  it('refuses a draft lean past 45 degrees', async () => {
+    const first = await runDesignBin(
+      {
+        name: 'Case bin',
+        set: [
+          {
+            path: 'overhang',
+            value: {
+              enabled: true,
+              left: 0,
+              right: 0,
+              front: 0,
+              back: 0,
+              taper: {
+                enabled: true,
+                profile: 'draft',
+                bandHeight: 0,
+                left: 0,
+                right: 0,
+                front: 0,
+                back: 0,
+                angleDeg: { left: 0, right: 50, front: 0, back: 0 },
+              },
+            },
+          },
+        ],
+      },
+      context
+    );
+    expect(first.isError).toBe(true);
+    expect(first.content).toContain('overhang');
+    expect(first.content).toContain('out of range');
+  });
+
   it('changes an earlier design through its link, and keeps what the call does not name', async () => {
     const first = await runDesignBin(tray, context);
     const second = await runDesignBin(

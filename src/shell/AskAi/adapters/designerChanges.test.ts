@@ -122,6 +122,38 @@ describe('prepareDesignCall', () => {
     expect(JSON.stringify(card.settled)).toContain('variant');
   });
 
+  it('leans a wall at a draft angle, with the flare the designer derives', async () => {
+    const card = await prepared(
+      call([
+        {
+          path: 'overhang',
+          value: {
+            enabled: true,
+            left: 0,
+            right: 0,
+            front: 0,
+            back: 0,
+            taper: {
+              enabled: true,
+              profile: 'draft',
+              bandHeight: 0,
+              left: 0,
+              right: 0,
+              front: 0,
+              back: 0,
+              angleDeg: { left: 0, right: 3, front: 0, back: 0 },
+            },
+          },
+        },
+      ])
+    );
+    expect(card.settled).toBeUndefined();
+    const change = (card.data as DesignCallData).changes.find((c) => c.path === 'overhang');
+    const to = change?.to as { right?: number; taper?: { right?: number } } | undefined;
+    expect(to?.taper?.right).toBeGreaterThan(0);
+    expect(to?.right).toBe(to?.taper?.right);
+  });
+
   it('answers at once when the design already has the values', async () => {
     expect((await prepared(call([{ path: 'width', value: 1 }]))).settled).toMatchObject({
       outcome: 'refused',
