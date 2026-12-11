@@ -5,9 +5,11 @@ export {
   BIN_FILE_FORMATS,
   BIN_FILES_APP_VERSION,
   designForFiles,
+  layoutExportForFiles,
   layoutForFiles,
   makeBaseplateFile,
   makeBinFile,
+  makeLayoutFile,
 } from './_generated/binFiles.js';
 export type {
   BinDesign,

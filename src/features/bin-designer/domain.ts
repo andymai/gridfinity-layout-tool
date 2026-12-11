@@ -33,6 +33,7 @@ import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
+import { placedLabelPlates } from './utils/placedLabelPlates';
 
 export type { PrintEstimate } from './utils/printEstimates';
 
@@ -446,6 +447,69 @@ export function designForFiles(
     return err({ kind: 'rules', reason: `${where}${problem.reason}` });
   }
   return ok({ name: read.name, params: read.params as unknown as BinParams });
+}
+
+export interface LinkedDesignRefusal {
+  /** The design's name in quotes, or its id when the file gives no name. */
+  readonly label: string;
+  readonly reason: string;
+}
+
+/**
+ * The design behind each id, from a layout file's `linkedDesigns`, read as
+ * `designForFiles` reads a design file.
+ */
+/**
+ * How many label plates the layout export makes for the bins, before its bed-fit check
+ * drops a plate that no sheet holds.
+ */
+export function countLabelPlates<Id extends string>(
+  bins: readonly { readonly linkedDesignId?: Id; readonly label: string }[],
+  paramsOf: (id: Id) => BinParams | null,
+  nozzleSizeMm: number
+): number {
+  const labels = new Map<Id, string[]>();
+  for (const { linkedDesignId, label } of bins) {
+    if (linkedDesignId !== undefined)
+      labels.set(linkedDesignId, [...(labels.get(linkedDesignId) ?? []), label]);
+  }
+  let count = 0;
+  for (const [id, binLabels] of labels) {
+    const params = paramsOf(id);
+    if (params !== null) count += placedLabelPlates(params, '', binLabels, nozzleSizeMm).length;
+  }
+  return count;
+}
+
+export function linkedDesignsForFiles<Id extends string>(
+  linkedDesigns: unknown,
+  ids: readonly Id[]
+): { id: Id; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
+  const entries: unknown[] = Array.isArray(linkedDesigns) ? linkedDesigns : [];
+  return ids.map((id) => {
+    const entry = entries.find((e) => (e as { id?: unknown } | null)?.id === id) as
+      | { name?: unknown; params?: unknown; kind?: unknown }
+      | undefined;
+    if (entry === undefined) {
+      return {
+        id,
+        read: err({ label: `design ${id}`, reason: 'linkedDesigns has no entry for it.' }),
+      };
+    }
+    const { name, params, kind } = entry;
+    const label =
+      typeof name === 'string' && name.trim() !== '' ? `"${name.trim()}"` : `design ${id}`;
+    if (kind === 'assembly') {
+      return {
+        id,
+        read: err({ label, reason: 'It is an assembly, and the server makes bin files only.' }),
+      };
+    }
+    const read = designForFiles(
+      JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name, params })
+    );
+    return { id, read: read.ok ? read : err({ label, reason: read.error.reason }) };
+  });
 }
 
 /** Settings from outside the designer, as it loads them. Null for settings that it refuses. */

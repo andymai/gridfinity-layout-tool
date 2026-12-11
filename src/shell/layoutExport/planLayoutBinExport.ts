@@ -7,16 +7,10 @@
  * (no bridge, no IndexedDB) so the orchestration hook stays a thin shell.
  */
 
-import type {
-  Bin,
-  DesignId,
-  Drawer,
-  MagnetAnchor,
-  OverhangConfig,
-  StoredBaseplateParams,
-} from '@/core/types';
-import type { SavedDesign, BinParams } from '@/features/bin-designer';
-import { generateFileName } from '@/features/bin-designer';
+import type { Bin, DesignId, Drawer, MagnetAnchor, StoredBaseplateParams } from '@/core/types';
+import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
+import type { BinParams } from '@/shared/types/bin';
+import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
 import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
@@ -27,9 +21,6 @@ import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { splitHasConnectors } from '@/shared/generation/splitUtils';
-import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
-import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
-import { overhangKey as resolvedOverhangKey, resolveOverhang } from '@/shared/utils/overhang';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
@@ -46,9 +37,8 @@ import {
 } from '@/shared/printSettings/standardBinVolume';
 import { dedupeFileNames } from './dedupeFileNames';
 import type { ManifestBinEntry, ManifestSkipped } from './buildLayoutManifest';
-import { normalizeSlant, planSlantSupport } from '@/shared/utils/slantPlan';
-import { overhangInDesign, placedSideInDesign } from '@/shared/utils/placementTurn';
-import { placementCaption, withPlacedTabCaption } from '@/shared/utils/placedCaption';
+import { planSlantSupport } from '@/shared/utils/slantPlan';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
 
 /** A linked design id resolved against storage; `design` is null when it failed to load. */
 export interface LoadedDesign {
@@ -161,16 +151,6 @@ function binCompanions(params: BinParams): string[] {
 /** The companions a split export still writes at full size: it cuts every other one. */
 function wholeCompanions(companions: readonly string[]): string[] {
   return companions.filter((c) => c === 'feet');
-}
-
-function placedSlantKey(slant: Bin['slant']): string {
-  return slant ? `${slant.angleDeg}:${slant.side}:${slant.endSupport === true ? 's' : ''}` : '';
-}
-
-/** Stable identity for a resolved overhang so bins with identical extension
- *  dedupe together; `'0'` for a non-extended bin. */
-function overhangKey(overhang: OverhangConfig | null): string {
-  return resolvedOverhangKey(resolveOverhang(overhang ?? undefined));
 }
 
 /** Grid coordinate as a filename-safe token: `2.5` → `2p5` (a literal dot would
@@ -325,30 +305,12 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       imprintStepSkipped.add(b.linkedDesignId);
       continue;
     }
-    const drawerOverhang = resolveBinOverhang(b, drawer, baseplate);
-    const overhang = drawerOverhang && overhangInDesign(drawerOverhang, b);
-    // Inject the layout's magnet anchor and foot profile (source of truth),
-    // overriding any value saved on the design, so exported bins mate with the
-    // baseplate.
-    const layoutParams = withLowProfileBase(design.params, lowProfileBase);
-    const fitted: BinParams = overhang
-      ? { ...layoutParams, overhang, magnetAnchor }
-      : { ...layoutParams, magnetAnchor };
-    // A placed slant replaces the design's own, so the last bin of a row can
-    // carry the end support its design does not; then the lip goes, as it
-    // does for any slanted design. It faces the drawer, so a design that
-    // stands turned prints it turned back.
-    const placed = b.slant
-      ? { ...b.slant, side: placedSideInDesign(b.slant.side, b, design.params) }
-      : b.slant;
-    const slanted = normalizeSlant(placed ? { ...fitted, slant: placed } : fitted);
-    const params = withPlacedTabCaption(slanted, b.label);
-    // Keyed only when the label reaches the mesh, so every other design still
-    // ships one file for all its bins.
-    const caption = params === slanted ? null : placementCaption(b.label);
-    const key = `${b.linkedDesignId}|${overhangKey(overhang)}|${placedSlantKey(placed)}${
-      caption === null ? '' : `|${caption}`
-    }`;
+    const { params, overhang, caption, key } = placedBinExport(b, design.params, {
+      drawer,
+      baseplate,
+      magnetAnchor,
+      lowProfileBase,
+    });
     const existing = groups.get(key);
     if (existing) {
       existing.quantity++;

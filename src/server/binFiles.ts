@@ -16,14 +16,17 @@ import { OcctKernel } from 'occt-wasm';
 import { CONSTRAINTS } from '@/core/constants';
 import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import type { Layout } from '@/core/types';
+import type { DesignId, Layout } from '@/core/types';
 import { buildBaseplateExportPieces } from '@/features/baseplate/utils/buildBaseplateExportPieces';
-import type { BaseplateExportBridge } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import {
   baseplateDownload,
   layoutBaseplateExportInput,
 } from '@/features/baseplate/utils/layoutBaseplateExport';
-import { designForFiles } from '@/features/bin-designer/domain';
+import {
+  countLabelPlates,
+  designForFiles,
+  linkedDesignsForFiles,
+} from '@/features/bin-designer/domain';
 import type { DesignForFilesRefusal } from '@/features/bin-designer/domain';
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
 import {
@@ -32,11 +35,6 @@ import {
 } from '@/features/bin-designer/utils/fileNaming';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { copyOnMove } from '@/features/generation/worker/copyOnMove';
-import {
-  exportBaseplate,
-  exportConnectorKey,
-} from '@/features/generation/worker/generators/baseplateGenerator';
-import { exportMargin } from '@/features/generation/worker/generators/baseplateMargin';
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
 import type { CombinedExportPieces } from '@/features/generation/worker/generators/combinedExport';
 import { clearBaseplateCaches } from '@/features/generation/worker/generators/baseplateCaches';
@@ -50,6 +48,15 @@ import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { collectTextFontFamilies } from '@/shared/utils/textFonts';
 import { validateImport } from '@/shared/utils/validationImport';
+import { exportLayoutFiles } from '@/shell/layoutExport/exportLayoutFiles';
+import { layoutZipBaseName } from '@/shell/layoutExport/layoutExportFiles';
+import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
+import {
+  countLayoutBinFiles,
+  layoutFileTooLarge,
+  linkedDesignIds,
+} from '@/shared/plan/layoutPrintFiles';
+import { inProcessBridge, watchTraps } from './inProcessBridge';
 
 export { designForFiles };
 export type { DesignForFilesRefusal };
@@ -177,6 +184,83 @@ export function layoutForFiles(json: string): Result<Layout, { readonly reason: 
   return checked.valid ? ok(checked.layout) : err({ reason: checked.errors.join(' ') });
 }
 
+export interface LayoutExportSource {
+  readonly layout: Layout;
+  /** Each design that a bin links to, or null when the file lacks it or the designer refuses it. */
+  readonly loaded: readonly LoadedDesign[];
+  /** The bin files that the export makes, as its planner groups the bins. */
+  readonly binFiles: number;
+}
+
+/** A layout file with its `linkedDesigns`, as "export with designs" writes it. */
+export function layoutExportForFiles(
+  json: string
+): Result<LayoutExportSource, { readonly reason: string }> {
+  const read = layoutForFiles(json);
+  if (!read.ok) return read;
+  const layout = read.value;
+  const { linkedDesigns } = JSON.parse(json) as { linkedDesigns?: unknown };
+  const loaded = linkedDesignsForFiles(linkedDesigns, linkedDesignIds(layout.bins)).map(
+    ({ id, read: design }): LoadedDesign => ({
+      id,
+      design: design.ok
+        ? {
+            id,
+            ...design.value,
+            thumbnail: null,
+            createdAt: FILE_TIME,
+            updatedAt: FILE_TIME,
+            exportFileNameConfig: null,
+          }
+        : null,
+    })
+  );
+  const params = new Map(
+    loaded.flatMap(({ id, design }) => (design ? [[id, design.params] as const] : []))
+  );
+  const paramsOf = (id: DesignId): BinParams | null => params.get(id) ?? null;
+  const binFiles = countLayoutBinFiles(layout, paramsOf);
+  const labelPlates = countLabelPlates(layout.bins, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm);
+  const tooLarge = layoutFileTooLarge({ binFiles, labelPlates });
+  if (tooLarge !== null) return err({ reason: tooLarge });
+  return ok({ layout, loaded, binFiles });
+}
+
+const FILE_TIME = new Date(0).toISOString();
+
+/**
+ * The layout export's ZIP, as the app's "Export layout" gives it with the
+ * default print settings: each linked bin, its label plates, the baseplate
+ * and the manifest. A bin with no design is not in it, as in the app.
+ */
+export function makeLayoutFile(
+  source: LayoutExportSource,
+  format: BinFileFormat
+): Promise<BinFile> {
+  return queued(async () => {
+    await ensureKernel();
+    const watched = watchTraps(inProcessBridge(ensureFonts));
+    const result = await exportLayoutFiles({
+      ...source,
+      printSettings: DEFAULT_PRINT_SETTINGS,
+      splitMode: 'equal',
+      format,
+      zipBaseName: layoutZipBaseName(source.layout.name),
+      fileNameConfig: DEFAULT_EXPORT_FILE_NAME_CONFIG,
+      bridge: watched.bridge,
+      pool: null,
+      resolveMeshAsset: () => Promise.resolve(null),
+    });
+    watched.rethrow();
+    if (result.kind === 'nothing') throw new Error('The layout export made no file.');
+    return {
+      data: new Uint8Array(await result.zip.arrayBuffer()),
+      fileName: result.fileName,
+      contentType: CONTENT_TYPES.zip,
+    };
+  });
+}
+
 /**
  * The layout's baseplate, as the baseplate page's download gives it: one file,
  * or a ZIP of the pieces for the layout's print bed with the print guide.
@@ -185,26 +269,14 @@ export function makeBaseplateFile(layout: Layout, format: BinFileFormat): Promis
   return queued(() => makeBaseplateFileNow(layout, format));
 }
 
-// The worker's exports, in this process: the baseplate page's builder runs them one at a time.
-const inProcess: BaseplateExportBridge = {
-  exportBaseplate: async (params, format, options) => ({
-    ...(await exportBaseplate(params, format, options?.tolerance, options?.angularTolerance)),
-    format,
-  }),
-  exportMargin: async (params, margin, format, options) => ({
-    ...(await exportMargin(params, margin, format, options?.tolerance, options?.angularTolerance)),
-    format,
-  }),
-  exportConnectorKey: async (params, format, options) => ({
-    ...(await exportConnectorKey(params, format, options?.tolerance, options?.angularTolerance)),
-    format,
-  }),
+const ensureFonts = async (families: readonly TextFontFamily[]): Promise<void> => {
+  await Promise.all(families.map(ensureFont));
 };
 
 async function makeBaseplateFileNow(layout: Layout, format: BinFileFormat): Promise<BinFile> {
   await ensureKernel();
   const pieces = await buildBaseplateExportPieces(
-    inProcess,
+    inProcessBridge(ensureFonts),
     null,
     layoutBaseplateExportInput(layout, {
       format,

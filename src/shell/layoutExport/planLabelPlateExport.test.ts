@@ -6,6 +6,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { SavedDesign, BinParams } from '@/features/bin-designer';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import { planLabelPlateExport } from './planLabelPlateExport';
+import { countLabelPlates } from '@/features/bin-designer/domain';
+import { STAGING_ID } from '@/core/constants';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 const BED = 256;
@@ -296,5 +298,31 @@ describe('planLabelPlateExport', () => {
     expect(plan.groups).toHaveLength(1);
     expect(plan.groups[0].sheets).toHaveLength(0);
     expect(plan.groups[0].oversizedCount).toBe(1);
+  });
+
+  it('plans as many plates as countLabelPlates counts', () => {
+    const plain = socketDesign('d1', 'Plain');
+    const span = socketDesign('d2', 'Span', {
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket', depth: 14, span: true },
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 1, rows: 2, cells: [0, 1] },
+    });
+    const loaded: LoadedDesign[] = [
+      { id: designId('d1'), design: plain },
+      { id: designId('d2'), design: span },
+      { id: designId('d3'), design: null },
+    ];
+    const bins = [
+      linkedBin('d1', { label: 'Left' }),
+      linkedBin('d1', { label: 'Right' }),
+      createTestBin({ layerId: STAGING_ID, linkedDesignId: designId('d2') }),
+      linkedBin('d3'),
+      createTestBin(),
+    ];
+    const params = new Map(
+      loaded.flatMap((l) => (l.design ? [[l.id, l.design.params] as const] : []))
+    );
+    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4);
+    expect(plan.totalPlates).toBeGreaterThan(2);
+    expect(countLabelPlates(bins, (id) => params.get(id) ?? null, 0.4)).toBe(plan.totalPlates);
   });
 });

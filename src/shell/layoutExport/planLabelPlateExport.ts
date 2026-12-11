@@ -15,19 +15,12 @@
  */
 
 import type { Bin } from '@/core/types';
-import type { BinParams, FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
+import type { FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
 // Deep import (not the barrel): this code only runs inside the lazy
 // layout-export chunk (same rationale as planLayoutBinExport's deep imports).
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
-import {
-  LABEL_PLATE_HEIGHT_MM,
-  effectiveLabelSocketClearance,
-  labelPlateWidthMm,
-} from '@/shared/constants/labelPlates';
+import { placedLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
+import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
-import { planLabelPlates } from '@/shared/utils/labelSocketPlan';
-import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
-import { withPlacedCaption } from '@/shared/utils/placedCaption';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 /** One plate placed on a sheet, center coordinates in mm (sheet-centered). */
@@ -159,37 +152,13 @@ export function planLabelPlateExport(
     const linkedBins = bins.filter((b) => b.linkedDesignId === id);
     if (linkedBins.length === 0) continue;
 
-    const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset);
-    const dims = binDimensions(params);
-    // Expanded interior, matching the worker's socket frame (see
-    // `useCutoutSocketPlan`).
-    const inner = cutoutInterior(params);
-    const planFor = (source: BinParams): LabelPlatePlanEntry[] =>
-      planLabelPlates({
-        params: source,
-        innerWmm: inner.innerW,
-        innerDmm: inner.innerD,
-        wallHeightMm: dims.wallHeight,
-        clearanceMm,
-      });
-    const planned = planFor(params);
-    if (planned.length === 0) continue;
-
-    // Expand to physical plates: every plate the plan lists repeats per placed
-    // bin. A blank row plate that stands in for compartments too narrow for
-    // their own takes each bin's label, which names what the bin holds.
-    const expanded: { widthU: LabelPlateWidthU; text: string; icon?: LabelPlateIconId }[] =
-      linkedBins.flatMap((b) => {
-        const captioned = withPlacedCaption(params, b.label, nozzleSizeMm);
-        return (captioned === params ? planned : planFor(captioned)).map((p) => ({
-          widthU: p.widthU,
-          text:
-            p.scope === 'row' && p.rowsForced === true && p.text === ''
-              ? b.label.trim() || design.name
-              : p.text,
-          ...(p.icon !== undefined ? { icon: p.icon } : {}),
-        }));
-      });
+    const expanded = placedLabelPlates(
+      params,
+      design.name,
+      linkedBins.map((b) => b.label),
+      nozzleSizeMm
+    );
+    if (expanded.length === 0) continue;
 
     // Bed-fit guard: a plate wider than the usable bed (e.g. a 3U plate on
     // a small printer) cannot ship on any sheet — skip it and surface the

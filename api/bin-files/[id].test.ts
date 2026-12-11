@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   makeBinFile: vi.fn(),
   makeBaseplateFile: vi.fn(),
+  makeLayoutFile: vi.fn(),
   hasRedis: true,
 }));
 
@@ -75,10 +76,17 @@ vi.mock('../_lib/binFiles/index.js', async (importOriginal) => {
   const actual = await importOriginal<typeof BinFiles>();
   mocks.makeBinFile.mockImplementation(actual.makeBinFile);
   mocks.makeBaseplateFile.mockImplementation(actual.makeBaseplateFile);
-  return { ...actual, makeBinFile: mocks.makeBinFile, makeBaseplateFile: mocks.makeBaseplateFile };
+  mocks.makeLayoutFile.mockImplementation(actual.makeLayoutFile);
+  return {
+    ...actual,
+    makeBinFile: mocks.makeBinFile,
+    makeBaseplateFile: mocks.makeBaseplateFile,
+    makeLayoutFile: mocks.makeLayoutFile,
+  };
 });
 
 import handler from './[id].js';
+import { LAYOUT_FILE_BIN_FILES_MAX } from '../../src/shared/plan/layoutPrintFiles.js';
 import { BIN_FILES_LINK_TTL_SECONDS, createBinFilesLink } from '../_lib/binFilesLink.js';
 
 // The design as the design_bin tool gives it, which a later task links to.
@@ -144,6 +152,34 @@ async function get(link: string) {
 
 const GENERATION = 120_000;
 
+/** A layout file of `count` bins in a row, each with its own design. */
+function layoutWithDesigns(count: number): Record<string, unknown> {
+  const ids = Array.from({ length: count }, (_, i) => `d${i}`);
+  return {
+    version: '1.0',
+    name: 'Bit drawer',
+    drawer: { width: count + 1, depth: 1, height: 6 },
+    printBedSize: 256,
+    gridUnitMm: 42,
+    heightUnitMm: 7,
+    categories: [{ id: 'cat', name: 'Bits', color: '#3b82f6' }],
+    layers: [{ id: 'base', name: 'Base', height: 3 }],
+    bins: ids.map((id, x) => ({
+      id: `b${x}`,
+      layerId: 'base',
+      x,
+      y: 0,
+      width: 1,
+      depth: 1,
+      height: 3,
+      category: 'cat',
+      notes: '',
+      linkedDesignId: id,
+    })),
+    linkedDesigns: ids.map((id) => ({ id, name: `Cup ${id}`, params: MAGNET_BIN })),
+  };
+}
+
 describe('GET /api/bin-files/:id', () => {
   beforeEach(() => {
     vi.stubEnv('BIN_FILES_ENABLED', 'true');
@@ -155,6 +191,7 @@ describe('GET /api/bin-files/:id', () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     mocks.makeBinFile.mockClear();
     mocks.makeBaseplateFile.mockClear();
+    mocks.makeLayoutFile.mockClear();
   });
 
   afterEach(() => {
@@ -243,6 +280,38 @@ describe('GET /api/bin-files/:id', () => {
     },
     GENERATION
   );
+
+  it(
+    'makes the ZIP of a layout file with its designs',
+    async () => {
+      const layout = layoutWithDesigns(1);
+      const res = await get(await createBinFilesLink(layout, 'stl', 'layout'));
+      expect(res._status).toBe(302);
+      expect(res._location).toMatch(/\/Bit-drawer\.zip$/);
+      expect(mocks.makeLayoutFile).toHaveBeenCalledTimes(1);
+      expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'binFiles.makeLayout');
+    },
+    GENERATION
+  );
+
+  it('answers 422 for a layout whose export makes more bin files than one link makes', async () => {
+    const res = await get(
+      await createBinFilesLink(layoutWithDesigns(LAYOUT_FILE_BIN_FILES_MAX + 1), 'stl', 'layout')
+    );
+    expect(res._status).toBe(422);
+    expect(JSON.stringify(res._body)).toContain(`makes ${LAYOUT_FILE_BIN_FILES_MAX} at most`);
+    expect(mocks.makeLayoutFile).not.toHaveBeenCalled();
+  });
+
+  it('charges the daily cap once for each design of a layout and once for its baseplate', async () => {
+    vi.stubEnv('BIN_FILES_DAILY_CAP', '4');
+    const day = new Date().toISOString().slice(0, 10);
+    mocks.store.set(`binFiles:made:${day}`, { value: '2', expiresAt: Date.now() + 60_000 });
+    const res = await get(await createBinFilesLink(layoutWithDesigns(2), 'stl', 'layout'));
+    expect(res._status).toBe(429);
+    expect(mocks.store.get(`binFiles:made:${day}`)?.value).toBe('5');
+    expect(mocks.makeLayoutFile).not.toHaveBeenCalled();
+  });
 
   it('answers 422 with the reason for a layout that the app does not import', async () => {
     const res = await get(await createBinFilesLink({ name: 'No drawer' }, 'stl', 'baseplate'));

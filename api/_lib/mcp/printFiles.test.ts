@@ -27,6 +27,7 @@ vi.mock('../logger.js', () => ({
 
 import { printFileLink } from './printFiles.js';
 import { createMcpServer } from './server.js';
+import { DEFAULT_BIN_PARAMS } from '../../../src/features/bin-designer/constants/defaults.js';
 
 const FILE = JSON.stringify({
   type: 'gridfinity-bin-design',
@@ -35,6 +36,34 @@ const FILE = JSON.stringify({
   params: { width: 2 },
 });
 const LINK = /\/api\/bin-files\/[0-9a-f-]{36}$/;
+const LAYOUT_FILE = {
+  version: '1.0',
+  name: 'Bit drawer',
+  drawer: { width: 3, depth: 2, height: 6 },
+  printBedSize: 256,
+  gridUnitMm: 42,
+  heightUnitMm: 7,
+  categories: [{ id: 'cat', name: 'Bits', color: '#3b82f6' }],
+  layers: [{ id: 'base', name: 'Base', height: 3 }],
+  bins: [
+    {
+      id: 'a',
+      layerId: 'base',
+      x: 0,
+      y: 0,
+      width: 1,
+      depth: 1,
+      height: 3,
+      category: 'cat',
+      notes: '',
+      label: 'PH2',
+      linkedDesignId: 'd1',
+    },
+  ],
+  linkedDesigns: [
+    { id: 'd1', name: 'Cup', params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 3 } },
+  ],
+};
 
 async function callTool(name: string, args: Record<string, unknown>) {
   const server = createMcpServer('https://example.test', 'test');
@@ -138,5 +167,19 @@ describe('printFileLink', () => {
       drawer: { width: 4, depth: 3 },
       baseplateParams: data.settings,
     });
+  });
+
+  it('gives check_layout a download link for the ZIP of the layout file', async () => {
+    vi.stubEnv('BIN_FILES_ENABLED', 'true');
+    const result = await callTool('check_layout', { layout: LAYOUT_FILE, exportFormat: 'stl' });
+    const data = result.structuredContent as { fileLink?: string };
+    expect(data.fileLink).toMatch(LINK);
+    expect(result.content).toContainEqual(
+      expect.objectContaining({ type: 'resource_link', uri: data.fileLink })
+    );
+    const [stored] = [...mocks.store.values()];
+    const record = parseBinFilesLinkRecord(stored ?? '');
+    expect(record).toMatchObject({ format: 'stl', kind: 'layout' });
+    expect(JSON.parse(record?.design ?? '{}')).toEqual(LAYOUT_FILE);
   });
 });

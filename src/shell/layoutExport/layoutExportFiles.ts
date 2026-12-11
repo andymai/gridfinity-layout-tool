@@ -5,7 +5,7 @@ import type {
 } from '@/shared/generation/bridge';
 import type { ZipBinaryFile } from '@/shared/generation/zipExport';
 import type { ExportFileFormat } from '@/shared/types/bin';
-import type { BinParams } from '@/features/bin-designer';
+import type { BinParams } from '@/shared/types/bin';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 // Deep imports (not the barrel): this code only runs inside the lazy
 // layout-export chunk, and the bin-designer barrel is eagerly loaded by App.
@@ -13,6 +13,15 @@ import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownlo
 import type { SplitExportParts } from '@/features/bin-designer/utils/binDownloadHelpers';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import type { LayoutExportable, LayoutSplitPlan } from './planLayoutBinExport';
+
+export function layoutZipBaseName(name: string): string {
+  const cleaned = name
+    .trim()
+    .replace(/[^a-z0-9-_ ]+/gi, '')
+    .replace(/\s+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || 'layout';
+}
 
 export function baseNameOf(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.[^.]+$/, '');

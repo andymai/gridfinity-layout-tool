@@ -1,12 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readFileSync } from 'node:fs';
 import { STAGING_ID } from '@/core/constants';
 import { LAYOUT_HASH_PREFIX, decodeLayoutLink } from '@/shared/plan/layoutLink';
+import {
+  LAYOUT_FILE_BIN_FILES_MAX,
+  LAYOUT_FILE_LABEL_PLATES_MAX,
+} from '@/shared/plan/layoutPrintFiles';
 import { expectOk } from '@/test/testUtils';
 import { checkLayoutData, checkLayoutInput } from '../contract/layoutFile';
+import type { PrintFileKind } from '../contract/tool';
 import { runCheckLayout } from './layoutFile';
 
 const context = { origin: 'https://example.test' };
+const CUP = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 3 };
+const CAPTIONED = { ...CUP, label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'text' } };
 
 const file = (): Record<string, unknown> => ({
   version: '1.0',
@@ -36,7 +44,7 @@ const run = (layout: Record<string, unknown>) =>
 
 describe('runCheckLayout', () => {
   it('gives the bins by layer, the stash and a link that holds the file', async () => {
-    const result = run(file());
+    const result = await run(file());
     expect(result.isError).toBe(false);
     const data = checkLayoutData.parse(result.data);
     expect(data.bins.map((b) => [b.label, b.layer, b.color])).toEqual([
@@ -53,21 +61,21 @@ describe('runCheckLayout', () => {
     expect(JSON.parse(carried)).toEqual(file());
   });
 
-  it('says so when the placement checks find nothing, and draws no map without a bin', () => {
-    const result = run({ ...file(), bins: [] });
+  it('says so when the placement checks find nothing, and draws no map without a bin', async () => {
+    const result = await run({ ...file(), bins: [] });
     expect(result.content).toContain('The placement checks of the app found nothing.');
     expect(result.map).toBeNull();
   });
 
-  it('finds a stack that is taller than the drawer, which the import takes', () => {
+  it('finds a stack that is taller than the drawer, which the import takes', async () => {
     const tall = { ...file(), drawer: { width: 3, depth: 2, height: 5 } };
-    const result = run(tall);
+    const result = await run(tall);
     expect(result.isError).toBe(false);
     expect(result.data?.findings.map((finding) => finding.code)).toContain('binTooTall');
   });
 
-  it('lists each error of a file that the app refuses', () => {
-    const result = run({
+  it('lists each error of a file that the app refuses', async () => {
+    const result = await run({
       ...file(),
       bins: [bin('a', 'base', 0, 0), bin('b', 'base', 0, 0), bin('c', 'base', 5, 0)],
     });
@@ -78,15 +86,15 @@ describe('runCheckLayout', () => {
     expect(result.content).toContain('from 0');
   });
 
-  it('shows 30 errors at most', () => {
+  it('shows 30 errors at most', async () => {
     const bins = Array.from({ length: 40 }, (_, i) => bin(`b${i}`, 'nowhere', 0, 0));
-    const result = run({ ...file(), bins });
+    const result = await run({ ...file(), bins });
     expect(result.content.match(/^- Bin /gm)).toHaveLength(30);
     expect(result.content).toContain('- and 10 more.');
   });
 
-  it('counts the bin designs that the link carries, and leaves an assembly out', () => {
-    const result = run({
+  it('counts the bin designs that the link carries, and leaves an assembly out', async () => {
+    const result = await run({
       ...file(),
       linkedDesigns: [
         { id: 'pens', name: 'Pen tray', params: {} },
@@ -98,7 +106,7 @@ describe('runCheckLayout', () => {
     expect(result.content).toContain('1 assembly design stays out');
   });
 
-  it('refuses a layout that is too large for a link', () => {
+  it('refuses a layout that is too large for a link', async () => {
     let seed = 1;
     const noise = (): string => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -107,23 +115,131 @@ describe('runCheckLayout', () => {
     const bins = Array.from({ length: 2 }, (_, i) =>
       bin(`b${i}`, STAGING_ID, 0, 0, { notes: Array.from({ length: 2000 }, noise).join('') })
     );
-    const result = run({ ...file(), bins });
+    const result = await run({ ...file(), bins });
     expect(result.isError).toBe(true);
     expect(result.content).toContain('too large for a link');
   });
 
-  it('refuses a file over the size limit at the schema', () => {
+  it('refuses a file over the size limit at the schema', async () => {
     const huge = { ...file(), purpose: 'a'.repeat(300 * 1024) };
     expect(checkLayoutInput.safeParse({ layout: huge }).success).toBe(false);
     expect(checkLayoutInput.safeParse({ layout: ['not', 'a', 'file'] }).success).toBe(false);
   });
 
-  it('takes the two example files of the format', () => {
+  it('takes the two example files of the format', async () => {
     for (const name of ['layout-minimal', 'layout-full']) {
       const example = JSON.parse(
         readFileSync(`docs/schemas/examples/${name}.json`, 'utf8')
       ) as Record<string, unknown>;
-      expect(run(example).isError, name).toBe(false);
+      expect((await run(example)).isError, name).toBe(false);
     }
+  });
+
+  describe('with a print file service', () => {
+    const asked: { file: string; format: string; kind: PrintFileKind }[] = [];
+    const filing = {
+      ...context,
+      printFileLink: async (file: string, format: string, kind: PrintFileKind) => {
+        asked.push({ file, format, kind });
+        return `https://example.test/api/bin-files/${asked.length}`;
+      },
+    };
+    const withFile = (layout: Record<string, unknown>, exportFormat?: string) =>
+      runCheckLayout(checkLayoutInput.parse({ layout, exportFormat }), filing);
+    const designed = (): Record<string, unknown> => ({
+      ...file(),
+      bins: [bin('a', 'base', 0, 0, { label: 'PH2', linkedDesignId: 'd1' })],
+      linkedDesigns: [{ id: 'd1', name: 'Cup', params: CUP }],
+    });
+    beforeEach(() => {
+      asked.length = 0;
+    });
+
+    it('gives a download link for the ZIP of the layout file as the call gives it', async () => {
+      const result = await withFile(designed(), '3mf');
+      expect(result.isError, result.content).toBe(false);
+      expect(asked.map(({ format, kind }) => ({ format, kind }))).toEqual([
+        { format: '3mf', kind: 'layout' },
+      ]);
+      expect(JSON.parse(asked[0]?.file ?? '{}')).toEqual(designed());
+      expect(result.data?.fileLink).toBe('https://example.test/api/bin-files/1');
+      expect(result.content).toContain('https://example.test/api/bin-files/1');
+      expect(result.content).toContain('A bin with no design is not in it');
+    });
+
+    it('names each design that the ZIP leaves out, and why', async () => {
+      const layout = {
+        ...designed(),
+        bins: [
+          bin('a', 'base', 0, 0, { linkedDesignId: 'd1' }),
+          bin('b', 'base', 1, 0, { linkedDesignId: 'd2' }),
+          bin('c', 'base', 2, 0, { linkedDesignId: 'd3' }),
+        ],
+        linkedDesigns: [
+          { id: 'd1', name: 'Cup', params: CUP },
+          { id: 'd2', name: 'Flat', params: { ...CUP, width: 0 } },
+        ],
+      };
+      const result = await withFile(layout, 'stl');
+      expect(result.data?.fileLink).toBeDefined();
+      expect(result.content).not.toContain('"Cup"');
+      expect(result.content).toContain(
+        'The server makes no print file for the bins of "Flat": The design file is not one that the bin designer opens.'
+      );
+      expect(result.content).toContain(
+        'The server makes no print file for the bins of design d3: linkedDesigns has no entry for it.'
+      );
+    });
+
+    it('asks for no file when the export makes more bin files than one link makes', async () => {
+      // One design, but its label tab prints each bin's own caption: a file for each bin.
+      const count = LAYOUT_FILE_BIN_FILES_MAX + 1;
+      const tagged = {
+        ...file(),
+        drawer: { width: count, depth: 2, height: 6 },
+        bins: Array.from({ length: count }, (_, x) =>
+          bin(`b${x}`, 'base', x, 0, { label: `Drawer ${x}`, linkedDesignId: 'd1' })
+        ),
+        linkedDesigns: [{ id: 'd1', name: 'Tagged', params: CAPTIONED }],
+      };
+      const result = await withFile(tagged, 'stl');
+      expect(result.isError, result.content).toBe(false);
+      expect(result.data?.fileLink).toBeUndefined();
+      expect(asked).toEqual([]);
+      expect(result.content).toContain(
+        `The layout export makes ${count} bin files, and one print file link makes ${LAYOUT_FILE_BIN_FILES_MAX} at most.`
+      );
+    });
+
+    it('asks for no file when the label plates pass the limit of one link', async () => {
+      const sockets = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket', depth: 14 },
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
+      };
+      const stashed = {
+        ...file(),
+        bins: Array.from({ length: LAYOUT_FILE_LABEL_PLATES_MAX + 1 }, (_, n) =>
+          bin(`b${n}`, STAGING_ID, 0, 0, { width: 2, linkedDesignId: 'd1' })
+        ),
+        linkedDesigns: [{ id: 'd1', name: 'Sockets', params: sockets }],
+      };
+      const result = await withFile(stashed, 'stl');
+      expect(result.data?.fileLink).toBeUndefined();
+      expect(asked).toEqual([]);
+      expect(result.content).toMatch(
+        new RegExp(
+          `The layout export makes \\d+ label plates, and one print file link makes ${LAYOUT_FILE_LABEL_PLATES_MAX} at most\\. design_bin gives the file of one design in each call\\.`
+        )
+      );
+    });
+
+    it('asks for no file without a format, or for a layout with no bin design', async () => {
+      expect((await withFile(designed())).data?.fileLink).toBeUndefined();
+      const plain = await withFile(file(), 'stl');
+      expect(plain.data?.fileLink).toBeUndefined();
+      expect(asked).toEqual([]);
+    });
   });
 });
