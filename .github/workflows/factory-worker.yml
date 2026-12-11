@@ -97,14 +97,34 @@ jobs:
       - name: Build the English locale
         run: pnpm run build:en-locale
 
+      # The agent runs `projections check` and compares projections across
+      # older merges, which needs the CLI and main's whole history.
+      - name: Install the Projections CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECTIONS_VERSION: v0.4.0
+          ASSET: gh-projections-linux-amd64
+        run: |
+          dir="$RUNNER_TEMP/projections"
+          mkdir -p "$dir"
+          cd "$dir"
+          gh release download "$PROJECTIONS_VERSION" --repo githubnext/projections \
+            --pattern "$ASSET" --pattern "$ASSET.sha256"
+          sha256sum --check --strict "$ASSET.sha256"
+          gh attestation verify "$ASSET" --repo githubnext/projections
+          install -m 755 "$ASSET" projections
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Fetch main's history
+        run: git fetch --quiet --unshallow origin "$FACTORY_BASE_REF"
+
       # A fix round continues the PR's branch. No code from that branch may run
       # outside the agent's sandbox: a hosted runner gives every step sudo, so
       # it could start a process that reads the agent's token in a later step.
       # The packages and en.json above come from main, and the switch runs no
       # git hooks, since core.hooksPath points into the work tree.
       # A PR that conflicts with main gets main merged in here, with the
-      # conflicts left for the agent. A merge needs the history back to the
-      # merge base, so only that round fetches all of it.
+      # conflicts left for the agent.
       - name: Start the work branch
         id: start
         env:
@@ -112,9 +132,6 @@ jobs:
           BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
           if [ "$FACTORY_PR" != "0" ]; then
-            if [ "$MERGE_MAIN" = "true" ]; then
-              git fetch --quiet --unshallow origin "$FACTORY_BASE_REF"
-            fi
             git fetch --quiet origin "refs/heads/$FACTORY_BRANCH"
             git -c core.hooksPath=/dev/null switch -c "$FACTORY_BRANCH" FETCH_HEAD
           else
@@ -164,7 +181,7 @@ jobs:
           # tests run code.
           claude_args: >-
             --model claude-opus-5-5 --max-turns 400
-            --allowedTools "Edit(./**),Bash(pnpm run:*),Bash(pnpm exec vitest:*),Bash(pnpm exec tsgo:*),Bash(pnpm exec oxlint:*),Bash(pnpm exec oxfmt:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git rm:*),Bash(git mv:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(rg:*),Bash(grep:*),Bash(mkdir:*)"
+            --allowedTools "Edit(./**),Bash(pnpm run:*),Bash(pnpm exec vitest:*),Bash(pnpm exec tsgo:*),Bash(pnpm exec oxlint:*),Bash(pnpm exec oxfmt:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git rm:*),Bash(git mv:*),Bash(projections:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(rg:*),Bash(grep:*),Bash(mkdir:*)"
             --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(curl:*),Bash(wget:*)"
           prompt: |
             You are daiku-kun, the worker of this repository's software factory. No person watches this run, and nobody can answer a question during it.

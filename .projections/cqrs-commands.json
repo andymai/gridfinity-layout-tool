@@ -2,9 +2,9 @@
   "id": "cqrs-commands",
   "title": "CQRS commands and events",
   "extractor": {
-    "sources": [".github/projections/cqrs-commands/extract.mjs"],
+    "sources": [".projections/cqrs-commands/extract.mjs"],
     "access": "files",
-    "command": ["node", ".github/projections/cqrs-commands/extract.mjs"]
+    "command": ["node", ".projections/cqrs-commands/extract.mjs"]
   },
   "relevance": [
     "src/core/cqrs/**",
