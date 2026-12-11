@@ -95,7 +95,7 @@ export const baseplateSetupData = z.object({
     .string()
     .optional()
     .describe(
-      'With exportFormat, when the server makes print files and each piece fits the bed: downloads the plate for 24 hours, as one file, or as a ZIP of the pieces with a print guide. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings. The baseplate page of link uses the print settings of the person.'
+      'With exportFormat, when the server makes print files and each piece fits the bed: downloads the plate for 24 hours, as one file, or as a ZIP with a print guide when the plate prints as more than one part. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings. The baseplate page of link uses the print settings of the person.'
     ),
 });
 export type BaseplateSetupData = z.infer<typeof baseplateSetupData>;

@@ -311,7 +311,7 @@ describe('runBaseplateSetup', () => {
       expect(checked.layout.printBedSize).toBe(linked.printBedSize);
       expect(output.data?.fileLink).toBe('https://example.test/api/bin-files/1');
       expect(output.content).toContain('https://example.test/api/bin-files/1');
-      expect(output.content).toContain('a ZIP of the pieces');
+      expect(output.content).toContain('a ZIP with a print guide');
     });
 
     it('asks for no file without a format, or for a plate whose pieces do not fit the bed', async () => {

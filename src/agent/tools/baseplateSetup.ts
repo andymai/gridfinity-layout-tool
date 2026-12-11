@@ -186,7 +186,7 @@ export async function runBaseplateSetup(
     ...(fileLink === null
       ? []
       : [
-          `For the ${input.exportFormat?.toUpperCase() ?? ''} file, give the person this download link. It works for 24 hours. The download is one file, or a ZIP of the pieces with a print guide when the plate prints in pieces. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings: ${fileLink}`,
+          `For the ${input.exportFormat?.toUpperCase() ?? ''} file, give the person this download link. It works for 24 hours. The download is one file, or a ZIP with a print guide when the plate prints as more than one part. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings: ${fileLink}`,
         ]),
     `The settings, as the baseplate generator stores them. ${UNITS}`,
     JSON.stringify(stored),
