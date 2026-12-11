@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.571.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.570.0...gridfinity-layout-tool-v4.571.0) (2026-12-11)
+
+
+### Features
+
+* **ask-ai:** let Ask AI propose the theme, accent color, UI density and preview background ([#5755](https://github.com/andymai/gridfinity-layout-tool/issues/5755)) ([ee81336](https://github.com/andymai/gridfinity-layout-tool/commit/ee81336c0a4b981db7b3e57a30586fd0853b27e7))
+* **bin-designer:** allow bins up to 50 units on a side and 1024 square units in all ([#5732](https://github.com/andymai/gridfinity-layout-tool/issues/5732)) ([d32cd2b](https://github.com/andymai/gridfinity-layout-tool/commit/d32cd2bb9152c9ae7cfd4e700454818e850d6d2c))
+* **docs:** count docs page views in PostHog instead of Vercel Web Analytics ([#5744](https://github.com/andymai/gridfinity-layout-tool/issues/5744)) ([5864ab8](https://github.com/andymai/gridfinity-layout-tool/commit/5864ab89fc32f0f252f16d922370aa33231b15a3))
+* **factory:** merge main into an agent PR that conflicts with it ([#5740](https://github.com/andymai/gridfinity-layout-tool/issues/5740)) ([ee1fdd9](https://github.com/andymai/gridfinity-layout-tool/commit/ee1fdd9fbf9e3222ce0d540a23842381b6b649c3))
+* **factory:** run up to FACTORY_MAX_WORKERS worker runs at one time ([#5739](https://github.com/andymai/gridfinity-layout-tool/issues/5739)) ([04ab281](https://github.com/andymai/gridfinity-layout-tool/commit/04ab281383555606985fe223dd8fc8989c982da0))
+* **plan:** keep a bin as given when the plan sets turn to false ([#5746](https://github.com/andymai/gridfinity-layout-tool/issues/5746)) ([19b2f8b](https://github.com/andymai/gridfinity-layout-tool/commit/19b2f8b841f47ae6d332c12fd950b93c439e93f3))
+* **preview:** pick a background color for the bin designer and baseplate 3D previews ([#5754](https://github.com/andymai/gridfinity-layout-tool/issues/5754)) ([5602d5e](https://github.com/andymai/gridfinity-layout-tool/commit/5602d5e333e1ff93b3e894126175814e6fb23b68))
+
+
+### Bug Fixes
+
+* **ask-ai:** close a passed request's turn, so the model reads what it asked before the next question ([#5745](https://github.com/andymai/gridfinity-layout-tool/issues/5745)) ([f016d08](https://github.com/andymai/gridfinity-layout-tool/commit/f016d085d0708cfb245ff0dfa20fc5c4ff2db05d))
+* **ask-ai:** read the plan or shared layout on screen, and say that it takes no changes ([#5748](https://github.com/andymai/gridfinity-layout-tool/issues/5748)) ([23dccd8](https://github.com/andymai/gridfinity-layout-tool/commit/23dccd8e41874a4e29bce696a7287ccd4798e2c1))
+* **ask-ai:** run /check again on Retry, so the answer reads the tool as it is now ([#5741](https://github.com/andymai/gridfinity-layout-tool/issues/5741)) ([f71e361](https://github.com/andymai/gridfinity-layout-tool/commit/f71e3612dc171d28263ab7b70b48a4259aad6905))
+* **ask-ai:** run every app-door request at high effort ([#5743](https://github.com/andymai/gridfinity-layout-tool/issues/5743)) ([9ed5a13](https://github.com/andymai/gridfinity-layout-tool/commit/9ed5a134721623bb53dfd8c60659cb9ef92d542b))
+* **baseplate:** keep stacked copies aligned when width and depth are both half-grid ([#5752](https://github.com/andymai/gridfinity-layout-tool/issues/5752)) ([4fe0d3e](https://github.com/andymai/gridfinity-layout-tool/commit/4fe0d3e08f0252ae1ddc9de4b52e4cb47214e6c7)), closes [#5750](https://github.com/andymai/gridfinity-layout-tool/issues/5750)
+* **factory:** set the factory gate as a commit status too, so a rerun of another workflow cannot strand it ([#5747](https://github.com/andymai/gridfinity-layout-tool/issues/5747)) ([5cbc650](https://github.com/andymai/gridfinity-layout-tool/commit/5cbc65041298044754c43272544d34a621894ded))
+
+
+### Performance
+
+* **ask-ai:** keep the shared prompt start in the cache for an hour ([#5738](https://github.com/andymai/gridfinity-layout-tool/issues/5738)) ([c7a9781](https://github.com/andymai/gridfinity-layout-tool/commit/c7a9781ffc55b39b2f458ca3d6b03680732eb792))
+
 ## [4.570.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.569.0...gridfinity-layout-tool-v4.570.0) (2026-12-10)
 
 
