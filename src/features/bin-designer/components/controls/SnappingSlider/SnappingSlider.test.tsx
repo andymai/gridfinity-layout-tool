@@ -73,6 +73,46 @@ describe('SnappingSlider', () => {
     expect(screen.getByLabelText('Select 2.4mm')).toBeInTheDocument();
   });
 
+  it('keeps the end labels inside the slider while centring the rest on their stops', () => {
+    render(<SnappingSlider {...defaultProps} />);
+    const first = screen.getByLabelText('Select 0.4mm');
+    const middle = screen.getByLabelText('Select 1.2mm');
+    const last = screen.getByLabelText('Select 2mm');
+
+    expect(first).toHaveClass('translate-x-[max(-50%,-12px)]');
+    expect(last).toHaveClass('translate-x-[min(-50%,calc(12px_-_100%))]');
+    expect(middle).toHaveClass('-translate-x-1/2');
+    expect(first).not.toHaveClass('-translate-x-1/2');
+    expect(last).not.toHaveClass('-translate-x-1/2');
+  });
+
+  it('insets the stops so the thumb stays inside the track', () => {
+    render(<SnappingSlider {...defaultProps} value={2.0} />);
+    expect(screen.getByTestId('slider-thumb').style.left).toBe('calc(100% - 12px)');
+  });
+
+  it('maps the pointer onto the inset stops', () => {
+    const onChange = vi.fn();
+    render(<SnappingSlider {...defaultProps} onChange={onChange} />);
+    const track = screen.getByTestId('snapping-slider-track');
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      right: 100,
+      width: 100,
+      top: 0,
+      bottom: 32,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // On a 100px track inset 12px each side, 0.8 sits at 31px and 1.2 at 50px.
+    fireEvent.pointerDown(track, { clientX: 40, pointerId: 1 });
+    fireEvent.pointerUp(track, { clientX: 40, pointerId: 1 });
+    expect(onChange).toHaveBeenCalledWith(0.8);
+  });
+
   it('shows description for current value', () => {
     render(<SnappingSlider {...defaultProps} value={1.2} />);
     expect(screen.getByText('Standard')).toBeInTheDocument();

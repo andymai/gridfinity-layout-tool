@@ -7,6 +7,7 @@
  * handle section via panel/shared so the two panels read identically.
  */
 
+import type { ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { Button } from '@/design-system';
@@ -52,6 +53,20 @@ function displayCorners(
   };
 }
 
+/**
+ * Stepper fields share a row while they fit and wrap onto their own line when
+ * they do not. Each field is shrinkable (`min-w-0`), so it needs a group with
+ * an automatic minimum width around it: that minimum is what makes a narrow row
+ * wrap instead of pushing the stepper out of its cell.
+ */
+function WrapRow({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-end gap-2">{children}</div>;
+}
+
+function FieldGroup({ children }: { children: ReactNode }) {
+  return <div className="flex flex-1 items-end gap-2">{children}</div>;
+}
+
 /** Top round-over + bottom fillet, behind a disclosure. Auto-expands when set. */
 function CornersDisclosure({
   side,
@@ -84,23 +99,25 @@ function CornersDisclosure({
       summary={summary}
       nonDefault={top > 0 || (hasBottomCorner && !isAuto)}
     >
-      <div className="flex items-end gap-2">
-        <StepperField
-          label={t('binDesigner.wallCutouts.cornerTop')}
-          unit="mm"
-          value={top}
-          onChange={(v) => handlers.setSideCornerTop(side, v)}
-          onStep={(delta) => handlers.setSideCornerTop(side, top + delta * step)}
-          min={0}
-          max={MAX_CUTOUT_CORNER_RADIUS}
-          step={step}
-          size="md"
-          aria-label={t('binDesigner.wallCutouts.cornerTopAria')}
-          commitMode="deferred"
-        />
+      <WrapRow>
+        <FieldGroup>
+          <StepperField
+            label={t('binDesigner.wallCutouts.cornerTop')}
+            unit="mm"
+            value={top}
+            onChange={(v) => handlers.setSideCornerTop(side, v)}
+            onStep={(delta) => handlers.setSideCornerTop(side, top + delta * step)}
+            min={0}
+            max={MAX_CUTOUT_CORNER_RADIUS}
+            step={step}
+            size="md"
+            aria-label={t('binDesigner.wallCutouts.cornerTopAria')}
+            commitMode="deferred"
+          />
+        </FieldGroup>
 
         {hasBottomCorner && (
-          <>
+          <FieldGroup>
             <StepperField
               label={t('binDesigner.wallCutouts.cornerBottom')}
               unit="mm"
@@ -134,9 +151,9 @@ function CornersDisclosure({
             >
               {autoLabel}
             </Button>
-          </>
+          </FieldGroup>
         )}
-      </div>
+      </WrapRow>
     </MoreDisclosure>
   );
 }
@@ -176,7 +193,7 @@ function UnitToggle({
   );
 }
 
-/** Span + height steppers on one row, each with its own %/mm unit toggle. */
+/** Span + height steppers, each with its own %/mm unit toggle. */
 function SizeControls({
   side,
   cfg,
@@ -202,83 +219,87 @@ function SizeControls({
   const isHeightMm = storedDepthMm !== null;
 
   return (
-    <div className="flex items-end gap-2">
-      {isSpanMm ? (
-        <StepperField
-          label={spanLabel}
-          unit="mm"
-          value={widthMm}
-          onChange={(v) => handlers.setSideWidthMm(side, Math.max(1, v))}
-          onStep={(delta) => handlers.setSideWidthMm(side, Math.max(1, widthMm + delta))}
-          min={1}
-          max={MM_MAX}
-          step={1}
-          size="md"
-          aria-label={t('binDesigner.wallCutouts.spanMmAria')}
-          commitMode="deferred"
-        />
-      ) : (
-        <StepperField
-          label={spanLabel}
-          unit="%"
-          value={cfg.width}
-          onChange={(v) => handlers.setSideWidth(side, v)}
-          onStep={(delta) =>
-            handlers.setSideWidth(side, Math.max(0, Math.min(100, cfg.width + delta * step)))
-          }
-          min={0}
-          max={100}
-          step={step}
-          size="md"
-          aria-label={t('binDesigner.wallCutouts.spanPercentAria')}
-          commitMode="deferred"
-        />
-      )}
+    <WrapRow>
+      <FieldGroup>
+        {isSpanMm ? (
+          <StepperField
+            label={spanLabel}
+            unit="mm"
+            value={widthMm}
+            onChange={(v) => handlers.setSideWidthMm(side, Math.max(1, v))}
+            onStep={(delta) => handlers.setSideWidthMm(side, Math.max(1, widthMm + delta))}
+            min={1}
+            max={MM_MAX}
+            step={1}
+            size="md"
+            aria-label={t('binDesigner.wallCutouts.spanMmAria')}
+            commitMode="deferred"
+          />
+        ) : (
+          <StepperField
+            label={spanLabel}
+            unit="%"
+            value={cfg.width}
+            onChange={(v) => handlers.setSideWidth(side, v)}
+            onStep={(delta) =>
+              handlers.setSideWidth(side, Math.max(0, Math.min(100, cfg.width + delta * step)))
+            }
+            min={0}
+            max={100}
+            step={step}
+            size="md"
+            aria-label={t('binDesigner.wallCutouts.spanPercentAria')}
+            commitMode="deferred"
+          />
+        )}
 
-      <UnitToggle
-        isMm={isSpanMm}
-        label={t('binDesigner.wallCutouts.spanUnitAria')}
-        onClick={() => handlers.setSideWidthMm(side, isSpanMm ? null : MM_SEED)}
-      />
-
-      {isHeightMm ? (
-        <StepperField
-          label={heightLabel}
-          unit="mm"
-          value={depthMm}
-          onChange={(v) => handlers.setSideDepthMm(side, Math.max(1, v))}
-          onStep={(delta) => handlers.setSideDepthMm(side, Math.max(1, depthMm + delta))}
-          min={1}
-          max={MM_MAX}
-          step={1}
-          size="md"
-          aria-label={t('binDesigner.wallCutouts.heightMmAria')}
-          commitMode="deferred"
+        <UnitToggle
+          isMm={isSpanMm}
+          label={t('binDesigner.wallCutouts.spanUnitAria')}
+          onClick={() => handlers.setSideWidthMm(side, isSpanMm ? null : MM_SEED)}
         />
-      ) : (
-        <StepperField
-          label={heightLabel}
-          unit="%"
-          value={cfg.depth}
-          onChange={(v) => handlers.setSideDepth(side, v)}
-          onStep={(delta) =>
-            handlers.setSideDepth(side, Math.max(0, Math.min(100, cfg.depth + delta * step)))
-          }
-          min={0}
-          max={100}
-          step={step}
-          size="md"
-          aria-label={t('binDesigner.wallCutouts.heightPercentAria')}
-          commitMode="deferred"
-        />
-      )}
+      </FieldGroup>
 
-      <UnitToggle
-        isMm={isHeightMm}
-        label={t('binDesigner.wallCutouts.heightUnitAria')}
-        onClick={() => handlers.setSideDepthMm(side, isHeightMm ? null : MM_SEED)}
-      />
-    </div>
+      <FieldGroup>
+        {isHeightMm ? (
+          <StepperField
+            label={heightLabel}
+            unit="mm"
+            value={depthMm}
+            onChange={(v) => handlers.setSideDepthMm(side, Math.max(1, v))}
+            onStep={(delta) => handlers.setSideDepthMm(side, Math.max(1, depthMm + delta))}
+            min={1}
+            max={MM_MAX}
+            step={1}
+            size="md"
+            aria-label={t('binDesigner.wallCutouts.heightMmAria')}
+            commitMode="deferred"
+          />
+        ) : (
+          <StepperField
+            label={heightLabel}
+            unit="%"
+            value={cfg.depth}
+            onChange={(v) => handlers.setSideDepth(side, v)}
+            onStep={(delta) =>
+              handlers.setSideDepth(side, Math.max(0, Math.min(100, cfg.depth + delta * step)))
+            }
+            min={0}
+            max={100}
+            step={step}
+            size="md"
+            aria-label={t('binDesigner.wallCutouts.heightPercentAria')}
+            commitMode="deferred"
+          />
+        )}
+
+        <UnitToggle
+          isMm={isHeightMm}
+          label={t('binDesigner.wallCutouts.heightUnitAria')}
+          onClick={() => handlers.setSideDepthMm(side, isHeightMm ? null : MM_SEED)}
+        />
+      </FieldGroup>
+    </WrapRow>
   );
 }
 
