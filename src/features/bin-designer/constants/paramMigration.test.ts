@@ -2505,6 +2505,28 @@ describe('migrateParams - corner holes flag', () => {
   });
 });
 
+describe('migrateParams draft', () => {
+  it('holds a stored lean to 45 degrees and derives the flare from it', () => {
+    const taper = {
+      enabled: true,
+      profile: 'draft' as const,
+      bandHeight: 0,
+      left: 0,
+      right: 0,
+      front: 0,
+      back: 0,
+      angleDeg: { left: 0, right: 60, front: 0, back: 0 },
+    };
+    const migrated = migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      overhang: { enabled: true, left: 0, right: 0, front: 0, back: 0, taper },
+    });
+    expect(migrated.overhang?.taper?.angleDeg?.right).toBe(45);
+    expect(migrated.overhang?.taper?.right).toBeGreaterThan(0);
+    expect(migrated.overhang?.right).toBe(migrated.overhang?.taper?.right);
+  });
+});
+
 describe('migrateParams slant', () => {
   it('leaves no slant key on an upright design', () => {
     expect(migrateParams({ ...DEFAULT_BIN_PARAMS }).slant).toBeUndefined();

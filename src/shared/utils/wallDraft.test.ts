@@ -8,6 +8,7 @@ import {
   draftFlareSides,
   maxDraftAngleDeg,
   taperWallHeightMm,
+  withClampedDraftAngles,
   withSyncedWallDraft,
 } from './wallDraft';
 
@@ -125,6 +126,19 @@ describe('withSyncedWallDraft', () => {
     const taper = resolveOverhang(synced.overhang).taper;
     expect(taper?.profile).toBe('chamfer');
     expect(taper?.bandHeight).toBeGreaterThanOrEqual(taperWallHeightMm(synced));
+  });
+});
+
+describe('withClampedDraftAngles', () => {
+  it('holds each stored lean to 0 through 45 degrees', () => {
+    const clamped = withClampedDraftAngles(drafted({ left: 50, right: -3, front: NaN, back: 12 }));
+    expect(clamped.overhang?.taper?.angleDeg).toEqual({ left: 45, right: 0, front: 0, back: 12 });
+  });
+
+  it('returns the same params when every lean is in range', () => {
+    const params = drafted({ right: 2.5 });
+    expect(withClampedDraftAngles(params)).toBe(params);
+    expect(withClampedDraftAngles(DEFAULT_BIN_PARAMS)).toBe(DEFAULT_BIN_PARAMS);
   });
 });
 

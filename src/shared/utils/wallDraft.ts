@@ -83,6 +83,32 @@ export function draftAnglesFromFlare(flare: WallTaperSides, wallMm: number): Wal
 }
 
 /**
+ * Holds each stored lean to the angle range, for a design read from a file or
+ * written by an assistant. Returns `params` itself when every angle is in range.
+ */
+export function withClampedDraftAngles<T extends DraftInputs>(params: T): T {
+  const taper = params.overhang?.taper;
+  const angles = taper?.angleDeg;
+  if (!params.overhang || !taper || !angles) return params;
+  if (SIDES.every((side) => clampDraftAngle(angles[side]) === angles[side])) return params;
+  return {
+    ...params,
+    overhang: {
+      ...params.overhang,
+      taper: {
+        ...taper,
+        angleDeg: {
+          left: clampDraftAngle(angles.left),
+          right: clampDraftAngle(angles.right),
+          front: clampDraftAngle(angles.front),
+          back: clampDraftAngle(angles.back),
+        },
+      },
+    },
+  };
+}
+
+/**
  * Derive an enabled draft's mm flare from its angles and the wall height, and
  * move the rim overhang with it so the base overhang under it holds. Runs
  * wherever params are stored or generated, like `normalizeSlant`: the wall
