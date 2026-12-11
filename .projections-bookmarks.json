@@ -134,6 +134,20 @@
       "projectionId": "lazy-surfaces",
       "before": "1118c4978100a7479da2dbea8f43eb6e5f9d8a5e",
       "after": "df0b41361226dd96d08db593deecbf5adaddee97"
+    },
+    {
+      "id": "command-palette-pr-5620",
+      "title": "#5620 feat(ask-ai): open Ask AI from the palette, the More menu and Help (#5620)",
+      "projectionId": "command-palette",
+      "before": "c4e487ccc351d49ed4a33d765284d429824bb9ff",
+      "after": "804cda0c5e6a218125f66e640fa76365502598d6"
+    },
+    {
+      "id": "command-palette-pr-5090",
+      "title": "#5090 feat(labels): make label-maker labels from a pasted list (#5090)",
+      "projectionId": "command-palette",
+      "before": "c6010f58f4281448fc12e9f7ae769e81ffdff8c4",
+      "after": "1e6e8e4f2e6b4429421cde92c51bcf01614e3e6c"
     }
   ]
 }

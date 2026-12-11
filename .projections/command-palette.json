@@ -1,0 +1,25 @@
+{
+  "id": "command-palette",
+  "title": "Command palette commands and their shortcuts",
+  "extractor": {
+    "sources": [".projections/command-palette/extract.mjs"],
+    "access": "files",
+    "command": ["node", ".projections/command-palette/extract.mjs"]
+  },
+  "relevance": [
+    "src/features/command-palette/commands.ts",
+    "src/features/command-palette/components/CommandPalette/commandPaletteActionHandlers.ts",
+    "src/core/constants.ts"
+  ],
+  "execution": {
+    "determinism": "pure"
+  },
+  "renderer": "architecture",
+  "presentation": {
+    "rendererOptions": {
+      "badges": "/data/traits",
+      "icon": "/data/icon",
+      "colorBy": "kind"
+    }
+  }
+}
