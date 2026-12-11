@@ -299,6 +299,19 @@ describe('photo scan tools', () => {
       );
     });
 
+    // Modal's proxy answers a cold start with JSON too: {"error":"no upstreams available"}.
+    it('tells the agent which answers of 503 to send again', async () => {
+      const client = await connect();
+      const scan = await openScan(client);
+      const given = await upload(client, scan);
+      await client.close();
+
+      const text = (given.content as Parts)[0].text;
+      expect(text).toContain('no upstreams available');
+      expect(text).toContain('try again later');
+      expect(text).not.toContain('not JSON');
+    });
+
     it('refuses a scan that is not open, and a scan that holds all its photos', async () => {
       const client = await connect();
       const gone = await upload(client, '3f2504e0-4f89-41d3-9a0c-0305e82c3301');
