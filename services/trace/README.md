@@ -51,8 +51,22 @@ If the store fails, the gate answers 503 rather than let a token trace twice.
 can send it when a scan opens. It checks the token without spending it, so the
 token then carries the photo.
 
-Environment: `TRACE_TOKEN_SECRET` (required) and `TRACE_ALLOWED_ORIGINS` (the
-app's origins, comma-separated, for CORS).
+`POST /photo` takes an assistant's photo for its scan. Its token carries a
+`scan` claim, and a token without one gets 403. The service runs the app's own
+trace steps around the model pass, as the scan page runs them in the browser.
+`finish.py` runs them in Node from `finish.mjs`, which
+`pnpm run build:trace-finish` bundles from `scripts/trace-finish.ts`.
+
+Then `relay.py` sends the outlines to `POST /api/scan-session/<scan>`, with an
+`X-Trace-Relay` signature that the app checks. The answer is a JPEG of the
+outlines on the photo, each named as `read_photo_scan` names its trace, and
+`X-Scan-Photo: p<n>`. The photo stays in memory, and only the outlines leave.
+The form takes `cardLongMm` and `cardShortMm` together, and `keepHoles`.
+
+Environment: `TRACE_TOKEN_SECRET` (required), `TRACE_ALLOWED_ORIGINS` (the
+app's origins, comma-separated, for CORS) and `TRACE_APP_ORIGIN` (the app that
+`/photo` sends outlines to; without it, `/photo` answers 503). `TRACE_NODE`
+names a Node binary in place of the wheel's or the `PATH`'s.
 
 ## Run
 
@@ -79,12 +93,14 @@ app polls `/warm` until the service answers. `modal.Server.from_name('gflt-trace
 'Trace').get_url()` prints the URL that `TRACE_SERVER_URL` takes.
 
 ```bash
+pnpm run build:trace-finish    # from the repo root; the deploy refuses to start without it
 modal deploy modal_app.py      # from this folder, as app gflt-trace
 ```
 
-It needs two Modal secrets, created by hand: `huggingface` (`HF_TOKEN`, for the
-gated SAM 3 weights, read only by the image build) and `gflt-trace`
-(`TRACE_TOKEN_SECRET` and `TRACE_ALLOWED_ORIGINS`). `TRACE_MODAL_APP` and
+It needs two Modal secrets, created by hand. `huggingface` holds `HF_TOKEN`
+for the gated SAM 3 weights, and only the image build reads it. `gflt-trace`
+holds `TRACE_TOKEN_SECRET`, `TRACE_ALLOWED_ORIGINS` and, for `/photo`,
+`TRACE_APP_ORIGIN`. `TRACE_MODAL_APP` and
 `TRACE_MODAL_SECRET` deploy another copy under other names.
 
 CI runs the CPU tests only (`Trace service` in `ci.yml`), with the core, server

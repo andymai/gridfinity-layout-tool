@@ -1,26 +1,35 @@
 """The trace service on Modal: a Server with one L4 per container, scaled to
 zero when idle.
 
-Deploy from the repo root: `modal deploy services/trace/modal_app.py`. Set
-`TRACE_MODAL_APP` to deploy another copy under a different name.
+Deploy from the repo root: `pnpm run build:trace-finish`, then
+`modal deploy services/trace/modal_app.py`. Set `TRACE_MODAL_APP` to deploy
+another copy under a different name.
 
 Two Modal secrets, created by hand and never kept in the repo:
 - `huggingface`: `HF_TOKEN` for an account with access to the gated
   facebook/sam3 weights. Only the image build reads it.
 - `gflt-trace`: `TRACE_TOKEN_SECRET`, the value the app's API signs tokens
-  with, and `TRACE_ALLOWED_ORIGINS`, the app's origin. `TRACE_MODAL_SECRET`
-  names another secret for another copy.
+  with, and `TRACE_ALLOWED_ORIGINS`, the app's origin. `TRACE_APP_ORIGIN`, the
+  app that POST /photo sends outlines to, turns that endpoint on.
+  `TRACE_MODAL_SECRET` names another secret for another copy.
 """
 
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import modal
 
 APP_NAME = os.environ.get('TRACE_MODAL_APP', 'gflt-trace')
 SERVICE_SECRET = os.environ.get('TRACE_MODAL_SECRET', 'gflt-trace')
 WEIGHTS = '/weights'
+
+# The app's trace steps, bundled from its TypeScript. The image copies the
+# file, so a deploy without it would serve a /photo that always fails.
+FINISH_SCRIPT = Path(__file__).parent / 'trace_service' / 'finish.mjs'
+if modal.is_local() and not FINISH_SCRIPT.exists():
+    raise RuntimeError('Build the trace steps first: pnpm run build:trace-finish')
 
 
 def download_weights() -> None:
@@ -52,9 +61,11 @@ image = (
         'python-multipart==0.0.34',
         'uvicorn==0.55.0',
         'huggingface-hub==2.5.0',
+        # Node for the app's trace steps: the newest LTS that has a wheel.
+        'nodejs-wheel-binaries==24.19.0',
     )
     .env({'HF_HOME': WEIGHTS})
-    .add_local_python_source('trace_service', copy=True)
+    .add_local_python_source('trace_service', copy=True, ignore=~modal.FilePatternMatcher('**/*.py', '**/finish.mjs'))
     .run_function(download_weights, secrets=[modal.Secret.from_name('huggingface')])
     .env({'HF_HUB_OFFLINE': '1'})
     # Modal imports this file again in each container, where the deploy's

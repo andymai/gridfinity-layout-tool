@@ -2,7 +2,8 @@
 
 Format, as `api/_lib/traceToken.ts` signs it: `v1.<payload>.<signature>`, both
 base64url without padding. The payload is JSON `{"exp": <unix seconds>,
-"nonce": <uuid>}`; the signature is HMAC-SHA256 over `v1.<payload>` with the
+"nonce": <uuid>}`, with `"scan": <scan id>` in a token for one photo of an
+assistant's scan; the signature is HMAC-SHA256 over `v1.<payload>` with the
 secret the two sides share. Keep the two files in step.
 """
 
@@ -12,8 +13,11 @@ import base64
 import hashlib
 import hmac
 import json
+import re
+from typing import NamedTuple
 
 VERSION = 'v1'
+SCAN_ID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 
 
 class TokenError(ValueError):
@@ -28,8 +32,20 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
 
 
+class Claims(NamedTuple):
+    nonce: str
+    exp: float
+    scan: str | None
+
+
 def verify(token: str, secret: str, now: float) -> tuple[str, float]:
     """The token's nonce and expiry, once its signature and expiry check out."""
+    claims = verify_claims(token, secret, now)
+    return claims.nonce, claims.exp
+
+
+def verify_claims(token: str, secret: str, now: float) -> Claims:
+    """The token's claims, once its signature and expiry check out."""
     parts = token.split('.')
     if len(parts) != 3 or parts[0] != VERSION:
         raise TokenError('malformed token')
@@ -45,9 +61,12 @@ def verify(token: str, secret: str, now: float) -> tuple[str, float]:
         raise TokenError('malformed payload') from error
     if not isinstance(nonce, str) or not nonce:
         raise TokenError('malformed payload')
+    scan = claims.get('scan')
+    if 'scan' in claims and not (isinstance(scan, str) and SCAN_ID.fullmatch(scan)):
+        raise TokenError('malformed payload')
     if not isinstance(exp, (int, float)) or isinstance(exp, bool) or now >= exp:
         raise TokenError('expired')
-    return nonce, float(exp)
+    return Claims(nonce, float(exp), scan)
 
 
 class SpentNonces:

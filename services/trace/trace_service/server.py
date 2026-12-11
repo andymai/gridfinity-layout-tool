@@ -1,9 +1,12 @@
-"""The trace service over HTTP: POST /trace with a token from the app's API.
+"""The trace service over HTTP: POST /trace with a token from the app's API,
+and POST /photo with a token for one photo of an assistant's scan.
 
 Environment:
 - TRACE_TOKEN_SECRET: the secret shared with the app's API (required).
 - TRACE_ALLOWED_ORIGINS: comma-separated origins allowed to call it from a
   browser, for example the app's own origin.
+- TRACE_APP_ORIGIN: the app that /photo sends outlines to. Without it, /photo
+  answers 503.
 
 Run locally: uvicorn trace_service.server:app --port 8077
 """
@@ -22,7 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp
 from fastapi.responses import StreamingResponse
 
-from . import tokens
+from . import finish, overlay, photo as photo_steps, relay, tokens
 from .pipeline import TraceInputError, check_inputs, finished, open_photo, parse_number_lists, trace_steps
 
 # A phone photo with its form fields is well under this.
@@ -63,7 +66,7 @@ class TokenGate:
         token = headers.get('authorization', '').removeprefix('Bearer ').strip()
         now = time.time()
         try:
-            nonce, exp = tokens.verify(token, self.secret, now)
+            nonce, exp, scan = tokens.verify_claims(token, self.secret, now)
         except tokens.TokenError as error:
             await _refuse(send, 401, str(error))
             return
@@ -92,11 +95,14 @@ class TokenGate:
 
         # The endpoint refuses a request without this mark, so a request that
         # reaches it any other way fails closed.
-        scope.setdefault('state', {})[GATE_PASSED] = True
+        state = scope.setdefault('state', {})
+        state[GATE_PASSED] = True
+        state[GATE_SCAN] = scan
         await self.app(scope, counted, send)
 
 
 GATE_PASSED = 'trace_token_checked'
+GATE_SCAN = 'trace_token_scan'
 
 
 async def _spend(store, key: str, exp: float, now: float) -> bool:
@@ -144,7 +150,7 @@ async def _refuse(send, status: int, detail: str) -> None:
     await send({'type': 'http.response.body', 'body': body})
 
 
-def create_app(secret: str, allowed_origins: list[str], spent=None) -> ASGIApp:
+def create_app(secret: str, allowed_origins: list[str], spent=None, app_origin: str | None = None) -> ASGIApp:
     """`spent` keeps each token to one trace: by default per process; a host with
     several containers passes one they all share."""
     app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
@@ -198,6 +204,47 @@ def create_app(secret: str, allowed_origins: list[str], spent=None) -> ASGIApp:
             )
         return finished(trace_steps(image, area, boxes)).to_json()
 
+    # The assistant's direct upload: the photo is traced here, as the scan page
+    # traces it, and only its outlines go on to the scan. The answer is a picture
+    # of the outlines on the photo, for the maker to check in the chat.
+    @app.post('/photo', dependencies=[Depends(require_gate)])
+    def post_photo(
+        request: Request,
+        photo: UploadFile = File(...),
+        card_long_mm: str | None = Form(None, alias='cardLongMm'),
+        card_short_mm: str | None = Form(None, alias='cardShortMm'),
+        keep_holes: str | None = Form(None, alias='keepHoles'),
+    ) -> Response:
+        scan = request.scope.get('state', {}).get(GATE_SCAN)
+        if scan is None:
+            raise HTTPException(status_code=403, detail='this token is not for a photo of a scan')
+        if not app_origin:
+            raise HTTPException(status_code=503, detail='photo uploads are off')
+        data = photo.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail='photo too large')
+        try:
+            settings = photo_steps.settings_of(card_long_mm, card_short_mm, keep_holes)
+            image = open_photo(data)
+        except TraceInputError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        try:
+            traced = photo_steps.trace_photo(image, settings, trace_steps)
+        except finish.FinishError as error:
+            logging.exception('trace steps failed')
+            raise HTTPException(status_code=500, detail='the trace failed') from error
+        if traced.finished is None:
+            raise HTTPException(status_code=500, detail='the trace failed')
+        if traced.finished == 'none':
+            raise HTTPException(status_code=422, detail='found no tool in the photo')
+        sent = relay.send_outlines(app_origin, scan, traced.finished['svg'], secret)
+        if sent.status != 'added':
+            code, detail = RELAY_REFUSALS[sent.status]
+            raise HTTPException(status_code=code, detail=detail)
+        picture = overlay.overlay_jpeg(traced.picture, traced.finished['tools'], sent.photo)
+        headers = {'X-Scan-Photo': f'p{sent.photo}'} if sent.photo is not None else {}
+        return Response(picture, media_type='image/jpeg', headers=headers)
+
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.
     app.add_middleware(TokenGate, secret=secret, spent=store)
     app.add_middleware(
@@ -208,6 +255,13 @@ def create_app(secret: str, allowed_origins: list[str], spent=None) -> ASGIApp:
     )
     # Outside FastAPI's own layers, so a CORS preflight and a 500 are marked too.
     return PrivateReplies(app)
+
+
+RELAY_REFUSALS = {
+    'expired': (404, 'the scan expired'),
+    'full': (409, 'the scan holds as many photos as it takes'),
+    'refused': (502, 'the app did not take the outlines'),
+}
 
 
 def _events(image, area, boxes) -> Iterator[str]:
@@ -238,7 +292,8 @@ def app_from_env(spent=None) -> ASGIApp:
     if not secret:
         raise RuntimeError('TRACE_TOKEN_SECRET is not set')
     origins = [o.strip() for o in os.environ.get('TRACE_ALLOWED_ORIGINS', '').split(',') if o.strip()]
-    return create_app(secret, origins, spent)
+    app_origin = os.environ.get('TRACE_APP_ORIGIN', '').strip().rstrip('/') or None
+    return create_app(secret, origins, spent, app_origin)
 
 
 def __getattr__(name: str):
