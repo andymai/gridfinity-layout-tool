@@ -188,7 +188,8 @@ function gateComments(pr: number): string[] {
 
 /** GitHub computes this on request, so null means not known yet. */
 function mergeable(pr: number): boolean | null {
-  return ghJson([`repos/${repo()}/pulls/${pr}`, '--jq', '.mergeable']) as boolean | null;
+  // gh's --jq prints null as an empty line, which is not JSON.
+  return ghJson([`repos/${repo()}/pulls/${pr}`, '--jq', '.mergeable | tojson']) as boolean | null;
 }
 
 function act(
