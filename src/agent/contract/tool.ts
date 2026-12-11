@@ -7,14 +7,18 @@ export interface ToolContext {
   /** The app origin that links in a result point to. */
   readonly origin: string;
   /**
-   * A download link that makes a design file's print file on the server, or
-   * null when the door makes none. A door without it gives no download link.
+   * A download link that makes a print file on the server, or null when the
+   * door makes none. A door without it gives no download link. The file is a
+   * bin design file, or a layout file for its baseplate.
    */
   readonly printFileLink?: (
-    designFile: string,
-    format: DesignExportFormat
+    file: string,
+    format: DesignExportFormat,
+    kind: PrintFileKind
   ) => Promise<string | null>;
 }
+
+export type PrintFileKind = 'bin' | 'baseplate';
 
 export interface ToolOutput<Data = unknown> {
   readonly isError: boolean;

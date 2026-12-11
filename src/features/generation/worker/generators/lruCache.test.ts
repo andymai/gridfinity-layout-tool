@@ -136,6 +136,21 @@ describe('LRUCache', () => {
       expect(cache.size).toBe(0);
     });
 
+    it('dispose() empties the cache and evicts the rest when one eviction throws', () => {
+      const onEvict = vi.fn((key: string) => {
+        if (key === 'a') throw new Error('damaged handle');
+      });
+      const cache = new LRUCache<number>('test', 5, onEvict);
+      cache.set('a', 1);
+      cache.set('b', 2);
+
+      expect(() => cache.dispose()).toThrow('damaged handle');
+
+      expect(onEvict).toHaveBeenCalledWith('b', 2);
+      expect(cache.size).toBe(0);
+      expect(cache.get('a')).toBeUndefined();
+    });
+
     it('dispose() is safe on empty cache', () => {
       const onEvict = vi.fn();
       const cache = new LRUCache<number>('test', 3, onEvict);

@@ -80,10 +80,10 @@ function specOf(input: BaseplateSetupInput): DrawerLinkSpec | string {
  * changes, built by the code that opens its link. The link makes a new
  * layout on the baseplate page, so the app shows the plate of this answer.
  */
-export function runBaseplateSetup(
+export async function runBaseplateSetup(
   input: BaseplateSetupInput,
   context: ToolContext
-): ToolOutput<BaseplateSetupData> {
+): Promise<ToolOutput<BaseplateSetupData>> {
   const spec = specOf(input);
   if (typeof spec === 'string') return refused(spec);
   const name = spec.name ?? DEFAULT_NAME;
@@ -162,6 +162,12 @@ export function runBaseplateSetup(
   const link = baseplateSetupLink(context.origin, linked);
   if (link === null)
     return refused('These settings are too long for a link. Change fewer of them.');
+  const fileLink =
+    input.exportFormat === undefined ||
+    context.printFileLink === undefined ||
+    split.data.outcome === 'no-fit'
+      ? null
+      : await context.printFileLink(JSON.stringify(layout), input.exportFormat, 'baseplate');
   const { width, depth } = footprint.grid;
   const lines = [
     `Baseplate ${JSON.stringify(name)}: a ${size(width, depth)} unit grid (${size(width * 42, depth * 42)} mm)${
@@ -177,6 +183,11 @@ export function runBaseplateSetup(
       ? 'No setting moved.'
       : `Settings that moved: ${changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`,
     `Open it on the baseplate page as a new layout: ${link}`,
+    ...(fileLink === null
+      ? []
+      : [
+          `For the ${input.exportFormat?.toUpperCase() ?? ''} file, give the person this download link. It works for 24 hours. The download is one file, or a ZIP with a print guide when the plate prints as more than one part. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings: ${fileLink}`,
+        ]),
     `The settings, as the baseplate generator stores them. ${UNITS}`,
     JSON.stringify(stored),
   ];
@@ -194,6 +205,7 @@ export function runBaseplateSetup(
       changes,
       settings: stored,
       link,
+      ...(fileLink === null ? {} : { fileLink }),
     },
   };
 }

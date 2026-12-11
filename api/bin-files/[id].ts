@@ -1,13 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { BIN_FILES_APP_VERSION, designForFiles, makeBinFile } from '../_lib/binFiles/index.js';
+import {
+  BIN_FILES_APP_VERSION,
+  designForFiles,
+  layoutForFiles,
+  makeBaseplateFile,
+  makeBinFile,
+} from '../_lib/binFiles/index.js';
+import type { BinFile } from '../_lib/binFiles/index.js';
 import {
   BIN_FILES_DEFAULT_DAILY_CAP,
   binFilesFolder,
   isBinFilesLinkId,
   parseBinFilesLinkRecord,
 } from '../_lib/binFilesLink.js';
+import type { BinFilesLinkRecord } from '../_lib/binFilesLink.js';
 import { firstBlobUrlUnder, putContentAddressed } from '../_lib/blobStore.js';
 import { capFromEnv, countToday } from '../_lib/dailyCount.js';
 import { logger } from '../_lib/logger.js';
@@ -40,6 +48,22 @@ async function releaseClaim(redis: Redis, key: string, token: string): Promise<v
     });
 }
 
+/** The file's maker, or why the app would refuse the file behind the link. */
+function makerOf(
+  record: BinFilesLinkRecord
+): { readonly make: () => Promise<BinFile> } | { readonly reason: string } {
+  if (record.kind === 'baseplate') {
+    const layout = layoutForFiles(record.design);
+    return layout.ok
+      ? { make: () => makeBaseplateFile(layout.value, record.format) }
+      : { reason: layout.error.reason };
+  }
+  const design = designForFiles(record.design);
+  return design.ok
+    ? { make: () => makeBinFile(design.value, record.format) }
+    : { reason: design.error.reason };
+}
+
 /**
  * GET /api/bin-files/:id — the print file of the design behind a link from
  * `createBinFilesLink`, as a 302 to its Blob URL. The first GET makes the
@@ -65,9 +89,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const record = stored === null ? null : parseBinFilesLinkRecord(stored);
     if (record === null) return gone();
 
-    const design = designForFiles(record.design);
-    if (!design.ok) {
-      return sendError(res, 422, ErrorCode.VALIDATION_ERROR, design.error.reason);
+    const maker = makerOf(record);
+    if ('reason' in maker) {
+      return sendError(res, 422, ErrorCode.VALIDATION_ERROR, maker.reason);
     }
 
     const folder = binFilesFolder(record, BIN_FILES_APP_VERSION);
@@ -104,13 +128,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const started = Date.now();
-      const file = await makeBinFile(design.value, record.format);
+      const file = await maker.make();
       const url = await putContentAddressed(
         `${folder}${file.fileName}`,
         file.data,
         file.contentType
       );
       logger.info('Bin file made', {
+        kind: record.kind,
         format: record.format,
         bytes: file.data.byteLength,
         ms: Date.now() - started,

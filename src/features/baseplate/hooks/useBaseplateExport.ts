@@ -14,8 +14,6 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { getActiveBridge, workerPoolManager } from '@/shared/generation/bridge';
-import { packagePiecesAsZip } from '@/shared/generation/zipExport';
-import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { useToastStore } from '@/core/store/toast';
@@ -25,6 +23,7 @@ import { useTranslation } from '@/i18n';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { buildBaseplateExportPieces } from '../utils/buildBaseplateExportPieces';
+import { baseplateDownload } from '../utils/layoutBaseplateExport';
 import { useBaseplatePlannerBridge } from './useBaseplatePlannerBridge';
 
 interface UseBaseplateExportReturn {
@@ -112,50 +111,36 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
 
       try {
         const printSettings = useSettingsStore.getState().settings.printSettings;
-        const { pieces, guideText, assemblyImage, baseNameNoExt, extension, splitStats } =
-          await buildBaseplateExportPieces(bridge, workerPoolManager.get(), {
-            baseplateParams,
-            drawerWidth,
-            drawerDepth,
-            drawerOutline,
-            gridUnitMm,
-            gridUnitMmY,
-            magnetAnchor,
-            lowProfileBase,
-            fractionalEdgeX,
-            fractionalEdgeY,
-            gridShiftX,
-            gridShiftY,
-            printBedWidthMm: printBedSize,
-            printBedDepthMm: printBedDepth ?? printBedSize,
-            format,
-            splitEnabled,
-            fileNameConfig: exportFileNameConfig,
-            printSettings: {
-              nozzleSizeMm: printSettings.nozzleSizeMm,
-              layerHeightMm: printSettings.layerHeightMm,
-              infillPercent: printSettings.infillPercent,
-              maxPrintHeightMm: printSettings.maxPrintHeightMm,
-            },
-            onProgress: setExportProgress,
-          });
+        const exported = await buildBaseplateExportPieces(bridge, workerPoolManager.get(), {
+          baseplateParams,
+          drawerWidth,
+          drawerDepth,
+          drawerOutline,
+          gridUnitMm,
+          gridUnitMmY,
+          magnetAnchor,
+          lowProfileBase,
+          fractionalEdgeX,
+          fractionalEdgeY,
+          gridShiftX,
+          gridShiftY,
+          printBedWidthMm: printBedSize,
+          printBedDepthMm: printBedDepth ?? printBedSize,
+          format,
+          splitEnabled,
+          fileNameConfig: exportFileNameConfig,
+          printSettings: {
+            nozzleSizeMm: printSettings.nozzleSizeMm,
+            layerHeightMm: printSettings.layerHeightMm,
+            infillPercent: printSettings.infillPercent,
+            maxPrintHeightMm: printSettings.maxPrintHeightMm,
+          },
+          onProgress: setExportProgress,
+        });
 
-        // One un-split plate downloads directly; everything else is a ZIP with a guide.
-        if (pieces.length === 1 && guideText === '') {
-          void deliverExport(
-            new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES[format] }),
-            `${baseNameNoExt}${extension}`
-          );
-        } else {
-          const zip = packagePiecesAsZip(
-            pieces,
-            baseNameNoExt,
-            extension,
-            guideText ? [{ name: 'print-guide.txt', content: guideText }] : undefined,
-            assemblyImage ? [{ path: 'assembly-map.png', data: assemblyImage }] : undefined
-          );
-          void deliverExport(zip, `${baseNameNoExt}.zip`);
-        }
+        const { pieces, splitStats } = exported;
+        const download = baseplateDownload(exported, format);
+        void deliverExport(download.blob, download.fileName);
 
         trackToolConverted('baseplate', {
           format,

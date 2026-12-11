@@ -5,6 +5,8 @@ export {
   BIN_FILE_FORMATS,
   BIN_FILES_APP_VERSION,
   designForFiles,
+  layoutForFiles,
+  makeBaseplateFile,
   makeBinFile,
 } from './_generated/binFiles.js';
 export type {

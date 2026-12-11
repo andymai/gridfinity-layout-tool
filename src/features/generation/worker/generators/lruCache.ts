@@ -20,6 +20,22 @@ export interface CacheStats {
   readonly maxSize: number;
 }
 
+/**
+ * Runs every step, also after one throws, then rethrows the first error: a
+ * damaged WASM handle in one cache must not keep the shapes of the others.
+ */
+export function runEach(steps: Iterable<() => void>): void {
+  let failure: { error: unknown } | null = null;
+  for (const step of steps) {
+    try {
+      step();
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+  if (failure) throw failure.error;
+}
+
 export class LRUCache<T> {
   private readonly map = new Map<string, T>();
   private readonly name: string;
@@ -109,13 +125,19 @@ export class LRUCache<T> {
   }
 
   /** Calls onEvict for every entry, then clears the cache. */
+  /** Empties the cache, then evicts every entry as `runEach` runs its steps. */
   dispose(): void {
-    if (this.onEvict) {
-      for (const [key, value] of this.map) {
-        this.onEvict(key, value);
-      }
-    }
+    const entries = [...this.map];
     this.map.clear();
     this.totalWeight = 0;
+    const { onEvict } = this;
+    if (onEvict)
+      runEach(
+        entries.map(
+          ([key, value]) =>
+            () =>
+              onEvict(key, value)
+        )
+      );
   }
 }

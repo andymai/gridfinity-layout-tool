@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { baseplateSetupData, baseplateSetupInput } from '@/agent/contract';
 import { createLayoutWithSettings } from '@/core/constants';
 import { DEFAULT_SETTINGS } from '@/core/store/settings';
 import { splitLayoutBaseplate } from '@/features/baseplate/domain';
 import { buildDrawerLinkLayout, parseDrawerLink } from '@/shared/utils/drawerLink';
+import type { DesignExportFormat } from '@/shared/plan/designLink';
+import { validateImport } from '@/shared/utils/validationImport';
 import { expectOk } from '@/test/testUtils';
+import type { PrintFileKind } from '../contract/tool';
 import { runBaseplateSetup } from './baseplateSetup';
 
 const context = { origin: 'https://example.test' };
@@ -26,8 +29,8 @@ const piecesOf = (layout: Parameters<typeof splitLayoutBaseplate>[0]) =>
   }));
 
 describe('runBaseplateSetup', () => {
-  it('fits the grid to a measured drawer and pads the plate to fill it', () => {
-    const output = run({ drawer });
+  it('fits the grid to a measured drawer and pads the plate to fill it', async () => {
+    const output = await run({ drawer });
     expect(output.isError).toBe(false);
     const data = baseplateSetupData.strict().parse(output.data);
     expect(data).toMatchObject({
@@ -48,8 +51,8 @@ describe('runBaseplateSetup', () => {
     expect(output.content).toContain(data.link);
   });
 
-  it('changes settings, and lists each one that moved', () => {
-    const output = run({
+  it('changes settings, and lists each one that moved', async () => {
+    const output = await run({
       name: 'Bench',
       drawer,
       bed: { width: 220, depth: 180, unit: 'mm' },
@@ -72,8 +75,8 @@ describe('runBaseplateSetup', () => {
     expect(output.content).toContain('connectorNubs from not set to true');
   });
 
-  it('gives a link that opens the plate of the answer', () => {
-    const output = run({
+  it('gives a link that opens the plate of the answer', async () => {
+    const output = await run({
       name: 'Bench',
       drawer,
       bed: { width: 220, depth: 180, unit: 'mm' },
@@ -97,10 +100,10 @@ describe('runBaseplateSetup', () => {
     expect(pieces).toEqual(data.pieces);
   });
 
-  it('opens as the answer for a reader with another default pitch and print bed', () => {
+  it('opens as the answer for a reader with another default pitch and print bed', async () => {
     const own = { ...DEFAULT_SETTINGS, defaultGridUnitMm: 40, defaultPrintBedSize: 180 };
     for (const input of [{ drawer }, { grid: { width: 9, depth: 7 } }]) {
-      const data = baseplateSetupData.strict().parse(run(input).data);
+      const data = baseplateSetupData.strict().parse((await run(input)).data);
       const layout = opened(data.link, own);
       expect(layout.gridUnitMm).toBe(42);
       expect(layout.drawer).toMatchObject(data.grid);
@@ -110,18 +113,18 @@ describe('runBaseplateSetup', () => {
     }
   });
 
-  it('checks a custom split on the side that the call gives the half unit', () => {
+  it('checks a custom split on the side that the call gives the half unit', async () => {
     const grid = { width: 6.5, depth: 4 };
     const cut = { path: 'splitOverride', value: { cols: [0.5, 3, 3], rows: [4] } };
-    const atStart = run({ grid, set: [{ path: 'fractionalEdgeX', value: 'start' }, cut] });
+    const atStart = await run({ grid, set: [{ path: 'fractionalEdgeX', value: 'start' }, cut] });
     expect(atStart.isError).toBe(false);
     expect(atStart.data?.pieces.map((piece) => piece.widthUnits)).toEqual([0.5, 3, 3]);
     expect(piecesOf(opened(atStart.data?.link ?? ''))).toEqual(atStart.data?.pieces);
-    expect(run({ grid, set: [cut] }).isError).toBe(true);
+    expect((await run({ grid, set: [cut] })).isError).toBe(true);
   });
 
-  it('says that a custom split is the cause when its pieces do not fit the bed', () => {
-    const output = run({
+  it('says that a custom split is the cause when its pieces do not fit the bed', async () => {
+    const output = await run({
       grid: { width: 8, depth: 4 },
       set: [{ path: 'splitOverride', value: { cols: [8], rows: [4] } }],
     });
@@ -129,11 +132,11 @@ describe('runBaseplateSetup', () => {
     expect(output.content).toContain(
       'The custom split in splitOverride has pieces that do not fit'
     );
-    expect(run({ grid: { width: 8, depth: 4 } }).data?.outcome).toBe('split');
+    expect((await run({ grid: { width: 8, depth: 4 } })).data?.outcome).toBe('split');
   });
 
-  it('names the plate size when a plate apart from its drawer is too large', () => {
-    const output = run({
+  it('names the plate size when a plate apart from its drawer is too large', async () => {
+    const output = await run({
       drawer: { width: 300, depth: 200, unit: 'mm' },
       set: [
         { path: 'syncWithLayout', value: false },
@@ -147,8 +150,8 @@ describe('runBaseplateSetup', () => {
     expect(output.content).toContain('or the plate size in baseplateWidth and baseplateDepth');
   });
 
-  it('takes a grid with no measurement, in half units too', () => {
-    const output = run({ grid: { width: 6.5, depth: 4 } });
+  it('takes a grid with no measurement, in half units too', async () => {
+    const output = await run({ grid: { width: 6.5, depth: 4 } });
     const data = baseplateSetupData.strict().parse(output.data);
     expect(data.grid).toEqual({ width: 6.5, depth: 4 });
     expect(data.drawerMm).toBeUndefined();
@@ -159,13 +162,13 @@ describe('runBaseplateSetup', () => {
     expect(opened(data.link).drawer.measuredMm).toBeUndefined();
   });
 
-  it('prints a small plate in one piece, and has no pieces then', () => {
-    const data = run({ grid: { width: 5, depth: 5 } }).data;
+  it('prints a small plate in one piece, and has no pieces then', async () => {
+    const data = (await run({ grid: { width: 5, depth: 5 } })).data;
     expect(data).toMatchObject({ outcome: 'one-piece', pieces: [], bedLoads: 1 });
   });
 
-  it('says how far the plate is past the drawer', () => {
-    const output = run({
+  it('says how far the plate is past the drawer', async () => {
+    const output = await run({
       drawer: { width: 300, depth: 200, unit: 'mm' },
       set: [{ path: 'paddingLeft', value: 40 }],
     });
@@ -175,18 +178,20 @@ describe('runBaseplateSetup', () => {
     expect(output.content).toContain('The plate is 37 mm larger than the drawer.');
   });
 
-  it('reads a drawer and a bed in inches', () => {
-    const data = run({
-      drawer: { width: 16, depth: 12, unit: 'in' },
-      bed: { width: 10, unit: 'in' },
-    }).data;
+  it('reads a drawer and a bed in inches', async () => {
+    const data = (
+      await run({
+        drawer: { width: 16, depth: 12, unit: 'in' },
+        bed: { width: 10, unit: 'in' },
+      })
+    ).data;
     expect(data?.drawerMm).toEqual({ width: 406.4, depth: 304.8 });
     expect(data?.bedMm).toEqual({ width: 254, depth: 254 });
   });
 
-  it('gives the same bytes on a second run', () => {
+  it('gives the same bytes on a second run', async () => {
     const input = { drawer, set: [{ path: 'magnetHoles', value: true }] };
-    expect(JSON.stringify(run(input))).toBe(JSON.stringify(run(input)));
+    expect(JSON.stringify(await run(input))).toBe(JSON.stringify(await run(input)));
   });
 
   it.each([
@@ -226,20 +231,20 @@ describe('runBaseplateSetup', () => {
       { drawer, set: [{ path: 'screwHoles.enabled', value: true }] },
       'screwHoles.',
     ],
-  ])('refuses %s', (_name, input, reason) => {
-    const output = run(input);
+  ])('refuses %s', async (_name, input, reason) => {
+    const output = await run(input);
     expect(output.isError).toBe(true);
     expect(output.data).toBeUndefined();
     expect(output.content).toContain(reason);
   });
 
-  it('refuses a change that takes a stored setting away, which a link cannot hold', () => {
-    const output = run({ drawer, set: [{ path: 'lightweight', value: null }] });
+  it('refuses a change that takes a stored setting away, which a link cannot hold', async () => {
+    const output = await run({ drawer, set: [{ path: 'lightweight', value: null }] });
     expect(output.isError).toBe(true);
   });
 
-  it('puts the half unit of a grid on the side that the call names', () => {
-    const output = run({
+  it('puts the half unit of a grid on the side that the call names', async () => {
+    const output = await run({
       grid: { width: 6.5, depth: 4 },
       bed: { width: 150, unit: 'mm' },
       set: [{ path: 'fractionalEdgeX', value: 'start' }],
@@ -256,7 +261,7 @@ describe('runBaseplateSetup', () => {
     );
   });
 
-  it('holds a full set of settings in a link under the limit of the app', () => {
+  it('holds a full set of settings in a link under the limit of the app', async () => {
     const set = [
       { path: 'magnetHoles', value: true },
       { path: 'magnetCrushRibs', value: true },
@@ -267,10 +272,68 @@ describe('runBaseplateSetup', () => {
       { path: 'screwHoles', value: { enabled: true, diameter: 4, headStyle: 'countersink' } },
       { path: 'stackPrint', value: { enabled: true, gapMm: 0.2, copies: 3 } },
     ];
-    const output = run({ drawer, set });
+    const output = await run({ drawer, set });
     expect(output.isError).toBe(false);
     expect(opened(output.data?.link ?? '').baseplateParams).toMatchObject(
       output.data?.settings ?? {}
     );
+  });
+
+  describe('with a print file service', () => {
+    const asked: { file: string; format: string; kind: PrintFileKind }[] = [];
+    const filing = {
+      ...context,
+      printFileLink: async (file: string, format: DesignExportFormat, kind: PrintFileKind) => {
+        asked.push({ file, format, kind });
+        return `https://example.test/api/bin-files/${asked.length}`;
+      },
+    };
+    const file = (input: unknown) => runBaseplateSetup(baseplateSetupInput.parse(input), filing);
+    beforeEach(() => {
+      asked.length = 0;
+    });
+
+    it('gives a download link for the layout that the link opens', async () => {
+      const output = await file({
+        drawer,
+        set: [{ path: 'magnetHoles', value: true }],
+        exportFormat: 'stl',
+      });
+      expect(output.isError, output.content).toBe(false);
+      expect(asked.map(({ format, kind }) => ({ format, kind }))).toEqual([
+        { format: 'stl', kind: 'baseplate' },
+      ]);
+      const checked = validateImport(JSON.parse(asked[0]?.file ?? '{}'));
+      if (!checked.valid) throw new Error(checked.errors.join('; '));
+      const linked = opened(output.data?.link ?? '');
+      expect(checked.layout.baseplateParams).toEqual(linked.baseplateParams);
+      expect(checked.layout.drawer).toEqual(linked.drawer);
+      expect(checked.layout.printBedSize).toBe(linked.printBedSize);
+      expect(output.data?.fileLink).toBe('https://example.test/api/bin-files/1');
+      expect(output.content).toContain('https://example.test/api/bin-files/1');
+      expect(output.content).toContain('a ZIP with a print guide');
+    });
+
+    it('asks for no file without a format, or for a plate whose pieces do not fit the bed', async () => {
+      expect((await file({ drawer })).data?.fileLink).toBeUndefined();
+      const over = await file({
+        grid: { width: 8, depth: 4 },
+        set: [{ path: 'splitOverride', value: { cols: [8], rows: [4] } }],
+        exportFormat: 'step',
+      });
+      expect(over.data?.outcome).toBe('no-fit');
+      expect(over.data?.fileLink).toBeUndefined();
+      expect(asked).toEqual([]);
+    });
+
+    it('keeps the answer when the service gives no link', async () => {
+      const output = await runBaseplateSetup(
+        baseplateSetupInput.parse({ drawer, exportFormat: '3mf' }),
+        { ...context, printFileLink: async () => null }
+      );
+      expect(output.isError).toBe(false);
+      expect(output.data?.fileLink).toBeUndefined();
+      expect(output.content).not.toContain('download link');
+    });
   });
 });

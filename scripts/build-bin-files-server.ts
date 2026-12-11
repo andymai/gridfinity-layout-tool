@@ -56,9 +56,21 @@ export function getManifoldModule() { return Promise.reject(refused()); }
 export function getLoadedManifoldModule() { return null; }
 export function setManifoldModuleForTests() { throw refused(); }
 `;
+// The baseplate page keeps export bytes in IndexedDB; a function has no IndexedDB.
+const EXPORT_CACHE = path.join(ROOT, 'src/features/baseplate/utils/exportCache.ts');
+const NO_EXPORT_CACHE = `
+export function buildExportCacheKey() { return ''; }
+export async function getCachedExports(keys) { return keys.map(() => undefined); }
+export async function putCachedExports() {}
+export async function getOrExport(_key, generate) { return generate(); }
+`;
+const STUBS = new Map([
+  [MANIFOLD_RUNTIME, NO_MANIFOLD],
+  [EXPORT_CACHE, NO_EXPORT_CACHE],
+]);
 const serverStubs: Plugin = {
   name: 'bin-files-server-stubs',
-  load: (id) => (id === MANIFOLD_RUNTIME ? NO_MANIFOLD : null),
+  load: (id) => STUBS.get(id) ?? null,
 };
 
 async function main(): Promise<void> {

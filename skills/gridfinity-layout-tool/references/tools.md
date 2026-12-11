@@ -25,6 +25,7 @@ Set up the baseplate for a drawer or a grid with the baseplate generator's own c
 | `set`          | object list | no       | The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it. A null value is refused for a setting that the result lists: give such a setting a value in its place. 0 to 30 items. |
 | `set[].path`   | string      | yes      | The setting, as read_my_baseplate names it: a key such as paddingLeft, or a dotted path into an object such as screwHoles.diameter. Up to 120 characters.                                                                                                                                |
 | `set[].value`  | value       | yes      | The new value, in the units that read_my_baseplate names. null removes an optional setting, so it goes back to its default.                                                                                                                                                              |
+| `exportFormat` | string      | no       | Gives fileLink in the result when the server makes print files, for a person who wants the file to print: stl for each slicer, 3mf to open in a slicer as a project, step for CAD. One of `stl`, `3mf`, `step`.                                                                          |
 
 ## `bin_size_for`: Common bin sizes
 

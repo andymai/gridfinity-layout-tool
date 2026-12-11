@@ -284,8 +284,8 @@ export function createMcpServer(
       outputSchema: baseplateSetupData,
       annotations: { ...COMPUTE, title: 'Set up a baseplate' },
     },
-    (input) => {
-      const run = runBaseplateSetup(input, context);
+    async (input) => {
+      const run = await runBaseplateSetup(input, context);
       if (run.isError || run.data === undefined) return refusal(run);
       return {
         content: [
@@ -297,6 +297,16 @@ export function createMcpServer(
             title: `Open “${run.data.name}” in the Gridfinity Layout Tool`,
             mimeType: 'text/html',
           },
+          ...(run.data.fileLink === undefined
+            ? []
+            : [
+                {
+                  type: 'resource_link' as const,
+                  uri: run.data.fileLink,
+                  name: run.data.name,
+                  title: `Download the print file of “${run.data.name}”`,
+                },
+              ]),
         ],
         structuredContent: run.data,
       };
