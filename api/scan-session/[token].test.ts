@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   expire: vi.fn(),
   exec: vi.fn(),
   set: vi.fn(),
+  llen: vi.fn(),
+  rpush: vi.fn(),
   validateScanSvg: vi.fn(),
 }));
 
@@ -87,6 +89,7 @@ describe('scan-session/[token]', () => {
       zrevrange: mocks.zrevrange,
       multi: mocks.multi,
       set: mocks.set,
+      llen: mocks.llen,
     });
     mocks.ttl.mockResolvedValue(420);
     mocks.zrevrange.mockResolvedValue([]);
@@ -95,11 +98,17 @@ describe('scan-session/[token]', () => {
       zremrangebyrank: mocks.zremrangebyrank,
       expire: mocks.expire,
       exec: mocks.exec,
+      rpush: mocks.rpush,
     };
     mocks.multi.mockReturnValue(chain);
     mocks.zadd.mockReturnValue(chain);
     mocks.zremrangebyrank.mockReturnValue(chain);
     mocks.expire.mockReturnValue(chain);
+    mocks.rpush.mockReturnValue(chain);
+    mocks.llen.mockResolvedValue(0);
+    mocks.get.mockResolvedValue(
+      JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z' })
+    );
     mocks.exec.mockResolvedValue([]);
     mocks.exists.mockResolvedValue(1);
     mocks.set.mockResolvedValue('OK');
@@ -120,7 +129,7 @@ describe('scan-session/[token]', () => {
 
   describe('POST (phone upload)', () => {
     it('404s with EXPIRED when the session is gone', async () => {
-      mocks.exists.mockResolvedValue(0);
+      stored(null);
       const res = await handle('POST');
       expect(res._status).toBe(404);
       expect((res._body as { code: string }).code).toBe('EXPIRED');
@@ -143,6 +152,34 @@ describe('scan-session/[token]', () => {
       expect(key).toContain(TOKEN);
       expect(JSON.parse(value)).toMatchObject({ status: 'ready', svg: '<svg/>' });
       expect(flag).toBe('KEEPTTL');
+    });
+
+    it('adds each photo of a scan for an assistant to its list, which ends with the scan', async () => {
+      stored(
+        JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z', assistant: true })
+      );
+      mocks.llen.mockResolvedValue(2);
+      mocks.ttl.mockResolvedValue(1200);
+      const res = await handle('POST', TOKEN, { svg: '<svg/>', seq: 1700 });
+      expect(res._status).toBe(200);
+      const photosKey = `scan:session:${TOKEN}:photos`;
+      expect(mocks.rpush).toHaveBeenCalledWith(
+        photosKey,
+        JSON.stringify({ svg: '<svg/>', seq: 1700 })
+      );
+      expect(mocks.expire).toHaveBeenCalledWith(photosKey, 1200);
+      expect(mocks.set).not.toHaveBeenCalled();
+    });
+
+    it('409s a photo past the most that a scan for an assistant takes, and stores nothing', async () => {
+      stored(
+        JSON.stringify({ status: 'pending', createdAt: '2026-12-11T00:00:00Z', assistant: true })
+      );
+      mocks.llen.mockResolvedValue(8);
+      const res = await handle('POST', TOKEN, { svg: '<svg/>', seq: 1 });
+      expect(res._status).toBe(409);
+      expect(mocks.rpush).not.toHaveBeenCalled();
+      expect(mocks.set).not.toHaveBeenCalled();
     });
 
     it('429s uploads when rate limited', async () => {

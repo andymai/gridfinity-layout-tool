@@ -1,0 +1,199 @@
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
+import type { VercelResponse } from '@vercel/node';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PHOTO_SCAN_LIMITS } from '../agent/index.js';
+import { ASSISTANT_SCAN_PHOTOS, ASSISTANT_SCAN_TTL_SECONDS } from '../scanSession.js';
+
+const store = vi.hoisted(() => ({
+  values: new Map<string, string>(),
+  lists: new Map<string, string[]>(),
+  ttls: new Map<string, number>(),
+  on: true,
+}));
+
+function fakeRedis() {
+  const chain = {
+    rpush(key: string, value: string) {
+      store.lists.set(key, [...(store.lists.get(key) ?? []), value]);
+      return chain;
+    },
+    expire(key: string, seconds: number) {
+      store.ttls.set(key, seconds);
+      return chain;
+    },
+    zadd: () => chain,
+    zremrangebyrank: () => chain,
+    exec: async () => [],
+  };
+  return {
+    set: async (key: string, value: string, mode?: string, seconds?: number) => {
+      store.values.set(key, value);
+      if (mode === 'EX' && seconds !== undefined) store.ttls.set(key, seconds);
+      return 'OK';
+    },
+    get: async (key: string) => store.values.get(key) ?? null,
+    ttl: async (key: string) => (store.values.has(key) ? (store.ttls.get(key) ?? -1) : -2),
+    llen: async (key: string) => store.lists.get(key)?.length ?? 0,
+    lrange: async (key: string, from: number, to: number) =>
+      (store.lists.get(key) ?? []).slice(from, to + 1),
+    zrevrange: async () => [],
+    multi: () => chain,
+  };
+}
+
+vi.mock('../rateLimit.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  checkRateLimit: async () => ({ allowed: true }),
+  getClientIP: () => '203.0.113.1',
+  getRedis: () => (store.on ? fakeRedis() : null),
+}));
+
+const { createMcpServer } = await import('./server.js');
+const { default: uploadHandler } = await import('../../scan-session/[token].js');
+
+async function connect(): Promise<Client> {
+  const server = createMcpServer('https://example.test', 'test');
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(clientSide);
+  return client;
+}
+
+/** Sends one photo as the scan page does. */
+async function send(scan: string, svg: string): Promise<number> {
+  let status = 0;
+  const res = {
+    status(code: number) {
+      status = code;
+      return res;
+    },
+    json: () => res,
+    setHeader: () => res,
+    end: () => res,
+  };
+  await uploadHandler(
+    {
+      method: 'POST',
+      query: { token: scan },
+      headers: {},
+      body: { svg, seq: Date.now() },
+    } as never,
+    res as unknown as VercelResponse
+  );
+  return status;
+}
+
+type Parts = { type: string; text?: string; mimeType?: string }[];
+
+const WRENCH =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24" data-scan-units="mm"><path d="M0 0 L120 0 L120 24 L0 24 Z"/><path d="M130 0 L150 0 L150 90 L130 90 Z"/></svg>';
+
+describe('photo scan tools', () => {
+  beforeEach(() => {
+    store.values.clear();
+    store.lists.clear();
+    store.ttls.clear();
+    store.on = true;
+    vi.stubEnv('MCP_PHOTO_TRACE_ENABLED', 'true');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('keep the numbers of the server and of the tool text equal', () => {
+    expect(ASSISTANT_SCAN_PHOTOS).toBe(PHOTO_SCAN_LIMITS.PHOTOS);
+    expect(ASSISTANT_SCAN_TTL_SECONDS).toBe(PHOTO_SCAN_LIMITS.MINUTES * 60);
+  });
+
+  it('are off the server, and design_bin names no trace, while the switch is not true', async () => {
+    vi.stubEnv('MCP_PHOTO_TRACE_ENABLED', '');
+    const client = await connect();
+    const { tools } = await client.listTools();
+    await client.close();
+    const names = tools.map((tool) => tool.name);
+    expect(names).not.toContain('start_photo_scan');
+    expect(names).not.toContain('read_photo_scan');
+    expect(tools.find((tool) => tool.name === 'design_bin')?.description).not.toContain(
+      'read_photo_scan'
+    );
+  });
+
+  it('open a scan, read the photos that its page sends, and cut a pocket from a trace', async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.find((tool) => tool.name === 'design_bin')?.description).toContain(
+      'read_photo_scan'
+    );
+
+    const opened = await client.callTool({ name: 'start_photo_scan', arguments: {} });
+    const { scan, link, expiresInMinutes } = opened.structuredContent as {
+      scan: string;
+      link: string;
+      expiresInMinutes: number;
+    };
+    expect(link).toBe(`https://example.test/scan/${scan}?for=assistant`);
+    expect(expiresInMinutes).toBe(30);
+    expect((opened.content as Parts).some((part) => part.mimeType === 'image/png')).toBe(true);
+    expect(JSON.parse(store.values.get(`scan:session:${scan}`) ?? '')).toMatchObject({
+      assistant: true,
+    });
+    expect(store.ttls.get(`scan:session:${scan}`)).toBe(ASSISTANT_SCAN_TTL_SECONDS);
+
+    const waiting = await client.callTool({ name: 'read_photo_scan', arguments: { scan } });
+    expect(waiting.isError).toBeFalsy();
+    expect((waiting.content as Parts)[0].text).toContain('The page sent no photo yet');
+
+    expect(await send(scan, WRENCH)).toBe(200);
+    expect(await send(scan, WRENCH)).toBe(200);
+    const read = await client.callTool({ name: 'read_photo_scan', arguments: { scan } });
+    const data = read.structuredContent as {
+      photos: { id: string; tools: { trace: string; long: number }[] }[];
+    };
+    expect(data.photos.map((photo) => photo.id)).toEqual(['p1', 'p2']);
+    expect(data.photos[0].tools.map((tool) => tool.long)).toEqual([120, 90]);
+    expect((read.content as Parts).filter((part) => part.type === 'image')).toHaveLength(2);
+
+    const designed = await client.callTool({
+      name: 'design_bin',
+      arguments: {
+        name: 'Wrench',
+        set: [
+          { path: 'width', value: 4 },
+          { path: 'height', value: 6 },
+        ],
+        pockets: [
+          {
+            path: 'new.1',
+            value: { shape: 'path', x: 10, y: 10, trace: data.photos[1].tools[0].trace },
+          },
+        ],
+      },
+    });
+    expect(designed.isError).toBeFalsy();
+    expect(designed.structuredContent).toMatchObject({ floor: { added: 1, total: 1 } });
+    await client.close();
+  });
+
+  it('refuse a scan that is gone or that no assistant opened', async () => {
+    const desktop = '9b2f4c1e-0d3a-4e5f-8a6b-7c8d9e0f1a2b';
+    store.values.set(`scan:session:${desktop}`, JSON.stringify({ status: 'pending' }));
+    const client = await connect();
+    for (const scan of [desktop, '3f2504e0-4f89-41d3-9a0c-0305e82c3301']) {
+      const read = await client.callTool({ name: 'read_photo_scan', arguments: { scan } });
+      expect(read.isError).toBe(true);
+      expect((read.content as Parts)[0].text).toContain('No open photo scan has that id');
+    }
+    await client.close();
+  });
+
+  it('say that scans are not available while the store is down', async () => {
+    store.on = false;
+    const client = await connect();
+    const opened = await client.callTool({ name: 'start_photo_scan', arguments: {} });
+    expect(opened.isError).toBe(true);
+    expect((opened.content as Parts)[0].text).toContain('not available now');
+    await client.close();
+  });
+});

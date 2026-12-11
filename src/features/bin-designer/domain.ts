@@ -11,6 +11,7 @@ import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckFinding, MyCutoutsData, RoomChange } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { readCutouts } from '@/agent/reader/cutouts';
+import type { TracedOutline } from '@/agent/changes/pocketOutline';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
@@ -222,7 +223,8 @@ export interface PocketsRefusal {
  */
 export function changePockets(
   settings: Settings,
-  set: readonly { readonly path: string; readonly value: unknown }[]
+  set: readonly { readonly path: string; readonly value: unknown }[],
+  tracedOutline?: (trace: string) => TracedOutline | null
 ): Result<PocketsOnDesign, PocketsRefusal> {
   const design = settings as unknown as BinParams;
   if (!design.base.solid) {
@@ -242,7 +244,7 @@ export function changePockets(
   const taken = new Set(design.cutouts.map((cutout) => cutout.id));
   let last = 0;
   const givenSets = new Set<string>();
-  const rules = cutoutRules(RULES, {
+  const editor = cutoutRules(RULES, {
     newId: () => {
       do last += 1;
       while (taken.has(`pocket-${last}`));
@@ -257,6 +259,7 @@ export function changePockets(
     maxSetWidthMm: () => setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
     halfGridMode: () => false,
   });
+  const rules = tracedOutline === undefined ? editor : { ...editor, tracedOutline };
   const prepared = prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules);
   if (prepared.kind === 'refused') {
     const { data } = prepared;

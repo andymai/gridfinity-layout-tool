@@ -12,6 +12,15 @@ import { ErrorCode } from './shared.js';
 /** How long a pending handoff lives before expiring (10 minutes). */
 export const SCAN_SESSION_TTL_SECONDS = 600;
 
+/**
+ * A scan that an assistant opens through the MCP server: time to lay out the
+ * tools, take the photos and review them. Each upload adds a photo, up to the
+ * most, and none replaces another. `PHOTO_SCAN_LIMITS` of the agent contract
+ * holds the same numbers.
+ */
+export const ASSISTANT_SCAN_TTL_SECONDS = 1800;
+export const ASSISTANT_SCAN_PHOTOS = 8;
+
 /** Outlines are a few KB; cap generously to reject anything that isn't one. */
 export const MAX_SCAN_SVG_BYTES = 512 * 1024;
 
@@ -22,6 +31,14 @@ export interface ScanSessionRecord {
   readonly svg?: string;
   readonly createdAt: string;
   /** The upload's place among the phone's reports; none from a phone that reports no steps. */
+  readonly seq?: number;
+  /** A scan for an assistant: its photos are a list apart from the record. */
+  readonly assistant?: true;
+}
+
+/** One photo of a scan for an assistant, as its list keeps it. */
+export interface AssistantScanPhoto {
+  readonly svg: string;
   readonly seq?: number;
 }
 
@@ -73,6 +90,15 @@ export function shownScanStep(
     if (record.seq !== undefined && record.seq > reported.seq) return 'sent';
   }
   return reported?.step ?? null;
+}
+
+/** Whether the stored record is a scan that an assistant opened. A record that does not parse is not one. */
+export function isAssistantScan(stored: string): boolean {
+  try {
+    return (JSON.parse(stored) as Partial<ScanSessionRecord> | null)?.assistant === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Tokens are `crypto.randomUUID()` (v4) — matches the `/scan/:token` rewrite. */

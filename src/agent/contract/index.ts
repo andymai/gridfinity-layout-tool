@@ -114,6 +114,24 @@ export {
 } from './photoOutlines';
 export type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from './photoOutlines';
 export {
+  PAGE_STEPS,
+  PHOTO_SCAN_LIMITS,
+  READ_PHOTO_SCAN_DESCRIPTION,
+  START_PHOTO_SCAN_DESCRIPTION,
+  readPhotoScanData,
+  readPhotoScanInput,
+  startPhotoScanData,
+  startPhotoScanInput,
+} from './photoScan';
+export type {
+  PageStep,
+  ReadPhotoScanData,
+  ReadPhotoScanInput,
+  ScanPhoto,
+  StartPhotoScanData,
+} from './photoScan';
+export { PHOTO_SCAN_ID, SCAN_TRACE_REF } from './photoScanRef';
+export {
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
   ARRANGE_OPS,

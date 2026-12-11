@@ -2,6 +2,7 @@ import type { AskPhoto } from '@/agent/client/session';
 import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
 import type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '@/agent/contract';
 import type { TracedOutline } from '@/agent/reader/cutoutNew';
+import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { isOk } from '@/core/result';
 import { base64ToBytes } from '@/shared/generation/meshAsset';
 import { DEFAULT_CARD_SIZE } from '@/shared/scanReview/cardSize';
@@ -20,7 +21,6 @@ import type {
 import { originalOf } from './askAiPhoto';
 import { keepPhotoOutlines } from './photoOutlineStore';
 import { sharpened, wakeServer } from './photoServerTrace';
-import { alignedOutline } from './pocketOutline';
 
 export interface TraceFrame {
   readonly width: number;

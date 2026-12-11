@@ -17,6 +17,7 @@ import { ACCOUNT_WRITE_TOOL_NAMES, registerAccountWriteTools } from './accountWr
 import { ACCOUNT_EDIT_TOOL_NAMES, registerEditTools } from './editTools.js';
 import { redisProposals } from './proposalStore.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTools.js';
+import { PHOTO_SCAN_TOOL_NAMES } from './photoScans.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
 import { callWeight, clientOf, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
@@ -33,6 +34,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set([
   ...ACCOUNT_WRITE_TOOL_NAMES,
   ...ACCOUNT_PROPOSAL_TOOL_NAMES,
   ...ACCOUNT_EDIT_TOOL_NAMES,
+  ...PHOTO_SCAN_TOOL_NAMES,
 ]);
 
 function serverFor(account: McpAccount | null): McpServer {

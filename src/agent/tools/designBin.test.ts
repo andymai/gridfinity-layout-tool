@@ -1594,6 +1594,75 @@ describe('runDesignBin with pockets', () => {
     expect(moved.data?.floor?.pockets[0]).toMatchObject({ id: 'pocket-1', x: 20, width: 40 });
   });
 
+  describe('with a photo scan', () => {
+    const SCAN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const box = (units: string, w: number, d: number): string =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${d}"${units}><path d="M0 0 L${w} 0 L${w} ${d} L0 ${d} Z"/></svg>`;
+    const wrench = box(' data-scan-units="mm"', 120, 24);
+    const read: string[] = [];
+    const scanned = (photos: string[]) => ({
+      ...context,
+      scanPhotos: async (scans: readonly string[]) => {
+        read.push(...scans);
+        return new Map(scans.filter((scan) => scan === SCAN).map((scan) => [scan, photos]));
+      },
+    });
+    const traced = (trace: string, extra: Record<string, unknown> = {}): DesignBinInput =>
+      designBinInput.parse({
+        name: 'Wrench',
+        set: [...room, { path: 'width', value: 5 }],
+        pockets: [{ path: 'new.1', value: { shape: 'path', x: 10, y: 10, trace, ...extra } }],
+      });
+
+    beforeEach(() => {
+      read.length = 0;
+    });
+
+    it('cuts the outline of a scanned tool, with the fit that the editor gives a scan', async () => {
+      const output = await runDesignBin(traced(`${SCAN}.p1.t1`), scanned([wrench]));
+      expect(output.isError).toBe(false);
+      expect(read).toEqual([SCAN]);
+      expect(output.data?.floor?.pockets[0]).toMatchObject({ shape: 'path', x: 10, y: 10 });
+      expect(output.data?.floor?.pockets[0].width).toBeCloseTo(120, 0);
+      expect(output.data?.floor?.pockets[0].depth).toBeCloseTo(24, 0);
+      const [cutout] = (await designIn(output.data?.link ?? '')).params.cutouts as {
+        clearance?: number;
+        chamferWidth?: number;
+      }[];
+      expect(cutout.clearance).toBeGreaterThan(0);
+      expect(cutout.chamferWidth).toBeGreaterThan(0);
+    });
+
+    it('sizes the trace of a photo with no scale by lengthMm, and asks for it when it is missing', async () => {
+      const photo = box('', 600, 120);
+      const sized = await runDesignBin(
+        traced(`${SCAN}.p1.t1`, { lengthMm: 150 }),
+        scanned([photo])
+      );
+      expect(sized.data?.floor?.pockets[0].width).toBeCloseTo(150, 0);
+      expect(sized.data?.floor?.pockets[0].depth).toBeCloseTo(30, 0);
+      const unsized = await runDesignBin(traced(`${SCAN}.p1.t1`), scanned([photo]));
+      expect(unsized.isError).toBe(true);
+      expect(unsized.content).toContain('Give lengthMm');
+    });
+
+    it('refuses a trace of a scan that is gone or of a tool that it does not hold', async () => {
+      const gone = await runDesignBin(
+        traced('9b2f4c1e-0d3a-4e5f-8a6b-7c8d9e0f1a2b.p1.t1'),
+        scanned([wrench])
+      );
+      expect(gone.content).toContain('No open photo scan holds an outline with that trace');
+      const past = await runDesignBin(traced(`${SCAN}.p1.t2`), scanned([wrench]));
+      expect(past.content).toContain('No open photo scan holds an outline with that trace');
+    });
+
+    it('refuses a scan trace where the door reads no scans', async () => {
+      const output = await runDesignBin(traced(`${SCAN}.p1.t1`), context);
+      expect(output.isError).toBe(true);
+      expect(output.content).toContain('keeps no photo traces');
+    });
+  });
+
   it('takes an outline at each of its limits, and refuses one past them', async () => {
     const circle = (count: number, r: number, cx = r, cy = r): number[][] =>
       Array.from({ length: count }, (_, i) => {

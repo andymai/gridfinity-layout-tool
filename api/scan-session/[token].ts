@@ -8,15 +8,19 @@ import {
   methodNotAllowed,
   sendError,
 } from '../_lib/shared.js';
-import { scanSessionKey, scanSessionStepKey } from '../_lib/redisKeys.js';
+import { scanSessionKey, scanSessionPhotosKey, scanSessionStepKey } from '../_lib/redisKeys.js';
 import {
+  ASSISTANT_SCAN_PHOTOS,
+  ASSISTANT_SCAN_TTL_SECONDS,
   SCAN_SESSION_TTL_SECONDS,
+  isAssistantScan,
   isScanPhoneStep,
   isScanSeq,
   scanStepMember,
   isValidScanToken,
   shownScanStep,
   validateScanSvg,
+  type AssistantScanPhoto,
   type ScanSessionRecord,
 } from '../_lib/scanSession.js';
 
@@ -24,8 +28,9 @@ import {
  * Phone-scan handoff endpoint, keyed by session token.
  *
  *   POST  /api/scan-session/:token  — phone uploads a traced outline SVG
- *                                     (`{ svg, seq }`), or reports where it is
- *                                     (`{ step, seq }`)
+ *                                     (`{ svg, seq }`), which a scan for an
+ *                                     assistant adds to its photos, or reports
+ *                                     where it is (`{ step, seq }`)
  *   GET   /api/scan-session/:token  — desktop polls; a `ready` result is
  *                                     delivered idempotently until the TTL expires,
  *                                     with the phone's step beside it
@@ -86,7 +91,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       // The session must still exist (not expired / already consumed).
-      if (!(await redis.exists(key))) {
+      const current = await redis.get(key);
+      if (current === null) {
         return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
       }
 
@@ -94,6 +100,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!validation.valid) {
         const status = validation.code === ErrorCode.SIZE_LIMIT ? 413 : 400;
         return res.status(status).json({ error: validation.error, code: validation.code });
+      }
+
+      if (isAssistantScan(current)) {
+        const photosKey = scanSessionPhotosKey(token);
+        if ((await redis.llen(photosKey)) >= ASSISTANT_SCAN_PHOTOS) {
+          return sendError(
+            res,
+            409,
+            ErrorCode.SIZE_LIMIT,
+            `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes.`
+          );
+        }
+        const ttl = await redis.ttl(key);
+        const photo: AssistantScanPhoto = {
+          svg: validation.svg,
+          ...(isScanSeq(body.seq) ? { seq: body.seq } : {}),
+        };
+        await redis
+          .multi()
+          .rpush(photosKey, JSON.stringify(photo))
+          // The photos end with their scan, as the reports do.
+          .expire(photosKey, ttl > 0 ? ttl : ASSISTANT_SCAN_TTL_SECONDS)
+          .exec();
+        return res.status(200).json({ ok: true });
       }
 
       const record: ScanSessionRecord = {

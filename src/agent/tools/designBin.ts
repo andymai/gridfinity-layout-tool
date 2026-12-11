@@ -30,6 +30,7 @@ import { formatPocketLine } from '../contract/cutoutReader';
 import { MAX_SETTING_CHANGES } from '../contract/designChanges';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
+import { scanTraceIds, scanTraceOutline } from './photoScan';
 
 const UNITS =
   'width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.';
@@ -217,7 +218,18 @@ export async function runDesignBin(
     room?: PocketsRefusal['room'];
   } = { added: 0, changed: 0, removed: 0 };
   if (pockets.length > 0) {
-    const changed = changePockets(settings, pockets);
+    const scans = scanTraceIds(pockets);
+    const photos =
+      scans.length === 0 || context.scanPhotos === undefined
+        ? null
+        : await context.scanPhotos(scans);
+    const changed = changePockets(
+      settings,
+      pockets,
+      photos === null
+        ? undefined
+        : (trace) => scanTraceOutline(photos.get(trace.slice(0, trace.indexOf('.'))) ?? [], trace)
+    );
     if (isErr(changed)) return refused(pocketRefusal(changed.error));
     const { params, ...counts } = changed.value;
     settings = params;
