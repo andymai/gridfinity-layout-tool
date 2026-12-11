@@ -71,6 +71,16 @@ describe('sanitizeBinFitFields', () => {
     });
   });
 
+  it('keeps a draft margin lean, and drops a lean past 45 degrees alone', () => {
+    const draft = { profile: 'draft', bandHeight: 0, enabled: true };
+    expect(sanitizeBinFitFields({ marginTaper: { ...draft, angleDeg: 5 } })).toEqual({
+      marginTaper: { ...draft, angleDeg: 5 },
+    });
+    expect(sanitizeBinFitFields({ marginTaper: { ...draft, angleDeg: 46 } })).toEqual({
+      marginTaper: draft,
+    });
+  });
+
   it('keeps a false margin flag, which is how a bin turns the margin off', () => {
     expect(sanitizeBinFitFields({ extendToMargin: false })).toEqual({ extendToMargin: false });
   });

@@ -137,6 +137,7 @@ export function canPlaceBin(
     slant?: SlantConfig;
     halfTurned?: boolean;
     extendToMargin?: boolean;
+    marginTaper?: Bin['marginTaper'];
     /** Inherited only while the footprint stays put: a move or resize drops it. */
     overhang?: Bin['overhang'];
   },
@@ -154,7 +155,13 @@ export function canPlaceBin(
   // footprint and height; the bin's clearance, linked rise and slant travel with it.
   const existing = excludeBinId !== undefined ? bins.find((b) => b.id === excludeBinId) : undefined;
   const inherit = <
-    K extends 'clearanceHeight' | 'linkedDesignId' | 'slant' | 'halfTurned' | 'extendToMargin',
+    K extends
+      | 'clearanceHeight'
+      | 'linkedDesignId'
+      | 'slant'
+      | 'halfTurned'
+      | 'extendToMargin'
+      | 'marginTaper',
   >(
     key: K
   ): Bin[K] => (key in rect ? rect[key] : existing?.[key]) as Bin[K];
@@ -171,6 +178,7 @@ export function canPlaceBin(
     slant: inherit('slant'),
     halfTurned: inherit('halfTurned'),
     extendToMargin: inherit('extendToMargin'),
+    marginTaper: inherit('marginTaper'),
     overhang:
       'overhang' in rect
         ? rect.overhang

@@ -1,18 +1,10 @@
-import type {
-  Bin,
-  DesignId,
-  DesignSlantFacts,
-  FractionalEdge,
-  Layout,
-  Rect,
-  SlantConfig,
-  SlantSide,
-} from '@/core/types';
+import type { Bin, FractionalEdge, Layout, Rect, SlantConfig, SlantSide } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { footprintsOverlap } from './collision';
 import { resolveBinOverhang } from './drawerMargin';
+import { linkedDesignFacts, type LinkedSlantFacts } from './linkedDesignFacts';
 import { edgeForPosition } from './fractionalEdge';
 import { isTurnedPlacement, oppositeSide, sideInPlacement } from './placementTurn';
 import {
@@ -23,49 +15,13 @@ import {
   type SlantSpan,
 } from './slantPlan';
 
-export interface LinkedSlantFacts extends DesignSlantFacts {
-  /** The design's own size, which a turned or not yet resynced placement can differ from. */
-  readonly width?: number;
-  readonly depth?: number;
-  readonly height?: number;
-  /** The base has no socket, so the lean starts at the bed. */
-  readonly flatBase?: boolean;
-  readonly fractionalEdgeX?: FractionalEdge;
-  readonly fractionalEdgeY?: FractionalEdge;
-}
-
-/**
- * Registered from the shell, because the facts live in the bin-designer
- * registry. Undefined for a design the registry does not know, whose placed
- * slant then applies on its own.
- */
-export type LinkedSlantResolver = (designId: DesignId) => LinkedSlantFacts | undefined;
-
-let linkedSlantResolver: LinkedSlantResolver | null = null;
-
-export function registerLinkedSlantResolver(resolver: LinkedSlantResolver | null): void {
-  linkedSlantResolver = resolver;
-}
-
-/** A design's facts from the registry, or undefined where the registry does not know it. */
-export function linkedDesignFacts(designId: DesignId): LinkedSlantFacts | undefined {
-  return linkedSlantResolver?.(designId);
-}
-
-/** Runs `fn` as though one design's facts were `next` of them, to check a change before making it. */
-export function withLinkedSlantFacts<T>(
-  designId: DesignId,
-  next: (facts: LinkedSlantFacts | undefined) => LinkedSlantFacts | undefined,
-  fn: () => T
-): T {
-  const resolver = linkedSlantResolver;
-  linkedSlantResolver = (id) => (id === designId ? next(resolver?.(id)) : resolver?.(id));
-  try {
-    return fn();
-  } finally {
-    linkedSlantResolver = resolver;
-  }
-}
+export {
+  linkedDesignFacts,
+  registerLinkedSlantResolver,
+  withLinkedSlantFacts,
+  type LinkedSlantFacts,
+  type LinkedSlantResolver,
+} from './linkedDesignFacts';
 
 export type SlantLayout = Pick<
   Layout,
@@ -108,7 +64,7 @@ const otherEdge = (edge: FractionalEdge | undefined): FractionalEdge | undefined
 /** The linked design's facts, facing the drawer the way the bin stands. */
 function placementFacts(bin: Bin): LinkedSlantFacts | undefined {
   const stored =
-    bin.linkedDesignId !== undefined ? linkedSlantResolver?.(bin.linkedDesignId) : undefined;
+    bin.linkedDesignId !== undefined ? linkedDesignFacts(bin.linkedDesignId) : undefined;
   if (!stored) return undefined;
   // The design is built with its own edges, and the generator reads a missing one as 'end'.
   const facts: LinkedSlantFacts = {

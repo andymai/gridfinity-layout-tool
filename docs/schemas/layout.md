@@ -205,7 +205,9 @@ the rest load.
 
 Angles a drawer-margin bin's outer wall outward over `bandHeight`, so the bin
 reaches into a drawer's curved sides while its base still sits flat. Requires
-`extendToMargin`.
+`extendToMargin`, and also flares a bin on a drawer edge with no padding. A
+`draft` leans the whole wall at `angleDeg` on every edge the bin abuts, and
+takes its flare from the linked design's wall height.
 
 <!-- schema:MarginTaper -->
 
@@ -213,12 +215,13 @@ reaches into a drawer's curved sides while its base still sits flat. Requires
 
 <!-- generated:start -->
 
-| Field        | Type                      | Required | Default | Constraint    | Notes                                                                                                     |
-| ------------ | ------------------------- | -------- | ------- | ------------- | --------------------------------------------------------------------------------------------------------- |
-| `profile`    | `"chamfer"` \| `"fillet"` | yes      |         |               | Cross-section shape of the taper.                                                                         |
-| `bandHeight` | `number`                  | yes      |         | >= 0, <= 1100 | How far up the wall the taper rises, in mm.                                                               |
-| `enabled`    | `boolean`                 |          |         |               | Absent means enabled is inferred from any non-zero side.                                                  |
-| `flare`      | `number`                  |          |         | >= 0, <= 42   | Extra width in mm at the rim beyond the padding. The only authored width; applied on every abutting edge. |
+| Field        | Type                                   | Required | Default | Constraint    | Notes                                                                                                                                                                                                         |
+| ------------ | -------------------------------------- | -------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profile`    | `"chamfer"` \| `"fillet"` \| `"draft"` | yes      |         |               | Cross-section shape of the taper. draft leans the whole wall from the base to the rim at angleDeg; its flare comes from that angle and the linked design's wall height, and bandHeight and flare are ignored. |
+| `bandHeight` | `number`                               | yes      |         | >= 0, <= 1100 | How far up the wall the taper rises, in mm.                                                                                                                                                                   |
+| `enabled`    | `boolean`                              |          |         |               | Absent means enabled is inferred from any non-zero side.                                                                                                                                                      |
+| `flare`      | `number`                               |          |         | >= 0, <= 42   | Extra width in mm at the rim beyond the padding. The only authored width; applied on every abutting edge.                                                                                                     |
+| `angleDeg`   | `number`                               |          |         | >= 0, <= 45   | A draft's lean in degrees from vertical, applied on every abutting edge.                                                                                                                                      |
 
 <!-- generated:end -->
 

@@ -95,7 +95,7 @@ export type _BinKeys = Assert<KeysMatch<keyof Bin, (typeof BIN_KEYS)[number]>>;
 export const BIN_ITEM_KEYS = ['id', 'name', 'qty', 'note'] as const;
 export type _BinItemKeys = Assert<KeysMatch<keyof BinItem, (typeof BIN_ITEM_KEYS)[number]>>;
 
-export const MARGIN_TAPER_KEYS = ['profile', 'bandHeight', 'enabled', 'flare'] as const;
+export const MARGIN_TAPER_KEYS = ['profile', 'bandHeight', 'enabled', 'flare', 'angleDeg'] as const;
 export type _MarginTaperKeys = Assert<
   KeysMatch<keyof NonNullable<Bin['marginTaper']>, (typeof MARGIN_TAPER_KEYS)[number]>
 >;
