@@ -1,0 +1,79 @@
+api/_lib/mcp/photoScans.test.ts
+  s_eabd821adbd889::t_84021b6f093778 1-16,17-32,49-202
+  s_eabd821adbd889::t_52225b8f6b5273 203-210
+  s_eabd821adbd889::t_ed1a18da606ec1 33-48
+api/_lib/mcp/photoScans.ts
+  s_eabd821adbd889::t_fe074eb9d62bb9 1-190
+src/agent/tools/photoScan.test.ts
+  s_eabd821adbd889::t_2fc5884d5ccdb2 1-6,8-100,104,106-109,130-147
+  s_eabd821adbd889::t_80440061a491fb 148-153
+  s_eabd821adbd889::t_858182e3dd9fd7 7,101-103,105,110-129
+CLAUDE.md
+  s_eabd821adbd889::t_9f9fecaa9e032b 105
+api/README.md
+  s_eabd821adbd889::t_4a38b323febe18 128-131
+api/_lib/agent/index.ts
+  s_eabd821adbd889::t_7f565ab51c26ba 144-151,201-202
+api/_lib/mcp/door.ts
+  s_eabd821adbd889::t_8b736f329e4316 20,37
+api/_lib/mcp/server.ts
+  s_eabd821adbd889::t_52928b91ae6650 43,82-84,134-135,362,446
+api/_lib/redisKeys.ts
+  s_eabd821adbd889::t_01698cd289fa78 18,189-193
+api/_lib/scanSession.ts
+  s_eabd821adbd889::t_6015000b2f8400 15-23,35-42,95-103
+api/scan-session/[token].test.ts
+  s_eabd821adbd889::t_9e4713f9e5ca6d 109-111,132,158-160,161-162,167-169,185
+  s_eabd821adbd889::t_f147d5812c7665 25,35-38,108,157,163-166,170-184
+api/scan-session/[token].ts
+  s_eabd821adbd889::t_9eb3bd30b959f1 14,16,30-32,93-94,104,113-119,120-122
+  s_eabd821adbd889::t_d0c4297fcdbb92 11-12,105-112
+src/agent/changes/pocketOutline.ts
+  s_eabd821adbd889::t_c1ee614ddf27a0 1,11-22
+src/agent/contract/index.ts
+  s_eabd821adbd889::t_4502f86ce10b56 116-133
+src/agent/contract/photoOutlines.ts
+  s_eabd821adbd889::t_60772d0d3ab79f 2,17-18
+src/agent/contract/photoScan.ts
+  s_eabd821adbd889::t_2bcdeec734463d 1-70
+src/agent/contract/photoScanRef.ts
+  s_eabd821adbd889::t_a2b476ed50663d 1-8
+src/agent/contract/tool.ts
+  s_eabd821adbd889::t_3894a60211dd4b 19-25
+src/agent/reader/cutoutNew.ts
+  s_eabd821adbd889::t_ed6a8b39fc9efe 1-7,11,13,15,74,89
+src/agent/server.ts
+  s_eabd821adbd889::t_26bbe0b707b0cb 18-29
+src/agent/tools/designBin.test.ts
+  s_eabd821adbd889::t_faaa9bc7af17d6 1597-1665
+src/agent/tools/designBin.ts
+  s_eabd821adbd889::t_5efbd7999993ba 221-228,230
+  s_eabd821adbd889::t_ea68fd6c9522a1 33,229
+src/agent/tools/photoScan.ts
+  s_eabd821adbd889::t_8a83503444b4eb 1-37,63-86,90,92,96-102,120-254
+  s_eabd821adbd889::t_999abc2d57ee50 38-62,87-89,91,93-95,103-119
+src/features/ask-ai/utils/photoTrace.ts
+  s_eabd821adbd889::t_10be373515e396 5
+src/features/bin-designer/domain.ts
+  s_eabd821adbd889::t_4770ed743aa1cb 14,226-227,247,262
+api/_lib/assistantScan.ts
+  s_eabd821adbd889::t_eb4b24bd4dccfc 1-34
+api/_lib/assistantScan.integration.test.ts
+  s_eabd821adbd889::t_83f920994842fd 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "14dc560e9a9f393454eaaa9bba6e48ef4e80f07b",
+  "prompts": {},
+  "sessions": {
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
