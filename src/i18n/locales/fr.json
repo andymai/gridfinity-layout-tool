@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Ce bin incliné est trop grand pour votre plateau de {width} × {depth} mm.",
   "binDesigner.slant.title": "Penché",
   "binDesigner.slant.hint": "Penche le bin d'un côté pour que les objets hauts tiennent dans un tiroir peu profond, tandis que sa base reste à plat sur la grille. Les bins d'une rangée s'appuient les uns sur les autres.",
+  "binDesigner.slant.taperHint": "Pour incliner vers l’extérieur seulement certaines parois en gardant le bac droit, par exemple pour une mallette aux côtés inclinés, utilisez Dépouille dans Biseauter les parois, sous Débord.",
   "binDesigner.slant.angle": "Angle d'inclinaison",
   "binDesigner.slant.angleAria": "Angle d'inclinaison en degrés",
   "binDesigner.slant.side": "Penche vers",

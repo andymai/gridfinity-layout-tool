@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Denne skrå bin-en er for stor for skriveplaten din på {width} × {depth} mm.",
   "binDesigner.slant.title": "Skråstilling",
   "binDesigner.slant.hint": "Heller bin-en mot én side så høye ting får plass i en grunn skuff, mens bunnen står flatt i rutenettet. Biner på rad lener seg mot hverandre.",
+  "binDesigner.slant.taperHint": "For å skråne bare noen vegger utover og la boksen stå rett, for eksempel i en koffert med skrå sider, bruk Slippvinkel i Skråne vegger under Overheng.",
   "binDesigner.slant.angle": "Vinkel",
   "binDesigner.slant.angleAria": "Hellingsvinkel i grader",
   "binDesigner.slant.side": "Heller mot",

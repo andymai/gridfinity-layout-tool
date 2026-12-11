@@ -5524,6 +5524,7 @@
   "binDesigner.printFit.slantTooLarge": "此倾斜收纳盒超出了您的 {width} × {depth} mm 打印床。",
   "binDesigner.slant.title": "斜置",
   "binDesigner.slant.hint": "让收纳盒向一侧倾斜，使高的物品能放进浅抽屉，同时底座仍平放在网格上。同一排的收纳盒相互倚靠。",
+  "binDesigner.slant.taperHint": "若只想让部分侧壁向外倾斜、同时让盒子保持直立（例如侧面倾斜的箱子），请在“外伸”下的“锥化侧壁”中使用“拔模”。",
   "binDesigner.slant.angle": "角度",
   "binDesigner.slant.angleAria": "倾斜角度（度）",
   "binDesigner.slant.side": "倾向",

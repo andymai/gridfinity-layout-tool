@@ -118,6 +118,13 @@ For a drawer with curved sides, <Ui k="binDesigner.overhang.taper.title" /> angl
 - Set <Ui k="binDesigner.overhang.taper.bandHeight" />: how far up the wall the taper goes.
 - Set <Ui k="binDesigner.overhang.taper.sidesHeading" />: the width the taper adds at the rim, up to 42 mm.
 
+For a case or drawer with angled walls, pick <Ui k="binDesigner.overhang.taper.profileDraft" />. It leans the wall in a straight line from the base to the rim, at an angle that you set:
+
+- Set <Ui k="binDesigner.overhang.taper.draftSidesHeading" />: the angle of each side, from 0 to 45 degrees in steps of 0.1. For a wall at 92 degrees to the floor, set 2.
+- The angle stays the same when you change the height of the bin. The width at the rim changes with the height.
+
+The width at the rim is also 42 mm at most. On a tall bin, this limit can stop a side below the angle that you set. A note then shows the largest angle that the bin can have.
+
 ::: warning
 Turn off overhang before you add pull tabs, label slots or lip notches. These features do not work with an overhang.
 :::

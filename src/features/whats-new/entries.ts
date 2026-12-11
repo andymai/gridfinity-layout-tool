@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'taper-draft',
+    date: '2026-12-10',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Lean a wall out at an exact angle' },
+    body: {
+      en: 'Is your case or drawer wider at the top? In the bin designer, turn on Overhang, then Taper walls, and pick Draft. Set the lean of each wall in degrees, from 0 to 45. The wall leans in a straight line from the base to the rim, and it keeps its angle when you change the height. In a layout, select a bin at a drawer edge and pick Draft under Taper walls in the inspector. It works on an edge with no padding too.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'preview-background',
     date: '2026-12-10',
     kind: 'new',

@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Dieser schräge Bin ist zu groß für dein {width} × {depth} mm Druckbett.",
   "binDesigner.slant.title": "Schräglage",
   "binDesigner.slant.hint": "Neigt den Bin zu einer Seite, damit hohe Dinge in eine flache Schublade passen, während seine Basis flach im Raster bleibt. Bins in einer Reihe lehnen aneinander.",
+  "binDesigner.slant.taperHint": "Um nur einige Wände nach außen zu neigen und den Bin aufrecht zu lassen, etwa für einen Koffer mit schrägen Seiten, nutze Formschräge unter Wände abschrägen im Bereich Überstand.",
   "binDesigner.slant.angle": "Winkel",
   "binDesigner.slant.angleAria": "Neigungswinkel in Grad",
   "binDesigner.slant.side": "Neigt sich nach",

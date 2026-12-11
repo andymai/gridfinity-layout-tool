@@ -3467,6 +3467,8 @@ const en: Record<string, string> = {
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':
     'Leans the bin toward one side so tall items fit a shallow drawer, while its base stays flat on the grid. Bins in a row lean on each other.',
+  'binDesigner.slant.taperHint':
+    'To lean only some walls out and keep the bin upright, as for a case with angled sides, use Draft in Taper walls under Overhang.',
   'binDesigner.slant.angle': 'Angle',
   'binDesigner.slant.angleAria': 'Slant angle in degrees',
   'binDesigner.slant.side': 'Leans toward',

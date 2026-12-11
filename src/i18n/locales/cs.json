@@ -5810,6 +5810,7 @@
   "binDesigner.printFit.slantTooLarge": "Tento šikmý bin se nevejde na vaši tiskovou podložku {width} × {depth} mm.",
   "binDesigner.slant.title": "Sklon",
   "binDesigner.slant.hint": "Nakloní bin na jednu stranu, aby se vysoké předměty vešly do mělkého šuplíku, zatímco jeho základna zůstane rovně na mřížce. Biny v řadě se o sebe opírají.",
+  "binDesigner.slant.taperHint": "Chcete-li vyklonit ven jen některé stěny a nechat přihrádku stát rovně, například pro kufr se šikmými stěnami, použijte Úkos v části Zkosit stěny pod Přesah.",
   "binDesigner.slant.angle": "Úhel",
   "binDesigner.slant.angleAria": "Úhel sklonu ve stupních",
   "binDesigner.slant.side": "Naklání se k",

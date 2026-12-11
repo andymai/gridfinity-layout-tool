@@ -167,5 +167,6 @@ describe('SlantSection', () => {
     );
     expect(screen.getByText('binDesigner.featureTip.slant')).toBeInTheDocument();
     expect(screen.getByText('binDesigner.slant.hint')).toBeInTheDocument();
+    expect(screen.getByText('binDesigner.slant.taperHint')).toBeInTheDocument();
   });
 });

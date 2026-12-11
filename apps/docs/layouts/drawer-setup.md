@@ -106,6 +106,10 @@ This works only for a bin that uses a saved design. A bin without one shows <Ui 
 
 With the toggle on, <Ui k="inspector.taper" /> angles the walls out from the base to the rim. Use it in a drawer with curved sides. Pick <Ui k="inspector.taper.chamfer" /> or <Ui k="inspector.taper.fillet" /> for the profile. Then set the <Ui k="inspector.taper.height" /> and the <Ui k="inspector.taper.flare" />.
 
+For a drawer or case with angled walls, pick <Ui k="inspector.taper.draft" />. Then set the <Ui k="inspector.taper.lean" /> in degrees, from 0 to 45. Each edge that the bin touches leans at that angle. The width at the rim follows from the angle and the height of the bin.
+
+An edge with no padding shows only <Ui k="inspector.taper" />, without <Ui k="inspector.extendToMargin" />. The base stays in its cell, and the wall leans out above it.
+
 ## Shape a drawer that is not a rectangle
 
 Does your drawer have a notch, a post or a cut corner? Remove the cells that it doesn't have.

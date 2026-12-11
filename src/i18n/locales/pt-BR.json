@@ -5666,6 +5666,7 @@
   "binDesigner.printFit.slantTooLarge": "Este bin inclinado é grande demais para sua mesa de impressão de {width} × {depth} mm.",
   "binDesigner.slant.title": "Inclinado",
   "binDesigner.slant.hint": "Inclina o bin para um lado para que itens altos caibam em uma gaveta rasa, enquanto a base fica plana na grade. Bins em fileira se apoiam uns nos outros.",
+  "binDesigner.slant.taperHint": "Para inclinar para fora só algumas paredes e manter o bin reto, como em uma maleta com laterais inclinadas, use Inclinação em Afunilar paredes, dentro de Saliência.",
   "binDesigner.slant.angle": "Ângulo",
   "binDesigner.slant.angleAria": "Ângulo de inclinação em graus",
   "binDesigner.slant.side": "Inclina para",

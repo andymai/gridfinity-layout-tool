@@ -5524,6 +5524,7 @@
   "binDesigner.printFit.slantTooLarge": "この傾斜ビンは {width} × {depth} mm のプリントベッドに収まりません。",
   "binDesigner.slant.title": "傾斜",
   "binDesigner.slant.hint": "ビンを片側に傾け、背の高い物が浅い引き出しに収まるようにします。ベースはグリッド上で平らなままです。列に並んだビンは互いに寄りかかります。",
+  "binDesigner.slant.taperHint": "ビンをまっすぐ立てたまま一部の壁だけを外側に傾けるには（側面が斜めのケースなど）、オーバーハングの「壁をテーパー」で抜き勾配を使います。",
   "binDesigner.slant.angle": "角度",
   "binDesigner.slant.angleAria": "傾斜角(度)",
   "binDesigner.slant.side": "傾ける方向",
