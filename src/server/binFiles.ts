@@ -1,7 +1,8 @@
 /// <reference types="node" />
 /**
  * A bin's print file, made on the server as the designer's download makes it,
- * with Split off and the default print settings. Bundled for api/ by
+ * with Split off and the default print settings, and a layout's baseplate as
+ * the baseplate page's download makes it. Bundled for api/ by
  * scripts/build-bin-files-server.ts; Vitest aliases the bundle to this file.
  *
  * The kernel and the fonts load from files: the worker's loader fetches Vite
@@ -13,7 +14,15 @@ import path from 'node:path';
 import { OcctWasmAdapter, loadFont, registerKernel } from 'brepjs';
 import { OcctKernel } from 'occt-wasm';
 import { CONSTRAINTS } from '@/core/constants';
-import { isErr } from '@/core/result';
+import { err, isErr, ok } from '@/core/result';
+import type { Result } from '@/core/result';
+import type { Layout } from '@/core/types';
+import { buildBaseplateExportPieces } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import type { BaseplateExportBridge } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import {
+  baseplateDownload,
+  layoutBaseplateExportInput,
+} from '@/features/baseplate/utils/layoutBaseplateExport';
 import { designForFiles } from '@/features/bin-designer/domain';
 import type { DesignForFilesRefusal } from '@/features/bin-designer/domain';
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
@@ -23,6 +32,11 @@ import {
 } from '@/features/bin-designer/utils/fileNaming';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { copyOnMove } from '@/features/generation/worker/copyOnMove';
+import {
+  exportBaseplate,
+  exportConnectorKey,
+} from '@/features/generation/worker/generators/baseplateGenerator';
+import { exportMargin } from '@/features/generation/worker/generators/baseplateMargin';
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
 import type { CombinedExportPieces } from '@/features/generation/worker/generators/combinedExport';
 import { clearAllCaches } from '@/features/generation/worker/generators/shapeCache';
@@ -34,6 +48,7 @@ import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { collectTextFontFamilies } from '@/shared/utils/textFonts';
+import { validateImport } from '@/shared/utils/validationImport';
 
 export { designForFiles };
 export type { DesignForFilesRefusal };
@@ -125,16 +140,14 @@ function discardKernel(): void {
 let exportQueue: Promise<unknown> = Promise.resolve();
 
 /**
- * The design's file, as the designer's download gives it with Split off.
- *
  * One file at a time per instance: the STEP compound reads the bin back from
  * the module-level `getLastSolid` after an await, so an overlapping export
  * would put another design's bin beside this one's companions.
  */
-export function makeBinFile(design: BinDesign, format: BinFileFormat): Promise<BinFile> {
+function queued(make: () => Promise<BinFile>): Promise<BinFile> {
   const run = exportQueue.then(async () => {
     try {
-      return await makeBinFileNow(design, format);
+      return await make();
     } catch (e) {
       if (isWasmTrap(e)) discardKernel();
       throw e;
@@ -142,6 +155,66 @@ export function makeBinFile(design: BinDesign, format: BinFileFormat): Promise<B
   });
   exportQueue = run.catch(() => undefined);
   return run;
+}
+
+/** The design's file, as the designer's download gives it with Split off. */
+export function makeBinFile(design: BinDesign, format: BinFileFormat): Promise<BinFile> {
+  return queued(() => makeBinFileNow(design, format));
+}
+
+/** A layout file as the app imports it, or the reasons that the app refuses it. */
+export function layoutForFiles(json: string): Result<Layout, { readonly reason: string }> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return err({ reason: 'The layout file is not JSON.' });
+  }
+  const checked = validateImport(raw);
+  return checked.valid ? ok(checked.layout) : err({ reason: checked.errors.join(' ') });
+}
+
+/**
+ * The layout's baseplate, as the baseplate page's download gives it: one file,
+ * or a ZIP of the pieces for the layout's print bed with the print guide.
+ */
+export function makeBaseplateFile(layout: Layout, format: BinFileFormat): Promise<BinFile> {
+  return queued(() => makeBaseplateFileNow(layout, format));
+}
+
+// The worker's exports, in this process: the baseplate page's builder runs them one at a time.
+const inProcess: BaseplateExportBridge = {
+  exportBaseplate: async (params, format, options) => ({
+    ...(await exportBaseplate(params, format, options?.tolerance, options?.angularTolerance)),
+    format,
+  }),
+  exportMargin: async (params, margin, format, options) => ({
+    ...(await exportMargin(params, margin, format, options?.tolerance, options?.angularTolerance)),
+    format,
+  }),
+  exportConnectorKey: async (params, format, options) => ({
+    ...(await exportConnectorKey(params, format, options?.tolerance, options?.angularTolerance)),
+    format,
+  }),
+};
+
+async function makeBaseplateFileNow(layout: Layout, format: BinFileFormat): Promise<BinFile> {
+  await ensureKernel();
+  const pieces = await buildBaseplateExportPieces(
+    inProcess,
+    null,
+    layoutBaseplateExportInput(layout, {
+      format,
+      fileNameConfig: DEFAULT_EXPORT_FILE_NAME_CONFIG,
+      printSettings: DEFAULT_PRINT_SETTINGS,
+    })
+  );
+  const { blob, fileName } = baseplateDownload(pieces, format);
+  return {
+    data: new Uint8Array(await blob.arrayBuffer()),
+    fileName,
+    contentType: fileName.endsWith('.zip') ? CONTENT_TYPES.zip : CONTENT_TYPES[format],
+  };
 }
 
 async function makeBinFileNow(design: BinDesign, format: BinFileFormat): Promise<BinFile> {

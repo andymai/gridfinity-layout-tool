@@ -14,7 +14,10 @@ import {
 import { exportBin } from '@/features/generation/worker/generators/binGenerator';
 import type * as WorkerContext from '@/features/generation/worker/handlers/workerContext';
 import { handleExportCombined } from '@/features/generation/worker/handlers/exportHandler';
-import { designForFiles, makeBinFile } from './binFiles';
+import { runBaseplateSetup } from '@/agent/tools/baseplateSetup';
+import { baseplateSetupInput } from '@/agent/contract';
+import type { Layout } from '@/core/types';
+import { designForFiles, layoutForFiles, makeBaseplateFile, makeBinFile } from './binFiles';
 import type { BinDesign } from './binFiles';
 
 const workerResult = vi.hoisted(() => ({ current: null as unknown }));
@@ -155,5 +158,70 @@ describe('designForFiles', () => {
     const design = designForFiles(designFile({ ...MAGNET_BIN, width: 0 }, 'Too small'));
     expect(design.ok).toBe(false);
     if (!design.ok) expect(design.error.reason).not.toBe('');
+  });
+});
+
+/** The layout that baseplate_setup sends for a print file, as the link endpoint reads it. */
+async function setupLayout(input: unknown): Promise<{ layout: Layout; pieces: number }> {
+  let sent = '';
+  const run = await runBaseplateSetup(baseplateSetupInput.parse(input), {
+    origin: 'https://example.test',
+    printFileLink: async (file) => {
+      sent = file;
+      return 'https://example.test/api/bin-files/1';
+    },
+  });
+  if (run.isError || run.data === undefined) throw new Error(run.content);
+  const layout = layoutForFiles(sent);
+  if (!layout.ok) throw new Error(layout.error.reason);
+  return { layout: layout.value, pieces: run.data.pieces.length };
+}
+
+describe('makeBaseplateFile', () => {
+  it(
+    'makes one STL for a plate that prints in one piece',
+    async () => {
+      const { layout, pieces } = await setupLayout({
+        grid: { width: 3, depth: 2 },
+        exportFormat: 'stl',
+      });
+      expect(pieces).toBe(0);
+      const file = await makeBaseplateFile(layout, 'stl');
+      expect(file.contentType).toBe('model/stl');
+      expect(file.fileName).toMatch(/^gridfinity-baseplate-3x2.*\.stl$/);
+      expect(stlTriangles(file.data)).toBeGreaterThan(0);
+    },
+    TIMEOUT
+  );
+
+  it(
+    'makes a ZIP of the pieces and the print guide for a plate split for the bed',
+    async () => {
+      const { layout, pieces } = await setupLayout({
+        grid: { width: 6, depth: 2 },
+        bed: { width: 150, unit: 'mm' },
+        exportFormat: 'stl',
+      });
+      expect(pieces).toBeGreaterThan(1);
+      const file = await makeBaseplateFile(layout, 'stl');
+      expect(file.contentType).toBe('application/zip');
+      expect(file.fileName.endsWith('.zip')).toBe(true);
+      const entries = unzipSync(file.data);
+      const stls = Object.keys(entries).filter((name) => name.endsWith('.stl'));
+      expect(stls).toHaveLength(pieces);
+      for (const name of stls) expect(stlTriangles(entries[name]), name).toBeGreaterThan(0);
+      expect(Object.keys(entries)).toContain('print-guide.txt');
+    },
+    TIMEOUT
+  );
+});
+
+describe('layoutForFiles', () => {
+  it('refuses a file that is not JSON, and a layout that the app does not import', () => {
+    const notJson = layoutForFiles('{');
+    expect(notJson.ok).toBe(false);
+    const empty = layoutForFiles('{}');
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.error.reason).toContain('Missing version');
   });
 });

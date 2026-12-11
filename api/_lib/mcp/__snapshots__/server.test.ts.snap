@@ -1559,6 +1559,15 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           ],
           "type": "object",
         },
+        "exportFormat": {
+          "description": "Gives fileLink in the result when the server makes print files, for a person who wants the file to print: stl for each slicer, 3mf to open in a slicer as a project, step for CAD.",
+          "enum": [
+            "stl",
+            "3mf",
+            "step",
+          ],
+          "type": "string",
+        },
         "grid": {
           "additionalProperties": false,
           "description": "The grid in units of 42 mm, whole or half, with no measurement.",
@@ -1687,6 +1696,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             "depth",
           ],
           "type": "object",
+        },
+        "fileLink": {
+          "description": "With exportFormat, when the server makes print files and each piece fits the bed: downloads the plate for 24 hours, as one file, or as a ZIP of the pieces with a print guide. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings. The baseplate page of link uses the print settings of the person.",
+          "type": "string",
         },
         "grid": {
           "additionalProperties": false,

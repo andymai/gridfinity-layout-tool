@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
+import { DESIGN_EXPORT_FORMATS } from '@/shared/plan/designLink';
 import { settingChange } from './baseplateChanges';
 import { splitPlanData } from './results';
 
@@ -48,6 +49,12 @@ export const baseplateSetupInput = z
       .describe(
         'The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it. A null value is refused for a setting that the result lists: give such a setting a value in its place.'
       ),
+    exportFormat: z
+      .enum(DESIGN_EXPORT_FORMATS)
+      .optional()
+      .describe(
+        'Gives fileLink in the result when the server makes print files, for a person who wants the file to print: stl for each slicer, 3mf to open in a slicer as a project, step for CAD.'
+      ),
   })
   .strict();
 export type BaseplateSetupInput = z.infer<typeof baseplateSetupInput>;
@@ -84,5 +91,11 @@ export const baseplateSetupData = z.object({
   link: z
     .string()
     .describe('Opens this setup on the baseplate page as a new layout. The link holds all of it.'),
+  fileLink: z
+    .string()
+    .optional()
+    .describe(
+      'With exportFormat, when the server makes print files and each piece fits the bed: downloads the plate for 24 hours, as one file, or as a ZIP of the pieces with a print guide. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings. The baseplate page of link uses the print settings of the person.'
+    ),
 });
 export type BaseplateSetupData = z.infer<typeof baseplateSetupData>;

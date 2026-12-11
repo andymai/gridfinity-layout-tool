@@ -165,8 +165,14 @@ export class BaseplateBedOverageError extends Error {
   }
 }
 
+/** The exports that the builder asks of a bridge; the server gives them in-process. */
+export type BaseplateExportBridge = Pick<
+  GenerationBridge,
+  'exportBaseplate' | 'exportMargin' | 'exportConnectorKey'
+>;
+
 export async function buildBaseplateExportPieces(
-  bridge: GenerationBridge,
+  bridge: BaseplateExportBridge,
   pool: WorkerPool | null,
   input: BuildBaseplateExportInput
 ): Promise<BaseplateExportPieces> {

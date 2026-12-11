@@ -11,10 +11,8 @@
 
 import { useCallback, useState } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
-import { effectiveGridUnitMmY } from '@/core/types';
 import { useSettingsStore } from '@/core/store/settings';
 import { useToastStore } from '@/core/store/toast';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { trackEvent, trackToolConverted } from '@/shared/analytics/posthog';
@@ -42,6 +40,7 @@ import {
   buildBaseplateExportPieces,
   BaseplateBedOverageError,
 } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import { layoutBaseplateExportInput } from '@/features/baseplate/utils/layoutBaseplateExport';
 import { loadDesign } from '@/features/bin-designer';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App;
 // this packaging only runs inside the lazy layout-export chunk.
@@ -427,44 +426,33 @@ export function useLayoutExport(): UseLayoutExportReturn {
         // Phase 2 — baseplate. A baseplate failure (e.g. a degenerate drawer)
         // must not lose a good bin export, so it degrades to a bins-only archive.
         let baseplateError: unknown = null;
-        const bp = await buildBaseplateExportPieces(bridge, pool, {
-          baseplateParams: layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-          drawerWidth: layout.drawer.width,
-          drawerDepth: layout.drawer.depth,
-          drawerOutline: layout.drawer.outline,
-          gridUnitMm: layout.gridUnitMm,
-          gridUnitMmY: effectiveGridUnitMmY(layout),
-          magnetAnchor: layout.magnetAnchor,
-          lowProfileBase: layout.lowProfileBase,
-          fractionalEdgeX: layout.drawer.fractionalEdgeX ?? 'end',
-          fractionalEdgeY: layout.drawer.fractionalEdgeY ?? 'end',
-          gridShiftX: layout.drawer.gridShiftX ?? 0,
-          gridShiftY: layout.drawer.gridShiftY ?? 0,
-          printBedWidthMm: layout.printBedSize,
-          printBedDepthMm: layout.printBedDepth ?? layout.printBedSize,
-          format: partFormat,
-          splitEnabled: true,
-          fileNameConfig: innerConfig,
-          printSettings: {
-            nozzleSizeMm: printSettings.nozzleSizeMm,
-            layerHeightMm: printSettings.layerHeightMm,
-            infillPercent: printSettings.infillPercent,
-            maxPrintHeightMm: printSettings.maxPrintHeightMm,
-          },
-          onProgress: (p) =>
-            setExportProgress(
-              p
-                ? {
-                    current: p.current,
-                    total: p.total,
-                    label: t('layoutExport.progress.baseplate', {
+        const bp = await buildBaseplateExportPieces(
+          bridge,
+          pool,
+          layoutBaseplateExportInput(layout, {
+            format: partFormat,
+            fileNameConfig: innerConfig,
+            printSettings: {
+              nozzleSizeMm: printSettings.nozzleSizeMm,
+              layerHeightMm: printSettings.layerHeightMm,
+              infillPercent: printSettings.infillPercent,
+              maxPrintHeightMm: printSettings.maxPrintHeightMm,
+            },
+            onProgress: (p) =>
+              setExportProgress(
+                p
+                  ? {
                       current: p.current,
                       total: p.total,
-                    }),
-                  }
-                : null
-            ),
-        }).catch((error: unknown) => {
+                      label: t('layoutExport.progress.baseplate', {
+                        current: p.current,
+                        total: p.total,
+                      }),
+                    }
+                  : null
+              ),
+          })
+        ).catch((error: unknown) => {
           // Keep the reason: an over-bed custom split is a fixable user mistake,
           // and the generic bins-only notice would not say which pieces or why.
           baseplateError = error;

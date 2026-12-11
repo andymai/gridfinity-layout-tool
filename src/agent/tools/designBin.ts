@@ -257,7 +257,7 @@ export async function runDesignBin(
   const fileLink =
     fileFormat === null || context.printFileLink === undefined
       ? null
-      : await context.printFileLink(designFileJson({ name, params: settings }), fileFormat);
+      : await context.printFileLink(designFileJson({ name, params: settings }), fileFormat, 'bin');
   const dialogLink = exportUrl !== null && isOk(exportUrl) ? exportUrl.value : null;
   const format = input.exportFormat?.toUpperCase() ?? '';
   const fileName = fileFormat?.toUpperCase() ?? '';

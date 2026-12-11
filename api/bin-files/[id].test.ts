@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { runDesignBin } from '../_lib/agent/index.js';
+import { runBaseplateSetup, runDesignBin } from '../_lib/agent/index.js';
 import type * as BinFiles from '../_lib/binFiles/index.js';
 
 interface Entry {
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   blobs: new Map<string, string>(),
   checkRateLimit: vi.fn(),
   makeBinFile: vi.fn(),
+  makeBaseplateFile: vi.fn(),
   hasRedis: true,
 }));
 
@@ -73,7 +74,8 @@ vi.mock('../_lib/blobStore.js', () => ({
 vi.mock('../_lib/binFiles/index.js', async (importOriginal) => {
   const actual = await importOriginal<typeof BinFiles>();
   mocks.makeBinFile.mockImplementation(actual.makeBinFile);
-  return { ...actual, makeBinFile: mocks.makeBinFile };
+  mocks.makeBaseplateFile.mockImplementation(actual.makeBaseplateFile);
+  return { ...actual, makeBinFile: mocks.makeBinFile, makeBaseplateFile: mocks.makeBaseplateFile };
 });
 
 import handler from './[id].js';
@@ -152,6 +154,7 @@ describe('GET /api/bin-files/:id', () => {
     mocks.checkRateLimit.mockReset();
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     mocks.makeBinFile.mockClear();
+    mocks.makeBaseplateFile.mockClear();
   });
 
   afterEach(() => {
@@ -215,6 +218,37 @@ describe('GET /api/bin-files/:id', () => {
     expect(res._status).toBe(422);
     expect((res._body as { error: string }).error).not.toBe('');
     expect(mocks.makeBinFile).not.toHaveBeenCalled();
+  });
+
+  it(
+    'makes the baseplate of a layout from baseplate_setup',
+    async () => {
+      let layout = '';
+      const setup = await runBaseplateSetup(
+        { grid: { width: 3, depth: 2 }, set: [], exportFormat: 'stl' },
+        {
+          origin: 'https://example.test',
+          printFileLink: async (file) => {
+            layout = file;
+            return 'https://example.test/api/bin-files/1';
+          },
+        }
+      );
+      expect(setup.isError, setup.content).toBe(false);
+      const res = await get(await createBinFilesLink(layout, 'stl', 'baseplate'));
+      expect(res._status).toBe(302);
+      expect(res._location).toMatch(/\/gridfinity-baseplate-3x2.*\.stl$/);
+      expect(mocks.makeBaseplateFile).toHaveBeenCalledTimes(1);
+      expect(mocks.makeBinFile).not.toHaveBeenCalled();
+    },
+    GENERATION
+  );
+
+  it('answers 422 with the reason for a layout that the app does not import', async () => {
+    const res = await get(await createBinFilesLink({ name: 'No drawer' }, 'stl', 'baseplate'));
+    expect(res._status).toBe(422);
+    expect((res._body as { error: string }).error).toMatch(/Missing version/);
+    expect(mocks.makeBaseplateFile).not.toHaveBeenCalled();
   });
 
   it('answers 429 over the rate limit, and makes no file', async () => {

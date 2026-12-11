@@ -7,10 +7,14 @@ import { getBaseUrl } from './shared.js';
 export const BIN_FILES_LINK_TTL_SECONDS = 24 * 60 * 60;
 export const BIN_FILES_DEFAULT_DAILY_CAP = 300;
 
+/** A bin from its design file, or a baseplate from its layout file. */
+export type BinFilesKind = 'bin' | 'baseplate';
+
 export interface BinFilesLinkRecord {
-  /** The design file JSON. */
+  /** The design file JSON, or for a baseplate the layout file JSON. */
   readonly design: string;
   readonly format: BinFileFormat;
+  readonly kind: BinFilesKind;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -33,7 +37,8 @@ export function isBinFileFormat(format: unknown): format is BinFileFormat {
  */
 export async function createBinFilesLink(
   designFile: string | object,
-  format: BinFileFormat
+  format: BinFileFormat,
+  kind: BinFilesKind = 'bin'
 ): Promise<string> {
   const redis = getRedis();
   if (!redis) throw new Error('Bin-files links need Redis.');
@@ -41,6 +46,7 @@ export async function createBinFilesLink(
   const record: BinFilesLinkRecord = {
     design: typeof designFile === 'string' ? designFile : JSON.stringify(designFile),
     format,
+    kind,
   };
   await redis.set(binFilesLinkKey(id), JSON.stringify(record), 'EX', BIN_FILES_LINK_TTL_SECONDS);
   return `${getBaseUrl()}/api/bin-files/${id}`;
@@ -54,8 +60,9 @@ export function parseBinFilesLinkRecord(raw: string): BinFilesLinkRecord | null 
     return null;
   }
   if (typeof value !== 'object' || value === null) return null;
-  const { design, format } = value as Record<string, unknown>;
-  return typeof design === 'string' && isBinFileFormat(format) ? { design, format } : null;
+  const { design, format, kind = 'bin' } = value as Record<string, unknown>;
+  if (kind !== 'bin' && kind !== 'baseplate') return null;
+  return typeof design === 'string' && isBinFileFormat(format) ? { design, format, kind } : null;
 }
 
 /**
@@ -67,6 +74,8 @@ export function binFilesFolder(record: BinFilesLinkRecord, appVersion: string): 
     .update(record.design)
     .update('\0')
     .update(record.format)
+    .update('\0')
+    .update(record.kind)
     .update('\0')
     .update(appVersion)
     .digest('hex');
