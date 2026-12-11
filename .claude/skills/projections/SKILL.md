@@ -17,7 +17,7 @@ The `projections` CLI holds the full guide. Run `projections help authoring` bef
 | `github-actions-jobs-factory-worker` | built-in  | The job graph of `factory-worker.yml`.                                                                                             |
 | `workspace-dependencies`             | built-in  | Workspace packages and their dependencies.                                                                                         |
 
-Compare a change with `projections compare <before>..<after> -p <id> --trust`. The custom extractors are repository code, so they need `--trust`. `projections bookmark run` compares the saved pairs in `.projections-bookmarks.json`.
+Compare a change with `projections compare <before>..<after> -p <id> --trust`. The custom extractors are repository code, so they need `--trust`. `projections bookmark run` compares the saved pairs in `.projections-bookmarks.json`. `.github/workflows/projections.yml` uploads the extractions of each pull request and main commit, and `projections compare --ci` reads them.
 
 ## Traps
 

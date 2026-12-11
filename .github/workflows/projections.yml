@@ -1,0 +1,41 @@
+name: Projections
+
+# Uploads each commit's extractions as the `projections` artifact, which
+# `projections compare --ci` reads. No paths filter: a pull request the filter
+# skips has no extraction of its merge commit to compare.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# Main keeps one group per commit: each main commit is the base that later pull
+# requests compare against, so a newer push must not cancel its run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'other' }}
+  cancel-in-progress: true
+
+jobs:
+  projections:
+    name: Projections
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # `trust: true` runs the pull request's own extractors, so the job keeps
+      # read-only permissions, no secrets, and no saved token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # A SHA-pinned Action installs the newest CLI release unless `version` names one.
+      - uses: githubnext/projections@b51f670997b375db50d1e1253d02aa03e5f72b9f # v0.4.0
+        with:
+          version: v0.4.0
+          trust: true
