@@ -17,7 +17,6 @@ const stripComments = (text) =>
     .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
     .replace(/(^|\s)\/\/.*$/gm, (comment) => comment.replace(/[^\n]/g, ' '));
 
-// The body of the bracketed literal after `start`, found by depth so nested `[]`/`{}` stay inside.
 function literalAfter(text, start, open, close) {
   const from = text.indexOf(open, start);
   if (from < 0) return null;
@@ -29,7 +28,6 @@ function literalAfter(text, start, open, close) {
   return null;
 }
 
-// The top-level `{ … }` objects of an array body, with their offsets.
 function topLevelObjects(body) {
   const objects = [];
   let depth = 0;
@@ -64,11 +62,31 @@ function categoryOrder(text) {
   return [...(list?.body ?? '').matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]);
 }
 
+const OPENERS = '([{';
+const CLOSERS = ')]}';
+
+function outerLevel(body) {
+  let depth = 0;
+  let kept = '';
+  for (const char of body) {
+    if (CLOSERS.includes(char)) depth -= 1;
+    kept += depth === 0 || char === '\n' ? char : ' ';
+    if (OPENERS.includes(char)) depth += 1;
+  }
+  return kept;
+}
+
+// Only the `Record<string, ActionHandler>` literals: other objects in the hook, such as
+// the history-store selection, share key names like `undo` with commands.
 function handledIds() {
   const text = stripComments(read(HANDLERS));
   const ids = new Set();
-  for (const m of text.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$-]*))\s*:/gm))
-    ids.add(m[1] ?? m[2] ?? m[3]);
+  for (const decl of text.matchAll(/:\s*Record<\s*string\s*,\s*ActionHandler\s*>\s*=\s*\{/g)) {
+    const record = literalAfter(text, decl.index + decl[0].length - 1, '{', '}');
+    const keys = outerLevel(record?.body ?? '');
+    for (const m of keys.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$-]*))\s*:/gm))
+      ids.add(m[1] ?? m[2] ?? m[3]);
+  }
   return ids;
 }
 
