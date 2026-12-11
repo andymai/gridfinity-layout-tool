@@ -46,7 +46,6 @@ function firstArgument(text, open) {
 
 const LITERAL = String.raw`'([^'\\\n]*)'|"([^"\\\n]*)"|` + '`([^`$\\\\]*)`';
 
-// A literal argument, or the literal branches of a `cond ? 'a' : 'b'` argument.
 function namesIn(argument) {
   const trimmed = argument.trim();
   const whole = trimmed.match(new RegExp(`^(?:${LITERAL})$`));
@@ -57,10 +56,19 @@ function namesIn(argument) {
   );
 }
 
+// A bare `capture(` counts only where PostHog's helper is imported: other files declare their own `capture`.
+const importsCapture = (text) =>
+  /import\s*\{(?:[^}]*[\s,])?capture\s*(?:,[^}]*)?\}\s*from\s*['"][^'"]*(?:posthog|\/init)['"]/.test(
+    text
+  );
+
 function callSites(path) {
   const text = stripComments(read(path));
   const sites = [];
-  for (const m of text.matchAll(/(?<![\w$.])trackEvent\s*\(|\.capture\s*\(/g)) {
+  const calls = importsCapture(text)
+    ? /(?<![\w$.])(?:trackEvent|capture)\s*\(|\.capture\s*\(/g
+    : /(?<![\w$.])trackEvent\s*\(|\.capture\s*\(/g;
+  for (const m of text.matchAll(calls)) {
     const open = m.index + m[0].length - 1;
     const before = text.slice(Math.max(0, m.index - 9), m.index);
     if (/function\s*$/.test(before)) continue;
