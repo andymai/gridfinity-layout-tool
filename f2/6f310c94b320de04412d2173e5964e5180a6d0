@@ -1,0 +1,38 @@
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 2508-2529
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 125-156
+src/shared/utils/wallDraft.ts
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 86-110
+  s_6190e7ddd2b2ef::t_bfcc1677aab76b 85
+src/agent/tools/designBin.test.ts
+  s_6190e7ddd2b2ef::t_9a669025d97ec7 64-115
+  s_6190e7ddd2b2ef::t_2c255bc3251dcb 116-145,148-149
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 146-147
+src/shared/utils/wallDraft.test.ts
+  s_6190e7ddd2b2ef::t_25476e1c6cfb0e 11,132-142
+  s_6190e7ddd2b2ef::t_fcc9767f979caa 143-144
+src/features/bin-designer/utils/designRules.ts
+  s_6190e7ddd2b2ef::t_99e3ad09bb437a 6,349
+src/features/bin-designer/constants/paramMigration.ts
+  s_6190e7ddd2b2ef::t_6929f63bbc2eda 106,608-610
+src/agent/changes/designChanges.ts
+  s_6190e7ddd2b2ef::t_99e3ad09bb437a 27-32,347,384
+  s_6190e7ddd2b2ef::t_feea0a65031a89 350
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f26f310c94b320de04412d2173e5964e5180a6d0",
+  "prompts": {},
+  "sessions": {
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
