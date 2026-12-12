@@ -33,6 +33,18 @@ describe('useTopGroupSummary', () => {
     expect(result.current).toBe('Off');
   });
 
+  it('summarizes a sliding lid on a bin without a stacking lip', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false },
+        lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment: 'slide' },
+      },
+    });
+    const { result } = renderHook(() => useTopGroupSummary());
+    expect(result.current).toBe('Sliding');
+  });
+
   it('summarizes the magnetic attachment with its magnet dimensions', () => {
     setLid({
       enabled: true,
