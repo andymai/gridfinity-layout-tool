@@ -12,6 +12,7 @@ export const LABEL = {
   asked: 'factory:asked',
   triaged: 'factory:triaged',
   proposed: 'factory:proposed',
+  noise: 'factory:noise',
   report: 'factory:report',
 } as const;
 
@@ -56,6 +57,8 @@ export interface IssueSummary {
   readonly isPullRequest: boolean;
   /** For a task that intake wrote from an outside report: that report's issue. */
   readonly intakeSource: number | null;
+  /** For an error report that PostHog filed: the error's fingerprint. */
+  readonly errorFingerprint: string | null;
   /** Issues and PRs that the body names in `Depends on #N`. */
   readonly dependsOn: readonly number[];
 }

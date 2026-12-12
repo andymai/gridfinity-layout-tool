@@ -21,6 +21,7 @@ import {
   readTriageSession,
   renderedProblem,
   sessionHadOnlyTriageTools,
+  triageKind,
   type IntakeOutcome,
   type SkillEntry,
   type TriageResult,
@@ -34,6 +35,7 @@ import {
 } from './queue.core.ts';
 import {
   addLabels,
+  closeIssue,
   env,
   fetchDetail,
   gh,
@@ -52,10 +54,10 @@ function triageTarget(issue: number, config: FactoryConfig): IssueDetail {
     detail.state !== 'open' ||
     detail.isPullRequest ||
     isTrustedAuthor(detail.author, config) ||
-    isBot(detail.author) ||
+    (isBot(detail.author) && detail.errorFingerprint === null) ||
     !detail.labels.includes(LABEL.triaging)
   ) {
-    throw new Error(`#${issue} is not an open outside report marked ${LABEL.triaging}.`);
+    throw new Error(`#${issue} is not an open outside or error report marked ${LABEL.triaging}.`);
   }
   return detail;
 }
@@ -95,9 +97,14 @@ function writePrompt(issue: number, config: FactoryConfig): void {
   note(`Wrote a triage prompt of ${prompt.length} characters for #${issue}.`);
 }
 
-/** The message goes first: a label without its message would strand the report. */
+/**
+ * The message goes first: a label without its message would strand the report.
+ * Noise closes before its label, because an open issue with that label is
+ * never triaged again.
+ */
 function finish(issue: number, label: IntakeOutcome, message: string): void {
   postComment(issue, `${message}\n\n${outcomeMarker(label)}`);
+  if (label === LABEL.noise) closeIssue(issue, 'not_planned');
   addLabels(issue, [label]);
   removeLabel(issue, LABEL.triaging);
 }
@@ -129,7 +136,8 @@ function publish(issue: number, config: FactoryConfig): void {
   }
   const detail = triageTarget(issue, config);
   const maintainer = `@${config.maintainers[0]}`;
-  const parsed = parseTriage(session.result, askedBefore(issue), repo());
+  const kind = triageKind(detail);
+  const parsed = parseTriage(session.result, askedBefore(issue), repo(), kind);
   const text = postedText(parsed, issue);
   const problem = text === null ? null : renderedProblem(renderMarkdown(text), repo());
   const result: TriageResult = problem === null ? parsed : { status: 'invalid', reason: problem };
@@ -153,7 +161,7 @@ function publish(issue: number, config: FactoryConfig): void {
       finish(
         issue,
         LABEL.triaged,
-        `Thanks for the report. I wrote it up as task #${created.number}. A maintainer reviews the task before any work starts.`
+        `${kind === 'error' ? 'I wrote this error up' : 'Thanks for the report. I wrote it up'} as task #${created.number}. A maintainer reviews the task before any work starts.`
       );
       note(`Proposed #${created.number} for #${issue}.`);
       return;
@@ -170,9 +178,17 @@ function publish(issue: number, config: FactoryConfig): void {
       finish(
         issue,
         LABEL.triaged,
-        `${maintainer} This report needs your decision before the factory can take it.\n\n${result.reason}`
+        `${maintainer} This ${kind === 'error' ? 'error' : 'report'} needs your decision before the factory can take it.\n\n${result.reason}`
       );
       note(`#${issue} needs a decision.`);
+      return;
+    case 'noise':
+      finish(
+        issue,
+        LABEL.noise,
+        `I close this error as noise, because no change to the app can stop it.\n\n${result.reason}`
+      );
+      note(`Closed #${issue} as noise.`);
       return;
     // The label stays, so the dispatcher clears it as stale and triages again,
     // up to MAX_TRIAGE_ATTEMPTS. The answer goes to the log only, because the

@@ -74,6 +74,7 @@ export interface ReportData {
   readonly intake: {
     readonly questions: number;
     readonly triaged: number;
+    readonly noise: number;
     readonly tasksWritten: number;
     readonly tasksApproved: number;
     readonly stopped: number;
@@ -158,10 +159,11 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     '### Intake',
     '',
     ...table([
-      ['Reports triaged', d.intake.questions + d.intake.triaged],
+      ['Reports triaged', d.intake.questions + d.intake.triaged + d.intake.noise],
       ['Tasks written', d.intake.tasksWritten],
       ['Questions to reporters', d.intake.questions],
       ['Reports sent to a maintainer', Math.max(0, d.intake.triaged - d.intake.tasksWritten)],
+      ['Errors closed as noise', d.intake.noise],
       ['Intake tasks approved', d.intake.tasksApproved],
       ['Triage stopped with no result', d.intake.stopped],
     ]),

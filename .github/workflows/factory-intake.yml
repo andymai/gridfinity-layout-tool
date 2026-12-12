@@ -1,9 +1,10 @@
 name: Factory intake
 
-# One triage of an issue from a person outside the project. The result is a
-# task issue that waits for a maintainer's approval, one question to the
-# reporter, or a request for the maintainer's decision. factory-dispatch.yml
-# starts it.
+# One triage of an issue from a person outside the project, or of an error
+# report that PostHog files. The result is a task issue that waits for a
+# maintainer's approval, one question to the reporter, a request for the
+# maintainer's decision, or, for an error report, a close as noise.
+# factory-dispatch.yml starts it.
 #
 # The agent reads text that anyone can write, and everything it writes is
 # posted in public. So it runs with no tools and no settings from the

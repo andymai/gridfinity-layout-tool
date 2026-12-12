@@ -3,6 +3,8 @@ import {
   TRIAGE_STOPPED_MARKER,
   approvedBy,
   decisionPending,
+  duplicateOf,
+  errorFingerprint,
   isTriageStop,
   triageStoppedPending,
   awaitsApproval,
@@ -50,6 +52,7 @@ function report(overrides: Partial<IssueSummary> = {}): IssueSummary {
     state: 'open',
     isPullRequest: false,
     intakeSource: null,
+    errorFingerprint: null,
     dependsOn: [],
     ...overrides,
   };
@@ -81,6 +84,10 @@ const answer = (
   body: string,
   title = 'feat(bin-designer): allow wider bins'
 ): string => `STATUS: ${status}\nTITLE: ${title}\n---\n${body}`;
+const FINGERPRINT = 'ef5ec59f0ffc737728eb6b447ab005fa';
+const ERROR_BODY = `\`\`\`\nNa\n\`\`\`\n\n- Browser: \`Chrome iOS 159\`\n\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/${FINGERPRINT}?timestamp=x)`;
+const errorReport = (overrides: Partial<IssueSummary> = {}): IssueSummary =>
+  report({ author: 'app/posthog', errorFingerprint: FINGERPRINT, ...overrides });
 
 describe('intakeSource', () => {
   it('reads the marker only at the start of an issue by the App', () => {
@@ -90,6 +97,17 @@ describe('intakeSource', () => {
     expect(intakeSource('stranger', body, config.bot)).toBeNull();
     expect(intakeSource('daiku-kun[bot]', SPEC, config.bot)).toBeNull();
     expect(intakeSource('daiku-kun[bot]', `Text.\n${body}`, config.bot)).toBeNull();
+  });
+});
+
+describe('errorFingerprint', () => {
+  it("reads the fingerprint from PostHog's link, in both spellings of its path", () => {
+    expect(errorFingerprint('app/posthog', ERROR_BODY)).toBe(FINGERPRINT);
+    expect(
+      errorFingerprint('posthog[bot]', ERROR_BODY.replace('error-tracking', 'error_tracking'))
+    ).toBe(FINGERPRINT);
+    expect(errorFingerprint('stranger', ERROR_BODY)).toBeNull();
+    expect(errorFingerprint('app/posthog', 'An issue with no link.')).toBeNull();
   });
 });
 
@@ -109,10 +127,29 @@ describe('shouldTriage', () => {
     expect(isBot('nielsbot')).toBe(false);
   });
 
+  it('takes an error report from PostHog, and no other issue that PostHog opens', () => {
+    expect(shouldTriage(errorReport(), NOW, config)).toBe(true);
+    expect(shouldTriage(errorReport({ errorFingerprint: null }), NOW, config)).toBe(false);
+    expect(shouldTriage(errorReport({ createdAt: minutesAgo(5) }), NOW, config)).toBe(false);
+    expect(shouldTriage(errorReport({ labels: [LABEL.noise] }), NOW, config)).toBe(false);
+  });
+
   it('skips a report with any factory label, the opt-out included', () => {
     for (const label of Object.values(LABEL)) {
       expect(shouldTriage(report({ labels: [label] }), NOW, config)).toBe(false);
     }
+  });
+});
+
+describe('duplicateOf', () => {
+  it('gives the oldest open issue for the same error, so that issue keeps it', () => {
+    const first = errorReport({ number: 5807 });
+    const second = errorReport({ number: 5808 });
+    const other = errorReport({ number: 5806, errorFingerprint: 'aaaaaaaaaaaaaaaa' });
+    expect(duplicateOf(second, [other, second, first])).toBe(5807);
+    expect(duplicateOf(first, [other, second, first])).toBeNull();
+    expect(duplicateOf(second, [second, { ...first, state: 'closed' }])).toBeNull();
+    expect(duplicateOf(report({ number: 9 }), [report({ number: 8 })])).toBeNull();
   });
 });
 
@@ -191,6 +228,11 @@ describe('postedOutcome', () => {
   it("recovers the label from the App's message after the triage started", () => {
     const comments = [bot(`One question.\n\n${outcomeMarker(LABEL.asked)}`, minutesAgo(10))];
     expect(postedOutcome(comments, since, config)).toBe(LABEL.asked);
+  });
+
+  it('recovers a close as noise', () => {
+    const comments = [bot(`Noise.\n\n${outcomeMarker(LABEL.noise)}`, minutesAgo(10))];
+    expect(postedOutcome(comments, since, config)).toBe(LABEL.noise);
   });
 
   it('ignores messages from an earlier triage, and markers from anyone else', () => {
@@ -351,6 +393,22 @@ describe('buildTriagePrompt', () => {
     expect(prompt).toContain('question: not available');
   });
 
+  it('offers noise for an error report, and never a question', () => {
+    const error = {
+      ...detail,
+      ...errorReport(),
+      title: 'Error: Na',
+      body: ERROR_BODY,
+      comments: [],
+    };
+    const prompt = buildTriagePrompt(error, context, config);
+    expect(prompt).toContain('PostHog');
+    expect(prompt).toContain('- noise:');
+    expect(prompt).not.toContain('- question:');
+    expect(prompt).toContain('STATUS: spec, noise, or decision');
+    expect(buildTriagePrompt(detail, context, config)).not.toContain('- noise:');
+  });
+
   it('cuts a long report', () => {
     const prompt = buildTriagePrompt({ ...detail, body: 'x'.repeat(9000) }, context, config);
     expect(prompt).toContain(`${'x'.repeat(8000)} [cut]`);
@@ -433,6 +491,7 @@ describe('postedText', () => {
     );
     expect(postedText({ status: 'question', question: 'Which?' }, 7)).toBe('Which?');
     expect(postedText({ status: 'decision', reason: 'Limits.' }, 7)).toBe('Limits.');
+    expect(postedText({ status: 'noise', reason: 'An extension.' }, 7)).toBe('An extension.');
     expect(postedText({ status: 'invalid', reason: 'x' }, 7)).toBeNull();
   });
 });
@@ -477,6 +536,22 @@ describe('parseTriage', () => {
       status: 'decision',
       reason: 'This sets product limits.',
     });
+  });
+
+  it('reads noise for an error report only, and no question for one', () => {
+    const noise = 'STATUS: noise\n---\nA browser extension threw it.';
+    expect(parseTriage(noise, false, REPO, 'error')).toEqual({
+      status: 'noise',
+      reason: 'A browser extension threw it.',
+    });
+    expect(parseTriage(noise, false, REPO).status).toBe('invalid');
+    expect(parseTriage('STATUS: question\n---\nWhich?', false, REPO, 'error').status).toBe(
+      'invalid'
+    );
+    expect(parseTriage(answer('spec', SPEC), false, REPO, 'error').status).toBe('spec');
+    expect(parseTriage('STATUS: noise\n---\nSee @someone.', false, REPO, 'error').status).toBe(
+      'invalid'
+    );
   });
 
   it('rejects a malformed or unsafe answer', () => {

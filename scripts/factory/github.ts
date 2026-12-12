@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import type { PullSummary, Review } from './gate.core.ts';
-import { intakeSource } from './intake.core.ts';
+import { errorFingerprint, intakeSource } from './intake.core.ts';
 import {
   LABEL,
   parseDependsOn,
@@ -91,6 +91,19 @@ export function postComment(issue: number, body: string): void {
   gh(['api', '-X', 'POST', `repos/${repo()}/issues/${issue}/comments`, '-f', `body=${body}`]);
 }
 
+export function closeIssue(issue: number, reason: 'not_planned' | 'duplicate'): void {
+  gh([
+    'api',
+    '-X',
+    'PATCH',
+    `repos/${repo()}/issues/${issue}`,
+    '-f',
+    'state=closed',
+    '-f',
+    `state_reason=${reason}`,
+  ]);
+}
+
 export function labeledTimes(issue: number, label: string): string[] {
   return ghLines<string>(
     `repos/${repo()}/issues/${issue}/events?per_page=100`,
@@ -147,6 +160,7 @@ function toSummary(issue: RestIssue, bot: string): IssueSummary {
     state: issue.state === 'closed' ? 'closed' : 'open',
     isPullRequest: issue.pull_request !== undefined,
     intakeSource: intakeSource(issue.user.login, issue.body ?? '', bot),
+    errorFingerprint: errorFingerprint(issue.user.login, issue.body ?? ''),
     dependsOn: parseDependsOn(issue.body ?? ''),
   };
 }
