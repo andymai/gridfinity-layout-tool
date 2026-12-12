@@ -162,6 +162,19 @@ describe('planLabel', () => {
     expect(Math.abs(inkCentre(detail) - bands.detail.centre)).toBeLessThan(0.05);
   });
 
+  it('centres the drawn ink of a lowercase name, not its cap band', () => {
+    const plan = planLabel({ name: 'screws', detail: '' }, TAPE_12MM_FIT, measurer);
+    const [block] = plan.blocks;
+    const [line] = block.plan.lines;
+    const run = measurer.run(line.text, block.plan.font);
+    if (run === null) throw new Error('no run');
+
+    const top = line.baselineY + run.inkMaxY * line.fontSize;
+    const bottom = line.baselineY + run.inkMinY * line.fontSize;
+    expect(Math.abs(block.y + (top + bottom) / 2)).toBeLessThan(0.05);
+    expectInkInside(plan);
+  });
+
   it('keeps a centred name with descenders inside the label', () => {
     const alone = planLabel({ name: 'Spring clips', detail: '' }, TAPE_12MM_FIT, measurer);
     const withDetail = planLabel(

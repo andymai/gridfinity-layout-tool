@@ -179,11 +179,21 @@ export function labelBands(heightMm: number): LabelBands {
 
 /**
  * The `center` anchor centres cap height to font descender, which leaves text
- * with no descenders high in its band. The fit already budgets the larger of
- * the font descender and the ink, so centring the ink keeps the block in its band.
+ * with no descenders high in its band. `plan.maxY` never drops below cap
+ * height, so lowercase-only text is measured from its own runs instead. The
+ * fit already budgets more than the ink, so centring the ink keeps the block
+ * in its band.
  */
-function inkCentredY(plan: TypeBlockPlan, band: LabelBand): number {
-  return band.centre - (plan.minY + plan.maxY) / 2;
+function inkCentredY(plan: TypeBlockPlan, band: LabelBand, measurer: TypeMeasurer): number {
+  let top = -Infinity;
+  let bottom = Infinity;
+  for (const line of plan.lines) {
+    const run = measurer.run(line.text, plan.font);
+    if (run === null) return band.centre - (plan.minY + plan.maxY) / 2;
+    top = Math.max(top, line.baselineY + run.inkMaxY * line.fontSize);
+    bottom = Math.min(bottom, line.baselineY + run.inkMinY * line.fontSize);
+  }
+  return band.centre - (top + bottom) / 2;
 }
 
 function placeBlocks(
@@ -207,8 +217,12 @@ function placeBlocks(
     );
     if (namePlan && detailPlan) {
       return [
-        { line: 'name', plan: namePlan, y: inkCentredY(namePlan, bands.name) },
-        { line: 'detail', plan: detailPlan, y: inkCentredY(detailPlan, bands.detail) },
+        { line: 'name', plan: namePlan, y: inkCentredY(namePlan, bands.name, measurer) },
+        {
+          line: 'detail',
+          plan: detailPlan,
+          y: inkCentredY(detailPlan, bands.detail, measurer),
+        },
       ];
     }
     // Only a band too short for the detail face at any width (6mm tape) earns
@@ -226,7 +240,9 @@ function placeBlocks(
 
   const singleText = detail === '' ? name : `${name} · ${detail}`;
   const single = planName(singleText, { width, depth: bands.single.depth }, fitToText, measurer);
-  return single ? [{ line: 'name', plan: single, y: inkCentredY(single, bands.single) }] : [];
+  return single
+    ? [{ line: 'name', plan: single, y: inkCentredY(single, bands.single, measurer) }]
+    : [];
 }
 
 function labelProblem(
