@@ -127,6 +127,8 @@ Click <Ui k="binDesigner.lid.editCutouts" /> to draw shapes that go right throug
 
 A lid holds up to 24 shapes, clear of the mating wall and the magnets. Holes need a flat top or a lip-only top, on a rectangular bin.
 
+<Screenshot id="designer-lids-holes" alt="A bin with its lid raised above it. The lid has a long slot and a round hole that go through it." spec="Bin designer, bin 2 x 2 x 3 with a lid. The lid holds a 50 x 10 mm slot and a 14 mm round hole. Crop to the bin and the lid in the preview." />
+
 ## Other lid options
 
 - <Ui k="binDesigner.lid.section.text" /> puts text on the lid top. It's in the <Ui k="binDesigner.group.text" /> group, after wall text, while the lid is on. See [Labels and text](./labels-and-text#add-floor-and-lid-text).

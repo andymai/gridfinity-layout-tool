@@ -551,6 +551,113 @@ const library: Shot = {
   },
 };
 
+type Vec = readonly [number, number, number];
+
+/** An open-top tray as binary STL: 2 x 1 cells, 3 units tall, 1.2 mm walls on a 5 mm floor. */
+function trayStl(): Buffer {
+  const [w, d, h, wall, floor] = [83.5, 41.5, 21, 1.2, 5];
+  const quads: [Vec, Vec, Vec, Vec][] = [];
+  const box = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    z0: number,
+    z1: number,
+    out: boolean
+  ): void => {
+    const sides: [Vec, Vec, Vec, Vec][] = [
+      [
+        [x0, y0, z0],
+        [x1, y0, z0],
+        [x1, y0, z1],
+        [x0, y0, z1],
+      ],
+      [
+        [x1, y0, z0],
+        [x1, y1, z0],
+        [x1, y1, z1],
+        [x1, y0, z1],
+      ],
+      [
+        [x1, y1, z0],
+        [x0, y1, z0],
+        [x0, y1, z1],
+        [x1, y1, z1],
+      ],
+      [
+        [x0, y1, z0],
+        [x0, y0, z0],
+        [x0, y0, z1],
+        [x0, y1, z1],
+      ],
+    ];
+    const bottom: [Vec, Vec, Vec, Vec] = [
+      [x0, y0, z0],
+      [x0, y1, z0],
+      [x1, y1, z0],
+      [x1, y0, z0],
+    ];
+    for (const q of [...sides, bottom]) quads.push(out ? q : [q[3], q[2], q[1], q[0]]);
+  };
+  box(0, 0, w, d, 0, h, true);
+  box(wall, wall, w - wall, d - wall, floor, h, false);
+  const outer: Vec[] = [
+    [0, 0, h],
+    [w, 0, h],
+    [w, d, h],
+    [0, d, h],
+  ];
+  const inner: Vec[] = [
+    [wall, wall, h],
+    [w - wall, wall, h],
+    [w - wall, d - wall, h],
+    [wall, d - wall, h],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const n = (i + 1) % 4;
+    quads.push([outer[i], outer[n], inner[n], inner[i]]);
+  }
+  const tris = quads.flatMap(
+    ([a, b, c, e]) =>
+      [
+        [a, b, c],
+        [a, c, e],
+      ] as const
+  );
+  const buf = Buffer.alloc(84 + tris.length * 50);
+  buf.writeUInt32LE(tris.length, 80);
+  tris.forEach((tri, t) => {
+    tri.flat().forEach((v, k) => buf.writeFloatLE(v, 84 + t * 50 + 12 + k * 4));
+  });
+  return buf;
+}
+
+const importStl: Shot = {
+  id: 'designer-special-bins-import-stl',
+  kind: 'still',
+  viewport: LIBRARY_VIEW,
+  async take(s) {
+    await seedLibrary(s, LIBRARY.slice(-2));
+    await s.page
+      .getByRole('button', { name: label('binDesigner.openDesignList') })
+      .click({ force: true });
+    await s.page
+      .getByRole('button', { name: label('common.import'), exact: true })
+      .click({ force: true });
+    await s.page
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'tray.stl', mimeType: 'model/stl', buffer: trayStl() });
+    const dialog = s.page.getByRole('dialog', { name: label('binDesigner.importBin.title') });
+    await s.until(dialog.getByRole('button', { name: label('binDesigner.importBin.save') }));
+    await s.page.mouse.move(DESKTOP.width - 20, LIBRARY_VIEW.height - 20);
+    await s.page.waitForTimeout(1500);
+    await s.ui.warm(40);
+    await s.still(pad(await s.box(dialog), 12, LIBRARY_VIEW));
+  },
+};
+
 const DRILL_HOLES: Params[] = [3, 4, 5, 6, 8, 10].map((d, i) => ({
   id: `bit-${d}mm`,
   shape: 'circle',
@@ -1156,6 +1263,35 @@ const lidGrip: Shot = {
     const top = (await s.box(title)).y - 14;
     const end = await s.box(dip);
     await s.still({ x: 0, y: top, width: PANEL.width, height: end.y + end.height + 14 - top }, 1.5);
+  },
+};
+
+const hole = (id: string, x: number, y: number, width: number, depth: number): Params => ({
+  id,
+  shape: 'rectangle',
+  x,
+  y,
+  width,
+  depth,
+  cutDepth: 20,
+  rotation: 0,
+  cornerRadius: Math.min(width, depth) / 2,
+  label: '',
+  groupId: null,
+});
+
+const lidHoles: Shot = {
+  id: 'designer-lids-holes',
+  kind: 'still',
+  async take(s) {
+    await openDesigner(s, 'Parts dispenser', {
+      ...LIDDED_BIN,
+      lid: {
+        enabled: true,
+        cutouts: [hole('slot', 14, 46, 50, 10), hole('cable', 32, 16, 14, 14)],
+      },
+    });
+    await s.still(await partFrame(s), 1.5);
   },
 };
 
@@ -1859,6 +1995,7 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   lidTopSurface,
   lidHeight,
   lidGrip,
+  lidHoles,
   lidNeedsLip,
   assembledHeight,
   library,
@@ -1869,4 +2006,5 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   setDefault,
   placeInLayout,
   knifeBlock,
+  importStl,
 ];
