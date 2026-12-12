@@ -160,6 +160,11 @@ export function cutterDepth(
   return resolveCutoutLeanDeg(cutout) === 0 ? Math.min(depth, fillDepthMm) : depth;
 }
 
+export function heldFloorMm(cutout: Pick<Cutout, 'floorMm'>, frame: CutoutDepthFrame): number {
+  const range = cutoutFloorRange(frame);
+  return Math.max(range.min, cutout.floorMm ?? range.initial);
+}
+
 export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame): number {
   switch (cutoutDepthMode(cutout)) {
     case 'fixed':
@@ -167,8 +172,7 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
     case 'through':
       return round2(frame.fillDepthMm);
     case 'floor': {
-      const range = cutoutFloorRange(frame);
-      const floor = Math.max(range.min, cutout.floorMm ?? range.initial);
+      const floor = heldFloorMm(cutout, frame);
       const drop = frame.fillDepthMm + frame.baseMm - floor;
       const { cos, sweep } = leanTerms(cutout);
       const depth = (drop - sweep) / cos;

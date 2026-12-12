@@ -22,6 +22,7 @@ import {
   cutoutFloorRange,
   floorUnderCutout,
   hasDepthModes,
+  heldFloorMm,
   throughBlockedReason,
 } from '@/shared/utils/cutoutDepth';
 
@@ -64,7 +65,7 @@ export function CutoutDepthControl({
   const mode: CutoutDepthMode | null = modes.size === 1 ? [...modes][0] : null;
   const blocked = cutouts.map((c) => throughBlockedReason(c, params)).find((r) => r !== null);
   const depth = sharedNumber(cutouts.map((c) => c.cutDepth));
-  const floor = sharedNumber(cutouts.map((c) => c.floorMm ?? range.initial));
+  const floor = sharedNumber(cutouts.map((c) => heldFloorMm(c, frame)));
   // A leaning cutter keeps its length and the floor clips it, so the bin does not limit it.
   const leaned = cutouts.length > 0 && cutouts.every((c) => resolveCutoutLeanDeg(c) !== 0);
 
