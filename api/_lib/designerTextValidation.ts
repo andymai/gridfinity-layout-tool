@@ -192,6 +192,7 @@ const ALLOWED_SURFACE_TEXT_KEYS = new Set([
   'walls',
   'wallAlign',
   'style',
+  'allWallsStyle',
   'lidStyle',
   'floorStyle',
   'wallStyles',
@@ -286,8 +287,14 @@ export function validateSurfaceText(value: unknown): string | null {
   ) {
     return `surfaceText.wallAlign must be one of: ${VALID_WALL_TEXT_ALIGNS.join(', ')}`;
   }
+  // `style` is legacy, like `wallAlign`: an older client still sends it, and
+  // the client migration moves it into the surface layers on load.
   if (value.style !== undefined) {
     const styleErr = validateTextStyleOverride(value.style, 'surfaceText.style');
+    if (styleErr) return styleErr;
+  }
+  if (value.allWallsStyle !== undefined) {
+    const styleErr = validateTextStyleOverride(value.allWallsStyle, 'surfaceText.allWallsStyle');
     if (styleErr) return styleErr;
   }
   if (value.lidStyle !== undefined) {

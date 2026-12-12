@@ -160,7 +160,7 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
 
 type DefName = keyof typeof BIN_SCHEMA_KEYS;
 const SIDES = ['front', 'back', 'left', 'right'] as const;
-const TEXT_STYLES = ['style', 'lidStyle', 'floorStyle', 'insideStyle'] as const;
+const TEXT_STYLES = ['style', 'allWallsStyle', 'lidStyle', 'floorStyle', 'insideStyle'] as const;
 
 /**
  * The type of each object setting that a change may set, by its path with `*`

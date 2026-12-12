@@ -79,7 +79,7 @@ describe('wall surface text scenarios', () => {
     const embossed = generateBin(
       // depth 5 must clamp to WALL_TEXT_MAX_EMBOSS so the relief can't ram
       // an adjacent bin on the grid.
-      makeParams({ walls: { front: 'ABC' }, style: { mode: 'emboss', depth: 5 } })
+      makeParams({ walls: { front: 'ABC' }, allWallsStyle: { mode: 'emboss', depth: 5 } })
     );
     assertStructurallyValid(embossed, 'embossed wall text');
     const delta = boundingBox(plain.vertices).minY - boundingBox(embossed.vertices).minY;
@@ -91,7 +91,7 @@ describe('wall surface text scenarios', () => {
     const generateBin = getGenerateBin();
     const plain = generateBin(makeParams(undefined));
     const pierced = generateBin(
-      makeParams({ walls: { front: 'AB' }, style: { mode: 'through-cut' } })
+      makeParams({ walls: { front: 'AB' }, allWallsStyle: { mode: 'through-cut' } })
     );
     assertStructurallyValid(pierced, 'through-cut wall text');
     expect(pierced.triangleCount).not.toBe(plain.triangleCount);
@@ -128,7 +128,7 @@ describe('wall surface text scenarios', () => {
     const generateBin = getGenerateBin();
     const walls = { front: 'ABC', back: 'ABC', left: 'ABC', right: 'ABC' };
     for (const mode of ['emboss', 'through-cut'] as const) {
-      const result = generateBin(makeParams({ walls, style: { mode } }));
+      const result = generateBin(makeParams({ walls, allWallsStyle: { mode } }));
       assertStructurallyValid(result, `four-wall ${mode} text`);
     }
   });
@@ -147,7 +147,8 @@ describe('wall surface text scenarios', () => {
     };
     for (const [side, relief] of Object.entries(outwardRelief)) {
       const box = boundingBox(
-        generateBin(makeParams({ walls: { [side]: 'ABC' }, style: { mode: 'emboss' } })).vertices
+        generateBin(makeParams({ walls: { [side]: 'ABC' }, allWallsStyle: { mode: 'emboss' } }))
+          .vertices
       );
       expect(relief(box), side).toBeGreaterThan(0.3);
     }
@@ -234,7 +235,7 @@ describe('wall surface text scenarios', () => {
       makeParams(
         {
           walls: { front: 'ABC' },
-          style: { mode: 'emboss', depth: WALL_TEXT_MAX_EMBOSS },
+          allWallsStyle: { mode: 'emboss', depth: WALL_TEXT_MAX_EMBOSS },
         },
         solid
       )
@@ -315,7 +316,7 @@ describe('wall surface text scenarios', () => {
         const generateBin = getGenerateBin();
         const plain = generateBin(makeParams(undefined, extra));
         const flat = generateBin(
-          makeParams({ walls: { front: 'ABC' }, style: { mode: 'flat' } }, extra)
+          makeParams({ walls: { front: 'ABC' }, allWallsStyle: { mode: 'flat' } }, extra)
         );
         assertStructurallyValid(flat, 'flat wall text');
         const ys = textVertexYs(flat);
@@ -329,7 +330,7 @@ describe('wall surface text scenarios', () => {
 
     it('keeps the glyph faces through the export fuse and stays watertight', () => {
       const flat = getGenerateBin()(
-        makeParams({ walls: { front: 'ABC', back: 'XY' }, style: { mode: 'flat' } }),
+        makeParams({ walls: { front: 'ABC', back: 'XY' }, allWallsStyle: { mode: 'flat' } }),
         undefined,
         true
       );

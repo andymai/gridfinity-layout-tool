@@ -153,7 +153,7 @@ describe('WallSurfaceSection', () => {
       expect(screen.getByRole('radio', { name: 'Top left' })).toBeInTheDocument();
     });
 
-    it('anchor picker writes the anchor onto the shared surface style', () => {
+    it('anchor picker writes the anchor onto the wall style', () => {
       useDesignerStore.setState({
         params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Cables' } } },
         ui: { ...DEFAULT_UI_STATE },
@@ -163,17 +163,19 @@ describe('WallSurfaceSection', () => {
       // setter's no-op guard would (correctly) swallow it and the test would
       // pass without the picker being wired to anything.
       fireEvent.click(screen.getByRole('radio', { name: 'Top right' }));
-      expect(useDesignerStore.getState().params.surfaceText?.style?.anchor).toBe('top-right');
+      expect(useDesignerStore.getState().params.surfaceText?.allWallsStyle?.anchor).toBe(
+        'top-right'
+      );
     });
 
-    it('mode picker writes the shared surface style', () => {
+    it('mode picker writes the wall style', () => {
       useDesignerStore.setState({
         params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Cables' } } },
         ui: { ...DEFAULT_UI_STATE },
       });
       render(<WallSurfaceSection />);
       fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
-      expect(useDesignerStore.getState().params.surfaceText?.style?.mode).toBe('emboss');
+      expect(useDesignerStore.getState().params.surfaceText?.allWallsStyle?.mode).toBe('emboss');
     });
 
     it('replaces the inputs with a reason for polygon bins', () => {

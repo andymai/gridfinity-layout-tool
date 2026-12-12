@@ -110,6 +110,7 @@ export const SURFACE_TEXT_KEYS = [
   'walls',
   'wallAlign',
   'style',
+  'allWallsStyle',
   'lidStyle',
   'floorStyle',
   'wallStyles',

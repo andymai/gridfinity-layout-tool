@@ -7,6 +7,11 @@ import {
 } from '@/features/bin-designer/utils/lidCompatibility';
 import { DEFAULT_LID_CONFIG } from '@/features/bin-designer/types/lid';
 import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
+import {
+  resolveFloorTextStyle,
+  resolveLidTextStyle,
+  resolveWallTextStyle,
+} from '@/features/bin-designer/types/text';
 
 describe('DesignerStore - lid actions', () => {
   beforeEach(() => {
@@ -194,7 +199,7 @@ describe('DesignerStore - lid actions', () => {
       setLidText('');
       const { surfaceText } = useDesignerStore.getState().params;
       expect(surfaceText?.lidText).toBeUndefined();
-      expect(surfaceText?.style).toEqual({ mode: 'emboss' });
+      expect(surfaceText?.allWallsStyle).toEqual({ mode: 'emboss' });
     });
 
     it('setSurfaceTextStyle(null) clears the style but keeps the text', () => {
@@ -203,7 +208,7 @@ describe('DesignerStore - lid actions', () => {
       setSurfaceTextStyle({ mode: 'through-cut' });
       setSurfaceTextStyle(null);
       const { surfaceText } = useDesignerStore.getState().params;
-      expect(surfaceText?.style).toBeUndefined();
+      expect(surfaceText?.allWallsStyle).toBeUndefined();
       expect(surfaceText?.lidText).toBe('Cables');
     });
 
@@ -251,13 +256,50 @@ describe('DesignerStore - lid actions', () => {
       expect(useDesignerStore.getState().params.surfaceText).toBeUndefined();
     });
 
-    it('setSurfaceTextAnchor writes the anchor onto the shared surface style', () => {
+    it('wall finish does not change lid text', () => {
+      useDesignerStore.setState((state) => ({
+        params: {
+          ...state.params,
+          surfaceText: {
+            walls: { front: 'Front' },
+            lidText: 'Lid',
+            floorText: 'Floor',
+            allWallsStyle: { mode: 'emboss' },
+            lidStyle: { mode: 'emboss' },
+            floorStyle: { mode: 'emboss' },
+          },
+        },
+      }));
+      const resolved = () => {
+        const { textDefaults, surfaceText } = useDesignerStore.getState().params;
+        return {
+          wall: resolveWallTextStyle(textDefaults, surfaceText, 'front'),
+          lid: resolveLidTextStyle(textDefaults, surfaceText),
+          floor: resolveFloorTextStyle(textDefaults, surfaceText),
+        };
+      };
+      const before = resolved();
+
+      const { setSurfaceTextStyle, setSurfaceTextAnchor } = useDesignerStore.getState();
+      setSurfaceTextStyle({ mode: 'engrave' });
+      setSurfaceTextAnchor('top-right');
+
+      const after = resolved();
+      expect(after.wall.mode).toBe('engrave');
+      expect(after.wall.anchor).toBe('top-right');
+      expect(after.lid).toEqual(before.lid);
+      expect(after.floor).toEqual(before.floor);
+    });
+
+    it('setSurfaceTextAnchor writes the anchor onto the wall style', () => {
       const { setWallText, setSurfaceTextAnchor } = useDesignerStore.getState();
       setWallText('front', 'Cables');
       setSurfaceTextAnchor('top');
-      expect(useDesignerStore.getState().params.surfaceText?.style?.anchor).toBe('top');
+      expect(useDesignerStore.getState().params.surfaceText?.allWallsStyle?.anchor).toBe('top');
       setSurfaceTextAnchor('bottom-left');
-      expect(useDesignerStore.getState().params.surfaceText?.style?.anchor).toBe('bottom-left');
+      expect(useDesignerStore.getState().params.surfaceText?.allWallsStyle?.anchor).toBe(
+        'bottom-left'
+      );
       // Text survives the anchor churn.
       expect(useDesignerStore.getState().params.surfaceText?.walls?.front).toBe('Cables');
     });
@@ -300,7 +342,7 @@ describe('DesignerStore - lid actions', () => {
       const { surfaceText } = useDesignerStore.getState().params;
       expect(surfaceText?.walls).toBeUndefined();
       expect(surfaceText?.lidText).toBe('Lid');
-      expect(surfaceText?.style).toEqual({ mode: 'emboss' });
+      expect(surfaceText?.allWallsStyle).toEqual({ mode: 'emboss' });
     });
 
     it('clearWallText is a no-op when no wall text exists', () => {

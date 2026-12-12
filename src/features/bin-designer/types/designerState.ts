@@ -291,8 +291,9 @@ export interface DesignerState {
   setWallTextFace: (side: WallTextSide, face: WallTextFace) => void;
   /** Anchor for inside-facing wall text, written onto `insideStyle`. */
   setInsideTextAnchor: (anchor: TextAnchor) => void;
+  /** Style for the four walls, written to `allWallsStyle`. Lid and floor text keep theirs. */
   setSurfaceTextStyle: (overrides: TextStyleOverride | null) => void;
-  /** Anchor for every surface, written onto the shared surface style. */
+  /** Anchor for the four walls, written onto `allWallsStyle`. */
   setSurfaceTextAnchor: (anchor: TextAnchor) => void;
   setLidTextStyle: (overrides: TextStyleOverride | null) => void;
   setLidTextRotation: (rotation: TextQuarterTurn) => void;

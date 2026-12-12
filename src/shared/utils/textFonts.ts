@@ -19,7 +19,7 @@ export function collectTextFontFamilies(params: BinParams): Set<TextFontFamily> 
     if (style?.font) families.add(style.font);
   };
 
-  add(params.surfaceText?.style);
+  add(params.surfaceText?.allWallsStyle);
   add(params.surfaceText?.lidStyle);
   add(params.surfaceText?.floorStyle);
   add(params.surfaceText?.insideStyle);

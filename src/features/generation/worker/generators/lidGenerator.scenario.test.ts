@@ -1344,7 +1344,11 @@ describe('lid generation and export scenarios', () => {
         }
       );
       it.each([
-        ['the lid caption', {}, { surfaceText: { lidText: 'WWWW', style: { anchor: 'center' } } }],
+        [
+          'the lid caption',
+          {},
+          { surfaceText: { lidText: 'WWWW', lidStyle: { anchor: 'center' } } },
+        ],
         ['a lid text element', { cutouts: [{ ...element, x: 10, y: 25, width: 60 }] }, {}],
       ] as const)(
         'lets a lid hole cut through %s instead of refilling it',
@@ -1391,7 +1395,7 @@ describe('lid generation and export scenarios', () => {
           {
             surfaceText: {
               lidText: 'II',
-              style: { anchor: 'center', sizeMode: 'fixed', fixedSize: 6 },
+              lidStyle: { anchor: 'center', sizeMode: 'fixed', fixedSize: 6 },
             },
           },
         ],
@@ -1451,7 +1455,7 @@ describe('lid generation and export scenarios', () => {
       const { generateLid } = await import('./lidOrchestrator');
       const plain = generateLid(makeParams({}, BASE));
       const embossed = generateLid(
-        makeParams({}, { ...BASE, surfaceText: { lidText: 'ABC', style: { mode: 'emboss' } } })
+        makeParams({}, { ...BASE, surfaceText: { lidText: 'ABC', lidStyle: { mode: 'emboss' } } })
       );
       expect(plain).not.toBeNull();
       expect(embossed).not.toBeNull();
@@ -1482,7 +1486,7 @@ describe('lid generation and export scenarios', () => {
               // Case pinned: the shipped default upper-cases, which would turn
               // the descender run into caps and quietly delete the thing under
               // test.
-              surfaceText: { lidText: text, style: { mode: 'emboss', textCase: 'as-typed' } },
+              surfaceText: { lidText: text, lidStyle: { mode: 'emboss', textCase: 'as-typed' } },
             }
           )
         );
@@ -1514,7 +1518,10 @@ describe('lid generation and export scenarios', () => {
       const { generateLid } = await import('./lidOrchestrator');
       const plain = generateLid(makeParams({}, BASE));
       const pierced = generateLid(
-        makeParams({}, { ...BASE, surfaceText: { lidText: 'AB', style: { mode: 'through-cut' } } })
+        makeParams(
+          {},
+          { ...BASE, surfaceText: { lidText: 'AB', lidStyle: { mode: 'through-cut' } } }
+        )
       );
       expect(plain).not.toBeNull();
       expect(pierced).not.toBeNull();
@@ -1586,7 +1593,7 @@ describe('lid generation and export scenarios', () => {
           // Anchor pinned to centred: this test is about WHICH FRAME the fit box
           // comes from, and the shipped default anchors to a corner, which moves
           // the glyphs for a reason that has nothing to do with the frame.
-          surfaceText: { lidText: 'ABC', style: { anchor: 'center' } },
+          surfaceText: { lidText: 'ABC', lidStyle: { anchor: 'center' } },
         });
 
         // The perimeter frame really did move, so a fit box derived from it
@@ -1625,7 +1632,7 @@ describe('lid generation and export scenarios', () => {
           // cavity. Both are new geometry paths for this host face.
           const { generateLid } = await import('./lidOrchestrator');
           const mesh = generateLid(
-            makeParams(LIP_ONLY, { ...BASE, surfaceText: { lidText: 'ABC', style: { mode } } })
+            makeParams(LIP_ONLY, { ...BASE, surfaceText: { lidText: 'ABC', lidStyle: { mode } } })
           );
           expect(mesh).not.toBeNull();
           assertStructurallyValid(mesh!, `lip-only lid with ${mode} text`);

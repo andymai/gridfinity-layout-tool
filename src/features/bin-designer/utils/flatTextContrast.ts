@@ -5,6 +5,7 @@ import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
 import {
   WALL_TEXT_SIDES,
   resolveFloorTextStyle,
+  resolveLidTextStyle,
   resolveTextStyle,
   resolveWallTextStyle,
 } from '../types';
@@ -79,9 +80,7 @@ export function flatTextSurfaces(p: BinParams): ReadonlySet<TextSurface> {
 
   if (p.lid.enabled && (p.base.stackingLip || p.lid.attachment === 'slide')) {
     const { caption, elements } = lidTextHosts(p);
-    const captionFlat =
-      caption &&
-      isFlat(resolveTextStyle(p.textDefaults, p.surfaceText?.style, p.surfaceText?.lidStyle).mode);
+    const captionFlat = caption && isFlat(resolveLidTextStyle(p.textDefaults, p.surfaceText).mode);
     const elementFlat = p.lid.cutouts?.some(
       (c) => elements.includes(c) && isFlat(resolveTextStyle(p.textDefaults, c.textStyle).mode)
     );
