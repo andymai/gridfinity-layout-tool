@@ -246,6 +246,23 @@ describe('arrangeRules', () => {
         reason: expect.stringContaining('under the 1.2 mm that prints well. Give a larger gap'),
       },
     });
+    nozzle(0.4);
+    // A new pocket that already sits where the packing puts it stays put, and keeps the gap.
+    useDesignerStore.getState().setParams({ cutouts: [pocket('b', 40, 30)] });
+    const stays = prepareCutoutChanges(
+      params(),
+      {
+        summary: 'Add, then pack',
+        set: [
+          { path: 'new.1', value: { shape: 'rectangle', x: 1, y: 1, width: 10, depth: 9 } },
+          { path: 'arrange.1', value: { gap: 1, turn: false } },
+        ],
+      },
+      rules
+    );
+    if (stays.kind !== 'preview') throw new Error(JSON.stringify(stays));
+    expect(stays.rows.find((row) => row.kind === 'add')?.after).toMatchObject({ x: 1, y: 1 });
+    expect(stays.thinMm).toBeCloseTo(1, 6);
   });
 
   it.each([

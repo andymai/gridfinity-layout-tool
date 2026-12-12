@@ -823,26 +823,43 @@ describe('an arrange op', () => {
     expect(pack(undefined, gapped(1))).toMatchObject({
       data: { reason: expect.stringContaining(kept) },
     });
-    // Another op moved one of the pockets last, and that op asked for no small gap.
+    // The plastic follows the place of "k1" and the width of "p1", as the stub editor leaves them.
+    const shifting: CutoutRules = {
+      ...gapped(1),
+      issues: (params) => {
+        const at = (id: string) => list(params).find((p) => p.id === id);
+        if (at('p1')?.x !== 0) return [];
+        const mm = (at('k1')?.x === 20 ? 1 : 0.85) - (at('p1')?.width === undefined ? 0 : 0.1);
+        return [{ kind: 'thin', ids: ['p1', 'k1'], mm }];
+      },
+    };
+    const after = (change: { path: string; value: unknown }) =>
+      runOps([{ path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 1 } }, change], shifting);
+    // An engraved label leaves the gap as the reader asked for it.
+    expect(after({ path: 'p1.label', value: 'Pliers' })).toMatchObject({
+      kind: 'preview',
+      thinMm: 1,
+    });
+    // A later op or edit that thins the plastic never asked for it, and the last op is named.
+    expect(after({ path: 'align.2', value: { ids: ['k1', 'm1'], mode: 'left' } })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.2' },
+    });
+    expect(after({ path: 'p1.width', value: 12 })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'arrange.1', reason: expect.stringContaining('Give a larger gap') },
+    });
+    // A narrow op on other pockets leaves the plastic that another op made as that op's.
     expect(
       runOps(
         [
-          { path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 1 } },
-          { path: 'align.2', value: { ids: ['k1', 'm1'], mode: 'left' } },
+          { path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } },
+          { path: 'arrange.2', value: { ids: ['m1'], gap: 1 } },
         ],
-        gapped(1)
+        shifting
       )
-    ).toMatchObject({ kind: 'refused', data: { path: 'align.2' } });
-    // A later change to a packed pocket, and a new pocket beside one, never asked for the gap.
-    expect(
-      runOps(
-        [
-          { path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 1 } },
-          { path: 'p1.width', value: 12 },
-        ],
-        gapped(1)
-      )
-    ).toMatchObject({ kind: 'refused', data: { path: 'arrange.1' } });
+    ).toMatchObject({ kind: 'refused', data: { path: 'align.1' } });
+    // A new pocket beside a packed one never asked for the gap.
     const beside: CutoutRules = {
       ...gapped(1),
       issues: (params) =>

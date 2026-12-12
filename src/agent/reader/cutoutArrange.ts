@@ -7,7 +7,6 @@ import type {
   RoomChange,
   SmoothOp,
 } from '@/agent/contract';
-import { sameSettings } from '@/agent/changes/settingsPatch';
 import type { Cutout } from '@/shared/types/bin';
 import type { DesignRules } from '@/agent/changes/designChanges';
 
@@ -111,8 +110,11 @@ export interface ArrangeRun {
   readonly fits: Map<string, Size>;
   /** Moved pockets whose place a later single change set, which its own rules check too. */
   readonly placed: Set<string>;
-  /** Each pocket as an arrange op with a gap under the plastic that prints well left it: a later change loses the gap. */
-  readonly narrow: Map<string, Cutout>;
+  /**
+   * The plastic of each check that an arrange op with a gap under the plastic
+   * that prints well made, by check: it stands while no later change thins it.
+   */
+  readonly narrow: Map<string, number>;
   /** The editor's fixes that the changes apply, by path, for the card. */
   readonly fixes: Map<string, PocketFixKind>;
   /** The Outline cleanups that the changes run, by path, for the card. */
@@ -123,6 +125,9 @@ export interface ArrangeRun {
 
 /** The fixes that the editor's pocket checks offer. */
 export type PocketFixKind = 'floor' | 'island';
+
+const key = (issue: PlaceIssue): string =>
+  `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
 
 /**
  * One arrange op, run on the design. The run gains each pocket that the op
@@ -180,20 +185,23 @@ export function runArrangeOp(
   const narrow = op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const next = rules.arrange(params, op);
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
+  const movedNow = new Set<string>();
   for (const c of cutoutsOf(next)) {
     if (was.get(c.id) !== placeOf(c)) {
       run.moved.set(c.id, head);
       // The op places it now, whatever an earlier change set.
       run.placed.delete(c.id);
-      if (narrow) run.narrow.set(c.id, c);
+      movedNow.add(c.id);
+    }
+  }
+  if (narrow) {
+    for (const issue of rules.issues(next)) {
+      if (issue.ids.some((id) => movedNow.has(id))) run.narrow.set(key(issue), issue.mm);
     }
   }
   run.heads.add(head);
   return { params: next };
 }
-
-const key = (issue: PlaceIssue): string =>
-  `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
 
 const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
   fit: 'Arrange the pockets with arrange.<n> and a larger gap, or move them apart with x and y.',
@@ -402,7 +410,7 @@ export type Arranged = { readonly thinMm: number | null };
 export function arrangeProblem(
   open: Settings,
   after: Settings,
-  run: Pick<ArrangeRun, 'moved' | 'narrow'>,
+  run: Pick<ArrangeRun, 'heads' | 'moved' | 'narrow'>,
   rules: ArrangeRules,
   replay: Replay | null
 ): Refusal | Arranged {
@@ -413,26 +421,24 @@ export function arrangeProblem(
   const added = addedIssues(rules.issues(open), rules.issues(after), changed);
   const nozzle = rules.nozzleMm();
   const least = nozzle === null ? null : Math.round(NOZZLE_LINES * nozzle * 100) / 100;
-  const was = new Map(cutoutsOf(open).map((c) => [c.id, c]));
-  const now = new Map(cutoutsOf(after).map((c) => [c.id, c]));
-  // As the narrow op left it, or as the floor had it: a new or edited pocket never asked for the gap.
-  const asAsked = (id: string): boolean => {
-    const kept = run.narrow.get(id) ?? was.get(id);
-    return kept !== undefined && sameSettings(now.get(id), kept);
+  const asked = (issue: PlaceIssue): boolean => {
+    const left = run.narrow.get(key(issue));
+    return (
+      least !== null &&
+      least < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM &&
+      (issue.kind === 'thin' || issue.kind === 'wall') &&
+      left !== undefined &&
+      issue.mm >= left - 1e-6
+    );
   };
-  const narrow = (issue: PlaceIssue): boolean =>
-    least !== null &&
-    least < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM &&
-    (issue.kind === 'thin' || issue.kind === 'wall') &&
-    issue.ids.every(asAsked);
   const stands = (issue: PlaceIssue): boolean =>
-    narrow(issue) && least !== null && issue.mm >= least - 1e-6;
+    asked(issue) && least !== null && issue.mm >= least - 1e-6;
   const refused = added.find((issue) => !stands(issue));
   if (refused !== undefined) {
-    const heads = (ids: readonly string[]) => ids.flatMap((id) => changed.get(id) ?? []);
-    const by =
-      heads(refused.ids.filter((id) => !asAsked(id))).at(0) ?? heads(refused.ids).at(0) ?? '';
-    const reason = narrow(refused)
+    const heads = new Set(refused.ids.flatMap((id) => changed.get(id) ?? []));
+    // The last op that moved a pocket of the check made it.
+    const by = [...run.heads].reverse().find((head) => heads.has(head)) ?? '';
+    const reason = asked(refused)
       ? `The arrangement ${issueWhat(refused)}. Plastic can go down to ${least} mm, two lines of the nozzle in the reader's print settings, so give a larger gap.`
       : issueReason(refused, by);
     return { path: by, reason };
