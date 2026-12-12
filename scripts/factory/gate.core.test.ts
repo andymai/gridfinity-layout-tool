@@ -10,13 +10,15 @@ import {
   RERUN_WAKE_MIN,
   REQUIRED_CHECKS,
   STATUS_DESCRIPTION_MAX,
-  MAX_CONFLICT_ROUNDS,
   buildFixBrief,
   ciState,
   cleanReviewText,
   commitGate,
+  countConflictRounds,
   gateCheck,
   gateStatus,
+  isMergeRound,
+  mergeRoundMarker,
   greptileSummary,
   greptileVerdict,
   groupByHead,
@@ -42,6 +44,7 @@ const config: FactoryConfig = {
   graceMinutes: 10,
   staleMinutes: 15,
   fixRounds: 2,
+  conflictRounds: 2,
   intakeDailyCap: 10,
 };
 const REPO = 'andymai/gridfinity-layout-tool';
@@ -97,6 +100,7 @@ function input(overrides: Partial<GateInput> = {}): GateInput {
     fixRoundsUsed: 0,
     conflictRoundsUsed: 0,
     maxFixRounds: 2,
+    maxConflictRounds: 2,
     ...overrides,
   };
 }
@@ -417,12 +421,49 @@ describe('nextAction', () => {
   });
 
   it('hands off a PR that still conflicts after its merge rounds', () => {
-    expect(
-      nextAction(input({ conflicted: true, conflictRoundsUsed: MAX_CONFLICT_ROUNDS }))
-    ).toEqual({
+    expect(nextAction(input({ conflicted: true, conflictRoundsUsed: 2 }))).toEqual({
       kind: 'handoff',
-      reason: `abcdef1 still conflicts with main after ${MAX_CONFLICT_ROUNDS} fix rounds that merged main.`,
+      reason:
+        "abcdef1 still conflicts with main after 2 fix rounds that did not bring in main's newer commits.",
     });
+  });
+
+  it('takes the merge round limit from the config', () => {
+    const third = input({ conflicted: true, conflictRoundsUsed: 2, maxConflictRounds: 3 });
+    expect(nextAction(third)).toEqual({
+      kind: 'fix',
+      reason: 'abcdef1 conflicts with main.',
+      conflict: true,
+    });
+    expect(nextAction({ ...third, conflictRoundsUsed: 3 }).kind).toBe('handoff');
+  });
+});
+
+describe('countConflictRounds', () => {
+  const oldBase = 'a'.repeat(40);
+  const newBase = 'b'.repeat(40);
+  const queued = (base: string | null): string =>
+    `A fix round that merges main is queued.\n\n${mergeRoundMarker(base)}`;
+
+  it('finds the gate notes on merge rounds, old and new', () => {
+    expect(isMergeRound(queued(oldBase))).toBe(true);
+    expect(isMergeRound('<!-- factory-gate:merge-main -->')).toBe(true);
+    expect(isMergeRound('Fix round 1 of 2 is queued.')).toBe(false);
+  });
+
+  it('skips a round that moved the PR onto newer main commits', () => {
+    expect(countConflictRounds([queued(oldBase)], newBase)).toBe(0);
+    expect(countConflictRounds([queued(oldBase), queued(newBase)], newBase)).toBe(1);
+  });
+
+  it('counts a round that left the PR where it was', () => {
+    expect(countConflictRounds([queued(oldBase), queued(oldBase)], oldBase)).toBe(2);
+  });
+
+  it('counts every round when a base is unknown', () => {
+    expect(countConflictRounds(['<!-- factory-gate:merge-main -->'], newBase)).toBe(1);
+    expect(countConflictRounds([queued(oldBase), queued(null)], null)).toBe(2);
+    expect(countConflictRounds(['Fix round 1 of 2 is queued.'], newBase)).toBe(0);
   });
 
   it('waits while GitHub has not computed whether the PR merges', () => {

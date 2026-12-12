@@ -34,6 +34,7 @@ const config: FactoryConfig = {
   graceMinutes: 10,
   staleMinutes: 15,
   fixRounds: 2,
+  conflictRounds: 2,
   intakeDailyCap: 10,
 };
 const REPO = 'andymai/gridfinity-layout-tool';

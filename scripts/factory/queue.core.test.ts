@@ -42,6 +42,7 @@ const config: FactoryConfig = {
   graceMinutes: 10,
   staleMinutes: 15,
   fixRounds: 2,
+  conflictRounds: 2,
   intakeDailyCap: 10,
 };
 
@@ -88,8 +89,14 @@ describe('parseConfig', () => {
       graceMinutes: 10,
       staleMinutes: 15,
       fixRounds: 2,
+      conflictRounds: 2,
       intakeDailyCap: 10,
     });
+  });
+
+  it('reads the merge round limit', () => {
+    expect(parseConfig({ FACTORY_CONFLICT_ROUNDS: '4' }, 'andymai').conflictRounds).toBe(4);
+    expect(parseConfig({ FACTORY_CONFLICT_ROUNDS: '0' }, 'andymai').conflictRounds).toBe(2);
   });
 
   it('reads a maintainer list and numeric settings, and rejects bad numbers', () => {

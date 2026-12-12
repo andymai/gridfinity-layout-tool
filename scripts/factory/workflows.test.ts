@@ -31,4 +31,17 @@ describe('the worker runs that heldTargets reads', () => {
     );
     expect(env.some((e) => e.FACTORY_MAX_WORKERS === '${{ vars.FACTORY_MAX_WORKERS }}')).toBe(true);
   });
+
+  it('passes the merge round limit and the default branch to the gate', () => {
+    const env = Object.values(workflow('factory-gate.yml').jobs).flatMap((job) =>
+      (job.steps ?? []).map((step) => step.env ?? {})
+    );
+    expect(
+      env.some(
+        (e) =>
+          e.FACTORY_CONFLICT_ROUNDS === '${{ vars.FACTORY_CONFLICT_ROUNDS }}' &&
+          e.FACTORY_BASE_REF === '${{ github.event.repository.default_branch }}'
+      )
+    ).toBe(true);
+  });
 });

@@ -73,3 +73,5 @@ jobs:
           FACTORY_ENABLED: ${{ vars.FACTORY_ENABLED }}
           FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
           FACTORY_FIX_ROUNDS: ${{ vars.FACTORY_FIX_ROUNDS }}
+          FACTORY_CONFLICT_ROUNDS: ${{ vars.FACTORY_CONFLICT_ROUNDS }}
+          FACTORY_BASE_REF: ${{ github.event.repository.default_branch }}

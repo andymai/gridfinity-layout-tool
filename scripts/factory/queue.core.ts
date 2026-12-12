@@ -42,6 +42,8 @@ export interface FactoryConfig {
   readonly staleMinutes: number;
   /** Fix rounds on an agent PR before the factory hands it to a maintainer. */
   readonly fixRounds: number;
+  /** Merge rounds that leave an agent PR on the same main commit, before a hand-off. */
+  readonly conflictRounds: number;
   readonly intakeDailyCap: number;
 }
 
@@ -116,6 +118,7 @@ export function parseConfig(
     graceMinutes: positiveInt(env.FACTORY_GRACE_MINUTES, 10),
     staleMinutes: positiveInt(env.FACTORY_STALE_MINUTES, 15),
     fixRounds: positiveInt(env.FACTORY_FIX_ROUNDS, 2),
+    conflictRounds: positiveInt(env.FACTORY_CONFLICT_ROUNDS, 2),
     intakeDailyCap: positiveInt(env.FACTORY_INTAKE_DAILY_CAP, 10),
   };
 }
