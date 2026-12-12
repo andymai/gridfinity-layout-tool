@@ -28,6 +28,7 @@ import {
 } from '@/features/bin-inspector';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
+import { LayoutTip } from '@/shared/components/LayoutTip';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 
 // Lazy load SnapshotHistory — only loaded when History tab is selected
@@ -239,6 +240,7 @@ export function RightPanel() {
                 expanded={printListExpanded}
                 onExpandedChange={setPrintListExpanded}
                 badge={printList.rows.length > 0 ? String(printList.totalBins) : undefined}
+                tip={<LayoutTip tip="binList" feature={t('rightPanel.binList')} />}
                 actions={
                   printList.rows.length > 0 ? (
                     <div className="flex items-center gap-1">

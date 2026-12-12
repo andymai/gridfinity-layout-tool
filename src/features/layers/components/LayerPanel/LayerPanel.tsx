@@ -13,6 +13,7 @@ import { TallestStackMeter } from '../TallestStackMeter';
 import { useLayerListController } from '../../hooks/useLayerListController';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
+import { LayoutTip } from '@/shared/components/LayoutTip';
 
 export function LayerPanel() {
   const t = useTranslation();
@@ -96,6 +97,7 @@ export function LayerPanel() {
         variant="band"
         title={t('common.layers')}
         docsSection="layoutLayers"
+        tip={<LayoutTip tip="layers" feature={t('common.layers')} />}
         actions={addLayerButton}
       >
         <PanelSection>

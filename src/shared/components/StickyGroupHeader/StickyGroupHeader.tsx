@@ -101,6 +101,8 @@ interface StickyGroupHeaderBaseProps {
   actions?: ReactNode;
   /** Adds a link to this group's docs section, beside the actions. */
   docsSection?: DocsSection;
+  /** A feature tip for the group, before its docs link and outside the toggle. */
+  tip?: ReactNode;
   children: ReactNode;
 }
 
@@ -123,6 +125,7 @@ export function StickyGroupHeader({
   variant = 'default',
   actions,
   docsSection,
+  tip,
   children,
 }: StickyGroupHeaderProps) {
   const t = useTranslation();
@@ -205,8 +208,9 @@ export function StickyGroupHeader({
             )}
           </Button>
         </h2>
-        {(actions || docsSection) && (
+        {(actions || docsSection || tip) && (
           <div className="flex shrink-0 items-center gap-0.5 pr-[calc(var(--space-panel)-0.25rem)]">
+            {tip}
             {docsSection && (
               <a
                 href={docsSectionHref(docsSection)}

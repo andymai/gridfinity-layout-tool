@@ -2742,6 +2742,10 @@ const en: Record<string, string> = {
   'binDesigner.infoButton': 'More information',
   'featureTip.watch': 'Watch a clip: {feature}',
   'featureTip.play': 'Play clip',
+  'layoutTip.layers':
+    'Each layer stacks on the one below. While you draw on a layer, the bins below show through.',
+  'layoutTip.categories': 'Hover over a category to light up its bins on the grid.',
+  'layoutTip.binList': 'Click a row to select its bins on the grid.',
   'binDesigner.featureTip.scoops':
     'A curved ramp up the wall, so small parts slide out with one finger.',
   'binDesigner.featureTip.lids':
