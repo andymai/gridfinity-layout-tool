@@ -17,7 +17,7 @@ describe('BinScrollPanel', () => {
 
   it('shows the five groups, top to bottom', () => {
     const { getByText } = render(<BinScrollPanel frame="plain" />);
-    for (const group of ['shape', 'lid', 'interior', 'base', 'finishing']) {
+    for (const group of ['shape', 'top', 'interior', 'base', 'finishing']) {
       expect(getByText(`binDesigner.group.${group}`)).toBeTruthy();
     }
   });
@@ -28,12 +28,22 @@ describe('BinScrollPanel', () => {
     expect(container.querySelectorAll('[data-variant="default"]')).toHaveLength(0);
   });
 
-  it('reads down the part: dimensions first, then lid, interior, base, finishing', () => {
+  it('reads down the part: dimensions first, then top, interior, base, finishing', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
     const targets = Array.from(container.querySelectorAll('[data-help-target]')).map((el) =>
       el.getAttribute('data-help-target')
     );
-    const order = ['bd-dimensions', 'bd-lid', 'bd-interior', 'bd-base', 'bd-colors'];
+    const order = [
+      'bd-dimensions',
+      'bd-wall-cutouts',
+      'bd-handles',
+      'bd-pull-tab',
+      'bd-top-rim',
+      'bd-lid',
+      'bd-interior',
+      'bd-base',
+      'bd-colors',
+    ];
     const positions = order.map((target) => targets.indexOf(target));
     expect(
       positions.every((p) => p >= 0),
@@ -62,6 +72,31 @@ describe('BinScrollPanel', () => {
     act(() => {
       window.dispatchEvent(
         new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-physical-units' } })
+      );
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens Shape for a help jump to the handles', () => {
+    const { getByRole } = render(<BinScrollPanel frame="plain" />);
+    const header = getByRole('button', { name: 'binDesigner.group.shape' });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-handles' } })
+      );
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens Top for a help jump on the lid surface', () => {
+    const { getByRole } = render(<BinScrollPanel frame="plain" />);
+    const header = getByRole('button', { name: 'binDesigner.group.top' });
+    fireEvent.click(header);
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('help-jump:binDesigner:lid', { detail: { controlId: 'bd-lid' } })
       );
     });
     expect(header).toHaveAttribute('aria-expanded', 'true');

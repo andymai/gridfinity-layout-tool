@@ -9,10 +9,10 @@ const modify = (key: string, value: unknown): BinParams => ({
   [key]: value,
 });
 
-const GROUPS: readonly PanelGroup[] = ['shape', 'lid', 'interior', 'base', 'finishing'];
+const GROUPS: readonly PanelGroup[] = ['shape', 'top', 'interior', 'base', 'finishing'];
 const NONE: Record<PanelGroup, boolean> = {
   shape: false,
-  lid: false,
+  top: false,
   interior: false,
   base: false,
   finishing: false,
@@ -33,8 +33,9 @@ describe('modifiedGroups', () => {
     ['cellMask', { modified: true }, 'shape'],
     ['overhang', { modified: true }, 'shape'],
     ['extraWallHeightMm', 5, 'shape'],
-    ['lid', { modified: true }, 'lid'],
-    ['handles', { modified: true }, 'lid'],
+    ['lid', { modified: true }, 'top'],
+    ['handles', { modified: true }, 'shape'],
+    ['pullTab', { modified: true }, 'shape'],
     ['style', 'solid', 'interior'],
     ['compartments', { modified: true }, 'interior'],
     ['scoop', { modified: true }, 'interior'],
@@ -54,6 +55,37 @@ describe('modifiedGroups', () => {
     for (const other of GROUPS) {
       if (other !== group) expect(result[other]).toBe(false);
     }
+  });
+
+  const withBase = (field: string, value: unknown): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    base: { ...DEFAULT_BIN_PARAMS.base, [field]: value },
+  });
+
+  it.each([
+    ['stackingLip', false],
+    ['lipTip', 'round'],
+    ['lipNotches', true],
+    ['rimFillet', true],
+    ['rimFilletRadius', 0.8],
+  ])('lights top for a top rim change (%s)', (field, value) => {
+    expect(modifiedGroups(withBase(field, value))).toEqual({ ...NONE, top: true });
+  });
+
+  it('lights top for a top rim change', () => {
+    expect(modifiedGroups(withBase('stackingLip', false))).toEqual({ ...NONE, top: true });
+  });
+
+  it('lights base, not top, for any other base field', () => {
+    expect(modifiedGroups(withBase('style', 'magnet'))).toEqual({ ...NONE, base: true });
+  });
+
+  it('lights both when the rim and the base change', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, style: 'magnet' },
+    };
+    expect(modifiedGroups(params)).toEqual({ ...NONE, top: true, base: true });
   });
 
   it('excludes text params that span groups', () => {

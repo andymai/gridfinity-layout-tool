@@ -65,8 +65,8 @@ At 0.4 mm, these parts keep their standard shape. The nozzle size doesn't change
 | <Ui k="binDesigner.dividerPieceFit" />           | Bin designer, <Ui k="binDesigner.group.interior" />, [removable dividers](../designer/compartments#fix-the-fit-of-the-pieces) | The fit of the dividers in a bin that you printed. It changes only the dividers.          |
 | <Ui k="binDesigner.detachableFeet.pinSize" />    | Bin designer, <Ui k="binDesigner.group.base" />, [detachable feet](../designer/base#print-detachable-feet)                    | The fit of each foot on its pin. A smaller pin gives a looser fit.                        |
 | <Ui k="binDesigner.plateFitOffset" />            | Bin designer, <Ui k="binDesigner.group.interior" />, label tab sockets                                                        | The fit of a label plate in its socket. Negative is tighter.                              |
-| <Ui k="binDesigner.lid.hinge.fitClearance" />    | Bin designer, <Ui k="binDesigner.group.lid" />, hinged lid                                                                    | The gap between the hinge and the pin                                                     |
-| <Ui k="binDesigner.lid.slide.clearance" />       | Bin designer, <Ui k="binDesigner.group.lid" />, sliding lid                                                                   | The gap between the lid and its channel                                                   |
+| <Ui k="binDesigner.lid.hinge.fitClearance" />    | Bin designer, <Ui k="binDesigner.group.top" />, hinged lid                                                                    | The gap between the hinge and the pin                                                     |
+| <Ui k="binDesigner.lid.slide.clearance" />       | Bin designer, <Ui k="binDesigner.group.top" />, sliding lid                                                                   | The gap between the lid and its channel                                                   |
 
 For a hinge or a sliding lid, raise the value if the part binds, and lower it if the part rattles.
 

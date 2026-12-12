@@ -1,5 +1,5 @@
 export { ShapeGroup } from './ShapeGroup';
-export { LidGroup } from './LidGroup';
+export { TopGroup } from './TopGroup';
 export { InteriorGroup } from './InteriorGroup';
 export { BaseGroup } from './BaseGroup';
 export { FinishingGroup } from './FinishingGroup';

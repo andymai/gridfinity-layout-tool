@@ -92,6 +92,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     keywordsKey: 'help.target.binDesigner.knifeBlock.keywords',
   },
   {
+    controlId: 'bd-top-rim',
+    titleKey: 'help.target.binDesigner.topRim.title',
+    descriptionKey: 'help.target.binDesigner.topRim.description',
+    keywordsKey: 'help.target.binDesigner.topRim.keywords',
+  },
+  {
     controlId: 'bd-lid',
     titleKey: 'help.target.binDesigner.lid.title',
     descriptionKey: 'help.target.binDesigner.lid.description',
@@ -205,13 +211,13 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
   {
     id: 'opt-stacking-lip',
     labelKey: 'assembledHeight.stackingLip',
-    section: 'bd-base',
+    section: 'bd-top-rim',
     keywords: ['stacking lip', 'stack', 'lip', 'rim', 'stackable', 'mating'],
   },
   {
     id: 'opt-lip-notches',
     labelKey: 'binDesigner.base.lipNotches',
-    section: 'bd-base',
+    section: 'bd-top-rim',
     keywords: [
       'lip notches',
       'notch',

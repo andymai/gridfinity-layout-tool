@@ -28,7 +28,7 @@ A lid keeps dust out and keeps small parts in their own compartments. The Gridfi
 
 ## Turn on a lid
 
-1. In the bin designer, open the <Ui k="binDesigner.group.lid" /> group.
+1. In the bin designer, open the <Ui k="binDesigner.group.top" /> group.
 2. Turn on <Ui k="binDesigner.lid.enable" />.
 3. Under <Ui k="binDesigner.lid.section.attaches" />, pick how the lid attaches.
 
@@ -36,7 +36,7 @@ Most lids grip the stacking lip of the bin. If the stacking lip is off, the pane
 
 Some features get in the way of a lid, for example handles that reach up into the lip. The section lists them under <Ui k="binDesigner.lid.compat.heading" />. Some come with a <Ui k="binDesigner.lid.compat.fixButton" /> button that clears the conflict for you.
 
-<Screenshot id="designer-lids-attachment" alt="Turning on the Lid switch shows the five attachment choices, and the preview shows the click-rail lid above the bin. Then picking Hinged stands the lid open on its hinge." spec="Bin designer, 2 x 2 x 3 bin. In the Lid group, turn on Lid in close-up, then show the click-rail lid in the preview. Pick Hinged in close-up, then show the hinged lid in the preview." />
+<Screenshot id="designer-lids-attachment" alt="Turning on the Lid switch shows the five attachment choices, and the preview shows the click-rail lid above the bin. Then picking Hinged stands the lid open on its hinge." spec="Bin designer, 2 x 2 x 3 bin. In the Top group, turn on Lid in close-up, then show the click-rail lid in the preview. Pick Hinged in close-up, then show the hinged lid in the preview." />
 
 ## Pick how the lid attaches
 
@@ -137,7 +137,7 @@ The lid exports with its rails up, ready to print. The default lid needs no supp
 
 Read the note under the switch. It names the conflict to fix. If the stacking lip is off, click <Ui k="binDesigner.dependency.enableStackingLip" /> under the switch.
 
-<Screenshot id="designer-lids-needs-stacking-lip" alt="The Lid group of a bin with no stacking lip. The Lid switch is greyed out, with the note Requires stacking lip and an Enable stacking lip button under it." spec="Bin designer, default bin with the stacking lip off. Crop the Lid group from its heading to the Enable stacking lip button." />
+<Screenshot id="designer-lids-needs-stacking-lip" alt="The Top group of a bin with no stacking lip. The Lid switch is greyed out, with the note Requires stacking lip and an Enable stacking lip button under it." spec="Bin designer, default bin with the stacking lip off. Crop the Top group from its heading to the Enable stacking lip button." />
 
 Most lids grip the stacking lip. Wall cutouts or handles block the lid only when they leave no usable lip on any wall. A lid also can't sit down on divider pieces that are taller than the inside of the bin.
 

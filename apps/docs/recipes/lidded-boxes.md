@@ -53,13 +53,13 @@ In the <Ui k="binDesigner.group.interior" /> group, set <Ui k="binDesigner.colum
 
 ## Step 3: Add a magnetic lid
 
-1. Open the <Ui k="binDesigner.group.lid" /> group, and turn on <Ui k="binDesigner.lid.enable" />.
+1. Open the <Ui k="binDesigner.group.top" /> group, and turn on <Ui k="binDesigner.lid.enable" />.
 2. Under <Ui k="binDesigner.lid.section.attaches" />, pick <Ui k="binDesigner.lid.attachment.magnetic" />.
 3. Turn on <Ui k="binDesigner.lid.fill" />.
 
 The magnets pull the lid shut. <Ui k="binDesigner.lid.fill" /> fills the lid down to just above the dividers, so small parts stay in their own compartment when the box tips.
 
-<Screenshot id="recipes-lidded-boxes-lid" alt="In the Lid group, Lid is turned on and Magnetic is picked. The hint asks for a 6 by 2 mm magnet in each corner of the bin and lid. Then Lid fill is turned on." spec="Clip. Bin designer, the 3 x 2 x 6 box with Grid dividers 3 x 2. Close-up of the Lid group: turn on Lid, pick Magnetic, turn on Lid fill. Then show the box and its lid in the preview." />
+<Screenshot id="recipes-lidded-boxes-lid" alt="In the Top group, Lid is turned on and Magnetic is picked. The hint asks for a 6 by 2 mm magnet in each corner of the bin and lid. Then Lid fill is turned on." spec="Clip. Bin designer, the 3 x 2 x 6 box with Grid dividers 3 x 2. Close-up of the Top group: turn on Lid, pick Magnetic, turn on Lid fill. Then show the box and its lid in the preview." />
 
 ## Step 4: Put a grid on the lid
 

@@ -33,7 +33,7 @@ import { warmChunk } from '@/shared/utils/chunkWarmers';
 import { BinPanelShell } from '../BinPanelShell';
 import { BinScrollPanel } from './BinScrollPanel';
 import { loadViewMode, saveViewMode, type BinPanelViewMode } from './binViewModeStorage';
-import { ShapeGroup, LidGroup, InteriorGroup, BaseGroup, FinishingGroup } from './groups';
+import { ShapeGroup, TopGroup, InteriorGroup, BaseGroup, FinishingGroup } from './groups';
 import { SetDefaultFooter } from '../panel/SetDefaultFooter';
 import { useShapeGroupSummary } from './useShapeGroupSummary';
 import { useInteriorGroupSummary } from './useInteriorGroupSummary';
@@ -355,7 +355,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
       }
       pages={{
         shape: <ShapeGroup />,
-        lid: <LidGroup />,
+        top: <TopGroup />,
         interior: <InteriorGroup />,
         base: <BaseGroup />,
         finishing: (
@@ -369,7 +369,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
       wrapPages={(pages) => wrapEditable(pages, true)}
       summaries={{
         shape: shapeSummary,
-        lid: lidSummary,
+        top: lidSummary,
         interior: interiorSummary,
         finishing: styleSummary ? `${styleSummary} · ${printSummary}` : printSummary,
       }}

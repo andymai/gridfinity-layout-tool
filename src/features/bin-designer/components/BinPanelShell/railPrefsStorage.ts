@@ -12,11 +12,12 @@ const CATEGORY_KEY = 'gridfinity-designer-category-v1';
  */
 const STORED_PAGE: Readonly<Record<string, PanelGroup>> = {
   shape: 'shape',
-  lid: 'lid',
+  top: 'top',
   interior: 'interior',
   base: 'base',
   finishing: 'finishing',
-  features: 'lid',
+  lid: 'top',
+  features: 'top',
   style: 'finishing',
   print: 'shape',
 };

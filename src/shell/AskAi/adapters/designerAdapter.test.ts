@@ -39,25 +39,25 @@ beforeEach(() => {
 
 describe('designerPlace', () => {
   it('names the settings section on screen by its group id', () => {
-    for (const group of ['shape', 'lid', 'interior', 'base', 'finishing'] as const) {
+    for (const group of ['shape', 'top', 'interior', 'base', 'finishing'] as const) {
       expect(designerPlace(state({ activeCategory: group }))).toBe(`app/designer/${group}`);
     }
     expect(designerPlace(state({ activeCategory: 'selection' }))).toBe('app/designer/selection');
   });
 
   it('names the settings section below the desktop width, where the editor does not show', () => {
-    const open = { cutoutEditorOpen: true, activeCategory: 'lid' } as const;
-    expect(designerPlace(state({ ...open, cutoutTarget: 'lid' }), false)).toBe('app/designer/lid');
+    const open = { cutoutEditorOpen: true, activeCategory: 'top' } as const;
+    expect(designerPlace(state({ ...open, cutoutTarget: 'lid' }), false)).toBe('app/designer/top');
   });
 
   it('names the cutout editor and what it draws on, only where the page shows it', () => {
-    const open = { cutoutEditorOpen: true, activeCategory: 'lid' } as const;
+    const open = { cutoutEditorOpen: true, activeCategory: 'top' } as const;
     expect(designerPlace(state({ ...open, cutoutTarget: 'bin' }, 'solid'))).toBe(
       'app/designer/cutouts'
     );
     expect(designerPlace(state({ ...open, cutoutTarget: 'lid' }))).toBe('app/designer/cutouts/lid');
     expect(designerPlace(state({ ...open, cutoutTarget: 'bin' }, 'standard'))).toBe(
-      'app/designer/lid'
+      'app/designer/top'
     );
   });
 });

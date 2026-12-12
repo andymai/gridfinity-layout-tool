@@ -27,13 +27,13 @@ This page names each part the way the bin designer does, and tells you which gro
 
 The bin designer panel puts the parts in five groups:
 
-| Group                                  | Parts in the group                                              |
-| -------------------------------------- | --------------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />     | Size, footprint, walls and wall cutouts                         |
-| <Ui k="binDesigner.group.lid" />       | Lid, pull tab and handles                                       |
-| <Ui k="binDesigner.group.interior" />  | Compartments and dividers, label tabs, fillet and finger scoop  |
-| <Ui k="binDesigner.group.base" />      | Body type, stacking lip, magnet and screw holes, feet and floor |
-| <Ui k="binDesigner.group.finishing" /> | Text, colors, wall surface, floor pattern and physical units    |
+| Group                                  | Parts in the group                                             |
+| -------------------------------------- | -------------------------------------------------------------- |
+| <Ui k="binDesigner.group.shape" />     | Size, footprint, walls, wall cutouts, handles and pull tab     |
+| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                           |
+| <Ui k="binDesigner.group.interior" />  | Compartments and dividers, label tabs, fillet and finger scoop |
+| <Ui k="binDesigner.group.base" />      | Body type, magnet and screw holes, feet and floor              |
+| <Ui k="binDesigner.group.finishing" /> | Text, colors, wall surface, floor pattern and physical units   |
 
 ## Feet
 
@@ -79,9 +79,9 @@ Want openings for cables or front access? <Ui k="binDesigner.wallCutouts" /> cut
 
 ## Stacking lip
 
-The **stacking lip** is the rim on top of the walls. It's 4.4 mm tall, and the feet of another bin sit in it, the same way they sit in a baseplate. Turn it on or off with <Ui k="assembledHeight.stackingLip" />. You find it in the <Ui k="binDesigner.group.base" /> group, under <Ui k="binDesigner.base.section.stacking" />. It sits with the feet because it is the partner of the feet of the bin above.
+The **stacking lip** is the rim on top of the walls. It's 4.4 mm tall, and the feet of another bin sit in it, the same way they sit in a baseplate. Turn it on or off with <Ui k="assembledHeight.stackingLip" />. You find it in the <Ui k="binDesigner.group.top" /> group, under <Ui k="binDesigner.base.section.stacking" />, with the lid that sits on it.
 
-<Screenshot id="concepts-bin-anatomy-stacking-lip" alt="A 2 by 1 bin without a stacking lip. A click on Stacking lip, under Top rim in the Base group, adds the rim on top of the walls." spec="Clip. Bin designer, bin 2 × 1 × 4u, stacking lip off. The bin, a close-up click on the Stacking lip switch, then the bin with its lip." />
+<Screenshot id="concepts-bin-anatomy-stacking-lip" alt="A 2 by 1 bin without a stacking lip. A click on Stacking lip, under Top rim in the Top group, adds the rim on top of the walls." spec="Clip. Bin designer, bin 2 × 1 × 4u, stacking lip off. The bin, a close-up click on the Stacking lip switch, then the bin with its lip." />
 
 Without a stacking lip, no bin can stack on top, and a lid that sits on the bin has nothing to grip. A slanted bin has no stacking lip.
 
@@ -108,7 +108,7 @@ A bin with a custom footprint (an L, T or U shape, for example) can't have compa
 
 ## Lid
 
-The <Ui k="binDesigner.group.lid" /> group adds a lid with <Ui k="binDesigner.lid.enable" />. The lid is a separate part in the export. Under <Ui k="binDesigner.lid.section.attaches" />, pick how it holds on:
+The <Ui k="binDesigner.group.top" /> group adds a lid with <Ui k="binDesigner.lid.enable" />. The lid is a separate part in the export. Under <Ui k="binDesigner.lid.section.attaches" />, pick how it holds on:
 
 | Attachment                                       | What it needs                |
 | ------------------------------------------------ | ---------------------------- |
@@ -132,7 +132,7 @@ Click <Ui k="binDesigner.dependency.editFootprint" />, and make the bin a rectan
 
 Click <Ui k="binDesigner.dependency.enableStackingLip" /> under the switch. The switch shows <Ui k="binDesigner.lid.requiresStackingLip" />, because every lid except the sliding one sits on the stacking lip.
 
-<Screenshot id="concepts-bin-anatomy-lid-needs-lip" alt="The Lid group of a bin without a stacking lip. The Lid switch is gray, with Requires stacking lip and the Enable stacking lip button under it." spec="Bin designer, bin 2 × 1 × 4u, stacking lip off. Crop the panel to the Lid group header, the Lid switch and Enable stacking lip." />
+<Screenshot id="concepts-bin-anatomy-lid-needs-lip" alt="The Top group of a bin without a stacking lip. The Lid switch is gray, with Requires stacking lip and the Enable stacking lip button under it." spec="Bin designer, bin 2 × 1 × 4u, stacking lip off. Crop the panel to the Top group header, the Lid switch and Enable stacking lip." />
 
 ### The scoop or the fillet won't turn on
 

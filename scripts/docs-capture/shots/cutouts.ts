@@ -861,7 +861,7 @@ const printChecksFinger: Shot = {
 /** A designer panel group, folded off camera so a switch below it does not shift the view. */
 async function foldGroup(
   s: DocsSession,
-  key: 'binDesigner.group.shape' | 'binDesigner.group.lid'
+  key: 'binDesigner.group.shape' | 'binDesigner.group.top'
 ): Promise<void> {
   const head = s.page.getByRole('button', { name: new RegExp(`^${label(key)}`) }).first();
   if ((await head.getAttribute('aria-expanded')) === 'false') return;
@@ -880,7 +880,7 @@ const basicsOpen: Shot = {
   async take(s) {
     await openDesigner(s, 'Wrench tray', { width: 3, depth: 2, height: 4 });
     await foldGroup(s, 'binDesigner.group.shape');
-    await foldGroup(s, 'binDesigner.group.lid');
+    await foldGroup(s, 'binDesigner.group.top');
     const radio = (
       key: 'binDesigner.interior.solid.title' | 'binDesigner.interior.standard.title'
     ) => s.page.getByRole('radio', { name: label(key), exact: true }).first();

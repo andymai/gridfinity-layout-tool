@@ -55,7 +55,7 @@ describe('ParameterPanel', () => {
     it('renders the category rail', () => {
       render(<ParameterPanel />);
 
-      for (const name of ['Shape', 'Lid', 'Interior', 'Base', 'Finishing']) {
+      for (const name of ['Shape', 'Top', 'Interior', 'Base', 'Finishing']) {
         expect(screen.getByRole('tab', { name })).toBeInTheDocument();
       }
     });
@@ -72,7 +72,7 @@ describe('ParameterPanel', () => {
 
       saveViewMode('scroll');
       const scroll = render(<ParameterPanel />);
-      const groups = ['Shape', 'Lid', 'Interior', 'Base', 'Finishing'].map((name) => {
+      const groups = ['Shape', 'Top', 'Interior', 'Base', 'Finishing'].map((name) => {
         const header = screen.getByRole('button', { name });
         const region = document.getElementById(header.getAttribute('aria-controls') ?? '');
         return region ? targetsOf(region) : [];
@@ -81,7 +81,14 @@ describe('ParameterPanel', () => {
 
       expect(railTargets).toHaveLength(5);
       expect(railTargets).toEqual(groups);
-      expect(railTargets[1]).toEqual(['bd-lid', 'bd-pull-tab', 'bd-handles']);
+      expect(railTargets[1]).toEqual(['bd-top-rim', 'bd-lid']);
+      const shape = railTargets[0];
+      expect(shape.slice(shape.indexOf('bd-wall-cutouts'))).toEqual([
+        'bd-wall-cutouts',
+        'bd-handles',
+        'bd-pull-tab',
+      ]);
+      expect(railTargets[3]).not.toContain('bd-top-rim');
     });
 
     it('starts on Shape with the Selection slot disabled', () => {
@@ -94,9 +101,9 @@ describe('ParameterPanel', () => {
     it('switches pages when a category is picked', () => {
       render(<ParameterPanel />);
 
-      fireEvent.click(screen.getByRole('tab', { name: 'Lid' }));
-      expect(screen.getByRole('tab', { name: 'Lid' })).toHaveAttribute('aria-selected', 'true');
-      expect(useDesignerStore.getState().ui.activeCategory).toBe('lid');
+      fireEvent.click(screen.getByRole('tab', { name: 'Top' }));
+      expect(screen.getByRole('tab', { name: 'Top' })).toHaveAttribute('aria-selected', 'true');
+      expect(useDesignerStore.getState().ui.activeCategory).toBe('top');
     });
 
     it('marks the rail item of the group that holds the change', () => {
@@ -109,8 +116,22 @@ describe('ParameterPanel', () => {
       render(<ParameterPanel />);
       const dot = (name: string) =>
         screen.getByRole('tab', { name }).querySelector('[data-testid="rail-modified-dot"]');
-      expect(dot('Lid')).not.toBeNull();
-      expect(dot('Shape')).toBeNull();
+      expect(dot('Shape')).not.toBeNull();
+      expect(dot('Top')).toBeNull();
+    });
+
+    it('marks Top, not Base, when the stacking lip is turned off', () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false },
+        },
+      });
+      render(<ParameterPanel />);
+      const dot = (name: string) =>
+        screen.getByRole('tab', { name }).querySelector('[data-testid="rail-modified-dot"]');
+      expect(dot('Top')).not.toBeNull();
+      expect(dot('Base')).toBeNull();
     });
 
     it('marks a category whose params moved off the defaults', () => {

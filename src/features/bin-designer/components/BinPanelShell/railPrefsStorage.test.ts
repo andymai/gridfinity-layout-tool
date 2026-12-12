@@ -8,9 +8,14 @@ describe('railPrefsStorage', () => {
     localStorage.clear();
   });
 
-  it('opens Lid for a stored features page', () => {
+  it('opens Top for a stored features page', () => {
     localStorage.setItem(KEY, 'features');
-    expect(loadLastCategory()).toBe('lid');
+    expect(loadLastCategory()).toBe('top');
+  });
+
+  it('opens Top for a stored lid page', () => {
+    localStorage.setItem(KEY, 'lid');
+    expect(loadLastCategory()).toBe('top');
   });
 
   it('opens Finishing for a stored style page', () => {
@@ -24,7 +29,7 @@ describe('railPrefsStorage', () => {
   });
 
   it('round-trips every group', () => {
-    for (const group of ['shape', 'lid', 'interior', 'base', 'finishing'] as const) {
+    for (const group of ['shape', 'top', 'interior', 'base', 'finishing'] as const) {
       saveLastCategory(group);
       expect(loadLastCategory()).toBe(group);
     }

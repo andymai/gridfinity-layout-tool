@@ -1021,7 +1021,7 @@ const binAnatomyLidNeedsLip: Shot = {
     });
     await s.ui.preReveal(enable);
     await s.ui.hideCursor();
-    await s.still(await panelCrop(s, groupHeader(s, label('binDesigner.group.lid')), enable), 1.5);
+    await s.still(await panelCrop(s, groupHeader(s, label('binDesigner.group.top')), enable), 1.5);
   },
 };
 

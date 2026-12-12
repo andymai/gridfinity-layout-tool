@@ -1,1 +1,0 @@
-export { LidGroup } from './LidGroup';
