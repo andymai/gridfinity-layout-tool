@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { Cutout, KnifeSpec } from '@/features/bin-designer/types';
@@ -71,6 +72,17 @@ describe('KnifeRestSection', () => {
     setParams({ cutouts: [{ ...KNIFE_SLOT, knife: { ...CHEF, openEnd: undefined } }] });
     render(<KnifeRestSection />);
     expect(screen.getByText('binDesigner.knifeRest.needsSlots')).toBeInTheDocument();
+  });
+
+  it('plays a clip of the rest from the dot beside its toggle', async () => {
+    const user = userEvent.setup();
+    render(<KnifeRestSection />);
+    await user.click(
+      screen.getByRole('button', {
+        name: 'binDesigner.featureTip.watch binDesigner.knifeRest.title',
+      })
+    );
+    expect(screen.getByText('binDesigner.featureTip.knifeRest')).toBeInTheDocument();
   });
 
   it('turns the rest on with a bare enabled config', () => {

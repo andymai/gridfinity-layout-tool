@@ -41,6 +41,10 @@ import interiorFilletDark from './clips/interiorFillet.dark.mp4';
 import interiorFilletDarkPoster from './clips/interiorFillet.dark.webp';
 import interiorFilletLight from './clips/interiorFillet.light.mp4';
 import interiorFilletLightPoster from './clips/interiorFillet.light.webp';
+import knifeRestDark from './clips/knifeRest.dark.mp4';
+import knifeRestDarkPoster from './clips/knifeRest.dark.webp';
+import knifeRestLight from './clips/knifeRest.light.mp4';
+import knifeRestLightPoster from './clips/knifeRest.light.webp';
 import labelPlatesDark from './clips/labelPlates.dark.mp4';
 import labelPlatesDarkPoster from './clips/labelPlates.dark.webp';
 import labelPlatesLight from './clips/labelPlates.light.mp4';
@@ -65,6 +69,10 @@ import lightweightFloorDark from './clips/lightweightFloor.dark.mp4';
 import lightweightFloorDarkPoster from './clips/lightweightFloor.dark.webp';
 import lightweightFloorLight from './clips/lightweightFloor.light.mp4';
 import lightweightFloorLightPoster from './clips/lightweightFloor.light.webp';
+import lipNotchesDark from './clips/lipNotches.dark.mp4';
+import lipNotchesDarkPoster from './clips/lipNotches.dark.webp';
+import lipNotchesLight from './clips/lipNotches.light.mp4';
+import lipNotchesLightPoster from './clips/lipNotches.light.webp';
 import magnetCrushRibsDark from './clips/magnetCrushRibs.dark.mp4';
 import magnetCrushRibsDarkPoster from './clips/magnetCrushRibs.dark.webp';
 import magnetCrushRibsLight from './clips/magnetCrushRibs.light.mp4';
@@ -101,6 +109,10 @@ import slantDark from './clips/slant.dark.mp4';
 import slantDarkPoster from './clips/slant.dark.webp';
 import slantLight from './clips/slant.light.mp4';
 import slantLightPoster from './clips/slant.light.webp';
+import slideTrayDark from './clips/slideTray.dark.mp4';
+import slideTrayDarkPoster from './clips/slideTray.dark.webp';
+import slideTrayLight from './clips/slideTray.light.mp4';
+import slideTrayLightPoster from './clips/slideTray.light.webp';
 import stackingLipDark from './clips/stackingLip.dark.mp4';
 import stackingLipDarkPoster from './clips/stackingLip.dark.webp';
 import stackingLipLight from './clips/stackingLip.light.mp4';
@@ -152,7 +164,10 @@ export type FeatureTipId =
   | 'screwHoles'
   | 'magnetCrushRibs'
   | 'floorText'
-  | 'lidText';
+  | 'lidText'
+  | 'lipNotches'
+  | 'slideTray'
+  | 'knifeRest';
 
 export interface FeatureTipClip {
   readonly video: string;
@@ -377,6 +392,27 @@ export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTip>> = {
     clips: {
       light: { video: lidTextLight, poster: lidTextLightPoster },
       dark: { video: lidTextDark, poster: lidTextDarkPoster },
+    },
+  },
+  lipNotches: {
+    captionKey: 'binDesigner.featureTip.lipNotches',
+    clips: {
+      light: { video: lipNotchesLight, poster: lipNotchesLightPoster },
+      dark: { video: lipNotchesDark, poster: lipNotchesDarkPoster },
+    },
+  },
+  knifeRest: {
+    captionKey: 'binDesigner.featureTip.knifeRest',
+    clips: {
+      light: { video: knifeRestLight, poster: knifeRestLightPoster },
+      dark: { video: knifeRestDark, poster: knifeRestDarkPoster },
+    },
+  },
+  slideTray: {
+    captionKey: 'binDesigner.featureTip.slideTray',
+    clips: {
+      light: { video: slideTrayLight, poster: slideTrayLightPoster },
+      dark: { video: slideTrayDark, poster: slideTrayDarkPoster },
     },
   },
 };

@@ -23,6 +23,7 @@ import {
   KNIFE_REST_MIN_GROOVE_DEPTH_MM,
   KNIFE_REST_MAX_GROOVE_DEPTH_MM,
 } from '@/features/bin-designer/types';
+import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { FieldLabel, OptionNotes, StepperField } from '../shared';
 import { useKnifeRestSection } from './useKnifeRestSection';
@@ -47,6 +48,7 @@ export function KnifeRestSection() {
       onChange={handlers.toggle}
       valueSummary={meta.summary}
       disabledReason={meta.disabledReason}
+      badge={<FeatureTip tip="knifeRest" feature={t('binDesigner.knifeRest.title')} />}
       primaryControls={
         <>
           <div>

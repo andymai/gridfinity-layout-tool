@@ -477,6 +477,54 @@ const lidText = sweepTip({
   lid: 0,
 });
 
+// A grid line runs across the middle of each wall, where the notch sits.
+const lipNotches = fadeTip({
+  id: 'lipNotches',
+  color: CLOUD,
+  states: [
+    { ...BIN, base: { lipNotches: false } },
+    { ...BIN, base: { lipNotches: true } },
+  ],
+  camera: { ...CLIP_CAMERA, az: -110, el: 45 },
+  part: { x: [0.3, 1], y: [0.55, 1], z: [0.55, 1] },
+});
+
+// The default rail sits 21 mm below the rim, deeper than a 4-unit wall.
+const TALL_BIN = { ...BIN, height: 6 };
+
+const slideTray = fadeTip({
+  id: 'slideTray',
+  color: CLOUD,
+  states: [TALL_BIN, { ...TALL_BIN, slide: { enabled: true } }],
+});
+
+interface ExamplesModule {
+  KNIFE_BLOCK_EXAMPLES: readonly { params: ParamOverrides }[];
+}
+
+/** The gallery's knife block, which the slot shapes make too long to write out here. */
+const knifeRest: Tip = {
+  id: 'knifeRest',
+  color: CLOUD,
+  async capture(context) {
+    const block = await context.stage.page.evaluate(async () => {
+      const { KNIFE_BLOCK_EXAMPLES } = (await import(
+        '/src/features/bin-designer/data/examples/knifeBlock.ts' satisfies string
+      )) as ExamplesModule;
+      const first = KNIFE_BLOCK_EXAMPLES.at(0);
+      if (!first) throw new Error('no knife block example');
+      return first.params;
+    });
+    return fadeTip({
+      id: 'knifeRest',
+      color: CLOUD,
+      states: [{ ...block, knifeRest: { enabled: false } }, block],
+      camera: { ...CLIP_CAMERA, az: -35, el: 40 },
+      part: { x: [0.4, 1], y: [0, 1], z: [0, 1] },
+    }).capture(context);
+  },
+};
+
 const LABELLED = { ...BIN, compartments: COMPARTMENTS, label: { enabled: true } };
 
 const multiColor = fadeTip({
@@ -738,4 +786,7 @@ export const TIPS_3D: readonly Tip[] = [
   magnetCrushRibs,
   floorText,
   lidText,
+  lipNotches,
+  slideTray,
+  knifeRest,
 ];
