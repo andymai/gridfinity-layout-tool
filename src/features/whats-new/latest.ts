@@ -14,7 +14,7 @@ export interface LatestEntry {
  * `latest.test.ts` asserts this matches the head of `WHATS_NEW_ENTRIES`, so the
  * duplication cannot drift past CI or the pre-commit check.
  */
-export const LATEST_ENTRIES: readonly LatestEntry[] = [{ id: 'taper-draft' }];
+export const LATEST_ENTRIES: readonly LatestEntry[] = [{ id: 'cost-currency' }];
 
 /**
  * The newest entry shown today. A scheduled entry counts only from its start

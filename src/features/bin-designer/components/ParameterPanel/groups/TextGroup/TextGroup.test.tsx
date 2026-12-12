@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TextGroup } from './TextGroup';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
@@ -31,7 +31,7 @@ describe('TextGroup', () => {
     expect(container.querySelector('[data-help-target="bd-type"]')).toBeNull();
   });
 
-  it('shows floor text first, then typography, once the design carries text', () => {
+  it('shows walls first, then floor text, then typography, once the design carries text', () => {
     useDesignerStore.setState({
       params: {
         ...DEFAULT_BIN_PARAMS,
@@ -40,9 +40,11 @@ describe('TextGroup', () => {
     });
     const { container } = render(<TextGroup />);
     const targets = helpTargets(container);
+    const walls = targets.indexOf('bd-wall-text');
     const floorText = targets.indexOf('bd-floor-text');
     const type = targets.indexOf('bd-type');
-    expect(floorText).toBe(0);
+    expect(walls).toBe(0);
+    expect(floorText).toBeGreaterThan(walls);
     expect(type).toBeGreaterThan(floorText);
   });
 
@@ -60,6 +62,12 @@ describe('TextGroup', () => {
     const link = screen.getByRole('button', { name: /binDesigner\.textGroup\.linkAria/ });
     expect(floorText?.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(type?.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+
+  it('shows the wall text toggle, which opens the four wall boxes', () => {
+    const { getByRole, getAllByRole } = render(<TextGroup />);
+    fireEvent.click(getByRole('switch', { name: 'binDesigner.walls.text.heading' }));
+    expect(getAllByRole('textbox', { name: 'binDesigner.walls.text.sideAria' })).toHaveLength(4);
   });
 
   it('shows typography when a linked bin captions the blank label tab', () => {

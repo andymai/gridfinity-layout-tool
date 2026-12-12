@@ -74,6 +74,7 @@ function source(library: LayoutLibrary | null, layouts: Record<string, Layout>):
             layerHeightMm: 0.2,
             infillPercent: 15,
             filamentCostPerKg: 20,
+            currency: null,
             maxPrintHeightMm: 250,
           },
         })

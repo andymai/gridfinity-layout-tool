@@ -124,8 +124,8 @@ The bin designer panel puts its settings in six groups. Click a group to open it
 | <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                                  |
 | <Ui k="binDesigner.group.interior" />  | Compartments, dividers, label tabs, label slots, finger scoop and more                |
 | <Ui k="binDesigner.group.base" />      | Feet, magnets, screws and drainage holes                                              |
-| <Ui k="binDesigner.group.text" />      | Floor text and typography                                                             |
-| <Ui k="binDesigner.group.finishing" /> | Wall text, colors and wall patterns                                                   |
+| <Ui k="binDesigner.group.text" />      | Wall text, floor text and typography                                                  |
+| <Ui k="binDesigner.group.finishing" /> | Colors and wall patterns                                                              |
 
 This is the <Ui k="binDesigner.panel.viewAsScroll" /> view, the default, and every bin designer page in these docs uses it. A switch next to the search field at the top of the panel also offers <Ui k="binDesigner.panel.viewAsRail" />, a more compact view of the same settings.
 

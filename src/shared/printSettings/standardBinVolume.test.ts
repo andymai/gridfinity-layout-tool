@@ -7,7 +7,7 @@ import {
   lowProfileBaseSaving,
   type LowProfileRelief,
 } from '@/shared/printSettings/standardBinVolume';
-import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, PLA_DENSITY } from '@/shared/printSettings';
 
 /**
  * Ground-truth solid volumes (mm³) measured from the REAL OCCT generator via
@@ -147,7 +147,7 @@ describe('standardBinVolume', () => {
       expect(est.volumeMm3).toBe(10_000);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
-      expect(est.costUSD).toBeGreaterThan(0);
+      expect(est.cost).toBeGreaterThan(0);
     });
 
     it('matches the standard-bin math for the same volume', () => {
@@ -173,7 +173,7 @@ describe('standardBinVolume', () => {
       expect(est.gramsFilament).toBeGreaterThan(0);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
-      expect(est.costUSD).toBeGreaterThan(0);
+      expect(est.cost).toBeGreaterThan(0);
     });
 
     it('filament length matches the OCCT solid volume conversion (1×1×3u ≈ 6.13m)', () => {
@@ -183,11 +183,20 @@ describe('standardBinVolume', () => {
       expect(est.metersFilament).toBeLessThan(6.13 * 1.1);
     });
 
+    it('leaves the cost unrounded, for the display to round to the currency', () => {
+      const est = estimateStandardBinFilament(2, 2, 3, {
+        ...DEFAULT_PRINT_SETTINGS,
+        filamentCostPerKg: 6.789,
+      });
+      const grams = (est.volumeMm3 / 1000) * PLA_DENSITY;
+      expect(est.cost).toBeCloseTo((grams / 1000) * 6.789, 4);
+    });
+
     it('is monotonic: larger bins cost more and take longer', () => {
       const small = estimateStandardBinFilament(1, 1, 3);
       const large = estimateStandardBinFilament(3, 3, 3);
       expect(large.metersFilament).toBeGreaterThan(small.metersFilament);
-      expect(large.costUSD).toBeGreaterThan(small.costUSD);
+      expect(large.cost).toBeGreaterThan(small.cost);
       expect(large.printTimeMinutes).toBeGreaterThan(small.printTimeMinutes);
     });
 

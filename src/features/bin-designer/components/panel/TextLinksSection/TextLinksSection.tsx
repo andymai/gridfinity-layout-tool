@@ -1,9 +1,3 @@
-/**
- * Links from the Text group to text the user edits elsewhere: label tab
- * captions and engraved cutout labels. Each row appears only while its source
- * is on, so it never opens a place with nothing to edit.
- */
-
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, ChevronDownIcon } from '@/design-system';

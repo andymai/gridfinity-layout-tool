@@ -53,6 +53,22 @@ describe('Combobox', () => {
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 
+  it('stacks its list above a modal dialog that holds the field', () => {
+    render(
+      <div role="dialog" aria-modal="true" style={{ zIndex: 53 }}>
+        <Harness />
+      </div>
+    );
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+    expect(screen.getByRole('listbox')).toHaveStyle({ zIndex: '54' });
+  });
+
+  it('keeps its own layer outside a modal dialog', () => {
+    render(<Harness />);
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+    expect(screen.getByRole('listbox').style.zIndex).toBe('');
+  });
+
   it('highlights no option until the arrow keys move the highlight', () => {
     render(<Harness />);
     const input = screen.getByRole('combobox', { name: 'Label' });

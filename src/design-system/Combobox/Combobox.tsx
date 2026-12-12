@@ -110,6 +110,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // list that opens under a resting pointer would otherwise pick Enter's row.
   const [activeIndex, setActiveIndex] = useState(-1);
   const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [layer, setLayer] = useState<number | undefined>(undefined);
 
   const hasOptions = options.length > 0;
   const open =
@@ -125,6 +126,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // Position the portal list under the field.
   useLayoutEffect(() => {
     if (!open) return;
+    // Portaled to the body, the list would sit under a modal dialog holding the
+    // field, so it stacks one above that dialog instead.
+    const host = wrapperRef.current?.closest<HTMLElement>('[aria-modal="true"]');
+    const hostLayer = host ? Number.parseInt(getComputedStyle(host).zIndex, 10) : Number.NaN;
+    setLayer(Number.isFinite(hostLayer) ? hostLayer + 1 : undefined);
     const update = () => {
       const r = wrapperRef.current?.getBoundingClientRect();
       if (r) setRect({ top: r.bottom + 4, left: r.left, width: r.width });
@@ -277,7 +283,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             id={listboxId}
             role="listbox"
             className="fixed z-50 max-h-72 overflow-y-auto rounded-lg border border-stroke bg-surface-elevated py-1 shadow-xl scrollbar-thin"
-            style={{ top: rect.top, left: rect.left, width: rect.width }}
+            style={{ top: rect.top, left: rect.left, width: rect.width, zIndex: layer }}
           >
             {options.map((option, index) => {
               const active = index === activeIndex;

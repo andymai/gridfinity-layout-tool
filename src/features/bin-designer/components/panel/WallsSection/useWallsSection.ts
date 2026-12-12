@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
@@ -9,14 +9,7 @@ import {
 } from '@/features/bin-designer/constants';
 import { useTranslation } from '@/i18n';
 import { getFeatureStatus } from '@/shared/constraints';
-import type {
-  TextMode,
-  WallPatternType,
-  TextAnchor,
-  WallPatternSides,
-  WallTextFace,
-  WallTextSide,
-} from '@/features/bin-designer/types';
+import type { WallPatternType, WallPatternSides } from '@/features/bin-designer/types';
 import type { Side } from '../shared';
 import {
   DEFAULT_PATTERN_SCALE,
@@ -25,12 +18,9 @@ import {
   PATTERN_WEB_THICKNESS_MAX,
   PATTERN_WEB_THICKNESS_MIN,
   WALL_PATTERN_SIDES,
-  WALL_TEXT_SIDES,
   isKumikoPattern,
-  wallTextFace,
 } from '@/features/bin-designer/types';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { insideWallTextBlock } from '@/shared/utils/insideWallTextPlan';
 import {
   LABEL_PLATE_HEIGHT_MM,
   effectiveLabelSocketClearance,
@@ -50,37 +40,17 @@ import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimens
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 
 export function useWallsSection() {
-  const {
-    wallThickness,
-    wallPattern,
-    params,
-    setParam,
-    updateWallPattern,
-    setWallText,
-    clearWallText,
-    setSurfaceTextAnchor,
-    setSurfaceTextStyle,
-    setWallTextFace,
-    setInsideTextAnchor,
-    updateWallLabelSlots,
-    currentDesignId,
-  } = useDesignerStore(
-    useShallow((s) => ({
-      wallThickness: s.params.wallThickness,
-      wallPattern: s.params.wallPattern,
-      params: s.params,
-      setParam: s.setParam,
-      updateWallPattern: s.updateWallPattern,
-      setWallText: s.setWallText,
-      clearWallText: s.clearWallText,
-      setSurfaceTextAnchor: s.setSurfaceTextAnchor,
-      setSurfaceTextStyle: s.setSurfaceTextStyle,
-      setWallTextFace: s.setWallTextFace,
-      setInsideTextAnchor: s.setInsideTextAnchor,
-      updateWallLabelSlots: s.updateWallLabelSlots,
-      currentDesignId: s.currentDesignId,
-    }))
-  );
+  const { wallThickness, wallPattern, params, setParam, updateWallPattern, updateWallLabelSlots } =
+    useDesignerStore(
+      useShallow((s) => ({
+        wallThickness: s.params.wallThickness,
+        wallPattern: s.params.wallPattern,
+        params: s.params,
+        setParam: s.setParam,
+        updateWallPattern: s.updateWallPattern,
+        updateWallLabelSlots: s.updateWallLabelSlots,
+      }))
+    );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const t = useTranslation();
 
@@ -266,78 +236,6 @@ export function useWallsSection() {
     return undefined;
   }, [dividersAvailableReason, dividersFit, params.style, t]);
 
-  // ── Wall surface text ─────────────────────────────────────────
-  // Mirrors the worker gate in `wallTextLayout.ts`: only polygon bins skip
-  // wall text. A solid bin's outer face is the same wall as a hollow one's —
-  // the glyphs land on it identically, whatever is behind them.
-  const wallTexts = params.surfaceText?.walls ?? {};
-  const wallTextAnchor: TextAnchor =
-    params.surfaceText?.allWallsStyle?.anchor ?? params.textDefaults.anchor;
-  const wallTextMode: TextMode =
-    params.surfaceText?.allWallsStyle?.mode ?? params.textDefaults.mode;
-  const hasAnyWallText = Object.values(wallTexts).some(
-    (text) => typeof text === 'string' && text.trim() !== ''
-  );
-  const wallTextDisabledReason = isPartialMask(params.cellMask)
-    ? t('binDesigner.walls.text.disabledPolygon')
-    : undefined;
-
-  const wallTextFaces = Object.fromEntries(
-    WALL_TEXT_SIDES.map((side) => [side, wallTextFace(params.surfaceText, side)])
-  ) as Record<WallTextSide, WallTextFace>;
-  const anyWallTextInside = WALL_TEXT_SIDES.some((side) => wallTextFaces[side] === 'inside');
-  const insideTextAnchor: TextAnchor = params.surfaceText?.insideStyle?.anchor ?? wallTextAnchor;
-  const insideFaceBlocks = Object.fromEntries(
-    WALL_TEXT_SIDES.map((side) => [side, insideWallTextBlock(params, side)])
-  ) as Record<WallTextSide, ReturnType<typeof insideWallTextBlock>>;
-  // Solid blocks every wall at once, so it is said once for the section; a
-  // scoop blocks its own wall and is said under that wall.
-  const insideFaceSolidNote = WALL_TEXT_SIDES.some((side) => insideFaceBlocks[side] === 'solid')
-    ? t('binDesigner.walls.text.face.solidNote')
-    : undefined;
-  const insideFaceScoopNote = t('binDesigner.walls.text.face.scoopNote');
-
-  // Wall-text is gated behind a toggle (matching the sibling cutout/handle
-  // sections). The open state is UI-only — deriving it as `local || hasText`
-  // means a loaded design with saved wall text opens expanded without a
-  // migration, and stays in sync when the active design switches (no remount).
-  const [wallTextOpen, setWallTextOpen] = useState(false);
-  // Reset the local open flag when the active design changes so an opened-but-
-  // empty toggle on one design doesn't carry into the next (the panel hook
-  // isn't remounted on design switch). React's "adjust state during render"
-  // pattern — no effect. `local || hasText` still auto-opens a design that
-  // ships with saved wall text.
-  const [wallTextDesignId, setWallTextDesignId] = useState(currentDesignId);
-  if (wallTextDesignId !== currentDesignId) {
-    setWallTextDesignId(currentDesignId);
-    setWallTextOpen(false);
-  }
-  const isWallTextOpen = wallTextOpen || hasAnyWallText;
-  const toggleWallText = useCallback(() => {
-    if (isWallTextOpen) {
-      // Off clears every wall (and its per-wall styles) so the geometry matches
-      // the toggle, the same semantics as the other FeatureToggle sections.
-      clearWallText();
-      setWallTextOpen(false);
-    } else {
-      setWallTextOpen(true);
-    }
-  }, [isWallTextOpen, clearWallText]);
-
-  // Adapter matching the deferred-commit input's (id, value) signature; the
-  // id slot carries the wall side index into WALL_TEXT_SIDES.
-  const commitWallTextAt = useCallback(
-    (index: number, value: string) => setWallText(WALL_TEXT_SIDES[index], value),
-    [setWallText]
-  );
-
-  const setTextMode = useCallback(
-    (mode: TextMode) => {
-      setSurfaceTextStyle({ ...params.surfaceText?.allWallsStyle, mode });
-    },
-    [params.surfaceText, setSurfaceTextStyle]
-  );
-
   // ── Vertical label slots ──────────────────────────────────────────
   const labelSlots = useMemo(() => resolveWallLabelSlots(params), [params]);
   // Planned as if on, so the refusals that disable the toggle are known
@@ -449,18 +347,6 @@ export function useWallsSection() {
       dividersEnabled,
       dividersAvailableReason,
       dividersNote,
-      wallTexts,
-      wallTextAnchor,
-      wallTextMode,
-      hasAnyWallText,
-      wallTextDisabledReason,
-      wallTextFaces,
-      anyWallTextInside,
-      insideTextAnchor,
-      insideFaceBlocks,
-      insideFaceSolidNote,
-      insideFaceScoopNote,
-      isWallTextOpen,
       labelSlotsEnabled: labelSlots.enabled,
       labelSlotSides: labelSlots.sides,
       labelSlotEveryCells: labelSlots.everyCells,
@@ -478,12 +364,6 @@ export function useWallsSection() {
       handleWebThicknessChange,
       togglePatternSide,
       handleDividersChange,
-      commitWallTextAt,
-      setSurfaceTextAnchor,
-      setWallTextFace,
-      setInsideTextAnchor,
-      setTextMode,
-      toggleWallText,
       toggleLabelSlots,
       toggleLabelSlotSide,
       stepLabelSlotEveryCells,

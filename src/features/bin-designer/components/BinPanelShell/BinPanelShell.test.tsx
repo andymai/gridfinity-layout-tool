@@ -106,6 +106,18 @@ describe('BinPanelShell', () => {
     expect(useDesignerStore.getState().ui.activeCategory).toBe('text');
   });
 
+  it('opens Text for wall text and Finishing for the wall pattern', () => {
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-wall-text' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('text');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-wall-style' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+  });
+
   it('restores a stored Text page', () => {
     localStorage.setItem('gridfinity-designer-category-v1', 'text');
     render(<BinPanelShell frame="plain" pages={pages} />);

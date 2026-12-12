@@ -82,8 +82,9 @@ describe('ParameterPanel', () => {
       expect(railTargets).toHaveLength(6);
       expect(railTargets).toEqual(groups);
       expect(railTargets[1]).toEqual(['bd-top-rim', 'bd-lid']);
-      expect(railTargets[4]).toEqual(['bd-floor-text']);
+      expect(railTargets[4]).toEqual(['bd-wall-text', 'bd-floor-text']);
       expect(railTargets[5]).not.toContain('bd-floor-text');
+      expect(railTargets[5]).not.toContain('bd-wall-text');
       const shape = railTargets[0];
       expect(shape.slice(shape.indexOf('bd-wall-cutouts'))).toEqual([
         'bd-wall-cutouts',

@@ -121,7 +121,7 @@ Flat letters show only in a second filament, so the picker offers Flat only when
 
 Wall text puts a caption on the side of the bin, on the outside or the inside.
 
-1. Open the <Ui k="binDesigner.group.finishing" /> group and turn on <Ui k="binDesigner.walls.text.heading" />.
+1. Open the <Ui k="binDesigner.group.text" /> group and turn on <Ui k="binDesigner.walls.text.heading" />. It's the first section, above floor text.
 2. Type text in the box for each wall that needs it.
 3. Under each box, pick <Ui k="binDesigner.walls.text.face.outside" /> or <Ui k="binDesigner.walls.text.face.inside" />.
 
@@ -129,7 +129,7 @@ The finish and the position under the wall boxes apply to all four walls. Lid an
 
 Inside text reads from inside the bin, so a caption on the back wall faces you when you open the drawer. The text goes in the clear area of each wall, away from cutouts and handles. Inside text also stays clear of dividers, scoops and label tabs. A solid bin has no inside face, and custom-shape bins take no wall text.
 
-<Screenshot id="designer-labels-and-text-wall-text" alt="Wall text is turned on and Cables is typed in the Front box, with Outside picked under it. The front of the bin then shows CABLES engraved." spec="Bin designer, bin 3 x 2 x 4. Close-up of the Finishing group: turn on Wall text, type Cables in the Front box. Outside and Engrave are the defaults. Cut to the bin in the Front view." />
+<Screenshot id="designer-labels-and-text-wall-text" alt="Wall text is turned on and Cables is typed in the Front box, with Outside picked under it. The front of the bin then shows CABLES engraved." spec="Bin designer, bin 3 x 2 x 4. Close-up of the Text group: turn on Wall text, type Cables in the Front box. Outside and Engrave are the defaults. Cut to the bin in the Front view." />
 
 ## Add floor and lid text
 
