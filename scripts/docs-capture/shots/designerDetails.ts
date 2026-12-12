@@ -1393,8 +1393,12 @@ const versions: Shot = {
     // The closed dialog hands focus back to its trigger, which would show a focus ring.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const button = await s.box(open);
-    // Ends in the gap before the language menu, so no header control is cut in half.
-    const header: Rect = { x: button.x + button.width + 6 - 500, y: 0, width: 500, height: 375 };
+    // Ends in the gap before the language menu, so no header control is cut in
+    // half. Starts in the panel's blank right padding at the earliest, so the
+    // design name above it shows whole and no panel control shows.
+    const end = button.x + button.width + 6;
+    const start = Math.max(PANEL.x + PANEL.width - 24, end - 500);
+    const header: Rect = { x: start, y: 0, width: end - start, height: ((end - start) * 3) / 4 };
     const list = frameAround({ ...naming, height: naming.height + 70 }, 20, 4 / 3, WINDOW);
     await s.ui.park(header.x + header.width * 0.7, header.y + header.height * 0.6);
     await s.take(
