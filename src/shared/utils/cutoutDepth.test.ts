@@ -101,8 +101,10 @@ describe('cutoutDepthFrame', () => {
 });
 
 describe('cutoutFloorRange', () => {
-  it('starts a socketed bin on the socket and never cuts into it', () => {
-    expect(cutoutFloorRange(SOCKETED)).toEqual({ min: 4.75, max: 20.5, initial: 4.75 });
+  // The feet of neighbouring cells stand apart, so a floor flush with their
+  // tops would leave a slit over every seam between them.
+  it('starts a socketed bin on the thinnest floor that bridges the feet', () => {
+    expect(cutoutFloorRange(SOCKETED)).toEqual({ min: 5.35, max: 20.5, initial: 5.35 });
   });
 
   it('keeps a floor on a flat bin rather than opening onto the bed', () => {
@@ -123,8 +125,8 @@ describe('resolveCutoutDepth', () => {
     expect(resolveCutoutDepth(pocket({ depthMode: 'through' }), SOCKETED)).toBe(16.25);
   });
 
-  it('cuts down to the socket by default in floor mode', () => {
-    expect(resolveCutoutDepth(pocket({ depthMode: 'floor' }), SOCKETED)).toBe(16.25);
+  it('leaves the thinnest floor over the socket by default in floor mode', () => {
+    expect(resolveCutoutDepth(pocket({ depthMode: 'floor' }), SOCKETED)).toBe(15.65);
   });
 
   it('leaves the requested floor above the underside', () => {
@@ -138,8 +140,9 @@ describe('resolveCutoutDepth', () => {
     expect(resolveCutoutDepth(pocket({ depthMode: 'floor' }), FLAT)).toBe(19);
   });
 
-  it('never cuts into the socket, however low the floor is set', () => {
-    expect(resolveCutoutDepth(pocket({ depthMode: 'floor', floorMm: 1 }), SOCKETED)).toBe(16.25);
+  it('keeps the thinnest floor over the socket, however low the floor is set', () => {
+    expect(resolveCutoutDepth(pocket({ depthMode: 'floor', floorMm: 4.75 }), SOCKETED)).toBe(15.65);
+    expect(resolveCutoutDepth(pocket({ depthMode: 'floor', floorMm: 1 }), SOCKETED)).toBe(15.65);
   });
 
   it('keeps a shallow pocket when the floor is set above the fill', () => {

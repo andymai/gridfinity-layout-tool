@@ -75,6 +75,11 @@ describe('CutoutDepthControl', () => {
     expect(screen.queryByText('Cut depth')).not.toBeInTheDocument();
   });
 
+  it('shows the floor that prints when the stored one sits on the feet', () => {
+    renderControl([pocket({ depthMode: 'floor', floorMm: 4.75, cutDepth: 15.65 })]);
+    expect(screen.getByRole('spinbutton')).toHaveValue('5.35');
+  });
+
   it('says where a through cut opens', () => {
     renderControl([pocket({ depthMode: 'through', cutDepth: 16.25 })]);
     expect(screen.getByText('Opens out of the bottom of the bin.')).toBeInTheDocument();

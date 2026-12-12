@@ -14,6 +14,6 @@ exports[`trapezoid cutouts > 2×2 solid with a sharp trapezoid 1`] = `2236`;
 
 exports[`trapezoid cutouts > 2×2 solid with a trapezoid and a slot in a union 1`] = `2548`;
 
-exports[`trapezoid cutouts > 2×2 solid with a trapezoid held off the floor 1`] = `2240`;
+exports[`trapezoid cutouts > 2×2 solid with a trapezoid held off the floor 1`] = `2236`;
 
 exports[`trapezoid cutouts > 2×2 solid with a turned trapezoid narrowing down 1`] = `2348`;

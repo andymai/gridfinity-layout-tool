@@ -1851,14 +1851,15 @@ describe('migrateParams', () => {
         expect(unknown.cutDepth).toBe(5);
       });
 
-      // 3u on a 4.75mm socket: the default floor is the socket, all 16.25mm of fill.
+      // 3u on a 4.75mm socket: the default floor is 0.6mm over the socket, so
+      // the pocket takes 15.65mm of the 16.25mm of fill.
       it('falls back to the default floor when the stored one is broken', () => {
         const [badFloor] = migrateParams({
           cutouts: [pocket({ depthMode: 'floor', floorMm: -3 })],
         }).cutouts;
         expect(badFloor.depthMode).toBe('floor');
         expect('floorMm' in badFloor).toBe(false);
-        expect(badFloor.cutDepth).toBe(16.25);
+        expect(badFloor.cutDepth).toBe(15.65);
       });
 
       it('drops an entry edge shape the generator does not know', () => {

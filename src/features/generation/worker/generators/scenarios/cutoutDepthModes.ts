@@ -38,6 +38,28 @@ function assertOpenThrough(result: MeshData, params: BinParams): void {
   expect(columnCrossings(result, x + POCKET.width, y).length).toBeGreaterThan(0);
 }
 
+/**
+ * Centred on the bin, over the point where the four feet meet. The feet stand
+ * apart up to the top of the socket (4.75mm), so the column there holds only
+ * the floor the pocket leaves above them.
+ */
+function seamPocket(overrides: Partial<Cutout>): Cutout {
+  return pocket({ x: 30.55, y: 30.55, depthMode: 'floor', ...overrides });
+}
+
+function assertBridgesSeams(result: MeshData): void {
+  for (const [x, y] of [
+    [0, 0],
+    [0, 6],
+    [6, 0],
+  ] as const) {
+    const crossings = columnCrossings(result, x, y);
+    expect(crossings).toHaveLength(2);
+    expect(crossings[0]).toBeCloseTo(4.75, 1);
+    expect(crossings[1]).toBeCloseTo(5.35, 1);
+  }
+}
+
 export const cutoutDepthModes = [
   defineScenario('cutoutDepthModes', 'through cut opens a socketed bin to the bed', {
     params: {
@@ -153,6 +175,18 @@ export const cutoutDepthModes = [
       },
     }
   ),
+  defineScenario('cutoutDepthModes', 'floored pocket bridges the seams at its default floor', {
+    params: { style: 'solid', base: SOCKETED, height: 4, cutouts: [seamPocket({})] },
+    forExport: true,
+    assert: 'structural',
+    customAssert: assertBridgesSeams,
+  }),
+  defineScenario('cutoutDepthModes', 'floored pocket bridges the seams at a floor on the feet', {
+    params: { style: 'solid', base: SOCKETED, height: 4, cutouts: [seamPocket({ floorMm: 4.75 })] },
+    forExport: true,
+    assert: 'structural',
+    customAssert: assertBridgesSeams,
+  }),
   defineScenario('cutoutDepthModes', 'floored pocket keeps its floor above the underside', {
     params: {
       style: 'solid',
