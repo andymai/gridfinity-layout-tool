@@ -72,7 +72,7 @@ The lid now has a grid of Gridfinity sockets on top. The box above locks onto it
 
 ## Step 5: Put the name on the front
 
-1. In the <Ui k="binDesigner.group.finishing" /> group, turn on <Ui k="binDesigner.walls.text.heading" />.
+1. In the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.walls.text.heading" />.
 2. Type FUSES in the box for the front wall. Keep <Ui k="binDesigner.walls.text.face.outside" />.
 
 On a shelf, you read the front of each box. The lid can't carry the name, because the grid covers its top.

@@ -1518,6 +1518,11 @@ const en: Record<string, string> = {
     'Apply a decorative pattern — hex, ribbed, grid, and more — to the outer bin walls.',
   'help.target.binDesigner.wallStyle.keywords':
     'wall pattern|surface|texture|hex|honeycomb|ribbed|grid|decorative|finish|style',
+  'help.target.binDesigner.wallText.title': 'Wall text',
+  'help.target.binDesigner.wallText.description':
+    'Put a caption on the front, back, left or right wall of the bin, on the outside or the inside.',
+  'help.target.binDesigner.wallText.keywords':
+    'wall text|engrave walls|emboss|sign|caption|side text',
   'help.target.binDesigner.floorPattern.title': 'Floor pattern',
   'help.target.binDesigner.floorPattern.description':
     'Perforate the bin floor with a drainage or ventilation pattern so water and air pass through.',
