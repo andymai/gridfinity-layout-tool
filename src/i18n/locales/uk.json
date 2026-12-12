@@ -6561,6 +6561,7 @@
   "askAi.change.buildFailed": "Попередній перегляд не побудувався: {reason}",
   "askAi.change.newDesign": "Новий дизайн: «{name}»",
   "askAi.change.previewingPockets": "Конструктор контейнерів показує зміну, а редактор вирізів позначає гнізда як привиди.",
+  "askAi.change.thinGap": "Цей проміжок залишає в найтоншому місці лише {mm} мм пластику. Від {min} мм друкується добре.",
   "askAi.pockets.add": "Додати {pocket}, {place}",
   "askAi.pockets.addSet": "Додати набір інструментів: {set}",
   "askAi.pockets.smallestBin": "Найменший контейнер: {width} × {depth} одиниць",

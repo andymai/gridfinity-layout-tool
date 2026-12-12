@@ -3,6 +3,7 @@ import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import type { ArrangeOp } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
@@ -179,6 +180,89 @@ describe('arrangeRules', () => {
         rules
       )
     ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('packs at a gap under 1.2 mm down to two lines of the nozzle, and gives the card the thinnest plastic', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    useDesignerStore.getState().setParams({
+      cutouts: [pocket('a', 5, 5), pocket('b', 40, 5), pocket('c', 70, 20)],
+    });
+    const nozzle = (nozzleSizeMm: number) => {
+      const { printSettings } = useSettingsStore.getState().settings;
+      useSettingsStore
+        .getState()
+        .updateSetting('printSettings', { ...printSettings, nozzleSizeMm });
+    };
+    const arrange = (value: Record<string, unknown>) =>
+      prepareCutoutChanges(
+        params(),
+        {
+          summary: 'Pack',
+          set: [{ path: 'arrange.1', value: { ids: ['a', 'b', 'c'], ...value } }],
+        },
+        rules
+      );
+    nozzle(0.4);
+    const packed = arrange({ gap: 1 });
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    expect(packed.thinMm).toBeCloseTo(1, 6);
+    expect(rules.issues(packed.params)).toContainEqual(
+      expect.objectContaining({ kind: 'thin', mm: expect.closeTo(1, 6) })
+    );
+    expect(arrange({ gap: 0.8 })).toMatchObject({
+      kind: 'preview',
+      thinMm: expect.closeTo(0.8, 6),
+    });
+    const wide = arrange({});
+    expect(wide).toMatchObject({ kind: 'preview' });
+    expect(wide).not.toHaveProperty('thinMm');
+    expect(arrange({ gap: 0.5 })).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'arrange.1',
+        reason: expect.stringContaining('Plastic can go down to 0.8 mm, two lines of the nozzle'),
+      },
+    });
+    // Wider pockets after the packing leave 0.9 mm, which the reader did not ask for.
+    const widened = prepareCutoutChanges(
+      params(),
+      {
+        summary: 'Pack, then widen',
+        set: [
+          { path: 'arrange.1', value: { ids: ['a', 'b', 'c'], gap: 1.1 } },
+          ...['a', 'b', 'c'].map((id) => ({ path: `${id}.width`, value: 10.2 })),
+        ],
+      },
+      rules
+    );
+    expect(widened).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('0.9 mm of plastic between pockets') },
+    });
+    nozzle(0.6);
+    expect(arrange({ gap: 1 })).toMatchObject({
+      kind: 'refused',
+      data: {
+        reason: expect.stringContaining('under the 1.2 mm that prints well. Give a larger gap'),
+      },
+    });
+    nozzle(0.4);
+    // A new pocket that already sits where the packing puts it stays put, and keeps the gap.
+    useDesignerStore.getState().setParams({ cutouts: [pocket('b', 40, 30)] });
+    const stays = prepareCutoutChanges(
+      params(),
+      {
+        summary: 'Add, then pack',
+        set: [
+          { path: 'new.1', value: { shape: 'rectangle', x: 1, y: 1, width: 10, depth: 9 } },
+          { path: 'arrange.1', value: { gap: 1, turn: false } },
+        ],
+      },
+      rules
+    );
+    if (stays.kind !== 'preview') throw new Error(JSON.stringify(stays));
+    expect(stays.rows.find((row) => row.kind === 'add')?.after).toMatchObject({ x: 1, y: 1 });
+    expect(stays.thinMm).toBeCloseTo(1, 6);
   });
 
   it.each([

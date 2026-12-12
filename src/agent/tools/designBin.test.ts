@@ -745,6 +745,22 @@ describe('runDesignBin with pockets', () => {
       { x: 60, y: 12 },
     ]);
     expect(packed.data?.floor?.room).toBeUndefined();
+    // No card shows thin plastic to the reader here, so a gap keeps the plastic that prints well.
+    const square = { shape: 'rectangle', x: 60, y: 12, width: 16, depth: 16 };
+    const narrow = await runDesignBin(
+      {
+        ...tray,
+        pockets: [
+          two[0],
+          { path: 'new.2', value: square },
+          { path: 'arrange.1', value: { gap: 1 } },
+        ],
+      },
+      context
+    );
+    expect(narrow.isError).toBe(true);
+    expect(narrow.content).toContain('leaves 1 mm of plastic');
+    expect(narrow.content).toContain('under the 1.2 mm that prints well. Give a larger gap');
 
     const tight = await runDesignBin(
       { ...tray, pockets: [two[0], { path: 'fit.1', value: {} }] },

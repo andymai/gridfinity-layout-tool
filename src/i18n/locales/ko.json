@@ -6063,6 +6063,7 @@
   "askAi.change.buildFailed": "미리보기를 만들지 못했습니다: {reason}",
   "askAi.change.newDesign": "새 디자인: “{name}”",
   "askAi.change.previewingPockets": "빈 디자이너에 변경 사항이 표시되고, 컷아웃 편집기가 포켓을 고스트로 표시합니다.",
+  "askAi.change.thinGap": "이 간격에서는 가장 얇은 곳의 플라스틱이 {mm}mm뿐입니다. {min}mm 이상이면 잘 인쇄됩니다.",
   "askAi.pockets.add": "{pocket} 추가, {place}",
   "askAi.pockets.addSet": "공구 세트 추가: {set}",
   "askAi.pockets.smallestBin": "가장 작은 빈: {width} × {depth} 단위",

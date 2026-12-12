@@ -7616,6 +7616,8 @@ const en: Record<string, string> = {
   'askAi.change.newDesign': 'New design: “{name}”',
   'askAi.change.previewingPockets':
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
+  'askAi.change.thinGap':
+    'The gap leaves only {mm} mm of plastic at its thinnest. {min} mm or more prints well.',
   'askAi.pockets.add': 'Add a {pocket}, {place}',
   'askAi.pockets.addSet': 'Add a tool set: {set}',
   'askAi.pockets.smallestBin': 'Smallest bin: {width} × {depth} units',

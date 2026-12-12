@@ -6561,6 +6561,7 @@
   "askAi.change.buildFailed": "Podgląd się nie zbudował: {reason}",
   "askAi.change.newDesign": "Nowy projekt: „{name}”",
   "askAi.change.previewingPockets": "Projektant pojemników pokazuje zmianę, a edytor wycięć oznacza gniazda jako duchy.",
+  "askAi.change.thinGap": "Ten odstęp zostawia w najcieńszym miejscu tylko {mm} mm plastiku. Od {min} mm drukuje się dobrze.",
   "askAi.pockets.add": "Dodaj {pocket}, {place}",
   "askAi.pockets.addSet": "Dodaj zestaw narzędzi: {set}",
   "askAi.pockets.smallestBin": "Najmniejszy pojemnik: {width} × {depth} jednostek",

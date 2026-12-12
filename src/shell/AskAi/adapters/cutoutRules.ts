@@ -1,6 +1,7 @@
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { useLayoutStore } from '@/core/store/layout';
+import { useSettingsStore } from '@/core/store/settings';
 import { photoOutline } from '@/features/ask-ai/utils/photoOutlineStore';
 import { useDesignerStore } from '@/features/bin-designer';
 import { cutoutRules as editorRules } from '@/features/bin-designer/utils/cutoutRules';
@@ -8,7 +9,7 @@ import { getStaticTranslation } from '@/i18n';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
 
-/** The cutout editor's steps, with the open design's grid mode, the layout's bed and the reader's language. */
+/** The cutout editor's steps, with the open design's grid mode, the layout's bed, the reader's nozzle and language. */
 export function cutoutRules(design: DesignRules): CutoutRules {
   const editor = editorRules(design, {
     newId: generateUUID,
@@ -20,6 +21,7 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     }),
     maxSetWidthMm: () => setLimitOnBed(useLayoutStore.getState().layout.printBedSize),
     halfGridMode: () => useDesignerStore.getState().ui.halfGridMode,
+    nozzleMm: () => useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
   });
   return { ...editor, tracedOutline: photoOutline };
 }

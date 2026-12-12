@@ -6397,6 +6397,7 @@
   "askAi.change.buildFailed": "Náhled se nesestavil: {reason}",
   "askAi.change.newDesign": "Nový návrh: „{name}“",
   "askAi.change.previewingPockets": "Návrhář přihrádek ukazuje změnu a editor výřezů označí kapsy jako průhledné.",
+  "askAi.change.thinGap": "Mezera ponechá v nejtenčím místě jen {mm} mm plastu. Dobře se tiskne {min} mm a více.",
   "askAi.pockets.add": "Přidat {pocket}, {place}",
   "askAi.pockets.addSet": "Přidat sadu nářadí: {set}",
   "askAi.pockets.smallestBin": "Nejmenší box: {width} × {depth} jednotek",
