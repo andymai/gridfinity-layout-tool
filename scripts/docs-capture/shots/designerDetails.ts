@@ -553,7 +553,6 @@ const library: Shot = {
 
 type Vec = readonly [number, number, number];
 
-/** An open-top tray as binary STL: 2 x 1 cells, 3 units tall, 1.2 mm walls on a 5 mm floor. */
 function trayStl(): Buffer {
   const [w, d, h, wall, floor] = [83.5, 41.5, 21, 1.2, 5];
   const quads: [Vec, Vec, Vec, Vec][] = [];
