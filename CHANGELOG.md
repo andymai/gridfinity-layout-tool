@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.574.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.573.1...gridfinity-layout-tool-v4.574.0) (2026-12-12)
+
+
+### Features
+
+* **ask-ai:** resize the grid in a layout change ([#5844](https://github.com/andymai/gridfinity-layout-tool/issues/5844)) ([7058ddd](https://github.com/andymai/gridfinity-layout-tool/commit/7058ddd2c6f44b8ed3d4cfacb98d559d3b63048d))
+* **designer:** give wall text its own style layer ([#5838](https://github.com/andymai/gridfinity-layout-tool/issues/5838)) ([9787d5f](https://github.com/andymai/gridfinity-layout-tool/commit/9787d5f37d05e2f899f8577ce0cff13f36dbaa43))
+* **designer:** show the scroll view's groups in the rail view ([#5845](https://github.com/andymai/gridfinity-layout-tool/issues/5845)) ([d4a1783](https://github.com/andymai/gridfinity-layout-tool/commit/d4a17833277277d75c30850afed712d10ebe4e43))
+* **factory:** let main's newer commits get a PR more merge rounds ([#5846](https://github.com/andymai/gridfinity-layout-tool/issues/5846)) ([bd60552](https://github.com/andymai/gridfinity-layout-tool/commit/bd605528a9ae57a36b4bd5409ed897abead6acb9))
+* **scan:** say why the GPU trace takes no photo, and stop waiting sooner ([#5847](https://github.com/andymai/gridfinity-layout-tool/issues/5847)) ([0ef4722](https://github.com/andymai/gridfinity-layout-tool/commit/0ef4722bc638f80d9f627f886c383daa22951889))
+
+
+### Bug Fixes
+
+* **ask-ai:** answer at the last step of a turn, and stop retrying refused changes ([#5830](https://github.com/andymai/gridfinity-layout-tool/issues/5830)) ([c6e6886](https://github.com/andymai/gridfinity-layout-tool/commit/c6e6886e0e829de9c25bf7a311bbb2c9df13ba14))
+* **ask-ai:** name each wall pattern in the design read ([#5834](https://github.com/andymai/gridfinity-layout-tool/issues/5834)) ([0175e72](https://github.com/andymai/gridfinity-layout-tool/commit/0175e7230db2f028510b7867018106217c3d096c))
+* **ask-ai:** send a ruler in a photo to Draw a ruler, and name outline ids ([#5837](https://github.com/andymai/gridfinity-layout-tool/issues/5837)) ([8cd9a72](https://github.com/andymai/gridfinity-layout-tool/commit/8cd9a7257b2c35924248dd77ff5ba28720b594f0))
+* **designer:** keep color names and short labels whole in a narrow panel ([#5833](https://github.com/andymai/gridfinity-layout-tool/issues/5833)) ([925a2f4](https://github.com/andymai/gridfinity-layout-tool/commit/925a2f444a5aad7bdac2396bf5c4af3ecd872673))
+* **designer:** keep option labels on one line in a narrow panel ([#5836](https://github.com/andymai/gridfinity-layout-tool/issues/5836)) ([6e31760](https://github.com/andymai/gridfinity-layout-tool/commit/6e3176063aa558ce233e33c9afa8adea1132f050))
+* **designer:** keep slider end labels and wall cutout steppers inside their rows ([#5831](https://github.com/andymai/gridfinity-layout-tool/issues/5831)) ([6016254](https://github.com/andymai/gridfinity-layout-tool/commit/60162545f6c6c6c0226761cd02da647d5690d9fd)), closes [#5812](https://github.com/andymai/gridfinity-layout-tool/issues/5812)
+* **designer:** keep the rail pages and the size row inside a narrow panel ([#5832](https://github.com/andymai/gridfinity-layout-tool/issues/5832)) ([f1eec35](https://github.com/andymai/gridfinity-layout-tool/commit/f1eec35b47f643672d60103f7a6870d9456b7b84))
+* **designer:** put option tiles in fewer columns when their names do not fit ([#5841](https://github.com/andymai/gridfinity-layout-tool/issues/5841)) ([af1b37e](https://github.com/andymai/gridfinity-layout-tool/commit/af1b37e5ba972fcef46c96eb07af041d1dab1d3d))
+* **generation:** move to brepjs 20.32.2 so tracked captions build in the draft ([#5843](https://github.com/andymai/gridfinity-layout-tool/issues/5843)) ([0b38dc4](https://github.com/andymai/gridfinity-layout-tool/commit/0b38dc46ead00c6c19e887cb9c21a4c1527f6030))
+
+
+### Performance
+
+* **scan:** keep the GPU up only while a scan stays open ([#5849](https://github.com/andymai/gridfinity-layout-tool/issues/5849)) ([31366ec](https://github.com/andymai/gridfinity-layout-tool/commit/31366ecacd86b1791d51b9329e64a7c58966b751))
+* **trace:** download the model weights before the source copy ([#5810](https://github.com/andymai/gridfinity-layout-tool/issues/5810)) ([e4d2146](https://github.com/andymai/gridfinity-layout-tool/commit/e4d2146f802f9b9d749fdb808a7d767840ca4e90))
+
 ## [4.573.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.573.0...gridfinity-layout-tool-v4.573.1) (2026-12-11)
 
 
