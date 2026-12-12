@@ -333,12 +333,9 @@ const lidAttachment: Shot = {
       exact: true,
     });
     await s.ui.preReveal(sw);
-    // The attachment choices end just inside this frame.
-    const group = s.page.getByRole('heading', {
-      name: label('binDesigner.group.top'),
-      exact: true,
-    });
-    const area = panelFrame((await s.box(group)).y);
+    // Top rim sits above the lid in the Top group, so the frame starts at the
+    // Lid switch; the attachment choices end just inside it.
+    const area = panelFrame((await s.box(sw)).y - 14);
     const rest = (): Promise<void> =>
       s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.55);
     await rest();
