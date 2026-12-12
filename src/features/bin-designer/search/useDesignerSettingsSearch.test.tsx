@@ -9,6 +9,7 @@ const allAvailable: ControlAvailabilityContext = {
   hasText: true,
   splitOptionsShown: true,
   slideTrayEnabled: true,
+  lidEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
 };
@@ -18,6 +19,7 @@ const restricted: ControlAvailabilityContext = {
   hasText: false,
   splitOptionsShown: false,
   slideTrayEnabled: false,
+  lidEnabled: false,
   scanAvailable: false,
   toolSetAvailable: false,
 };
@@ -130,6 +132,14 @@ describe('useDesignerSettingsSearch', () => {
     expect(top.controlId).toBe('bd-wall-text');
     expect(top.category).toBe('text');
     expect(result.current.filter((r) => r.label === 'Wall text')).toHaveLength(1);
+  });
+
+  it('opens Text for lid text, at its own section', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('lid text', allAvailable));
+    const top = result.current[0];
+    expect(top.label).toBe('Lid text');
+    expect(top.controlId).toBe('bd-lid-text');
+    expect(top.category).toBe('text');
   });
 
   it('ranks an exact-label hit first', () => {

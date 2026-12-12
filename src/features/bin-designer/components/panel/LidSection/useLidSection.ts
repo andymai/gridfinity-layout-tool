@@ -47,7 +47,6 @@ import {
   type LidGripConfig,
   type LidGripMode,
   type LidRailSide,
-  type TextMode,
 } from '@/features/bin-designer/types';
 import { planHingeLid, hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
@@ -60,7 +59,7 @@ import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { lidWallBottomZ } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { lidCutoutsAllowed } from '@/shared/utils/lidCutoutPlan';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
-import { MAX_LID_CUTOUTS, resolveLidTextStyle } from '@/features/bin-designer/types';
+import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import {
   checkLidCompatibility,
   computeDisabledRails,
@@ -142,9 +141,6 @@ export function useLidSection() {
     updateWallPattern,
     updateCutoutConfig,
     setParam,
-    setLidText,
-    setLidTextStyle,
-    currentDesignId,
     designName,
     newDesign,
     setParams,
@@ -162,9 +158,6 @@ export function useLidSection() {
       updateWallPattern: s.updateWallPattern,
       updateCutoutConfig: s.updateCutoutConfig,
       setParam: s.setParam,
-      setLidText: s.setLidText,
-      setLidTextStyle: s.setLidTextStyle,
-      currentDesignId: s.currentDesignId,
       designName: s.designName,
       newDesign: s.newDesign,
       setParams: s.setParams,
@@ -551,7 +544,6 @@ export function useLidSection() {
   // Both gated on `stackableTop`, matching the worker's split in
   // `resolveLidInputs`: the persisted lip-only flag can outlive a stack top.
   const lipOnlyTop = lid.stackableTop && lid.stackLipOnly;
-  const stackGridOwnsTop = lid.stackableTop && !lid.stackLipOnly;
   // A single-cell footprint's grid is already one pocket, so the toggle
   // emits identical geometry — say so rather than let it read as broken.
   const stackLipOnlyIsNoOp = lipOnlyTop && params.width <= 1 && params.depth <= 1;
@@ -560,58 +552,6 @@ export function useLidSection() {
   // unsupported span instead of the grid's per-cell bridges. The separate
   // baseplate is the existing way out.
   const stackLipOnlyNeedsPlateHint = lipOnlyTop && !stackLipOnlyIsNoOp && !lid.separateStackPlate;
-
-  // ── Lid-top text ──────────────────────────────────────────────
-  // Polygon lids are excluded (rectangular auto-fit), mirroring the worker.
-  const lidText = params.surfaceText?.lidText ?? '';
-  const textDisabledReason = stackGridOwnsTop
-    ? t('binDesigner.lid.text.disabledStackable')
-    : isPartialMask(params.cellMask)
-      ? t('binDesigner.lid.text.disabledPolygon')
-      : undefined;
-  const textMode = resolveLidTextStyle(params.textDefaults, params.surfaceText).mode;
-
-  // Adapter so the deferred-commit input (shared with compartment labels) can
-  // take the store action by reference; the id slot is unused for the lid.
-  const commitLidText = useCallback(
-    (_id: number, value: string) => setLidText(value),
-    [setLidText]
-  );
-
-  // Written as the LID's own override, not the shared style. This control sits
-  // under the lid's caption and reads as being about the lid, but the shared
-  // style also drives all four walls: pointing it there changed the walls to
-  // emboss because someone embossed their lid.
-  const setTextMode = useCallback(
-    (mode: TextMode) => {
-      setLidTextStyle({ ...params.surfaceText?.lidStyle, mode });
-    },
-    [params.surfaceText, setLidTextStyle]
-  );
-
-  // Lid text is gated behind a toggle like wall text and the sibling feature
-  // sections. Open state is UI-only, derived as `local || hasText` so a loaded
-  // design with saved lid text opens expanded and survives design switches.
-  const hasLidText = lidText.trim() !== '';
-  const [lidTextOpen, setLidTextOpen] = useState(false);
-  // Reset the local open flag on design switch so an opened-but-empty toggle
-  // doesn't carry to the next design (the hook isn't remounted). React's
-  // "adjust state during render" pattern — no effect. `local || hasText` still
-  // auto-opens a design that ships with saved lid text.
-  const [lidTextDesignId, setLidTextDesignId] = useState(currentDesignId);
-  if (lidTextDesignId !== currentDesignId) {
-    setLidTextDesignId(currentDesignId);
-    setLidTextOpen(false);
-  }
-  const isLidTextOpen = lidTextOpen || hasLidText;
-  const toggleLidText = useCallback(() => {
-    if (isLidTextOpen) {
-      setLidText('');
-      setLidTextOpen(false);
-    } else {
-      setLidTextOpen(true);
-    }
-  }, [isLidTextOpen, setLidText]);
 
   // Readout mirrors `lidBuilder.resolveLidInputs` so the panel matches the
   // generated geometry. Plate thickness and cavity depth come from the shared
@@ -1023,16 +963,6 @@ export function useLidSection() {
       railsReadout,
       compatibilityIssues,
       fixableIds,
-      // Lid-top text
-      lidText,
-      textMode,
-      textDisabledReason,
-      textDisabledByStackGrid: stackGridOwnsTop,
-      textOnTrayFloor: topSurface === 'tray',
-      textOnStackLipFloor: lipOnlyTop,
-      // Warning, not a gate — same treatment as the through-cut stencil note.
-      textEmbossBlocksStacking: lipOnlyTop && textMode === 'emboss',
-      isLidTextOpen,
     },
     handlers: {
       enableStackingLip: () => updateBase({ stackingLip: true }),
@@ -1068,9 +998,6 @@ export function useLidSection() {
       setTrayDepth,
       setTrayWall,
       fixIssue,
-      commitLidText,
-      setTextMode,
-      toggleLidText,
     },
     t,
   };

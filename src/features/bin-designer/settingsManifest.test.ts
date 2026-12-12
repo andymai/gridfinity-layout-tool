@@ -17,6 +17,11 @@ describe('groupForControl', () => {
     expect(groupForControl('bd-wall-style')).toBe('finishing');
   });
 
+  it('files lid text in Text, apart from the lid', () => {
+    expect(groupForControl('bd-lid-text')).toBe('text');
+    expect(groupForControl('bd-lid')).toBe('top');
+  });
+
   it('listens on the text help surface', () => {
     expect(DESIGNER_HELP_SURFACES).toContain('binDesigner:text');
   });

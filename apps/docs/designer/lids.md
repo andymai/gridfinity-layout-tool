@@ -125,7 +125,7 @@ A lid holds up to 24 shapes, clear of the mating wall and the magnets. Holes nee
 
 ## Other lid options
 
-- <Ui k="binDesigner.lid.section.text" /> puts text on the lid top. See [Labels and text](./labels-and-text#add-floor-and-lid-text).
+- <Ui k="binDesigner.lid.section.text" /> puts text on the lid top. It's in the <Ui k="binDesigner.group.text" /> group, after wall text, while the lid is on. See [Labels and text](./labels-and-text#add-floor-and-lid-text).
 - <Ui k="binDesigner.lid.fill" /> fills the lid down to just above the dividers, so small parts stay in their compartments. It works on friction and magnetic lids.
 - <Ui k="binDesigner.lid.createMatchingTray" /> starts a new design with the same size as this bin. Its underside is a lid, so it sits on this bin as an organizer tray. To stack whole boxes without a lid, see [Nest boxes on each other](./stacking#nest-boxes-on-each-other).
 
