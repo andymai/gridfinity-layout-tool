@@ -1,5 +1,34 @@
 # Changelog
 
+## [4.575.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.574.0...gridfinity-layout-tool-v4.575.0) (2026-12-12)
+
+
+### Features
+
+* **ask-ai:** arrange pockets at a gap under 1.2 mm, down to two nozzle lines, and flag the thin plastic ([#5855](https://github.com/andymai/gridfinity-layout-tool/issues/5855)) ([2c6ab66](https://github.com/andymai/gridfinity-layout-tool/commit/2c6ab66e0d610fbaf97e23a8a229053116f0c2fa))
+* **designer:** add a text group with floor text and typography ([#5858](https://github.com/andymai/gridfinity-layout-tool/issues/5858)) ([6f298a2](https://github.com/andymai/gridfinity-layout-tool/commit/6f298a248e27708f5d9d6a20a3ad67cb1b1dc5a1)), closes [#5823](https://github.com/andymai/gridfinity-layout-tool/issues/5823)
+* **designer:** add a top group for the stacking lip and the lid ([#5851](https://github.com/andymai/gridfinity-layout-tool/issues/5851)) ([e869751](https://github.com/andymai/gridfinity-layout-tool/commit/e869751b77ffee887fde1a1200b995770cb7c488))
+* **designer:** link label tab text and cutout labels from the text group ([#5860](https://github.com/andymai/gridfinity-layout-tool/issues/5860)) ([8535909](https://github.com/andymai/gridfinity-layout-tool/commit/85359094130d5a60cf0aaff8e317a46b60c33ac3))
+* **designer:** move label slots and drainage holes to the groups they belong to ([#5854](https://github.com/andymai/gridfinity-layout-tool/issues/5854)) ([2e1d0e0](https://github.com/andymai/gridfinity-layout-tool/commit/2e1d0e02c5b542facad52e5dffe2cb7641d2a90e))
+* **designer:** move lid text into the text group and give it a position ([#5864](https://github.com/andymai/gridfinity-layout-tool/issues/5864)) ([d7bcb62](https://github.com/andymai/gridfinity-layout-tool/commit/d7bcb626ac4766c13e8df5822c62192ce5757cdd)), closes [#5825](https://github.com/andymai/gridfinity-layout-tool/issues/5825)
+* **designer:** move units, print bed and nozzle out of finishing ([#5857](https://github.com/andymai/gridfinity-layout-tool/issues/5857)) ([88365f9](https://github.com/andymai/gridfinity-layout-tool/commit/88365f9b66c152ba2facd3a07027d3137821ac4c)), closes [#5822](https://github.com/andymai/gridfinity-layout-tool/issues/5822)
+* **designer:** move wall text into the text group ([#5862](https://github.com/andymai/gridfinity-layout-tool/issues/5862)) ([5a9f602](https://github.com/andymai/gridfinity-layout-tool/commit/5a9f602dce24e67654be562d9a7b6885faab202e)), closes [#5824](https://github.com/andymai/gridfinity-layout-tool/issues/5824)
+* **designer:** rename the finishing group to appearance ([#5863](https://github.com/andymai/gridfinity-layout-tool/issues/5863)) ([d6554d4](https://github.com/andymai/gridfinity-layout-tool/commit/d6554d479e95ddc7f11233251b7fc211d099076d))
+* **designer:** show each caption's own style with a reset ([#5866](https://github.com/andymai/gridfinity-layout-tool/issues/5866)) ([1891c38](https://github.com/andymai/gridfinity-layout-tool/commit/1891c3872bd1eddd8b5a05ac987567990c7ffeef))
+* **designer:** show the shared text look as one short block ([#5861](https://github.com/andymai/gridfinity-layout-tool/issues/5861)) ([5230e82](https://github.com/andymai/gridfinity-layout-tool/commit/5230e820173b0a3adb1acca69df3ff5d5c726f88))
+* **factory:** triage PostHog error reports and close the noise ([#5872](https://github.com/andymai/gridfinity-layout-tool/issues/5872)) ([a1fbdfb](https://github.com/andymai/gridfinity-layout-tool/commit/a1fbdfb6671c0c127c47b4d7ce8c20b348aa3dc9))
+* **settings:** choose the currency of every cost, with the browser's region as the default ([#5859](https://github.com/andymai/gridfinity-layout-tool/issues/5859)) ([b106996](https://github.com/andymai/gridfinity-layout-tool/commit/b106996c9cb53ab18c14e3b9920ce70d6d29f679))
+* **settings:** price filament at a typical price in the currency until the maker types one ([#5865](https://github.com/andymai/gridfinity-layout-tool/issues/5865)) ([c5b3c0a](https://github.com/andymai/gridfinity-layout-tool/commit/c5b3c0ad2834d5d29c125cae2ae6b2eb72a1a43d))
+
+
+### Bug Fixes
+
+* **ask-ai:** group a proposed design change by the current panel groups ([#5875](https://github.com/andymai/gridfinity-layout-tool/issues/5875)) ([86785c2](https://github.com/andymai/gridfinity-layout-tool/commit/86785c2660a620e90b3754fa2872da9eca44c670))
+* **ask-ai:** speak about the app, and work out what the pages leave open ([#5853](https://github.com/andymai/gridfinity-layout-tool/issues/5853)) ([dab68af](https://github.com/andymai/gridfinity-layout-tool/commit/dab68aff7f1be34f4cb21dea891068f2de759983))
+* **designer:** correct the rail summaries and the names of moved settings ([#5873](https://github.com/andymai/gridfinity-layout-tool/issues/5873)) ([f0723cb](https://github.com/andymai/gridfinity-layout-tool/commit/f0723cb3e13ef2efff10747beaf4c42fdb6d90fd))
+* **designer:** give every text caption the same position and rotation controls ([#5874](https://github.com/andymai/gridfinity-layout-tool/issues/5874)) ([20bb507](https://github.com/andymai/gridfinity-layout-tool/commit/20bb507499444f24fc379e7e150908d7e35a53bb))
+* **factory:** read failed job logs that carry colors ([#5871](https://github.com/andymai/gridfinity-layout-tool/issues/5871)) ([9129728](https://github.com/andymai/gridfinity-layout-tool/commit/9129728f40cdf65ead90ab03d9d0d4666ab822ba))
+
 ## [4.574.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.573.1...gridfinity-layout-tool-v4.574.0) (2026-12-12)
 
 
