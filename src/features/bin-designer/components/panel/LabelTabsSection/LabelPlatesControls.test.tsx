@@ -61,4 +61,16 @@ describe('LabelPlatesControls', () => {
     expect(screen.getByRole('button', { name: 'Preview plates' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Export plates' })).toBeDisabled();
   });
+
+  it('stacks the preview and export buttons rather than wrapping their labels', () => {
+    setSocketModeParams();
+    render(<LabelPlatesControls />);
+    const preview = screen.getByRole('button', { name: 'Preview plates' });
+    const exportButton = screen.getByRole('button', { name: 'Export plates' });
+    expect(preview.parentElement).toHaveClass('flex', 'flex-wrap');
+    for (const button of [preview, exportButton]) {
+      expect(button).toHaveClass('flex-1', 'min-w-fit');
+      expect(button).not.toHaveClass('w-full');
+    }
+  });
 });

@@ -26,6 +26,44 @@ function renderTiles(value: Mode = 'standard') {
   return { onChange };
 }
 
+function stubWidths(
+  element: Element | null,
+  widths: { offsetWidth?: number; clientWidth?: number }
+): void {
+  if (!element) throw new Error('expected an element to stub');
+  for (const [property, width] of Object.entries(widths)) {
+    Object.defineProperty(element, property, { get: () => width, configurable: true });
+  }
+}
+
+function renderMeasured(groupWidth: number, cellWidth: number, columns: 2 | 3 = 3) {
+  const onChange = vi.fn();
+  const ui = (cols: 2 | 3) => (
+    <ModeTiles
+      ariaLabel="Body type"
+      value="standard"
+      onChange={onChange}
+      options={OPTIONS}
+      columns={cols}
+    />
+  );
+  const utils = render(ui(columns));
+  const group = screen.getByRole('radiogroup');
+  const measure = (width: number, cell: number, cols: 2 | 3): void => {
+    const probe = group.querySelector('[data-measure]');
+    if (!probe) throw new Error('probe not rendered');
+    stubWidths(group, { offsetWidth: width, clientWidth: width });
+    for (const child of Array.from(probe.children)) stubWidths(child, { offsetWidth: cell });
+    utils.rerender(ui(cols));
+  };
+  measure(groupWidth, cellWidth, columns);
+  return {
+    group,
+    onChange,
+    rerender: (width: number, cell: number, cols: 2 | 3 = 3) => measure(width, cell, cols),
+  };
+}
+
 describe('ModeTiles', () => {
   it('captions only the chosen mode, and shows its controls', () => {
     renderTiles('tray');
@@ -86,6 +124,29 @@ describe('ModeTiles', () => {
     const { onChange } = renderTiles('standard');
     fireEvent.click(screen.getByRole('radio', { name: 'Standard' }));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('uses fewer columns when a tile name does not fit', () => {
+    const { group, rerender } = renderMeasured(200, 80);
+    expect(group.className).toContain('grid-cols-2');
+    expect(group.className).not.toContain('grid-cols-3');
+
+    rerender(150, 80);
+    expect(group.className).toContain('grid-cols-1');
+    // One column: each tile sets its icon beside its name.
+    expect(screen.getByRole('radio', { name: 'Tray' }).className).toContain('flex-row');
+
+    rerender(1000, 40, 2);
+    expect(group.className).toContain('grid-cols-2');
+    expect(screen.getByRole('radio', { name: 'Tray' }).className).toContain('flex-col');
+  });
+
+  it('keeps arrow keys and the selected style after it drops columns', () => {
+    const { group, onChange } = renderMeasured(150, 80);
+    expect(group.className).toContain('grid-cols-1');
+    expect(screen.getByRole('radio', { name: 'Standard' }).className).toContain('border-accent');
+    fireEvent.keyDown(group, { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith('tray');
   });
 
   it('shows the chosen mode tip beside its caption, but not while the mode is blocked', () => {

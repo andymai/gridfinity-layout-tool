@@ -200,14 +200,18 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
           the showcase now that the tool switcher holds only the three
           editors, so it opens the gallery on the tab it names rather than on
           whichever tab was last used. */}
-      <div className="border-b border-stroke-subtle px-4 py-3">
+      <div className="@container border-b border-stroke-subtle px-4 py-3">
         <Button
           variant="ghost"
           onClick={() => openExampleGallery('community')}
           {...galleryIntent}
           className="group flex w-full items-center gap-3 rounded-lg border border-accent/20 bg-gradient-to-r from-accent/10 to-info/10 p-3 text-left transition-all hover:from-accent/20 hover:to-info/20"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105">
+          {/* The default panel must keep this icon; only a narrower one drops it. */}
+          <div
+            data-testid="community-entry-icon"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105 @max-[16rem]:hidden"
+          >
             <svg
               className="h-5 w-5 text-accent"
               fill="none"
