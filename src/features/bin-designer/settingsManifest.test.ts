@@ -14,11 +14,21 @@ describe('groupForControl', () => {
 
   it('files wall text in Text, apart from the wall pattern', () => {
     expect(groupForControl('bd-wall-text')).toBe('text');
-    expect(groupForControl('bd-wall-style')).toBe('finishing');
+    expect(groupForControl('bd-wall-style')).toBe('appearance');
+  });
+
+  it('files the wall pattern and color in Appearance', () => {
+    expect(groupForControl('bd-wall-style')).toBe('appearance');
+    expect(groupForControl('bd-colors')).toBe('appearance');
   });
 
   it('listens on the text help surface', () => {
     expect(DESIGNER_HELP_SURFACES).toContain('binDesigner:text');
+  });
+
+  it('listens on the appearance surface and the old finishing surface', () => {
+    expect(DESIGNER_HELP_SURFACES).toContain('binDesigner:appearance');
+    expect(DESIGNER_HELP_SURFACES).toContain('binDesigner:finishing');
   });
 
   it('files the handles and the pull tab in Shape', () => {

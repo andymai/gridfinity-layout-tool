@@ -23,7 +23,7 @@ Got a printer with an AMS or another multi-material system? Give each part of a 
 
 ## Color zones
 
-A **color zone** is a part of the bin that takes one color. Turn on <Ui k="binDesigner.group.colors" /> in the <Ui k="binDesigner.group.finishing" /> group to see the zones. The bin designer shows a zone only when the bin has that part. For example, the <Ui k="binDesigner.colors.scoop" /> zone appears only on a bin with a finger scoop.
+A **color zone** is a part of the bin that takes one color. Turn on <Ui k="binDesigner.group.colors" /> in the <Ui k="binDesigner.group.appearance" /> group to see the zones. The bin designer shows a zone only when the bin has that part. For example, the <Ui k="binDesigner.colors.scoop" /> zone appears only on a bin with a finger scoop.
 
 | Zone                                       | What it colors                                                  |
 | ------------------------------------------ | --------------------------------------------------------------- |
@@ -43,7 +43,7 @@ An **accent band** colors the top or the bottom of the body. It needs no stackin
 
 Cutouts and Bento compartments can have their own colors too. Open the <Ui k="binDesigner.cutouts.section.color" /> section of a cutout. There, pick <Ui k="binDesigner.cutouts.color.floor" /> or <Ui k="binDesigner.cutouts.color.floorAndWalls" />. A compartment in a <Ui k="binDesigner.interior.bento.title" /> bin has the same choices. A colored cutout or compartment makes the design multi-color, even when the <Ui k="binDesigner.group.colors" /> switch is off.
 
-<Screenshot id="concepts-multi-color-zones" alt="The Multi-color section of the bin designer with zone colors and a bin with a two-color stacking lip in the preview." spec="Bin designer, desktop. Bin 2 × 2 × 4u, stacking lip on, label tabs on with text Bolts, finger scoop on. Finishing group open at Multi-color, on. Body light grey, stacking lip split into 2 bands (orange top, grey bottom), label tab white, text black. Crop to the zone list and the preview." />
+<Screenshot id="concepts-multi-color-zones" alt="The Multi-color section of the bin designer with zone colors and a bin with a two-color stacking lip in the preview." spec="Bin designer, desktop. Bin 2 × 2 × 4u, stacking lip on, label tabs on with text Bolts, finger scoop on. Appearance group open at Multi-color, on. Body light grey, stacking lip split into 2 bands (orange top, grey bottom), label tab white, text black. Crop to the zone list and the preview." />
 
 ## How the 3MF file carries the colors
 

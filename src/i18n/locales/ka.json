@@ -2785,7 +2785,7 @@
   "help.target.binDesigner.topRim.keywords": "ზედა კიდე|დასაწყობი რგოლი|რგოლი|კიდე|დაწყობა|კიდის წვერი|კიდის ჭრილები|მომრგვალება",
   "binDesigner.group.interior": "შიდა სივრცე",
   "binDesigner.group.base": "ძირი",
-  "binDesigner.group.finishing": "დამუშავება",
+  "binDesigner.group.appearance": "გარეგნობა",
   "binDesigner.group.modified": "ნაგულისხმევიდან შეცვლილი",
   "binDesigner.category.rail": "პანელის სექციები",
   "binDesigner.category.selection": "მონიშვნა",

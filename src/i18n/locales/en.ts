@@ -3479,7 +3479,7 @@ const en: Record<string, string> = {
   'binDesigner.group.interior': 'Interior',
   'binDesigner.group.base': 'Base',
   'binDesigner.group.text': 'Text',
-  'binDesigner.group.finishing': 'Finishing',
+  'binDesigner.group.appearance': 'Appearance',
   'binDesigner.group.modified': 'Changed from defaults',
   'binDesigner.category.rail': 'Panel sections',
   'binDesigner.category.selection': 'Selection',

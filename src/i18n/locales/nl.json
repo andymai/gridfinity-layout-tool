@@ -1495,7 +1495,7 @@
   "binDesigner.gridView": "Rasterweergave",
   "binDesigner.group.base": "Basis",
   "binDesigner.group.colors": "Meerkleurig",
-  "binDesigner.group.finishing": "Afwerking",
+  "binDesigner.group.appearance": "Uiterlijk",
   "binDesigner.group.interior": "Interieur",
   "binDesigner.group.text": "Tekst",
   "binDesigner.group.top": "Bovenkant",

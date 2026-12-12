@@ -27,14 +27,14 @@ This page names each part the way the bin designer does, and tells you which gro
 
 The bin designer panel puts the parts in six groups:
 
-| Group                                  | Parts in the group                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />     | Size, units, footprint, walls, wall cutouts, handles, pull tab and print fit |
-| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                         |
-| <Ui k="binDesigner.group.interior" />  | Dividers, label tabs, label slots, fillet and finger scoop                   |
-| <Ui k="binDesigner.group.base" />      | Body type, magnets, screws, feet, floor and drainage holes                   |
-| <Ui k="binDesigner.group.text" />      | Wall text, floor text and the typography of all text on the bin              |
-| <Ui k="binDesigner.group.finishing" /> | Colors and wall surface                                                      |
+| Group                                   | Parts in the group                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| <Ui k="binDesigner.group.shape" />      | Size, units, footprint, walls, wall cutouts, handles, pull tab and print fit |
+| <Ui k="binDesigner.group.top" />        | Stacking lip and lid                                                         |
+| <Ui k="binDesigner.group.interior" />   | Dividers, label tabs, label slots, fillet and finger scoop                   |
+| <Ui k="binDesigner.group.base" />       | Body type, magnets, screws, feet, floor and drainage holes                   |
+| <Ui k="binDesigner.group.text" />       | Wall text, floor text and the typography of all text on the bin              |
+| <Ui k="binDesigner.group.appearance" /> | Wall pattern and colors                                                      |
 
 ## Feet
 
@@ -76,7 +76,7 @@ The walls stand on the floor and set the outer size of the bin. To set how thick
 
 The bin designer starts at 1.2 mm, which is three lines of a 0.4 mm nozzle. Use a multiple of your nozzle size for the best result. Not sure? Keep 1.2 mm.
 
-Want openings for cables or front access? <Ui k="binDesigner.wallCutouts" /> cut them through the walls. <Ui k="binDesigner.style.section.wallSurface" /> in the <Ui k="binDesigner.group.finishing" /> group cuts a pattern of holes through the walls.
+Want openings for cables or front access? <Ui k="binDesigner.wallCutouts" /> cut them through the walls. <Ui k="binDesigner.style.section.wallSurface" /> in the <Ui k="binDesigner.group.appearance" /> group cuts a pattern of holes through the walls.
 
 ## Stacking lip
 

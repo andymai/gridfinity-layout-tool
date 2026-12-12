@@ -23,7 +23,7 @@ For how the 3MF file carries the colors, see [Multi-color printing](../concepts/
 
 ## Turn on multi-color
 
-1. In the bin designer, open the <Ui k="binDesigner.group.finishing" /> group.
+1. In the bin designer, open the <Ui k="binDesigner.group.appearance" /> group.
 2. Under <Ui k="binDesigner.style.section.color" />, turn on <Ui k="binDesigner.group.colors" />.
 3. Click a color zone and pick a color.
 
@@ -31,7 +31,7 @@ The 3D preview shows each change right away. All zones start in the same light g
 
 Only a 3MF file keeps the colors. STL and STEP files carry no color data, so the export dialog turns them off for a multi-color design. To get them back, see [Go back to one color](#go-back-to-one-color).
 
-<Screenshot id="designer-colors-zones" alt="Multi-color is turned on and the Exterior zones show. The Stacking lip zone is clicked and Orange is picked. The bin then shows an orange lip, white label tabs and black text." spec="Bin designer, 2 x 2 x 3 bin with 2 compartments, stacking lip, label tabs with captions, a scoop. Label tab zone white and Text zone black. Close-up of the Color section in the Finishing group: turn on Multi-color, click the Stacking lip zone, pick Orange. Cut to the bin." />
+<Screenshot id="designer-colors-zones" alt="Multi-color is turned on and the Exterior zones show. The Stacking lip zone is clicked and Orange is picked. The bin then shows an orange lip, white label tabs and black text." spec="Bin designer, 2 x 2 x 3 bin with 2 compartments, stacking lip, label tabs with captions, a scoop. Label tab zone white and Text zone black. Close-up of the Color section in the Appearance group: turn on Multi-color, click the Stacking lip zone, pick Orange. Cut to the bin." />
 
 ## Color zones
 
@@ -71,7 +71,7 @@ An **accent band** recolors a strip at the top or the bottom of the bin body. Us
 2. Set the <Ui k="binDesigner.colors.accent.height" />. A new band is 2 mm high.
 3. Pick the band color.
 
-<Screenshot id="designer-colors-accent-bands" alt="Top accent is turned on, Band height is dragged up from 2 mm, and Blue is picked for the band. The bin then shows a blue band around its top." spec="Bin designer, bin 2 x 2 x 5, Multi-color on. Close-up of the Accent bands section in the Finishing group: turn on Top accent, drag Band height to about 7 mm, click the Top accent row, pick Blue. Cut to the bin." />
+<Screenshot id="designer-colors-accent-bands" alt="Top accent is turned on, Band height is dragged up from 2 mm, and Blue is picked for the band. The bin then shows a blue band around its top." spec="Bin designer, bin 2 x 2 x 5, Multi-color on. Close-up of the Accent bands section in the Appearance group: turn on Top accent, drag Band height to about 7 mm, click the Top accent row, pick Blue. Cut to the bin." />
 
 The switch above the bands shows the height in <Ui k="binDesigner.colors.accent.unit.mm" /> or in <Ui k="binDesigner.colors.accent.unit.layers" /> at your layer height. A band covers every zone in its strip except the text. Bands color the bin body only, not the lid or separate feet.
 

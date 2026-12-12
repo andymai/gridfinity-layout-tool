@@ -139,7 +139,7 @@ See [Slicer setup](./slicers#map-multi-color-zones-to-filaments).
 
 ## The export stops with an error
 
-**Fix:** make the bin lower, or make the wall pattern bolder, or turn it off. The wall pattern is in <Ui k="binDesigner.group.finishing" />. Then export again.
+**Fix:** make the bin lower, or make the wall pattern bolder, or turn it off. The wall pattern is in <Ui k="binDesigner.group.appearance" />. Then export again.
 
 **Why:** if the export of a bin times out or runs out of memory, the design is too complex for the geometry engine.
 
