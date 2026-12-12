@@ -5,6 +5,7 @@
     "printBedInput.printerLabel",
     "binDesigner.cutouts.library.size",
     "binDesigner.cutouts.library.folder",
+    "binDesigner.group.text",
     "settings.spacemouse",
     "account.identity.heading",
     "assembledHeight.segmentLabel",

@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Multicolorido",
   "binDesigner.group.finishing": "Acabamento",
   "binDesigner.group.interior": "Interior",
+  "binDesigner.group.text": "Texto",
   "binDesigner.group.top": "Topo",
   "help.target.binDesigner.topRim.title": "Borda superior",
   "help.target.binDesigner.topRim.description": "Ative ou desative a borda de empilhamento, escolha o acabamento da ponta do lábio e adicione entalhes do lábio. Sem borda de empilhamento, arredonde a borda superior.",

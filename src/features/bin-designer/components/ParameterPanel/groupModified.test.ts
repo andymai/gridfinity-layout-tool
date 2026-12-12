@@ -9,12 +9,13 @@ const modify = (key: string, value: unknown): BinParams => ({
   [key]: value,
 });
 
-const GROUPS: readonly PanelGroup[] = ['shape', 'top', 'interior', 'base', 'finishing'];
+const GROUPS: readonly PanelGroup[] = ['shape', 'top', 'interior', 'base', 'text', 'finishing'];
 const NONE: Record<PanelGroup, boolean> = {
   shape: false,
   top: false,
   interior: false,
   base: false,
+  text: false,
   finishing: false,
 };
 
@@ -49,6 +50,8 @@ describe('modifiedGroups', () => {
     ['heightUnitMm', 9, 'shape'],
     ['gridUnitMm', 43, 'shape'],
     ['gridUnitMmY', 40, 'shape'],
+    ['surfaceText', { modified: true }, 'text'],
+    ['textDefaults', { modified: true }, 'text'],
   ];
 
   it.each(cases)('routes %s to the %s group only', (key, value, group) => {
@@ -103,8 +106,8 @@ describe('modifiedGroups', () => {
     expect(modifiedGroups(params)).toEqual({ ...NONE, interior: true, base: true });
   });
 
-  it('excludes text params that span groups', () => {
-    expect(modifiedGroups(modify('surfaceText', { modified: true }))).toEqual(NONE);
-    expect(modifiedGroups(modify('textDefaults', { modified: true }))).toEqual(NONE);
+  it('lights text for a floor text change', () => {
+    const params: BinParams = { ...DEFAULT_BIN_PARAMS, surfaceText: { floorText: 'M4 x 10' } };
+    expect(modifiedGroups(params)).toEqual({ ...NONE, text: true });
   });
 });

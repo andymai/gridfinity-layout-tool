@@ -11,6 +11,7 @@ const pages = {
   top: <div data-testid="page-top" />,
   interior: <div data-testid="page-interior" />,
   base: <div data-testid="page-base" />,
+  text: <div data-testid="page-text" />,
   finishing: <div data-testid="page-finishing" />,
 };
 
@@ -27,7 +28,7 @@ describe('BinPanelShell', () => {
       .filter((tab) => !tab.hasAttribute('disabled'))
       .map((tab) => tab.getAttribute('aria-label'));
     expect(names).toEqual(
-      ['shape', 'top', 'interior', 'base', 'finishing'].map((g) => `binDesigner.group.${g}`)
+      ['shape', 'top', 'interior', 'base', 'text', 'finishing'].map((g) => `binDesigner.group.${g}`)
     );
   });
 
@@ -87,6 +88,28 @@ describe('BinPanelShell', () => {
       new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-top-rim' } })
     );
     expect(useDesignerStore.getState().ui.activeCategory).toBe('top');
+  });
+
+  it('opens Text for floor text and typography on the text help surface', () => {
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner:text', { detail: { controlId: 'bd-floor-text' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('text');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-colors' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner:text', { detail: { controlId: 'bd-type' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('text');
+  });
+
+  it('restores a stored Text page', () => {
+    localStorage.setItem('gridfinity-designer-category-v1', 'text');
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('text');
   });
 
   it('wraps the page region when asked', () => {

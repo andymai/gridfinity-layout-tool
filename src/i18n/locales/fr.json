@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Multicolore",
   "binDesigner.group.finishing": "Finition",
   "binDesigner.group.interior": "Intérieur",
+  "binDesigner.group.text": "Texte",
   "binDesigner.group.top": "Dessus",
   "help.target.binDesigner.topRim.title": "Bord supérieur",
   "help.target.binDesigner.topRim.description": "Activez ou désactivez le rebord d'empilage, choisissez la finition de sa pointe et ajoutez des encoches de la lèvre. Sans rebord, arrondissez plutôt le bord supérieur.",

@@ -25,7 +25,7 @@ This page names each part the way the bin designer does, and tells you which gro
 
 ## Where each part lives in the bin designer
 
-The bin designer panel puts the parts in five groups:
+The bin designer panel puts the parts in six groups:
 
 | Group                                  | Parts in the group                                                           |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
@@ -33,7 +33,8 @@ The bin designer panel puts the parts in five groups:
 | <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                         |
 | <Ui k="binDesigner.group.interior" />  | Dividers, label tabs, label slots, fillet and finger scoop                   |
 | <Ui k="binDesigner.group.base" />      | Body type, magnets, screws, feet, floor and drainage holes                   |
-| <Ui k="binDesigner.group.finishing" /> | Text, colors and wall surface                                                |
+| <Ui k="binDesigner.group.text" />      | Floor text and the typography of all text on the bin                         |
+| <Ui k="binDesigner.group.finishing" /> | Wall text, colors and wall surface                                           |
 
 ## Feet
 

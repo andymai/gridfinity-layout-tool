@@ -67,7 +67,7 @@ If one long line doesn't fit, the Layout Tool can wrap it onto more lines. If a 
 
 ## Set the type style
 
-The <Ui k="binDesigner.type.heading" /> section, in the <Ui k="binDesigner.group.finishing" /> group, sets one style for every caption on the bin. It shows up once the bin carries some text.
+The <Ui k="binDesigner.type.heading" /> section, in the <Ui k="binDesigner.group.text" /> group, sets one style for every caption on the bin. It shows up once the bin carries some text.
 
 The quickest way in is a preset. Every new design starts with <Ui k="binDesigner.type.preset.engineering" />.
 
@@ -97,7 +97,7 @@ If the strokes are too thin for your nozzle, the section tells you and offers a 
 
 The <Ui k="binDesigner.tabTextGroup" /> group in the label section sets only a maximum size for label tabs. Their finish and depth come from the <Ui k="binDesigner.type.heading" /> section. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
 
-<Screenshot id="designer-labels-and-text-typography" alt="The Typography section with the four presets, the type preview and the typeface, case and size controls." spec="Bin designer, Finishing group open, a bin with label tab captions so the section shows. Engineering preset active. Crop to the Typography section from its heading to the Position picker." />
+<Screenshot id="designer-labels-and-text-typography" alt="The Typography section with the four presets, the type preview and the typeface, case and size controls." spec="Bin designer, Text group open, a bin with label tab captions so the section shows. Engineering preset active. Crop to the Typography section from its heading to the Position picker." />
 
 ## Pick a text finish
 
@@ -130,9 +130,9 @@ Inside text reads from inside the bin, so a caption on the back wall faces you w
 
 ## Add floor and lid text
 
-For floor text, open the <Ui k="binDesigner.group.finishing" /> group, turn on <Ui k="binDesigner.floor.text.heading" /> and type the text. It goes on the largest clear part of the floor, away from dividers, scoops and raised floors. A floor has a base under it, so it can't take Through-cut. A [swappable label plate](./label-plates) cuts Through-cut letters into the plate, not through it. <Ui k="binDesigner.lid.text.rotation" /> turns the text in quarter turns.
+For floor text, open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.floor.text.heading" /> and type the text. It goes on the largest clear part of the floor, away from dividers, scoops and raised floors. A floor has a base under it, so it can't take Through-cut. A [swappable label plate](./label-plates) cuts Through-cut letters into the plate, not through it. <Ui k="binDesigner.lid.text.rotation" /> turns the text in quarter turns.
 
-<Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Finishing group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
+<Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Text group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
 
 For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group, then turn on <Ui k="binDesigner.lid.section.text" />. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
 

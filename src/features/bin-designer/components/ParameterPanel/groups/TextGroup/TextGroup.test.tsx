@@ -1,0 +1,62 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { TextGroup } from './TextGroup';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { useLayoutStore } from '@/core/store/layout';
+import { designId } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+
+vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+
+function helpTargets(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll('[data-help-target]')).map(
+    (el) => el.getAttribute('data-help-target') ?? ''
+  );
+}
+
+describe('TextGroup', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS },
+      ui: { ...DEFAULT_UI_STATE },
+    });
+  });
+
+  it('shows floor text and hides typography until the design carries text', () => {
+    const { container } = render(<TextGroup />);
+    expect(container.querySelector('[data-help-target="bd-floor-text"]')).not.toBeNull();
+    expect(container.textContent).toContain('binDesigner.floor.text.heading');
+    expect(container.querySelector('[data-help-target="bd-type"]')).toBeNull();
+  });
+
+  it('shows floor text first, then typography, once the design carries text', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['A'] },
+      },
+    });
+    const { container } = render(<TextGroup />);
+    const targets = helpTargets(container);
+    const floorText = targets.indexOf('bd-floor-text');
+    const type = targets.indexOf('bd-type');
+    expect(floorText).toBe(0);
+    expect(type).toBeGreaterThan(floorText);
+  });
+
+  it('shows typography when a linked bin captions the blank label tab', () => {
+    useDesignerStore.setState({
+      currentDesignId: 'design-1',
+      params: { ...DEFAULT_BIN_PARAMS, label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } },
+    });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [createTestBin({ linkedDesignId: designId('design-1'), label: 'Bolts' })],
+      }),
+    });
+    const { container } = render(<TextGroup />);
+    expect(container.querySelector('[data-help-target="bd-type"]')).not.toBeNull();
+  });
+});

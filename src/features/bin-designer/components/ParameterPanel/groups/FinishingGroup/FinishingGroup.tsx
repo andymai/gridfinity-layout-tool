@@ -1,28 +1,15 @@
 import { PanelSection } from '@/shared/components/PanelSection';
-import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
-import { TypeSection } from '@/features/bin-designer/components/panel/TypeSection';
 import { ColorsSection } from '@/features/bin-designer/components/panel/ColorsSection';
 import { WallSurfaceSection } from '@/features/bin-designer/components/panel/WallsSection';
-import { FloorTextSection } from '@/features/bin-designer/components/panel/FloorTextSection';
 
 export function FinishingGroup() {
-  const hasText = useDesignHasText();
-
   return (
     <div className="divide-y divide-stroke-subtle/50">
-      {hasText && (
-        <PanelSection helpTarget="bd-type">
-          <TypeSection />
-        </PanelSection>
-      )}
       <PanelSection helpTarget="bd-colors">
         <ColorsSection />
       </PanelSection>
       <PanelSection helpTarget="bd-wall-style">
         <WallSurfaceSection />
-      </PanelSection>
-      <PanelSection helpTarget="bd-floor-text">
-        <FloorTextSection />
       </PanelSection>
     </div>
   );

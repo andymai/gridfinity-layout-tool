@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Meerkleurig",
   "binDesigner.group.finishing": "Afwerking",
   "binDesigner.group.interior": "Interieur",
+  "binDesigner.group.text": "Tekst",
   "binDesigner.group.top": "Bovenkant",
   "help.target.binDesigner.topRim.title": "Bovenrand",
   "help.target.binDesigner.topRim.description": "Zet de stapelrand aan of uit, kies hoe de randpunt is afgewerkt en voeg inkepingen in de rand toe. Zonder stapelrand kun je in plaats daarvan de bovenrand afronden.",

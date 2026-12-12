@@ -28,6 +28,7 @@ import {
   TopGroup,
   InteriorGroup,
   BaseGroup,
+  TextGroup,
   FinishingGroup,
 } from '@/features/bin-designer/components/ParameterPanel/groups';
 import {
@@ -68,6 +69,7 @@ export function BinScrollPanel({
     top: true,
     interior: true,
     base: true,
+    text: true,
     finishing: true,
   });
   const openGroup = useCallback((group: PanelGroup) => {
@@ -143,6 +145,16 @@ export function BinScrollPanel({
         modifiedLabel={markIf(modified.base)}
       >
         <BaseGroup />
+      </StickyGroupHeader>
+
+      <StickyGroupHeader
+        variant="band"
+        title={t('binDesigner.group.text')}
+        expanded={open.text}
+        onExpandedChange={(next) => setGroup('text', next)}
+        modifiedLabel={markIf(modified.text)}
+      >
+        <TextGroup />
       </StickyGroupHeader>
 
       <StickyGroupHeader

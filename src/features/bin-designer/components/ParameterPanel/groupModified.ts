@@ -41,23 +41,14 @@ const GROUP_OF: Partial<Record<keyof BinParams, PanelGroup>> = {
   slide: 'interior',
   wallLabelSlots: 'interior',
   floorPattern: 'base',
+  surfaceText: 'text',
+  textDefaults: 'text',
   wallPattern: 'finishing',
   featureColors: 'finishing',
   gridUnitMm: 'shape',
   gridUnitMmY: 'shape',
   heightUnitMm: 'shape',
 };
-
-/**
- * Params edited from more than one group, deliberately left out.
- *
- * `surfaceText` holds wall text (Finishing) and lid text (Top) in one map, and
- * `textDefaults` styles text on both label tabs (Interior) and the lid.
- * Attributing either to a single group would light the wrong dot, a worse
- * failure than not lighting one, because a dot that is sometimes wrong cannot be
- * trusted anywhere.
- */
-const SPANS_GROUPS: ReadonlySet<string> = new Set(['surfaceText', 'textDefaults']);
 
 /** The Top rim fields live in `base` but are edited in Top. */
 const TOP_RIM_FIELDS: ReadonlySet<string> = new Set([
@@ -78,13 +69,13 @@ export function modifiedGroups(params: BinParams): Record<PanelGroup, boolean> {
     top: false,
     interior: false,
     base: false,
+    text: false,
     finishing: false,
   };
 
   // Both sides, so an optional field the defaults omit (`cellMask`) still
   // counts once a design carries it.
   for (const key of bothKeys(DEFAULT_BIN_PARAMS, params)) {
-    if (SPANS_GROUPS.has(key)) continue;
     if (key === 'base') {
       if (!paramFieldModified(params, key)) continue;
       const current = params.base as unknown as Record<string, unknown>;

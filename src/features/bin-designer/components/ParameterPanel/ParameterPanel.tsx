@@ -33,7 +33,14 @@ import { warmChunk } from '@/shared/utils/chunkWarmers';
 import { BinPanelShell } from '../BinPanelShell';
 import { BinScrollPanel } from './BinScrollPanel';
 import { loadViewMode, saveViewMode, type BinPanelViewMode } from './binViewModeStorage';
-import { ShapeGroup, TopGroup, InteriorGroup, BaseGroup, FinishingGroup } from './groups';
+import {
+  ShapeGroup,
+  TopGroup,
+  InteriorGroup,
+  BaseGroup,
+  TextGroup,
+  FinishingGroup,
+} from './groups';
 import { SetDefaultFooter } from '../panel/SetDefaultFooter';
 import { useShapeGroupSummary } from './useShapeGroupSummary';
 import { useInteriorGroupSummary } from './useInteriorGroupSummary';
@@ -358,6 +365,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
         top: <TopGroup />,
         interior: <InteriorGroup />,
         base: <BaseGroup />,
+        text: <TextGroup />,
         finishing: (
           <>
             <FinishingGroup />

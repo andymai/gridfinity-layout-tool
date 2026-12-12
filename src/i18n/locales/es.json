@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Multicolor",
   "binDesigner.group.finishing": "Acabado",
   "binDesigner.group.interior": "Interior",
+  "binDesigner.group.text": "Texto",
   "binDesigner.group.top": "Parte superior",
   "help.target.binDesigner.topRim.title": "Borde superior",
   "help.target.binDesigner.topRim.description": "Activa o desactiva el borde apilable, elige cómo se remata su punta y añade muescas del labio. Sin borde apilable, puedes redondear el borde superior.",

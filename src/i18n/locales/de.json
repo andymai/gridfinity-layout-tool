@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Mehrfarbig",
   "binDesigner.group.finishing": "Finish",
   "binDesigner.group.interior": "Innenraum",
+  "binDesigner.group.text": "Text",
   "binDesigner.group.top": "Oberseite",
   "help.target.binDesigner.topRim.title": "Oberer Rand",
   "help.target.binDesigner.topRim.description": "Schalten Sie den Stapelrand ein oder aus, wählen Sie die Form seiner Spitze und fügen Sie Randkerben hinzu. Ohne Stapelrand können Sie stattdessen den oberen Rand abrunden.",

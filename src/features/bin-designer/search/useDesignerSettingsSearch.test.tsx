@@ -57,7 +57,7 @@ describe('useDesignerSettingsSearch', () => {
     expect(result.current).toHaveLength(DESIGNER_CONTROL_SEARCH.length);
     expect(result.current.every((r) => r.kind === 'section')).toBe(true);
     expect(result.current[0].category).toBe('shape');
-    const order = ['shape', 'top', 'interior', 'base', 'finishing'];
+    const order = ['shape', 'top', 'interior', 'base', 'text', 'finishing'];
     const seen = result.current.map((r) => order.indexOf(r.category));
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
   });
@@ -116,11 +116,11 @@ describe('useDesignerSettingsSearch', () => {
     expect(drainHit?.category).toBe('base');
   });
 
-  it('keeps Floor text in Finishing under its own section', () => {
+  it('files Floor text in Text under its own section', () => {
     const { result } = renderHook(() => useDesignerSettingsSearch('floor text', allAvailable));
     const hit = result.current.find((r) => r.label === 'Floor text');
     expect(hit?.controlId).toBe('bd-floor-text');
-    expect(hit?.category).toBe('finishing');
+    expect(hit?.category).toBe('text');
   });
 
   it('ranks an exact-label hit first', () => {

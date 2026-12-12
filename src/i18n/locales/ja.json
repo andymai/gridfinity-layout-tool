@@ -1470,6 +1470,7 @@
   "binDesigner.group.colors": "マルチカラー",
   "binDesigner.group.finishing": "仕上げ",
   "binDesigner.group.interior": "内側",
+  "binDesigner.group.text": "テキスト",
   "binDesigner.group.top": "上部",
   "help.target.binDesigner.topRim.title": "上部の縁",
   "help.target.binDesigner.topRim.description": "スタッキングリップのオン・オフ、リップ先端の仕上げ、リップのノッチを設定します。リップがない場合は、代わりに上縁を丸められます。",

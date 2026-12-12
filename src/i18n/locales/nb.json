@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Flerfarget",
   "binDesigner.group.finishing": "Finish",
   "binDesigner.group.interior": "Interiør",
+  "binDesigner.group.text": "Tekst",
   "binDesigner.group.top": "Topp",
   "help.target.binDesigner.topRim.title": "Øvre kant",
   "help.target.binDesigner.topRim.description": "Slå stablekanten av eller på, velg hvordan leppetoppen avsluttes, og legg til hakk i leppen. Uten stablekant kan du runde av toppkanten i stedet.",

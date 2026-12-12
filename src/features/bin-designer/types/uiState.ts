@@ -47,7 +47,14 @@ export type ColorTool = 'eyedropper' | 'swap-pick-first' | 'swap-pick-second' | 
  * Rail items of the designer panel: the scroll view's groups, in its order.
  * 'selection' is the contextual slot.
  */
-export type DesignerCategory = 'selection' | 'shape' | 'top' | 'interior' | 'base' | 'finishing';
+export type DesignerCategory =
+  | 'selection'
+  | 'shape'
+  | 'top'
+  | 'interior'
+  | 'base'
+  | 'text'
+  | 'finishing';
 
 /**
  * What the contextual Selection page is pointed at. Compartment ids renumber

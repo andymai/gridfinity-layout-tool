@@ -8,7 +8,8 @@
  *   - 'binDesigner:interior' — Interior dividers, label tabs, scoop
  *   - 'binDesigner:base'     : Body type, mounting, feet, floor
  *   - 'binDesigner:lid'      — the lid, in the Top group
- *   - 'binDesigner:finishing': Multi-color, wall style and floor text
+ *   - 'binDesigner:text'     — floor text and typography
+ *   - 'binDesigner:finishing': Multi-color and wall style
  *
  * The ParameterPanel listens for `help-jump:binDesigner:*` events and
  * expands the corresponding StickyGroupHeader before the dispatcher

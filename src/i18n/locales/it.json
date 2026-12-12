@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Multicolore",
   "binDesigner.group.finishing": "Finitura",
   "binDesigner.group.interior": "Interno",
+  "binDesigner.group.text": "Testo",
   "binDesigner.group.top": "Parte superiore",
   "help.target.binDesigner.topRim.title": "Bordo superiore",
   "help.target.binDesigner.topRim.description": "Attiva o disattiva il bordo di impilamento, scegli la finitura della sua punta e aggiungi le tacche del bordo. Senza bordo di impilamento, arrotonda invece il bordo superiore.",

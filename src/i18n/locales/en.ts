@@ -3471,6 +3471,7 @@ const en: Record<string, string> = {
   'binDesigner.group.top': 'Top',
   'binDesigner.group.interior': 'Interior',
   'binDesigner.group.base': 'Base',
+  'binDesigner.group.text': 'Text',
   'binDesigner.group.finishing': 'Finishing',
   'binDesigner.group.modified': 'Changed from defaults',
   'binDesigner.category.rail': 'Panel sections',

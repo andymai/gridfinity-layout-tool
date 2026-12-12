@@ -1516,8 +1516,8 @@ const floorText: Shot = {
       await s.type('M4 x 10');
       await s.ui.hold(0.1);
     });
-    // The first text on a bin adds the Typography section above, which pushes
-    // the floor text down; the panel is scrolled back before the take goes on.
+    // The first text on a bin adds the Typography section, which can shift the
+    // panel; it is scrolled back before the take goes on.
     await s.until(text(s, 'binDesigner.type.heading'));
     await scrollPanel(s, box(), boxY);
     await s.take(frame, () => s.ui.hold(0.5));

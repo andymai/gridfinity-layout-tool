@@ -55,7 +55,7 @@ describe('ParameterPanel', () => {
     it('renders the category rail', () => {
       render(<ParameterPanel />);
 
-      for (const name of ['Shape', 'Top', 'Interior', 'Base', 'Finishing']) {
+      for (const name of ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Finishing']) {
         expect(screen.getByRole('tab', { name })).toBeInTheDocument();
       }
     });
@@ -72,16 +72,18 @@ describe('ParameterPanel', () => {
 
       saveViewMode('scroll');
       const scroll = render(<ParameterPanel />);
-      const groups = ['Shape', 'Top', 'Interior', 'Base', 'Finishing'].map((name) => {
+      const groups = ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Finishing'].map((name) => {
         const header = screen.getByRole('button', { name });
         const region = document.getElementById(header.getAttribute('aria-controls') ?? '');
         return region ? targetsOf(region) : [];
       });
       scroll.unmount();
 
-      expect(railTargets).toHaveLength(5);
+      expect(railTargets).toHaveLength(6);
       expect(railTargets).toEqual(groups);
       expect(railTargets[1]).toEqual(['bd-top-rim', 'bd-lid']);
+      expect(railTargets[4]).toEqual(['bd-floor-text']);
+      expect(railTargets[5]).not.toContain('bd-floor-text');
       const shape = railTargets[0];
       expect(shape.slice(shape.indexOf('bd-wall-cutouts'))).toEqual([
         'bd-wall-cutouts',
