@@ -219,6 +219,24 @@ describe('PUT', () => {
     }
   });
 
+  it('stores no price as null, and a price in rial', async () => {
+    for (const [at, cost] of [
+      [1, null],
+      [2, 39_000_000],
+    ] as const) {
+      const print = { ...settings().printSettings, filamentCostPerKg: cost, currency: null };
+      const res = await send('PUT', {
+        settings: settings({ printSettings: print }),
+        modifiedAt: at,
+      });
+      expect(res._status).toBe(200);
+      const stored = blobStore.get('users/user-1/settings/print.json') as {
+        settings: { printSettings: { filamentCostPerKg: number | null } };
+      };
+      expect(stored.settings.printSettings.filamentCostPerKg).toBe(cost);
+    }
+  });
+
   it('refuses a currency that is not a code', async () => {
     for (const currency of ['eur', 'EURO', 978, {}]) {
       const payload = settings({ printSettings: { currency } });

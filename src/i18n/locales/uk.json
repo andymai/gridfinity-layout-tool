@@ -5036,6 +5036,7 @@
   "settings.currency": "Валюта",
   "settings.currencyAuto": "Як у моєму регіоні ({code})",
   "settings.filamentCostPerKg": "Вартість філаменту",
+  "settings.filamentCostPerKgInfo": "Доки ви не введете власну ціну, оцінки використовують типову ціну котушки PLA на 1 кг у цій валюті.",
   "settings.gridSettings": "Налаштування сітки",
   "settings.gridfinityStandardMm": "Стандарт Gridfinity: {value}мм",
   "settings.groups.advanced": "Додатково",

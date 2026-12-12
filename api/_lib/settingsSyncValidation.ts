@@ -11,7 +11,7 @@ export const SETTINGS_IDS = ['print'] as const;
 
 /** Mirrors `PRINT_SETTINGS_CONSTRAINTS` in src/shared/printSettings/printSettings.ts. */
 export const PRINT_SETTING_BOUNDS = {
-  filamentCostPerKg: { min: 0, max: 1_000_000 },
+  filamentCostPerKg: { min: 0, max: 100_000_000 },
   layerHeightMm: { min: 0.08, max: 0.32 },
   infillPercent: { min: 5, max: 100 },
   nozzleSizeMm: { min: 0.2, max: 1 },
@@ -39,7 +39,11 @@ type PrintSettingKey = keyof typeof PRINT_SETTING_BOUNDS;
  * device that reads the item keeps its own value for it.
  */
 export interface StoredPrintSettings {
-  printSettings?: Partial<Record<PrintSettingKey, number>> & { currency?: string | null };
+  printSettings?: Partial<Record<Exclude<PrintSettingKey, 'filamentCostPerKg'>, number>> & {
+    /** Null is the typical price of the currency. */
+    filamentCostPerKg?: number | null;
+    currency?: string | null;
+  };
   splitMode?: (typeof VALID_SPLIT_MODES)[number];
   defaultPrintBedSize?: number;
   /** `null` is a square bed: the depth follows the size. */
@@ -75,6 +79,10 @@ export function validatePrintSettings(payload: unknown): Validated {
     for (const key of Object.keys(PRINT_SETTING_BOUNDS) as PrintSettingKey[]) {
       const value = payload.printSettings[key];
       if (value === undefined) continue;
+      if (key === 'filamentCostPerKg' && value === null) {
+        print.filamentCostPerKg = null;
+        continue;
+      }
       if (!within(value, PRINT_SETTING_BOUNDS[key])) {
         return invalid(`settings.printSettings.${key} is out of range`);
       }

@@ -1195,6 +1195,8 @@ const en: Record<string, string> = {
   'settings.currency': 'Currency',
   'settings.currencyAuto': 'Match my region ({code})',
   'settings.filamentCostPerKg': 'Filament cost',
+  'settings.filamentCostPerKgInfo':
+    'Until you type your own price, estimates use a typical price for a 1 kg spool of PLA in this currency.',
   'settings.printLayerHeight': 'Layer height (slicer)',
   'settings.infillPercent': 'Infill',
   'settings.nozzleSize': 'Nozzle size',

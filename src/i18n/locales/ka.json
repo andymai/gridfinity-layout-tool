@@ -974,6 +974,7 @@
   "settings.currency": "ვალუტა",
   "settings.currencyAuto": "ჩემი რეგიონის მიხედვით ({code})",
   "settings.filamentCostPerKg": "ფილამენტის ღირებულება",
+  "settings.filamentCostPerKgInfo": "სანამ საკუთარ ფასს არ შეიყვანთ, შეფასებები იყენებს PLA-ს 1 კგ კოჭის ტიპურ ფასს ამ ვალუტაში.",
   "settings.printLayerHeight": "ფენის სიმაღლე (სლაისერი)",
   "settings.infillPercent": "შევსება",
   "settings.nozzleSize": "საქშენის ზომა",

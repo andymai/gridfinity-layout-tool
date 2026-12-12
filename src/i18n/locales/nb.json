@@ -4826,6 +4826,7 @@
   "settings.currency": "Valuta",
   "settings.currencyAuto": "Som min region ({code})",
   "settings.filamentCostPerKg": "Filamentkostnad",
+  "settings.filamentCostPerKgInfo": "Til du skriver inn din egen pris, bruker anslagene en typisk pris for en 1 kg-spole PLA i denne valutaen.",
   "settings.gridSettings": "Rutenettinnstillinger",
   "settings.gridfinityStandardMm": "Standard Gridfinity: {value}mm",
   "settings.groups.advanced": "Avansert",

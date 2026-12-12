@@ -4826,6 +4826,7 @@
   "settings.currency": "Valuta",
   "settings.currencyAuto": "In base alla mia regione ({code})",
   "settings.filamentCostPerKg": "Costo filamento",
+  "settings.filamentCostPerKgInfo": "Finché non inserisci un tuo prezzo, le stime usano un prezzo tipico di una bobina di PLA da 1 kg in questa valuta.",
   "settings.gridSettings": "Impostazioni griglia",
   "settings.gridfinityStandardMm": "Gridfinity standard: {value}mm",
   "settings.groups.advanced": "Avanzate",

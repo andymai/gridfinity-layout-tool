@@ -1,4 +1,3 @@
-import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { splitDefaultBaseplate } from '@/features/baseplate/domain';
 import { splitOutcome } from './splitOutcome';
@@ -13,6 +12,7 @@ import type {
   SplitPlanInput,
   ToolOutput,
 } from '@/agent/contract';
+import { typicalCostPerKg } from '@/shared/printSettings/currency';
 
 const GRID_UNIT_MM = 42;
 const MM_PER = { mm: 1, cm: 10, in: 25.4 } as const;
@@ -145,7 +145,7 @@ export function runPrintEstimate(input: PrintEstimateInput): ToolOutput<PrintEst
       ? `${line} each; ${round(each.gramsFilament * n)} g and ${duration(each.printTimeMinutes * n)} in all.`
       : `${line}.`;
   });
-  const costPerKg = input.printer?.filamentCostPerKg ?? DEFAULT_PRINT_SETTINGS.filamentCostPerKg;
+  const costPerKg = input.printer?.filamentCostPerKg ?? typicalCostPerKg('USD');
   const cost = (grams / 1000) * costPerKg;
   return {
     isError: false,

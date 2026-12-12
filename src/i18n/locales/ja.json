@@ -4721,6 +4721,7 @@
   "settings.currency": "通貨",
   "settings.currencyAuto": "地域に合わせる ({code})",
   "settings.filamentCostPerKg": "フィラメント費用",
+  "settings.filamentCostPerKgInfo": "独自の価格を入力するまで、見積もりはこの通貨での PLA 1 kg スプールの一般的な価格を使います。",
   "settings.gridSettings": "グリッド設定",
   "settings.gridfinityStandardMm": "Gridfinity標準：{value}mm",
   "settings.groups.advanced": "詳細設定",

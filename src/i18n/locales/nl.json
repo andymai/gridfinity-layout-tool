@@ -4826,6 +4826,7 @@
   "settings.currency": "Valuta",
   "settings.currencyAuto": "Volgens mijn regio ({code})",
   "settings.filamentCostPerKg": "Filamentkosten",
+  "settings.filamentCostPerKgInfo": "Tot je zelf een prijs invult, gebruiken de schattingen een gangbare prijs voor een spoel PLA van 1 kg in deze valuta.",
   "settings.gridSettings": "Grid instellingen",
   "settings.gridfinityStandardMm": "Standaard Gridfinity: {value}mm",
   "settings.groups.advanced": "Geavanceerd",

@@ -1,5 +1,4 @@
 import { formatPrintTime } from '@/features/print-export/utils/printEstimates';
-import { useSettingsStore } from '@/core/store/settings';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import { useTranslation } from '@/i18n';
 
@@ -58,7 +57,6 @@ export function PrintListSummary({
 }: PrintListSummaryProps) {
   const t = useTranslation();
   const cost = useCostFormat();
-  const costPerKg = useSettingsStore((s) => s.settings.printSettings.filamentCostPerKg);
 
   const labelPlatesLine =
     totalLabelPlates > 0 ? (
@@ -85,7 +83,7 @@ export function PrintListSummary({
             </span>
             <span
               className="text-sm font-semibold text-content tabular-nums"
-              title={t('print.summary.costTooltip', { cost: cost.format(costPerKg) })}
+              title={t('print.summary.costTooltip', { cost: cost.format(cost.perKg) })}
             >
               {cost.format(totalCost)}
             </span>
@@ -153,7 +151,7 @@ export function PrintListSummary({
               ~{formatPrintTime(totalPrintTimeHours)}
             </span>
           </div>
-          <div title={t('print.summary.costTooltip', { cost: cost.format(costPerKg) })}>
+          <div title={t('print.summary.costTooltip', { cost: cost.format(cost.perKg) })}>
             <span className="text-xs text-content-tertiary mr-1">
               {t('print.summary.costLabel')}
             </span>

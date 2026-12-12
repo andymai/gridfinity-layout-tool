@@ -4932,6 +4932,7 @@
   "settings.currency": "Měna",
   "settings.currencyAuto": "Podle mého regionu ({code})",
   "settings.filamentCostPerKg": "Cena filamentu",
+  "settings.filamentCostPerKgInfo": "Dokud nezadáte vlastní cenu, odhady počítají s běžnou cenou 1kg cívky PLA v této měně.",
   "settings.gridSettings": "Nastavení mřížky",
   "settings.gridfinityStandardMm": "Standardní Gridfinity: {value} mm",
   "settings.groups.advanced": "Pokročilé",

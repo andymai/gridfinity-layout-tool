@@ -74,6 +74,26 @@ describe('PrintListSummary', () => {
       expect(costRow).toBeInTheDocument();
     });
 
+    it('names the typical price of the currency until the reader types one', () => {
+      const print = useSettingsStore.getState().settings.printSettings;
+      useSettingsStore.setState((state) => ({
+        settings: {
+          ...state.settings,
+          printSettings: { ...print, currency: 'JPY', filamentCostPerKg: null },
+        },
+      }));
+      try {
+        const { container } = render(<PrintListSummary {...defaultProps} />);
+        expect(
+          container.querySelector('[title="Based on filament at ¥3,200 a kg"]')
+        ).toBeInTheDocument();
+      } finally {
+        useSettingsStore.setState((state) => ({
+          settings: { ...state.settings, printSettings: print },
+        }));
+      }
+    });
+
     it('writes the cost and its tooltip in the currency of the print settings', () => {
       const print = useSettingsStore.getState().settings.printSettings;
       useSettingsStore.setState((state) => ({

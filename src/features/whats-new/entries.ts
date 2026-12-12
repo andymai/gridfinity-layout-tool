@@ -20,7 +20,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: false,
     title: { en: 'See costs in your own currency' },
     body: {
-      en: "Open Settings, then Print & material, and pick a currency. Type a name or a code, such as Euro or JPY. Every cost and the filament price use it, and it syncs with your account. Until you pick one, the app uses the currency of your browser's region.",
+      en: "Open Settings, then Print & material, and pick a currency. Type a name or a code, such as Euro or JPY. Every cost and the filament price use it, and it syncs with your account. Until you pick one, the app uses the currency of your browser's region. Until you type your own filament price, it uses a typical price for a 1 kg spool in that currency.",
     },
   },
   {

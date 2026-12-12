@@ -1,5 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { costCurrency, currencyNames, currencySign, formatMoney } from './currency';
+import {
+  costCurrency,
+  costPerKg,
+  currencyNames,
+  currencySign,
+  formatMoney,
+  typicalCostPerKg,
+} from './currency';
+
+describe('typicalCostPerKg', () => {
+  it('gives a typical price of a 1 kg spool in each currency', () => {
+    expect(typicalCostPerKg('USD')).toBe(20);
+    expect(typicalCostPerKg('EUR')).toBe(20);
+    expect(typicalCostPerKg('GBP')).toBe(17);
+    expect(typicalCostPerKg('JPY')).toBe(3200);
+    expect(typicalCostPerKg('KRW')).toBe(27_000);
+  });
+
+  it('falls back to the US price for a currency that the table lacks', () => {
+    expect(typicalCostPerKg('XAU')).toBe(20);
+  });
+
+  it('gives whole numbers, as the cost box shows no decimals', () => {
+    for (const { code } of currencyNames('en')) {
+      expect(Number.isInteger(typicalCostPerKg(code))).toBe(true);
+    }
+  });
+});
+
+describe('costPerKg', () => {
+  it('takes a typed price as it is', () => {
+    expect(costPerKg({ filamentCostPerKg: 25, currency: 'JPY' }, ['ja-JP'])).toBe(25);
+    expect(costPerKg({ filamentCostPerKg: 0, currency: null }, ['ja-JP'])).toBe(0);
+  });
+
+  it('reads no price as the typical one of the chosen currency, else of the region', () => {
+    expect(costPerKg({ filamentCostPerKg: null, currency: 'JPY' }, ['en-US'])).toBe(3200);
+    expect(costPerKg({ filamentCostPerKg: null, currency: null }, ['en-GB'])).toBe(17);
+    expect(costPerKg({ filamentCostPerKg: null, currency: null }, [])).toBe(20);
+  });
+});
 
 describe('costCurrency', () => {
   it('uses the chosen currency over the region', () => {
