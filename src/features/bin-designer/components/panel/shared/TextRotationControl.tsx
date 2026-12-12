@@ -9,7 +9,6 @@ interface TextRotationControlProps {
   readonly onChange: (turn: TextQuarterTurn) => void;
 }
 
-/** Quarter turns for a caption on a flat face: the lid or the floor. */
 export function TextRotationControl({ value, onChange }: TextRotationControlProps) {
   const t = useTranslation();
   const label = t('binDesigner.lid.text.rotation');
