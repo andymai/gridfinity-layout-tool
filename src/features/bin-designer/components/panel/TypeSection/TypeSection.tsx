@@ -171,6 +171,11 @@ export function TypeSection() {
       <Field label={t('binDesigner.textMode')}>
         <TextFinishGrid modes={TEXT_MODE_OPTIONS} value={style.mode} onChange={handlers.setMode} />
       </Field>
+      {state.stencilSubstituted && (
+        <p className="text-label leading-relaxed text-content-tertiary">
+          {t('binDesigner.textMode.throughCutStencilNote')}
+        </p>
+      )}
       <TextColorControl flat={style.mode === 'flat'} />
 
       {state.stemWarning && (
@@ -229,12 +234,6 @@ export function TypeSection() {
               options={caseOptions}
             />
           </Field>
-
-          {state.stencilSubstituted && (
-            <p className="text-label leading-relaxed text-content-tertiary">
-              {t('binDesigner.textMode.throughCutStencilNote')}
-            </p>
-          )}
 
           <Field label={t('binDesigner.type.sizeMode')}>
             <SegmentedControl

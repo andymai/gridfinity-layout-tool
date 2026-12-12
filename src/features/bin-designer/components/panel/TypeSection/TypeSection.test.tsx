@@ -75,6 +75,19 @@ describe('TypeSection', () => {
     }
   });
 
+  it('explains the through-cut stencil font beside Finish, outside Fine tuning', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        textDefaults: { ...TEXT_PRESETS.engineering, mode: 'through-cut' },
+      },
+    });
+    render(<TypeSection />);
+    const note = screen.getByText(/Through-cut uses Allerta Stencil/);
+    expect(fineTuning().contains(note)).toBe(false);
+    expect(precedes(screen.getByRole('radiogroup', { name: 'Finish' }), note)).toBe(true);
+  });
+
   it('keeps Fine tuning closed by default', () => {
     render(<TypeSection />);
     expect(screen.getByRole('button', { name: 'Fine tuning' })).toHaveAttribute(
