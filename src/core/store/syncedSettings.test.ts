@@ -33,6 +33,16 @@ describe('the synced-settings stamp', () => {
     expect(localStorage.getItem(STAMP_KEY)).toBe(String(stamp));
   });
 
+  it('moves when the currency changes', () => {
+    const touched = vi.fn();
+    onSyncedSettingsTouched(touched);
+    const print = useSettingsStore.getState().settings.printSettings;
+
+    useSettingsStore.getState().updateSetting('printSettings', { ...print, currency: 'EUR' });
+
+    expect(touched).toHaveBeenCalledWith(syncedSettingsModifiedAt());
+  });
+
   it('stays put on an edit to a device setting, or one that changes nothing', () => {
     const touched = vi.fn();
     onSyncedSettingsTouched(touched);
@@ -213,6 +223,17 @@ describe('pickSyncedSettings', () => {
     expect(picked.printSettings.nozzleSizeMm).toBe(0.2);
   });
 
+  it('carries the currency, and a saved value that is not a code as the region', () => {
+    const withCurrency = (currency: string | null) =>
+      pickSyncedSettings({
+        ...DEFAULT_SETTINGS,
+        printSettings: { ...DEFAULT_SETTINGS.printSettings, currency },
+      }).printSettings.currency;
+    expect(withCurrency('EUR')).toBe('EUR');
+    expect(withCurrency(null)).toBeNull();
+    expect(withCurrency('euro')).toBeNull();
+  });
+
   it('carries none of the device settings', () => {
     expect(Object.keys(pickSyncedSettings(DEFAULT_SETTINGS)).sort()).toEqual([
       'defaultPrintBedDepth',
@@ -235,6 +256,32 @@ describe('a remote copy', () => {
       })
     ).toEqual({ defaultPrintBedSize: 220, printSettings: { nozzleSizeMm: 0.6 } });
     expect(parseSyncedSettings('print')).toBeNull();
+  });
+
+  it('takes a currency code or null, and drops anything else', () => {
+    expect(parseSyncedSettings({ printSettings: { currency: 'JPY' } })).toEqual({
+      printSettings: { currency: 'JPY' },
+    });
+    expect(parseSyncedSettings({ printSettings: { currency: null } })).toEqual({
+      printSettings: { currency: null },
+    });
+    expect(parseSyncedSettings({ printSettings: { currency: 'yen' } })).toEqual({
+      printSettings: {},
+    });
+  });
+
+  it('lays a remote currency over this device, and keeps its own when the copy has none', () => {
+    const here = {
+      ...DEFAULT_SETTINGS,
+      printSettings: { ...DEFAULT_SETTINGS.printSettings, currency: 'EUR' },
+    };
+    expect(
+      withSyncedSettings(here, { printSettings: { currency: 'JPY' } }).printSettings.currency
+    ).toBe('JPY');
+    expect(
+      withSyncedSettings(here, { printSettings: { currency: null } }).printSettings.currency
+    ).toBeNull();
+    expect(withSyncedSettings(here, { printSettings: {} }).printSettings.currency).toBe('EUR');
   });
 
   it('leaves this device its own value for a field the copy lacks', () => {

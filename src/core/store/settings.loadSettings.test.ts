@@ -130,3 +130,29 @@ describe('loadSettings - split mode', () => {
     expect(loadSettings().splitMode).toBe('equal');
   });
 });
+
+describe('loadSettings - currency', () => {
+  it('keeps a stored currency code', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { printSettings: { filamentCostPerKg: 3200, currency: 'JPY' } },
+    });
+    expect(loadSettings().printSettings).toMatchObject({
+      filamentCostPerKg: 3200,
+      currency: 'JPY',
+    });
+  });
+
+  it('follows the region for settings saved without one, or with one that is not a code', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { printSettings: { filamentCostPerKg: 25 } },
+    });
+    expect(loadSettings().printSettings.currency).toBeNull();
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { printSettings: { currency: 'yen' } },
+    });
+    expect(loadSettings().printSettings.currency).toBeNull();
+  });
+});

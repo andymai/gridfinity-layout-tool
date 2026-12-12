@@ -8,6 +8,7 @@ import {
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import {
   DEFAULT_PRINT_SETTINGS,
+  PLA_DENSITY,
   estimateStandardBinVolume,
   detachableFeetVolume,
   LOW_PROFILE_DETACHABLE_FEET_SCALE,
@@ -25,7 +26,7 @@ describe('printEstimates', () => {
       expect(est.gramsFilament).toBeGreaterThan(0);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
-      expect(est.costUSD).toBeGreaterThan(0);
+      expect(est.cost).toBeGreaterThan(0);
     });
 
     // The estimate follows the PLAN, not the request: a half-lattice 1-wide
@@ -186,9 +187,9 @@ describe('printEstimates', () => {
       const expensiveSettings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 50 };
       const cheapCost = estimatePrint(DEFAULT_BIN_PARAMS, cheapSettings);
       const expensiveCost = estimatePrint(DEFAULT_BIN_PARAMS, expensiveSettings);
-      expect(expensiveCost.costUSD).toBeGreaterThan(cheapCost.costUSD);
+      expect(expensiveCost.cost).toBeGreaterThan(cheapCost.cost);
       // Cost should scale linearly
-      expect(expensiveCost.costUSD / cheapCost.costUSD).toBeCloseTo(5, 0);
+      expect(expensiveCost.cost / cheapCost.cost).toBeCloseTo(5, 0);
     });
 
     it('print time increases with filament length', () => {
@@ -213,14 +214,14 @@ describe('printEstimates', () => {
       expect(designer).toBeLessThan(shared * 1.1);
     });
 
-    it('returns rounded values', () => {
-      const est = estimatePrint(DEFAULT_BIN_PARAMS);
-      // Volume should be integer
+    it('rounds volume and time, and leaves the cost to the display', () => {
+      const settings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 6.789 };
+      const est = estimatePrint(DEFAULT_BIN_PARAMS, settings);
       expect(est.volumeMm3).toBe(Math.round(est.volumeMm3));
-      // Time should be integer
       expect(est.printTimeMinutes).toBe(Math.round(est.printTimeMinutes));
-      // Cost should have at most 2 decimals
-      expect(est.costUSD * 100).toBeCloseTo(Math.round(est.costUSD * 100), 5);
+      // A currency such as KWD shows three decimals, so cents would lose one.
+      const grams = (est.volumeMm3 / 1000) * PLA_DENSITY;
+      expect(est.cost).toBeCloseTo((grams / 1000) * settings.filamentCostPerKg, 4);
     });
 
     it('handles half-unit dimensions', () => {

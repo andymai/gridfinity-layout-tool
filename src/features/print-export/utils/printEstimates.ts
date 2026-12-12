@@ -28,7 +28,8 @@ export function calcFilamentCost(
   metersPerKg: number = METERS_PER_KG
 ): number {
   const kgUsed = filamentMeters / metersPerKg;
-  return Math.round(kgUsed * costPerKg * 100) / 100; // Round to cents
+  // Unrounded: the display rounds to the minor unit of the currency, which can be 0 or 3 digits.
+  return kgUsed * costPerKg;
 }
 
 /**
@@ -104,11 +105,4 @@ export function formatPrintTime(hours: number): string {
   const h = Math.floor(totalMinutes / 60);
   const m = totalMinutes % 60;
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
-/**
- * Format cost for display (e.g., "$1.50" or "$12.00").
- */
-export function formatCost(cost: number): string {
-  return `$${cost.toFixed(2)}`;
 }

@@ -41,6 +41,7 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
   ExportDialog as SharedExportDialog,
   ExportSupportPrompt,
@@ -61,6 +62,7 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
 
 export function ExportDialog() {
   const t = useTranslation();
+  const cost = useCostFormat();
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
@@ -213,11 +215,11 @@ export function ExportDialog() {
       },
       { label: t('binDesigner.estimate.weight'), value: `${estimates.gramsFilament}g` },
       { label: t('binDesigner.estimate.time'), value: formatPrintTime(estimates.printTimeMinutes) },
-      { label: t('binDesigner.estimate.cost'), value: `$${estimates.costUSD.toFixed(2)}` },
+      { label: t('binDesigner.estimate.cost'), value: cost.format(estimates.cost) },
       { label: t('binDesigner.estimate.triangles'), value: triangleCount.toLocaleString() },
       { label: t('binDesigner.estimate.fileSize'), value: fileSizeLabel },
     ],
-    [t, estimates, triangleCount, fileSizeLabel]
+    [t, estimates, cost, triangleCount, fileSizeLabel]
   );
 
   // Offered after the export rather than beside it: an export is the moment a

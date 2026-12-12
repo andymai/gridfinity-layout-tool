@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PrintListSummary } from '@/features/print-export';
+import { useSettingsStore } from '@/core/store/settings';
 
 describe('PrintListSummary', () => {
   const defaultProps = {
@@ -69,8 +70,29 @@ describe('PrintListSummary', () => {
       const filamentRow = container.querySelector('[title*="1.75mm PLA"]');
       expect(filamentRow).toBeInTheDocument();
 
-      const costRow = container.querySelector('[title*="$15/kg"]');
+      const costRow = container.querySelector('[title="Based on filament at $20.00 a kg"]');
       expect(costRow).toBeInTheDocument();
+    });
+
+    it('writes the cost and its tooltip in the currency of the print settings', () => {
+      const print = useSettingsStore.getState().settings.printSettings;
+      useSettingsStore.setState((state) => ({
+        settings: {
+          ...state.settings,
+          printSettings: { ...print, currency: 'EUR', filamentCostPerKg: 24 },
+        },
+      }));
+      try {
+        const { container } = render(<PrintListSummary {...defaultProps} />);
+        expect(screen.getByText('€3.75')).toBeInTheDocument();
+        expect(
+          container.querySelector('[title="Based on filament at €24.00 a kg"]')
+        ).toBeInTheDocument();
+      } finally {
+        useSettingsStore.setState((state) => ({
+          settings: { ...state.settings, printSettings: print },
+        }));
+      }
     });
 
     it('renders progress bar for spool under 100%', () => {

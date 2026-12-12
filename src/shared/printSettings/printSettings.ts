@@ -47,8 +47,10 @@ export const EFFECTIVE_FLOW_MM3_PER_S = 11;
 export const MINUTES_PER_METER = (FILAMENT_AREA_MM2 * 1000) / EFFECTIVE_FLOW_MM3_PER_S / 60;
 /** User-configurable print settings stored in global preferences. */
 export interface PrintSettings {
-  /** Filament cost in USD per kilogram */
+  /** Filament cost per kilogram, in `currency` */
   readonly filamentCostPerKg: number;
+  /** ISO 4217 code of every cost, or null for the currency of the browser's region. */
+  readonly currency: string | null;
   /** Layer height in mm (affects print time) */
   readonly layerHeightMm: number;
   /** Infill percentage 0–100 (affects print time) */
@@ -62,16 +64,21 @@ export interface PrintSettings {
 /** Default print settings matching the calibration baseline. */
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
   filamentCostPerKg: 20,
+  currency: null,
   layerHeightMm: BASELINE_LAYER_HEIGHT,
   infillPercent: BASELINE_INFILL,
   nozzleSizeMm: 0.4,
   maxPrintHeightMm: 250,
 };
 
+export const isCurrencyCode = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z]{3}$/.test(value);
+
 /** Validation constraints for print settings inputs. */
 export const PRINT_SETTINGS_CONSTRAINTS = {
   COST_MIN: 0,
-  COST_MAX: 200,
+  // A kilogram costs tens of thousands in some currencies, such as won.
+  COST_MAX: 1_000_000,
   COST_STEP: 1,
   LAYER_HEIGHT_MIN: 0.08,
   LAYER_HEIGHT_MAX: 0.32,

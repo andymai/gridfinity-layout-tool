@@ -14,6 +14,16 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'cost-currency',
+    date: '2026-12-11',
+    kind: 'new',
+    featured: false,
+    title: { en: 'See costs in your own currency' },
+    body: {
+      en: "Open Settings, then Print & material, and pick a currency. Type a name or a code, such as Euro or JPY. Every cost and the filament price use it, and it syncs with your account. Until you pick one, the app uses the currency of your browser's region.",
+    },
+  },
+  {
     id: 'taper-draft',
     date: '2026-12-10',
     kind: 'new',

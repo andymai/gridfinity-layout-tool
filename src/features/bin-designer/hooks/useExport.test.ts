@@ -409,7 +409,7 @@ describe('useExport', () => {
 
   it('estimates cost updates when print settings change', () => {
     const { result, rerender } = renderHook(() => useExport());
-    const initialCost = result.current.estimates.costUSD;
+    const initialCost = result.current.estimates.cost;
 
     // Double the filament cost
     act(() => {
@@ -420,7 +420,7 @@ describe('useExport', () => {
     });
 
     rerender();
-    expect(result.current.estimates.costUSD).toBeGreaterThan(initialCost);
+    expect(result.current.estimates.cost).toBeGreaterThan(initialCost);
   });
 
   it('estimates print time updates when layer height changes', () => {
