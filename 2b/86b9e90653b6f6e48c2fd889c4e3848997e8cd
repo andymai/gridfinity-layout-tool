@@ -1,0 +1,65 @@
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_b38aab4de7f556 1900-1902
+src/features/bin-designer/components/panel/KnifeRestSection/KnifeRestSection.test.tsx
+  s_9f2edb2d0bf0ec::t_998c726f319013 3,77-87
+src/features/bin-designer/components/panel/KnifeRestSection/KnifeRestSection.tsx
+  s_9f2edb2d0bf0ec::t_626d9bdc69936e 26,51
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_5aa7cba2aecfda 1868-1870
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_059c5cfb73869d 1900-1902
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_c67ed8fbdad2ee 1900-1902
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_b1ded7f6793d51 2800-2805
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.tsx
+  s_9f2edb2d0bf0ec::t_3df1b274188a68 102-108
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_9faaa2ee3ae2ae 1868-1870
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_45618f9198ccb8 1900-1902
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_f0b84e8a132a0b 1900-1902
+src/features/bin-designer/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_e123d757f125ef 44-47,72-75,112-115,167-170,397-417
+src/features/bin-designer/components/panel/SlideTraySection/SlideTraySection.test.tsx
+  s_9f2edb2d0bf0ec::t_6236414982f24a 3,7,42-48
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_b80e7e42f87fe2 1900-1902
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_dbc07cd7322ee8 1932-1934
+scripts/feature-tips/tips3d.ts
+  s_9f2edb2d0bf0ec::t_c3644a04e14d55 480-527,789-791
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_f7440879f3adac 1964-1966
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.test.tsx
+  s_9f2edb2d0bf0ec::t_a4da82cb04eb89 34-41
+src/features/bin-designer/components/panel/SlideTraySection/SlideTraySection.tsx
+  s_9f2edb2d0bf0ec::t_597dc79a671e50 25,56
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_a50c3441fb057a 1900-1902
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_41860e6ccddd27 1900-1902
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_51df8e4062f737 1964-1966
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_4efe4bd66691a7 2225-2227
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_629bdc633387cd 1868-1870
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b86b9e90653b6f6e48c2fd889c4e3848997e8cd",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
