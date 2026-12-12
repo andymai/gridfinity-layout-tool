@@ -4340,6 +4340,7 @@
   "baseplate.featureTip.solidFloor": "ძირი თითოეული ბუდის ქვეშ, რომ ფილაში არაფერი ჩავარდეს.",
   "baseplate.featureTip.screwHoles": "ხვრელები ხრახნებისთვის, რომ ფილა ადგილზე დარჩეს.",
   "baseplate.featureTip.mountMagnets": "ქვედა მხარის მაგნიტები მთელ ფილას ფოლადზე იჭერს.",
+  "baseplate.featureTip.connectors": "შემაერთებელი ყოველ ნაკერზე, რომ დაყოფილი ფილის ნაწილები ერთად დარჩეს.",
   "baseplate.ecoPlateDetail": "ზოგავს ფილამენტის მესამედამდე. ყუთებს მხოლოდ კუთხის საყრდენები იჭერს.",
   "baseplate.solidFloorThickness": "ძირის სისქე",
   "baseplate.solidFloorThicknessDetail": "ემატება სტანდარტული ბადის ქვემოთ. მის მოსათავსებლად ფირფიტის სრული სიმაღლე ამ მნიშვნელობით იზრდება.",

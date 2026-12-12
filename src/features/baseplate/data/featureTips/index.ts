@@ -4,6 +4,14 @@
  * if one is missing.
  */
 
+import connectorsDark from './clips/connectors.dark.mp4';
+import connectorsDarkPoster from './clips/connectors.dark.webp';
+import connectorsLight from './clips/connectors.light.mp4';
+import connectorsLightPoster from './clips/connectors.light.webp';
+import stackPrintDark from './clips/stackPrint.dark.mp4';
+import stackPrintDarkPoster from './clips/stackPrint.dark.webp';
+import stackPrintLight from './clips/stackPrint.light.mp4';
+import stackPrintLightPoster from './clips/stackPrint.light.webp';
 import ecoPlateDark from './clips/ecoPlate.dark.mp4';
 import ecoPlateDarkPoster from './clips/ecoPlate.dark.webp';
 import ecoPlateLight from './clips/ecoPlate.light.mp4';
@@ -29,8 +37,11 @@ import solidFloorDarkPoster from './clips/solidFloor.dark.webp';
 import solidFloorLight from './clips/solidFloor.light.mp4';
 import solidFloorLightPoster from './clips/solidFloor.light.webp';
 import type { FeatureTipEntry } from '@/shared/components/FeatureTip/types';
+import { CONNECTOR_TIP_SEGMENT_SECONDS, CONNECTOR_TIP_SEGMENTS } from './timing';
 
 export type BaseplateTipId =
+  | 'connectors'
+  | 'stackPrint'
   | 'ecoPlate'
   | 'magnetHoles'
   | 'solidFloor'
@@ -39,6 +50,24 @@ export type BaseplateTipId =
   | 'mountMagnets';
 
 export const BASEPLATE_TIPS: Readonly<Record<BaseplateTipId, FeatureTipEntry>> = {
+  connectors: {
+    captionKey: 'baseplate.featureTip.connectors',
+    clips: {
+      light: { video: connectorsLight, poster: connectorsLightPoster },
+      dark: { video: connectorsDark, poster: connectorsDarkPoster },
+    },
+    chips: CONNECTOR_TIP_SEGMENTS.map((style, i) => ({
+      labelKey: `baseplate.connectorStyle.${style}`,
+      fromSeconds: i * CONNECTOR_TIP_SEGMENT_SECONDS,
+    })),
+  },
+  stackPrint: {
+    captionKey: 'baseplate.stackPrint.enableDetail',
+    clips: {
+      light: { video: stackPrintLight, poster: stackPrintLightPoster },
+      dark: { video: stackPrintDark, poster: stackPrintDarkPoster },
+    },
+  },
   ecoPlate: {
     captionKey: 'baseplate.ecoPlateDetail',
     clips: {

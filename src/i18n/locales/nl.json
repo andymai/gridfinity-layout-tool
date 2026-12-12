@@ -321,6 +321,7 @@
   "baseplate.featureTip.solidFloor": "Een bodem onder elk vak, zodat er niets door de plaat valt.",
   "baseplate.featureTip.screwHoles": "Gaten voor schroeven, zodat de plaat op zijn plek blijft.",
   "baseplate.featureTip.mountMagnets": "Magneten in de onderkant houden de hele plaat vast aan staal.",
+  "baseplate.featureTip.connectors": "Een verbinder op elke naad, zodat de stukken van een gesplitste plaat bij elkaar blijven.",
   "baseplate.ecoPlateDetail": "Bespaart tot een derde van het filament. Bakjes worden alleen door de hoekpalen vastgehouden.",
   "baseplate.solidFloorThicknessDetail": "Wordt onder het standaardraster toegevoegd. De totale hoogte van de plaat neemt hiermee toe om ruimte te bieden.",
   "baseplate.solidFloorThickness": "Bodemdikte",

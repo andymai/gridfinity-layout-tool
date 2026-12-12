@@ -141,6 +141,8 @@ export interface BaseplateStage extends StageView {
   page: Page;
   /** Builds the plate and waits for it; `exploded` pulls split pieces apart. */
   setParams(overrides: BaseplateOverrides, view?: 'assembled' | 'exploded'): Promise<void>;
+  /** Moves the preview's Separate slider by keyboard, in whole millimetres. */
+  setStackSeparation(mm: number): Promise<void>;
 }
 
 /** The same frames, from the baseplate page's own preview. */
@@ -199,6 +201,15 @@ export async function openBaseplateStage(
           },
           [overrides, view] as const
         );
+      },
+      async setStackSeparation(mm) {
+        const slider = page.getByRole('slider', {
+          name: 'Separate the print stack to inspect it',
+        });
+        const target = Math.round(mm);
+        const now = Number(await slider.getAttribute('aria-valuenow'));
+        const key = target > now ? 'ArrowUp' : 'ArrowDown';
+        for (let i = 0; i < Math.abs(target - now); i++) await slider.press(key);
       },
       ...viewOf(page, browser),
     };

@@ -22,6 +22,19 @@ describe('ConnectorPicker', () => {
     ).toBeInTheDocument();
   });
 
+  it('renders the label addon beside the heading', () => {
+    render(
+      <ConnectorPicker
+        value="none"
+        onChange={vi.fn()}
+        labelAddon={<button type="button">Watch</button>}
+      />
+    );
+    expect(screen.getByText('baseplate.connectors.label').parentElement).toContainElement(
+      screen.getByRole('button', { name: 'Watch' })
+    );
+  });
+
   it('marks the active value as checked', () => {
     render(<ConnectorPicker value="dovetailKey" onChange={vi.fn()} />);
     expect(

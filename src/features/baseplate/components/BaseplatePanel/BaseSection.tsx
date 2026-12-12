@@ -250,6 +250,7 @@ export function BaseSection() {
                   : 'none'
             }
             disabledOptions={connectorDisabledOptions}
+            labelAddon={<FeatureTip tip="connectors" feature={t('baseplate.connectors.label')} />}
             onChange={(v: ConnectorChoice) => {
               if (v === 'none') {
                 updateParams({ connectorNubs: false, connectorStyle: undefined });

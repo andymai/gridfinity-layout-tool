@@ -321,6 +321,7 @@
   "baseplate.featureTip.solidFloor": "Um fundo sob cada encaixe, para nada cair através da placa.",
   "baseplate.featureTip.screwHoles": "Furos para parafusos, para a placa ficar no lugar.",
   "baseplate.featureTip.mountMagnets": "Ímãs na parte de baixo prendem a placa inteira ao aço.",
+  "baseplate.featureTip.connectors": "Um conector em cada emenda, para as peças de uma placa dividida ficarem unidas.",
   "baseplate.ecoPlateDetail": "Economiza até um terço do filamento. Os compartimentos ficam presos só pelos postes dos cantos.",
   "baseplate.solidFloorThicknessDetail": "Adicionada abaixo da grade padrão. A altura total da placa aumenta nessa medida para acomodá-la.",
   "baseplate.solidFloorThickness": "Espessura da base",

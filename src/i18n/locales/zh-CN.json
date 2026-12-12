@@ -315,6 +315,7 @@
   "baseplate.featureTip.solidFloor": "每个凹槽下方都有底面，东西不会从底板中漏下去。",
   "baseplate.featureTip.screwHoles": "螺丝孔让底板固定在原位。",
   "baseplate.featureTip.mountMagnets": "底面的磁铁让整块底板吸附在钢材上。",
+  "baseplate.featureTip.connectors": "每条接缝上都有连接件，让拆分后底板的各块连在一起。",
   "baseplate.ecoPlateDetail": "最多节省三分之一的耗材。收纳盒仅由角柱固定。",
   "baseplate.solidFloorThicknessDetail": "添加在标准网格下方。底板的总高度会相应增加这么多。",
   "baseplate.solidFloorThickness": "底面厚度",

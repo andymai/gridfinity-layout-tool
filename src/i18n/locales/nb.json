@@ -321,6 +321,7 @@
   "baseplate.featureTip.solidFloor": "En bunn under hver lomme, slik at ingenting faller gjennom platen.",
   "baseplate.featureTip.screwHoles": "Hull til skruer, slik at platen blir værende på plass.",
   "baseplate.featureTip.mountMagnets": "Magneter i undersiden holder hele platen fast til stål.",
+  "baseplate.featureTip.connectors": "En kobling på hver skjøt, slik at delene av en delt plate holder sammen.",
   "baseplate.ecoPlateDetail": "Sparer opptil en tredjedel av filamentet. Bingene holdes bare av hjørnestolpene.",
   "baseplate.solidFloorThicknessDetail": "Legges til under standardrutenettet. Platens totale høyde øker tilsvarende for å gi plass.",
   "baseplate.solidFloorThickness": "Bunntykkelse",

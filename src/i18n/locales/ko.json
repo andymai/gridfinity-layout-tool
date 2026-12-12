@@ -315,6 +315,7 @@
   "baseplate.featureTip.solidFloor": "모든 포켓 아래에 바닥을 깔아, 플레이트 사이로 물건이 빠지지 않습니다.",
   "baseplate.featureTip.screwHoles": "나사 구멍을 내어 플레이트가 제자리에 고정됩니다.",
   "baseplate.featureTip.mountMagnets": "바닥면의 자석이 플레이트 전체를 강철에 고정합니다.",
+  "baseplate.featureTip.connectors": "각 이음매에 커넥터를 달아, 분할된 플레이트의 조각이 서로 고정됩니다.",
   "baseplate.ecoPlateDetail": "필라멘트를 최대 3분의 1까지 절약합니다. 수납통은 모서리 기둥으로만 고정됩니다.",
   "baseplate.solidFloorThicknessDetail": "표준 그리드 아래에 추가됩니다. 이를 수용하기 위해 플레이트 전체 높이가 그만큼 늘어납니다.",
   "baseplate.solidFloorThickness": "바닥 두께",

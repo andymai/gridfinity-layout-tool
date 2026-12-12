@@ -24,6 +24,7 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StackSampleButton } from './StackSampleButton';
+import { FeatureTip } from '../FeatureTip';
 import { Stepper } from '@/design-system/Stepper';
 import { Alert } from '@/design-system/Alert';
 import { AlertTriangleIcon, CheckIcon } from '@/design-system/Icon';
@@ -124,7 +125,7 @@ export function StackPrintSection({ stackPrint, onChange }: StackPrintSectionPro
     <PanelSection className="border-b border-stroke-subtle">
       <FeatureToggle
         label={t('baseplate.stackPrint.enable')}
-        info={t('baseplate.stackPrint.enableDetail')}
+        badge={<FeatureTip tip="stackPrint" feature={t('baseplate.stackPrint.enable')} />}
         checked={enabled}
         onChange={() => onChange(enabled ? undefined : DEFAULT_STACK_PRINT)}
         primaryControls={

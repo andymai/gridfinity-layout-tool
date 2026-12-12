@@ -68,6 +68,8 @@ interface ConnectorPickerProps {
    * the card. Used to disable snap clip while vertical stacking is on.
    */
   readonly disabledOptions?: Partial<Record<ConnectorChoice, string>>;
+  /** Rendered beside the heading, e.g. a feature tip. */
+  readonly labelAddon?: ReactNode;
 }
 
 export function ConnectorPicker({
@@ -75,6 +77,7 @@ export function ConnectorPicker({
   onChange,
   renderExpanded,
   disabledOptions,
+  labelAddon,
 }: ConnectorPickerProps) {
   const t = useTranslation();
   const groupRef = useRef<HTMLDivElement>(null);
@@ -109,7 +112,14 @@ export function ConnectorPicker({
 
   return (
     <div className="space-y-1.5">
-      <SubHeader>{t('baseplate.connectors.label')}</SubHeader>
+      {labelAddon === undefined ? (
+        <SubHeader>{t('baseplate.connectors.label')}</SubHeader>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          <SubHeader>{t('baseplate.connectors.label')}</SubHeader>
+          {labelAddon}
+        </div>
+      )}
       <div
         ref={groupRef}
         role="radiogroup"

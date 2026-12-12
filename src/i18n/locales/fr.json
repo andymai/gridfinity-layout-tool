@@ -321,6 +321,7 @@
   "baseplate.featureTip.solidFloor": "Un fond sous chaque alvéole, pour que rien ne passe à travers la plaque.",
   "baseplate.featureTip.screwHoles": "Des trous pour vis, pour que la plaque reste en place.",
   "baseplate.featureTip.mountMagnets": "Des aimants sous la plaque la font tenir tout entière sur l’acier.",
+  "baseplate.featureTip.connectors": "Un connecteur à chaque jointure, pour que les pièces d’une plaque découpée tiennent ensemble.",
   "baseplate.ecoPlateDetail": "Économise jusqu’à un tiers du filament. Les bacs ne sont tenus que par les poteaux d’angle.",
   "baseplate.solidFloorThicknessDetail": "Ajouté sous la grille standard. La hauteur totale de la plaque augmente d'autant pour l'accueillir.",
   "baseplate.solidFloorThickness": "Épaisseur du fond",
