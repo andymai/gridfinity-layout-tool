@@ -2440,7 +2440,7 @@ const en: Record<string, string> = {
   'binDesigner.labelColor': 'Color',
   'binDesigner.labelSupportsBodyColor': 'Body supports',
   'binDesigner.labelSupportsBodyColorHint':
-    'Saves a filament swap on every layer the support spans.',
+    'On: supports under the tab print in the body color, which saves a filament swap on every layer they span. Off: they print in the label tab color.',
   'binDesigner.tabShapeGroup': 'Tab shape & size',
   'binDesigner.tabEdges.back': 'Back',
   'binDesigner.tabEdges.front': 'Front',
