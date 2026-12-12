@@ -16,10 +16,11 @@ const STORED_PAGE: Readonly<Record<string, PanelGroup>> = {
   interior: 'interior',
   base: 'base',
   text: 'text',
-  finishing: 'finishing',
+  appearance: 'appearance',
+  finishing: 'appearance',
   lid: 'top',
   features: 'top',
-  style: 'finishing',
+  style: 'appearance',
   print: 'shape',
 };
 

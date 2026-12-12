@@ -27,7 +27,7 @@ The wall controls are in four groups of the bin designer:
 - <Ui k="binDesigner.group.shape" />: the wall thickness, wall cutouts and handles.
 - <Ui k="binDesigner.group.interior" />: label slots, after the label tabs.
 - <Ui k="binDesigner.group.base" />: drainage holes.
-- <Ui k="binDesigner.group.finishing" />: wall patterns.
+- <Ui k="binDesigner.group.appearance" />: wall patterns.
 
 ## Set the wall thickness
 
@@ -46,7 +46,7 @@ For the best result, use a multiple of your nozzle size. For example, 1.2 mm is 
 
 A **wall pattern** cuts rows of holes through the walls, so you can see what's inside.
 
-1. In the <Ui k="binDesigner.group.finishing" /> group, go to <Ui k="binDesigner.style.section.wallSurface" />.
+1. In the <Ui k="binDesigner.group.appearance" /> group, go to <Ui k="binDesigner.style.section.wallSurface" />.
 2. Pick a <Ui k="binDesigner.walls.pattern.label" />.
 3. Set <Ui k="binDesigner.walls.pattern.scale" />: finer holes to the left, larger holes to the right.
 4. Set <Ui k="binDesigner.walls.pattern.strutWidth" />, the solid material between the holes.
@@ -77,7 +77,7 @@ A wall pattern takes longer to build on a tall bin. If an export runs out of mem
 
 The pattern stops below <Ui k="binDesigner.extraWallHeight" />. For a taller patterned wall, raise the height of the bin. A solid bin and a <Ui k="binDesigner.tile" /> bin cannot have a wall pattern. A wall with divider slots stays solid.
 
-<Screenshot id="designer-walls-pattern" alt="Picking Honeycomb as the wall pattern shows the scale, strut and wall controls. Under Patterned walls, the back, left and right walls turn off. Then the front view shows the honeycomb on the front wall only." spec="Bin designer, Finishing group open, bin 3 x 2 x 6. In close-up, pick Honeycomb and turn off every wall except the front under Patterned walls. Then show the bin from the front." />
+<Screenshot id="designer-walls-pattern" alt="Picking Honeycomb as the wall pattern shows the scale, strut and wall controls. Under Patterned walls, the back, left and right walls turn off. Then the front view shows the honeycomb on the front wall only." spec="Bin designer, Appearance group open, bin 3 x 2 x 6. In close-up, pick Honeycomb and turn off every wall except the front under Patterned walls. Then show the bin from the front." />
 
 ## Cut openings in the walls
 

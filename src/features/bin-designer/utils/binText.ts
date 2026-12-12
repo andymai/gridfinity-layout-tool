@@ -15,9 +15,14 @@ import type { BinParams, Cutout } from '../types';
 
 const filled = (text: string | undefined): boolean => (text?.trim() ?? '') !== '';
 
-function cutoutEngravesText(cutout: Cutout): boolean {
+export function cutoutEngravesText(cutout: Cutout): boolean {
   if (cutout.shape !== 'text' && !cutout.engraveLabel) return false;
   return filled(cutout.label) || (cutout.array?.labels?.some(filled) ?? false);
+}
+
+export function engravedCutoutLabelCount(params: BinParams): number {
+  const cutouts = [...params.cutouts, ...(params.lid.cutouts ?? [])];
+  return cutouts.filter((cutout) => cutout.hidden !== true && cutoutEngravesText(cutout)).length;
 }
 
 export function binHasText(params: BinParams): boolean {

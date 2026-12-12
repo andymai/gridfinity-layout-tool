@@ -94,7 +94,7 @@ Every printer prints a little differently, so test one plate before you print 46
 
 **With a multi-material printer:**
 
-1. Open the <Ui k="binDesigner.group.finishing" /> group. Under <Ui k="binDesigner.style.section.color" />, turn on <Ui k="binDesigner.group.colors" />.
+1. Open the <Ui k="binDesigner.group.appearance" /> group. Under <Ui k="binDesigner.style.section.color" />, turn on <Ui k="binDesigner.group.colors" />.
 2. Set the <Ui k="binDesigner.colors.labelTab" /> zone to white, and the <Ui k="binDesigner.colors.text" /> zone to black.
 3. To color-code the bins, turn on <Ui k="binDesigner.colors.zone.topAccent" /> under <Ui k="binDesigner.colors.accent.title" />, and pick blue.
 

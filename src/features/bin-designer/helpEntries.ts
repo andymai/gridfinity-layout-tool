@@ -9,7 +9,7 @@
  *   - 'binDesigner:base'     : Body type, mounting, feet, floor
  *   - 'binDesigner:lid'      — the lid, in the Top group
  *   - 'binDesigner:text'     — wall text, floor text and typography
- *   - 'binDesigner:finishing': Multi-color and wall style
+ *   - 'binDesigner:appearance': wall pattern and multi-color
  *
  * The ParameterPanel listens for `help-jump:binDesigner:*` events and
  * expands the corresponding StickyGroupHeader before the dispatcher
@@ -77,7 +77,7 @@ export const helpEntries: FeatureHelpEntry[] = [
     keywordsKey: 'help.target.binDesigner.colors.keywords',
     category: 'colors',
     routes: ['designer'],
-    target: { surface: 'binDesigner:finishing', controlId: 'bd-colors' },
+    target: { surface: 'binDesigner:appearance', controlId: 'bd-colors' },
   },
   {
     id: 'feature/bin-designer/interior',

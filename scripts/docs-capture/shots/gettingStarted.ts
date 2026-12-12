@@ -1016,7 +1016,7 @@ const tourDesigner: Shot = {
   kind: 'still',
   async take(s) {
     await openDesigner(s, 'Screw bin', SCREW_BIN);
-    const groups = ['shape', 'top', 'interior', 'base', 'text', 'finishing'] as const;
+    const groups = ['shape', 'top', 'interior', 'base', 'text', 'appearance'] as const;
     const header = (g: (typeof groups)[number]): Locator =>
       s.page
         .getByRole('button', { name: new RegExp(`^${label(`binDesigner.group.${g}`)}`) })

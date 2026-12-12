@@ -1,5 +1,5 @@
 /**
- * Wall surface styling: carved patterns on the outer walls. Lives in Finishing;
+ * Wall surface styling: carved patterns on the outer walls. Lives in Appearance;
  * thickness stays with Shape and wall text with Text.
  */
 

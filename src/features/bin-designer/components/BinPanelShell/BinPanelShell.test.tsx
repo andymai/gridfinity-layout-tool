@@ -12,7 +12,7 @@ const pages = {
   interior: <div data-testid="page-interior" />,
   base: <div data-testid="page-base" />,
   text: <div data-testid="page-text" />,
-  finishing: <div data-testid="page-finishing" />,
+  appearance: <div data-testid="page-appearance" />,
 };
 
 describe('BinPanelShell', () => {
@@ -28,14 +28,16 @@ describe('BinPanelShell', () => {
       .filter((tab) => !tab.hasAttribute('disabled'))
       .map((tab) => tab.getAttribute('aria-label'));
     expect(names).toEqual(
-      ['shape', 'top', 'interior', 'base', 'text', 'finishing'].map((g) => `binDesigner.group.${g}`)
+      ['shape', 'top', 'interior', 'base', 'text', 'appearance'].map(
+        (g) => `binDesigner.group.${g}`
+      )
     );
   });
 
   it('keeps every page mounted with only the active one visible', () => {
     render(<BinPanelShell frame="plain" pages={pages} />);
     expect(screen.getByTestId('page-shape')).toBeInTheDocument();
-    expect(screen.getByTestId('page-finishing')).toBeInTheDocument();
+    expect(screen.getByTestId('page-appearance')).toBeInTheDocument();
     expect(screen.getByRole('tabpanel')).toContainElement(screen.getByTestId('page-shape'));
   });
 
@@ -61,7 +63,13 @@ describe('BinPanelShell', () => {
   it('opens the group that took over a stored legacy page', () => {
     localStorage.setItem('gridfinity-designer-category-v1', 'style');
     render(<BinPanelShell frame="plain" pages={pages} />);
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('appearance');
+  });
+
+  it('opens Appearance for a stored finishing page', () => {
+    localStorage.setItem('gridfinity-designer-category-v1', 'finishing');
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('appearance');
   });
 
   it('ignores an invalid persisted category', () => {
@@ -75,7 +83,16 @@ describe('BinPanelShell', () => {
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner:finishing', { detail: { controlId: 'bd-colors' } })
     );
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('appearance');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-handles' } })
+    );
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner:appearance', {
+        detail: { controlId: 'bd-wall-style' },
+      })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('appearance');
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-handles' } })
     );
@@ -99,14 +116,14 @@ describe('BinPanelShell', () => {
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-colors' } })
     );
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('appearance');
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner:text', { detail: { controlId: 'bd-type' } })
     );
     expect(useDesignerStore.getState().ui.activeCategory).toBe('text');
   });
 
-  it('opens Text for wall text and Finishing for the wall pattern', () => {
+  it('opens Text for wall text and Appearance for the wall pattern', () => {
     render(<BinPanelShell frame="plain" pages={pages} />);
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-wall-text' } })
@@ -115,7 +132,7 @@ describe('BinPanelShell', () => {
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-wall-style' } })
     );
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('appearance');
   });
 
   it('restores a stored Text page', () => {

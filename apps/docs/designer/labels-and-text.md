@@ -12,6 +12,7 @@ sources:
   - src/features/bin-designer/types/labelTabs.ts
   - src/features/bin-designer/components/panel/WallsSection/WallSurfaceSection.tsx
   - src/features/bin-designer/components/panel/FloorTextSection/
+  - src/features/bin-designer/components/panel/TextLinksSection/
   - src/features/bin-designer/components/panel/LidSection/LidSection.tsx
   - src/features/bin-inspector/components/Inspector/BinLabelField/
   - src/shared/utils/typePlan.ts
@@ -68,6 +69,8 @@ If one long line doesn't fit, the Layout Tool can wrap it onto more lines. If a 
 ## Set the type style
 
 The <Ui k="binDesigner.type.sharedLook" /> section, in the <Ui k="binDesigner.group.text" /> group, sets the style that every caption without its own style uses. It shows up once the bin carries some text.
+
+The <Ui k="binDesigner.group.text" /> group also lists the text you type in other places. With label tabs on, a <Ui k="binDesigner.labelTabs" /> row shows how many tabs have a caption, such as 2 of 4 filled. With a cutout that engraves its label, a <Ui k="binDesigner.textGroup.cutoutLabels" /> row shows how many labels it engraves. Click a row to go to the place where you edit that text.
 
 The quickest way in is a preset. Every new design starts with <Ui k="binDesigner.type.preset.engineering" />.
 
