@@ -1047,6 +1047,118 @@ const nesting: Shot = {
   },
 };
 
+const MOUNT_BIN: Params = { width: 2, depth: 2, height: 3 };
+
+const screwHoles: Shot = {
+  id: 'designer-base-screw-holes',
+  kind: 'clip',
+  async take(s) {
+    await openDesigner(s, 'Wall mount', MOUNT_BIN);
+    const screws = toggle(s, 'binDesigner.base.screwHoles');
+    await s.ui.preReveal(screws);
+    const area = await frameFrom(s, heading(s, 'binDesigner.base.section.mounting'));
+    await s.ui.hideCursor();
+    await s.ui.waitBuilt();
+    await orbitBelow(s);
+    await partTake(s, 1.4);
+    await closeUpTake(s, area, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.click(screws);
+      await s.ui.hold(0.7);
+    });
+    await s.ui.hideCursor();
+    await s.ui.waitBuilt();
+    await partTake(s, 2, true);
+  },
+};
+
+const flatBase: Shot = {
+  id: 'designer-base-flat',
+  kind: 'clip',
+  async take(s) {
+    await openDesigner(s, 'Desk tray', MOUNT_BIN);
+    const tile = radio(s, 'binDesigner.flatFloor');
+    await s.ui.preReveal(tile);
+    const area = await frameFrom(s, heading(s, 'binDesigner.base.bodyType'));
+    await s.ui.hideCursor();
+    await s.ui.waitBuilt();
+    await orbitBelow(s);
+    await partTake(s, 1.4);
+    await closeUpTake(s, area, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.click(tile);
+      await s.ui.hold(0.6);
+    });
+    await s.ui.hideCursor();
+    await s.ui.waitBuilt();
+    await partTake(s, 2, true);
+  },
+};
+
+const LIDDED_BIN: Params = { width: 2, depth: 2, height: 3, lid: { enabled: true } };
+
+const lidHeight: Shot = {
+  id: 'designer-lids-height',
+  kind: 'clip',
+  async take(s) {
+    await openDesigner(s, 'Tall parts', LIDDED_BIN);
+    const units = s.page
+      .getByRole('radiogroup', { name: label('binDesigner.lid.heightUnitToggle') })
+      .getByRole('radio', { name: 'u', exact: true });
+    await s.ui.preReveal(units);
+    await s.ui.hideCursor();
+    await partTake(s, 1.2);
+    const area = await frameFrom(s, units, 44);
+    const taller = stepper(s, label('binDesigner.lid.heightUnitsAria'), 'increaseAria');
+    const row = await s.box(units);
+    // The gap between the stepper and the unit switch lights up no control.
+    await s.ui.park(area.x + area.width * 0.5, row.y + row.height / 2);
+    await s.take(
+      area,
+      async () => {
+        await s.ui.hold(0.4);
+        await s.ui.click(units);
+        await s.ui.hold(0.5);
+        await s.ui.click(taller);
+        await s.ui.hold(0.4);
+        await s.ui.click(taller);
+        await s.ui.hold(0.6);
+      },
+      CLIP_WIDTH / area.width
+    );
+    await s.ui.hideCursor();
+    await s.ui.waitBuilt();
+    await partTake(s, 2, true);
+  },
+};
+
+const lidGrip: Shot = {
+  id: 'designer-lids-grip',
+  kind: 'still',
+  async take(s) {
+    await openDesigner(s, 'Snug lid', {
+      ...LIDDED_BIN,
+      lid: { enabled: true, grip: { mode: 'scallop' } },
+    });
+    const title = heading(s, 'binDesigner.lid.section.grip');
+    const dip = toggle(s, 'binDesigner.lid.gripBinDip');
+    await s.ui.preReveal(title);
+    // The group is taller than the room under the sticky Top header, so it
+    // scrolls to start just under that header.
+    const header = await s.box(
+      s.page.getByRole('heading', {
+        level: 2,
+        name: new RegExp(`^${label('binDesigner.group.top')}\\b`),
+      })
+    );
+    await scrollBy(s, title, (await s.box(title)).y - (header.y + header.height + 24));
+    await s.page.mouse.move(DESKTOP.width - 20, DESKTOP.height - 20);
+    const top = (await s.box(title)).y - 14;
+    const end = await s.box(dip);
+    await s.still({ x: 0, y: top, width: PANEL.width, height: end.y + end.height + 14 - top }, 1.5);
+  },
+};
+
 const wallCutouts: Shot = {
   id: 'designer-walls-cutouts',
   kind: 'clip',
@@ -1732,6 +1844,8 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   topRim,
   roundRim,
   nesting,
+  screwHoles,
+  flatBase,
   drainage,
   wallPattern,
   wallCutouts,
@@ -1743,6 +1857,8 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   lidAttachment,
   lidSliding,
   lidTopSurface,
+  lidHeight,
+  lidGrip,
   lidNeedsLip,
   assembledHeight,
   library,

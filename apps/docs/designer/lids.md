@@ -107,6 +107,8 @@ A stackable top has three more options:
 
 Tall contents? <Ui k="binDesigner.lid.extraHeight" /> raises the lid by up to 100 mm. Switch it to height units to line the lid top up with the rim of a taller bin. <Ui k="binDesigner.lid.topThickness" />, under <Ui k="binDesigner.lid.advanced" />, makes a large lid stiffer.
 
+<Screenshot id="designer-lids-height" alt="A bin with its lid raised above it. The switch beside Extra lid height changes to u, two clicks on the plus button set Lid height to 3, and the lid grows taller." spec="Bin designer, bin 2 x 2 x 3 with a lid. Show the bin and its lid. In close-up, switch the lid height to u and click plus twice, then show the taller lid." />
+
 ## Add a grip
 
 A snug lid can be hard to get a fingernail under. The <Ui k="binDesigner.lid.section.grip" /> group removes a little material where the lid meets the bin, so a fingertip gets in.
@@ -114,6 +116,8 @@ A snug lid can be hard to get a fingernail under. The <Ui k="binDesigner.lid.sec
 - <Ui k="binDesigner.lid.gripMode" />: <Ui k="binDesigner.lid.gripMode.chamfer" />, <Ui k="binDesigner.lid.gripMode.reveal" /> or <Ui k="binDesigner.lid.gripMode.scallop" />. A shadow line moves the outer face of the lid, so a stackable lid can't use it.
 - <Ui k="binDesigner.lid.gripSides" /> and <Ui k="binDesigner.lid.gripCoverage" /> set where the relief goes and how wide it is.
 - <Ui k="binDesigner.lid.gripBinDip" /> also lowers the stacking lip of the bin across the same span. A bin stacked on top then has nothing to locate against along that span.
+
+<Screenshot id="designer-lids-grip" alt="The Lid grip group with Scallop picked under Relief, the front and back walls picked, Width at 50 %, Height at 4 mm and the switch to also dip the lip of the bin." spec="Bin designer, bin 2 x 2 x 3 with a lid and a scallop grip. Show the Lid grip group from its heading to the bin dip switch. Crop to the panel." />
 
 A sliding lid has no grip group. Use its <Ui k="binDesigner.lid.slide.pull" /> setting.
 
