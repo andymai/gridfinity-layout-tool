@@ -60,13 +60,13 @@ describe('lid text rotation', () => {
   it('runs a caption along the long side of a narrow lid when turned a quarter', async () => {
     const size = { width: 0.5, depth: 3 };
     const upright = await embossedInk(
-      lidParams(size, { lidText: 'Cables', style: { ...EMBOSS, sizeMode: 'auto' } })
+      lidParams(size, { lidText: 'Cables', lidStyle: { ...EMBOSS, sizeMode: 'auto' } })
     );
     const turned = await embossedInk(
       lidParams(size, {
         lidText: 'Cables',
         lidTextRotation: 90,
-        style: { ...EMBOSS, sizeMode: 'auto' },
+        lidStyle: { ...EMBOSS, sizeMode: 'auto' },
       })
     );
     // Upright, the caption has to fit across the 21mm side, and at the
@@ -95,7 +95,7 @@ describe('lid text rotation', () => {
           {
             lidText: 'AB',
             ...(rotation !== 0 ? { lidTextRotation: rotation } : {}),
-            style: { ...EMBOSS, anchor: 'bottom-left', sizeMode: 'fixed', fixedSize: 8 },
+            lidStyle: { ...EMBOSS, anchor: 'bottom-left', sizeMode: 'fixed', fixedSize: 8 },
           }
         )
       );

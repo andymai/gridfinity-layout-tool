@@ -660,13 +660,13 @@ describe('LidSection', () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
       const { surfaceText } = useDesignerStore.getState().params;
       expect(surfaceText?.lidStyle?.mode).toBe('emboss');
-      expect(surfaceText?.style?.mode).toBeUndefined();
+      expect(surfaceText?.allWallsStyle?.mode).toBeUndefined();
     });
 
     it('shows the stencil note in through-cut mode', () => {
       resetStore({
         lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
-        surfaceText: { lidText: 'Cables', style: { mode: 'through-cut' } },
+        surfaceText: { lidText: 'Cables', lidStyle: { mode: 'through-cut' } },
       });
       render(<LidSection />);
       expect(screen.getByText(/stencil/i)).toBeInTheDocument();
@@ -698,7 +698,7 @@ describe('LidSection', () => {
     it('warns that embossed text blocks stacking on a lip-only top (#2930)', () => {
       resetStore({
         lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, stackableTop: true, stackLipOnly: true },
-        surfaceText: { lidText: 'Cables', style: { mode: 'emboss' } },
+        surfaceText: { lidText: 'Cables', lidStyle: { mode: 'emboss' } },
       });
       render(<LidSection />);
       expect(screen.getByText(/won’t seat flat/i)).toBeInTheDocument();
@@ -720,7 +720,7 @@ describe('LidSection', () => {
     it('does not warn about embossed text on a plain flat top', () => {
       resetStore({
         lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
-        surfaceText: { lidText: 'Cables', style: { mode: 'emboss' } },
+        surfaceText: { lidText: 'Cables', lidStyle: { mode: 'emboss' } },
       });
       render(<LidSection />);
       expect(screen.queryByText(/won’t seat flat/i)).not.toBeInTheDocument();

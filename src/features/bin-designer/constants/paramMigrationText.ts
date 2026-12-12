@@ -110,6 +110,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     walls,
     wallAlign,
     style,
+    allWallsStyle,
     lidStyle,
     floorStyle,
     wallStyles,
@@ -123,6 +124,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     walls?: unknown;
     wallAlign?: unknown;
     style?: unknown;
+    allWallsStyle?: unknown;
     lidStyle?: unknown;
     floorStyle?: unknown;
     wallStyles?: unknown;
@@ -153,8 +155,8 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
   }
   const hasWalls = Object.keys(migratedWalls).length > 0;
 
-  // The legacy one-knob alignment folds into the style's anchor and the key is
-  // dropped. Horizontal was always centred back then, so the three values map
+  // The legacy one-knob alignment folds into the legacy shared style's anchor,
+  // which then moves into the surface layers below, and the key is dropped. Horizontal was always centred back then, so the three values map
   // exactly onto three of the nine anchors and nothing about an existing design
   // moves. An anchor already on the style wins: it can only have been written
   // by the newer control, which supersedes the knob.
@@ -174,8 +176,17 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
       ? { ...baseStyle, anchor: legacyAnchor }
       : baseStyle;
 
-  const migratedLidStyle = migrateTextStyleOverride(lidStyle);
-  const migratedFloorStyle = migrateTextStyleOverride(floorStyle);
+  // The legacy shared layer sat under every surface layer, so it moves under
+  // each one that has text to style, and a value the surface layer already
+  // holds stays. A surface with no text has nothing that could change.
+  const underShared = (own: unknown, hasSurfaceText: boolean): TextStyleOverride | undefined => {
+    const migrated = migrateTextStyleOverride(own);
+    if (!hasSurfaceText || migratedStyle === undefined) return migrated;
+    return { ...migratedStyle, ...migrated };
+  };
+  const migratedAllWallsStyle = underShared(allWallsStyle, hasWalls);
+  const migratedLidStyle = underShared(lidStyle, hasText);
+  const migratedFloorStyle = underShared(floorStyle, floor !== '');
   const migratedWallStyles: Partial<Record<WallTextSide, TextStyleOverride>> = {};
   if (isObj(wallStyles)) {
     for (const side of WALL_TEXT_SIDES) {
@@ -200,7 +211,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     floor === '' &&
     floorRotation === undefined &&
     !hasWalls &&
-    migratedStyle === undefined &&
+    migratedAllWallsStyle === undefined &&
     migratedLidStyle === undefined &&
     migratedFloorStyle === undefined &&
     !hasWallStyles &&
@@ -214,7 +225,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     ...(floor !== '' ? { floorText: floor } : {}),
     ...(floorRotation !== undefined ? { floorTextRotation: floorRotation } : {}),
     ...(hasWalls ? { walls: migratedWalls } : {}),
-    ...(migratedStyle !== undefined ? { style: migratedStyle } : {}),
+    ...(migratedAllWallsStyle !== undefined ? { allWallsStyle: migratedAllWallsStyle } : {}),
     ...(migratedLidStyle !== undefined ? { lidStyle: migratedLidStyle } : {}),
     ...(migratedFloorStyle !== undefined ? { floorStyle: migratedFloorStyle } : {}),
     ...(hasWallStyles ? { wallStyles: migratedWallStyles } : {}),

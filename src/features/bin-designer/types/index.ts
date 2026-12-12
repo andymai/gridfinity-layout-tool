@@ -62,6 +62,7 @@ export {
   normalizeTextInput,
   resolveTextStyle,
   resolveWallTextStyle,
+  resolveLidTextStyle,
   resolveFloorTextStyle,
   snapToTypeScale,
   splitTextLines,

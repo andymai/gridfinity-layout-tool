@@ -14,42 +14,23 @@ import { useShallow } from 'zustand/react/shallow';
 import { SidePanel } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
-import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
 
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
-import { PullTabSection } from '../../panel/PullTabSection';
-import { PanelSection } from '@/shared/components/PanelSection';
-import { FeatureGate } from '../../panel/FeatureGate';
-import { DependencyHint } from '../../panel/shared';
-import { DimensionsSection } from '../../panel/DimensionsSection';
-import { OverhangSection } from '../../panel/OverhangSection';
-import { ShapeSection } from '../../panel/ShapeSection';
-import { WallThicknessSection, WallSurfaceSection } from '../../panel/WallsSection';
-import { WallCutoutsSection } from '../../panel/WallCutoutsSection';
-import { SplitOptionsSection } from '../../panel/SplitOptionsSection';
-import { useSplitOptionsSection } from '../../panel/SplitOptionsSection/useSplitOptionsSection';
-import { LidSection } from '../../panel/LidSection';
-import { HandleSection } from '../../panel/HandleSection';
-import { InteriorSection } from '../../panel/InteriorSection';
-import { LabelTabsSection } from '../../panel/LabelTabsSection';
-import { ScoopSection } from '../../panel/ScoopSection';
-import { InteriorFilletSection } from '../../panel/InteriorFilletSection';
-import { KnifeRestSection } from '../../panel/KnifeRestSection';
-import { SlideTraySection } from '../../panel/SlideTraySection';
-import { BaseSection, FloorPatternSection } from '../../panel/BaseSection';
-import { FloorTextSection } from '../../panel/FloorTextSection';
-import { TypeSection } from '../../panel/TypeSection';
-import { ColorsSection } from '../../panel/ColorsSection';
-import { PhysicalUnitsSection } from '../../panel/PhysicalUnitsSection';
-import { SetDefaultFooter } from '../../panel/SetDefaultFooter';
-import { modifiedGroups, type PanelGroup } from '../groupModified';
+import { SetDefaultFooter } from '@/features/bin-designer/components/panel/SetDefaultFooter';
+import {
+  modifiedGroups,
+  type PanelGroup,
+} from '@/features/bin-designer/components/ParameterPanel/groupModified';
+import {
+  ShapeGroup,
+  LidGroup,
+  InteriorGroup,
+  BaseGroup,
+  FinishingGroup,
+} from '@/features/bin-designer/components/ParameterPanel/groups';
 import { GROUP_OF_CONTROL, HELP_SURFACES } from './groupControls';
-import { SlantTooLargeNotice } from '../../panel/shared';
-import { SlantSection } from '../../panel/SlantSection';
 
 export interface BinScrollPanelProps {
   /** docked = desktop frame (resizable, collapsible); plain = fill the parent. */
@@ -77,14 +58,6 @@ export function BinScrollPanel({
   const t = useTranslation();
   const fit = useToolPanelFit();
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
-  const { showLabelTabs, isCustomShape } = useDesignerStore(
-    useShallow((s) => ({
-      showLabelTabs: s.params.style === 'standard',
-      isCustomShape: isPartialMask(s.params.cellMask),
-    }))
-  );
-  const hasText = useDesignHasText();
-  const { bedFitShown, slantTooLarge, fitsDiagonally, printBedSize } = useSplitOptionsSection();
 
   const [open, setOpen] = useState<Record<PanelGroup, boolean>>({
     shape: true,
@@ -121,15 +94,6 @@ export function BinScrollPanel({
   const markIf = (isModified: boolean): string | undefined =>
     isModified ? modifiedLabel : undefined;
 
-  const customShapeReason = t('binDesigner.shape.custom.unavailable');
-  const footprintFix = isCustomShape ? (
-    <DependencyHint
-      reason={customShapeReason}
-      actionLabel={t('binDesigner.dependency.editFootprint')}
-      onAction={() => jumpToDesignerControl('bd-shape')}
-    />
-  ) : null;
-
   const groups = (
     <>
       <StickyGroupHeader
@@ -140,51 +104,7 @@ export function BinScrollPanel({
         onExpandedChange={(next) => setGroup('shape', next)}
         modifiedLabel={markIf(modified.shape)}
       >
-        <div className="divide-y divide-stroke-subtle/50">
-          <PanelSection helpTarget="bd-dimensions">
-            <DimensionsSection />
-          </PanelSection>
-          <PanelSection className="space-y-3">
-            <div data-help-target="bd-overhang">
-              <OverhangSection />
-            </div>
-            <div data-help-target="bd-shape">
-              <ShapeSection />
-            </div>
-            <div data-help-target="bd-slant">
-              <SlantSection />
-            </div>
-          </PanelSection>
-          <PanelSection className="space-y-3">
-            <div data-help-target="bd-walls">
-              <WallThicknessSection />
-            </div>
-            <div data-help-target="bd-wall-cutouts">
-              <WallCutoutsSection />
-            </div>
-          </PanelSection>
-          {/* No all-clear row when the bin fits: shown when it overruns the bed
-              square-on, or while the design's split switch is off. */}
-          {(bedFitShown || slantTooLarge || fitsDiagonally) && (
-            <PanelSection helpTarget="bd-print-fit" className="space-y-3">
-              {slantTooLarge ? (
-                <SlantTooLargeNotice width={printBedSize.width} depth={printBedSize.depth} />
-              ) : (
-                <>
-                  {fitsDiagonally && (
-                    <p className="text-label text-content-tertiary">
-                      {t('binDesigner.printFit.fitsDiagonally', {
-                        width: printBedSize.width,
-                        depth: printBedSize.depth,
-                      })}
-                    </p>
-                  )}
-                  {bedFitShown && <SplitOptionsSection />}
-                </>
-              )}
-            </PanelSection>
-          )}
-        </div>
+        <ShapeGroup />
       </StickyGroupHeader>
 
       <StickyGroupHeader
@@ -195,17 +115,7 @@ export function BinScrollPanel({
         onExpandedChange={(next) => setGroup('lid', next)}
         modifiedLabel={markIf(modified.lid)}
       >
-        <div className="divide-y divide-stroke-subtle/50">
-          <PanelSection helpTarget="bd-lid">
-            <LidSection />
-          </PanelSection>
-          <PanelSection helpTarget="bd-pull-tab">
-            <PullTabSection />
-          </PanelSection>
-          <PanelSection helpTarget="bd-handles">
-            <HandleSection />
-          </PanelSection>
-        </div>
+        <LidGroup />
       </StickyGroupHeader>
 
       <StickyGroupHeader
@@ -216,34 +126,7 @@ export function BinScrollPanel({
         onExpandedChange={(next) => setGroup('interior', next)}
         modifiedLabel={markIf(modified.interior)}
       >
-        <div className="divide-y divide-stroke-subtle/50">
-          <PanelSection helpTarget="bd-interior">
-            {/* Per-mode gating lives inside InteriorSection: Solid (cutouts) stays
-                interactive on custom shapes; Standard/Slotted remain gated. */}
-            <InteriorSection />
-          </PanelSection>
-          {showLabelTabs && (
-            <PanelSection helpTarget="bd-label-tabs">
-              {footprintFix}
-              <FeatureGate disabled={isCustomShape} reason={customShapeReason}>
-                <LabelTabsSection />
-              </FeatureGate>
-            </PanelSection>
-          )}
-          <PanelSection helpTarget="bd-interior-fillet">
-            <InteriorFilletSection />
-          </PanelSection>
-          <PanelSection helpTarget="bd-scoop">
-            {footprintFix}
-            <FeatureGate disabled={isCustomShape} reason={customShapeReason}>
-              <ScoopSection />
-            </FeatureGate>
-          </PanelSection>
-          <PanelSection helpTarget="bd-knife-rest">
-            <KnifeRestSection />
-          </PanelSection>
-          <SlideTraySection />
-        </div>
+        <InteriorGroup />
       </StickyGroupHeader>
 
       <StickyGroupHeader
@@ -254,7 +137,7 @@ export function BinScrollPanel({
         onExpandedChange={(next) => setGroup('base', next)}
         modifiedLabel={markIf(modified.base)}
       >
-        <BaseSection />
+        <BaseGroup />
       </StickyGroupHeader>
 
       <StickyGroupHeader
@@ -264,26 +147,7 @@ export function BinScrollPanel({
         onExpandedChange={(next) => setGroup('finishing', next)}
         modifiedLabel={markIf(modified.finishing)}
       >
-        <div className="divide-y divide-stroke-subtle/50">
-          {hasText && (
-            <PanelSection helpTarget="bd-type">
-              <TypeSection />
-            </PanelSection>
-          )}
-          <PanelSection helpTarget="bd-colors">
-            <ColorsSection />
-          </PanelSection>
-          <PanelSection helpTarget="bd-wall-style">
-            <WallSurfaceSection />
-          </PanelSection>
-          <PanelSection helpTarget="bd-floor-pattern" className="space-y-4">
-            <FloorPatternSection />
-            <FloorTextSection />
-          </PanelSection>
-          <PanelSection helpTarget="bd-physical-units">
-            <PhysicalUnitsSection />
-          </PanelSection>
-        </div>
+        <FinishingGroup />
       </StickyGroupHeader>
 
       <SetDefaultFooter />

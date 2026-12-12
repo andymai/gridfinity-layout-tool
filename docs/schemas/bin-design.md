@@ -840,7 +840,10 @@ label tabs and cutouts attach a `TextStyleOverride`, which is sparse: an omitted
 field is not reset, it inherits.
 
 `surfaceText` puts text on exterior surfaces. Wall and lid text both
-activate the text colour zone.
+activate the text colour zone. Each surface has its own style over
+`textDefaults`: `allWallsStyle` (then `insideStyle`, then `wallStyles`) for the
+walls, `lidStyle` for the lid, `floorStyle` for the floor. The older shared
+`style` moves into those layers on import.
 
 <!-- schema:TextStyleDefaults indexed -->
 
