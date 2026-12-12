@@ -1,0 +1,19 @@
+scripts/docs-capture/shots/designerDetails.ts
+  s_9f2edb2d0bf0ec::t_3bd6a9586795ba 225-229,727-744
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "837cd0bc71483d7c4fbf87c94333905ab4be5496",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
