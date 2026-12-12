@@ -12,7 +12,7 @@ sources:
   - src/features/bin-designer/hooks/useLabelPlateExport.ts
   - src/features/bin-designer/components/CutoutWorkspace/CutoutSocketControls.tsx
   - src/features/bin-designer/components/CutoutWorkspace/CutoutPlateSettings.tsx
-  - src/features/bin-designer/components/panel/WallsSection/WallSurfaceSection.tsx
+  - src/features/bin-designer/components/panel/WallsSection/LabelSlotsSection.tsx
   - src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
 ---
 

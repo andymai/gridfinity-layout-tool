@@ -3,7 +3,6 @@ import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText
 import { TypeSection } from '@/features/bin-designer/components/panel/TypeSection';
 import { ColorsSection } from '@/features/bin-designer/components/panel/ColorsSection';
 import { WallSurfaceSection } from '@/features/bin-designer/components/panel/WallsSection';
-import { FloorPatternSection } from '@/features/bin-designer/components/panel/BaseSection';
 import { FloorTextSection } from '@/features/bin-designer/components/panel/FloorTextSection';
 import { PhysicalUnitsSection } from '@/features/bin-designer/components/panel/PhysicalUnitsSection';
 
@@ -23,8 +22,7 @@ export function FinishingGroup() {
       <PanelSection helpTarget="bd-wall-style">
         <WallSurfaceSection />
       </PanelSection>
-      <PanelSection helpTarget="bd-floor-pattern" className="space-y-4">
-        <FloorPatternSection />
+      <PanelSection helpTarget="bd-floor-text">
         <FloorTextSection />
       </PanelSection>
       <PanelSection helpTarget="bd-physical-units">
