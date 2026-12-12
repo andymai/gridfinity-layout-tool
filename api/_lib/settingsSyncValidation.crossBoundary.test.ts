@@ -4,11 +4,15 @@
  * on every edit, or lets the server store a value the client refuses.
  */
 import { describe, expect, it } from 'vitest';
-import { PRINT_SETTINGS_CONSTRAINTS } from '../../src/shared/printSettings/printSettings';
+import {
+  isCurrencyCode as clientCurrencyCode,
+  PRINT_SETTINGS_CONSTRAINTS,
+} from '../../src/shared/printSettings/printSettings';
 import { CONSTRAINTS } from '../../src/core/constants';
 import { SPLIT_MODES } from '../../src/shared/utils/splitPositions';
 import { SYNCED_PRINT_SETTING_KEYS } from '../../src/core/store/syncedSettings';
 import {
+  isCurrencyCode,
   PRINT_BED_BOUNDS,
   PRINT_SETTING_BOUNDS,
   VALID_SPLIT_MODES,
@@ -28,6 +32,24 @@ describe('synced settings bounds match the client', () => {
 
   it('covers every print setting the client syncs', () => {
     expect(Object.keys(PRINT_SETTING_BOUNDS).sort()).toEqual([...SYNCED_PRINT_SETTING_KEYS].sort());
+  });
+
+  it('takes the currency codes that the client takes', () => {
+    for (const value of [
+      'EUR',
+      'JPY',
+      'XOF',
+      'eur',
+      'EURO',
+      'EU',
+      '',
+      ' EUR',
+      5,
+      null,
+      undefined,
+    ]) {
+      expect(isCurrencyCode(value)).toBe(clientCurrencyCode(value));
+    }
   });
 
   it('print bed and split mode', () => {

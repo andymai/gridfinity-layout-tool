@@ -105,10 +105,3 @@ export function formatPrintTime(hours: number): string {
   const m = totalMinutes % 60;
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
-
-/**
- * Format cost for display (e.g., "$1.50" or "$12.00").
- */
-export function formatCost(cost: number): string {
-  return `$${cost.toFixed(2)}`;
-}

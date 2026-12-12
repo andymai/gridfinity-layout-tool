@@ -201,6 +201,31 @@ describe('PUT', () => {
     }
   });
 
+  it('stores the currency, or null for the region, and a cost per kg in yen', async () => {
+    for (const [at, currency] of [
+      [1, 'JPY'],
+      [2, null],
+    ] as const) {
+      const print = { ...settings().printSettings, filamentCostPerKg: 3200, currency };
+      const res = await send('PUT', {
+        settings: settings({ printSettings: print }),
+        modifiedAt: at,
+      });
+      expect(res._status).toBe(200);
+      const stored = blobStore.get('users/user-1/settings/print.json') as {
+        settings: { printSettings: unknown };
+      };
+      expect(stored.settings.printSettings).toEqual(print);
+    }
+  });
+
+  it('refuses a currency that is not a code', async () => {
+    for (const currency of ['eur', 'EURO', 978, {}]) {
+      const payload = settings({ printSettings: { currency } });
+      expect((await send('PUT', { settings: payload, modifiedAt: 1 }))._status).toBe(400);
+    }
+  });
+
   it('accepts only the groups it knows', async () => {
     const res = await send('PUT', { settings: settings(), modifiedAt: 1000 }, 'theme');
     expect(res._status).toBe(400);

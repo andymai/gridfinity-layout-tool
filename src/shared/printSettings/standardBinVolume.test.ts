@@ -147,7 +147,7 @@ describe('standardBinVolume', () => {
       expect(est.volumeMm3).toBe(10_000);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
-      expect(est.costUSD).toBeGreaterThan(0);
+      expect(est.cost).toBeGreaterThan(0);
     });
 
     it('matches the standard-bin math for the same volume', () => {
@@ -173,7 +173,7 @@ describe('standardBinVolume', () => {
       expect(est.gramsFilament).toBeGreaterThan(0);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
-      expect(est.costUSD).toBeGreaterThan(0);
+      expect(est.cost).toBeGreaterThan(0);
     });
 
     it('filament length matches the OCCT solid volume conversion (1×1×3u ≈ 6.13m)', () => {
@@ -187,7 +187,7 @@ describe('standardBinVolume', () => {
       const small = estimateStandardBinFilament(1, 1, 3);
       const large = estimateStandardBinFilament(3, 3, 3);
       expect(large.metersFilament).toBeGreaterThan(small.metersFilament);
-      expect(large.costUSD).toBeGreaterThan(small.costUSD);
+      expect(large.cost).toBeGreaterThan(small.cost);
       expect(large.printTimeMinutes).toBeGreaterThan(small.printTimeMinutes);
     });
 

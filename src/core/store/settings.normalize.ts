@@ -14,7 +14,7 @@ import {
 } from './settings.types';
 import type { Category } from '@/core/types';
 import type { PrintSettings } from '@/shared/printSettings';
-import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, isCurrencyCode } from '@/shared/printSettings';
 import { isLengthUnit } from '@/shared/utils/lengthUnit';
 import { isSplitMode } from '@/shared/utils/splitPositions';
 import { isPreviewBackground } from '@/shared/utils/previewBackground';
@@ -156,9 +156,10 @@ export function loadSettings(): UserSettings {
       DEFAULT_SETTINGS.designListViewMode
     );
     // Normalize print settings
+    const print: PrintSettings = { ...DEFAULT_PRINT_SETTINGS, ...parsed.printSettings };
     const printSettings: PrintSettings = {
-      ...DEFAULT_PRINT_SETTINGS,
-      ...parsed.printSettings,
+      ...print,
+      currency: isCurrencyCode(print.currency) ? print.currency : null,
     };
     // Merge with defaults to handle any missing fields
     const merged: UserSettings = {

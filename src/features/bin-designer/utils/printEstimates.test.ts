@@ -25,7 +25,7 @@ describe('printEstimates', () => {
       expect(est.gramsFilament).toBeGreaterThan(0);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
-      expect(est.costUSD).toBeGreaterThan(0);
+      expect(est.cost).toBeGreaterThan(0);
     });
 
     // The estimate follows the PLAN, not the request: a half-lattice 1-wide
@@ -186,9 +186,9 @@ describe('printEstimates', () => {
       const expensiveSettings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 50 };
       const cheapCost = estimatePrint(DEFAULT_BIN_PARAMS, cheapSettings);
       const expensiveCost = estimatePrint(DEFAULT_BIN_PARAMS, expensiveSettings);
-      expect(expensiveCost.costUSD).toBeGreaterThan(cheapCost.costUSD);
+      expect(expensiveCost.cost).toBeGreaterThan(cheapCost.cost);
       // Cost should scale linearly
-      expect(expensiveCost.costUSD / cheapCost.costUSD).toBeCloseTo(5, 0);
+      expect(expensiveCost.cost / cheapCost.cost).toBeCloseTo(5, 0);
     });
 
     it('print time increases with filament length', () => {
@@ -220,7 +220,7 @@ describe('printEstimates', () => {
       // Time should be integer
       expect(est.printTimeMinutes).toBe(Math.round(est.printTimeMinutes));
       // Cost should have at most 2 decimals
-      expect(est.costUSD * 100).toBeCloseTo(Math.round(est.costUSD * 100), 5);
+      expect(est.cost * 100).toBeCloseTo(Math.round(est.cost * 100), 5);
     });
 
     it('handles half-unit dimensions', () => {

@@ -8,6 +8,8 @@ import { clamp } from '@/shared/utils/math';
 import { useTranslation } from '@/i18n';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
+import { useCostFormat } from '@/shared/hooks/useCostFormat';
+import { CurrencyField } from './CurrencyField';
 
 type NumericPrintKey = 'filamentCostPerKg' | 'layerHeightMm' | 'infillPercent' | 'nozzleSizeMm';
 
@@ -19,17 +21,20 @@ interface PrintFieldConfig {
   max: number;
   step: number;
   decimals: number;
+  /** A price in some currencies runs to six digits, more than the default box holds. */
+  wide?: boolean;
 }
 
 const PRINT_FIELDS: PrintFieldConfig[] = [
   {
     key: 'filamentCostPerKg',
     labelKey: 'settings.filamentCostPerKg',
-    unit: '$/kg',
+    unit: '/kg',
     min: PRINT_SETTINGS_CONSTRAINTS.COST_MIN,
     max: PRINT_SETTINGS_CONSTRAINTS.COST_MAX,
     step: PRINT_SETTINGS_CONSTRAINTS.COST_STEP,
     decimals: 0,
+    wide: true,
   },
   {
     key: 'layerHeightMm',
@@ -69,6 +74,7 @@ const clampRound = (value: number, min: number, max: number, decimals: number): 
 
 export function PrintTab() {
   const t = useTranslation();
+  const cost = useCostFormat();
 
   const { printSettings, updateSetting } = useSettingsStore(
     useShallow((state) => ({
@@ -90,28 +96,44 @@ export function PrintTab() {
         resetKeys={['printSettings']}
       >
         <div className="space-y-3 text-xs text-content-secondary">
+          <SettingsRow label={t('settings.currency')}>
+            <CurrencyField
+              value={printSettings.currency}
+              onChange={(currency) =>
+                updateSetting('printSettings', { ...printSettings, currency })
+              }
+            />
+          </SettingsRow>
           {PRINT_FIELDS.map((field) => {
             const value = printSettings[field.key];
+            const unit =
+              field.key === 'filamentCostPerKg' ? `${cost.sign}${field.unit}` : field.unit;
             return (
-              <SettingsRow key={field.key} label={t(field.labelKey)} unit={field.unit}>
-                <Stepper
-                  size="sm"
-                  value={value}
-                  min={field.min}
-                  max={field.max}
-                  step={field.step}
-                  inputDecimals={field.decimals}
-                  onChange={(next) =>
-                    setPrintValue(field.key, clampRound(next, field.min, field.max, field.decimals))
-                  }
-                  onStep={(delta) =>
-                    setPrintValue(
-                      field.key,
-                      clampRound(value + delta * field.step, field.min, field.max, field.decimals)
-                    )
-                  }
-                  aria-label={t(field.labelKey)}
-                />
+              <SettingsRow key={field.key} label={t(field.labelKey)} unit={unit}>
+                <div className={field.wide ? 'w-28' : undefined}>
+                  <Stepper
+                    size="sm"
+                    fullWidth={field.wide}
+                    value={value}
+                    min={field.min}
+                    max={field.max}
+                    step={field.step}
+                    inputDecimals={field.decimals}
+                    onChange={(next) =>
+                      setPrintValue(
+                        field.key,
+                        clampRound(next, field.min, field.max, field.decimals)
+                      )
+                    }
+                    onStep={(delta) =>
+                      setPrintValue(
+                        field.key,
+                        clampRound(value + delta * field.step, field.min, field.max, field.decimals)
+                      )
+                    }
+                    aria-label={t(field.labelKey)}
+                  />
+                </div>
               </SettingsRow>
             );
           })}

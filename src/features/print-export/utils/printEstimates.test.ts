@@ -5,7 +5,6 @@ import {
   calcPrintTimeHours,
   estimatePrintJobs,
   formatPrintTime,
-  formatCost,
   DEFAULT_METERS_PER_KG,
   DEFAULT_COST_PER_KG,
 } from '@/features/print-export/utils/printEstimates';
@@ -236,34 +235,6 @@ describe('printEstimates', () => {
     it('handles very small values', () => {
       expect(formatPrintTime(0.01)).toBe('1m');
       expect(formatPrintTime(0.016)).toBe('1m'); // 0.96 minutes rounds to 1
-    });
-  });
-
-  describe('formatCost', () => {
-    it('formats cost with dollar sign', () => {
-      expect(formatCost(10)).toBe('$10.00');
-    });
-
-    it('formats cost with cents', () => {
-      expect(formatCost(4.55)).toBe('$4.55');
-    });
-
-    it('formats 0 correctly', () => {
-      expect(formatCost(0)).toBe('$0.00');
-    });
-
-    it('formats large amounts', () => {
-      expect(formatCost(1234.56)).toBe('$1234.56');
-    });
-
-    it('pads single cent values', () => {
-      expect(formatCost(1.5)).toBe('$1.50');
-      expect(formatCost(0.5)).toBe('$0.50');
-    });
-
-    it('rounds to 2 decimal places', () => {
-      expect(formatCost(1.999)).toBe('$2.00');
-      expect(formatCost(1.234)).toBe('$1.23');
     });
   });
 });

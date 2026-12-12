@@ -164,5 +164,16 @@ describe('read-only layout reads', () => {
     expect(settings.print.nozzleSizeMm).toBe(0.6);
     expect(settings.print.layerHeightMm).toBeGreaterThan(0);
     expect(settings.print.filamentCostPerKg).toBe(0);
+    expect(settings.print.currency).toBeNull();
+  });
+
+  it('reads a saved currency code, and drops one that is not a code', () => {
+    const saved = (currency: unknown) => {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ printSettings: { currency } }));
+      return expectOk(readPrinterSettings()).print.currency;
+    };
+    expect(saved('EUR')).toBe('EUR');
+    expect(saved('euro')).toBeNull();
+    expect(saved(978)).toBeNull();
   });
 });

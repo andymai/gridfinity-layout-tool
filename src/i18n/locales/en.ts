@@ -929,7 +929,7 @@ const en: Record<string, string> = {
   'print.summary.filament': '~{meters}m filament',
   'print.summary.filamentTooltip': 'Estimated 1.75mm PLA usage based on bin dimensions',
   'print.summary.cost': '~{cost}',
-  'print.summary.costTooltip': 'Based on $15/kg filament cost',
+  'print.summary.costTooltip': 'Based on filament at {cost} a kg',
   'print.summary.printTime': '~{hours} print time',
   'print.summary.printTimeTooltip': 'Based on {nozzle}mm nozzle, 0.2mm layer height, 15% infill',
   'print.summary.spoolTooltip': 'Based on 1kg spool (~330m of 1.75mm PLA)',
@@ -1192,6 +1192,8 @@ const en: Record<string, string> = {
   'settings.printEstimates': 'Print estimates',
   'settings.printEstimatesHint':
     'Adjust these to match your printer profile for more accurate estimates:',
+  'settings.currency': 'Currency',
+  'settings.currencyAuto': 'Match my region ({code})',
   'settings.filamentCostPerKg': 'Filament cost',
   'settings.printLayerHeight': 'Layer height (slicer)',
   'settings.infillPercent': 'Infill',
