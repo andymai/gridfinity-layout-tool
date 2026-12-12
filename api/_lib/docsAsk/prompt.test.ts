@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT, contextMessage } from './prompt.js';
+import { DISCUSSIONS_URL, SYSTEM_PROMPT, contextMessage } from './prompt.js';
 
 const corpus: AskCorpus = {
   version: 'test',
@@ -23,7 +23,26 @@ describe('SYSTEM_PROMPT', () => {
   // contextMessage instead; change this hash only for an edit made on purpose.
   it('stays byte-identical', () => {
     expect(createHash('sha256').update(SYSTEM_PROMPT).digest('hex')).toBe(
-      '569d0ab24364cd8d0ea6ce4ea575d66689800060bc0f0a15120371d31a409399'
+      '8e6c1271582a07750868538a04e3e8b3f129634813406d6a3a67c055aebf4de8'
+    );
+  });
+});
+
+describe('the voice of an answer', () => {
+  it('speaks about the app, and says what it cannot confirm after the answer, not first', () => {
+    expect(SYSTEM_PROMPT).not.toContain('say that the docs do not cover it');
+    expect(SYSTEM_PROMPT).toContain(
+      'Never write that the docs say, show, list or cover something, or that they do not.'
+    );
+    expect(SYSTEM_PROMPT).toContain('Never start an answer with what you do not know.');
+  });
+
+  it('works out a part that the pages leave open, and links the forum only when nothing answers', () => {
+    expect(SYSTEM_PROMPT).toContain(
+      'Then give the answer that follows from what the pages state, with the reason.'
+    );
+    expect(SYSTEM_PROMPT).toContain(
+      `When nothing that you read answers the question, say that you can't find it in the app, give the nearest thing that the app can do, and link the Q&A forum: ${DISCUSSIONS_URL}`
     );
   });
 });
