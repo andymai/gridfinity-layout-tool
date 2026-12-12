@@ -145,6 +145,87 @@ describe('simulateChangeSet', () => {
   });
 });
 
+describe('a grid resize', () => {
+  it('grows the grid, so a later op in the set can place a bin in the new room', () => {
+    const add = {
+      op: 'addBin',
+      layer: { id: 'layer1' },
+      x: 10,
+      y: 0,
+      width: 2,
+      depth: 2,
+      height: 3,
+    } as const;
+    expect(isErr(simulateChangeSet(layout, set([add])))).toBe(true);
+
+    const result = simulateChangeSet(
+      layout,
+      set([{ op: 'setGridSize', width: 12, depth: 8.5 }, add])
+    );
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value.layout.drawer).toMatchObject({ width: 12, depth: 8.5 });
+    expect(result.value.layout.bins).toHaveLength(3);
+  });
+
+  it('stashes the bins that no longer fit, and the events replay to the same layout', () => {
+    const result = simulateChangeSet(layout, set([{ op: 'setGridSize', width: 3, depth: 8 }]));
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    const placed = (one: Layout, id: string) => one.bins.find((b) => b.id === id)?.layerId;
+    expect(placed(result.value.layout, 'a')).toBe('layer1');
+    expect(placed(result.value.layout, 'b')).toBe(STAGING_ID);
+    const replayed = produce(layout, (draft) => {
+      applyChangeSetEvents(draft, result.value.events);
+    });
+    expect(replayed).toEqual(result.value.layout);
+  });
+
+  it('refuses a size under the floor of a custom drawer shape, and names the floor', () => {
+    const U = 42;
+    const shaped: Layout = {
+      ...layout,
+      bins: [],
+      drawer: {
+        ...layout.drawer,
+        width: gridUnits(6),
+        depth: gridUnits(4),
+        outline: {
+          vertices: [
+            { x: 0, y: 0 },
+            { x: 6 * U, y: 0 },
+            { x: 6 * U, y: 2 * U },
+            { x: 4 * U, y: 2 * U },
+            { x: 4 * U, y: 4 * U },
+            { x: 0, y: 4 * U },
+          ],
+        },
+      },
+    };
+    const result = simulateChangeSet(shaped, {
+      ...set([{ op: 'setGridSize', width: 5, depth: 4 }]),
+      baseRev: layoutRevision(shaped),
+    });
+    expect(isErr(result)).toBe(true);
+    if (!isErr(result)) return;
+    expect(result.error).toMatchObject({ opIndex: 0, op: 'setGridSize' });
+    expect(result.error.reason).toContain('at least 6 x 4');
+  });
+
+  it('takes whole or half units in the grid range, in the app ops and the plain ops', () => {
+    for (const schema of [changeOpSchema, plainChangeOpSchema]) {
+      expect(schema.safeParse({ op: 'setGridSize', width: 7.5, depth: 50 }).success).toBe(true);
+      for (const [width, depth] of [
+        [7.25, 4],
+        [0, 4],
+        [4, 50.5],
+      ]) {
+        expect(schema.safeParse({ op: 'setGridSize', width, depth }).success).toBe(false);
+      }
+    }
+  });
+});
+
 describe('layoutRevision', () => {
   it('changes with an edit and ignores key order', () => {
     const reordered: Layout = {

@@ -23,6 +23,10 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
   add: { paths: ['M8 3v10M3 8h10'], tone: 'bg-success-muted text-success' },
   category: { paths: ['M8 3v10M3 8h10'], tone: 'bg-success-muted text-success' },
   layer: { paths: ['M8 3v10M3 8h10'], tone: 'bg-success-muted text-success' },
+  grid: {
+    paths: ['M3 3h10v10H3zM3 8h10M8 3v10'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
   move: {
     paths: ['M3 8h10M9.5 4.5L13 8l-3.5 3.5'],
     tone: 'bg-surface-elevated text-content-secondary',
@@ -114,6 +118,21 @@ function GroupRow({
         <strong className="font-semibold text-content">
           {t('askAi.change.group.layers', { count: group.count })}
         </strong>
+      );
+      break;
+    case 'grid':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('askAi.change.group.grid')}</strong>{' '}
+          <span className="font-mono text-xs text-content-secondary">
+            {t('askAi.change.group.gridSize', {
+              fromWidth: String(group.from.width),
+              fromDepth: String(group.from.depth),
+              width: String(group.to.width),
+              depth: String(group.to.depth),
+            })}
+          </span>
+        </>
       );
       break;
     case 'update':

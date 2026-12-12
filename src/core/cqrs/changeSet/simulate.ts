@@ -19,6 +19,7 @@ import { moveBinToStaging } from '../v2/domain/bin/moveBinToStaging';
 import { updateBin } from '../v2/domain/bin/updateBin';
 import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
+import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { changeSetSchema } from './schema';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
@@ -32,7 +33,8 @@ export type ChangeSetEvent =
   | EventOf<typeof moveBinToStaging>
   | EventOf<typeof moveBinFromStaging>
   | EventOf<typeof addCategory>
-  | EventOf<typeof addLayer>;
+  | EventOf<typeof addLayer>
+  | EventOf<typeof updateDrawer>;
 
 export interface ChangeSetFailure {
   readonly opIndex: number;
@@ -151,6 +153,9 @@ export function applyChangeSetEvents(
         break;
       case 'layer.added':
         addLayer.apply(event, draft);
+        break;
+      case 'drawer.updated':
+        updateDrawer.apply(event, draft);
         break;
       default: {
         const _exhaustive: never = event;
@@ -328,6 +333,17 @@ export function simulateChangeSet(
       case 'addLayer': {
         step = runStep(addLayer, {}, current, env);
         added = { ref: op.ref, kind: 'layer' };
+        break;
+      }
+      case 'setGridSize': {
+        step = runStep(updateDrawer, { width: op.width, depth: op.depth }, current, env);
+        // The command raises a size that the drawer's own shape needs, and the card must show what lands.
+        const landed = isOk(step) ? step.value.layout.drawer : null;
+        if (landed !== null && (landed.width !== op.width || landed.depth !== op.depth)) {
+          return fail(
+            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape first, or give a grid at least that size.`
+          );
+        }
         break;
       }
       default: {

@@ -22,6 +22,9 @@ import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 const ProposedBins = lazyWithRetry(() =>
   import('../ProposedBins').then(namedExport('ProposedBins'))
 );
+const ProposedGrid = lazyWithRetry(() =>
+  import('../ProposedBins').then(namedExport('ProposedGrid'))
+);
 
 // Amber paintbrush cursor shown while a brush size is loaded (falls back to the
 // cell cursor if the inline SVG can't be loaded). Built from the shared brush
@@ -82,6 +85,7 @@ export function GridCanvas({
 
   const showOtherLayers = useViewStore((state) => state.showOtherLayers);
   const hasProposal = useProposedBins((state) => state.proposal !== null);
+  const hasProposedGrid = useProposedBins((state) => state.proposal?.grid !== undefined);
 
   const paintSize = useInteractionStore((state) => state.paintSize);
   const gapSelectArmed = useInteractionStore((state) => state.gapSelectArmed);
@@ -442,6 +446,12 @@ export function GridCanvas({
           </Suspense>
         )}
       </div>
+
+      {hasProposedGrid && (
+        <Suspense fallback={null}>
+          <ProposedGrid cellSize={cellSize} gap={gap} />
+        </Suspense>
+      )}
 
       {/* Non-rectangular drawer: hatch outside the outline (issue #2528) */}
       <DrawerOutlineOverlay cellSize={cellSize} gap={gap} />

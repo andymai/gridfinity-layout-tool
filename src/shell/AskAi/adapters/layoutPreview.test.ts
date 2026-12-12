@@ -110,6 +110,20 @@ describe('the layout preview on the grid', () => {
     expect(shown()).toEqual({ bins: [], leaving: ['pliers', 'glue'] });
   });
 
+  it('sends a new grid size with the bins that it stashes, and the ghosts in that grid', () => {
+    showLayoutPreview(
+      call([
+        { op: 'setGridSize', width: 12, depth: 8 },
+        { ...addM3, x: 10 },
+      ])
+    );
+    expect(shown()?.grid).toEqual({ width: 12, depth: 8 });
+    expect(shown()?.bins.map(footprint)).toEqual([['layer1', 10, 1, 2, 1, 'M3']]);
+
+    showLayoutPreview(call([{ op: 'setGridSize', width: 2, depth: 8 }]));
+    expect(shown()).toEqual({ grid: { width: 2, depth: 8 }, bins: [], leaving: ['glue'] });
+  });
+
   it('shows nothing for a set that changes no bin on the grid', () => {
     showLayoutPreview(call([{ op: 'addLayer', ref: 'top' }]));
     expect(shown()).toBeNull();
