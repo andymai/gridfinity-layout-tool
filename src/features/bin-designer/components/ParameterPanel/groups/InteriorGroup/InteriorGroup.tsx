@@ -8,6 +8,7 @@ import { FeatureGate } from '@/features/bin-designer/components/panel/FeatureGat
 import { DependencyHint } from '@/features/bin-designer/components/panel/shared';
 import { InteriorSection } from '@/features/bin-designer/components/panel/InteriorSection';
 import { LabelTabsSection } from '@/features/bin-designer/components/panel/LabelTabsSection';
+import { LabelSlotsSection } from '@/features/bin-designer/components/panel/WallsSection';
 import { InteriorFilletSection } from '@/features/bin-designer/components/panel/InteriorFilletSection';
 import { ScoopSection } from '@/features/bin-designer/components/panel/ScoopSection';
 import { KnifeRestSection } from '@/features/bin-designer/components/panel/KnifeRestSection';
@@ -46,6 +47,9 @@ export function InteriorGroup() {
           </FeatureGate>
         </PanelSection>
       )}
+      <PanelSection helpTarget="bd-label-slots">
+        <LabelSlotsSection />
+      </PanelSection>
       <PanelSection helpTarget="bd-interior-fillet">
         <InteriorFilletSection />
       </PanelSection>

@@ -97,8 +97,27 @@ describe('useDesignerSettingsSearch', () => {
   it('names the group that opens for a result, the same group in both views', () => {
     const { result } = renderHook(() => useDesignerSettingsSearch('drainage', allAvailable));
     const hit = result.current.find((r) => r.controlId === 'bd-floor-pattern');
+    expect(hit?.category).toBe('base');
+    expect(hit?.categoryLabel).toBe('Base');
+  });
+
+  it('finds Label slots in Interior and Drainage holes in Base', () => {
+    const slots = renderHook(() => useDesignerSettingsSearch('label slots', allAvailable));
+    const slotHit = slots.result.current.find((r) => r.label === 'Label slots');
+    expect(slotHit?.controlId).toBe('bd-label-slots');
+    expect(slotHit?.category).toBe('interior');
+
+    const drainage = renderHook(() => useDesignerSettingsSearch('drainage holes', allAvailable));
+    const drainHit = drainage.result.current.find((r) => r.label === 'Drainage holes');
+    expect(drainHit?.controlId).toBe('bd-floor-pattern');
+    expect(drainHit?.category).toBe('base');
+  });
+
+  it('keeps Floor text in Finishing under its own section', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('floor text', allAvailable));
+    const hit = result.current.find((r) => r.label === 'Floor text');
+    expect(hit?.controlId).toBe('bd-floor-text');
     expect(hit?.category).toBe('finishing');
-    expect(hit?.categoryLabel).toBe('Finishing');
   });
 
   it('ranks an exact-label hit first', () => {

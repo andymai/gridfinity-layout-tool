@@ -1,7 +1,6 @@
 /**
- * Floor drainage/ventilation pattern (#2816). Lives in Finishing with the
- * other surface patterns; the rest of the floor family (lightweight relief)
- * stays with the base. The holes pass through the floor slab AND the feet,
+ * Floor drainage/ventilation pattern (#2816), shown in the Base group after
+ * the base sections. The holes pass through the floor slab AND the feet,
  * staying inside each foot's flat underside so the baseplate-mating taper is
  * never cut.
  */

@@ -1488,6 +1488,11 @@ const en: Record<string, string> = {
     'Add the sloped tab along a compartment edge where a printed or written label sits. Pick the edge, width, and support style. Standard bins only.',
   'help.target.binDesigner.labelTabs.keywords':
     'label|tab|label tab|name|title|sticker|caption|tag',
+  'help.target.binDesigner.labelSlots.title': 'Label slots',
+  'help.target.binDesigner.labelSlots.description':
+    'Cut vertical slots into the outer walls that hold 1u label plates, shown through a window in the wall.',
+  'help.target.binDesigner.labelSlots.keywords':
+    'label slot|vertical label|label plate|cullenect|window|name plate',
   'help.target.binDesigner.handles.title': 'Handles',
   'help.target.binDesigner.handles.description':
     'Add a pull handle to the bin so you can lift it out of a deep drawer or off a stack.',
@@ -1516,6 +1521,11 @@ const en: Record<string, string> = {
     'Perforate the bin floor with a drainage or ventilation pattern so water and air pass through.',
   'help.target.binDesigner.floorPattern.keywords':
     'floor|pattern|drainage|drain|vent|ventilation|holes|perforation|mesh|airflow',
+  'help.target.binDesigner.floorText.title': 'Floor text',
+  'help.target.binDesigner.floorText.description':
+    'Engrave or emboss a caption on the inside floor of the bin.',
+  'help.target.binDesigner.floorText.keywords':
+    'floor text|engrave floor|bottom text|inside label|caption',
   'help.target.binDesigner.printFit.title': 'Print bed fit and splitting',
   'help.target.binDesigner.printFit.description':
     'Check whether the bin fits your printer bed, and split it into joinable pieces when it does not.',

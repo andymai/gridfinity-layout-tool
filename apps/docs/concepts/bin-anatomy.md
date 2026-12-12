@@ -27,13 +27,13 @@ This page names each part the way the bin designer does, and tells you which gro
 
 The bin designer panel puts the parts in five groups:
 
-| Group                                  | Parts in the group                                             |
-| -------------------------------------- | -------------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />     | Size, footprint, walls, wall cutouts, handles and pull tab     |
-| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                           |
-| <Ui k="binDesigner.group.interior" />  | Compartments and dividers, label tabs, fillet and finger scoop |
-| <Ui k="binDesigner.group.base" />      | Body type, magnet and screw holes, feet and floor              |
-| <Ui k="binDesigner.group.finishing" /> | Text, colors, wall surface, floor pattern and physical units   |
+| Group                                  | Parts in the group                                         |
+| -------------------------------------- | ---------------------------------------------------------- |
+| <Ui k="binDesigner.group.shape" />     | Size, footprint, walls, wall cutouts, handles and pull tab |
+| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                       |
+| <Ui k="binDesigner.group.interior" />  | Dividers, label tabs, label slots, fillet and finger scoop |
+| <Ui k="binDesigner.group.base" />      | Body type, magnets, screws, feet, floor and drainage holes |
+| <Ui k="binDesigner.group.finishing" /> | Text, colors, wall surface and physical units              |
 
 ## Feet
 
@@ -67,7 +67,7 @@ Want to save filament? Under <Ui k="binDesigner.base.section.floor" />, <Ui k="b
 - <Ui k="binDesigner.lightweightMode.interior" /> hollows each foot from the inside. It saves the most filament, but small items can settle into the hollows.
 - <Ui k="binDesigner.lightweightMode.underside" /> hollows each foot from below and keeps the floor flat. Pick this one for a bin of small parts.
 
-<Ui k="binDesigner.base.floorPattern" /> in the <Ui k="binDesigner.group.finishing" /> group cuts holes through the floor and the feet, so water and dust fall through.
+<Ui k="binDesigner.base.floorPattern" /> in the <Ui k="binDesigner.group.base" /> group cuts holes through the floor and the feet, so water and dust fall through.
 
 ## Walls
 

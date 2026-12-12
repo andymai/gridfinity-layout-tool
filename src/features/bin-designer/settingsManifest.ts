@@ -31,15 +31,17 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-lid-grip', group: 'top' },
   { controlId: 'bd-interior', group: 'interior' },
   { controlId: 'bd-label-tabs', group: 'interior' },
+  { controlId: 'bd-label-slots', group: 'interior' },
   { controlId: 'bd-interior-fillet', group: 'interior' },
   { controlId: 'bd-scoop', group: 'interior' },
   { controlId: 'bd-knife-rest', group: 'interior' },
   { controlId: 'bd-slide-tray', group: 'interior' },
   { controlId: 'bd-base', group: 'base' },
+  { controlId: 'bd-floor-pattern', group: 'base' },
   { controlId: 'bd-type', group: 'finishing' },
   { controlId: 'bd-colors', group: 'finishing' },
   { controlId: 'bd-wall-style', group: 'finishing' },
-  { controlId: 'bd-floor-pattern', group: 'finishing' },
+  { controlId: 'bd-floor-text', group: 'finishing' },
   { controlId: 'bd-physical-units', group: 'finishing' },
 ];
 

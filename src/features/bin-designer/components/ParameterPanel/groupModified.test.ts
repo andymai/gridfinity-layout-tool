@@ -44,7 +44,8 @@ describe('modifiedGroups', () => {
     ['base', { modified: true }, 'base'],
     ['featureColors', { modified: true }, 'finishing'],
     ['wallPattern', { modified: true }, 'finishing'],
-    ['floorPattern', { modified: true }, 'finishing'],
+    ['floorPattern', { modified: true }, 'base'],
+    ['wallLabelSlots', { modified: true }, 'interior'],
     ['heightUnitMm', 9, 'finishing'],
     ['gridUnitMm', 43, 'finishing'],
   ];
@@ -86,6 +87,19 @@ describe('modifiedGroups', () => {
       base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, style: 'magnet' },
     };
     expect(modifiedGroups(params)).toEqual({ ...NONE, top: true, base: true });
+  });
+
+  it('lights interior for label slots and base for drainage holes', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      wallLabelSlots: {
+        enabled: true,
+        sides: { front: true, back: false, left: false, right: false },
+        everyCells: 1,
+      },
+      floorPattern: { modified: true } as unknown as BinParams['floorPattern'],
+    };
+    expect(modifiedGroups(params)).toEqual({ ...NONE, interior: true, base: true });
   });
 
   it('excludes text params that span groups', () => {

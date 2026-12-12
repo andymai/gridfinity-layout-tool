@@ -22,10 +22,12 @@ sources:
 
 Thin walls print fast and leave more room inside. Thick walls survive a toolbox. Here's how to pick a thickness in the Gridfinity Layout Tool, and how to add patterns, openings, handles and label slots. Drainage holes are here too, because they use the same patterns as the walls. [Anatomy of a bin](../concepts/bin-anatomy#walls) shows where the walls sit in a bin.
 
-The wall controls are in three groups of the bin designer:
+The wall controls are in four groups of the bin designer:
 
 - <Ui k="binDesigner.group.shape" />: the wall thickness, wall cutouts and handles.
-- <Ui k="binDesigner.group.finishing" />: wall patterns, label slots and drainage holes.
+- <Ui k="binDesigner.group.interior" />: label slots, after the label tabs.
+- <Ui k="binDesigner.group.base" />: drainage holes.
+- <Ui k="binDesigner.group.finishing" />: wall patterns.
 
 ## Set the wall thickness
 
@@ -134,7 +136,7 @@ Wide holes can need supports when you print them. When label tabs are on, the ba
 
 ## Add label slots
 
-Want labels that you can swap later? <Ui k="binDesigner.walls.labelSlots.heading" /> cut a vertical slot in the cells of the walls you pick. Each slot holds a 1U label plate that drops in from the top and shows through a window in the wall. The controls are in the <Ui k="binDesigner.style.section.wallSurface" /> section of the <Ui k="binDesigner.group.finishing" /> group.
+Want labels that you can swap later? <Ui k="binDesigner.walls.labelSlots.heading" /> cut a vertical slot in the cells of the walls you pick. Each slot holds a 1U label plate that drops in from the top and shows through a window in the wall. The controls are in the <Ui k="binDesigner.group.interior" /> group, after the label tabs.
 
 1. Turn on <Ui k="binDesigner.walls.labelSlots.heading" />.
 2. Pick the walls in <Ui k="binDesigner.walls.labelSlots.sides" />.
@@ -148,14 +150,14 @@ When the wall is too thin to hold the slot, a rib on the inside backs it. Each s
 
 <Ui k="binDesigner.base.floorPattern" /> cut holes through the floor and the feet below it, so water and dust fall straight through. Use them for wet items, or for items that must dry.
 
-1. In the <Ui k="binDesigner.group.finishing" /> group, go to <Ui k="binDesigner.base.section.floorPattern" />.
+1. In the <Ui k="binDesigner.group.base" /> group, go to <Ui k="binDesigner.base.section.floorPattern" />, after the base sections.
 2. Turn on <Ui k="binDesigner.base.floorPattern" />.
 3. Pick a <Ui k="binDesigner.base.floorPattern.shape" />.
 4. Set <Ui k="binDesigner.walls.pattern.scale" />.
 
 The holes stay inside the flat bottom of each foot, so the edges that lock into the baseplate stay whole. If the holes are too large for the base, the panel asks for a finer scale. The inside mode of a lightweight floor leaves no solid floor to drill, so use its underside mode. A solid bin, a spacer and a <Ui k="binDesigner.tile" /> bin cannot have drainage holes.
 
-<Screenshot id="designer-walls-drainage" alt="Turning on Drainage holes shows the Round hole shape at 50 percent scale. Then a view from below shows the round holes through the floor of each foot." spec="Bin designer, Finishing group open, bin 2 x 2 x 3. Turn on Drainage holes in close-up, then show the underside of the bin in the preview." />
+<Screenshot id="designer-walls-drainage" alt="Turning on Drainage holes shows the Round hole shape at 50 percent scale. Then a view from below shows the round holes through the floor of each foot." spec="Bin designer, Base group open, bin 2 x 2 x 3. Turn on Drainage holes in close-up, then show the underside of the bin in the preview." />
 
 ## When it goes wrong
 

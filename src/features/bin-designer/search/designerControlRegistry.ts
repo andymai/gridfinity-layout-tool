@@ -74,6 +74,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     keywordsKey: 'help.target.binDesigner.labelTabs.keywords',
   },
   {
+    controlId: 'bd-label-slots',
+    titleKey: 'help.target.binDesigner.labelSlots.title',
+    descriptionKey: 'help.target.binDesigner.labelSlots.description',
+    keywordsKey: 'help.target.binDesigner.labelSlots.keywords',
+  },
+  {
     controlId: 'bd-interior-fillet',
     titleKey: 'help.target.binDesigner.interiorFillet.title',
     descriptionKey: 'help.target.binDesigner.interiorFillet.description',
@@ -155,6 +161,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     titleKey: 'help.target.binDesigner.floorPattern.title',
     descriptionKey: 'help.target.binDesigner.floorPattern.description',
     keywordsKey: 'help.target.binDesigner.floorPattern.keywords',
+  },
+  {
+    controlId: 'bd-floor-text',
+    titleKey: 'help.target.binDesigner.floorText.title',
+    descriptionKey: 'help.target.binDesigner.floorText.description',
+    keywordsKey: 'help.target.binDesigner.floorText.keywords',
   },
   {
     controlId: 'bd-physical-units',
@@ -353,17 +365,12 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     section: 'bd-wall-style',
     keywords: ['wall text', 'engrave walls', 'emboss', 'sign', 'caption'],
   },
+  // Floor
   {
-    id: 'opt-floor-text',
-    labelKey: 'binDesigner.floor.text.heading',
+    id: 'opt-drainage-holes',
+    labelKey: 'binDesigner.base.floorPattern',
     section: 'bd-floor-pattern',
-    keywords: ['floor text', 'engrave floor', 'bottom text', 'inside label', 'caption'],
-  },
-  {
-    id: 'opt-wall-label-slots',
-    labelKey: 'binDesigner.walls.labelSlots.heading',
-    section: 'bd-wall-style',
-    keywords: ['label slot', 'vertical label', 'label plate', 'cullenect', 'window', 'name plate'],
+    keywords: ['drainage', 'drain holes', 'vent holes', 'perforated floor', 'airflow'],
   },
   // Interior
   {

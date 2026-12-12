@@ -40,6 +40,7 @@ describe('InteriorGroup', () => {
     const order = [
       'bd-interior',
       'bd-label-tabs',
+      'bd-label-slots',
       'bd-interior-fillet',
       'bd-scoop',
       'bd-knife-rest',
@@ -63,5 +64,29 @@ describe('InteriorGroup', () => {
     const { container } = render(<InteriorGroup />);
     expect(container.querySelector('[data-help-target="bd-label-tabs"]')).toBeNull();
     expect(container.querySelector('[data-help-target="bd-scoop"]')).not.toBeNull();
+  });
+
+  it('shows label slots, with their plate controls, after label tabs', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        style: 'standard',
+        wallLabelSlots: {
+          enabled: true,
+          sides: { front: true, back: false, left: false, right: false },
+          everyCells: 1,
+        },
+      },
+    });
+    const { container } = render(<InteriorGroup />);
+    const slots = container.querySelector('[data-help-target="bd-label-slots"]');
+    expect(slots?.textContent).toContain('binDesigner.walls.labelSlots.heading');
+    expect(slots?.textContent).toContain('binDesigner.walls.labelSlots.sides');
+  });
+
+  it('keeps label slots for a bin without label tabs', () => {
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, style: 'solid' } });
+    const { container } = render(<InteriorGroup />);
+    expect(container.querySelector('[data-help-target="bd-label-slots"]')).not.toBeNull();
   });
 });

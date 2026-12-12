@@ -21,6 +21,18 @@ describe('BaseGroup', () => {
     expect(container.querySelector('[data-help-target="bd-base"]')).not.toBeNull();
   });
 
+  it('shows drainage holes after the base sections', () => {
+    const { container } = render(<BaseGroup />);
+    const targets = Array.from(container.querySelectorAll('[data-help-target]')).map((el) =>
+      el.getAttribute('data-help-target')
+    );
+    expect(targets.indexOf('bd-floor-pattern')).toBeGreaterThan(targets.indexOf('bd-base'));
+    expect(targets.indexOf('bd-base')).toBeGreaterThanOrEqual(0);
+    const pattern = container.querySelector('[data-help-target="bd-floor-pattern"]');
+    expect(pattern?.textContent).toContain('binDesigner.base.floorPattern');
+    expect(container.querySelector('[data-help-target="bd-base"]')?.contains(pattern)).toBe(false);
+  });
+
   it('does not show the top rim', () => {
     const { container } = render(<BaseGroup />);
     expect(container.querySelector('[data-help-target="bd-top-rim"]')).toBeNull();

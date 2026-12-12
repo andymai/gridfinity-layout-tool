@@ -52,18 +52,21 @@ describe('FinishingGroup', () => {
     });
     const { container } = render(<FinishingGroup />);
     const targets = helpTargets(container);
-    const order = [
-      'bd-type',
-      'bd-colors',
-      'bd-wall-style',
-      'bd-floor-pattern',
-      'bd-physical-units',
-    ];
+    const order = ['bd-type', 'bd-colors', 'bd-wall-style', 'bd-floor-text', 'bd-physical-units'];
     const positions = order.map((target) => targets.indexOf(target));
     expect(
       positions.every((p) => p >= 0),
       `present in ${targets.join()}`
     ).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it('keeps floor text but leaves label slots and drainage holes to other groups', () => {
+    const { container } = render(<FinishingGroup />);
+    expect(container.querySelector('[data-help-target="bd-floor-pattern"]')).toBeNull();
+    expect(container.querySelector('[data-help-target="bd-label-slots"]')).toBeNull();
+    expect(container.textContent).toContain('binDesigner.floor.text.heading');
+    expect(container.textContent).not.toContain('binDesigner.walls.labelSlots.heading');
+    expect(container.textContent).not.toContain('binDesigner.base.floorPattern');
   });
 });
