@@ -2740,8 +2740,8 @@ const en: Record<string, string> = {
   'binDesigner.lid.text.rotationOption': '{angle}°',
   'binDesigner.lid.text.anchor': 'Lid text position',
   'binDesigner.infoButton': 'More information',
-  'binDesigner.featureTip.watch': 'Watch a clip: {feature}',
-  'binDesigner.featureTip.play': 'Play clip',
+  'featureTip.watch': 'Watch a clip: {feature}',
+  'featureTip.play': 'Play clip',
   'binDesigner.featureTip.scoops':
     'A curved ramp up the wall, so small parts slide out with one finger.',
   'binDesigner.featureTip.lids':

@@ -133,6 +133,7 @@ import wallTextDark from './clips/wallText.dark.mp4';
 import wallTextDarkPoster from './clips/wallText.dark.webp';
 import wallTextLight from './clips/wallText.light.mp4';
 import wallTextLightPoster from './clips/wallText.light.webp';
+import type { FeatureTipEntry } from '@/shared/components/FeatureTip/types';
 import { LID_TIP_SEGMENT_SECONDS, LID_TIP_SEGMENTS } from './timing';
 
 export type FeatureTipId =
@@ -169,24 +170,7 @@ export type FeatureTipId =
   | 'slideTray'
   | 'knifeRest';
 
-export interface FeatureTipClip {
-  readonly video: string;
-  readonly poster: string;
-}
-
-/** A label under the clip that lights up while its part of the clip plays. */
-export interface FeatureTipChip {
-  readonly labelKey: string;
-  readonly fromSeconds: number;
-}
-
-export interface FeatureTip {
-  readonly captionKey: string;
-  readonly clips: Readonly<Record<'light' | 'dark', FeatureTipClip>>;
-  readonly chips?: readonly FeatureTipChip[];
-}
-
-export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTip>> = {
+export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTipEntry>> = {
   customShape: {
     captionKey: 'binDesigner.featureTip.customShape',
     clips: {

@@ -163,7 +163,7 @@ describe('SlantSection', () => {
   it('keeps its explanation in the clip card behind the play dot', () => {
     render(<SlantSection />);
     fireEvent.click(
-      screen.getByRole('button', { name: 'binDesigner.featureTip.watch binDesigner.slant.title' })
+      screen.getByRole('button', { name: 'featureTip.watch binDesigner.slant.title' })
     );
     expect(screen.getByText('binDesigner.featureTip.slant')).toBeInTheDocument();
     expect(screen.getByText('binDesigner.slant.hint')).toBeInTheDocument();

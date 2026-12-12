@@ -79,7 +79,7 @@ describe('KnifeRestSection', () => {
     render(<KnifeRestSection />);
     await user.click(
       screen.getByRole('button', {
-        name: 'binDesigner.featureTip.watch binDesigner.knifeRest.title',
+        name: 'featureTip.watch binDesigner.knifeRest.title',
       })
     );
     expect(screen.getByText('binDesigner.featureTip.knifeRest')).toBeInTheDocument();
