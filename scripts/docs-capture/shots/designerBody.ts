@@ -604,8 +604,10 @@ const typography: Shot = {
       s.page.getByRole('radiogroup', { name: label('binDesigner.textMode'), exact: true }),
       heading
     );
-    // A tall section: less zoom keeps it from filling a whole screen of the docs.
-    await s.still(panelCrop(union(await s.box(heading), await s.box(finish))), 1.25);
+    // The block under Finish starts at the usual 12 px margin, so this crop
+    // keeps 8 px, or the block's border shows along the bottom edge.
+    const crop = panelCrop(union(await s.box(heading), await s.box(finish)));
+    await s.still({ ...crop, height: crop.height - 4 }, 1.25);
   },
 };
 
@@ -1274,8 +1276,8 @@ const centerTab: Shot = {
     const wall = (key: Key): Locator =>
       walls.getByRole('switch', { name: label(key), exact: true });
     const axis = s.page
-      .getByRole('group', { name: label('binDesigner.pullTab.centerAxis'), exact: true })
-      .getByRole('button', { name: label('binDesigner.pullTab.centerAxis.width'), exact: true });
+      .getByRole('radiogroup', { name: label('binDesigner.pullTab.centerAxis'), exact: true })
+      .getByRole('radio', { name: label('binDesigner.pullTab.centerAxis.width'), exact: true });
     const steps: Step[] = [
       () => tabToggle,
       () => wall('binDesigner.pullTab.side.center'),
@@ -1307,8 +1309,8 @@ const SOCKET_ON_BIN: Params = {
 
 const labelStyle = (s: DocsSession, key: Key): Locator =>
   s.page
-    .getByRole('group', { name: label('binDesigner.tabMode'), exact: true })
-    .getByRole('button', { name: label(key), exact: true });
+    .getByRole('radiogroup', { name: label('binDesigner.tabMode'), exact: true })
+    .getByRole('radio', { name: label(key), exact: true });
 
 const socketsOn: Shot = {
   id: 'designer-label-plates-sockets',
