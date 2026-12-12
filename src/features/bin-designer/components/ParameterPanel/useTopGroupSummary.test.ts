@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useLidGroupSummary } from './useLidGroupSummary';
+import { useTopGroupSummary } from './useTopGroupSummary';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 
@@ -10,15 +10,15 @@ function setLid(overrides: Partial<typeof DEFAULT_BIN_PARAMS.lid>) {
   });
 }
 
-describe('useLidGroupSummary', () => {
+describe('useTopGroupSummary', () => {
   beforeEach(() => {
     useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS } });
   });
 
-  it('reports Off when the lid is disabled', () => {
+  it('names the stacking lip when the bin has a lip and no lid', () => {
     setLid({ enabled: false });
-    const { result } = renderHook(() => useLidGroupSummary());
-    expect(result.current).toBe('Off');
+    const { result } = renderHook(() => useTopGroupSummary());
+    expect(result.current).toBe('Stacking lip');
   });
 
   it('reports Off when there is no stacking lip even if the lid is enabled', () => {
@@ -29,7 +29,7 @@ describe('useLidGroupSummary', () => {
         lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
       },
     });
-    const { result } = renderHook(() => useLidGroupSummary());
+    const { result } = renderHook(() => useTopGroupSummary());
     expect(result.current).toBe('Off');
   });
 
@@ -39,7 +39,7 @@ describe('useLidGroupSummary', () => {
       attachment: 'magnetic',
       retentionMagnet: { diameter: 6, depth: 2, edgeMagnets: 0 },
     });
-    const { result } = renderHook(() => useLidGroupSummary());
+    const { result } = renderHook(() => useTopGroupSummary());
     expect(result.current).toMatch(/6\.0 × 2\.0 mm/);
   });
 
@@ -50,7 +50,7 @@ describe('useLidGroupSummary', () => {
       clickRailCoverage: 50,
       clickRails: { front: true, back: true, left: true, right: true },
     });
-    const { result } = renderHook(() => useLidGroupSummary());
+    const { result } = renderHook(() => useTopGroupSummary());
     expect(result.current).toBe('50% rails');
   });
 });

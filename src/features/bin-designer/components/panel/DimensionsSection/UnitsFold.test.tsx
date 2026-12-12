@@ -22,7 +22,7 @@ describe('UnitsFold', () => {
   it('is closed by default with the standard units', () => {
     render(<UnitsFold />);
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('42mm grid, 7mm height')).toBeInTheDocument();
+    expect(screen.getByText('42mm grid · 7mm height')).toBeInTheDocument();
   });
 
   it('holds the grid unit and height unit controls, not the bed or nozzle', () => {

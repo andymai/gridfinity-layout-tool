@@ -12,13 +12,13 @@ describe('hasOwnTextStyle', () => {
 });
 
 describe('CaptionStyleRow', () => {
-  it('says Shared style and offers no reset without a layer', () => {
+  it('says Shared look and offers no reset without a layer', () => {
     render(
       <CaptionStyleRow layer={undefined} finish="engrave" anchor="center" onReset={vi.fn()}>
         <span>controls</span>
       </CaptionStyleRow>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     expect(screen.getByText('controls')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
   });

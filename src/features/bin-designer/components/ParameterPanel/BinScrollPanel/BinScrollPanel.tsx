@@ -1,6 +1,6 @@
 /**
  * The bin designer's single-scroll panel: collapsible groups read down the
- * part the way it is built — Dimensions, then Top (rim and lid), Interior
+ * part the way it is built: Shape, then Top (rim and lid), Interior
  * (inside), Base (underneath), Text, Appearance. The sibling
  * BinPanelShell shows the same groups as rail pages; a persisted toggle picks
  * between them.

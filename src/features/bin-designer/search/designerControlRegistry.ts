@@ -10,8 +10,8 @@
  *   and its jump target. Most options have no marker of their own, so they land
  *   on the section; one that names a `target` lands on that marker inside it.
  *
- * A control's category is not duplicated here — it comes from `categoryForControl`
- * in the settings manifest, the single source of truth.
+ * A control's group is not duplicated here: it comes from `groupForControl`
+ * in the settings manifest.
  */
 
 import {

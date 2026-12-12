@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { helpEntries } from './helpEntries';
+import { groupForControl } from './settingsManifest';
 
 describe('bin-designer helpEntries', () => {
   it('includes a print-bed-size entry pointing at print fit', () => {
@@ -24,6 +25,14 @@ describe('bin-designer helpEntries', () => {
 
   it('no longer targets the retired physical-units marker', () => {
     expect(helpEntries.some((e) => e.target.controlId === 'bd-physical-units')).toBe(false);
+  });
+
+  it('names the surface of the group that holds each control', () => {
+    for (const entry of helpEntries) {
+      const group = groupForControl(entry.target.controlId);
+      const surface = group === 'top' ? 'binDesigner:lid' : `binDesigner:${group}`;
+      expect(entry.target.surface, entry.id).toBe(surface);
+    }
   });
 
   it('every entry is scoped to the designer route', () => {

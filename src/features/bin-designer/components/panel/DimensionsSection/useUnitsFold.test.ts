@@ -18,7 +18,7 @@ describe('useUnitsFold', () => {
     expect(result.current.gridUnitMm).toBe(42);
     expect(result.current.heightUnitMm).toBe(7);
     expect(result.current.nonStandard).toBe(false);
-    expect(result.current.summary).toBe('42mm grid, 7mm height');
+    expect(result.current.summary).toBe('42mm grid · 7mm height');
   });
 
   it('handleGridUnitChange updates the layout store', () => {
@@ -39,7 +39,7 @@ describe('useUnitsFold', () => {
 
     expect(result.current.gridUnitMmY).toBe(22);
     expect(result.current.nonStandard).toBe(true);
-    expect(result.current.summary).toBe('42×22mm grid, 7mm height');
+    expect(result.current.summary).toBe('42×22mm grid · 7mm height');
   });
 
   it('handleGridUnitChange with a Y pitch stores it on the layout', () => {

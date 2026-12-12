@@ -3,13 +3,8 @@
  * Help modal search via `helpEntryAggregator` whenever the user is on the
  * bin-designer route.
  *
- * Each target.surface is one of:
- *   - 'binDesigner:shape'    — Shape group (dimensions, units, shape, walls, print fit)
- *   - 'binDesigner:interior' — Interior dividers, label tabs, scoop
- *   - 'binDesigner:base'     : Body type, mounting, feet, floor
- *   - 'binDesigner:lid'      — the lid, in the Top group
- *   - 'binDesigner:text'     — wall, lid and floor text, and typography
- *   - 'binDesigner:appearance': wall pattern and multi-color
+ * Each target.surface names a panel group (`binDesigner:shape`, `:interior`,
+ * `:base`, `:text`, `:appearance`), or `binDesigner:lid` for the lid in Top.
  *
  * The ParameterPanel listens for `help-jump:binDesigner:*` events and
  * expands the corresponding StickyGroupHeader before the dispatcher
@@ -68,6 +63,16 @@ export const helpEntries: FeatureHelpEntry[] = [
     category: 'shape',
     routes: ['designer'],
     target: { surface: 'binDesigner:lid', controlId: 'bd-lid-grip' },
+  },
+  {
+    id: 'feature/bin-designer/wall-style',
+    kind: 'feature',
+    titleKey: 'help.target.binDesigner.wallStyle.title',
+    descriptionKey: 'help.target.binDesigner.wallStyle.description',
+    keywordsKey: 'help.target.binDesigner.wallStyle.keywords',
+    category: 'colors',
+    routes: ['designer'],
+    target: { surface: 'binDesigner:appearance', controlId: 'bd-wall-style' },
   },
   {
     id: 'feature/bin-designer/colors',

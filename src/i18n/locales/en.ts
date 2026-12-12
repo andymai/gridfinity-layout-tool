@@ -1419,11 +1419,10 @@ const en: Record<string, string> = {
     'Choose between rectangle, L, T, U, or a fully custom footprint by toggling individual grid cells.',
   'help.target.binDesigner.shape.keywords':
     'shape|footprint|rectangle|L shape|T shape|U shape|custom|polygon|cell mask',
-  'help.target.binDesigner.walls.title': 'Walls and patterns',
+  'help.target.binDesigner.walls.title': 'Walls',
   'help.target.binDesigner.walls.description':
-    'Adjust wall thickness, pick a decorative pattern (hex, ribbed, etc.), and configure wall cutouts or handles.',
-  'help.target.binDesigner.walls.keywords':
-    'walls|wall thickness|pattern|hex|ribbed|cutouts|handles|grip',
+    'Adjust wall thickness and configure wall cutouts or handles.',
+  'help.target.binDesigner.walls.keywords': 'walls|wall thickness|cutouts|handles|grip',
   'help.target.binDesigner.lid.title': 'Lid',
   'help.target.binDesigner.lid.description':
     'Generate a companion lid that mates with the stacking lip on top of the bin. Requires stacking lip enabled.',
@@ -1510,14 +1509,14 @@ const en: Record<string, string> = {
   'help.target.binDesigner.slideTray.description':
     'Turn the bin into a sliding tray that rides on rails, pulling out from a surround or lid instead of lifting straight up.',
   'help.target.binDesigner.slideTray.keywords': 'slide|sliding|tray|rail|pull out|glide|drawer',
-  'help.target.binDesigner.type.title': 'Typography',
+  'help.target.binDesigner.type.title': 'Shared look',
   'help.target.binDesigner.type.description':
     'Set the font, engrave or emboss depth, alignment, and casing for the text on the bin. Appears once the design has text.',
   'help.target.binDesigner.type.keywords':
     'text|font|typography|typeface|engrave|emboss|letters|writing|caption style',
   'help.target.binDesigner.wallStyle.title': 'Wall surface pattern',
   'help.target.binDesigner.wallStyle.description':
-    'Apply a decorative pattern — hex, ribbed, grid, and more — to the outer bin walls.',
+    'Apply a decorative pattern (hex, ribbed, grid, and more) to the outer bin walls.',
   'help.target.binDesigner.wallStyle.keywords':
     'wall pattern|surface|texture|hex|honeycomb|ribbed|grid|decorative|finish|style',
   'help.target.binDesigner.wallText.title': 'Wall text',
@@ -2667,7 +2666,7 @@ const en: Record<string, string> = {
   'binDesigner.textMode.emboss': 'Emboss',
   'binDesigner.textMode.through-cut': 'Through-cut',
   'binDesigner.textMode.flat': 'Flat',
-  'binDesigner.captionStyle.shared': 'Shared style',
+  'binDesigner.captionStyle.shared': 'Shared look',
   'binDesigner.captionStyle.summary': '{finish}, {position}',
   'binDesigner.textColor': 'Text color',
   'binDesigner.textColor.hidden':
@@ -3507,6 +3506,7 @@ const en: Record<string, string> = {
   'binDesigner.printFit.fits': 'Fits a {width} × {depth} mm bed',
   'binDesigner.printFit.changeNozzle': 'Change',
   'binDesigner.units.heading': 'Grid and height units',
+  'binDesigner.units.summary': '{grid}mm grid · {height}mm height',
   'binDesigner.printFit.keptWhole':
     'Larger than your {width} × {depth} mm print bed. It exports in one piece.',
   'binDesigner.printFit.fitsDiagonally':
@@ -5041,7 +5041,6 @@ const en: Record<string, string> = {
   'binDesigner.base.screwHoles': 'Screw holes',
   'binDesigner.base.screwDiameter': 'Screw diameter',
   'binDesigner.lightweight.useUnderside': 'Use underside relief',
-  'binDesigner.finishing.summary.units': '{grid}mm grid · {height}mm height',
   'binDesigner.base.floorPattern.shape': 'Hole shape',
   'binDesigner.base.floorPattern.hint':
     'Perforates the floor and the feet below it, so water and dust fall straight through',

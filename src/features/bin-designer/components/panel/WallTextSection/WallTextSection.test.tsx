@@ -96,7 +96,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     expect(screen.getByRole('radio', { name: 'Emboss' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Top left' })).toBeInTheDocument();
   });
@@ -110,7 +110,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
-    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Shared look' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Text color:/ })).not.toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('WallTextSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Emboss, Top right' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(useDesignerStore.getState().params.surfaceText).toEqual({ walls: { front: 'Cables' } });
-    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Shared look' })).toBeInTheDocument();
   });
 
   it('keeps the outside and inside choice outside the style row', () => {
@@ -138,7 +138,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
-    expect(screen.getByRole('button', { name: 'Shared style' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Shared look' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
@@ -151,7 +151,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     // Not 'Bottom left': the default preset already anchors there, so the
     // setter's no-op guard would (correctly) swallow it and the test would
     // pass without the picker being wired to anything.
@@ -165,7 +165,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
     expect(useDesignerStore.getState().params.surfaceText?.allWallsStyle?.mode).toBe('emboss');
   });
@@ -206,7 +206,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     expect(screen.queryByRole('radiogroup', { name: 'Inside wall text position' })).toBeNull();
 
     const backFace = screen.getByRole('radiogroup', { name: 'Back wall text face' });
@@ -232,7 +232,7 @@ describe('WallTextSection', () => {
     const inside = screen.getByRole('radiogroup', { name: 'Inside wall text position' });
     fireEvent.click(within(inside).getByRole('radio', { name: 'Center' }));
     expect(useDesignerStore.getState().params.surfaceText?.insideStyle?.anchor).toBe('center');
-    expect(screen.getByRole('button', { name: 'Shared style' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Shared look' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
