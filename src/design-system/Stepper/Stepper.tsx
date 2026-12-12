@@ -176,7 +176,8 @@ function useDeferredNumberInput(
   min: number,
   max: number,
   decimals: number,
-  syncKey: unknown
+  syncKey: unknown,
+  commitRetyped: boolean
 ) {
   const fmt = useCallback(
     // Round to `decimals` then strip trailing zeros so 5.5 stays "5.5" (not
@@ -186,6 +187,7 @@ function useDeferredNumberInput(
   );
 
   const [localValue, setLocalValue] = useState(() => fmt(externalValue));
+  const [edited, setEdited] = useState(false);
   // Enter/Escape blur the input programmatically after already committing or
   // reverting; this ref tells the resulting onBlur to skip a second commit.
   const skipBlurCommitRef = useRef(false);
@@ -201,13 +203,15 @@ function useDeferredNumberInput(
     setLastSynced(externalValue);
     setLastSyncKey(syncKey);
     setLocalValue(fmt(externalValue));
+    setEdited(false);
   }
 
   const commit = useCallback(() => {
     if (!onChange) return;
     // Skip when text is unchanged so focus+blur on an out-of-range value doesn't
     // silently clamp it and emit an undo entry — data stays put until edited.
-    if (localValue === fmt(externalValue)) return;
+    if (localValue === fmt(externalValue) && !(commitRetyped && edited)) return;
+    setEdited(false);
 
     const parsed = parseFloat(localValue);
     if (!isNaN(parsed)) {
@@ -217,7 +221,7 @@ function useDeferredNumberInput(
     } else {
       setLocalValue(fmt(externalValue));
     }
-  }, [localValue, min, max, onChange, externalValue, fmt]);
+  }, [localValue, min, max, onChange, externalValue, fmt, commitRetyped, edited]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -226,6 +230,7 @@ function useDeferredNumberInput(
       e.currentTarget.blur();
     } else if (e.key === 'Escape') {
       setLocalValue(fmt(externalValue));
+      setEdited(false);
       skipBlurCommitRef.current = true;
       e.currentTarget.blur();
     }
@@ -242,7 +247,10 @@ function useDeferredNumberInput(
 
   return {
     value: localValue,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setLocalValue(e.target.value),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      setLocalValue(e.target.value);
+      setEdited(true);
+    },
     onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(),
     onBlur: handleBlur,
     onKeyDown: handleKeyDown,
@@ -335,6 +343,12 @@ export interface StepperProps extends StepperVariantProps {
    * typed value: the input otherwise keeps what was typed until `value` changes.
    */
   syncKey?: unknown;
+
+  /**
+   * Commit a typed value even when it matches `value`, for a caller whose
+   * `value` stands in for an unset setting. A focus and a blur alone commit nothing.
+   */
+  commitRetyped?: boolean;
 
   /**
    * Accessibility label for the stepper.
@@ -435,6 +449,7 @@ export const Stepper = forwardRef<HTMLDivElement, StepperProps>(
       className,
       id,
       syncKey,
+      commitRetyped = false,
     },
     ref
   ) => {
@@ -487,7 +502,8 @@ export const Stepper = forwardRef<HTMLDivElement, StepperProps>(
       min,
       max,
       inputDecimals,
-      syncKey
+      syncKey,
+      commitRetyped
     );
 
     const isDecreaseDisabled = disabled || optimisticValue <= Math.min(min, floor ?? min);

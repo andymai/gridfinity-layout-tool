@@ -64,6 +64,30 @@ describe('Stepper', () => {
       expect(screen.getByRole('spinbutton')).toBe(input);
     });
 
+    it('commits a retyped value only with commitRetyped, and never on focus and blur alone', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(<Stepper {...defaultProps} onChange={onChange} />);
+      const input = screen.getByRole('spinbutton');
+      const retype = () => {
+        fireEvent.change(input, { target: { value: '' } });
+        fireEvent.change(input, { target: { value: '5' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+      };
+      retype();
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(<Stepper {...defaultProps} onChange={onChange} commitRetyped />);
+      fireEvent.focus(input);
+      fireEvent.blur(input);
+      expect(onChange).not.toHaveBeenCalled();
+      retype();
+      expect(onChange).toHaveBeenCalledWith(5);
+      onChange.mockClear();
+      fireEvent.focus(input);
+      fireEvent.blur(input);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('renders an input with the value', () => {
       render(<Stepper {...defaultProps} onChange={vi.fn()} />);
       expect(screen.getByRole('spinbutton')).toHaveValue(5);

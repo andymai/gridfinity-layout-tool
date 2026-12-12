@@ -164,7 +164,6 @@ const CURRENCIES: Readonly<Record<string, readonly [regions: string, pricePerKg?
 const FALLBACK = 'USD';
 const FALLBACK_COST_PER_KG = 20;
 
-/** A typical price of a 1 kg spool of PLA in the currency, or the US one where the table has none. */
 export const typicalCostPerKg = (currency: string): number =>
   CURRENCIES[currency]?.[1] ?? FALLBACK_COST_PER_KG;
 
@@ -199,11 +198,9 @@ export function costCurrency(chosen: string | null, languages: readonly string[]
   return FALLBACK;
 }
 
-/** The reader's languages, or none where the code runs outside a browser. */
 export const browserLanguages = (): readonly string[] =>
   typeof navigator === 'undefined' ? [] : navigator.languages;
 
-/** The price of a kilogram of filament: the reader's own, else the typical one of the cost's currency. */
 export const costPerKg = (
   settings: Pick<PrintSettings, 'filamentCostPerKg' | 'currency'>,
   languages: readonly string[] = browserLanguages()

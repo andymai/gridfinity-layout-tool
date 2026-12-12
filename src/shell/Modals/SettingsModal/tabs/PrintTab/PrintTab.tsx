@@ -8,7 +8,6 @@ import { useTranslation } from '@/i18n';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
-import { browserLanguages, costCurrency } from '@/shared/printSettings/currency';
 import { CurrencyField } from './CurrencyField';
 
 type NumericPrintKey = 'filamentCostPerKg' | 'layerHeightMm' | 'infillPercent' | 'nozzleSizeMm';
@@ -95,12 +94,13 @@ export function PrintTab() {
   };
 
   const setCurrency = (currency: string | null) => {
-    const same = costCurrency(currency, browserLanguages()) === cost.currency;
+    // A typed price stays only with the currency it is in: "Match my region"
+    // would read it in another currency on a device elsewhere.
+    const keep = currency !== null && currency === cost.currency;
     updateSetting('printSettings', {
       ...printSettings,
       currency,
-      // A price typed in one currency means nothing in another.
-      ...(same ? {} : { filamentCostPerKg: null }),
+      ...(keep ? {} : { filamentCostPerKg: null }),
     });
   };
 
@@ -131,6 +131,9 @@ export function PrintTab() {
                   <Stepper
                     size="sm"
                     fullWidth={field.wide}
+                    commitRetyped={
+                      field.key === 'filamentCostPerKg' && printSettings.filamentCostPerKg === null
+                    }
                     value={value}
                     min={field.min}
                     max={field.max}

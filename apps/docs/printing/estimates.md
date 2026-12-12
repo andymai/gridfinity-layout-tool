@@ -43,13 +43,13 @@ The estimates use these values:
 
 Match the values in Settings to your own slicer and filament, and the numbers get closer to your real prints.
 
-| Setting                               | Default                                                  | Effect on the estimate                                                                   |
-| ------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| <Ui k="settings.currency" />          | The currency of your browser's region                    | The currency of each cost. Type a name or a code to find another.                        |
-| <Ui k="settings.filamentCostPerKg" /> | A typical price for a 1 kg spool of PLA in that currency | The cost. When you pick another currency, the cost goes back to the typical price in it. |
-| <Ui k="settings.printLayerHeight" />  | 0.2 mm                                                   | Time. Thinner layers take longer: 0.12 mm takes about 1.67 times as long as 0.2 mm.      |
-| <Ui k="settings.infillPercent" />     | 15%                                                      | Time. Each percent above 15 adds 0.3%.                                                   |
-| <Ui k="settings.nozzleSize" />        | 0.4 mm                                                   | Time. A 0.6 mm nozzle takes about two thirds of the time.                                |
+| Setting                               | Default                                                  | Effect on the estimate                                                                                   |
+| ------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| <Ui k="settings.currency" />          | The currency of your browser's region                    | The currency of each cost. Type a name or a code to find another.                                        |
+| <Ui k="settings.filamentCostPerKg" /> | A typical price for a 1 kg spool of PLA in that currency | The cost. When you pick another currency, or your region again, the cost goes back to the typical price. |
+| <Ui k="settings.printLayerHeight" />  | 0.2 mm                                                   | Time. Thinner layers take longer: 0.12 mm takes about 1.67 times as long as 0.2 mm.                      |
+| <Ui k="settings.infillPercent" />     | 15%                                                      | Time. Each percent above 15 adds 0.3%.                                                                   |
+| <Ui k="settings.nozzleSize" />        | 0.4 mm                                                   | Time. A 0.6 mm nozzle takes about two thirds of the time.                                                |
 
 <Screenshot id="printing-estimates-settings" alt="The Print & material tab of Settings, with Filament cost at 20 dollars for each kg, Layer height at 0.2 mm, Infill at 15% and Nozzle size at 0.4 mm." spec="Layout editor. Open Settings and click the Print & material tab. Crop to the top of the dialog, down to the tab list entry." />
 

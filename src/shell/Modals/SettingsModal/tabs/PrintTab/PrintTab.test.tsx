@@ -36,13 +36,16 @@ vi.mock('@/design-system', async (importActual) => {
       'aria-label': ariaLabel,
       value,
       onChange,
+      commitRetyped,
     }: {
       'aria-label': string;
       value: number;
       onChange: (next: number) => void;
+      commitRetyped?: boolean;
     }) => (
       <input
         data-testid={`stepper-${ariaLabel}`}
+        data-commit-retyped={String(commitRetyped ?? false)}
         aria-label={ariaLabel}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
@@ -126,6 +129,27 @@ describe('PrintTab', () => {
       'printSettings',
       expect.objectContaining({ currency: 'EUR', filamentCostPerKg: 25 })
     );
+  });
+
+  it('sets a typed price back to the typical one when the reader picks their region', () => {
+    render(<PrintTab />);
+    fireEvent.focus(screen.getByRole('combobox', { name: 'settings.currency' }));
+    fireEvent.click(screen.getByRole('option', { name: 'settings.currencyAuto' }));
+    expect(mockUpdateSetting).toHaveBeenCalledWith(
+      'printSettings',
+      expect.objectContaining({ currency: null, filamentCostPerKg: null })
+    );
+  });
+
+  it('lets the reader retype the typical price to keep it as their own', () => {
+    const box = () => screen.getByRole('textbox', { name: 'settings.filamentCostPerKg' });
+    print.filamentCostPerKg = null;
+    const { unmount } = render(<PrintTab />);
+    expect(box()).toHaveAttribute('data-commit-retyped', 'true');
+    unmount();
+    print.filamentCostPerKg = 25;
+    render(<PrintTab />);
+    expect(box()).toHaveAttribute('data-commit-retyped', 'false');
   });
 
   it('shows the typical price until the reader types one', () => {
