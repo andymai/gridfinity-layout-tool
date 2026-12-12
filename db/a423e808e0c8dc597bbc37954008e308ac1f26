@@ -1,0 +1,47 @@
+apps/docs/designer/compartments.md
+  s_9f2edb2d0bf0ec::t_cd7c9122b59465 44-45,59-60
+apps/docs/designer/labels-and-text.md
+  s_9f2edb2d0bf0ec::t_6dc77382b7db0d 144-145
+apps/docs/designer/lids.md
+  s_9f2edb2d0bf0ec::t_4e58dc4da37683 130-131
+apps/docs/designer/special-bins.md
+  s_9f2edb2d0bf0ec::t_f0207d7698bbf6 128-129
+apps/docs/media/designer-compartments-setup.json
+  s_b8573f4b4633b1::t_28e740203b739e 1-5
+apps/docs/media/designer-compartments-size.json
+  s_b8573f4b4633b1::t_48bdb2318e278f 1-5
+apps/docs/media/designer-labels-and-text-caption-style.json
+  s_9f2edb2d0bf0ec::t_749114be9b42e1 1-5
+apps/docs/media/designer-lids-holes.json
+  s_9f2edb2d0bf0ec::t_91bcc25e621bf0 1-5
+apps/docs/media/designer-special-bins-import-stl.json
+  s_9f2edb2d0bf0ec::t_59b6609c422867 1-5
+scripts/docs-capture/shots/designerBody.ts
+  s_9f2edb2d0bf0ec::t_356d05fa0f26e5 356-422,1603-1641,1798-1799,1820
+scripts/docs-capture/shots/designerDetails.ts
+  s_9f2edb2d0bf0ec::t_0b00627924bc23 554-660,1269-1297,1998,2009
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dba423e808e0c8dc597bbc37954008e308ac1f26",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_b8573f4b4633b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37ced398-9f1d-4d11-bf42-54f686636bb8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
