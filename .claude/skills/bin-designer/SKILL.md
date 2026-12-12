@@ -54,18 +54,19 @@ Read `src/features/bin-designer/README.md` first — it covers the store/worker/
 3. Worker: `src/features/generation/worker/generators/labelTabBuilder.ts` — indexes `compartmentTexts?.[cellId]` by compartment ID; in `edges: 'both'` mode it silently drops colliding front tabs, and tabs are suppressed when the anchor wall is tilted (`compartmentHasTiltedBackWall` / `compartmentHasTiltedFrontWall` in `utils/compartmentTabFit.ts`).
 4. Update `components/preview/GhostLabelTabs/` so the generating-state preview matches.
 
-### Panel shell contracts (rail era)
+### Panel shell contracts
 
-The panel is a rail of task categories (`BinPanelShell`): pages stay mounted
-(each keeps its scroll), `ui.activeCategory` + localStorage persist the pick,
-and `settingsManifest.ts` maps every `data-help-target` controlId to its
-category — a control that moves pages must update its manifest entry or help
-deep links open the wrong page. `jumpToDesignerControl(controlId)` is the one
-way to send the user to a control (switches category, opens `MoreDisclosure`s
-via the dispatcher's `help-jump:any` broadcast, pulses the marker); blocked
-features surface it through `DependencyHint`. Rail dots come from
-`categoryModified` (params keyed to categories; unlisted keys read as Shape)
-and the Print icon's warning dot from `needsSplit`.
+The panel shows the six groups of `PANEL_GROUPS` in two views, picked by a
+persisted toggle: `BinScrollPanel` (one scroll of collapsible groups) and
+`BinPanelShell` (a rail, one page per group). Both render the same
+`groups/*Group` components inside `DesignerPanelFrame`. `settingsManifest.ts`
+maps every `data-help-target` controlId to its group: a control that moves
+must update its entry, or help deep links (`useDesignerHelpJump`) open the
+wrong group. `jumpToDesignerControl(controlId)` is the one way to send the
+user to a control (opens the group and enclosing `MoreDisclosure`s, pulses
+the marker); blocked features surface it through `DependencyHint`. The
+changed dots come from `modifiedGroups` (unlisted params read as Shape), and
+the Shape warning dot from `needsSplit`.
 
 ### Panel idioms
 

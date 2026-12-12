@@ -12,7 +12,7 @@
 
 import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { Button, IconButton, SidePanel, Tooltip } from '@/design-system';
+import { Button, IconButton, Tooltip } from '@/design-system';
 import { isErr, isOk } from '@/core/result';
 import { designId as toDesignId } from '@/core/types';
 import { useToastStore } from '@/core/store/toast';
@@ -32,6 +32,7 @@ import { useIntentPrefetch } from '@/shared/hooks/useIntentPrefetch';
 import { warmChunk } from '@/shared/utils/chunkWarmers';
 import { BinPanelShell } from '../BinPanelShell';
 import { BinScrollPanel } from './BinScrollPanel';
+import { DesignerPanelFrame, type DesignerPanelFrameKind } from './DesignerPanelFrame';
 import { loadViewMode, saveViewMode, type BinPanelViewMode } from './binViewModeStorage';
 import {
   ShapeGroup,
@@ -48,7 +49,6 @@ import { useTopGroupSummary } from './useTopGroupSummary';
 import { useStyleSummary } from './useStyleSummary';
 import { modifiedGroups } from './groupModified';
 import { useTranslation } from '@/i18n';
-import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DesignerSearchBar } from './DesignerSearchBar/DesignerSearchBar';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
@@ -61,53 +61,34 @@ import { ImportedMeshPanel } from '../panel/ImportedMeshSection/ImportedMeshPane
 import { WorkshopPanel } from '../Workshop/WorkshopPanel/WorkshopPanel';
 
 export interface ParameterPanelProps {
-  /** docked = desktop frame (resizable, collapsible); plain = fill the parent. */
-  readonly frame?: 'docked' | 'plain';
+  readonly frame?: DesignerPanelFrameKind;
 }
 
 export function ParameterPanel({ frame = 'plain' }: ParameterPanelProps) {
   const itemKind = useDesignerStore((s) => s.itemKind);
   if (itemKind === 'toolRack')
-    return <SinglePagePanel frame={frame} panel={<ToolRackParameterPanel />} />;
+    return (
+      <DesignerPanelFrame frame={frame}>
+        <ToolRackParameterPanel />
+      </DesignerPanelFrame>
+    );
   if (itemKind === 'importedMesh')
-    return <SinglePagePanel frame={frame} panel={<ImportedMeshPanel />} />;
-  if (itemKind === 'assembly') return <SinglePagePanel frame={frame} panel={<WorkshopPanel />} />;
+    return (
+      <DesignerPanelFrame frame={frame}>
+        <ImportedMeshPanel />
+      </DesignerPanelFrame>
+    );
+  if (itemKind === 'assembly') {
+    return (
+      <DesignerPanelFrame frame={frame}>
+        <WorkshopPanel />
+      </DesignerPanelFrame>
+    );
+  }
   return <BinParameterPanel frame={frame} />;
 }
 
-/** The non-bin panels inherit the resizable frame without a category rail. */
-function SinglePagePanel({
-  frame,
-  panel,
-}: {
-  readonly frame: 'docked' | 'plain';
-  readonly panel: React.ReactNode;
-}) {
-  const t = useTranslation();
-  const fit = useToolPanelFit();
-  if (frame === 'plain') return <>{panel}</>;
-  return (
-    <SidePanel.Root
-      side="left"
-      minWidth={280}
-      maxWidth={480}
-      widthCap={fit.widthCap}
-      defaultWidth={320}
-      persistKey="gridfinity-designer-panel"
-      labels={{
-        collapse: t('binDesigner.panel.collapse'),
-        expand: t('binDesigner.panel.expand'),
-        resize: t('binDesigner.panel.resize'),
-      }}
-      railTitle={t('binDesigner.panel.railTitle')}
-      yielded={fit.yielded}
-    >
-      {panel}
-    </SidePanel.Root>
-  );
-}
-
-function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
+function BinParameterPanel({ frame }: { readonly frame: DesignerPanelFrameKind }) {
   const t = useTranslation();
   const shapeSummary = useShapeGroupSummary();
   const interiorSummary = useInteriorGroupSummary();

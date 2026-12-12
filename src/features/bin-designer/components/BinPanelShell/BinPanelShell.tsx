@@ -11,21 +11,19 @@
  * selection page ships.
  */
 
-import { useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react';
-import { SidePanel, Tabs, Tooltip, cn } from '@/design-system';
+import { useCallback, useLayoutEffect, type ReactNode } from 'react';
+import { Tabs, Tooltip, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import {
-  DESIGNER_HELP_SURFACES,
-  groupForControl,
-  redirectRetiredJump,
-} from '@/features/bin-designer/settingsManifest';
 import type { DesignerCategory } from '@/features/bin-designer/types';
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
+import {
+  DesignerPanelFrame,
+  type DesignerPanelFrameKind,
+} from '@/features/bin-designer/components/ParameterPanel/DesignerPanelFrame';
+import { useDesignerHelpJump } from '@/features/bin-designer/components/ParameterPanel/useDesignerHelpJump';
 import { loadLastCategory, saveLastCategory } from './railPrefsStorage';
 
 function CategoryIcon({ paths }: { readonly paths: readonly string[] }) {
@@ -39,11 +37,8 @@ function CategoryIcon({ paths }: { readonly paths: readonly string[] }) {
 }
 
 export interface BinPanelShellProps {
-  /**
-   * docked = desktop chrome (resizable, collapsible SidePanel frame);
-   * plain = a plain column for the narrow shells, rail rendered horizontally.
-   */
-  readonly frame: 'docked' | 'plain';
+  /** A plain frame also turns the rail horizontal, for the narrow shells. */
+  readonly frame: DesignerPanelFrameKind;
   /** Pinned at the very top, above the header: the control search bar. */
   readonly searchBar?: ReactNode;
   /** Pinned above the rail: community card, variant section. */
@@ -77,7 +72,6 @@ export function BinPanelShell({
   dock,
 }: BinPanelShellProps) {
   const t = useTranslation();
-  const fit = useToolPanelFit();
   const activeCategory = useDesignerStore((s) => s.ui.activeCategory);
   const setActiveCategory = useDesignerStore((s) => s.setActiveCategory);
 
@@ -96,27 +90,7 @@ export function BinPanelShell({
     [setActiveCategory]
   );
 
-  // A help deep link names a control; open its owning category first so the
-  // dispatcher's DOM watch finds the target visible.
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent<HelpJumpEventDetail | undefined>).detail;
-      const category = detail?.controlId ? groupForControl(detail.controlId) : undefined;
-      if (category) {
-        setActiveCategory(category);
-        saveLastCategory(category);
-      }
-      if (detail?.controlId) redirectRetiredJump(detail.controlId);
-    };
-    for (const surface of DESIGNER_HELP_SURFACES) {
-      window.addEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
-    }
-    return () => {
-      for (const surface of DESIGNER_HELP_SURFACES) {
-        window.removeEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
-      }
-    };
-  }, [setActiveCategory]);
+  useDesignerHelpJump(handleChange);
 
   const vertical = frame === 'docked';
 
@@ -214,27 +188,5 @@ export function BinPanelShell({
     </div>
   );
 
-  if (frame === 'plain') {
-    return column;
-  }
-
-  return (
-    <SidePanel.Root
-      side="left"
-      minWidth={280}
-      maxWidth={480}
-      widthCap={fit.widthCap}
-      defaultWidth={320}
-      persistKey="gridfinity-designer-panel"
-      labels={{
-        collapse: t('binDesigner.panel.collapse'),
-        expand: t('binDesigner.panel.expand'),
-        resize: t('binDesigner.panel.resize'),
-      }}
-      railTitle={t('binDesigner.panel.railTitle')}
-      yielded={fit.yielded}
-    >
-      {column}
-    </SidePanel.Root>
-  );
+  return <DesignerPanelFrame frame={frame}>{column}</DesignerPanelFrame>;
 }
