@@ -9,12 +9,9 @@
  * open before the dispatcher scrolls and pulses its target.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { SidePanel } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
-import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
 
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
@@ -31,15 +28,11 @@ import {
   TextGroup,
   AppearanceGroup,
 } from '@/features/bin-designer/components/ParameterPanel/groups';
-import {
-  DESIGNER_HELP_SURFACES,
-  groupForControl,
-  redirectRetiredJump,
-} from '@/features/bin-designer/settingsManifest';
+import { DesignerPanelFrame, type DesignerPanelFrameKind } from '../DesignerPanelFrame';
+import { useDesignerHelpJump } from '../useDesignerHelpJump';
 
 export interface BinScrollPanelProps {
-  /** docked = desktop frame (resizable, collapsible); plain = fill the parent. */
-  readonly frame: 'docked' | 'plain';
+  readonly frame: DesignerPanelFrameKind;
   /** Pinned at the very top: the search field + view-toggle row. */
   readonly searchBar?: ReactNode;
   /** Scrolls at the top of the list: community card + variant section. */
@@ -61,7 +54,6 @@ export function BinScrollPanel({
   dock,
 }: BinScrollPanelProps) {
   const t = useTranslation();
-  const fit = useToolPanelFit();
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
 
   const [open, setOpen] = useState<Record<PanelGroup, boolean>>({
@@ -80,22 +72,7 @@ export function BinScrollPanel({
     []
   );
 
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent<HelpJumpEventDetail>).detail;
-      const group = detail.controlId ? groupForControl(detail.controlId) : undefined;
-      if (group) openGroup(group);
-      if (detail.controlId) redirectRetiredJump(detail.controlId);
-    };
-    for (const surface of DESIGNER_HELP_SURFACES) {
-      window.addEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
-    }
-    return () => {
-      for (const surface of DESIGNER_HELP_SURFACES) {
-        window.removeEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
-      }
-    };
-  }, [openGroup]);
+  useDesignerHelpJump(openGroup);
 
   const modifiedLabel = t('binDesigner.group.modified');
   const markIf = (isModified: boolean): string | undefined =>
@@ -192,25 +169,5 @@ export function BinScrollPanel({
     </div>
   );
 
-  if (frame === 'plain') return column;
-
-  return (
-    <SidePanel.Root
-      side="left"
-      minWidth={280}
-      maxWidth={480}
-      widthCap={fit.widthCap}
-      defaultWidth={320}
-      persistKey="gridfinity-designer-panel"
-      labels={{
-        collapse: t('binDesigner.panel.collapse'),
-        expand: t('binDesigner.panel.expand'),
-        resize: t('binDesigner.panel.resize'),
-      }}
-      railTitle={t('binDesigner.panel.railTitle')}
-      yielded={fit.yielded}
-    >
-      {column}
-    </SidePanel.Root>
-  );
+  return <DesignerPanelFrame frame={frame}>{column}</DesignerPanelFrame>;
 }
