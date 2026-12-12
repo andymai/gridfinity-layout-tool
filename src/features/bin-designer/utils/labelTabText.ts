@@ -48,7 +48,6 @@ export function spanningCaptionRows(params: BinParams): number[] {
   return rows;
 }
 
-/** The captions the Label tabs text list shows: one per tab that will exist. */
 export function labelTabCaptions(params: BinParams, nozzleSizeMm: number | undefined): string[] {
   if (labelTabsSpanRows(params, nozzleSizeMm)) {
     const texts = params.label.rowTexts ?? [];

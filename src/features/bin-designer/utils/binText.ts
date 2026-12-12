@@ -20,10 +20,9 @@ export function cutoutEngravesText(cutout: Cutout): boolean {
   return filled(cutout.label) || (cutout.array?.labels?.some(filled) ?? false);
 }
 
-/** How many cutouts, on the bin and its lid, engrave a label. */
 export function engravedCutoutLabelCount(params: BinParams): number {
   const cutouts = [...params.cutouts, ...(params.lid.cutouts ?? [])];
-  return cutouts.filter(cutoutEngravesText).length;
+  return cutouts.filter((cutout) => cutout.hidden !== true && cutoutEngravesText(cutout)).length;
 }
 
 export function binHasText(params: BinParams): boolean {

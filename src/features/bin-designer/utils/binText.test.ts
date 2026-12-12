@@ -111,6 +111,20 @@ describe('engravedCutoutLabelCount', () => {
     expect(engravedCutoutLabelCount(params)).toBe(3);
     expect(engravedCutoutLabelCount(DEFAULT_BIN_PARAMS)).toBe(0);
   });
+
+  it('skips hidden text cutouts, which build nothing', () => {
+    const params = withParams({
+      cutouts: [
+        cut({ id: 'a', shape: 'text', label: 'T' }),
+        cut({ id: 'b', shape: 'text', label: 'H', hidden: true }),
+      ],
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        cutouts: [cut({ id: 'c', shape: 'text', label: 'X', hidden: true })],
+      },
+    });
+    expect(engravedCutoutLabelCount(params)).toBe(1);
+  });
 });
 
 describe('designHasText', () => {
