@@ -100,7 +100,7 @@ Every printer prints a little differently, so test one plate before you print 46
 
 A 3MF export of the plates prints each plate in the label tab color, with the text in the text color.
 
-**With one filament:** open the <Ui k="binDesigner.type.heading" /> section in the <Ui k="binDesigner.group.text" /> group. Under <Ui k="binDesigner.type.advanced" />, pick <Ui k="binDesigner.textMode.emboss" /> as the finish. The plate is 1.2 mm thick, and the raised letters are a whole number of layers tall. In your slicer, add a filament change at the first layer above 1.2 mm.
+**With one filament:** open the <Ui k="binDesigner.type.sharedLook" /> section in the <Ui k="binDesigner.group.text" /> group, and pick <Ui k="binDesigner.textMode.emboss" /> as the finish. The plate is 1.2 mm thick, and the raised letters are a whole number of layers tall. In your slicer, add a filament change at the first layer above 1.2 mm.
 
 ## Step 6: Copy the tray for every other bin
 

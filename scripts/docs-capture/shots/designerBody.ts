@@ -427,9 +427,9 @@ const wallText: Shot = {
       await s.type('Cables');
       await s.ui.hold(0.1);
     });
-    // The first text on a bin adds the Typography section, which can shift the
+    // The first text on a bin adds the Shared look section, which can shift the
     // panel; it is scrolled back before the take goes on.
-    await s.until(text(s, 'binDesigner.type.heading'));
+    await s.until(text(s, 'binDesigner.type.sharedLook'));
     await scrollPanel(s, front, frontY);
     await s.take(frame, () => s.ui.hold(0.5));
     await s.ui.preClick(
@@ -597,15 +597,15 @@ const typography: Shot = {
   kind: 'still',
   async take(s) {
     await openDesigner(s, 'Hardware', TYPE_BIN);
-    const heading = text(s, 'binDesigner.type.heading');
+    const heading = text(s, 'binDesigner.type.sharedLook');
     await scrollPanel(s, heading, 150);
-    const position = await below(
+    const finish = await below(
       s,
-      s.page.getByRole('radiogroup', { name: label('binDesigner.type.anchor'), exact: true }),
+      s.page.getByRole('radiogroup', { name: label('binDesigner.textMode'), exact: true }),
       heading
     );
     // A tall section: less zoom keeps it from filling a whole screen of the docs.
-    await s.still(panelCrop(union(await s.box(heading), await s.box(position))), 1.25);
+    await s.still(panelCrop(union(await s.box(heading), await s.box(finish))), 1.25);
   },
 };
 
@@ -1516,9 +1516,9 @@ const floorText: Shot = {
       await s.type('M4 x 10');
       await s.ui.hold(0.1);
     });
-    // The first text on a bin adds the Typography section, which can shift the
+    // The first text on a bin adds the Shared look section, which can shift the
     // panel; it is scrolled back before the take goes on.
-    await s.until(text(s, 'binDesigner.type.heading'));
+    await s.until(text(s, 'binDesigner.type.sharedLook'));
     await scrollPanel(s, box(), boxY);
     await s.take(frame, () => s.ui.hold(0.5));
     await s.ui.preClick(

@@ -68,7 +68,7 @@ If one long line doesn't fit, the Layout Tool can wrap it onto more lines. If a 
 
 ## Set the type style
 
-The <Ui k="binDesigner.type.heading" /> section, in the <Ui k="binDesigner.group.text" /> group, sets one style for every caption on the bin. It shows up once the bin carries some text.
+The <Ui k="binDesigner.type.sharedLook" /> section, in the <Ui k="binDesigner.group.text" /> group, sets the style that every caption without its own style uses. It shows up once the bin carries some text.
 
 The <Ui k="binDesigner.group.text" /> group also lists the text you type in other places. With label tabs on, a <Ui k="binDesigner.labelTabs" /> row shows how many tabs have a caption, such as 2 of 4 filled. With a cutout that engraves its label, a <Ui k="binDesigner.textGroup.cutoutLabels" /> row shows how many labels it engraves. Click a row to go to the place where you edit that text.
 
@@ -83,24 +83,22 @@ The quickest way in is a preset. Every new design starts with <Ui k="binDesigner
 
 Want every label in the drawer to match? Pick one of the first three. Want each caption as large as its space allows? Pick <Ui k="binDesigner.type.preset.classic" />.
 
-Below the presets, you can change each part of the style yourself:
+Below the presets are a preview of your own caption, the <Ui k="binDesigner.textMode" /> (see [Pick a text finish](#pick-a-text-finish)), and the text color when <Ui k="binDesigner.group.colors" /> is on.
+
+<Ui k="binDesigner.type.advanced" /> holds every other part of the style:
 
 - **<Ui k="binDesigner.type.font" />:** seven fonts, for example <Ui k="binDesigner.type.font.atkinson" /> and <Ui k="binDesigner.type.font.jetbrains-mono" />.
 - **<Ui k="binDesigner.type.case" />:** <Ui k="binDesigner.type.case.as-typed" />, <Ui k="binDesigner.type.case.upper" /> or <Ui k="binDesigner.type.case.title" />.
 - **<Ui k="binDesigner.type.sizeMode" />:** <Ui k="binDesigner.type.sizeMode.auto" /> makes each caption as large as its space allows. <Ui k="binDesigner.type.sizeMode.fixed" /> prints all captions at one size from 2 to 40 mm, and shrinks text only where it can't fit.
 - **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface.
-
-<Ui k="binDesigner.type.advanced" /> holds the finer controls:
-
-- the finish (see [Pick a text finish](#pick-a-text-finish))
 - <Ui k="binDesigner.type.tracking" /> and <Ui k="binDesigner.type.lineScale" />
 - <Ui k="binDesigner.type.depth" /> and <Ui k="binDesigner.type.profile" />
 
 If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />.
 
-The <Ui k="binDesigner.tabTextGroup" /> group in the label section sets only a maximum size for label tabs. Their finish and depth come from the <Ui k="binDesigner.type.heading" /> section. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
+The <Ui k="binDesigner.tabTextGroup" /> group in the label section sets only a maximum size for label tabs. Their finish and depth come from the <Ui k="binDesigner.type.sharedLook" /> section. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
 
-<Screenshot id="designer-labels-and-text-typography" alt="The Typography section with the four presets, the type preview and the typeface, case and size controls." spec="Bin designer, Text group open, a bin with label tab captions so the section shows. Engineering preset active. Crop to the Typography section from its heading to the Position picker." />
+<Screenshot id="designer-labels-and-text-typography" alt="The Shared look section with the four presets, the type preview and the finish picker." spec="Bin designer, Text group open, a bin with label tab captions so the section shows. Engineering preset active. Crop to the Shared look section from its heading to the Finish picker." />
 
 ## Pick a text finish
 
@@ -163,7 +161,7 @@ A tab hangs from the compartment walls. Removable dividers, solid bins and custo
 
 ### The letters are too thin to print
 
-Click the button under the warning in <Ui k="binDesigner.type.heading" />. It applies the fix that suits your font: a bold cut, more space between letters, or a larger size.
+Click the button under the warning in <Ui k="binDesigner.type.sharedLook" />. It applies the fix that suits your font: a bold cut, more space between letters, or a larger size.
 
 The panel warns when the thinnest stroke of a letter is under two widths of your nozzle: 0.8 mm for a 0.4 mm nozzle, 1.2 mm for a 0.6 mm nozzle. Thinner strokes run together when they print. The panel reads <Ui k="settings.nozzleSize" /> from your print settings, so set it before you judge the warning. See [Fit and tolerances](../printing/fit-and-tolerances).
 

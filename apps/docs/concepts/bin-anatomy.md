@@ -33,7 +33,7 @@ The bin designer panel puts the parts in six groups:
 | <Ui k="binDesigner.group.top" />        | Stacking lip and lid                                                         |
 | <Ui k="binDesigner.group.interior" />   | Dividers, label tabs, label slots, fillet and finger scoop                   |
 | <Ui k="binDesigner.group.base" />       | Body type, magnets, screws, feet, floor and drainage holes                   |
-| <Ui k="binDesigner.group.text" />       | Wall, lid and floor text, and the typography of all text on the bin          |
+| <Ui k="binDesigner.group.text" />       | Wall, lid and floor text, and the shared look of all text on the bin         |
 | <Ui k="binDesigner.group.appearance" /> | Wall pattern and colors                                                      |
 
 ## Feet
