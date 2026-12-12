@@ -15,14 +15,13 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Button, InfoIcon, Select, XIcon } from '@/design-system';
+import { Button, InfoIcon, SegmentedControl, Select, XIcon } from '@/design-system';
 import type { SelectOption } from '@/design-system';
 import { labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { LabelIconPicker } from '../LabelIconPicker';
 import { useTranslation } from '@/i18n';
-import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
 import { CompartmentTextInput } from './CompartmentTextInput';
 
 export interface LabelTextRowModel {
@@ -152,34 +151,22 @@ export function LabelTextList({
         </span>
       </div>
 
-      <div
-        role="group"
+      <SegmentedControl<'compartment' | 'row'>
         aria-label={t('binDesigner.labelTextLayout')}
-        className={`mb-2 ${SEGMENT_GROUP_CLASS}`}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          onClick={() => onToggleSpan(false)}
-          aria-pressed={!spanning}
-          disabled={perCompartmentUnavailable !== undefined}
-          title={perCompartmentUnavailable}
-          className={`flex-1 ${getSegmentClass(!spanning)}`}
-        >
-          {t('binDesigner.labelTextPerCompartment')}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          onClick={() => onToggleSpan(true)}
-          aria-pressed={spanning}
-          className={`flex-1 ${getSegmentClass(spanning)}`}
-        >
-          {t('binDesigner.labelTextPerRow')}
-        </Button>
-      </div>
+        fullWidth
+        className="mb-2"
+        value={spanning ? 'row' : 'compartment'}
+        onChange={(layout) => onToggleSpan(layout === 'row')}
+        options={[
+          {
+            value: 'compartment',
+            label: t('binDesigner.labelTextPerCompartment'),
+            disabled: perCompartmentUnavailable !== undefined,
+            title: perCompartmentUnavailable,
+          },
+          { value: 'row', label: t('binDesigner.labelTextPerRow') },
+        ]}
+      />
 
       {/* Blank is a fact, not a fault — a bare shelf still takes a paper label —
           so this stays informational. The overflow below is the defect. */}

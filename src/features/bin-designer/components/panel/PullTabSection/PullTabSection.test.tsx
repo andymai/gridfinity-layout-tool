@@ -87,7 +87,7 @@ describe('PullTabSection', () => {
       },
     });
     render(<PullTabSection />);
-    fireEvent.click(screen.getByRole('button', { name: '%' }));
+    fireEvent.click(screen.getByRole('radio', { name: '%' }));
     expect(
       screen.getByText('Tab width: 31.9 mm left to right, 50.0 mm front to back.')
     ).toBeDefined();
@@ -150,10 +150,10 @@ describe('PullTabSection', () => {
   it('keeps the tab width across a unit switch made while it has no room', () => {
     crowded({ enabled: true, width: 20 });
     render(<PullTabSection />);
-    fireEvent.click(screen.getByRole('button', { name: '%' }));
+    fireEvent.click(screen.getByRole('radio', { name: '%' }));
     // 20mm of the 22mm a 32mm wall leaves for a tab.
     expect(pullTab()?.widthPercent).toBeCloseTo((20 / 22) * 100, 1);
-    fireEvent.click(screen.getByRole('button', { name: 'mm' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'mm' }));
     expect(pullTab()?.width).toBeCloseTo(20, 1);
   });
   it('keeps the saved width when no chosen wall can carry a tab', () => {
@@ -165,8 +165,8 @@ describe('PullTabSection', () => {
       },
     });
     render(<PullTabSection />);
-    fireEvent.click(screen.getByRole('button', { name: '%' }));
-    fireEvent.click(screen.getByRole('button', { name: 'mm' }));
+    fireEvent.click(screen.getByRole('radio', { name: '%' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'mm' }));
     expect(pullTab()).toMatchObject({ widthMode: 'mm', width: 50 });
   });
   it('says when a chosen wall is too short to carry a tab', () => {
@@ -222,7 +222,7 @@ describe('PullTabSection', () => {
     render(<PullTabSection />);
     fireEvent.click(wall('Center'));
     expect(screen.getByText('Center divider')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Front to back' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Front to back' }));
     expect(pullTab()?.centerAxis).toBe('depth');
     fireEvent.click(wall('Center'));
     expect(pullTab()).not.toHaveProperty('centerAxis');
@@ -304,14 +304,14 @@ describe('PullTabSection', () => {
       recessEdgeRadius: 2,
       recessInsideRadius: 2,
     });
-    fireEvent.click(screen.getByRole('button', { name: '%' }));
+    fireEvent.click(screen.getByRole('radio', { name: '%' }));
     fireEvent.change(screen.getByLabelText('Tab width'), { target: { value: '60' } });
     fireEvent.blur(screen.getByLabelText('Tab width'));
     expect(useDesignerStore.getState().params.pullTab).toMatchObject({
       widthMode: 'percent',
       widthPercent: 60,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'mm' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'mm' }));
     expect(useDesignerStore.getState().params.pullTab).toMatchObject({
       widthMode: 'mm',
       width: 44.4,

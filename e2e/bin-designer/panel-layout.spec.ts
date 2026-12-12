@@ -17,21 +17,15 @@ const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 wraps [bd-base] "Base only"',
   'rail@280 wraps [bd-interior] "Custom cutouts"',
   'rail@280 wraps [bd-interior] "Removable dividers"',
-  'rail@280 wraps [bd-label-tabs] "One per compartment"',
   'rail@280 wraps [bd-label-tabs] "Supports in body color"',
-  'rail@280 wraps [bd-label-tabs] "Swappable label"',
-  'rail@280 wraps [bd-label-tabs] "Through-cut"',
   'rail@280 wraps [bd-lid] "Separate baseplate (glue-on)"',
   'rail@280 wraps [bd-type] "Bold sans caps"',
   'rail@280 wraps [bd-type] "Monospace caps"',
   'rail@280 wraps [bd-type] "Tall narrow caps"',
   'rail@280 wraps [bd-type] "The default look"',
-  'rail@280 wraps [bd-type] "Through-cut"',
-  'rail@280 wraps [bd-wall-cutouts] "U-shape"',
   'rail@280 wraps [bd-wall-style] "Preview plates"',
   'scroll@280 wraps "Bins other makers shared"',
   'scroll@280 wraps [bd-interior] "Removable dividers"',
-  'scroll@280 wraps [bd-label-tabs] "One per compartment"',
 ];
 
 const VIEWS = ['scroll', 'rail'] as const;

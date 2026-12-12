@@ -1,5 +1,7 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { FIT_EPSILON, useSegmentFit } from './useSegmentFit';
+import type { SegmentMeasurement } from './useSegmentFit';
 import { cva } from 'class-variance-authority';
 import { cn } from '../cn';
 import { focusRing, disabledStyles, interactiveTransition } from '../variants';
@@ -65,10 +67,6 @@ const segmentVariants = cva(
     },
   }
 );
-
-// Sub-pixel slack: offsetWidth rounds to integers, so an exact fit can read
-// one pixel over and needlessly collapse to the grid.
-const EPSILON = 1;
 
 export interface SegmentedControlOption<T extends string> {
   value: T;
@@ -195,7 +193,7 @@ function rowsFit(cellWidths: number[], sizes: number[], availableInner: number):
     }
     // Cells in a row are equal-width (flex-1), so the row needs the widest
     // cell's width times its cell count.
-    if (widest * size > availableInner + EPSILON) return false;
+    if (widest * size > availableInner + FIT_EPSILON) return false;
     start += size;
   }
   return true;
@@ -233,11 +231,11 @@ function sameSizes(a: number[] | null, b: number[] | null): boolean {
   return a.length === b.length && a.every((size, index) => size === b[index]);
 }
 
-function contentWidth(root: HTMLElement): number {
-  const styles = window.getComputedStyle(root);
-  const paddingX =
-    (Number.parseFloat(styles.paddingLeft) || 0) + (Number.parseFloat(styles.paddingRight) || 0);
-  return root.clientWidth - paddingX;
+// An inline-flex box is clamped to its containing block, and in grid mode the
+// root is w-full, so in every mode the root's width is the available width
+// whenever the probe (segments at natural size) exceeds it.
+function fitRows({ cellWidths, available, overflows }: SegmentMeasurement): number[] | null {
+  return overflows ? computeRowSizes(cellWidths, available) : null;
 }
 
 /**
@@ -298,38 +296,11 @@ export function SegmentedControl<T extends string>({
   fullWidth = false,
   className,
 }: SegmentedControlProps<T>) {
-  const groupRef = useRef<HTMLDivElement>(null);
-  const probeRef = useRef<HTMLDivElement>(null);
-  const [rowSizes, setRowSizes] = useState<number[] | null>(null);
-
-  const sync = useCallback(() => {
-    const root = groupRef.current;
-    const probe = probeRef.current;
-    if (!root || !probe) return;
-    // An inline-flex box is clamped to its containing block, and in grid mode
-    // the root is w-full — so in every mode the root's width IS the available
-    // width whenever the probe (segments at natural size) exceeds it.
-    const next =
-      probe.offsetWidth <= root.offsetWidth + EPSILON
-        ? null
-        : computeRowSizes(
-            Array.from(probe.children, (cell) => (cell as HTMLElement).offsetWidth),
-            contentWidth(root)
-          );
-    setRowSizes((previous) => (sameSizes(previous, next) ? previous : next));
-  }, []);
-
-  useLayoutEffect(sync);
-
-  useLayoutEffect(() => {
-    const root = groupRef.current;
-    const probe = probeRef.current;
-    if (!root || !probe) return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(root);
-    observer.observe(probe);
-    return () => observer.disconnect();
-  }, [sync]);
+  const {
+    groupRef,
+    probeRef,
+    layout: rowSizes,
+  } = useSegmentFit<number[] | null>(null, fitRows, sameSizes);
 
   const selectIndex = useCallback(
     (index: number) => {
@@ -339,7 +310,7 @@ export function SegmentedControl<T extends string>({
       const radios = groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
       radios?.[index]?.focus();
     },
-    [options, value, onChange]
+    [options, value, onChange, groupRef]
   );
 
   const handleKeyDown = useCallback(
