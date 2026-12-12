@@ -54,6 +54,7 @@ import {
   buildFixBrief,
   greptileSummary,
   isAgentPr,
+  jobLogArgs,
   parseFactoryBranch,
   reviewFindings,
   tailOfLog,
@@ -536,7 +537,7 @@ function failedJobs(sha: string): FailedJob[] {
     try {
       return {
         name: c.name,
-        logTail: tailOfLog(gh(['api', `repos/${repo()}/actions/jobs/${jobId}/logs`])),
+        logTail: tailOfLog(gh(jobLogArgs(repo(), jobId))),
       };
     } catch {
       return { name: c.name, logTail: '(the log could not be read)' };

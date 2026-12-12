@@ -23,6 +23,7 @@ import {
   greptileVerdict,
   groupByHead,
   isAgentPr,
+  jobLogArgs,
   nextAction,
   nextWakeMin,
   parseFactoryBranch,
@@ -502,6 +503,14 @@ describe('cleanReviewText and tailOfLog', () => {
     );
     const long = Array.from({ length: 200 }, (_, i) => `line ${i}`).join('\n');
     expect(tailOfLog(long).split('\n')).toHaveLength(80);
+  });
+
+  it('asks gh for a log with colors, which gh 2.107 refuses to print by default', () => {
+    expect(jobLogArgs('o/r', '42')).toEqual([
+      'api',
+      '--allow-escape-sequences',
+      'repos/o/r/actions/jobs/42/logs',
+    ]);
   });
 });
 
