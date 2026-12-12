@@ -85,9 +85,8 @@ export function DesignerHeader({
   const exportDisabled = !canExport || previewActive;
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
-  // A phone header has room for the name and four buttons. Export is also on
-  // the panel's Print page and the name opens the design list, so on a phone
-  // these fold into the menu.
+  // A phone header has room for the name and four buttons. The name opens the
+  // design list, so on a phone these fold into the menu.
   const phoneMenuItems = (
     <>
       <Menu.Item

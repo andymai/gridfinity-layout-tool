@@ -1,11 +1,11 @@
 /**
- * The designer panel's rail shell: a vertical icon rail of task categories
- * beside per-category pages, replacing the old single-scroll accordion stack.
+ * The designer panel's rail view: a vertical icon rail of the scroll view's
+ * groups beside one page per group.
  *
  * Each page keeps its own scroll position (panels stay mounted), the active
- * category persists across sessions, and help-jump deep links re-route to the
- * owning category through the settings manifest before the dispatcher scrolls
- * to the target control.
+ * page persists across sessions, and help-jump deep links open the owning
+ * group through the settings manifest before the dispatcher scrolls to the
+ * target control.
  *
  * The 'selection' rail slot is a disabled placeholder until the contextual
  * selection page ships.
@@ -18,20 +18,11 @@ import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { categoryForControl } from '@/features/bin-designer/settingsManifest';
+import { DESIGNER_HELP_SURFACES, groupForControl } from '@/features/bin-designer/settingsManifest';
 import type { DesignerCategory } from '@/features/bin-designer/types';
-import { DESIGNER_CATEGORIES, type PageCategory } from './categoryDefs';
+import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
+import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
 import { loadLastCategory, saveLastCategory } from './railPrefsStorage';
-
-/** The five legacy help surfaces the old accordion listened on. */
-const HELP_SURFACES = [
-  'binDesigner',
-  'binDesigner:shape',
-  'binDesigner:interior',
-  'binDesigner:base',
-  'binDesigner:lid',
-  'binDesigner:finishing',
-] as const;
 
 function CategoryIcon({ paths }: { readonly paths: readonly string[] }) {
   return (
@@ -54,17 +45,17 @@ export interface BinPanelShellProps {
   /** Pinned above the rail: community card, variant section. */
   readonly header?: ReactNode;
   /** Page content per category. */
-  readonly pages: Readonly<Record<PageCategory, ReactNode>>;
+  readonly pages: Readonly<Record<PanelGroup, ReactNode>>;
   /** Rendered at the bottom of every page's scroll region. */
   readonly pageFooter?: ReactNode;
   /** Wraps the page region (e.g. VariantLock); the rail stays outside it. */
   readonly wrapPages?: (pages: ReactNode) => ReactNode;
   /** Rail tooltip per category, shown after the category name. */
-  readonly summaries?: Partial<Record<PageCategory, string>>;
+  readonly summaries?: Partial<Record<PanelGroup, string>>;
   /** Categories holding a non-default value, marked with a dot on the rail. */
-  readonly modified?: Partial<Record<PageCategory, boolean>>;
+  readonly modified?: Partial<Record<PanelGroup, boolean>>;
   /** Categories needing attention (e.g. the bin no longer fits the bed). */
-  readonly warnings?: Partial<Record<PageCategory, boolean>>;
+  readonly warnings?: Partial<Record<PanelGroup, boolean>>;
   /** Pinned below everything, outside the scroll (user dock). */
   readonly dock?: ReactNode;
 }
@@ -106,17 +97,17 @@ export function BinPanelShell({
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<HelpJumpEventDetail | undefined>).detail;
-      const category = detail?.controlId ? categoryForControl(detail.controlId) : undefined;
+      const category = detail?.controlId ? groupForControl(detail.controlId) : undefined;
       if (category) {
         setActiveCategory(category);
         saveLastCategory(category);
       }
     };
-    for (const surface of HELP_SURFACES) {
+    for (const surface of DESIGNER_HELP_SURFACES) {
       window.addEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
     }
     return () => {
-      for (const surface of HELP_SURFACES) {
+      for (const surface of DESIGNER_HELP_SURFACES) {
         window.removeEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
       }
     };
@@ -131,7 +122,7 @@ export function BinPanelShell({
       'aria-label': t('binDesigner.category.selection'),
       disabled: true,
     },
-    ...DESIGNER_CATEGORIES.map(({ id, labelKey, iconPaths }) => {
+    ...PANEL_GROUPS.map(({ id, labelKey, iconPaths }) => {
       const label = t(labelKey);
       const summary = summaries?.[id];
       return {
@@ -170,7 +161,7 @@ export function BinPanelShell({
     <div className="relative h-full">
       {/* The stable gutter keeps the page width fixed when the scrollbar comes
           and goes, or the shape grid, sized to that width, resizes each frame. */}
-      {DESIGNER_CATEGORIES.map(({ id }) => (
+      {PANEL_GROUPS.map(({ id }) => (
         <Tabs.Panel
           key={id}
           tabId={id}

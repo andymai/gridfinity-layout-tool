@@ -5,7 +5,6 @@ const baseCtx: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
   bedFitShown: true,
-  viewMode: 'rail',
   slideTrayEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
@@ -19,7 +18,6 @@ describe('isDesignerControlAvailable', () => {
         style: 'solid',
         hasText: false,
         bedFitShown: false,
-        viewMode: 'scroll',
         slideTrayEnabled: false,
         scanAvailable: false,
         toolSetAvailable: false,
@@ -58,27 +56,12 @@ describe('isDesignerControlAvailable', () => {
     ).toBe(false);
   });
 
-  it('shows print-fit in the rail always but in the scroll only when it has something to say', () => {
-    expect(
-      isDesignerControlAvailable('bd-print-fit', {
-        ...baseCtx,
-        viewMode: 'rail',
-        bedFitShown: false,
-      })
-    ).toBe(true);
-    expect(
-      isDesignerControlAvailable('bd-print-fit', {
-        ...baseCtx,
-        viewMode: 'scroll',
-        bedFitShown: false,
-      })
-    ).toBe(false);
-    expect(
-      isDesignerControlAvailable('bd-print-fit', {
-        ...baseCtx,
-        viewMode: 'scroll',
-        bedFitShown: true,
-      })
-    ).toBe(true);
+  it('shows print-fit in both views only when it has something to say', () => {
+    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, bedFitShown: false })).toBe(
+      false
+    );
+    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, bedFitShown: true })).toBe(
+      true
+    );
   });
 });

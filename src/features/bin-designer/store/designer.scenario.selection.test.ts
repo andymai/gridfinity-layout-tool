@@ -49,12 +49,12 @@ describe('DesignerStore - selection model', () => {
 
   it('a manual rail move away deselects and drops the return slot', () => {
     useDesignerStore.getState().select({ kind: 'compartment', id: 0 });
-    useDesignerStore.getState().setActiveCategory('style');
+    useDesignerStore.getState().setActiveCategory('finishing');
 
     const { ui } = useDesignerStore.getState();
     expect(ui.selection).toBeNull();
     expect(ui.returnCategory).toBeNull();
-    expect(ui.activeCategory).toBe('style');
+    expect(ui.activeCategory).toBe('finishing');
   });
 
   it('selection changes never touch undo history or the generation epoch', () => {

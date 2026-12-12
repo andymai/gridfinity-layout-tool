@@ -14,7 +14,6 @@ const ALL_AVAILABLE: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
   bedFitShown: true,
-  viewMode: 'rail',
   slideTrayEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,

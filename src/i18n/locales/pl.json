@@ -5949,7 +5949,6 @@
   "binDesigner.panel.viewAsScroll": "Ciągła lista",
   "binDesigner.panel.viewAsRail": "Kompaktowe sekcje",
   "common.more": "Więcej",
-  "binDesigner.printFit.fits": "Mieści się na stole {width} × {depth} mm.",
   "binDesigner.printFit.keptWhole": "Większy niż stół {width} × {depth} mm. Eksportuje się w jednym kawałku.",
   "binDesigner.printFit.fitsDiagonally": "Mieści się na stole {width} × {depth} mm po przekątnej. Obróć go w slicerze.",
   "binDesigner.printFit.slantTooLarge": "Ten pochylony bin jest za duży na stół {width} × {depth} mm.",

@@ -5665,7 +5665,6 @@
   "binDesigner.panel.viewAsScroll": "Fortlaufende Liste",
   "binDesigner.panel.viewAsRail": "Kompakte Abschnitte",
   "common.more": "Mehr",
-  "binDesigner.printFit.fits": "Passt auf dein {width} × {depth} mm Druckbett.",
   "binDesigner.printFit.keptWhole": "Größer als dein {width} × {depth} mm Druckbett. Wird am Stück exportiert.",
   "binDesigner.printFit.fitsDiagonally": "Passt diagonal gelegt auf dein {width} × {depth} mm Druckbett. Dreh es im Slicer.",
   "binDesigner.printFit.slantTooLarge": "Dieser schräge Bin ist zu groß für dein {width} × {depth} mm Druckbett.",

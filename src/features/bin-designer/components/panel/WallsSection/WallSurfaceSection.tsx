@@ -1,6 +1,6 @@
 /**
  * Wall surface styling: carved patterns and auto-fit surface text on the outer
- * walls. Lives on the Style page; thickness stays with Shape.
+ * walls. Lives in Finishing; thickness stays with Shape.
  */
 
 import { SegmentedControl, SliderInput, Stepper } from '@/design-system';

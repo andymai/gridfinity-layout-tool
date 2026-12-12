@@ -88,10 +88,10 @@ const APP_PLACES: Readonly<Record<string, string>> = {
   'app/layout/bin': 'the layout editor, with a bin selected',
   'app/designer': 'the bin designer',
   'app/designer/shape': 'the bin designer, on its shape settings',
+  'app/designer/lid': 'the bin designer, on its lid settings',
   'app/designer/interior': 'the bin designer, on its interior settings',
-  'app/designer/features': 'the bin designer, on its feature settings',
-  'app/designer/style': 'the bin designer, on its style settings',
-  'app/designer/print': 'the bin designer, on its print settings',
+  'app/designer/base': 'the bin designer, on its base settings',
+  'app/designer/finishing': 'the bin designer, on its finishing settings',
   'app/designer/selection':
     'the bin designer, with a compartment, a divider or a label tab selected',
   'app/designer/cutouts': "the bin designer's cutout editor, on the pockets in the bin's floor",

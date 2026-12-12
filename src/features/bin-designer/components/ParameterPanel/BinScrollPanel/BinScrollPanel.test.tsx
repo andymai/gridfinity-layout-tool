@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { BinScrollPanel } from './BinScrollPanel';
-import { GROUP_OF_CONTROL } from './groupControls';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
@@ -53,12 +52,19 @@ describe('BinScrollPanel', () => {
     expect(container.querySelector('[data-help-target="bd-type"]')).toBeNull();
   });
 
-  it('maps exactly the settings-manifest controls to a group (help-jump completeness)', () => {
-    // A control the manifest knows but this map omits fails to open its group on
-    // a help deep-link; a stale key here is a typo. Parity catches both.
-    const manifest = DESIGNER_SETTINGS.map((entry) => entry.controlId).sort();
-    const mapped = Object.keys(GROUP_OF_CONTROL).sort();
-    expect(mapped).toEqual(manifest);
+  it('opens the group that the settings manifest names for a help-jump target', () => {
+    const { getByRole } = render(<BinScrollPanel frame="plain" />);
+    const entry = DESIGNER_SETTINGS.find((e) => e.controlId === 'bd-physical-units');
+    expect(entry?.group).toBe('finishing');
+    const header = getByRole('button', { name: 'binDesigner.group.finishing' });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-physical-units' } })
+      );
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('shows typography once the design carries text', () => {

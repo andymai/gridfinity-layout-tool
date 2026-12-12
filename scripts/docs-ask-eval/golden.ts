@@ -1182,7 +1182,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     id: 'DS05',
     group: 'design',
     door: 'app',
-    page: 'app/designer/features',
+    page: 'app/designer/interior',
     turns: ['Add a cutout for my multimeter to this bin.'],
     sources: ['/cutouts/basics'],
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },

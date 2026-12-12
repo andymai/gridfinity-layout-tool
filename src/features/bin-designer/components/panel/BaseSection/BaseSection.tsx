@@ -495,8 +495,8 @@ export function BaseSection() {
         </PanelSection>
       )}
 
-      {/* ── Floor ── lightweight relief only; the drainage pattern lives on
-          the Style page with the other surface patterns. */}
+      {/* ── Floor ── lightweight relief only; the drainage pattern lives in
+          Finishing with the other surface patterns. */}
       {!state.showFloor && state.floorUnavailable && (
         <PanelSection>
           <UnavailableFamily

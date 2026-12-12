@@ -1,6 +1,6 @@
 {
   "tolerance": "1.1",
-  "allowedMissingRefs": ["b17779575", "components/Foo.tsx", "diffProps"],
+  "allowedMissingRefs": ["b17779575", "categoryModified", "components/Foo.tsx", "diffProps"],
   "words": {
     ".claude/skills/analytics-and-labs/SKILL.md": 1244,
     ".claude/skills/ask-ai/SKILL.md": 2716,

@@ -3464,7 +3464,6 @@ const en: Record<string, string> = {
   'binDesigner.panel.railTitle': 'Settings',
   'binDesigner.panel.viewAsScroll': 'Single scroll',
   'binDesigner.panel.viewAsRail': 'Compact sections',
-  'binDesigner.printFit.fits': 'Fits your {width} × {depth} mm print bed.',
   'binDesigner.printFit.keptWhole':
     'Larger than your {width} × {depth} mm print bed. It exports in one piece.',
   'binDesigner.printFit.fitsDiagonally':

@@ -2777,7 +2777,6 @@
   "binDesigner.panel.railTitle": "პარამეტრები",
   "binDesigner.panel.viewAsScroll": "ერთიანი გადახვევა",
   "binDesigner.panel.viewAsRail": "კომპაქტური სექციები",
-  "binDesigner.printFit.fits": "ეტევა თქვენს {width} × {depth} mm საბეჭდ მაგიდაზე.",
   "binDesigner.printFit.keptWhole": "თქვენს {width} × {depth} mm საბეჭდ მაგიდას აღემატება. ერთ ნაწილად ექსპორტდება.",
   "binDesigner.printFit.fitsDiagonally": "ეტევა თქვენს {width} × {depth} mm საბეჭდ მაგიდაზე დიაგონალურად. შემოაბრუნეთ სლაისერში.",
   "binDesigner.printFit.slantTooLarge": "ეს დახრილი ყუთი ძალიან დიდია თქვენი {width} × {depth} mm საბეჭდი მაგიდისთვის.",

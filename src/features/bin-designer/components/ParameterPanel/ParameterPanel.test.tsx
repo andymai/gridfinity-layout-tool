@@ -44,9 +44,33 @@ describe('ParameterPanel', () => {
     it('renders the category rail', () => {
       render(<ParameterPanel />);
 
-      for (const name of ['Shape', 'Interior', 'Features', 'Style', 'Print']) {
+      for (const name of ['Shape', 'Lid', 'Interior', 'Base', 'Finishing']) {
         expect(screen.getByRole('tab', { name })).toBeInTheDocument();
       }
+    });
+
+    it('shows on each page the sections of the matching scroll group', () => {
+      const targetsOf = (root: Element): string[] =>
+        Array.from(root.querySelectorAll('[data-help-target]')).map(
+          (el) => el.getAttribute('data-help-target') ?? ''
+        );
+      const rail = render(<ParameterPanel />);
+      const pages = rail.container.querySelectorAll('[role="tabpanel"]');
+      const railTargets = Array.from(pages).map(targetsOf);
+      rail.unmount();
+
+      saveViewMode('scroll');
+      const scroll = render(<ParameterPanel />);
+      const groups = ['Shape', 'Lid', 'Interior', 'Base', 'Finishing'].map((name) => {
+        const header = screen.getByRole('button', { name });
+        const region = document.getElementById(header.getAttribute('aria-controls') ?? '');
+        return region ? targetsOf(region) : [];
+      });
+      scroll.unmount();
+
+      expect(railTargets).toHaveLength(5);
+      expect(railTargets).toEqual(groups);
+      expect(railTargets[1]).toEqual(['bd-lid', 'bd-pull-tab', 'bd-handles']);
     });
 
     it('starts on Shape with the Selection slot disabled', () => {
@@ -59,9 +83,23 @@ describe('ParameterPanel', () => {
     it('switches pages when a category is picked', () => {
       render(<ParameterPanel />);
 
-      fireEvent.click(screen.getByRole('tab', { name: 'Style' }));
-      expect(screen.getByRole('tab', { name: 'Style' })).toHaveAttribute('aria-selected', 'true');
-      expect(useDesignerStore.getState().ui.activeCategory).toBe('style');
+      fireEvent.click(screen.getByRole('tab', { name: 'Lid' }));
+      expect(screen.getByRole('tab', { name: 'Lid' })).toHaveAttribute('aria-selected', 'true');
+      expect(useDesignerStore.getState().ui.activeCategory).toBe('lid');
+    });
+
+    it('marks the rail item of the group that holds the change', () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          handles: { ...DEFAULT_BIN_PARAMS.handles, enabled: true },
+        },
+      });
+      render(<ParameterPanel />);
+      const dot = (name: string) =>
+        screen.getByRole('tab', { name }).querySelector('[data-testid="rail-modified-dot"]');
+      expect(dot('Lid')).not.toBeNull();
+      expect(dot('Shape')).toBeNull();
     });
 
     it('marks a category whose params moved off the defaults', () => {

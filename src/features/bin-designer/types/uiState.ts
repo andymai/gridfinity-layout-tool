@@ -43,9 +43,11 @@ export interface PickerOverlayState {
  */
 export type ColorTool = 'eyedropper' | 'swap-pick-first' | 'swap-pick-second' | null;
 
-/** Active tab in the parameter panel */
-/** Rail categories of the designer panel; 'selection' is the contextual slot. */
-export type DesignerCategory = 'selection' | 'shape' | 'interior' | 'features' | 'style' | 'print';
+/**
+ * Rail items of the designer panel: the scroll view's groups, in its order.
+ * 'selection' is the contextual slot.
+ */
+export type DesignerCategory = 'selection' | 'shape' | 'lid' | 'interior' | 'base' | 'finishing';
 
 /**
  * What the contextual Selection page is pointed at. Compartment ids renumber

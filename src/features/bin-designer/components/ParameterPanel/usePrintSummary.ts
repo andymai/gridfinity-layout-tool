@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 
-/** Physical-units summary for the Print rail tooltip. */
+/** Physical-units summary for the Finishing rail tooltip. */
 export function usePrintSummary(): string {
   const t = useTranslation();
   const { gridUnitMm, heightUnitMm } = useDesignerStore(

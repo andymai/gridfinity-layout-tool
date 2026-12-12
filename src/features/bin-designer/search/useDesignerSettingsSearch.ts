@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@/i18n';
-import { categoryForControl } from '@/features/bin-designer/settingsManifest';
-import {
-  DESIGNER_CATEGORIES,
-  type PageCategory,
-} from '@/features/bin-designer/components/BinPanelShell/categoryDefs';
+import { groupForControl } from '@/features/bin-designer/settingsManifest';
+import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
+import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
 import { DESIGNER_CONTROL_SEARCH, DESIGNER_OPTION_RECORDS } from './designerControlRegistry';
 import { isDesignerControlAvailable, type ControlAvailabilityContext } from './controlAvailability';
 import { matchRecords, type HighlightRange, type SearchableRecord } from './matcher';
@@ -18,7 +16,7 @@ export interface DesignerSearchResult {
   label: string;
   /** Parent section title, shown as a breadcrumb on sub-option results. */
   breadcrumb?: string;
-  category: PageCategory;
+  category: PanelGroup;
   categoryLabel: string;
   /** Label ranges to highlight (search results only). */
   highlight: readonly HighlightRange[];
@@ -29,13 +27,13 @@ interface ResultMeta {
   kind: 'section' | 'option';
   controlId: string;
   target?: string;
-  category: PageCategory;
+  category: PanelGroup;
   categoryLabel: string;
   breadcrumb?: string;
 }
 
-const CATEGORY_ORDER = new Map(DESIGNER_CATEGORIES.map((c, i) => [c.id, i]));
-const CATEGORY_LABEL_KEY = new Map(DESIGNER_CATEGORIES.map((c) => [c.id, c.labelKey]));
+const CATEGORY_ORDER = new Map(PANEL_GROUPS.map((g, i) => [g.id, i]));
+const CATEGORY_LABEL_KEY = new Map(PANEL_GROUPS.map((g) => [g.id, g.labelKey]));
 const TITLE_KEY_OF_SECTION = new Map(DESIGNER_CONTROL_SEARCH.map((s) => [s.controlId, s.titleKey]));
 
 const toResult = (r: {
@@ -70,7 +68,7 @@ export function useDesignerSettingsSearch(
   const t = useTranslation();
 
   return useMemo(() => {
-    const categoryLabel = (category: PageCategory): string => {
+    const categoryLabel = (category: PanelGroup): string => {
       const key = CATEGORY_LABEL_KEY.get(category);
       return key ? t(key) : category;
     };
@@ -79,7 +77,7 @@ export function useDesignerSettingsSearch(
     const sections = DESIGNER_CONTROL_SEARCH.filter((s) =>
       isDesignerControlAvailable(s.controlId, ctx)
     ).flatMap((s): SearchableRecord<ResultMeta>[] => {
-      const category = categoryForControl(s.controlId);
+      const category = groupForControl(s.controlId);
       if (!category) return [];
       return [
         {
@@ -112,7 +110,7 @@ export function useDesignerSettingsSearch(
         isDesignerControlAvailable(o.section, ctx) &&
         (o.target === undefined || isDesignerControlAvailable(o.target, ctx))
     ).flatMap((o): SearchableRecord<ResultMeta>[] => {
-      const category = categoryForControl(o.section);
+      const category = groupForControl(o.section);
       const titleKey = TITLE_KEY_OF_SECTION.get(o.section);
       if (!category) return [];
       return [

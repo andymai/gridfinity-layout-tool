@@ -8,7 +8,6 @@ const allAvailable: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
   bedFitShown: true,
-  viewMode: 'rail',
   slideTrayEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
@@ -18,7 +17,6 @@ const restricted: ControlAvailabilityContext = {
   style: 'solid',
   hasText: false,
   bedFitShown: false,
-  viewMode: 'scroll',
   slideTrayEnabled: false,
   scanAvailable: false,
   toolSetAvailable: false,
@@ -42,7 +40,7 @@ describe('useDesignerSettingsSearch', () => {
     expect(result.current).toHaveLength(DESIGNER_CONTROL_SEARCH.length);
     expect(result.current.every((r) => r.kind === 'section')).toBe(true);
     expect(result.current[0].category).toBe('shape');
-    const order = ['shape', 'interior', 'features', 'style', 'print'];
+    const order = ['shape', 'lid', 'interior', 'base', 'finishing'];
     const seen = result.current.map((r) => order.indexOf(r.category));
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
   });
@@ -72,6 +70,13 @@ describe('useDesignerSettingsSearch', () => {
   it('matches a section by a synonym that is not in its label', () => {
     const { result } = renderHook(() => useDesignerSettingsSearch('drainage', allAvailable));
     expect(ids(result.current)).toContain('bd-floor-pattern');
+  });
+
+  it('names the group that opens for a result, the same group in both views', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('drainage', allAvailable));
+    const hit = result.current.find((r) => r.controlId === 'bd-floor-pattern');
+    expect(hit?.category).toBe('finishing');
+    expect(hit?.categoryLabel).toBe('Finishing');
   });
 
   it('ranks an exact-label hit first', () => {
