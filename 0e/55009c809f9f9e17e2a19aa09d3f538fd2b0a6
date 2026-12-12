@@ -1,0 +1,27 @@
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_9f2edb2d0bf0ec::t_2fecb5502062d1 78-82
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.tsx
+  s_9f2edb2d0bf0ec::t_fd5d708e55b8eb 25,68
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_9f2edb2d0bf0ec::t_aa201c56730098 17
+src/features/generation/worker/generators/scenarios/cutoutDepthModes.ts
+  s_9f2edb2d0bf0ec::t_a6d35e22120517 41-62,178-189
+src/shared/utils/cutoutDepth.ts
+  s_9f2edb2d0bf0ec::t_8b0387014e997d 163-167,175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e55009c809f9f9e17e2a19aa09d3f538fd2b0a6",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
