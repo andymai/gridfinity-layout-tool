@@ -2,10 +2,9 @@
 /**
  * Manifold-KERNEL (draft preview) text solids.
  *
- * A tracked caption extrudes one glyph at a time, and most glyphs are a single
- * profile. The draft kernel once handed back a one-profile extrude whose solid
- * was already freed, so every tracked caption failed the draft with "Cannot
- * pass deleted object as a pointer of type Manifold" (andymai/brepjs#2823).
+ * A tracked caption extrudes one glyph at a time, and a glyph such as `S` is a
+ * single profile. The draft therefore needs the extrude of one profile to stay
+ * usable after brepjs frees the parts that it combined.
  */
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
