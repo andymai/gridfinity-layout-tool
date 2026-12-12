@@ -7,7 +7,7 @@ import type { ControlAvailabilityContext } from './controlAvailability';
 const allAvailable: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
-  bedFitShown: true,
+  printFitShown: true,
   slideTrayEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
@@ -16,7 +16,7 @@ const allAvailable: ControlAvailabilityContext = {
 const restricted: ControlAvailabilityContext = {
   style: 'solid',
   hasText: false,
-  bedFitShown: false,
+  printFitShown: false,
   slideTrayEnabled: false,
   scanAvailable: false,
   toolSetAvailable: false,

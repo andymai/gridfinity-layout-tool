@@ -12,7 +12,8 @@ import { SlantTooLargeNotice } from '@/features/bin-designer/components/panel/sh
 
 export function ShapeGroup() {
   const t = useTranslation();
-  const { bedFitShown, slantTooLarge, fitsDiagonally, printBedSize } = useSplitOptionsSection();
+  const { bedFitShown, printFitShown, slantTooLarge, fitsDiagonally, printBedSize } =
+    useSplitOptionsSection();
 
   return (
     <div className="divide-y divide-stroke-subtle/50">
@@ -40,7 +41,7 @@ export function ShapeGroup() {
       </PanelSection>
       {/* No all-clear row when the bin fits: shown when it overruns the bed
           square-on, or while the design's split switch is off. */}
-      {(bedFitShown || slantTooLarge || fitsDiagonally) && (
+      {printFitShown && (
         <PanelSection helpTarget="bd-print-fit" className="space-y-3">
           {slantTooLarge ? (
             <SlantTooLargeNotice width={printBedSize.width} depth={printBedSize.depth} />

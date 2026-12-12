@@ -4,7 +4,7 @@ import { isDesignerControlAvailable, type ControlAvailabilityContext } from './c
 const baseCtx: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
-  bedFitShown: true,
+  printFitShown: true,
   slideTrayEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
@@ -17,7 +17,7 @@ describe('isDesignerControlAvailable', () => {
       isDesignerControlAvailable('bd-dimensions', {
         style: 'solid',
         hasText: false,
-        bedFitShown: false,
+        printFitShown: false,
         slideTrayEnabled: false,
         scanAvailable: false,
         toolSetAvailable: false,
@@ -57,10 +57,10 @@ describe('isDesignerControlAvailable', () => {
   });
 
   it('shows print-fit in both views only when it has something to say', () => {
-    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, bedFitShown: false })).toBe(
+    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, printFitShown: false })).toBe(
       false
     );
-    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, bedFitShown: true })).toBe(
+    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, printFitShown: true })).toBe(
       true
     );
   });

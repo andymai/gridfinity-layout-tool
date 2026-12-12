@@ -12,8 +12,8 @@ export const TOOL_SET_TARGET = 'bd-tool-set';
 export interface ControlAvailabilityContext {
   readonly style: BinParams['style'];
   readonly hasText: boolean;
-  /** The Shape group mounts its bed-fit section (`useSplitOptionsSection`). */
-  readonly bedFitShown: boolean;
+  /** The Shape group mounts its print-fit section (`useSplitOptionsSection`). */
+  readonly printFitShown: boolean;
   /** The `sliding_tray` labs flag — the slide-tray section only mounts when on. */
   readonly slideTrayEnabled: boolean;
   /** A bin that can take cutouts: when a "Scan a tool" entry renders. */
@@ -40,7 +40,7 @@ export function isDesignerControlAvailable(
     case 'bd-slide-tray':
       return ctx.slideTrayEnabled;
     case 'bd-print-fit':
-      return ctx.bedFitShown;
+      return ctx.printFitShown;
     case SCAN_TOOL_TARGET:
       return ctx.scanAvailable;
     case TOOL_SET_TARGET:

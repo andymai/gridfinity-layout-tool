@@ -16,7 +16,7 @@ describe('DesignerSearchBar', () => {
   });
 
   const open = () => {
-    render(<DesignerSearchBar bedFitShown={false} />);
+    render(<DesignerSearchBar printFitShown={false} />);
     const input = screen.getByRole('combobox');
     fireEvent.focus(input);
     return input;

@@ -7,7 +7,6 @@ export interface PanelGroupDef {
   readonly iconPaths: readonly string[];
 }
 
-/** The panel's groups in reading order, shared by the scroll view, the rail and search. */
 export const PANEL_GROUPS: readonly PanelGroupDef[] = [
   { id: 'shape', labelKey: 'binDesigner.group.shape', iconPaths: ICON_PATHS.cube },
   { id: 'lid', labelKey: 'binDesigner.group.lid', iconPaths: ICON_PATHS.layers },
