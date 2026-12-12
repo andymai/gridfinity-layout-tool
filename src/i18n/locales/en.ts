@@ -4638,6 +4638,10 @@ const en: Record<string, string> = {
   'binDesigner.walls.text.face.solidNote': 'A solid bin has no inside face.',
   'binDesigner.walls.text.face.scoopNote': "The finger scoop covers this wall's inside face.",
   'binDesigner.floor.text.heading': 'Floor text',
+  'binDesigner.textGroup.cutoutLabels': 'Cutout labels',
+  'binDesigner.textGroup.cutoutLabelCount_one': '{count} engraved',
+  'binDesigner.textGroup.cutoutLabelCount_other': '{count} engraved',
+  'binDesigner.textGroup.linkAria': '{name}, {count}',
   'binDesigner.floor.text.hint':
     'Sits on the largest clear part of the floor, away from dividers, scoops and raised floors.',
   'binDesigner.floor.text.disabled': 'Needs a standard bin with a closed floor.',

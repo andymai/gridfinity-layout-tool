@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { binHasText, designHasText } from './binText';
+import { binHasText, designHasText, engravedCutoutLabelCount } from './binText';
 
 const withParams = (over: Partial<BinParams>): BinParams => ({ ...DEFAULT_BIN_PARAMS, ...over });
 
@@ -94,6 +94,36 @@ describe('binHasText', () => {
         })
       )
     ).toBe(true);
+  });
+});
+
+describe('engravedCutoutLabelCount', () => {
+  it('counts engraving cutouts on the bin and the lid, and skips plain cavities', () => {
+    const params = withParams({
+      cutouts: [
+        cut({ id: 'a', shape: 'text', label: 'T' }),
+        cut({ id: 'b', shape: 'circle', engraveLabel: true, label: 'L' }),
+        cut({ id: 'c', shape: 'circle', engraveLabel: false, label: 'name' }),
+        cut({ id: 'd', shape: 'circle', engraveLabel: true, label: '  ' }),
+      ],
+      lid: { ...DEFAULT_BIN_PARAMS.lid, cutouts: [cut({ id: 'e', shape: 'text', label: 'X' })] },
+    });
+    expect(engravedCutoutLabelCount(params)).toBe(3);
+    expect(engravedCutoutLabelCount(DEFAULT_BIN_PARAMS)).toBe(0);
+  });
+
+  it('skips hidden text cutouts, which build nothing', () => {
+    const params = withParams({
+      cutouts: [
+        cut({ id: 'a', shape: 'text', label: 'T' }),
+        cut({ id: 'b', shape: 'text', label: 'H', hidden: true }),
+      ],
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        cutouts: [cut({ id: 'c', shape: 'text', label: 'X', hidden: true })],
+      },
+    });
+    expect(engravedCutoutLabelCount(params)).toBe(1);
   });
 });
 
