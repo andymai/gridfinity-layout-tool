@@ -68,6 +68,13 @@ function makeParams(
   };
 }
 
+// The defaults sit in the opposite corner, so an anchor override that is
+// ignored lands top-right and fails the bottom-left assertions.
+const TOP_RIGHT_DEFAULTS: Partial<BinParams> = {
+  textDefaults: { ...DEFAULT_BIN_PARAMS.textDefaults, anchor: 'top-right' },
+};
+const BOTTOM_LEFT = { maxFontSize: 6, anchor: 'bottom-left' } as const;
+
 describe('computeWallTextLayouts', () => {
   it('centers text on an unobstructed wall when told to', () => {
     // Explicit, because the shipped default anchors bottom-left: reading the
@@ -103,8 +110,10 @@ describe('computeWallTextLayouts', () => {
   });
 
   it('anchors the caption to the corner it was told to, inside the band', () => {
-    const style = { maxFontSize: 6, anchor: 'bottom-left' as const };
-    const l = computeWallTextLayouts(makeParams({ front: 'Cables' }, {}, { style }), DIMS)[0];
+    const l = computeWallTextLayouts(
+      makeParams({ front: 'Cables' }, TOP_RIGHT_DEFAULTS, { allWallsStyle: BOTTOM_LEFT }),
+      DIMS
+    )[0];
     // Bottom-left on the front wall: low in the band and left of centre. Left
     // in the CLIP frame is negative u, and the front wall reads along +u.
     expect(l.centerZ).toBeLessThan(l.rectCenterZ);
@@ -115,12 +124,13 @@ describe('computeWallTextLayouts', () => {
     // The back wall reads along −u, so a caption anchored to the reader's left
     // sits at POSITIVE u. Getting the sign wrong clears pattern on the opposite
     // side of the wall from the glyphs.
-    const style = { maxFontSize: 6, anchor: 'bottom-left' as const };
-    const [front, back] = (() => {
-      const f = computeWallTextLayouts(makeParams({ front: 'Cables' }, {}, { style }), DIMS)[0];
-      const b = computeWallTextLayouts(makeParams({ back: 'Cables' }, {}, { style }), DIMS)[0];
-      return [f, b];
-    })();
+    const [front, back] = (['front', 'back'] as const).map(
+      (side) =>
+        computeWallTextLayouts(
+          makeParams({ [side]: 'Cables' }, TOP_RIGHT_DEFAULTS, { allWallsStyle: BOTTOM_LEFT }),
+          DIMS
+        )[0]
+    );
     expect(front.centerU).toBeLessThan(0);
     expect(back.centerU).toBeGreaterThan(0);
     expect(back.centerU).toBeCloseTo(-front.centerU, 5);
