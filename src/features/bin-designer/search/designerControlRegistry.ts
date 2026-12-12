@@ -175,6 +175,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     keywordsKey: 'help.target.binDesigner.wallText.keywords',
   },
   {
+    controlId: 'bd-lid-text',
+    titleKey: 'help.target.binDesigner.lidText.title',
+    descriptionKey: 'help.target.binDesigner.lidText.description',
+    keywordsKey: 'help.target.binDesigner.lidText.keywords',
+  },
+  {
     controlId: 'bd-floor-text',
     titleKey: 'help.target.binDesigner.floorText.title',
     descriptionKey: 'help.target.binDesigner.floorText.description',

@@ -48,6 +48,7 @@ export function DesignerSearchBar({ splitOptionsShown }: DesignerSearchBarProps)
   const style = useDesignerStore((s) => s.params.style);
   const hasText = useDesignHasText();
   const slideTrayEnabled = useFeatureFlag('sliding_tray');
+  const lidEnabled = useDesignerStore((s) => s.params.lid.enabled);
   const scanAvailable = useDesignerStore(selectCanStartScan);
   const { isDesktop } = useResponsive();
   // Memoized so the search hook's `useMemo` isn't defeated by a fresh object
@@ -58,10 +59,11 @@ export function DesignerSearchBar({ splitOptionsShown }: DesignerSearchBarProps)
       hasText,
       splitOptionsShown,
       slideTrayEnabled,
+      lidEnabled,
       scanAvailable,
       toolSetAvailable: scanAvailable && isDesktop,
     }),
-    [style, hasText, splitOptionsShown, slideTrayEnabled, scanAvailable, isDesktop]
+    [style, hasText, splitOptionsShown, slideTrayEnabled, lidEnabled, scanAvailable, isDesktop]
   );
 
   const [query, setQuery] = useState('');

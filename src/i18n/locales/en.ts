@@ -1523,6 +1523,10 @@ const en: Record<string, string> = {
     'Put a caption on the front, back, left or right wall of the bin, on the outside or the inside.',
   'help.target.binDesigner.wallText.keywords':
     'wall text|engrave walls|emboss|sign|caption|side text',
+  'help.target.binDesigner.lidText.title': 'Lid text',
+  'help.target.binDesigner.lidText.description':
+    'Put a caption on top of the lid, and pick where on the lid it sits.',
+  'help.target.binDesigner.lidText.keywords': 'lid text|lid label|engrave lid|lid caption|top text',
   'help.target.binDesigner.floorPattern.title': 'Floor pattern',
   'help.target.binDesigner.floorPattern.description':
     'Perforate the bin floor with a drainage or ventilation pattern so water and air pass through.',
@@ -2731,6 +2735,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.text.aria': 'Lid text',
   'binDesigner.lid.text.rotation': 'Rotation',
   'binDesigner.lid.text.rotationOption': '{angle}°',
+  'binDesigner.lid.text.anchor': 'Lid text position',
   'binDesigner.infoButton': 'More information',
   'binDesigner.featureTip.watch': 'Watch a clip: {feature}',
   'binDesigner.featureTip.play': 'Play clip',

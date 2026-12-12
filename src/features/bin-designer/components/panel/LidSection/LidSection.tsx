@@ -29,31 +29,21 @@ import {
   SegmentGrid,
   SideSelector,
   SubHeader,
-  TextColorControl,
-  TextFinishGrid,
 } from '../shared';
 import type { SideState } from '../shared';
-import type { TextSurface } from '@/features/bin-designer/utils/flatTextContrast';
 import {
   LID_ISSUES_WITHOUT_DETAIL,
   type LidCompatibilityId,
   type LidCompatibilityIssue,
 } from '@/features/bin-designer/utils/lidCompatibility';
 import { LID_RAIL_SIDES, LID_ATTACHMENTS } from '@/features/bin-designer/types';
-import type { TextMode } from '@/features/bin-designer/types';
 import type { useTranslation } from '@/i18n';
 import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';
-import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import { useLidSection, LID_TOP_SURFACES } from './useLidSection';
 import { LidAdvancedFields } from './LidAdvancedFields';
 import { LidHeightField } from './LidHeightField';
-import { LidTextRotation } from './LidTextRotation';
-
-/** Mode options for the lid-text picker, in the shared textMode order. */
-const TEXT_MODE_OPTIONS: readonly TextMode[] = ['engrave', 'emboss', 'through-cut'] as const;
-const LID_SURFACE: readonly TextSurface[] = ['lid'];
 
 type Translator = ReturnType<typeof useTranslation>;
 
@@ -312,60 +302,6 @@ export function LidSection() {
                   info={t('binDesigner.lid.separateStackPlateHint')}
                 />
               </div>
-            )}
-          </section>
-
-          {/* ── Lid text (#2695) — gated behind a toggle to match wall text. */}
-          <section className="space-y-2">
-            <FeatureToggle
-              label={t('binDesigner.lid.section.text')}
-              checked={state.isLidTextOpen}
-              onChange={handlers.toggleLidText}
-              disabledReason={state.textDisabledReason}
-              primaryControls={
-                <>
-                  {/* Deferred-commit input shared with compartment labels so
-                      typing doesn't regenerate the lid per keystroke; the id
-                      slot is unused for the lid. */}
-                  <CompartmentTextInput
-                    multiline
-                    committedValue={state.lidText}
-                    compartmentId={0}
-                    placeholder={t('binDesigner.lid.text.placeholder')}
-                    ariaLabel={t('binDesigner.lid.text.aria')}
-                    onCommit={handlers.commitLidText}
-                  />
-                  {state.lidText.trim() !== '' && (
-                    <>
-                      <TextFinishGrid
-                        modes={TEXT_MODE_OPTIONS}
-                        value={state.textMode}
-                        onChange={handlers.setTextMode}
-                      />
-                      {state.textMode === 'through-cut' && (
-                        <Hint>{t('binDesigner.textMode.throughCutStencilNote')}</Hint>
-                      )}
-                      <LidTextRotation />
-                      <TextColorControl surfaces={LID_SURFACE} flat={state.textMode === 'flat'} />
-                      {state.textOnTrayFloor && <Hint>{t('binDesigner.lid.text.trayHint')}</Hint>}
-                      {state.textOnStackLipFloor && (
-                        <Hint>{t('binDesigner.lid.text.stackLipHint')}</Hint>
-                      )}
-                      {state.textEmbossBlocksStacking && (
-                        <Hint info={t('binDesigner.lid.text.stackLipEmbossWarningDetail')}>
-                          {t('binDesigner.lid.text.stackLipEmbossWarning')}
-                        </Hint>
-                      )}
-                    </>
-                  )}
-                </>
-              }
-            />
-            {state.textDisabledByStackGrid && (
-              <DependencyHint
-                actionLabel={t('binDesigner.lid.text.useStackLipOnly')}
-                onAction={handlers.toggleStackLipOnly}
-              />
             )}
           </section>
 
