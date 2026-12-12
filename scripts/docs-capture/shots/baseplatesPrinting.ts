@@ -1448,6 +1448,173 @@ const estimateSettings: Shot = {
   take: (s) => openSettingsTab(s, 'settings.tabs.print'),
 };
 
+const physicalUnitsHeader = (s: DocsSession): Locator =>
+  s.page.getByRole('button', { name: new RegExp(`^${label('common.physicalUnits')}`) }).first();
+
+async function setGridUnit(s: DocsSession, field: string, mm: string): Promise<void> {
+  const input = s.page.getByLabel(field, { exact: true }).first();
+  await input.fill(mm);
+  await input.press('Enter');
+  await waitBaseplate(s);
+}
+
+const gridPitch: Shot = {
+  id: 'baseplates-basics-grid-pitch',
+  kind: 'still',
+  async take(s) {
+    await openPlate(s, VAN);
+    const unlink = s.page.getByRole('button', {
+      name: label('gridUnitInput.unlinkAriaLabel'),
+      exact: true,
+    });
+    await s.ui.preClick(unlink.first());
+    await setGridUnit(s, label('gridUnitInput.xAriaLabel'), '40');
+    const header = physicalUnitsHeader(s);
+    await s.ui.preReveal(header);
+    await s.dismissToasts();
+    await s.still(await panelCloseUp(s, header, 4), 1.5);
+  },
+};
+
+const magnetAnchor: Shot = {
+  id: 'baseplates-magnets-anchor',
+  kind: 'still',
+  async take(s) {
+    await openPlate(s, VAN, { magnetHoles: true });
+    await setGridUnit(s, label('gridUnitInput.xAriaLabel'), '50');
+    const anchor = s.page.getByRole('radiogroup', { name: label('baseplate.magnetAnchor') });
+    await s.ui.preReveal(anchor.first());
+    const header = physicalUnitsHeader(s);
+    const top = await s.box(header);
+    const a = await s.box(anchor.first());
+    const hint = await s.box(s.page.getByText(label('baseplate.magnetAnchorHintCorners')).first());
+    const next = await s.box(toggle(s, label('baseplate.lowProfileBase')));
+    const p = await panel(s);
+    const bottom = (Math.max(a.y + a.height, hint.y + hint.height) + next.y) / 2;
+    await s.dismissToasts();
+    await s.still({ x: p.x, y: top.y - 4, width: p.width, height: bottom - (top.y - 4) }, 1.5);
+  },
+};
+
+const popOutHoles: Shot = {
+  id: 'baseplates-magnets-pop-out',
+  kind: 'clip',
+  async take(s) {
+    await openPlate(s, VAN, { magnetHoles: true });
+    await s.ui.preClick(
+      s.page.getByRole('button', { name: label('common.customize'), exact: true }).first()
+    );
+    await s.ui.warm(20);
+    await lookFromBelow(s);
+    const popOut = toggle(s, label('baseplate.magnetPopOutHoles'));
+    await s.ui.preReveal(popOut);
+    const t = await s.box(popOut);
+    const closeUp = await cleanCloseUp(s, popOut, 20, async () => {
+      await popOut.click({ force: true });
+      await s.ui.warm(10);
+    });
+    await waitBaseplate(s);
+    // The holes are 2 mm wide, so the take is one cell of the plate, close.
+    const plate = await zoomToCentre(s, 22);
+    await beforeAfter(s, {
+      closeUp,
+      plate: frameAround(plate, 0, closeUp.width / closeUp.height, await canvas(s)),
+      rest: [t.x - 40, t.y - 14],
+      act: async () => {
+        await s.ui.click(popOut);
+        await s.ui.hold(1.4);
+      },
+    });
+  },
+};
+
+const shapeEditor: Shot = {
+  id: 'baseplates-odd-shaped-editor',
+  kind: 'still',
+  async take(s) {
+    await openPlate(s, DESK);
+    await s.ui.preClick(
+      s.page.getByRole('button', { name: label('drawerShape.edit'), exact: true }).first()
+    );
+    await s.ui.preClick(
+      s.page.getByRole('menuitem', { name: label('drawerShape.corners.open') }).first()
+    );
+    const dialog = s.page.getByRole('dialog').first();
+    await s.until(dialog.getByText(label('drawerShape.corners.title')).first());
+    const corner = (key: string): Locator =>
+      dialog.getByRole('combobox', { name: label(key), exact: true }).first();
+    await corner('drawerShape.corners.backRight').selectOption({
+      label: label('drawerShape.corners.kindChamfer'),
+    });
+    await corner('drawerShape.corners.frontLeft').selectOption({
+      label: label('drawerShape.corners.kindNotch'),
+    });
+    await s.ui.warm(30);
+    await s.dismissToasts();
+    await s.still(await s.box(dialog));
+  },
+};
+
+const SHAPED_SPLIT: FixtureLayout = { ...SHAPED, printBedSize: 180 };
+
+const shapedSplit: Shot = {
+  id: 'baseplates-odd-shaped-split',
+  kind: 'still',
+  async take(s) {
+    await openPlate(
+      s,
+      SHAPED_SPLIT,
+      { connectorNubs: true, wholeCellsOnly: true },
+      {
+        outline: {
+          vertices: cornerCutVertices(SHAPED.width * 42, SHAPED.depth * 42, SHAPED_CUTS),
+          authoring: { kind: 'corners', corners: SHAPED_CUTS },
+        },
+      }
+    );
+    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await s.ui.warm(60);
+    await waitBaseplate(s);
+    await s.still(await plateFrame(s), 1.5);
+  },
+};
+
+const WIDE_MARGINS: Params = {
+  paddingLeft: 12,
+  paddingRight: 12,
+  paddingFront: 10,
+  paddingBack: 10,
+};
+
+const detachMargins: Shot = {
+  id: 'baseplates-splitting-detach-margins',
+  kind: 'clip',
+  async take(s) {
+    await openPlate(s, { ...DESK, printBedSize: 180 }, { ...WIDE_MARGINS, connectorNubs: true });
+    await s.ui.preClick(view(s, 'baseplate.isoView'));
+    await s.ui.warm(30);
+    const detach = toggle(s, label('baseplate.detachMargins'));
+    await s.ui.preReveal(detach);
+    const t = await s.box(detach);
+    // The strips spread out once detached, so the frame holds both states.
+    const boxes: Rect[] = [];
+    const closeUp = await cleanCloseUp(s, detach, 20, async () => {
+      await detach.click({ force: true });
+      await waitBaseplate(s);
+      boxes.push(await partBox(s));
+    });
+    await beforeAfter(s, {
+      closeUp,
+      plate: frameAround(union(...boxes), 28, closeUp.width / closeUp.height, await canvas(s)),
+      rest: [t.x - 40, t.y - 14],
+      act: async () => {
+        await s.ui.click(detach);
+        await s.ui.hold(1.4);
+      },
+    });
+  },
+};
+
 export const BASEPLATES_PRINTING: readonly Shot[] = [
   basicsPanel,
   basicsLibrary,
@@ -1482,4 +1649,10 @@ export const BASEPLATES_PRINTING: readonly Shot[] = [
   exportDestination,
   sendToUrl,
   estimateSettings,
+  gridPitch,
+  magnetAnchor,
+  popOutHoles,
+  shapeEditor,
+  shapedSplit,
+  detachMargins,
 ];

@@ -81,6 +81,8 @@ A bin at the edge of the grid can also grow its walls into the margin, so that i
 
 <Ui k="baseplate.gridUnit" />, in <Ui k="common.physicalUnits" />, is the width of one grid cell. The Gridfinity standard is 42 mm, so leave it there unless you know you need a different size. To set a different pitch for X and Y, click the link button next to the value. For example, a drawer can fit 40 mm cells across and 42 mm cells front to back.
 
+<Screenshot id="baseplates-basics-grid-pitch" alt="Physical units with the grid unit unlinked: 40 mm across and 42 mm front to back." spec="Baseplate generator, 4 by 3 plate. In Physical units, click the link button next to Grid unit and set X to 40. Crop to the top of the section." />
+
 ::: warning
 Change the grid unit only when you know that you need it. The grid unit belongs to the layout, so the change also applies to every bin that you design for this layout.
 :::
