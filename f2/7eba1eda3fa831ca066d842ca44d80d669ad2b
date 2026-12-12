@@ -1,0 +1,31 @@
+apps/docs/designer/base.md
+  s_9f2edb2d0bf0ec::t_927f09356a25b8 56-57,148-149
+apps/docs/designer/lids.md
+  s_9f2edb2d0bf0ec::t_03cdbbc717ca46 110-111,120-121
+apps/docs/media/designer-base-flat.json
+  s_9f2edb2d0bf0ec::t_cc75cda1de1abc 1-5
+apps/docs/media/designer-base-screw-holes.json
+  s_9f2edb2d0bf0ec::t_9ae3b9ea351b1e 1-5
+apps/docs/media/designer-lids-grip.json
+  s_9f2edb2d0bf0ec::t_317874de37d4db 1-5
+apps/docs/media/designer-lids-height.json
+  s_9f2edb2d0bf0ec::t_9193275e5f590c 1-5
+scripts/docs-capture/shots/designerDetails.ts
+  s_9f2edb2d0bf0ec::t_0adfdbd132f9f9 1050-1161,1847-1848,1860-1861
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f27eba1eda3fa831ca066d842ca44d80d669ad2b",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
