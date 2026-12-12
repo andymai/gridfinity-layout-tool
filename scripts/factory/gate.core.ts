@@ -416,6 +416,14 @@ export function cleanReviewText(text: string): string {
 const LOG_LINES = 80;
 const ANSI_COLOR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
+// CI logs carry ANSI colors, and gh 2.107 exits with an error on a response
+// that holds terminal escape sequences unless this flag allows them.
+export const jobLogArgs = (repo: string, jobId: string): string[] => [
+  'api',
+  '--allow-escape-sequences',
+  `repos/${repo}/actions/jobs/${jobId}/logs`,
+];
+
 export function tailOfLog(log: string): string {
   const lines = log
     .split('\n')
