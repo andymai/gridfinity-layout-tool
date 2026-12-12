@@ -1825,6 +1825,15 @@ const en: Record<string, string> = {
   'scan.serverTrace.status.device': 'Traced on this device',
   'scan.serverTrace.status.busy': "Our GPU server didn't answer. Keeping this device's trace.",
   'scan.serverTrace.status.busyNoTool': "Our GPU server didn't answer.",
+  'scan.serverTrace.rest.paused':
+    'GPU tracing is paused until {date}. This device traced your photo.',
+  'scan.serverTrace.rest.pausedNoTool': 'GPU tracing is paused until {date}.',
+  'scan.serverTrace.rest.full':
+    "GPU tracing reached today's limit and is back at {time}. This device traced your photo.",
+  'scan.serverTrace.rest.fullNoTool': "GPU tracing reached today's limit and is back at {time}.",
+  'scan.serverTrace.rest.unavailable':
+    "Our GPU server isn't answering. This device traced your photo.",
+  'scan.serverTrace.rest.unavailableNoTool': "Our GPU server isn't answering.",
   'scan.serverTrace.status.usual': 'usually under 30 s',
   'scan.serverTrace.status.slow': 'taking longer than usual',
   'scan.serverTrace.step.send': 'Send photo',

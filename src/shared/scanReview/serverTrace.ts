@@ -9,7 +9,13 @@ import {
   type SceneShape,
   type SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { TRACE_TOKEN_ENDPOINT, serverTraceAllowed } from './serverTraceConsent';
+import {
+  TRACE_TOKEN_ENDPOINT,
+  markUnreachable,
+  restFrom,
+  serverTraceAllowed,
+  setRest,
+} from './serverTraceConsent';
 import { isRecord, replyFrom, ringFrom, serverAsk, serverTraces } from './serverTraceShapes';
 import type { Reply } from './serverTraceShapes';
 import { postAndStream } from './traceStream';
@@ -20,6 +26,16 @@ import { postAndStream } from './traceStream';
  * takes over a minute, and a busy GPU pool can add more.
  */
 const SERVER_TRACE_TIMEOUT_MS = 150_000;
+
+/**
+ * Longest wait for the service to take the photo. A cold start from the GPU
+ * snapshot takes well under this; past it, the device's trace stands and the
+ * tab sends no more photos for a while.
+ */
+const START_WAIT_MS = 45_000;
+
+/** An upload that ends near or past the start wait gives the service this long to take it. */
+const TAKE_GRACE_MS = 10_000;
 
 /** A kept token goes with the photo only while it has this long left. */
 const ACCESS_MARGIN_MS = 60_000;
@@ -90,9 +106,10 @@ const timeLeft = (access: Access, deadline: number): number =>
 async function untilReady(
   access: Access,
   deadline: number,
+  startBy: number,
   signal?: AbortSignal
 ): Promise<boolean> {
-  while (timeLeft(access, deadline) > RETRY_FLOOR_MS && !signal?.aborted) {
+  while (timeLeft(access, deadline) > RETRY_FLOOR_MS && Date.now() < startBy && !signal?.aborted) {
     if (await answers(access, signal)) return true;
     await pause(READY_POLL_MS, signal);
   }
@@ -145,6 +162,12 @@ async function requestAccess(): Promise<Access | null> {
     method: 'POST',
     signal: timeoutSignal(TOKEN_TIMEOUT_MS),
   });
+  if (granted.status === 503) {
+    const refusal: unknown = await granted.json().catch(() => null);
+    const rest = restFrom(isRecord(refusal) ? refusal.rest : null);
+    if (rest) setRest(rest);
+    return null;
+  }
   if (granted.status !== 201) return null;
   const body: unknown = await granted.json();
   if (!isRecord(body)) return null;
@@ -288,9 +311,28 @@ export async function outlinesFromServer(
     // An object, so the check after the await sees what the callbacks set.
     const seen = { started: false };
     const deadline = Date.now() + SERVER_TRACE_TIMEOUT_MS;
-    const send = () => {
+    const startBy = Date.now() + START_WAIT_MS;
+    const send = async () => {
       onStep({ kind: 'sending', fraction: 0 });
-      return postAndStream(
+      // A request that the service has not taken by the start wait ends. An
+      // upload still under way past it gets the grace from its last byte.
+      const late = new AbortController();
+      const upload = { moving: false };
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const takeBy = (at: number) => {
+        clearTimeout(timer);
+        timer = setTimeout(
+          () => {
+            if (!seen.started && !upload.moving) late.abort();
+          },
+          Math.max(0, at - Date.now())
+        );
+      };
+      const stop = () => late.abort();
+      signal?.addEventListener('abort', stop, { once: true });
+      if (signal?.aborted) late.abort();
+      takeBy(startBy);
+      const end = await postAndStream(
         access.url,
         access.token,
         form,
@@ -298,7 +340,11 @@ export async function outlinesFromServer(
           onUpload: (loaded, total) => {
             if (seen.started) return;
             onStep({ kind: 'sending', fraction: total > 0 ? loaded / total : 0 });
-            if (loaded >= total) onStep({ kind: 'starting' });
+            upload.moving = loaded < total;
+            if (loaded >= total) {
+              onStep({ kind: 'starting' });
+              takeBy(Math.max(startBy, Date.now() + TAKE_GRACE_MS));
+            }
           },
           onEvent: (event) => {
             if (!isRecord(event)) return;
@@ -311,8 +357,11 @@ export async function outlinesFromServer(
             if (step) onStep(step);
           },
         },
-        { timeoutMs: Math.max(0, deadline - Date.now()), signal }
+        { timeoutMs: Math.max(0, deadline - Date.now()), signal: late.signal }
       );
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+      return end === 'aborted' && !signal?.aborted ? 'timeout' : end;
     };
     let end = await send();
     // A photo the network lost before the service took it left the token
@@ -321,8 +370,11 @@ export async function outlinesFromServer(
     for (let resends = 0; resends < MAX_RESENDS; resends += 1) {
       if (end !== 'lost' || seen.started || timeLeft(access, deadline) <= RETRY_FLOOR_MS) break;
       onStep({ kind: 'starting' });
-      if (!(await untilReady(access, deadline, signal))) break;
+      if (!(await untilReady(access, deadline, startBy, signal))) break;
       end = await send();
+    }
+    if ((end === 'lost' || end === 'timeout') && !seen.started && !signal?.aborted) {
+      markUnreachable();
     }
     const result = reply as Reply | null;
     if (end !== 'done' || !result || result.width !== sent.width) return null;

@@ -13,8 +13,8 @@ export function useScanSharpen(setStatus: Dispatch<SetStateAction<Status>>) {
   const sheet = useRef<SceneTraceOptions | null>(null);
   const startRun = useCallback(
     (input: SharpenInput) =>
-      start(input, (served) =>
-        setStatus((s) => withServed(s, servedOnSheet(s, served, sheet.current)))
+      start(input, (served, resting) =>
+        setStatus((s) => withServed(s, servedOnSheet(s, served, sheet.current), resting))
       ),
     [start, setStatus]
   );

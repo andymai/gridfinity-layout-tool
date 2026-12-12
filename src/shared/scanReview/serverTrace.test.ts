@@ -112,6 +112,8 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', mocks.fetch);
   vi.resetModules();
   client = await import('./serverTrace');
+  // The mocked consent module outlives resetModules, and with it a rest that a test left.
+  (await import('./serverTraceConsent')).useServerTrace.setState({ rest: null });
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -277,15 +279,21 @@ describe('outlinesFromServer', () => {
     expect((mocks.fetch.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('gives the photo 90 s from the token on, and passes the caller abort through', async () => {
+  it('gives the photo 150 s from the token on, and passes the caller abort through', async () => {
     mocks.fetch.mockResolvedValueOnce(granted());
-    streams([done([])]);
-    const signal = new AbortController().signal;
+    const caller = new AbortController();
+    mocks.post.mockImplementationOnce(
+      (_url: string, _token: string, _form: FormData, handlers: StreamHandlers) => {
+        handlers.onEvent({ type: 'started' });
+        caller.abort();
+        return Promise.resolve<StreamEnd>('aborted');
+      }
+    );
 
-    await client.outlinesFromServer(CANVAS, [], paper, {}, () => {}, signal);
+    await client.outlinesFromServer(CANVAS, [], paper, {}, () => {}, caller.signal);
 
     const { options } = posted();
-    expect(options.signal).toBe(signal);
+    expect(options.signal?.aborted).toBe(true);
     expect(options.timeoutMs).toBeGreaterThan(149_000);
     expect(options.timeoutMs).toBeLessThanOrEqual(150_000);
   });
@@ -355,6 +363,142 @@ describe('outlinesFromServer', () => {
     first();
     expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
     expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the rest that a refused token carries, so later photos stay on the device', async () => {
+    const consent = await import('./serverTraceConsent');
+    mocks.fetch.mockResolvedValueOnce(
+      json(503, { rest: { reason: 'paused', until: '2027-01-01T00:00:00.000Z' } })
+    );
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(consent.useServerTrace.getState().rest).toEqual({
+      reason: 'paused',
+      until: Date.parse('2027-01-01T00:00:00.000Z'),
+    });
+  });
+
+  it('stops waiting on a cold start after 45 s, and rests this tab', async () => {
+    vi.useFakeTimers();
+    try {
+      const consent = await import('./serverTraceConsent');
+      mocks.fetch.mockResolvedValueOnce(granted());
+      mocks.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+      streams([], 'lost');
+
+      let settled = false;
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {}).finally(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(44_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(settled).toBe(true);
+      expect(await outlines).toBeNull();
+      expect(consent.useServerTrace.getState().rest?.reason).toBe('unavailable');
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  /** A request that stays open, with no event, until its signal ends it. */
+  const hangs = (upload?: (handlers: StreamHandlers) => void) =>
+    mocks.post.mockImplementationOnce(
+      (
+        _url: string,
+        _token: string,
+        _form: FormData,
+        handlers: StreamHandlers,
+        options: { signal?: AbortSignal }
+      ) =>
+        new Promise<StreamEnd>((resolve) => {
+          upload?.(handlers);
+          options.signal?.addEventListener('abort', () => resolve('aborted'));
+        })
+    );
+
+  it('ends a sent photo that the service does not take within 45 s, and rests this tab', async () => {
+    vi.useFakeTimers();
+    try {
+      const consent = await import('./serverTraceConsent');
+      mocks.fetch.mockResolvedValueOnce(granted());
+      hangs((handlers) => handlers.onUpload(100, 100));
+
+      let settled = false;
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {}).finally(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(44_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(settled).toBe(true);
+      expect(await outlines).toBeNull();
+      expect(consent.useServerTrace.getState().rest?.reason).toBe('unavailable');
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets an upload under way at 45 s finish, then gives the service 10 s to take it', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetch.mockResolvedValueOnce(granted());
+      let handlers: StreamHandlers | null = null;
+      hangs((h) => {
+        handlers = h;
+        h.onUpload(50, 100);
+      });
+
+      let settled = false;
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {}).finally(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(50_000);
+      expect(settled).toBe(false);
+      (handlers as StreamHandlers | null)?.onUpload(100, 100);
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(settled).toBe(true);
+      expect(await outlines).toBeNull();
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a photo that the service took past 45 s, until its outlines come', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetch.mockResolvedValueOnce(granted());
+      mocks.post.mockImplementationOnce(
+        async (_url: string, _token: string, _form: FormData, handlers: StreamHandlers) => {
+          handlers.onUpload(100, 100);
+          handlers.onEvent({ type: 'started' });
+          await new Promise((resolve) => setTimeout(resolve, 80_000));
+          handlers.onEvent(done([tool(400, 300, 1200, 600)]));
+          return 'done' as StreamEnd;
+        }
+      );
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {});
+      await vi.advanceTimersByTimeAsync(81_000);
+      expect(await outlines).toHaveLength(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['a refusal from the service', () => streams([], 'refused')],
+    ['a photo the service began', () => streams([{ type: 'started' }], 'lost')],
+  ])('does not rest this tab after %s', async (_, reply) => {
+    const consent = await import('./serverTraceConsent');
+    mocks.fetch.mockResolvedValueOnce(granted());
+    reply();
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(consent.useServerTrace.getState().rest).toBeNull();
   });
 
   it('stops waiting when the token would run out before a resend', async () => {

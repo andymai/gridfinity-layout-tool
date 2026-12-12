@@ -5,6 +5,7 @@ import { err, ok } from '@/core/result';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from '../../scanFlow';
+import type { TraceRest } from '../../serverTraceConsent';
 import { ScanCaptureFlow } from './ScanCaptureFlow';
 
 const mockTrace = vi.fn();
@@ -66,6 +67,7 @@ const server = vi.hoisted(() => ({
   unasked: vi.fn(),
   once: false,
   setAnswer: vi.fn(),
+  rest: null as TraceRest | null,
 }));
 vi.mock('../../scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
@@ -74,6 +76,12 @@ vi.mock('../../scanFlow', async (importOriginal) => ({
 vi.mock('../../serverTraceConsent', () => ({
   serverTraceAllowed: () => (server.once ? Promise.resolve(true) : server.allowed()),
   serverTraceUnasked: server.unasked,
+  serverTraceResting: () => Promise.resolve(server.rest),
+  // As the real one composes the three answers above.
+  serverTraceInPlay: async () =>
+    server.once || (await server.allowed()) || (await server.unasked()) || server.rest !== null,
+  activeRest: () => server.rest,
+  setRest: () => {},
   allowThisPhoto: () => {
     server.once = true;
   },
@@ -117,6 +125,7 @@ describe('ScanCaptureFlow', () => {
     server.allowed.mockResolvedValue(false);
     server.unasked.mockResolvedValue(false);
     server.once = false;
+    server.rest = null;
     server.sharpen.mockClear();
     server.setAnswer.mockClear();
     server.sharpen.mockResolvedValue(null);
@@ -182,6 +191,21 @@ describe('ScanCaptureFlow', () => {
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).not.toHaveBeenCalled();
     });
+  });
+
+  it('says why the server does not look when the device found no tool and the server rests', async () => {
+    mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+    mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+    server.rest = { reason: 'unavailable', until: Date.now() + 600_000 };
+    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    await review();
+
+    expect(await screen.findAllByText('scan.serverTrace.rest.unavailableNoTool')).not.toHaveLength(
+      0
+    );
+    expect(screen.getByRole('button', { name: 'error.tryAgain' })).toBeTruthy();
+    expect(screen.queryByText('scan.error.noObject')).toBeNull();
+    expect(server.sharpen).not.toHaveBeenCalled();
   });
 
   it('says where the photo goes', () => {

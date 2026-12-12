@@ -46,7 +46,7 @@ import {
 } from '../..';
 import { ProgressSteps, CaptureGuide, SentScreen } from './ScanCaptureGuide';
 import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
-import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
+import { serverTraceInPlay } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanReviewBar } from './ScanReviewBar';
 import { ScanReviewDetails } from './ScanReviewDetails';
@@ -153,8 +153,8 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
       const traced = await traceAll(canvas, image, options);
       const input = { canvas, image, foundByItself: true, options };
       if (!isOk(traced)) {
-        // The server can still look, when the reader allows it or may be offered it.
-        if (!(await serverTraceAllowed()) && !(await serverTraceUnasked())) {
+        // The server can still look, or be offered, or say why it does not.
+        if (!(await serverTraceInPlay())) {
           setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
           return;
         }
