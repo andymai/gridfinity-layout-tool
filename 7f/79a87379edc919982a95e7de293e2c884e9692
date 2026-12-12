@@ -1,0 +1,176 @@
+src/shell/Modals/SettingsModal/tabs/PrintTab/CurrencyField.tsx
+  s_980381f61d66a1::t_7676d69db3262a 1-67
+src/agent/reader/readers.test.ts
+  s_980381f61d66a1::t_52e9bd2ecf4934 77
+src/shared/printSettings/currency.ts
+  s_980381f61d66a1::t_e020d50fe51db3 1,3,162-164,170-174,176-201,213-240,248
+  s_980381f61d66a1::t_3b500f0596fc2f 246-247,250,252-253
+  s_980381f61d66a1::t_c7f6c3ece62c35 241-245,251
+  h_b755e1950659f4 2,4-161,165-169,175,202-212,249
+src/core/store/syncedSettings.test.ts
+  s_980381f61d66a1::t_dbff747ce95f81 36-45,235,271,281
+  s_980381f61d66a1::t_a4aa5602a132c5 232-234
+  s_980381f61d66a1::t_641645cfa9fc8a 236
+  s_980381f61d66a1::t_57c09e6ccab464 268-270
+  s_980381f61d66a1::t_ff7ed02b50662c 272-274,278-280
+  s_980381f61d66a1::t_5d3d4bfd02f67c 282-284
+  s_980381f61d66a1::t_4f48669d5bb5cf 226-231,261-267,275-277,285-286
+src/shared/printSettings/currency.test.ts
+  s_980381f61d66a1::t_6aa2e9f1141144 1-70,82-89
+  s_980381f61d66a1::t_1a50fb40863a8a 71-81
+src/shared/hooks/useCostFormat.ts
+  s_980381f61d66a1::t_cb90cf9c36ea05 1-3,11-13,16-23,25-26,28-29,31-33,35
+  h_b755e1950659f4 4-10,14-15,24,27,30,34
+src/design-system/Combobox/Combobox.test.tsx
+  s_980381f61d66a1::t_767e1f979caf43 56-71
+api/_lib/settingsSyncValidation.crossBoundary.test.ts
+  s_980381f61d66a1::t_30e85a2d1abd72 7-10,15,37-54
+api/_lib/settingsSyncValidation.ts
+  s_980381f61d66a1::t_527d95f055df50 66-69,78,91-97
+  h_b755e1950659f4 14,42-46,82-85
+api/sync/settings/[id].test.ts
+  s_980381f61d66a1::t_3ac349f504e83f 204-228
+apps/docs/printing/estimates.md
+  s_980381f61d66a1::t_8bcdca214dffd2 46-52
+src/core/storage/readOnly.test.ts
+  s_980381f61d66a1::t_b1316642f5e6d6 167-177
+src/core/storage/readOnly.ts
+  s_980381f61d66a1::t_8886d1ab4cecba 199
+  h_b755e1950659f4 6,195-198
+src/core/store/settings.loadSettings.test.ts
+  s_980381f61d66a1::t_4be8e3a5224904 133-158
+src/core/store/settings.normalize.ts
+  s_980381f61d66a1::t_0787e8dcfef00f 159,162,167
+  h_b755e1950659f4 17,160,163-166
+src/core/store/syncedSettings.ts
+  s_980381f61d66a1::t_6c33cffd0a34bb 78,93-94,110-111
+  h_b755e1950659f4 10,74-77,105,112-116
+src/design-system/Combobox/Combobox.tsx
+  s_980381f61d66a1::t_f774c72c1358ee 113,129-133,286
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_980381f61d66a1::t_bc7e67b9bb5188 94,309
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_980381f61d66a1::t_aafd10ee94a451 44,65,218,222
+src/features/bin-designer/hooks/useExport.test.ts
+  s_980381f61d66a1::t_ad861231607480 412,423
+src/features/bin-designer/utils/printEstimates.test.ts
+  s_980381f61d66a1::t_fa979be13342d3 29,190,192
+  s_980381f61d66a1::t_b78f33e4363e23 11,217,222-223
+  s_980381f61d66a1::t_749e7b4d4b947b 218-219,224
+src/features/bin-designer/utils/printEstimates.ts
+  s_980381f61d66a1::t_f509e0f259fb14 91-92
+  s_980381f61d66a1::t_1b0378467fe84f 137
+  h_b755e1950659f4 54,130
+src/features/print-export/components/PrintListSummary/PrintListSummary.test.tsx
+  s_980381f61d66a1::t_b58e445267baa7 4,73,77-97
+src/features/print-export/components/PrintListSummary/PrintListSummary.tsx
+  s_980381f61d66a1::t_f132390538924b 1,2,59,88,159
+  h_b755e1950659f4 86,154
+src/i18n/locales/cs.json
+  s_980381f61d66a1::t_e369a54a358d61 4673,4925-4926
+  h_b755e1950659f4 4928
+src/i18n/locales/de.json
+  s_980381f61d66a1::t_ababa26afa5472 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/en.ts
+  s_980381f61d66a1::t_e80883ed1bb09f 932,1195-1196
+  h_b755e1950659f4 1198-1199
+src/i18n/locales/es.json
+  s_980381f61d66a1::t_ce8372a0666033 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/fr.json
+  s_980381f61d66a1::t_16a9661a0fe8ad 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/it.json
+  s_980381f61d66a1::t_945bdc4612e4f5 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/ja.json
+  s_980381f61d66a1::t_03c8cd058fd597 4477,4714-4715
+  h_b755e1950659f4 4717
+src/i18n/locales/ka.json
+  s_980381f61d66a1::t_d89d6df33fa91f 742,974-975
+  h_b755e1950659f4 977
+src/i18n/locales/ko.json
+  s_980381f61d66a1::t_55b58af2c0903c 4477,4714-4715
+  h_b755e1950659f4 4717
+src/i18n/locales/nb.json
+  s_980381f61d66a1::t_69b651dcad46cf 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/nl.json
+  s_980381f61d66a1::t_1a126cb906accf 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/pl.json
+  s_980381f61d66a1::t_817f52fb99cab5 4771,5029-5030
+  h_b755e1950659f4 5032
+src/i18n/locales/pt-BR.json
+  s_980381f61d66a1::t_efa11ca20d04ec 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/sv.json
+  s_980381f61d66a1::t_806c8d138ede79 4575,4819-4820
+  h_b755e1950659f4 4822
+src/i18n/locales/uk.json
+  s_980381f61d66a1::t_641946f2f06209 4771,5029-5030
+  h_b755e1950659f4 5032
+src/i18n/locales/zh-CN.json
+  s_980381f61d66a1::t_45b8a34ba987d7 4477,4714-4715
+  h_b755e1950659f4 4717
+src/shared/hooks/useCostFormat.test.ts
+  s_980381f61d66a1::t_e236bcb30a4fcc 1-34
+src/shared/printSettings/printSettings.ts
+  s_980381f61d66a1::t_2e58e03d8f0b4a 52-53,67,74-76
+  h_b755e1950659f4 50-51,66,77-84,88-89
+src/shared/printSettings/standardBinVolume.test.ts
+  s_980381f61d66a1::t_a8f2f05073f3c7 150,176,199
+  s_980381f61d66a1::t_c3829e0d75c5fe 10,186-194
+src/shared/printSettings/standardBinVolume.ts
+  s_980381f61d66a1::t_a679d09da0e867 253-254
+  s_980381f61d66a1::t_28ee2b6fe3fd6a 356
+  h_b755e1950659f4 29,349
+src/shell/Modals/SettingsModal/tabs/PrintTab/CurrencyField.test.tsx
+  s_980381f61d66a1::t_360aee0e12086e 1-57
+src/shell/Modals/SettingsModal/tabs/PrintTab/PrintTab.test.tsx
+  s_980381f61d66a1::t_2e48c87d4e0da5 2,54,61-62,64-76,99-105,107-113,159-160
+  h_b755e1950659f4 3,7-13,25,35-49,55-60,81-86,106,114-158
+src/shell/Modals/SettingsModal/tabs/PrintTab/PrintTab.tsx
+  s_980381f61d66a1::t_d0dc994f0cec0a 10,12,24-25,33,38,79,116,118,121-122,130-153
+  h_b755e1950659f4 11,26,39,88-104,117,120,124-129
+apps/docs/settings/settings.md
+  s_980381f61d66a1::t_b4ae7f4a74e238 96
+src/features/whats-new/entries.ts
+  s_980381f61d66a1::t_029b31296974e4 16-25
+src/features/whats-new/latest.ts
+  s_980381f61d66a1::t_de07d3227cce33 17
+src/features/print-export/utils/printEstimates.test.ts
+  s_980381f61d66a1::t_5fce317c76b209 61-63,71-72
+  h_b755e1950659f4 1,88-89
+src/features/print-export/utils/printEstimates.ts
+  s_980381f61d66a1::t_723d8d07e76d12 32-33
+  h_b755e1950659f4 17,21,28
+src/agent/tools/calculators.ts
+  h_b755e1950659f4 15,148
+src/features/print-export/hooks/usePrintList.ts
+  h_b755e1950659f4 45,101,104
+src/shared/printSettings/index.test.ts
+  h_b755e1950659f4 2,41-42,61-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7f79a87379edc919982a95e7de293e2c884e9692",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
+  "sessions": {
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
