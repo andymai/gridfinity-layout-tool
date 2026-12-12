@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.577.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.576.0...gridfinity-layout-tool-v4.577.0) (2026-12-12)
+
+
+### Features
+
+* **baseplate:** play clips for six options in the Base section ([#5891](https://github.com/andymai/gridfinity-layout-tool/issues/5891)) ([8761670](https://github.com/andymai/gridfinity-layout-tool/commit/87616704f1dfbc41e380ee1489892e714051cf5a))
+* **baseplate:** play clips of the connector styles and the vertical stack ([#5892](https://github.com/andymai/gridfinity-layout-tool/issues/5892)) ([b328cdb](https://github.com/andymai/gridfinity-layout-tool/commit/b328cdb2a42966b64aaef09728c5def3f22428c8))
+
 ## [4.576.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.575.0...gridfinity-layout-tool-v4.576.0) (2026-12-12)
 
 
