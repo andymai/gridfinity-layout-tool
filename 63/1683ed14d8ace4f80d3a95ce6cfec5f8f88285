@@ -1,0 +1,31 @@
+apps/docs/layouts/drawer-setup.md
+  s_9f2edb2d0bf0ec::t_039ea01bf8e1a6 98-99
+apps/docs/layouts/layers.md
+  s_9f2edb2d0bf0ec::t_83fb157e4949c7 54-55
+apps/docs/layouts/placing-bins.md
+  s_9f2edb2d0bf0ec::t_52db8657281499 104-105
+apps/docs/media/layouts-drawer-setup-margin.json
+  s_9f2edb2d0bf0ec::t_e16aadd17581d7 1-5
+apps/docs/media/layouts-layers-active.json
+  s_9f2edb2d0bf0ec::t_dd94e54796d543 1-5
+apps/docs/media/layouts-placing-bins-half-units.json
+  s_9f2edb2d0bf0ec::t_12a6c9b0c83aad 1-5
+scripts/docs-capture/shots/layouts.ts
+  s_9f2edb2d0bf0ec::t_d1857e3f26808b 2672-2774,2814-2816
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "631683ed14d8ace4f80d3a95ce6cfec5f8f88285",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
