@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.578.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.577.0...gridfinity-layout-tool-v4.578.0) (2026-12-12)
+
+
+### Features
+
+* **layout:** play clips for the Layers, Categories and Bin list panels ([#5895](https://github.com/andymai/gridfinity-layout-tool/issues/5895)) ([1684c39](https://github.com/andymai/gridfinity-layout-tool/commit/1684c3998b488cd38f060b6a8513bb38d3156c43))
+
 ## [4.577.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.576.0...gridfinity-layout-tool-v4.577.0) (2026-12-12)
 
 
