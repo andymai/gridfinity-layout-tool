@@ -123,6 +123,15 @@ describe('useDesignerSettingsSearch', () => {
     expect(hit?.category).toBe('text');
   });
 
+  it('opens Text for wall text, at its own section', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('wall text', allAvailable));
+    const top = result.current[0];
+    expect(top.label).toBe('Wall text');
+    expect(top.controlId).toBe('bd-wall-text');
+    expect(top.category).toBe('text');
+    expect(result.current.filter((r) => r.label === 'Wall text')).toHaveLength(1);
+  });
+
   it('ranks an exact-label hit first', () => {
     const { result } = renderHook(() => useDesignerSettingsSearch('lid', allAvailable));
     expect(result.current[0].controlId).toBe('bd-lid');

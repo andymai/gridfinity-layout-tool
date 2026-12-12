@@ -169,6 +169,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     keywordsKey: 'help.target.binDesigner.floorPattern.keywords',
   },
   {
+    controlId: 'bd-wall-text',
+    titleKey: 'help.target.binDesigner.wallText.title',
+    descriptionKey: 'help.target.binDesigner.wallText.description',
+    keywordsKey: 'help.target.binDesigner.wallText.keywords',
+  },
+  {
     controlId: 'bd-floor-text',
     titleKey: 'help.target.binDesigner.floorText.title',
     descriptionKey: 'help.target.binDesigner.floorText.description',
@@ -358,12 +364,6 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     labelKey: 'binDesigner.wallThickness',
     section: 'bd-walls',
     keywords: ['wall thickness', 'thickness', 'wall width', 'perimeters'],
-  },
-  {
-    id: 'opt-wall-text',
-    labelKey: 'binDesigner.walls.text.heading',
-    section: 'bd-wall-style',
-    keywords: ['wall text', 'engrave walls', 'emboss', 'sign', 'caption'],
   },
   // Floor
   {

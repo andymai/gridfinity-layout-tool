@@ -11,6 +11,14 @@ describe('useWallsSection', () => {
     });
   });
 
+  it('leaves wall text state and handlers to useWallTextSection', () => {
+    const { result } = renderHook(() => useWallsSection());
+    const stateKeys = Object.keys(result.current.state);
+    const handlerKeys = Object.keys(result.current.handlers);
+    expect(stateKeys.filter((k) => /wallText|insideFace|insideText/i.test(k))).toEqual([]);
+    expect(handlerKeys.filter((k) => /wallText|textMode|textAnchor|textFace/i.test(k))).toEqual([]);
+  });
+
   it('returns current wall thickness', () => {
     const { result } = renderHook(() => useWallsSection());
     expect(result.current.state.wallThickness).toBe(1.2);

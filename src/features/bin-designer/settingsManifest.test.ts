@@ -12,6 +12,11 @@ describe('groupForControl', () => {
     expect(groupForControl('bd-type')).toBe('text');
   });
 
+  it('files wall text in Text, apart from the wall pattern', () => {
+    expect(groupForControl('bd-wall-text')).toBe('text');
+    expect(groupForControl('bd-wall-style')).toBe('finishing');
+  });
+
   it('listens on the text help surface', () => {
     expect(DESIGNER_HELP_SURFACES).toContain('binDesigner:text');
   });

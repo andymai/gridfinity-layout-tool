@@ -47,6 +47,17 @@ describe('FinishingGroup', () => {
     expect(container.textContent).not.toContain('binDesigner.floor.text.heading');
   });
 
+  it('leaves wall text to Text, even when the design carries wall text', () => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Cables' } } },
+    });
+    const { container } = render(<FinishingGroup />);
+    expect(container.querySelector('[data-help-target="bd-wall-text"]')).toBeNull();
+    expect(container.textContent).not.toContain('binDesigner.walls.text.heading');
+    expect(container.querySelector('textarea')).toBeNull();
+    expect(container.textContent).toContain('binDesigner.walls.pattern.label');
+  });
+
   it('leaves the units, the print bed and the nozzle to Shape', () => {
     const { container } = render(<FinishingGroup />);
     expect(container.querySelector('[data-help-target="bd-physical-units"]')).toBeNull();

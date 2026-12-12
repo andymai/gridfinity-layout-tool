@@ -427,8 +427,8 @@ const wallText: Shot = {
       await s.type('Cables');
       await s.ui.hold(0.1);
     });
-    // The first text on a bin adds the Typography section above, which pushes
-    // the wall text down; the panel is scrolled back before the take goes on.
+    // The first text on a bin adds the Typography section, which can shift the
+    // panel; it is scrolled back before the take goes on.
     await s.until(text(s, 'binDesigner.type.heading'));
     await scrollPanel(s, front, frontY);
     await s.take(frame, () => s.ui.hold(0.5));
