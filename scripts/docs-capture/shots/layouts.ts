@@ -2669,7 +2669,6 @@ const drawerHeightCheck: Shot = {
   },
 };
 
-/** The workbench with a short bin on a second layer, over the hex keys. */
 const LAYERED_BENCH: FixtureLayout = {
   ...WORKBENCH,
   layers: [
@@ -2682,7 +2681,6 @@ const LAYERED_BENCH: FixtureLayout = {
   ],
 };
 
-/** A click on a layer row, then S and W, with the toolbar's layer chip in the frame. */
 const layersActive: Shot = {
   id: 'layouts-layers-active',
   kind: 'clip',
@@ -2728,7 +2726,6 @@ async function gridPoint(s: DocsSession, x: number, y: number): Promise<[number,
   return [ax + (x - 0.5) * (bx - ax), ay + (y - 0.5) * (by - ay)];
 }
 
-/** H, a drag across a 1.5 by 2 area, and one arrow press that moves the bin half a unit. */
 const placingHalfUnits: Shot = {
   id: 'layouts-placing-bins-half-units',
   kind: 'clip',
