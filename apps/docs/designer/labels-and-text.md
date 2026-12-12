@@ -141,6 +141,8 @@ For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. The
 
 Wall, lid and floor text each show a style row under the text box. While the caption uses the settings of the <Ui k="binDesigner.type.sharedLook" /> section, the row says <Ui k="binDesigner.captionStyle.shared" />. Click the row to open the finish and the position, and for lid and floor text the rotation. Once you change one of them, the row names the caption's finish and position, for example Emboss, Top left. <Ui k="common.reset" /> drops the caption's own style, so it uses the shared look again. The text color is set in the <Ui k="binDesigner.type.sharedLook" /> section and in [Colors](./colors).
 
+<Screenshot id="designer-labels-and-text-caption-style" alt="Under the floor text box, the style row says Shared look. A click on it opens the finish and the position. Emboss is picked, the row then says Emboss, Bottom left, and the top view shows the raised text." spec="Bin designer, bin 2 x 2 x 3 with the floor text SCREWS. In close-up, open the style row and pick Emboss, then show the bin from the top." />
+
 ## Use label suggestions
 
 In the layout editor, each bin has a <Ui k="inspector.binLabel" /> box in the bin inspector. Click in it or start to type, and a list of suggestions opens. Each one tells you why it's there, for example <Ui k="inspector.labelSuggest.reason.nextInSet" />. On a computer, the top suggestion shows as gray text, and <kbd>Tab</kbd> accepts it. Your browser makes the suggestions from your layout and a built-in catalog of common labels.

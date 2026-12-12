@@ -41,6 +41,8 @@ The first three styles need a rectangular footprint. Not sure which to pick? Sta
 2. Set <Ui k="binDesigner.columns" /> and <Ui k="binDesigner.rows" />, from 1 to 12 each.
 3. Read the size of the smallest compartment under the steppers.
 
+<Screenshot id="designer-compartments-setup" alt="Columns goes from 1 to 3 and Rows from 1 to 2. The size under the steppers changes to 39.8 x 39.9 mm, and the preview shows a bin with six compartments." spec="Bin designer, bin 3 x 2 x 4. In close-up, click plus twice for Columns and once for Rows, then show the bin from above." />
+
 Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setBySize" /> and type the smallest opening you need in millimeters. The bin designer picks the largest number of columns and rows that keeps every compartment at that size or larger. The compartments at the edges can be wider.
 
 With two or more compartments, two more controls appear:
@@ -53,6 +55,8 @@ A compartment cannot be smaller than 5 mm. When you change the grid, the bin des
 ## See the size of a compartment
 
 Point at a cell in the grid, or at a compartment in the 3D preview, to see its inside width, depth and height. To keep the size on screen, click the compartment in the 3D preview. To let it go, click it again or press <kbd>Esc</kbd>. <Ui k="binDesigner.compartmentSizes.short" /> in the preview toolbar shows the size of every compartment at once.
+
+<Screenshot id="designer-compartments-size" alt="Sizes turns on in the preview toolbar. Then the top view of a bin with two compartments shows the width and the depth inside each one." spec="Bin designer, bin 2 x 1 x 3 with two compartments, top view. In close-up, click Sizes in the preview toolbar, then show the bin." />
 
 ## Merge and split compartments
 

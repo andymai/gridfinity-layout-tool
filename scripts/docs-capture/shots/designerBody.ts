@@ -353,6 +353,73 @@ const compartmentGrid: Shot = {
   },
 };
 
+const SETUP_BIN: Params = { width: 3, depth: 2, height: 4 };
+
+const increase = (s: DocsSession, key: Key): Locator =>
+  s.page.getByRole('button', { name: label('common.increaseAria', { what: label(key) }) }).first();
+
+const compartmentSetup: Shot = {
+  id: 'designer-compartments-setup',
+  kind: 'clip',
+  async take(s) {
+    const name = 'Bits and pieces';
+    await openDesigner(s, name, SETUP_BIN);
+    const columns = text(s, 'binDesigner.columns');
+    const prefix = label('binDesigner.compartmentEditor.sizeReadout', { width: 0, depth: 0 }).split(
+      '0'
+    )[0];
+    const readout = s.page.getByText(prefix, { exact: false }).first();
+    await scrollPanel(s, columns, 260);
+    const area = union(await s.box(columns), await s.box(readout));
+    await closeUp(s, area, async () => {
+      await s.ui.hold(0.4);
+      await clickThrough(
+        s,
+        [
+          () => increase(s, 'binDesigner.columns'),
+          () => increase(s, 'binDesigner.columns'),
+          () => increase(s, 'binDesigner.rows'),
+        ],
+        0.45
+      );
+      await s.ui.hold(0.6);
+    });
+    // Higher than the default view, so every compartment shows.
+    await orbit(s, 120);
+    await cutToPart(s);
+  },
+};
+
+const SIZE_BIN: Params = {
+  width: 2,
+  depth: 1,
+  height: 3,
+  compartments: { cols: 2, rows: 1, cells: [0, 1] },
+};
+
+const compartmentSize: Shot = {
+  id: 'designer-compartments-size',
+  kind: 'clip',
+  async take(s) {
+    await openDesigner(s, 'Bits and pieces', SIZE_BIN);
+    await s.ui.preClick(
+      s.page.getByRole('button', {
+        name: label('binDesigner.cameraPresetAria', { view: label('workshop.view.top'), key: '3' }),
+      })
+    );
+    await s.ui.warm(40);
+    const sizes = s.page
+      .getByRole('button', { name: label('binDesigner.compartmentSizes.toggleAria') })
+      .first();
+    await closeUp(s, await s.box(sizes), async () => {
+      await s.ui.hold(0.4);
+      await s.ui.click(sizes);
+      await s.ui.hold(0.5);
+    });
+    await cutToPart(s, 2.4);
+  },
+};
+
 const TAB_BIN: Params = {
   width: 3,
   depth: 1,
@@ -1533,6 +1600,45 @@ const floorText: Shot = {
   },
 };
 
+const CAPTION_BIN: Params = { width: 2, depth: 2, height: 3, surfaceText: { floorText: 'SCREWS' } };
+
+const captionStyle: Shot = {
+  id: 'designer-labels-and-text-caption-style',
+  kind: 'clip',
+  async take(s) {
+    const name = 'Spare screws';
+    await openDesigner(s, name, CAPTION_BIN);
+    const floorToggle = toggle(s, 'binDesigner.floor.text.heading');
+    const row = (): Locator =>
+      s.page
+        .getByRole('button', { name: label('binDesigner.captionStyle.shared'), exact: true })
+        .first();
+    const emboss = (): Locator =>
+      s.page
+        .getByRole('radio', { name: label('binDesigner.textMode.emboss'), exact: true })
+        .first();
+    const area = await dryRun(
+      s,
+      { anchor: floorToggle, y: 200 },
+      [row],
+      async () => union(await s.box(floorToggle), await s.box(emboss())),
+      () => setDesign(s, name, CAPTION_BIN)
+    );
+    await closeUp(s, area, async () => {
+      await s.ui.hold(0.4);
+      await clickThrough(s, [row, emboss], 0.6);
+      await s.ui.hold(0.6);
+    });
+    await s.ui.preClick(
+      s.page.getByRole('button', {
+        name: label('binDesigner.cameraPresetAria', { view: label('workshop.view.top'), key: '3' }),
+      })
+    );
+    await s.ui.warm(40);
+    await cutToPart(s);
+  },
+};
+
 /** WORKBENCH with a new Fasteners bin, still unlabeled, so M6 comes next in the M3 to M5 set. */
 const SUGGEST_LAYOUT = {
   ...WORKBENCH,
@@ -1689,6 +1795,8 @@ export const DESIGNER_BODY: readonly Shot[] = [
   accentBands,
   flatText,
   savePalette,
+  compartmentSetup,
+  compartmentSize,
   compartmentGrid,
   diagonalDividers,
   bentoDraw,
@@ -1709,5 +1817,6 @@ export const DESIGNER_BODY: readonly Shot[] = [
   textFinish,
   wallText,
   floorText,
+  captionStyle,
   labelSuggestions,
 ];
