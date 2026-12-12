@@ -1,0 +1,77 @@
+scripts/feature-tips/tipsBaseplate.ts
+  s_9f2edb2d0bf0ec::t_3c432ddda6fa1a 1-47,49-58,60-61
+  s_9f2edb2d0bf0ec::t_b4dfb90e1638a5 59
+  s_9f2edb2d0bf0ec::t_2347cafa1f50c3 48
+scripts/feature-tips/appModules.ts
+  s_9f2edb2d0bf0ec::t_cada8f147c51f5 39-56
+scripts/feature-tips/capture.ts
+  s_9f2edb2d0bf0ec::t_e64b33c6ed8c05 2-4,7-9,15,18-19,27-73,91-94,96-105
+scripts/feature-tips/stage.ts
+  s_9f2edb2d0bf0ec::t_a8948aa19cb510 25-32,137-225,232-233,242,303-341,394-400,452,455-456,458-462
+scripts/feature-tips/tips3d.ts
+  s_9f2edb2d0bf0ec::t_833f00f9f9a9ae 129,135,180,185-213,319
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_9f2edb2d0bf0ec::t_be7d6663f3d5a5 53,363,376,428-433,447,475-481,609-615
+src/features/baseplate/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_c3168748e46e1d 1-18
+src/features/baseplate/components/FeatureTip/FeatureTip.tsx
+  s_9f2edb2d0bf0ec::t_0969ff5a883bc2 1-14
+src/features/baseplate/components/FeatureTip/index.ts
+  s_9f2edb2d0bf0ec::t_17a9a37a9179d2 1-2
+src/features/baseplate/data/featureTips/featureTips.test.ts
+  s_9f2edb2d0bf0ec::t_378edd658a6832 1-5
+src/features/baseplate/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_4b78637121bc66 1-84
+src/features/bin-designer/data/featureTips/featureTips.test.ts
+  s_9f2edb2d0bf0ec::t_bceeef9222f3ce 2,5
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_8870252296adac 326-329
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_73159f56239fee 320-323
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_ce5dc11286c7c5 5425-5430
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_a2e38d225a5db6 320-323
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_ab04169219b4d9 320-323
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_beaf1975024bca 320-323
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_5dc35f73d955a1 314-317
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_475956a6ad3a17 4339-4342
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_5fa388da5c87c5 314-317
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_4d932887409900 320-323
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_731718fd8bfcc7 320-323
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_82c8beda1ec3f3 332-335
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_6c070969bf3da2 320-323
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_7396ab3e1f07ef 320-323
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_6530c2d28bb006 332-335
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_ffe65fc06c8e9f 314-317
+src/test/featureTipClips.ts
+  s_9f2edb2d0bf0ec::t_d356f01e8cdc7b 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6f99712e46833c00a1cd8d0026244d2c371058fc",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
