@@ -53,6 +53,8 @@ A lightweight floor and a <Ui k="binDesigner.base.bodyType.nesting" /> body leav
 
 Turn on <Ui k="binDesigner.base.screwHoles" /> and set <Ui k="binDesigner.base.screwDiameter" />, from 2 to 6 mm. The default is 3 mm. A bin can have magnet holes and screw holes together.
 
+<Screenshot id="designer-base-screw-holes" alt="A view from below shows the plain feet of a bin. Screw holes turns on under Mounting, and the view from below then shows a screw hole in each corner of every foot." spec="Bin designer, bin 2 x 2 x 3. Show the bin from below. In close-up, turn on Screw holes under Mounting, then show the bin from below again." />
+
 ## Put holes at the corners only
 
 By default, every foot gets its holes. Turn on <Ui k="binDesigner.base.cornerHolesOnly" /> to put the holes only at the outer corners of the bin. A large bin then needs fewer magnets and lifts off the baseplate more easily.
@@ -142,6 +144,8 @@ When the layout uses it, the <Ui k="binDesigner.base.section.feet" /> section sh
 ## Make a bin without sockets
 
 A <Ui k="binDesigner.flatFloor" /> has no Gridfinity feet, so the bin sits flat on any surface and doesn't lock into a baseplate. Use it for a shelf or a desk. A <Ui k="binDesigner.lidBottom" /> also has no feet, because its underside is a lid.
+
+<Screenshot id="designer-base-flat" alt="A view from below shows the four feet of a standard bin. Then Flat base is picked under Body type, and the view from below shows one flat underside." spec="Bin designer, bin 2 x 2 x 3. Show the bin from below. In close-up, pick Flat base under Body type, then show the bin from below again." />
 
 These two body types cannot have magnet or screw holes, half sockets, a lightweight floor or detachable feet. Drainage holes still work on a flat base.
 
