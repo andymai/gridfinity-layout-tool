@@ -115,7 +115,7 @@ See [Estimates](../printing/estimates).
 | <Ui k="settings.tabs.exports" /> | <Ui k="exportDestination.folder.title" /> puts exports in a folder, not in Downloads. <Ui k="exportDestination.url.title" /> also sends a copy of each export to an address.                                                                                                                                                                                                                                                                                |
 
 ::: warning
-Back up your layouts before you click <Ui k="settings.storage.clearAllData" />. It deletes all layouts, snapshots and cached data in this browser, and you can't undo it. Your settings, your saved bin designs and your saved baseplates stay.
+Back up your layouts before you click <Ui k="settings.storage.clearAllData" />. It deletes all layouts, snapshots and cached data in this browser, and you can't undo it. A dialog asks you to confirm first. Your settings, your saved bin designs and your saved baseplates stay.
 :::
 
 ## Advanced

@@ -23,6 +23,12 @@ import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import { DEFAULT_SLIDE_CONFIG } from '../types/slide';
 import { DEFAULT_DETACHABLE_PIN_DIAMETER_MM, DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { expectOk } from '@/test/testUtils';
+import {
+  resolveFloorTextStyle,
+  resolveLidTextStyle,
+  resolveTextStyle,
+  resolveWallTextStyle,
+} from '../types/text';
 import type { BinParams, CutoutArrayConfig } from '../types';
 
 const defaults = DEFAULT_BIN_PARAMS.walls;
@@ -321,11 +327,64 @@ describe('migrateParams', () => {
     expect(result.surfaceText).toBeUndefined();
   });
 
+  it('moves the shared surface style into the wall, lid and floor layers', () => {
+    const legacy = {
+      walls: { front: 'Front', left: 'Left' },
+      wallFaces: { left: 'inside' },
+      lidText: 'Lid',
+      floorText: 'Floor',
+      style: { mode: 'emboss', anchor: 'top-left', depth: 0.8, font: 'poppins' },
+      lidStyle: { depth: 0.5 },
+      floorStyle: { anchor: 'center' },
+      insideStyle: { anchor: 'top' },
+      wallStyles: { front: { textCase: 'upper' } },
+    } as const;
+    const defaults = DEFAULT_BIN_PARAMS.textDefaults;
+    const before = {
+      front: resolveTextStyle(defaults, legacy.style, legacy.wallStyles.front),
+      left: resolveTextStyle(defaults, legacy.style, legacy.insideStyle),
+      lid: resolveTextStyle(defaults, legacy.style, legacy.lidStyle),
+      floor: resolveTextStyle(defaults, legacy.style, legacy.floorStyle),
+    };
+
+    const surfaceText = migrateParams({ surfaceText: legacy }).surfaceText;
+
+    expect(surfaceText).not.toHaveProperty('style');
+    expect(resolveWallTextStyle(defaults, surfaceText, 'front')).toEqual(before.front);
+    expect(resolveWallTextStyle(defaults, surfaceText, 'left')).toEqual(before.left);
+    expect(resolveLidTextStyle(defaults, surfaceText)).toEqual(before.lid);
+    expect(resolveFloorTextStyle(defaults, surfaceText)).toEqual(before.floor);
+    // A value the surface layer already held stays.
+    expect(surfaceText?.lidStyle?.depth).toBe(0.5);
+    expect(surfaceText?.floorStyle?.anchor).toBe('center');
+    expect(migrateParams({ surfaceText }).surfaceText).toEqual(surfaceText);
+  });
+
+  it('moves the shared style only into layers whose surface has text', () => {
+    expect(
+      migrateParams({ surfaceText: { walls: { back: 'B' }, style: { mode: 'emboss' } } })
+        .surfaceText
+    ).toEqual({ walls: { back: 'B' }, allWallsStyle: { mode: 'emboss' } });
+  });
+
+  it('lands a legacy wallAlign in the new layers', () => {
+    const surfaceText = migrateParams({
+      surfaceText: { walls: { front: 'F' }, lidText: 'Lid', wallAlign: 'top' },
+    } as any).surfaceText;
+    expect(surfaceText).toEqual({
+      walls: { front: 'F' },
+      lidText: 'Lid',
+      allWallsStyle: { anchor: 'top' },
+      lidStyle: { anchor: 'top' },
+    });
+    expect(migrateParams({ surfaceText }).surfaceText).toEqual(surfaceText);
+  });
+
   it('preserves valid surfaceText and clamps overlong strings', () => {
     const result = migrateParams({
       surfaceText: { lidText: 'Cables', style: { mode: 'emboss' } },
     });
-    expect(result.surfaceText).toEqual({ lidText: 'Cables', style: { mode: 'emboss' } });
+    expect(result.surfaceText).toEqual({ lidText: 'Cables', lidStyle: { mode: 'emboss' } });
 
     const clamped = migrateParams({ surfaceText: { lidText: 'x'.repeat(60) } });
     expect(clamped.surfaceText?.lidText).toHaveLength(50);
@@ -339,7 +398,7 @@ describe('migrateParams', () => {
     });
     expect(result.textDefaults.mode).toBe('flat');
     expect(result.label.textStyle?.mode).toBe('flat');
-    expect(result.surfaceText?.style?.mode).toBe('flat');
+    expect(result.surfaceText?.allWallsStyle?.mode).toBe('flat');
   });
 
   it('collapses empty/junk surfaceText to undefined', () => {
@@ -413,7 +472,7 @@ describe('migrateParams', () => {
     } as any);
     // Only the in-range depth survives; every malformed field is dropped
     // instead of flowing into the BREP worker via resolveLidInputs.
-    expect(result.surfaceText).toEqual({ lidText: 'ok', style: { depth: 0.6 } });
+    expect(result.surfaceText).toEqual({ lidText: 'ok', lidStyle: { depth: 0.6 } });
 
     const allInvalid = migrateParams({
       surfaceText: { style: { mode: 'blast', depth: -1 } },
@@ -438,18 +497,18 @@ describe('migrateParams', () => {
     } as any);
     // Kept sides are clamped AND trimmed, like the lid text.
     expect(result.surfaceText?.walls).toEqual({ front: 'Cables', left: 'x'.repeat(50) });
-    // The legacy one-knob alignment folds into the style's anchor and the key
-    // is dropped. Horizontal was always centred back then, so the three values
-    // map exactly and nothing about the design moves.
+    // The legacy one-knob alignment folds into the wall style's anchor and the
+    // key is dropped. Horizontal was always centred back then, so the three
+    // values map exactly and nothing about the design moves.
     expect(result.surfaceText?.wallAlign).toBeUndefined();
-    expect(result.surfaceText?.style?.anchor).toBe('top');
+    expect(result.surfaceText?.allWallsStyle?.anchor).toBe('top');
   });
 
   it('folds the legacy wallAlign only where it meant something', () => {
     // 'center' was the implicit default, so it leaves no anchor behind.
     expect(
       migrateParams({ surfaceText: { walls: { front: 'ok' }, wallAlign: 'center' } } as any)
-        .surfaceText?.style?.anchor
+        .surfaceText?.allWallsStyle?.anchor
     ).toBeUndefined();
     // No wall text left: the whole config still collapses, so a pre-feature
     // design serializes byte-identically to before the field existed.
@@ -460,7 +519,7 @@ describe('migrateParams', () => {
     // An unknown value is not an alignment at all.
     expect(
       migrateParams({ surfaceText: { walls: { front: 'ok' }, wallAlign: 'sideways' } } as any)
-        .surfaceText?.style?.anchor
+        .surfaceText?.allWallsStyle?.anchor
     ).toBeUndefined();
     // An anchor already on the style wins: it can only have come from the newer
     // control, which supersedes the knob.
@@ -471,7 +530,7 @@ describe('migrateParams', () => {
           wallAlign: 'top',
           style: { anchor: 'bottom-left' },
         },
-      } as any).surfaceText?.style?.anchor
+      } as any).surfaceText?.allWallsStyle?.anchor
     ).toBe('bottom-left');
   });
 

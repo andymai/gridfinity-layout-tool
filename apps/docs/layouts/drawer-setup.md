@@ -97,7 +97,7 @@ When the layout has padding, a dashed band around the grid shows the margin to s
 
 ### Extend edge bins into the margin
 
-Want to use that space? A bin that touches a padded edge can grow its walls out into the margin.
+Want to use that space? A bin that touches a padded edge can grow its walls out into the margin. The inside of the bin grows with its walls, so the bin holds more.
 
 1. Select a bin that touches an edge of the grid.
 2. In the inspector, turn on <Ui k="inspector.extendToMargin" />.

@@ -8,18 +8,26 @@ const OPTIONS = [
 ] as const;
 
 describe('ShapePicker', () => {
-  it('marks the selected option as pressed', () => {
+  it('marks the selected option as checked', () => {
     render(<ShapePicker options={OPTIONS} value="b" onChange={() => {}} ariaLabel="Shape" />);
-    expect(screen.getByRole('button', { name: 'Beta' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Alpha' }).getAttribute('aria-pressed')).toBe(
-      'false'
-    );
+    expect(screen.getByRole('radiogroup', { name: 'Shape' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Beta' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Alpha' })).toHaveAttribute('aria-checked', 'false');
   });
 
   it('calls onChange with the clicked value', () => {
     const onChange = vi.fn();
     render(<ShapePicker options={OPTIONS} value="a" onChange={onChange} ariaLabel="Shape" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Beta' }));
     expect(onChange).toHaveBeenCalledWith('b');
+  });
+
+  it('moves the choice with the arrow keys and Home/End', () => {
+    const onChange = vi.fn();
+    render(<ShapePicker options={OPTIONS} value="a" onChange={onChange} ariaLabel="Shape" />);
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Alpha' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith('b');
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Alpha' }), { key: 'End' });
+    expect(onChange).toHaveBeenLastCalledWith('b');
   });
 });

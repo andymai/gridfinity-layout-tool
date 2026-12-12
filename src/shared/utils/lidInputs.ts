@@ -29,7 +29,7 @@ import {
   hasLidGrip,
   binDipSplitsRails,
   lidFillBottomZ,
-  resolveTextStyle,
+  resolveLidTextStyle,
 } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
@@ -502,9 +502,8 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   // the top surface otherwise).
   const trayEnabled = params.lid.tray.enabled && !params.lid.stackableTop && !isSlide;
 
-  // Lid-top text. Shared surface style = design textDefaults
-  // merged with the surface-text override; polygon lids are excluded
-  // (rectangular auto-fit), mirroring the UI.
+  // Lid-top text. Polygon lids are excluded (rectangular auto-fit), mirroring
+  // the UI.
   //
   // A full stack grid leaves no flat surface to write on; the lip-only variant
   // does — its recessed floor is one clear face.
@@ -512,13 +511,7 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   const lidTextValue = params.surfaceText?.lidText?.trim() ?? '';
   let text: LidTextInputs | null = null;
   if (lidTextValue !== '' && !stackGridOwnsTop && !cellMask) {
-    // Three layers: the design defaults, the style shared by every surface,
-    // then the lid's own refinement.
-    const style = resolveTextStyle(
-      params.textDefaults,
-      params.surfaceText?.style,
-      params.surfaceText?.lidStyle
-    );
+    const style = resolveLidTextStyle(params.textDefaults, params.surfaceText);
     text = { value: lidTextValue, style, rotation: params.surfaceText?.lidTextRotation ?? 0 };
   }
 

@@ -54,10 +54,13 @@ function makeParams(surfaceText?: SurfaceTextConfig, extra: Partial<BinParams> =
   };
 }
 
-const backInside = (text: string, style: SurfaceTextConfig['style'] = {}): SurfaceTextConfig => ({
+const backInside = (
+  text: string,
+  allWallsStyle: SurfaceTextConfig['allWallsStyle'] = {}
+): SurfaceTextConfig => ({
   walls: { back: text },
   wallFaces: { back: 'inside' },
-  style,
+  allWallsStyle,
 });
 
 /** Every vertex of a triangle carrying `tag`, as [x, y, z]. */

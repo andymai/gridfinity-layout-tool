@@ -135,9 +135,9 @@ describe('floor text scenarios', () => {
     }
   );
 
-  it('engraves an inherited through-cut instead of piercing the floor', () => {
+  it('engraves a through-cut instead of piercing the floor', () => {
     const engraved = generateBin(makeParams(floor('AB', { mode: 'engrave' })));
-    const inherited = generateBin(makeParams({ floorText: 'AB', style: { mode: 'through-cut' } }));
+    const inherited = generateBin(makeParams(floor('AB', { mode: 'through-cut' })));
     expect(inherited.triangleCount).toBe(engraved.triangleCount);
     expect(Math.abs(meshVolume(inherited) - meshVolume(engraved))).toBeLessThan(0.01);
   });

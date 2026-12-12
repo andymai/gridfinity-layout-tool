@@ -75,7 +75,7 @@ describe('computeWallTextLayouts', () => {
       params({
         surfaceText: {
           walls: { front: 'CABLES' },
-          style: { mode: 'engrave' },
+          allWallsStyle: { mode: 'engrave' },
           wallStyles: { front: { mode: 'emboss' } },
         },
       }),
@@ -104,7 +104,7 @@ describe('computeWallTextLayouts', () => {
           back: 0,
         },
       },
-      surfaceText: { walls: { front: 'CABLES' }, style: { mode, anchor: 'bottom' } },
+      surfaceText: { walls: { front: 'CABLES' }, allWallsStyle: { mode, anchor: 'bottom' } },
     });
     const inkBottom = (l: { centerZ: number; textH: number }): number => l.centerZ - l.textH / 2;
 
@@ -142,7 +142,7 @@ describe('inside-facing wall text', () => {
           surfaceText: {
             walls: { back: 'CABLES' },
             ...(face === 'inside' ? { wallFaces: { back: 'inside' as const } } : {}),
-            style: { anchor: 'center' },
+            allWallsStyle: { anchor: 'center' },
             insideStyle: { anchor: 'left' },
             wallStyles: { back: { anchor: 'left' } },
           },

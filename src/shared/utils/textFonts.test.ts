@@ -20,7 +20,7 @@ describe('collectTextFontFamilies', () => {
         surfaceText: {
           lidText: 'Lid',
           walls: { front: 'Front' },
-          style: { font: 'poppins' },
+          allWallsStyle: { font: 'poppins' },
           lidStyle: { font: 'barlow-condensed' },
           wallStyles: { front: { font: 'jetbrains-mono' } },
         },

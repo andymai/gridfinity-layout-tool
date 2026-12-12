@@ -22,7 +22,7 @@ describe('CutterProfileSection', () => {
 
   it('switches to a fresh slot profile', () => {
     render(<CutterProfileSection node={cutterNode()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Slot' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Slot' }));
     const s = useDesignerStore.getState();
     if (s.structure?.kind !== 'assembly') throw new Error('no assembly');
     const node = findAssemblyPart(s.structure.parts, cutterNode().id);

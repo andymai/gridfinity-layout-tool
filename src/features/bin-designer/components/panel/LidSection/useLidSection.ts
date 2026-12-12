@@ -60,7 +60,7 @@ import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { lidWallBottomZ } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { lidCutoutsAllowed } from '@/shared/utils/lidCutoutPlan';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
-import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
+import { MAX_LID_CUTOUTS, resolveLidTextStyle } from '@/features/bin-designer/types';
 import {
   checkLidCompatibility,
   computeDisabledRails,
@@ -569,12 +569,7 @@ export function useLidSection() {
     : isPartialMask(params.cellMask)
       ? t('binDesigner.lid.text.disabledPolygon')
       : undefined;
-  // Effective mode, resolved through the same three layers the worker uses: the
-  // design defaults, the style shared by every surface, then the lid's own.
-  const textMode =
-    params.surfaceText?.lidStyle?.mode ??
-    params.surfaceText?.style?.mode ??
-    params.textDefaults.mode;
+  const textMode = resolveLidTextStyle(params.textDefaults, params.surfaceText).mode;
 
   // Adapter so the deferred-commit input (shared with compartment labels) can
   // take the store action by reference; the id slot is unused for the lid.

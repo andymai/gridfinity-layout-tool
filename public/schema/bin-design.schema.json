@@ -2800,24 +2800,30 @@
           "x-constant": {
             "enum": "WALL_TEXT_ALIGNS"
           },
-          "description": "Older vertical alignment for all wall text. The importer moves it into style.anchor, so new files set style.anchor instead."
+          "description": "Older vertical alignment for all wall text. The importer moves it into the anchor of allWallsStyle, and of lidStyle and floorStyle where that text exists, so new files set those instead."
         },
         "style": {
-          "$ref": "#/$defs/TextStyleOverride"
+          "$ref": "#/$defs/TextStyleOverride",
+          "description": "Older style shared by every surface. The importer moves it under allWallsStyle, lidStyle and floorStyle where that surface has text, then drops it. New files set those instead."
+        },
+        "allWallsStyle": {
+          "$ref": "#/$defs/TextStyleOverride",
+          "description": "Style for the text on all four walls, applied over textDefaults. It does not style the lid or floor text."
         },
         "lidStyle": {
-          "$ref": "#/$defs/TextStyleOverride"
+          "$ref": "#/$defs/TextStyleOverride",
+          "description": "Style for the lid text, applied over textDefaults."
         },
         "floorStyle": {
           "$ref": "#/$defs/TextStyleOverride",
-          "description": "Style for the floor text, applied over style. A through-cut engraves instead."
+          "description": "Style for the floor text, applied over textDefaults. A through-cut engraves instead."
         },
         "wallStyles": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/TextStyleOverride"
           },
-          "description": "Per-wall style overrides keyed by side. Applied over insideStyle."
+          "description": "Per-wall style overrides keyed by side. Applied over allWallsStyle and insideStyle."
         },
         "wallFaces": {
           "type": "object",
@@ -2831,7 +2837,7 @@
         },
         "insideStyle": {
           "$ref": "#/$defs/TextStyleOverride",
-          "description": "Style for inside-facing wall text, applied over style. Dropped on load when no wall faces inside."
+          "description": "Style for inside-facing wall text, applied over allWallsStyle. Dropped on load when no wall faces inside."
         }
       }
     },

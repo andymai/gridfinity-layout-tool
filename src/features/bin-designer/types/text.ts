@@ -4,8 +4,8 @@
  *
  * Scoping is layered. `TextStyleDefaults` lives on `BinParams.textDefaults`
  * (design-wide); an instance may attach a `TextStyleOverride` selecting any
- * subset of those fields. Surface text adds a third layer: a shared style over
- * the defaults, then a per-surface style over that. {@link resolveTextStyle}
+ * subset of those fields. Surface text layers a per-surface style over the
+ * defaults (walls add a layer for all four walls first). {@link resolveTextStyle}
  * is the only place that ordering is expressed.
  *
  * Every field added after the original six defaults to the behaviour that
@@ -432,9 +432,9 @@ export function isTextQuarterTurn(value: unknown): value is TextQuarterTurn {
 }
 
 /**
- * Text on the design's exterior surfaces. One shared style for all surface
- * text (merged over `BinParams.textDefaults`), optionally refined per surface,
- * with a string per surface.
+ * Text on the design's exterior surfaces: a string per surface, each styled
+ * by its own layers over `BinParams.textDefaults`. No layer is shared between
+ * the walls, the lid and the floor.
  *
  * Absent object or absent/empty strings mean no surface text; store setters
  * drop the key entirely rather than persisting `{}` so pre-feature designs
@@ -470,15 +470,21 @@ export interface SurfaceTextConfig {
    * walls occupied by slots (slotted style).
    */
   readonly walls?: Partial<Record<WallTextSide, string>>;
-  /** Legacy shared vertical alignment. Migrated into `style.anchor`. */
+  /** Legacy shared vertical alignment. Migrated into the wall, lid and floor layers. */
   readonly wallAlign?: WallTextVerticalAlign;
-  /** Shared style for all surface text, merged over `textDefaults`. */
+  /**
+   * Legacy style once shared by every surface. `migrateSurfaceText` moves it
+   * into {@link allWallsStyle}, {@link lidStyle} and {@link floorStyle} and
+   * drops it; no resolver reads it.
+   */
   readonly style?: TextStyleOverride;
-  /** Lid-only refinement, merged over {@link style}. */
+  /** Style for the four walls, merged over `textDefaults`. */
+  readonly allWallsStyle?: TextStyleOverride;
+  /** Lid style, merged over `textDefaults`. */
   readonly lidStyle?: TextStyleOverride;
-  /** Floor-only refinement, merged over {@link style}. */
+  /** Floor style, merged over `textDefaults`. */
   readonly floorStyle?: TextStyleOverride;
-  /** Per-wall refinement, merged over {@link style} and {@link insideStyle}. */
+  /** Per-wall refinement, merged over {@link allWallsStyle} and {@link insideStyle}. */
   readonly wallStyles?: Partial<Record<WallTextSide, TextStyleOverride>>;
   /**
    * Walls whose caption sits on the inner face. Only `'inside'` is stored: an
@@ -487,7 +493,7 @@ export interface SurfaceTextConfig {
    */
   readonly wallFaces?: Partial<Record<WallTextSide, WallTextFace>>;
   /**
-   * Refinement for inside-facing captions, merged over {@link style}. Present
+   * Refinement for inside-facing captions, merged over {@link allWallsStyle}. Present
    * only while some wall faces inside, for the same fingerprint reason.
    */
   readonly insideStyle?: TextStyleOverride;
@@ -508,21 +514,28 @@ export function resolveWallTextStyle(
 ): TextStyleDefaults & { readonly fontSizeOverride?: number } {
   return resolveTextStyle(
     defaults,
-    surfaceText?.style,
+    surfaceText?.allWallsStyle,
     wallTextFace(surfaceText, side) === 'inside' ? surfaceText?.insideStyle : undefined,
     surfaceText?.wallStyles?.[side]
   );
 }
 
+export function resolveLidTextStyle(
+  defaults: TextStyleDefaults,
+  surfaceText: SurfaceTextConfig | undefined
+): TextStyleDefaults & { readonly fontSizeOverride?: number } {
+  return resolveTextStyle(defaults, surfaceText?.lidStyle);
+}
+
 /**
  * The floor caption's style. A floor has a base under it, so nothing can be
- * cut through: a through-cut inherited from the shared style engraves instead.
+ * cut through: a through-cut engraves instead.
  */
 export function resolveFloorTextStyle(
   defaults: TextStyleDefaults,
   surfaceText: SurfaceTextConfig | undefined
 ): TextStyleDefaults & { readonly fontSizeOverride?: number } {
-  const style = resolveTextStyle(defaults, surfaceText?.style, surfaceText?.floorStyle);
+  const style = resolveTextStyle(defaults, surfaceText?.floorStyle);
   return style.mode === 'through-cut' ? { ...style, mode: 'engrave' } : style;
 }
 

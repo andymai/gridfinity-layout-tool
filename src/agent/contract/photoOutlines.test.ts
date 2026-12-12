@@ -161,6 +161,9 @@ describe('formatReadPhotoOutlines', () => {
 
     expect(new Set(second).size).toBe(PHOTO_SCALES.length);
     for (const line of second) expect(line).toMatch(/^The mm sizes use /);
+    for (const kind of PHOTO_SCALES) {
+      expect(formatReadPhotoOutlines(traced({ kind }))).not.toContain('Draw a ruler');
+    }
   });
 
   it('gives the sides in pixels with the size of the photo when nothing gives a scale', () => {
@@ -172,6 +175,20 @@ describe('formatReadPhotoOutlines', () => {
     );
     expect(text).toContain('- t1: 668 x 217 px. In the photo:');
     expect(text).not.toContain(' mm (');
+  });
+
+  it('sends a ruler in a photo with no scale to Draw a ruler, and takes no scale from its outlines', () => {
+    const text = formatReadPhotoOutlines(traced(null, [inPixels(pliers)]));
+
+    expect(text).toContain('Take no scale from its outlines');
+    expect(text).toContain('Draw a ruler marks a known length on it');
+    expect(text).toContain('(read_page /cutouts/photo-trace)');
+  });
+
+  it('asks for each outline id with its tool in the answer, which a later question needs', () => {
+    expect(formatReadPhotoOutlines(traced())).toContain(
+      'name each outline id with its tool, such as "t1, the scraper": a later question does not see the photo.'
+    );
   });
 
   it('names an outline over almost all of the photo as the surface, and no smaller one', () => {

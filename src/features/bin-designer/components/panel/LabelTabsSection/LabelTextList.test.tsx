@@ -140,7 +140,7 @@ describe('LabelTextList', () => {
 
   it('switches the list between per-compartment and per-row', () => {
     const props = renderList();
-    fireEvent.click(screen.getByRole('button', { name: 'One per row' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'One per row' }));
     expect(props.onToggleSpan).toHaveBeenCalledWith(true);
   });
 
