@@ -4,6 +4,7 @@
  */
 
 import type { TextMode } from '@/features/bin-designer/types';
+import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
@@ -28,6 +29,7 @@ export function LidTextSection() {
         checked={state.isOpen}
         onChange={handlers.toggleLidText}
         disabledReason={state.disabledReason}
+        badge={<FeatureTip tip="lidText" feature={t('binDesigner.lid.section.text')} />}
         primaryControls={
           <>
             <CompartmentTextInput

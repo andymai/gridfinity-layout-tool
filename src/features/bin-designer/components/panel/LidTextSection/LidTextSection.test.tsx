@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { LidTextSection } from './LidTextSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resolveLidTextStyle } from '@/features/bin-designer/types';
+import en from '@/i18n/locales/en';
 
 function resetStore(overrides: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
   useDesignerStore.setState({
@@ -14,9 +16,10 @@ function resetStore(overrides: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
 
 /** The style controls sit in the caption's style row, closed at first. */
 function openStyleRow(): void {
+  // The section's play dot is a collapsed button too.
   const row = screen
-    .getAllByRole('button')
-    .find((button) => button.getAttribute('aria-expanded') === 'false');
+    .getAllByRole('button', { expanded: false })
+    .find((button) => !button.getAttribute('aria-label')?.startsWith('Watch a clip'));
   if (row === undefined) throw new Error('no closed style row');
   fireEvent.click(row);
 }
@@ -122,6 +125,14 @@ describe('LidTextSection style row (#5828)', () => {
 describe('LidTextSection (#2695)', () => {
   beforeEach(() => {
     resetStore();
+  });
+
+  it('plays a clip of lid text from the dot beside its toggle', async () => {
+    resetStore({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+    const user = userEvent.setup();
+    render(<LidTextSection />);
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Lid text' }));
+    expect(screen.getByText(en['binDesigner.featureTip.lidText'])).toBeInTheDocument();
   });
 
   it('reveals the text input only after the toggle is switched on', () => {

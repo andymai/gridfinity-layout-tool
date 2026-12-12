@@ -206,7 +206,13 @@ export function BaseSection() {
               label={t('binDesigner.base.magnetCrushRibs')}
               checked={state.magnetCrushRibs}
               onChange={() => handlers.setMagnetCrushRibs(!state.magnetCrushRibs)}
-              info={t('binDesigner.base.magnetCrushRibsHint')}
+              badge={
+                <FeatureTip
+                  tip="magnetCrushRibs"
+                  feature={t('binDesigner.base.magnetCrushRibs')}
+                  detail={t('binDesigner.base.magnetCrushRibsHint')}
+                />
+              }
             />
             <FeatureToggle
               label={t('binDesigner.base.magnetChamfer')}
@@ -241,6 +247,7 @@ export function BaseSection() {
               checked={state.hasScrew}
               onChange={handlers.toggleScrew}
               disabledReason={handlers.screwDisabledReason}
+              badge={<FeatureTip tip="screwHoles" feature={t('binDesigner.base.screwHoles')} />}
               valueSummary={`\u00f8${state.base.screwDiameter}mm`}
             >
               <SliderInput

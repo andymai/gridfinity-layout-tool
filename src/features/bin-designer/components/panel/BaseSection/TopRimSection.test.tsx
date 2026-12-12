@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { TopRimSection } from './TopRimSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import en from '@/i18n/locales/en';
 
 describe('TopRimSection', () => {
   beforeEach(() => {
@@ -20,6 +21,14 @@ describe('TopRimSection', () => {
     expect(screen.getByRole('switch', { name: 'Stacking lip' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Lip peak' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Lip notches' })).toBeInTheDocument();
+  });
+
+  it('plays a clip of the stacking lip, with its explanation under it', async () => {
+    const user = userEvent.setup();
+    render(<TopRimSection />);
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Stacking lip' }));
+    expect(screen.getByText(en['binDesigner.featureTip.stackingLip'])).toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.base.stackingLip.hint'])).toBeInTheDocument();
   });
 
   it('offers plain-rim rounding, stores its toggle, and limits radius for thinner walls', async () => {

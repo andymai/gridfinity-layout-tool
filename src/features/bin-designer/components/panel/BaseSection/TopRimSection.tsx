@@ -8,6 +8,7 @@ import { SegmentedControl, SliderInput } from '@/design-system';
 import { LIP_TIP_STYLES } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import type { LipNotchBlocker } from '@/shared/utils/lipNotchPlan';
+import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { FieldLabel, OptionNotes, SubHeader } from '../shared';
 import { useBaseSection } from './useBaseSection';
@@ -35,7 +36,13 @@ export function TopRimSection() {
         label={t('assembledHeight.stackingLip')}
         checked={state.base.stackingLip}
         onChange={handlers.toggleStackingLip}
-        info={t('binDesigner.base.stackingLip.hint')}
+        badge={
+          <FeatureTip
+            tip="stackingLip"
+            feature={t('assembledHeight.stackingLip')}
+            detail={t('binDesigner.base.stackingLip.hint')}
+          />
+        }
         disabledReason={state.slanted ? t('binDesigner.slant.noStackingLip') : undefined}
       />
       {!state.base.stackingLip && (

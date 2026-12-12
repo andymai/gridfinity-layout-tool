@@ -25,6 +25,10 @@ import drainageHolesDark from './clips/drainageHoles.dark.mp4';
 import drainageHolesDarkPoster from './clips/drainageHoles.dark.webp';
 import drainageHolesLight from './clips/drainageHoles.light.mp4';
 import drainageHolesLightPoster from './clips/drainageHoles.light.webp';
+import floorTextDark from './clips/floorText.dark.mp4';
+import floorTextDarkPoster from './clips/floorText.dark.webp';
+import floorTextLight from './clips/floorText.light.mp4';
+import floorTextLightPoster from './clips/floorText.light.webp';
 import halfSocketsDark from './clips/halfSockets.dark.mp4';
 import halfSocketsDarkPoster from './clips/halfSockets.dark.webp';
 import halfSocketsLight from './clips/halfSockets.light.mp4';
@@ -53,10 +57,18 @@ import lidsDark from './clips/lids.dark.mp4';
 import lidsDarkPoster from './clips/lids.dark.webp';
 import lidsLight from './clips/lids.light.mp4';
 import lidsLightPoster from './clips/lids.light.webp';
+import lidTextDark from './clips/lidText.dark.mp4';
+import lidTextDarkPoster from './clips/lidText.dark.webp';
+import lidTextLight from './clips/lidText.light.mp4';
+import lidTextLightPoster from './clips/lidText.light.webp';
 import lightweightFloorDark from './clips/lightweightFloor.dark.mp4';
 import lightweightFloorDarkPoster from './clips/lightweightFloor.dark.webp';
 import lightweightFloorLight from './clips/lightweightFloor.light.mp4';
 import lightweightFloorLightPoster from './clips/lightweightFloor.light.webp';
+import magnetCrushRibsDark from './clips/magnetCrushRibs.dark.mp4';
+import magnetCrushRibsDarkPoster from './clips/magnetCrushRibs.dark.webp';
+import magnetCrushRibsLight from './clips/magnetCrushRibs.light.mp4';
+import magnetCrushRibsLightPoster from './clips/magnetCrushRibs.light.webp';
 import magnetHolesDark from './clips/magnetHoles.dark.mp4';
 import magnetHolesDarkPoster from './clips/magnetHoles.dark.webp';
 import magnetHolesLight from './clips/magnetHoles.light.mp4';
@@ -81,10 +93,18 @@ import scoopsDark from './clips/scoops.dark.mp4';
 import scoopsDarkPoster from './clips/scoops.dark.webp';
 import scoopsLight from './clips/scoops.light.mp4';
 import scoopsLightPoster from './clips/scoops.light.webp';
+import screwHolesDark from './clips/screwHoles.dark.mp4';
+import screwHolesDarkPoster from './clips/screwHoles.dark.webp';
+import screwHolesLight from './clips/screwHoles.light.mp4';
+import screwHolesLightPoster from './clips/screwHoles.light.webp';
 import slantDark from './clips/slant.dark.mp4';
 import slantDarkPoster from './clips/slant.dark.webp';
 import slantLight from './clips/slant.light.mp4';
 import slantLightPoster from './clips/slant.light.webp';
+import stackingLipDark from './clips/stackingLip.dark.mp4';
+import stackingLipDarkPoster from './clips/stackingLip.dark.webp';
+import stackingLipLight from './clips/stackingLip.light.mp4';
+import stackingLipLightPoster from './clips/stackingLip.light.webp';
 import taperWallsDark from './clips/taperWalls.dark.mp4';
 import taperWallsDarkPoster from './clips/taperWalls.dark.webp';
 import taperWallsLight from './clips/taperWalls.light.mp4';
@@ -127,7 +147,12 @@ export type FeatureTipId =
   | 'detachableFeet'
   | 'halfSockets'
   | 'interiorFillet'
-  | 'taperWalls';
+  | 'taperWalls'
+  | 'stackingLip'
+  | 'screwHoles'
+  | 'magnetCrushRibs'
+  | 'floorText'
+  | 'lidText';
 
 export interface FeatureTipClip {
   readonly video: string;
@@ -317,6 +342,41 @@ export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTip>> = {
     clips: {
       light: { video: taperWallsLight, poster: taperWallsLightPoster },
       dark: { video: taperWallsDark, poster: taperWallsDarkPoster },
+    },
+  },
+  stackingLip: {
+    captionKey: 'binDesigner.featureTip.stackingLip',
+    clips: {
+      light: { video: stackingLipLight, poster: stackingLipLightPoster },
+      dark: { video: stackingLipDark, poster: stackingLipDarkPoster },
+    },
+  },
+  screwHoles: {
+    captionKey: 'binDesigner.featureTip.screwHoles',
+    clips: {
+      light: { video: screwHolesLight, poster: screwHolesLightPoster },
+      dark: { video: screwHolesDark, poster: screwHolesDarkPoster },
+    },
+  },
+  magnetCrushRibs: {
+    captionKey: 'binDesigner.featureTip.magnetCrushRibs',
+    clips: {
+      light: { video: magnetCrushRibsLight, poster: magnetCrushRibsLightPoster },
+      dark: { video: magnetCrushRibsDark, poster: magnetCrushRibsDarkPoster },
+    },
+  },
+  floorText: {
+    captionKey: 'binDesigner.featureTip.floorText',
+    clips: {
+      light: { video: floorTextLight, poster: floorTextLightPoster },
+      dark: { video: floorTextDark, poster: floorTextDarkPoster },
+    },
+  },
+  lidText: {
+    captionKey: 'binDesigner.featureTip.lidText',
+    clips: {
+      light: { video: lidTextLight, poster: lidTextLightPoster },
+      dark: { video: lidTextDark, poster: lidTextDarkPoster },
     },
   },
 };

@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FloorTextSection } from './FloorTextSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resolveFloorTextStyle } from '@/features/bin-designer/types';
+import en from '@/i18n/locales/en';
 
 describe('FloorTextSection', () => {
   beforeEach(() => {
@@ -18,6 +20,14 @@ describe('FloorTextSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     expect(screen.getByRole('radio', { name: 'Engrave' })).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Cut through' })).not.toBeInTheDocument();
+  });
+
+  it('plays a clip of floor text, with where it sits under it', async () => {
+    const user = userEvent.setup();
+    render(<FloorTextSection />);
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Floor text' }));
+    expect(screen.getByText(en['binDesigner.featureTip.floorText'])).toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.floor.text.hint'])).toBeInTheDocument();
   });
 
   it('captions the position and rotation pickers', () => {

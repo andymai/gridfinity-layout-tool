@@ -59,6 +59,13 @@ describe('BaseSection', () => {
     expect(screen.getByText(en['binDesigner.featureTip.magnetHoles'])).toBeInTheDocument();
   });
 
+  it('plays a clip of the screw holes from the dot beside their toggle', async () => {
+    const user = userEvent.setup();
+    render(<BaseSection />);
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Screw holes' }));
+    expect(screen.getByText(en['binDesigner.featureTip.screwHoles'])).toBeInTheDocument();
+  });
+
   it('plays a clip of the lightweight floor from the dot beside its toggle', async () => {
     const user = userEvent.setup();
     render(<BaseSection />);
@@ -315,6 +322,15 @@ describe('BaseSection magnet press-fit options', () => {
       params: { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet' } },
       ui: { ...DEFAULT_UI_STATE },
     });
+  });
+
+  it('plays a clip of the crush ribs, with their explanation under it', async () => {
+    const user = userEvent.setup();
+    render(<BaseSection />);
+    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Crush ribs' }));
+    expect(screen.getByText(en['binDesigner.featureTip.magnetCrushRibs'])).toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.base.magnetCrushRibsHint'])).toBeInTheDocument();
   });
 
   it('stores crush ribs as present-or-absent, never false', async () => {
