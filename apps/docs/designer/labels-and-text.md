@@ -125,7 +125,7 @@ Wall text puts a caption on the side of the bin, on the outside or the inside.
 2. Type text in the box for each wall that needs it.
 3. Under each box, pick <Ui k="binDesigner.walls.text.face.outside" /> or <Ui k="binDesigner.walls.text.face.inside" />.
 
-The style row under the wall boxes sets the finish and the position for all four walls. Lid and floor text have their own style rows. See [Give a caption its own style](#give-a-caption-its-own-style).
+The style row under the wall boxes sets the finish and the position for all four walls. Inside text has its own position picker under that row. Lid and floor text have their own style rows. See [Give a caption its own style](#give-a-caption-its-own-style).
 
 Inside text reads from inside the bin, so a caption on the back wall faces you when you open the drawer. The text goes in the clear area of each wall, away from cutouts and handles. Inside text also stays clear of dividers, scoops and label tabs. A solid bin has no inside face, and custom-shape bins take no wall text.
 

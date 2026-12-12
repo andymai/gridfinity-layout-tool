@@ -6,12 +6,9 @@ import type { TextAnchor, TextMode, TextStyleOverride } from '@/features/bin-des
 import { hasOwnTextStyle } from '@/features/bin-designer/types';
 
 interface CaptionStyleRowProps {
-  /** The caption's own style layer: `allWallsStyle`, `lidStyle` or `floorStyle`. */
   readonly layer: TextStyleOverride | undefined;
-  /** The caption's resolved finish and position, shown while it has a layer. */
   readonly finish: TextMode;
   readonly anchor: TextAnchor;
-  /** Drops the whole layer, so the caption follows the shared look again. */
   readonly onReset: () => void;
   readonly children: ReactNode;
 }

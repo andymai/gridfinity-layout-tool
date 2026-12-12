@@ -220,6 +220,24 @@ describe('WallTextSection', () => {
     expect(st?.style?.anchor).toBeUndefined();
   });
 
+  it('keeps the inside position outside the shared style row', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        surfaceText: { walls: { back: 'Spoons' }, wallFaces: { back: 'inside' } },
+      },
+      ui: { ...DEFAULT_UI_STATE },
+    });
+    render(<WallTextSection />);
+    const inside = screen.getByRole('radiogroup', { name: 'Inside wall text position' });
+    fireEvent.click(within(inside).getByRole('radio', { name: 'Center' }));
+    expect(useDesignerStore.getState().params.surfaceText?.insideStyle?.anchor).toBe('center');
+    expect(screen.getByRole('button', { name: 'Shared style' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+  });
+
   it('disables the inside face on a solid bin', () => {
     useDesignerStore.setState({
       params: {

@@ -92,38 +92,29 @@ export function WallTextSection() {
                   <span className="block text-label text-content-tertiary">
                     {t('binDesigner.type.anchor')}
                   </span>
-                  {state.anyWallTextInside ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <span className="block text-label text-content-tertiary">
-                          {t('binDesigner.walls.text.face.outside')}
-                        </span>
-                        <AnchorPicker
-                          value={state.wallTextAnchor}
-                          onChange={handlers.setSurfaceTextAnchor}
-                          label={t('binDesigner.walls.text.anchorOutside')}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <span className="block text-label text-content-tertiary">
-                          {t('binDesigner.walls.text.face.inside')}
-                        </span>
-                        <AnchorPicker
-                          value={state.insideTextAnchor}
-                          onChange={handlers.setInsideTextAnchor}
-                          label={t('binDesigner.walls.text.anchorInside')}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <AnchorPicker
-                      value={state.wallTextAnchor}
-                      onChange={handlers.setSurfaceTextAnchor}
-                      label={t('binDesigner.walls.text.anchor')}
-                    />
-                  )}
+                  <AnchorPicker
+                    value={state.wallTextAnchor}
+                    onChange={handlers.setSurfaceTextAnchor}
+                    label={
+                      state.anyWallTextInside
+                        ? t('binDesigner.walls.text.anchorOutside')
+                        : t('binDesigner.walls.text.anchor')
+                    }
+                  />
                 </div>
               </CaptionStyleRow>
+              {/* `insideStyle` is not the row's layer, so its picker stays
+                  outside the row that Reset and the summary describe. */}
+              {state.anyWallTextInside && (
+                <div className="space-y-1">
+                  <FieldLabel>{t('binDesigner.walls.text.anchorInside')}</FieldLabel>
+                  <AnchorPicker
+                    value={state.insideTextAnchor}
+                    onChange={handlers.setInsideTextAnchor}
+                    label={t('binDesigner.walls.text.anchorInside')}
+                  />
+                </div>
+              )}
               <p className="text-label leading-relaxed text-content-tertiary">
                 {t('binDesigner.type.secondLineHint')}
               </p>
