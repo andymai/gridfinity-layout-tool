@@ -1,7 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
-import type { PrintSettings } from '@/shared/printSettings';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { Stepper } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
@@ -9,6 +8,7 @@ import { useTranslation } from '@/i18n';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
+import { browserLanguages, costCurrency } from '@/shared/printSettings/currency';
 import { CurrencyField } from './CurrencyField';
 
 type NumericPrintKey = 'filamentCostPerKg' | 'layerHeightMm' | 'infillPercent' | 'nozzleSizeMm';
@@ -23,6 +23,7 @@ interface PrintFieldConfig {
   decimals: number;
   /** A price in some currencies runs to six digits, more than the default box holds. */
   wide?: boolean;
+  infoKey?: string;
 }
 
 const PRINT_FIELDS: PrintFieldConfig[] = [
@@ -35,6 +36,7 @@ const PRINT_FIELDS: PrintFieldConfig[] = [
     step: PRINT_SETTINGS_CONSTRAINTS.COST_STEP,
     decimals: 0,
     wide: true,
+    infoKey: 'settings.filamentCostPerKgInfo',
   },
   {
     key: 'layerHeightMm',
@@ -83,8 +85,23 @@ export function PrintTab() {
     }))
   );
 
-  const setPrintValue = (key: NumericPrintKey, value: PrintSettings[NumericPrintKey]) => {
-    updateSetting('printSettings', { ...printSettings, [key]: value });
+  const setPrintValue = (key: NumericPrintKey, value: number) => {
+    updateSetting('printSettings', {
+      ...printSettings,
+      [key]: value,
+      // A typed price keeps its currency, also on a device in another region.
+      ...(key === 'filamentCostPerKg' ? { currency: cost.currency } : {}),
+    });
+  };
+
+  const setCurrency = (currency: string | null) => {
+    const same = costCurrency(currency, browserLanguages()) === cost.currency;
+    updateSetting('printSettings', {
+      ...printSettings,
+      currency,
+      // A price typed in one currency means nothing in another.
+      ...(same ? {} : { filamentCostPerKg: null }),
+    });
   };
 
   return (
@@ -97,19 +114,19 @@ export function PrintTab() {
       >
         <div className="space-y-3 text-xs text-content-secondary">
           <SettingsRow label={t('settings.currency')}>
-            <CurrencyField
-              value={printSettings.currency}
-              onChange={(currency) =>
-                updateSetting('printSettings', { ...printSettings, currency })
-              }
-            />
+            <CurrencyField value={printSettings.currency} onChange={setCurrency} />
           </SettingsRow>
           {PRINT_FIELDS.map((field) => {
-            const value = printSettings[field.key];
+            const value = field.key === 'filamentCostPerKg' ? cost.perKg : printSettings[field.key];
             const unit =
               field.key === 'filamentCostPerKg' ? `${cost.sign}${field.unit}` : field.unit;
             return (
-              <SettingsRow key={field.key} label={t(field.labelKey)} unit={unit}>
+              <SettingsRow
+                key={field.key}
+                label={t(field.labelKey)}
+                info={field.infoKey === undefined ? undefined : t(field.infoKey)}
+                unit={unit}
+              >
                 <div className={field.wide ? 'w-28' : undefined}>
                   <Stepper
                     size="sm"

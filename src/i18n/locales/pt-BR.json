@@ -4822,6 +4822,7 @@
   "settings.currency": "Moeda",
   "settings.currencyAuto": "Conforme minha região ({code})",
   "settings.filamentCostPerKg": "Custo do filamento",
+  "settings.filamentCostPerKgInfo": "Até você digitar seu próprio preço, as estimativas usam um preço típico de um carretel de PLA de 1 kg nesta moeda.",
   "settings.gridSettings": "Configurações da Grade",
   "settings.gridfinityStandardMm": "Gridfinity padrão: {value}mm",
   "settings.groups.advanced": "Avançado",

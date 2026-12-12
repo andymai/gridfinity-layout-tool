@@ -131,6 +131,26 @@ describe('loadSettings - split mode', () => {
   });
 });
 
+describe('loadSettings - filament price', () => {
+  const savedPrice = (printSettings: Record<string, unknown>) => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { printSettings } });
+    return loadSettings().printSettings.filamentCostPerKg;
+  };
+
+  it('reads the old default, 20 with no currency, as the typical price', () => {
+    expect(savedPrice({ filamentCostPerKg: 20 })).toBeNull();
+    expect(savedPrice({ filamentCostPerKg: 20, currency: null })).toBeNull();
+  });
+
+  it('keeps a typed price, and reads one that is not a price as the typical price', () => {
+    expect(savedPrice({ filamentCostPerKg: 20, currency: 'GBP' })).toBe(20);
+    expect(savedPrice({ filamentCostPerKg: 25 })).toBe(25);
+    expect(savedPrice({ filamentCostPerKg: null })).toBeNull();
+    expect(savedPrice({ filamentCostPerKg: 'cheap' })).toBeNull();
+    expect(savedPrice({ filamentCostPerKg: -3 })).toBeNull();
+  });
+});
+
 describe('loadSettings - currency', () => {
   it('keeps a stored currency code', () => {
     vi.mocked(loadFromLocalStorage).mockReturnValue({

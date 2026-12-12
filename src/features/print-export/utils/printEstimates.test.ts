@@ -1,3 +1,4 @@
+import { typicalCostPerKg } from '@/shared/printSettings/currency';
 import { describe, it, expect } from 'vitest';
 import {
   calcFilamentCost,
@@ -84,7 +85,8 @@ describe('printEstimates', () => {
 
     it('uses default constants correctly', () => {
       expect(DEFAULT_METERS_PER_KG).toBe(330);
-      expect(DEFAULT_COST_PER_KG).toBe(DEFAULT_PRINT_SETTINGS.filamentCostPerKg);
+      // The print list falls back to the US price where no setting reaches it.
+      expect(DEFAULT_COST_PER_KG).toBe(typicalCostPerKg('USD'));
     });
   });
 

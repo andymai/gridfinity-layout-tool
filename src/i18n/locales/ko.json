@@ -4717,6 +4717,7 @@
   "settings.currency": "통화",
   "settings.currencyAuto": "내 지역에 맞춤 ({code})",
   "settings.filamentCostPerKg": "필라멘트 비용",
+  "settings.filamentCostPerKgInfo": "직접 가격을 입력하기 전까지는 이 통화 기준 PLA 1kg 스풀의 일반적인 가격으로 추정합니다.",
   "settings.gridSettings": "그리드 설정",
   "settings.gridfinityStandardMm": "표준 Gridfinity: {value}mm",
   "settings.groups.advanced": "고급",

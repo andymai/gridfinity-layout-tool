@@ -183,6 +183,17 @@ describe('standardBinVolume', () => {
       expect(est.metersFilament).toBeLessThan(6.13 * 1.1);
     });
 
+    it('prices a bin at the typical price of the currency when no price is set', () => {
+      const price = (filamentCostPerKg: number | null) =>
+        estimateStandardBinFilament(2, 2, 3, {
+          ...DEFAULT_PRINT_SETTINGS,
+          filamentCostPerKg,
+          currency: 'GBP',
+        }).cost;
+      expect(price(null)).toBeGreaterThan(0);
+      expect(price(null)).toBe(price(17));
+    });
+
     it('leaves the cost unrounded, for the display to round to the currency', () => {
       const est = estimateStandardBinFilament(2, 2, 3, {
         ...DEFAULT_PRINT_SETTINGS,

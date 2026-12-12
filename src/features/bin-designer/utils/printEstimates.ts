@@ -51,6 +51,7 @@ import {
   detachableFeetVolume,
   type PrintSettings,
 } from '@/shared/printSettings';
+import { costPerKg } from '@/shared/printSettings/currency';
 import { hasDetachableFeet, isRectangularCompartment } from '@/shared/types/bin';
 import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import {
@@ -126,7 +127,7 @@ export function estimateFromVolume(
   const baseExtrusionMinutes = metersFilament * MINUTES_PER_METER;
   const printTimeMinutes = OVERHEAD_MINUTES + scalePrintTime(baseExtrusionMinutes, printSettings);
 
-  const cost = (gramsFilament / 1000) * printSettings.filamentCostPerKg;
+  const cost = (gramsFilament / 1000) * costPerKg(printSettings);
 
   return {
     volumeMm3: Math.round(volumeMm3),

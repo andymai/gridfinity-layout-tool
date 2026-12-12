@@ -5032,6 +5032,7 @@
   "settings.currency": "Waluta",
   "settings.currencyAuto": "Zgodnie z moim regionem ({code})",
   "settings.filamentCostPerKg": "Koszt filamentu",
+  "settings.filamentCostPerKgInfo": "Dopóki nie wpiszesz własnej ceny, szacunki używają typowej ceny szpuli PLA 1 kg w tej walucie.",
   "settings.gridSettings": "Ustawienia siatki",
   "settings.gridfinityStandardMm": "Standard Gridfinity: {value} mm",
   "settings.groups.advanced": "Zaawansowane",

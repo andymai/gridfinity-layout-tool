@@ -234,6 +234,14 @@ describe('pickSyncedSettings', () => {
     expect(withCurrency('euro')).toBeNull();
   });
 
+  it('carries no price as null, not as zero', () => {
+    const synced = pickSyncedSettings({
+      ...DEFAULT_SETTINGS,
+      printSettings: { ...DEFAULT_SETTINGS.printSettings, filamentCostPerKg: null },
+    });
+    expect(synced.printSettings.filamentCostPerKg).toBeNull();
+  });
+
   it('carries none of the device settings', () => {
     expect(Object.keys(pickSyncedSettings(DEFAULT_SETTINGS)).sort()).toEqual([
       'defaultPrintBedDepth',
@@ -268,6 +276,17 @@ describe('a remote copy', () => {
     expect(parseSyncedSettings({ printSettings: { currency: 'yen' } })).toEqual({
       printSettings: {},
     });
+  });
+
+  it('takes null as the typical price, and the old default with no currency as null', () => {
+    const cost = (printSettings: Record<string, unknown>) =>
+      parseSyncedSettings({ printSettings })?.printSettings?.filamentCostPerKg;
+    expect(cost({ filamentCostPerKg: null })).toBeNull();
+    expect(cost({ filamentCostPerKg: 20 })).toBeNull();
+    expect(cost({ filamentCostPerKg: 20, currency: null })).toBeNull();
+    expect(cost({ filamentCostPerKg: 20, currency: 'GBP' })).toBe(20);
+    expect(cost({ filamentCostPerKg: 25 })).toBe(25);
+    expect(cost({ filamentCostPerKg: 'cheap' })).toBeUndefined();
   });
 
   it('lays a remote currency over this device, and keeps its own when the copy has none', () => {

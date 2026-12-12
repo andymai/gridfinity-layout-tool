@@ -42,6 +42,7 @@ import { useLinkedDesignSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGr
 import { placedBinSplitGrid } from '@/shared/utils/splitFootCells';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useTranslation } from '@/i18n';
+import { costPerKg } from '@/shared/printSettings/currency';
 
 const DEFAULT_FILTERS: PrintListFilters = {
   hiddenCategoryIds: new Set<CategoryId>(),
@@ -97,10 +98,10 @@ export function usePrintList(): UsePrintListReturn {
   const [configOverrides, setConfigOverrides] = useState<Partial<PrintListConfig>>({});
   const config: PrintListConfig = useMemo(
     () => ({
-      filamentCostPerKg: configOverrides.filamentCostPerKg ?? printSettings.filamentCostPerKg,
+      filamentCostPerKg: configOverrides.filamentCostPerKg ?? costPerKg(printSettings),
       metersPerKg: configOverrides.metersPerKg ?? DEFAULT_METERS_PER_KG,
     }),
-    [printSettings.filamentCostPerKg, configOverrides]
+    [printSettings, configOverrides]
   );
 
   const { layout } = useLayoutStore(

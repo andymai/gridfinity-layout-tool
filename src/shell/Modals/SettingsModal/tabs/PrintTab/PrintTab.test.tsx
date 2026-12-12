@@ -1,9 +1,16 @@
 import type * as DesignSystem from '@/design-system';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { PrintTab } from './PrintTab';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
+const print = vi.hoisted(() => ({
+  filamentCostPerKg: 25 as number | null,
+  currency: 'EUR' as string | null,
+  layerHeightMm: 0.2,
+  infillPercent: 15,
+  nozzleSizeMm: 0.4,
+}));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -15,13 +22,7 @@ vi.mock('@/core/store', () => ({
   useSettingsStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       settings: {
-        printSettings: {
-          filamentCostPerKg: 20,
-          currency: 'EUR',
-          layerHeightMm: 0.2,
-          infillPercent: 15,
-          nozzleSizeMm: 0.4,
-        },
+        printSettings: { ...print },
       },
       updateSetting: mockUpdateSetting,
     }),
@@ -31,14 +32,32 @@ vi.mock('@/design-system', async (importActual) => {
   const actual = await importActual<typeof DesignSystem>();
   return {
     ...actual,
-    Stepper: ({ 'aria-label': ariaLabel }: { 'aria-label': string }) => (
-      <div data-testid={`stepper-${ariaLabel}`}>{ariaLabel}</div>
+    Stepper: ({
+      'aria-label': ariaLabel,
+      value,
+      onChange,
+    }: {
+      'aria-label': string;
+      value: number;
+      onChange: (next: number) => void;
+    }) => (
+      <input
+        data-testid={`stepper-${ariaLabel}`}
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
     ),
   };
 });
 
 vi.mock('@/shared/hooks/useCostFormat', () => ({
-  useCostFormat: () => ({ currency: 'EUR', sign: '€', format: (n: number) => `€${n}` }),
+  useCostFormat: () => ({
+    currency: 'EUR',
+    perKg: print.filamentCostPerKg ?? 18,
+    sign: '€',
+    format: (n: number) => `€${n}`,
+  }),
 }));
 
 vi.mock('@/shared/components/SettingsRow', () => ({
@@ -59,6 +78,12 @@ vi.mock('@/shared/components/SettingsRow', () => ({
 }));
 
 describe('PrintTab', () => {
+  beforeEach(() => {
+    mockUpdateSetting.mockClear();
+    print.filamentCostPerKg = 25;
+    print.currency = 'EUR';
+  });
+
   it('renders the print estimates heading', () => {
     render(<PrintTab />);
     expect(screen.getByText('settings.printEstimates')).toBeInTheDocument();
@@ -78,7 +103,7 @@ describe('PrintTab', () => {
     expect(screen.getByTestId('settings-row-settings.filamentCostPerKg')).toHaveTextContent('€/kg');
   });
 
-  it('saves a picked currency with the other print settings', () => {
+  it('saves a picked currency, with the typical price of the new one', () => {
     render(<PrintTab />);
     const field = screen.getByRole('combobox', { name: 'settings.currency' });
     fireEvent.focus(field);
@@ -86,7 +111,51 @@ describe('PrintTab', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Japanese YenJPY' }));
     expect(mockUpdateSetting).toHaveBeenCalledWith(
       'printSettings',
-      expect.objectContaining({ currency: 'JPY', filamentCostPerKg: 20 })
+      expect.objectContaining({ currency: 'JPY', filamentCostPerKg: null, infillPercent: 15 })
+    );
+  });
+
+  it('keeps a typed price when the picked currency is the one it is in', () => {
+    print.currency = null;
+    render(<PrintTab />);
+    const field = screen.getByRole('combobox', { name: 'settings.currency' });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: 'EUR' } });
+    fireEvent.click(screen.getByRole('option', { name: 'EuroEUR' }));
+    expect(mockUpdateSetting).toHaveBeenCalledWith(
+      'printSettings',
+      expect.objectContaining({ currency: 'EUR', filamentCostPerKg: 25 })
+    );
+  });
+
+  it('shows the typical price until the reader types one', () => {
+    print.filamentCostPerKg = null;
+    render(<PrintTab />);
+    expect(screen.getByRole('textbox', { name: 'settings.filamentCostPerKg' })).toHaveValue('18');
+  });
+
+  it('keeps a typed price in the currency it was typed in', () => {
+    print.filamentCostPerKg = null;
+    print.currency = null;
+    render(<PrintTab />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'settings.filamentCostPerKg' }), {
+      target: { value: '31' },
+    });
+    expect(mockUpdateSetting).toHaveBeenCalledWith(
+      'printSettings',
+      expect.objectContaining({ filamentCostPerKg: 31, currency: 'EUR' })
+    );
+  });
+
+  it('keeps the currency when another field changes', () => {
+    print.currency = null;
+    render(<PrintTab />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'settings.infillPercent' }), {
+      target: { value: '20' },
+    });
+    expect(mockUpdateSetting).toHaveBeenCalledWith(
+      'printSettings',
+      expect.objectContaining({ infillPercent: 20, currency: null })
     );
   });
 });

@@ -4717,6 +4717,7 @@
   "settings.currency": "货币",
   "settings.currencyAuto": "跟随我的地区 ({code})",
   "settings.filamentCostPerKg": "耗材成本",
+  "settings.filamentCostPerKgInfo": "在你输入自己的价格之前，估算使用该货币下 1 kg PLA 线材的典型价格。",
   "settings.gridSettings": "网格设置",
   "settings.gridfinityStandardMm": "标准 Gridfinity：{value}mm",
   "settings.groups.advanced": "高级",

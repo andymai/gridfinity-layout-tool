@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
+import { useSettingsStore } from '@/core/store/settings';
 import { createDefaultLayout, generateId } from '@/core/constants';
 import {
   binId,
@@ -335,6 +336,24 @@ describe('usePrintList', () => {
       });
 
       expect(result.current.config.filamentCostPerKg).toBe(25);
+    });
+
+    it('prices the list at the typical price of the currency until the reader types one', () => {
+      const print = useSettingsStore.getState().settings.printSettings;
+      useSettingsStore.setState((state) => ({
+        settings: {
+          ...state.settings,
+          printSettings: { ...print, currency: 'JPY', filamentCostPerKg: null },
+        },
+      }));
+      try {
+        const { result } = renderHook(() => usePrintList());
+        expect(result.current.config.filamentCostPerKg).toBe(3200);
+      } finally {
+        useSettingsStore.setState((state) => ({
+          settings: { ...state.settings, printSettings: print },
+        }));
+      }
     });
 
     it('prevents negative cost', () => {

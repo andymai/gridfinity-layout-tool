@@ -94,7 +94,7 @@ Not sure about the grid unit? Keep 42 mm, unless your other parts use a size tha
 **<Ui k="settings.tabs.print" />** holds the values that the print estimates use. Set them to match your slicer profile:
 
 - <Ui k="settings.currency" />: the currency of every cost. Until you pick one, it is the currency of your browser's region.
-- <Ui k="settings.filamentCostPerKg" />
+- <Ui k="settings.filamentCostPerKg" />: until you type a price, a typical price for a 1 kg spool of PLA in that currency.
 - <Ui k="settings.printLayerHeight" />
 - <Ui k="settings.infillPercent" />
 - <Ui k="settings.nozzleSize" />: connectors, wall locks and baseplate clips scale to it, so they still print on wider nozzles. The bin designer also uses it to warn about letters too thin to print.
