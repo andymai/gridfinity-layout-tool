@@ -53,6 +53,7 @@ describe('the worker step that installs subprocess isolation', () => {
     .flatMap((job) => job.steps ?? [])
     .find((step) => step.name === 'Install subprocess isolation')?.run;
   const dirs: string[] = [];
+  const BOTH = ['bwrap', 'socat'] as const;
 
   afterEach(() => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -64,7 +65,7 @@ describe('the worker step that installs subprocess isolation', () => {
   };
 
   /** Runs the step with stand-ins for sudo and apt-get, which log each call. */
-  function runStep(apt: { update: boolean; install: boolean; tools: boolean }) {
+  function runStep(apt: { update: boolean; install: boolean; tools: readonly string[] }) {
     const dir = mkdtempSync(join(tmpdir(), 'factory-isolation-'));
     dirs.push(dir);
     const bin = join(dir, 'bin');
@@ -79,10 +80,7 @@ describe('the worker step that installs subprocess isolation', () => {
       join(bin, 'apt-get'),
       `echo "$1" >> '${log}'\n[ "$1" = update ] && exit ${apt.update ? 0 : 100}\nexit ${apt.install ? 0 : 100}`
     );
-    if (apt.tools) {
-      executable(join(tools, 'bwrap'), ':');
-      executable(join(tools, 'socat'), ':');
-    }
+    for (const tool of apt.tools) executable(join(tools, tool), ':');
     const script = join(dir, 'step.sh');
     writeFileSync(script, run ?? '');
     const result = spawnSync('/bin/bash', ['-e', script], {
@@ -94,25 +92,26 @@ describe('the worker step that installs subprocess isolation', () => {
   }
 
   it('goes on to the install when every update fails', () => {
-    const { status, calls } = runStep({ update: false, install: true, tools: true });
+    const { status, calls } = runStep({ update: false, install: true, tools: BOTH });
     expect(status).toBe(0);
     expect(calls).toEqual(['update', 'update', 'update', 'install']);
   });
 
   it('stops trying once a command works', () => {
-    const { status, calls } = runStep({ update: true, install: true, tools: true });
+    const { status, calls } = runStep({ update: true, install: true, tools: BOTH });
     expect(status).toBe(0);
     expect(calls).toEqual(['update', 'install']);
   });
 
   it('fails when the install keeps failing', () => {
-    const { status, calls } = runStep({ update: true, install: false, tools: false });
+    const { status, calls } = runStep({ update: true, install: false, tools: [] });
     expect(status).not.toBe(0);
     expect(calls).toEqual(['update', 'install', 'install', 'install']);
   });
 
-  it('fails when bubblewrap or socat is missing after the install', () => {
-    const { status, output } = runStep({ update: true, install: true, tools: false });
+  it.each(BOTH)('fails when only %s is missing after the install', (missing) => {
+    const tools = BOTH.filter((tool) => tool !== missing);
+    const { status, output } = runStep({ update: true, install: true, tools });
     expect(status).not.toBe(0);
     expect(output).toContain('bubblewrap or socat is not installed');
   });
