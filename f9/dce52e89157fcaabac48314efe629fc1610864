@@ -1,0 +1,23 @@
+src/features/bin-designer/components/ParameterPanel/DesignerPanelFrame/DesignerPanelFrame.test.tsx
+  s_9f2edb2d0bf0ec::t_562a163fc72f1d 3,9
+src/features/bin-designer/components/ParameterPanel/DesignerPanelFrame/DesignerPanelFrame.tsx
+  s_9f2edb2d0bf0ec::t_96990193f231b7 9,12-14
+src/features/bin-designer/components/ParameterPanel/useDesignerHelpJump.test.ts
+  s_9f2edb2d0bf0ec::t_4f4c0ac0d5216e 1,3,15-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9dce52e89157fcaabac48314efe629fc1610864",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
