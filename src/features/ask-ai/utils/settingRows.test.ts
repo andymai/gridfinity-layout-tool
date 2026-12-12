@@ -47,6 +47,20 @@ describe('baseplateRows', () => {
 });
 
 describe('designRows', () => {
+  it('groups a whole-object change by the fields that change in it', () => {
+    const group = (from: object, to: object): string[] =>
+      designRows([{ path: 'base', from, to }], t).map((g) => g.group);
+    expect(
+      group({ solid: false, stackingLip: true }, { solid: false, stackingLip: false })
+    ).toEqual(['top']);
+    expect(group({ solid: false, stackingLip: true }, { solid: true, stackingLip: true })).toEqual([
+      'base',
+    ]);
+    expect(group({ solid: false, stackingLip: true }, { solid: true, stackingLip: false })).toEqual(
+      ['base']
+    );
+  });
+
   it("groups a design's settings by the panel group that holds them, in the panel order", () => {
     const groups = designRows(
       [

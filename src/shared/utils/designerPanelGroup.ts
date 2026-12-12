@@ -1,6 +1,5 @@
 import type { BinParams } from '@/shared/types/bin';
 
-/** The bin designer's panel groups, top to bottom. */
 export const DESIGNER_PANEL_GROUPS = [
   'shape',
   'top',
@@ -59,7 +58,6 @@ const TOP_RIM_FIELDS: ReadonlySet<string> = new Set([
   'rimFilletRadius',
 ]);
 
-/** The group that edits a setting, by its dotted path (`lid.enabled`, `base.stackingLip`). */
 export function designerPanelGroupOf(path: string): DesignerPanelGroup {
   const [key, field] = path.split('.');
   if (key === 'base' && TOP_RIM_FIELDS.has(field)) return 'top';
