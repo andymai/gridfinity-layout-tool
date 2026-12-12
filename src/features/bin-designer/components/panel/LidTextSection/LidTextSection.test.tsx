@@ -74,7 +74,10 @@ describe('LidTextSection style row (#5828)', () => {
     expect(row).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('radiogroup', { name: 'Finish' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Lid text position' })).toBeInTheDocument();
+    expect(screen.getByText('Position')).toBeVisible();
     expect(screen.getByRole('radiogroup', { name: 'Rotation' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: '90°' }));
+    expect(useDesignerStore.getState().params.surfaceText?.lidTextRotation).toBe(90);
     fireEvent.click(row);
     expect(screen.queryByRole('radiogroup', { name: 'Finish' })).not.toBeInTheDocument();
   });

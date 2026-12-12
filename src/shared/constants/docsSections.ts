@@ -13,6 +13,8 @@ export const DOCS_SECTIONS = {
   binLid: '/designer/lids',
   binInterior: '/designer/compartments',
   binBase: '/designer/base',
+  binText: '/designer/labels-and-text',
+  binAppearance: '/designer/colors',
   baseplateDimensions: '/baseplates/basics#size-the-plate-from-your-layout',
   baseplateBase: '/baseplates/magnets-and-screws',
   baseplatePhysicalUnits: '/baseplates/basics#set-the-x-and-y-grid-pitch',

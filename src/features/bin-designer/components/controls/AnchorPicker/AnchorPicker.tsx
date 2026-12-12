@@ -8,6 +8,7 @@
  */
 
 import { useTranslation } from '@/i18n';
+import { FieldLabel } from '@/shared/components/PanelText';
 import { Button } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { TEXT_ANCHORS } from '@/features/bin-designer/types';
@@ -17,12 +18,21 @@ interface AnchorPickerProps {
   readonly value: TextAnchor;
   readonly onChange: (anchor: TextAnchor) => void;
   readonly disabled?: boolean;
+  /** The grid's accessible name. */
   readonly label?: string;
+  /** A visible caption above the grid. */
+  readonly caption?: string;
 }
 
-export function AnchorPicker({ value, onChange, disabled = false, label }: AnchorPickerProps) {
+export function AnchorPicker({
+  value,
+  onChange,
+  disabled = false,
+  label,
+  caption,
+}: AnchorPickerProps) {
   const t = useTranslation();
-  return (
+  const grid = (
     <div
       role="radiogroup"
       aria-label={label ?? t('binDesigner.type.anchor')}
@@ -40,7 +50,9 @@ export function AnchorPicker({ value, onChange, disabled = false, label }: Ancho
             aria-label={t(`binDesigner.type.anchor.${anchor}`)}
             title={t(`binDesigner.type.anchor.${anchor}`)}
             disabled={disabled}
-            onClick={() => onChange(anchor)}
+            onClick={() => {
+              if (!active) onChange(anchor);
+            }}
             className={cn(
               'flex h-6 w-6 min-w-0 items-center justify-center rounded-sm p-0 transition-colors',
               disabled ? 'cursor-not-allowed opacity-40' : 'hover:bg-surface-hover',
@@ -57,6 +69,13 @@ export function AnchorPicker({ value, onChange, disabled = false, label }: Ancho
           </Button>
         );
       })}
+    </div>
+  );
+  if (caption === undefined) return grid;
+  return (
+    <div>
+      <FieldLabel>{caption}</FieldLabel>
+      {grid}
     </div>
   );
 }

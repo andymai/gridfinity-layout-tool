@@ -45,7 +45,7 @@ import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
 import { AnchorPicker } from '../../controls/AnchorPicker';
 import { TypeSpecimen } from '../../controls/TypeSpecimen';
 import { FeatureToggle } from '../FeatureToggle';
-import { Hint, InfoDot, SubHeader, TextColorControl, TextFinishGrid } from '../shared';
+import { FieldLabel, Hint, InfoDot, SubHeader, TextColorControl, TextFinishGrid } from '../shared';
 import { COLUMN_CLASS, fitColumns } from '../shared/fitColumns';
 import type { ColumnCount } from '../shared/fitColumns';
 import { useTypeSection, TYPE_BOUNDS } from './useTypeSection';
@@ -60,11 +60,10 @@ const PRESET_INSET = 'border px-2.5';
 const PRESET_NAME = 'text-value';
 const PRESET_DESC = 'text-micro';
 
-/** The section's one caption idiom: a text-label caption above its control. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <span className="mb-1 block text-label text-content-tertiary">{label}</span>
+      <FieldLabel>{label}</FieldLabel>
       {children}
     </div>
   );
@@ -171,11 +170,7 @@ export function TypeSection() {
       <Field label={t('binDesigner.textMode')}>
         <TextFinishGrid modes={TEXT_MODE_OPTIONS} value={style.mode} onChange={handlers.setMode} />
       </Field>
-      {state.stencilSubstituted && (
-        <p className="text-label leading-relaxed text-content-tertiary">
-          {t('binDesigner.textMode.throughCutStencilNote')}
-        </p>
-      )}
+      {state.stencilSubstituted && <Hint>{t('binDesigner.textMode.throughCutStencilNote')}</Hint>}
       <TextColorControl flat={style.mode === 'flat'} />
 
       {state.stemWarning && (
@@ -284,27 +279,28 @@ export function TypeSection() {
           {/* The anchor grid takes its own row rather than sitting beside the case
           control: three case options plus a 3x3 grid overflow the panel's width
           and clip each other's labels. */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-label text-content-tertiary">{t('binDesigner.type.anchor')}</span>
-            <AnchorPicker value={style.anchor} onChange={handlers.setAnchor} />
-          </div>
-          <div className="space-y-1">
-            <span className="block text-label text-content-tertiary">
-              {t('binDesigner.type.tracking')}
-            </span>
-            <Slider
-              value={style.tracking}
-              onChange={handlers.setTracking}
-              min={TYPE_BOUNDS.tracking.min}
-              max={TYPE_BOUNDS.tracking.max}
-              step={TYPE_BOUNDS.tracking.step}
-              aria-label={t('binDesigner.type.tracking')}
-            />
-            <FeatureToggle
-              label={t('binDesigner.type.autoTracking')}
-              checked={style.autoTracking}
-              onChange={() => handlers.setAutoTracking(!style.autoTracking)}
-            />
+          <AnchorPicker
+            value={style.anchor}
+            onChange={handlers.setAnchor}
+            caption={t('binDesigner.type.anchor')}
+          />
+          <div>
+            <FieldLabel>{t('binDesigner.type.tracking')}</FieldLabel>
+            <div className="space-y-1">
+              <Slider
+                value={style.tracking}
+                onChange={handlers.setTracking}
+                min={TYPE_BOUNDS.tracking.min}
+                max={TYPE_BOUNDS.tracking.max}
+                step={TYPE_BOUNDS.tracking.step}
+                aria-label={t('binDesigner.type.tracking')}
+              />
+              <FeatureToggle
+                label={t('binDesigner.type.autoTracking')}
+                checked={style.autoTracking}
+                onChange={() => handlers.setAutoTracking(!style.autoTracking)}
+              />
+            </div>
           </div>
           <Field label={t('binDesigner.type.lineScale')}>
             <Stepper

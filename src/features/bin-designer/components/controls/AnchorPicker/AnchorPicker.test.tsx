@@ -24,6 +24,26 @@ describe('AnchorPicker', () => {
     expect(onChange).toHaveBeenCalledWith('top-left');
   });
 
+  it('skips a pick of the anchor that is already set', async () => {
+    const onChange = vi.fn();
+    render(<AnchorPicker value="center" onChange={onChange} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Center' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows a caption above the grid and keeps its own accessible name', () => {
+    render(
+      <AnchorPicker
+        value="center"
+        onChange={vi.fn()}
+        caption="Position"
+        label="Lid text position"
+      />
+    );
+    expect(screen.getByText('Position')).toBeVisible();
+    expect(screen.getByRole('radiogroup', { name: 'Lid text position' })).toBeInTheDocument();
+  });
+
   it('does not report while disabled', async () => {
     const onChange = vi.fn();
     render(<AnchorPicker value="center" onChange={onChange} disabled />);

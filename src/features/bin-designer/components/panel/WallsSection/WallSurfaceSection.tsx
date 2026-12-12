@@ -1,8 +1,3 @@
-/**
- * Wall surface styling: carved patterns on the outer walls. Lives in Appearance;
- * thickness stays with Shape and wall text with Text.
- */
-
 import { SliderInput } from '@/design-system';
 import {
   PATTERN_WEB_THICKNESS_MAX,
@@ -90,9 +85,7 @@ export function WallSurfaceSection() {
                 />
               </div>
             )}
-            {/* ── Patterned walls (#2966) — pick which outer walls carry the
-                pattern, same spatial selector the cutout/handle sections use.
-                Suppressed when the pattern renders nothing on this bin, so the
+            {/* Suppressed when the pattern renders nothing on this bin, so the
                 chips can't claim walls that export solid. */}
             {state.patternInertReason ? (
               <p className="mt-3 text-label leading-relaxed text-content-tertiary">
@@ -122,9 +115,6 @@ export function WallSurfaceSection() {
                 )}
               </div>
             )}
-            {/* ── Divider walls (#2811) — the same pattern and scale carried
-                through the compartment dividers, so a patterned bin doesn't
-                read as hollow walls around solid dividers. */}
             <div className="mt-3 border-t border-stroke-subtle/50 pt-2">
               <FeatureToggle
                 label={t('binDesigner.walls.pattern.dividers')}

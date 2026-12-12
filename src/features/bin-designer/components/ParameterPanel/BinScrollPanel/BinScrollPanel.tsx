@@ -150,6 +150,7 @@ export function BinScrollPanel({
       <StickyGroupHeader
         variant="band"
         title={t('binDesigner.group.text')}
+        docsSection="binText"
         expanded={open.text}
         onExpandedChange={(next) => setGroup('text', next)}
         modifiedLabel={markIf(modified.text)}
@@ -160,6 +161,7 @@ export function BinScrollPanel({
       <StickyGroupHeader
         variant="band"
         title={t('binDesigner.group.appearance')}
+        docsSection="binAppearance"
         expanded={open.appearance}
         onExpandedChange={(next) => setGroup('appearance', next)}
         modifiedLabel={markIf(modified.appearance)}
