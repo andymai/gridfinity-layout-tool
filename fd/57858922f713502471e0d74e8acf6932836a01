@@ -1,0 +1,22 @@
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_9f2edb2d0bf0ec::t_18c84d479cd553 617-618
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_9f2edb2d0bf0ec::t_a9673f8369def8 2,280
+  s_9f2edb2d0bf0ec::t_8055ab2438ca4b 11,278-279,281-286,655-674
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fd57858922f713502471e0d74e8acf6932836a01",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
