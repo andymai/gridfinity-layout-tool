@@ -7,7 +7,7 @@ import {
   lowProfileBaseSaving,
   type LowProfileRelief,
 } from '@/shared/printSettings/standardBinVolume';
-import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, PLA_DENSITY } from '@/shared/printSettings';
 
 /**
  * Ground-truth solid volumes (mm³) measured from the REAL OCCT generator via
@@ -181,6 +181,15 @@ describe('standardBinVolume', () => {
       // 14747mm³ / 2.405mm² / 1000 ≈ 6.13m
       expect(est.metersFilament).toBeGreaterThan(6.13 * 0.9);
       expect(est.metersFilament).toBeLessThan(6.13 * 1.1);
+    });
+
+    it('leaves the cost unrounded, for the display to round to the currency', () => {
+      const est = estimateStandardBinFilament(2, 2, 3, {
+        ...DEFAULT_PRINT_SETTINGS,
+        filamentCostPerKg: 6.789,
+      });
+      const grams = (est.volumeMm3 / 1000) * PLA_DENSITY;
+      expect(est.cost).toBeCloseTo((grams / 1000) * 6.789, 4);
     });
 
     it('is monotonic: larger bins cost more and take longer', () => {

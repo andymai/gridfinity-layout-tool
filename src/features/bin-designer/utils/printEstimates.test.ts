@@ -215,12 +215,13 @@ describe('printEstimates', () => {
     });
 
     it('rounds volume and time, and leaves the cost to the display', () => {
-      const est = estimatePrint(DEFAULT_BIN_PARAMS);
+      const settings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 6.789 };
+      const est = estimatePrint(DEFAULT_BIN_PARAMS, settings);
       expect(est.volumeMm3).toBe(Math.round(est.volumeMm3));
       expect(est.printTimeMinutes).toBe(Math.round(est.printTimeMinutes));
       // A currency such as KWD shows three decimals, so cents would lose one.
       const grams = (est.volumeMm3 / 1000) * PLA_DENSITY;
-      expect(est.cost).toBeCloseTo((grams / 1000) * DEFAULT_PRINT_SETTINGS.filamentCostPerKg, 3);
+      expect(est.cost).toBeCloseTo((grams / 1000) * settings.filamentCostPerKg, 4);
     });
 
     it('handles half-unit dimensions', () => {
