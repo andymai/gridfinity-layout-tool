@@ -1,0 +1,37 @@
+src/features/bin-designer/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_592f6fd80c3abe 1-2,8-9,13-14
+src/features/bin-designer/components/FeatureTip/FeatureTip.tsx
+  s_9f2edb2d0bf0ec::t_7947134774031e 2,4,13
+src/features/bin-designer/components/panel/InteriorSection/InteriorModes.test.tsx
+  s_9f2edb2d0bf0ec::t_29efee68355c4f 164,174
+src/features/bin-designer/components/panel/KnifeRestSection/KnifeRestSection.test.tsx
+  s_9f2edb2d0bf0ec::t_7c2de904a8599f 82
+src/features/bin-designer/components/panel/SlantSection/SlantSection.test.tsx
+  s_9f2edb2d0bf0ec::t_1ca35b12ed91f6 166
+src/features/bin-designer/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_19919766b3b6c8 136,173
+src/shared/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_014c3435257132 1-186
+src/shared/components/FeatureTip/FeatureTip.tsx
+  s_9f2edb2d0bf0ec::t_d7dce0ac88cf29 1-152
+src/shared/components/FeatureTip/index.ts
+  s_9f2edb2d0bf0ec::t_c389f973900738 1-2
+src/shared/components/FeatureTip/types.ts
+  s_9f2edb2d0bf0ec::t_d2a342230848d0 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "595c819551a6a48f6f56dbd653e2ecd9637378e8",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
