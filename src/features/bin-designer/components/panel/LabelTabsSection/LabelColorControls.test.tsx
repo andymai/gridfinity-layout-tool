@@ -70,7 +70,7 @@ describe('LabelColorControls', () => {
 
   it('prints the support in the body colour by default, and stores only the opt-out', () => {
     render(<LabelColorControls />);
-    const box = screen.getByRole('switch', { name: 'Body-color supports' });
+    const box = screen.getByRole('switch', { name: 'Body supports' });
     expect(box).toBeChecked();
 
     fireEvent.click(box);

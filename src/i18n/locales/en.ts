@@ -2438,7 +2438,7 @@ const en: Record<string, string> = {
     'Where the tab sits within the compartment when narrower than full width.',
   'binDesigner.tabEdges': 'Tab edges',
   'binDesigner.labelColor': 'Color',
-  'binDesigner.labelSupportsBodyColor': 'Body-color supports',
+  'binDesigner.labelSupportsBodyColor': 'Body supports',
   'binDesigner.labelSupportsBodyColorHint':
     'Saves a filament swap on every layer the support spans.',
   'binDesigner.tabShapeGroup': 'Tab shape & size',
