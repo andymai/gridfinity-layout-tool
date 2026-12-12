@@ -7,57 +7,11 @@
 
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, DesignerCategory } from '@/features/bin-designer/types';
+import { designerPanelGroupOf } from '@/shared/utils/designerPanelGroup';
 
 import { fieldModified, paramFieldModified } from './paramFieldModified';
 
 export type PanelGroup = Exclude<DesignerCategory, 'selection'>;
-
-/**
- * Where a param is edited. Anything unlisted belongs to Shape, which is what
- * makes this safe to leave alone: a field added later lands on a real group
- * rather than being silently dropped from the comparison, and a dot in the
- * wrong place is visible where a missing one is not. Shape owns the size, walls,
- * custom footprint, drawer fit, and split fields by that fallback.
- */
-const GROUP_OF: Partial<Record<keyof BinParams, PanelGroup>> = {
-  lid: 'top',
-  handles: 'shape',
-  pullTab: 'shape',
-  base: 'base',
-  style: 'interior',
-  compartments: 'interior',
-  scoop: 'interior',
-  interiorFilletMm: 'interior',
-  label: 'interior',
-  slotConfig: 'interior',
-  dividerPieces: 'interior',
-  inserts: 'interior',
-  cutouts: 'interior',
-  cutoutConfig: 'interior',
-  cutoutGroupNames: 'interior',
-  cutoutToolSets: 'interior',
-  meshAssets: 'interior',
-  knifeRest: 'interior',
-  slide: 'interior',
-  wallLabelSlots: 'interior',
-  floorPattern: 'base',
-  surfaceText: 'text',
-  textDefaults: 'text',
-  wallPattern: 'appearance',
-  featureColors: 'appearance',
-  gridUnitMm: 'shape',
-  gridUnitMmY: 'shape',
-  heightUnitMm: 'shape',
-};
-
-/** The Top rim fields live in `base` but are edited in Top. */
-const TOP_RIM_FIELDS: ReadonlySet<string> = new Set([
-  'stackingLip',
-  'lipTip',
-  'lipNotches',
-  'rimFillet',
-  'rimFilletRadius',
-]);
 
 function bothKeys(a: object, b: object): Set<string> {
   return new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -82,13 +36,13 @@ export function modifiedGroups(params: BinParams): Record<PanelGroup, boolean> {
       const defaults = DEFAULT_BIN_PARAMS.base as unknown as Record<string, unknown>;
       for (const field of bothKeys(defaults, current)) {
         if (fieldModified(current, defaults, field)) {
-          modified[TOP_RIM_FIELDS.has(field) ? 'top' : 'base'] = true;
+          modified[designerPanelGroupOf(`base.${field}`)] = true;
         }
       }
       continue;
     }
     if (paramFieldModified(params, key)) {
-      modified[GROUP_OF[key as keyof BinParams] ?? 'shape'] = true;
+      modified[designerPanelGroupOf(key)] = true;
     }
   }
 

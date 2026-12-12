@@ -1,5 +1,11 @@
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
+import { sameSettings } from '@/agent/changes/settingsPatch';
 import type { TFunction } from '@/i18n';
+import {
+  DESIGNER_PANEL_GROUPS,
+  designerPanelGroupOf,
+  type DesignerPanelGroup,
+} from '@/shared/utils/designerPanelGroup';
 
 /** The kinds of baseplate setting that the change card groups by, in its order. */
 export const SETTING_GROUPS = [
@@ -99,14 +105,14 @@ export function settingLabel(path: string, t: TFunction): string {
 function groupRows(
   changes: readonly SettingDiff[],
   order: readonly string[],
-  groupOf: (key: string) => string,
+  groupOf: (change: SettingDiff) => string,
   label: (path: string) => string,
   heading: (group: string) => string,
   t: TFunction
 ): SettingRowGroup[] {
   const byGroup = new Map<string, SettingRow[]>();
   for (const change of changes) {
-    const group = groupOf(change.path.split('.')[0]);
+    const group = groupOf(change);
     const rows = byGroup.get(group) ?? [];
     rows.push({
       path: change.path,
@@ -127,43 +133,12 @@ export function baseplateRows(changes: readonly SettingDiff[], t: TFunction): Se
   return groupRows(
     changes,
     SETTING_GROUPS,
-    (key) => GROUP_OF[key] ?? 'plate',
+    (change) => GROUP_OF[change.path.split('.')[0]] ?? 'plate',
     (path) => settingLabel(path, t),
     (group) => t(`askAi.setting.group.${group}`),
     t
   );
 }
-
-/** The bin designer's pages, in its rail order, which group a design's changed settings. */
-const DESIGN_PAGES = ['shape', 'interior', 'features', 'style', 'print'] as const;
-
-const DESIGN_PAGE_OF: Readonly<Record<string, (typeof DESIGN_PAGES)[number]>> = {
-  compartments: 'interior',
-  scoop: 'interior',
-  interiorFilletMm: 'interior',
-  label: 'interior',
-  knifeRest: 'interior',
-  slotConfig: 'interior',
-  dividerPieces: 'interior',
-  inserts: 'interior',
-  wallLabelSlots: 'interior',
-  cutoutConfig: 'interior',
-  walls: 'features',
-  handles: 'features',
-  pullTab: 'features',
-  slide: 'features',
-  lid: 'features',
-  style: 'style',
-  featureColors: 'style',
-  floorPattern: 'style',
-  wallPattern: 'style',
-  textDefaults: 'style',
-  surfaceText: 'style',
-  gridUnitMm: 'print',
-  heightUnitMm: 'print',
-  splitConnectors: 'print',
-  splitToFitBed: 'print',
-};
 
 /** The designer panel's own label for a top-level setting, where it has one. */
 const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
@@ -197,14 +172,35 @@ function designLabel(path: string, t: TFunction): string {
   return pathLabel(own === undefined ? named(key) : t(own), rest);
 }
 
-/** A design change's settings, grouped by the designer page that holds them. */
+const isPlain = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * A proposal can name a whole object, such as all of `base`, whose fields sit
+ * in different groups. The row goes to the group of the fields that change,
+ * when they share one.
+ */
+function designGroupOf({ path, from, to }: SettingDiff): DesignerPanelGroup {
+  if (!path.includes('.') && isPlain(from) && isPlain(to)) {
+    const groups = new Set(
+      Object.keys({ ...from, ...to })
+        .filter((key) => !sameSettings(from[key], to[key]))
+        .map((key) => designerPanelGroupOf(`${path}.${key}`))
+    );
+    const [only] = groups;
+    if (groups.size === 1) return only;
+  }
+  return designerPanelGroupOf(path);
+}
+
+/** A design change's settings, grouped by the designer panel group that holds them. */
 export function designRows(changes: readonly SettingDiff[], t: TFunction): SettingRowGroup[] {
   return groupRows(
     changes,
-    DESIGN_PAGES,
-    (key) => DESIGN_PAGE_OF[key] ?? 'shape',
+    DESIGNER_PANEL_GROUPS,
+    designGroupOf,
     (path) => designLabel(path, t),
-    (group) => t(`binDesigner.category.${group}`),
+    (group) => t(`binDesigner.group.${group}`),
     t
   );
 }
