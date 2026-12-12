@@ -48,6 +48,8 @@ On a computer, there is a shortcut: in the <Ui k="binDesigner.group.interior" />
 3. Click a set under <Ui k="binDesigner.toolSets.presets" />, or click single sizes to add or remove them.
 4. Click <Ui k="binDesigner.toolSets.add" />.
 
+Two switches in the window are on by default. <Ui k="binDesigner.toolSets.engraveSizes" /> engraves each size beside its pocket, in 5 mm text. If there is no room beside a pocket, the size goes on the pocket. <Ui k="binDesigner.toolSets.fingerChannel" /> cuts one channel across the handles, 1 mm above the floor of each pocket, so a fingertip gets under each wrench.
+
 The preview in the window shows the pockets, the sizes and the channel before you add them. The set lands in the bin as one group, and the bin grows to the smallest size that holds it. If the deepest pocket needs a taller bin, the bin grows taller too.
 
 Each pocket has two depths. The box end is thicker than the handle, so its well is deeper. The wrench lies level, with its top flush with the bin's top.
