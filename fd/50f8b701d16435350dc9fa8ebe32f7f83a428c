@@ -1,0 +1,49 @@
+apps/docs/designer/labels-and-text.md
+  s_9f2edb2d0bf0ec::t_12a4a983876033 138,142
+apps/docs/getting-started/workspace-tour.md
+  s_9f2edb2d0bf0ec::t_64b2371e83bf94 126
+apps/docs/media/designer-label-plates-export.json
+  s_9f2edb2d0bf0ec::t_802fd0bdd5f54e 3-4
+apps/docs/media/designer-label-plates-socket-list.json
+  s_9f2edb2d0bf0ec::t_b4e055d38f5b95 3-4
+apps/docs/media/designer-labels-and-text-typography.json
+  s_9f2edb2d0bf0ec::t_fa298ec7e14385 3-4
+apps/docs/media/designer-lids-needs-stacking-lip.json
+  s_9f2edb2d0bf0ec::t_7c32ddfe72c1d1 4
+apps/docs/media/designer-size-and-shape-half-grid.json
+  s_9f2edb2d0bf0ec::t_a2826a9c6bb112 3
+apps/docs/media/designer-special-bins-knife-block.json
+  s_9f2edb2d0bf0ec::t_41c3ee424ff5b4 4
+apps/docs/media/designer-stacking-top-rim.json
+  s_9f2edb2d0bf0ec::t_bd123520e58507 4
+apps/docs/media/getting-started-first-bin-compartments.json
+  s_9f2edb2d0bf0ec::t_e27155dd112cff 4
+apps/docs/media/getting-started-workspace-tour-designer.json
+  s_9f2edb2d0bf0ec::t_36efd60c10177a 3-4
+apps/docs/media/recipes-deep-tool-drawer-handles.json
+  s_9f2edb2d0bf0ec::t_73e84f6fa15402 4
+apps/docs/media/recipes-electronics-craft-organizer-plates.json
+  s_9f2edb2d0bf0ec::t_49167758a84d2e 4
+scripts/docs-ask-eval/golden.ts
+  s_9f2edb2d0bf0ec::t_ab0d52fb1501d7 596
+scripts/docs-capture/shots/designerBody.ts
+  s_9f2edb2d0bf0ec::t_4a4f0bc9facce2 607-610,1279-1280,1312-1313
+scripts/docs-capture/shots/designerDetails.ts
+  s_9f2edb2d0bf0ec::t_cb8347a7a67764 860-864,1046-1048,1083-1085
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fd50f8b701d16435350dc9fa8ebe32f7f83a428c",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
