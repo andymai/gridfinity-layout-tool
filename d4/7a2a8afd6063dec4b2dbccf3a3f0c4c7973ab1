@@ -1,0 +1,21 @@
+src/features/bin-designer/components/ParameterPanel/useTopGroupSummary.test.ts
+  s_9f2edb2d0bf0ec::t_8047b9b46c90c5 36-47
+src/features/bin-designer/components/ParameterPanel/useTopGroupSummary.ts
+  s_9f2edb2d0bf0ec::t_812584aa4ebb95 4,15-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d47a2a8afd6063dec4b2dbccf3a3f0c4c7973ab1",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
