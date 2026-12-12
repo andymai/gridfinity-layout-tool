@@ -47,19 +47,26 @@ describe('baseplateRows', () => {
 });
 
 describe('designRows', () => {
-  it("groups a design's settings by the designer page that holds them, in the rail order", () => {
+  it("groups a design's settings by the panel group that holds them, in the panel order", () => {
     const groups = designRows(
       [
+        { path: 'featureColors.enabled', from: false, to: true },
         { path: 'lid.enabled', from: false, to: true },
         { path: 'wallThickness', from: 1.2, to: 1.6 },
         { path: 'compartments', from: null, to: { columns: 2 } },
+        { path: 'base.stackingLip', from: true, to: false },
+        { path: 'surfaceText', from: null, to: { lidText: 'Fuses' } },
       ],
       t
     );
-    expect(groups.map((group) => [group.group, group.rows.map((row) => row.label)])).toEqual([
-      ['shape', ['Wall thickness']],
-      ['interior', ['Compartments']],
-      ['features', ['Lid']],
+    expect(
+      groups.map((group) => [group.group, group.label, group.rows.map((row) => row.label)])
+    ).toEqual([
+      ['shape', 'Shape', ['Wall thickness']],
+      ['top', 'Top', ['Lid', 'Base › stacking lip']],
+      ['interior', 'Interior', ['Compartments']],
+      ['text', 'Text', ['Surface text']],
+      ['appearance', 'Appearance', ['Feature colors']],
     ]);
   });
 
@@ -73,7 +80,7 @@ describe('designRows', () => {
       ],
       t
     ).flatMap((group) => group.rows.map((row) => row.label));
-    expect(labels).toEqual(['Base › solid', 'Finger scoop', 'Handles › front', 'Wall pattern']);
+    expect(labels).toEqual(['Handles › front', 'Finger scoop', 'Base › solid', 'Wall pattern']);
   });
 });
 
