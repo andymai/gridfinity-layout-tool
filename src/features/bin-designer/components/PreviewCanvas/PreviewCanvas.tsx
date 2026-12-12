@@ -614,7 +614,8 @@ function BinPreviewCanvas({
                 is only obvious when you can see it sitting there. */}
               <SlideTrayMesh
                 color={previewColor}
-                lidOffsetMm={lidOffsetMm}
+                // Without a lid there is no slider to lower the parent's default.
+                lidOffsetMm={showLidSlider ? lidOffsetMm : 0}
                 wireframe={wireframe}
                 xray={xray}
               />
