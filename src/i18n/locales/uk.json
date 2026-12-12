@@ -333,6 +333,7 @@
   "baseplate.featureTip.solidFloor": "Дно під кожним гніздом, щоб ніщо не випадало крізь пластину.",
   "baseplate.featureTip.screwHoles": "Отвори для шурупів, щоб пластина залишалася на місці.",
   "baseplate.featureTip.mountMagnets": "Магніти в нижній частині тримають усю пластину на сталі.",
+  "baseplate.featureTip.connectors": "З’єднувач на кожному стику, щоб деталі поділеної пластини трималися разом.",
   "baseplate.ecoPlateDetail": "Заощаджує до третини філаменту. Контейнери тримаються лише на кутових стійках.",
   "baseplate.solidFloorThicknessDetail": "Додається під стандартною сіткою. Загальна висота пластини збільшується на цю величину для розміщення.",
   "baseplate.solidFloorThickness": "Товщина дна",

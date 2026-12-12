@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { mm } from '@/core/types';
 import type { StackPrintParams } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
@@ -32,6 +33,13 @@ describe('StackPrintSection', () => {
     render(<StackPrintSection stackPrint={enabled} onChange={onChange} />);
     fireEvent.click(screen.getByRole('switch', { name: /vertical stack/i }));
     expect(onChange).toHaveBeenCalledWith(undefined);
+  });
+
+  it('plays the stack clip from the toggle row', async () => {
+    render(<StackPrintSection stackPrint={undefined} onChange={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Watch a clip: Vertical stack' }));
+    expect(document.querySelector('video')?.getAttribute('src')).toContain('stackPrint.');
+    expect(screen.getByText(/as a vertical stack with gaps between them/)).toBeInTheDocument();
   });
 
   it('keeps the separation tips behind their info dot', () => {

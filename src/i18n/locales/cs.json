@@ -327,6 +327,7 @@
   "baseplate.featureTip.solidFloor": "Dno pod každou kapsou, aby deskou nic nepropadlo.",
   "baseplate.featureTip.screwHoles": "Otvory pro šrouby, aby deska zůstala na místě.",
   "baseplate.featureTip.mountMagnets": "Magnety ve spodní straně drží celou desku na oceli.",
+  "baseplate.featureTip.connectors": "Spojka na každém švu, aby díly rozdělené desky držely pohromadě.",
   "baseplate.ecoPlateDetail": "Ušetří až třetinu filamentu. Biny drží jen rohové sloupky.",
   "baseplate.solidFloorThicknessDetail": "Přidáno pod standardní mřížku. Celková výška desky se o tuto hodnotu zvětší, aby se to vešlo.",
   "baseplate.solidFloorThickness": "Tloušťka dna",

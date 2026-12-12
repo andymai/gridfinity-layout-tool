@@ -333,6 +333,7 @@
   "baseplate.featureTip.solidFloor": "Dno pod każdym gniazdem, by nic nie wypadało przez płytę.",
   "baseplate.featureTip.screwHoles": "Otwory na śruby, by płyta została na miejscu.",
   "baseplate.featureTip.mountMagnets": "Magnesy od spodu trzymają całą płytę na stali.",
+  "baseplate.featureTip.connectors": "Łącznik na każdym szwie, by części podzielonej płyty trzymały się razem.",
   "baseplate.ecoPlateDetail": "Oszczędza do jednej trzeciej filamentu. Biny trzymają się tylko na narożnych słupkach.",
   "baseplate.solidFloorThicknessDetail": "Dodana pod standardową siatką. Całkowita wysokość płyty zwiększa się o tę wartość, aby ją pomieścić.",
   "baseplate.solidFloorThickness": "Grubość podłogi",

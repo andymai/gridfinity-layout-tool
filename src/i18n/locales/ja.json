@@ -315,6 +315,7 @@
   "baseplate.featureTip.solidFloor": "すべてのポケットの下に底を付け、プレートから物が落ちないようにします。",
   "baseplate.featureTip.screwHoles": "ねじ穴を開け、プレートが動かないように固定します。",
   "baseplate.featureTip.mountMagnets": "底面のマグネットで、プレート全体をスチールに固定します。",
+  "baseplate.featureTip.connectors": "継ぎ目ごとにコネクタを付け、分割したプレートの部品をしっかりつなぎます。",
   "baseplate.ecoPlateDetail": "フィラメントを最大3分の1節約します。ビンは角の支柱だけで保持されます。",
   "baseplate.solidFloorThicknessDetail": "標準グリッドの下に追加されます。その分だけプレートの全体の高さが増えて対応します。",
   "baseplate.solidFloorThickness": "底面の厚さ",

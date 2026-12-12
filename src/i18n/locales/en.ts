@@ -5428,6 +5428,8 @@ const en: Record<string, string> = {
     'A floor under every pocket, so nothing falls through the plate.',
   'baseplate.featureTip.screwHoles': 'Holes for screws, so the plate stays in place.',
   'baseplate.featureTip.mountMagnets': 'Magnets in the underside hold the whole plate to steel.',
+  'baseplate.featureTip.connectors':
+    'A connector on each seam, so the pieces of a split plate hold together.',
   'baseplate.ecoPlateDetail':
     'Saves up to a third of the filament. Bins are held by the corner posts only.',
   'baseplate.solidFloorThickness': 'Floor thickness',

@@ -15,4 +15,13 @@ describe('FeatureTip', () => {
       screen.getByText('A floor under every pocket, so nothing falls through the plate.')
     ).toBeInTheDocument();
   });
+
+  it('names each connector style on its own chip', async () => {
+    render(<FeatureTip tip="connectors" feature="Connectors" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Watch a clip: Connectors' }));
+
+    for (const style of ['Dovetail', 'Puzzle', 'Puzzle key', 'Snap clip']) {
+      expect(screen.getByText(style, { exact: true })).toBeInTheDocument();
+    }
+  });
 });
