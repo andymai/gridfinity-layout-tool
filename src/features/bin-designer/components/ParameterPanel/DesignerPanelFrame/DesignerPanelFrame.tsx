@@ -6,14 +6,12 @@ import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 /** docked = the desktop frame (resizable, collapsible); plain = fill the parent. */
 export type DesignerPanelFrameKind = 'docked' | 'plain';
 
-/** The one frame every designer panel sits in, so they share a width and its saved size. */
-export function DesignerPanelFrame({
-  frame,
-  children,
-}: {
+interface DesignerPanelFrameProps {
   readonly frame: DesignerPanelFrameKind;
   readonly children: ReactNode;
-}) {
+}
+
+export function DesignerPanelFrame({ frame, children }: DesignerPanelFrameProps) {
   const t = useTranslation();
   const fit = useToolPanelFit();
   if (frame === 'plain') return <>{children}</>;

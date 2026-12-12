@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { resetAllStores } from '@/test/testUtils';
 import { DesignerPanelFrame } from './DesignerPanelFrame';
 
 describe('DesignerPanelFrame', () => {
   beforeEach(() => {
     localStorage.clear();
+    resetAllStores();
   });
 
   it('renders the content alone in a plain frame', () => {

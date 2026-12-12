@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { resetAllStores } from '@/test/testUtils';
 import { useDesignerHelpJump } from './useDesignerHelpJump';
 
 function jump(surface: string, controlId?: string): void {
@@ -11,6 +12,10 @@ function jump(surface: string, controlId?: string): void {
 }
 
 describe('useDesignerHelpJump', () => {
+  beforeEach(() => {
+    resetAllStores();
+  });
+
   it('opens the group that holds the named control, on any designer surface', () => {
     const openGroup = vi.fn();
     renderHook(() => useDesignerHelpJump(openGroup));
