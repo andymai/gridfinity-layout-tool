@@ -1,5 +1,4 @@
-import { useDesignerStore } from '@/features/bin-designer/store';
-import { binHasText } from '@/features/bin-designer/utils/binText';
+import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { TypeSection } from '../../TypeSection';
 import { ColorsSection } from '../../ColorsSection';
@@ -9,7 +8,7 @@ import { FloorTextSection } from '../../FloorTextSection';
 
 /** Appearance: typography, colors, wall patterns and text, floor pattern and text. */
 export function StylePage() {
-  const hasText = useDesignerStore((s) => binHasText(s.params));
+  const hasText = useDesignHasText();
   return (
     <div className="divide-y divide-stroke-subtle/50">
       {hasText && (

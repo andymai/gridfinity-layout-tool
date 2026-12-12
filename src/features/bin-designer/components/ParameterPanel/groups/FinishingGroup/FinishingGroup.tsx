@@ -1,6 +1,5 @@
 import { PanelSection } from '@/shared/components/PanelSection';
-import { useDesignerStore } from '@/features/bin-designer/store';
-import { binHasText } from '@/features/bin-designer/utils/binText';
+import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
 import { TypeSection } from '@/features/bin-designer/components/panel/TypeSection';
 import { ColorsSection } from '@/features/bin-designer/components/panel/ColorsSection';
 import { WallSurfaceSection } from '@/features/bin-designer/components/panel/WallsSection';
@@ -9,7 +8,7 @@ import { FloorTextSection } from '@/features/bin-designer/components/panel/Floor
 import { PhysicalUnitsSection } from '@/features/bin-designer/components/panel/PhysicalUnitsSection';
 
 export function FinishingGroup() {
-  const hasText = useDesignerStore((s) => binHasText(s.params));
+  const hasText = useDesignHasText();
 
   return (
     <div className="divide-y divide-stroke-subtle/50">

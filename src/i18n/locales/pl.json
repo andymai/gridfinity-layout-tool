@@ -2423,8 +2423,6 @@
   "binDesigner.tags.suggestionsLabel": "Istniejące tagi",
   "binDesigner.tabText.sharedTypeNote": "Wielkość liter, rozmiar i światło pochodzą ze stylu typografii całego projektu.",
   "binDesigner.tabText.editTypography": "Otwórz typografię",
-  "binDesigner.textDepth": "Głębokość tekstu",
-  "binDesigner.textFont": "Czcionka",
   "binDesigner.textMode": "Wykończenie",
   "binDesigner.textMode.emboss": "Wypukłość",
   "binDesigner.textMode.engrave": "Grawer",

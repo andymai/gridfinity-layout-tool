@@ -2359,8 +2359,6 @@
   "binDesigner.tags.suggestionsLabel": "Vorhandene Tags",
   "binDesigner.tabText.sharedTypeNote": "Schreibung, Größe und Laufweite kommen aus dem designweiten Schriftstil.",
   "binDesigner.tabText.editTypography": "Typografie öffnen",
-  "binDesigner.textDepth": "Texttiefe",
-  "binDesigner.textFont": "Schrift",
   "binDesigner.textMode": "Ausführung",
   "binDesigner.textMode.emboss": "Prägen",
   "binDesigner.textMode.engrave": "Gravieren",

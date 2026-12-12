@@ -133,6 +133,26 @@ describe('LabelTabsSection', () => {
     expect(screen.getByRole('button', { name: 'Left', pressed: false })).toBeInTheDocument();
   });
 
+  it('keeps only Label size and the typography link under Tab text', () => {
+    useDesignerStore.setState((s) => ({
+      params: {
+        ...s.params,
+        compartments: { ...s.params.compartments, compartmentTexts: ['Bolts', ''] },
+        featureColors: { ...s.params.featureColors, enabled: true },
+      },
+    }));
+    render(<LabelTabsSection />);
+    fireEvent.click(screen.getByRole('button', { name: /Tab text/, expanded: false }));
+
+    expect(screen.getByText('Label size')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open typography' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Through-cut' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Emboss' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Text depth')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Font')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Text color/ })).not.toBeInTheDocument();
+  });
+
   it('plays a clip of the feature from the dot beside its toggle', () => {
     render(<LabelTabsSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Watch a clip: Label tabs' }));

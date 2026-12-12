@@ -2359,8 +2359,6 @@
   "binDesigner.tags.suggestionsLabel": "Befintliga taggar",
   "binDesigner.tabText.sharedTypeNote": "Versaler, storlek och spärrning kommer från designens typografistil.",
   "binDesigner.tabText.editTypography": "Öppna typografi",
-  "binDesigner.textDepth": "Textdjup",
-  "binDesigner.textFont": "Teckensnitt",
   "binDesigner.textMode": "Utförande",
   "binDesigner.textMode.emboss": "Prägla",
   "binDesigner.textMode.engrave": "Gravera",

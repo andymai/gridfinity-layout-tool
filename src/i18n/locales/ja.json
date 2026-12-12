@@ -2327,8 +2327,6 @@
   "binDesigner.tags.suggestionsLabel": "既存のタグ",
   "binDesigner.tabText.sharedTypeNote": "大文字小文字・サイズ・字間はデザイン全体のタイポグラフィ設定に従います。",
   "binDesigner.tabText.editTypography": "タイポグラフィを開く",
-  "binDesigner.textDepth": "文字の深さ",
-  "binDesigner.textFont": "フォント",
   "binDesigner.textMode": "仕上げ",
   "binDesigner.textMode.emboss": "凸彫り",
   "binDesigner.textMode.engrave": "彫刻",

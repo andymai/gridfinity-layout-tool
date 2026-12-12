@@ -2359,8 +2359,6 @@
   "binDesigner.tags.suggestionsLabel": "Tag esistenti",
   "binDesigner.tabText.sharedTypeNote": "Maiuscole, corpo e spaziatura vengono dallo stile tipografico del design.",
   "binDesigner.tabText.editTypography": "Apri tipografia",
-  "binDesigner.textDepth": "Profondità testo",
-  "binDesigner.textFont": "Carattere",
   "binDesigner.textMode": "Finitura",
   "binDesigner.textMode.emboss": "Rilievo",
   "binDesigner.textMode.engrave": "Incisione",

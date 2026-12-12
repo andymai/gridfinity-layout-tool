@@ -2327,8 +2327,6 @@
   "binDesigner.tags.suggestionsLabel": "现有标签",
   "binDesigner.tabText.sharedTypeNote": "大小写、字号与字距取自整个设计的字体样式。",
   "binDesigner.tabText.editTypography": "打开字体样式",
-  "binDesigner.textDepth": "文字深度",
-  "binDesigner.textFont": "字体",
   "binDesigner.textMode": "工艺",
   "binDesigner.textMode.emboss": "浮雕",
   "binDesigner.textMode.engrave": "雕刻",

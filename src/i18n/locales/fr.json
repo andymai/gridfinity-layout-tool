@@ -2359,8 +2359,6 @@
   "binDesigner.tags.suggestionsLabel": "Étiquettes existantes",
   "binDesigner.tabText.sharedTypeNote": "Casse, taille et interlettrage viennent du style typographique du design.",
   "binDesigner.tabText.editTypography": "Ouvrir la typographie",
-  "binDesigner.textDepth": "Profondeur du texte",
-  "binDesigner.textFont": "Police",
   "binDesigner.textMode": "Finition",
   "binDesigner.textMode.emboss": "Relief",
   "binDesigner.textMode.engrave": "Gravure",
