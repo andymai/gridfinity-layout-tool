@@ -135,6 +135,12 @@ A lid holds up to 24 shapes, clear of the mating wall and the magnets. Holes nee
 - <Ui k="binDesigner.lid.fill" /> fills the lid down to just above the dividers, so small parts stay in their compartments. It works on friction and magnetic lids.
 - <Ui k="binDesigner.lid.createMatchingTray" /> starts a new design with the same size as this bin. Its underside is a lid, so it sits on this bin as an organizer tray. To stack whole boxes without a lid, see [Nest boxes on each other](./stacking#nest-boxes-on-each-other).
 
+The matching tray is 2 units tall, with the <Ui k="binDesigner.lidBottom" /> body type and the attachment of this bin's lid. To change how the tray fits, use the options under the <Ui k="binDesigner.lidBottom" /> tile in <Ui k="binDesigner.base.bodyType" />:
+
+- The five attachments of a lid.
+- <Ui k="binDesigner.lidBottom.extraHeight" />, from 0 to 100 mm, raises the tray above the bin, so tall contents of the bin still fit.
+- With <Ui k="binDesigner.lid.attachment.clickRails" />, the walls that carry the rails.
+
 The lid exports with its rails up, ready to print. The default lid needs no supports, but a fused stack grid can need them.
 
 ## When it goes wrong
