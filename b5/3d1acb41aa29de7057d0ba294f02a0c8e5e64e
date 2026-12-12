@@ -1,0 +1,24 @@
+src/features/bin-designer/components/panel/TextLinksSection/TextLinksSection.tsx
+  s_9f2edb2d0bf0ec::t_f4b29149acebb1 73
+src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
+  s_9f2edb2d0bf0ec::t_35b5c3319fbe9e 287,303
+src/features/bin-designer/components/panel/shared/useCaptionToggle.ts
+  s_9f2edb2d0bf0ec::t_74849e2c14a27e 4-8
+  s_9f2edb2d0bf0ec::t_5adcf5e8f5cfe4 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b53d1acb41aa29de7057d0ba294f02a0c8e5e64e",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
