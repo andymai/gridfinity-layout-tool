@@ -1,0 +1,63 @@
+src/features/bin-designer/components/ParameterPanel/BinScrollPanel/BinScrollPanel.test.tsx
+  s_9f2edb2d0bf0ec::t_1d94d7bb9960ad 30-37
+src/features/bin-designer/components/ParameterPanel/BinScrollPanel/BinScrollPanel.tsx
+  s_9f2edb2d0bf0ec::t_c160e273dfd2cc 153,164
+src/features/bin-designer/components/controls/AnchorPicker/AnchorPicker.test.tsx
+  s_9f2edb2d0bf0ec::t_46cdf0951da81a 27-46
+src/features/bin-designer/components/controls/AnchorPicker/AnchorPicker.tsx
+  s_9f2edb2d0bf0ec::t_2b16161c7d7177 11,21,23-24,27-33,35,53-55,74-80
+src/features/bin-designer/components/panel/BaseSection/FloorPatternSection.tsx
+  s_9f2edb2d0bf0ec::t_d146f2f7132561 2-3
+src/features/bin-designer/components/panel/FloorTextSection/FloorTextSection.test.tsx
+  s_9f2edb2d0bf0ec::t_4856de90dff508 23-30
+src/features/bin-designer/components/panel/FloorTextSection/FloorTextSection.tsx
+  s_9f2edb2d0bf0ec::t_83dcc7a423467b 10,52,55
+src/features/bin-designer/components/panel/FloorTextSection/useFloorTextSection.ts
+  s_9f2edb2d0bf0ec::t_d3af099d7d8725 1,5,8,23-30,37-38,78
+src/features/bin-designer/components/panel/LidTextSection/LidTextSection.test.tsx
+  s_9f2edb2d0bf0ec::t_c10f767a64fd13 77,79-80
+src/features/bin-designer/components/panel/LidTextSection/LidTextSection.tsx
+  s_9f2edb2d0bf0ec::t_a366e5421d3e90 2-3,10-16,60,63
+src/features/bin-designer/components/panel/LidTextSection/useLidTextSection.ts
+  s_9f2edb2d0bf0ec::t_1b54a97cdbbcbc 1,8,12,17,30,65-66,76,87
+src/features/bin-designer/components/panel/TextLinksSection/TextLinksSection.tsx
+  s_9f2edb2d0bf0ec::t_b282760a8aebc3 57,65,72
+src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
+  s_9f2edb2d0bf0ec::t_658b0f83e8d253 48,66,173,282-303
+src/features/bin-designer/components/panel/WallTextSection/WallTextSection.tsx
+  s_9f2edb2d0bf0ec::t_27ca185a1a9e94 2-3,74,87,89-98,103-108
+src/features/bin-designer/components/panel/WallTextSection/useWallTextSection.ts
+  s_9f2edb2d0bf0ec::t_faf1843081cc46 1,14,46-47,67-71
+src/features/bin-designer/components/panel/WallsSection/WallSurfaceSection.tsx
+  s_9f2edb2d0bf0ec::t_6a15389fb531c7 88
+src/features/bin-designer/components/panel/WallsSection/WallThicknessSection.tsx
+  s_9f2edb2d0bf0ec::t_7ab4e00428abda 3
+src/features/bin-designer/components/panel/shared/TextRotationControl.test.tsx
+  s_9f2edb2d0bf0ec::t_9b2b94422b12c3 1,3,5-9,16-20,23-27
+src/features/bin-designer/components/panel/shared/TextRotationControl.tsx
+  s_9f2edb2d0bf0ec::t_db30b8fee971e6 2-4,7-13,18,24-27
+src/features/bin-designer/components/panel/shared/index.ts
+  s_9f2edb2d0bf0ec::t_21850b424decae 15
+src/features/bin-designer/components/panel/shared/useCaptionToggle.test.ts
+  s_9f2edb2d0bf0ec::t_55aede3124dc95 1-33
+src/features/bin-designer/components/panel/shared/useCaptionToggle.ts
+  s_9f2edb2d0bf0ec::t_b526fb84ee8230 1-24
+src/shared/constants/docsSections.ts
+  s_9f2edb2d0bf0ec::t_17f36d023d78b1 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a22ea41e1be49c220c38dfa42772dbc1fdde7f7",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
