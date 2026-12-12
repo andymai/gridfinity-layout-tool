@@ -14,7 +14,13 @@
  * in the settings manifest, the single source of truth.
  */
 
-import { SCAN_TOOL_TARGET, TOOL_SET_TARGET } from './controlAvailability';
+import {
+  NOZZLE_TARGET,
+  PRINT_BED_TARGET,
+  SCAN_TOOL_TARGET,
+  TOOL_SET_TARGET,
+  UNITS_TARGET,
+} from './controlAvailability';
 
 export interface DesignerControlSearchEntry {
   /** The `data-help-target` marker; the argument `jumpToDesignerControl` takes. */
@@ -167,12 +173,6 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     titleKey: 'help.target.binDesigner.floorText.title',
     descriptionKey: 'help.target.binDesigner.floorText.description',
     keywordsKey: 'help.target.binDesigner.floorText.keywords',
-  },
-  {
-    controlId: 'bd-physical-units',
-    titleKey: 'help.target.binDesigner.physicalUnits.title',
-    descriptionKey: 'help.target.binDesigner.physicalUnits.description',
-    keywordsKey: 'help.target.binDesigner.physicalUnits.keywords',
   },
   {
     controlId: 'bd-print-fit',
@@ -515,19 +515,30 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
   {
     id: 'opt-grid-unit',
     labelKey: 'binDesigner.gridUnit',
-    section: 'bd-physical-units',
+    section: 'bd-dimensions',
+    target: UNITS_TARGET,
     keywords: ['grid unit', 'cell size', 'pitch', 'module'],
   },
   {
     id: 'opt-height-unit',
     labelKey: 'binDesigner.heightUnit',
-    section: 'bd-physical-units',
+    section: 'bd-dimensions',
+    target: UNITS_TARGET,
     keywords: ['height unit', 'z unit'],
+  },
+  // Print fit
+  {
+    id: 'opt-print-bed',
+    labelKey: 'settings.printBed',
+    section: 'bd-print-fit',
+    target: PRINT_BED_TARGET,
+    keywords: ['print bed', 'bed size', 'build plate', 'printer'],
   },
   {
     id: 'opt-nozzle',
     labelKey: 'settings.nozzleSize',
-    section: 'bd-physical-units',
+    section: 'bd-print-fit',
+    target: NOZZLE_TARGET,
     keywords: ['nozzle', 'line width'],
   },
   // Print split

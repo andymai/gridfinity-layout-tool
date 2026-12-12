@@ -4,7 +4,6 @@ import { TypeSection } from '@/features/bin-designer/components/panel/TypeSectio
 import { ColorsSection } from '@/features/bin-designer/components/panel/ColorsSection';
 import { WallSurfaceSection } from '@/features/bin-designer/components/panel/WallsSection';
 import { FloorTextSection } from '@/features/bin-designer/components/panel/FloorTextSection';
-import { PhysicalUnitsSection } from '@/features/bin-designer/components/panel/PhysicalUnitsSection';
 
 export function FinishingGroup() {
   const hasText = useDesignHasText();
@@ -24,9 +23,6 @@ export function FinishingGroup() {
       </PanelSection>
       <PanelSection helpTarget="bd-floor-text">
         <FloorTextSection />
-      </PanelSection>
-      <PanelSection helpTarget="bd-physical-units">
-        <PhysicalUnitsSection />
       </PanelSection>
     </div>
   );

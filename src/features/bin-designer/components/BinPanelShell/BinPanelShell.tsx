@@ -18,7 +18,11 @@ import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { DESIGNER_HELP_SURFACES, groupForControl } from '@/features/bin-designer/settingsManifest';
+import {
+  DESIGNER_HELP_SURFACES,
+  groupForControl,
+  redirectRetiredJump,
+} from '@/features/bin-designer/settingsManifest';
 import type { DesignerCategory } from '@/features/bin-designer/types';
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
@@ -102,6 +106,7 @@ export function BinPanelShell({
         setActiveCategory(category);
         saveLastCategory(category);
       }
+      if (detail?.controlId) redirectRetiredJump(detail.controlId);
     };
     for (const surface of DESIGNER_HELP_SURFACES) {
       window.addEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);

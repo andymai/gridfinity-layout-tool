@@ -111,7 +111,7 @@ export function useDesignerSettingsSearch(
     // Finer sub-options join the sections only once the user is searching.
     const options = DESIGNER_OPTION_RECORDS.filter(
       (o) =>
-        isDesignerOptionAvailable(o.section, ctx) &&
+        isDesignerOptionAvailable(o, ctx) &&
         (o.target === undefined || isDesignerControlAvailable(o.target, ctx))
     ).flatMap((o): SearchableRecord<ResultMeta>[] => {
       const category = groupForControl(o.section);

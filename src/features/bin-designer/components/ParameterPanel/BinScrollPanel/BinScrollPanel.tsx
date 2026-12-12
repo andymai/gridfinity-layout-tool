@@ -30,7 +30,11 @@ import {
   BaseGroup,
   FinishingGroup,
 } from '@/features/bin-designer/components/ParameterPanel/groups';
-import { DESIGNER_HELP_SURFACES, groupForControl } from '@/features/bin-designer/settingsManifest';
+import {
+  DESIGNER_HELP_SURFACES,
+  groupForControl,
+  redirectRetiredJump,
+} from '@/features/bin-designer/settingsManifest';
 
 export interface BinScrollPanelProps {
   /** docked = desktop frame (resizable, collapsible); plain = fill the parent. */
@@ -79,6 +83,7 @@ export function BinScrollPanel({
       const detail = (e as CustomEvent<HelpJumpEventDetail>).detail;
       const group = detail.controlId ? groupForControl(detail.controlId) : undefined;
       if (group) openGroup(group);
+      if (detail.controlId) redirectRetiredJump(detail.controlId);
     };
     for (const surface of DESIGNER_HELP_SURFACES) {
       window.addEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);

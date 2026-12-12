@@ -43,9 +43,17 @@ describe('ShapeGroup', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
-  it('leaves print fit out while the bin fits the bed', () => {
+  it('shows print fit, last, while the bin fits the bed', () => {
     const { container } = render(<ShapeGroup />);
-    expect(container.querySelector('[data-help-target="bd-print-fit"]')).toBeNull();
+    const targets = helpTargets(container);
+    expect(targets).toContain('bd-print-fit');
+    expect(targets.indexOf('bd-print-fit')).toBeGreaterThan(targets.indexOf('bd-pull-tab'));
+  });
+
+  it('holds the grid and height units inside Dimensions', () => {
+    const { container } = render(<ShapeGroup />);
+    const dimensions = container.querySelector('[data-help-target="bd-dimensions"]');
+    expect(dimensions?.querySelector('[data-help-target="bd-units"]')).not.toBeNull();
   });
 
   it('shows print fit, last, once the bin overruns the bed', () => {

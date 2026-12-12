@@ -43,10 +43,9 @@ const GROUP_OF: Partial<Record<keyof BinParams, PanelGroup>> = {
   floorPattern: 'base',
   wallPattern: 'finishing',
   featureColors: 'finishing',
-  gridUnitMm: 'finishing',
-  gridUnitMmY: 'finishing',
-  heightUnitMm: 'finishing',
-  nozzleSizeMm: 'finishing',
+  gridUnitMm: 'shape',
+  gridUnitMmY: 'shape',
+  heightUnitMm: 'shape',
 };
 
 /**

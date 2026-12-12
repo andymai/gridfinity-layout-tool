@@ -27,13 +27,13 @@ This page names each part the way the bin designer does, and tells you which gro
 
 The bin designer panel puts the parts in five groups:
 
-| Group                                  | Parts in the group                                         |
-| -------------------------------------- | ---------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />     | Size, footprint, walls, wall cutouts, handles and pull tab |
-| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                       |
-| <Ui k="binDesigner.group.interior" />  | Dividers, label tabs, label slots, fillet and finger scoop |
-| <Ui k="binDesigner.group.base" />      | Body type, magnets, screws, feet, floor and drainage holes |
-| <Ui k="binDesigner.group.finishing" /> | Text, colors, wall surface and physical units              |
+| Group                                  | Parts in the group                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| <Ui k="binDesigner.group.shape" />     | Size, units, footprint, walls, wall cutouts, handles, pull tab and print fit |
+| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                         |
+| <Ui k="binDesigner.group.interior" />  | Dividers, label tabs, label slots, fillet and finger scoop                   |
+| <Ui k="binDesigner.group.base" />      | Body type, magnets, screws, feet, floor and drainage holes                   |
+| <Ui k="binDesigner.group.finishing" /> | Text, colors and wall surface                                                |
 
 ## Feet
 

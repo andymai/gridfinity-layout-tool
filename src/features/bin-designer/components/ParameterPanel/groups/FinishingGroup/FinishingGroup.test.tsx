@@ -52,13 +52,21 @@ describe('FinishingGroup', () => {
     });
     const { container } = render(<FinishingGroup />);
     const targets = helpTargets(container);
-    const order = ['bd-type', 'bd-colors', 'bd-wall-style', 'bd-floor-text', 'bd-physical-units'];
+    const order = ['bd-type', 'bd-colors', 'bd-wall-style', 'bd-floor-text'];
     const positions = order.map((target) => targets.indexOf(target));
     expect(
       positions.every((p) => p >= 0),
       `present in ${targets.join()}`
     ).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it('leaves the units, the print bed and the nozzle to Shape', () => {
+    const { container } = render(<FinishingGroup />);
+    expect(container.querySelector('[data-help-target="bd-physical-units"]')).toBeNull();
+    expect(container.textContent).not.toContain('binDesigner.gridUnit');
+    expect(container.textContent).not.toContain('settings.printBed');
+    expect(container.textContent).not.toContain('settings.nozzleSize');
   });
 
   it('keeps floor text but leaves label slots and drainage holes to other groups', () => {

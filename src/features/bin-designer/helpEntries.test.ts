@@ -2,15 +2,28 @@ import { describe, it, expect } from 'vitest';
 import { helpEntries } from './helpEntries';
 
 describe('bin-designer helpEntries', () => {
-  it('includes a print-bed-size entry pointing at the physical-units marker', () => {
+  it('includes a print-bed-size entry pointing at print fit', () => {
     expect(helpEntries).toContainEqual(
       expect.objectContaining({
         id: 'feature/bin-designer/print-bed-size',
         kind: 'feature',
         routes: ['designer'],
-        target: { surface: 'binDesigner:finishing', controlId: 'bd-physical-units' },
+        target: { surface: 'binDesigner:shape', controlId: 'bd-print-fit' },
       })
     );
+  });
+
+  it('points the grid and height units at Dimensions', () => {
+    expect(helpEntries).toContainEqual(
+      expect.objectContaining({
+        id: 'feature/bin-designer/grid-units',
+        target: { surface: 'binDesigner:shape', controlId: 'bd-dimensions' },
+      })
+    );
+  });
+
+  it('no longer targets the retired physical-units marker', () => {
+    expect(helpEntries.some((e) => e.target.controlId === 'bd-physical-units')).toBe(false);
   });
 
   it('every entry is scoped to the designer route', () => {

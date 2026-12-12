@@ -30,12 +30,12 @@ The **print bed size** is a width and a depth in millimeters. The default is a 2
 
 The bed size belongs to the layout. All three tools show the same value, and the layout ZIP export uses it too. Change it in one tool, and the other tools use the changed value.
 
-| Where                       | Group or tab                                                                 | Field                                   |
-| --------------------------- | ---------------------------------------------------------------------------- | --------------------------------------- |
-| Layout editor               | <Ui k="common.physicalUnits" /> in the left panel                            | <Ui k="sidebar.printBed" />             |
-| Bin designer                | <Ui k="binDesigner.group.finishing" />, then <Ui k="common.physicalUnits" /> | <Ui k="settings.printBed" />            |
-| Baseplate generator         | <Ui k="common.physicalUnits" />                                              | <Ui k="baseplate.printBedSize" />       |
-| <Ui k="sidebar.settings" /> | <Ui k="settings.tabs.defaults" />                                            | <Ui k="settings.defaultPrintBedSize" /> |
+| Where                       | Group or tab                                                                     | Field                                   |
+| --------------------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
+| Layout editor               | <Ui k="common.physicalUnits" /> in the left panel                                | <Ui k="sidebar.printBed" />             |
+| Bin designer                | <Ui k="binDesigner.group.shape" />, then <Ui k="binDesigner.printFit.heading" /> | <Ui k="settings.printBed" />            |
+| Baseplate generator         | <Ui k="common.physicalUnits" />                                                  | <Ui k="baseplate.printBedSize" />       |
+| <Ui k="sidebar.settings" /> | <Ui k="settings.tabs.defaults" />                                                | <Ui k="settings.defaultPrintBedSize" /> |
 
 The value in <Ui k="settings.tabs.defaults" /> applies only to layouts that you create after you change it.
 
