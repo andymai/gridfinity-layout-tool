@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
+import type { TraceRest } from '../../serverTraceConsent';
 import type { OfferAnswer, SharpenStage, SharpenState } from '../../useServerSharpen';
 
 interface ServerTraceStatusProps {
@@ -55,6 +56,37 @@ function useSecondsSince(since: number | null): number {
 const BAND = 'flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3 text-sm';
 
 /**
+ * The line for a rest. `TRACE_PAUSED_UNTIL` names a UTC day, so a pause's date
+ * shows in UTC: in local time, a pause until January 1 reads December 31 in
+ * the Americas. The daily cap opens at a UTC midnight, which is a time of this
+ * day for many makers.
+ */
+function restText(
+  rest: TraceRest | null,
+  noTool: boolean,
+  locale: string,
+  t: ReturnType<typeof useTranslation>
+): string {
+  if (rest?.reason === 'paused') {
+    const date = new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(rest.until);
+    return t(noTool ? 'scan.serverTrace.rest.pausedNoTool' : 'scan.serverTrace.rest.paused', {
+      date,
+    });
+  }
+  if (rest?.reason === 'full') {
+    const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(rest.until);
+    return t(noTool ? 'scan.serverTrace.rest.fullNoTool' : 'scan.serverTrace.rest.full', { time });
+  }
+  return t(
+    noTool ? 'scan.serverTrace.rest.unavailableNoTool' : 'scan.serverTrace.rest.unavailable'
+  );
+}
+
+/**
  * The server trace's band beside the photo, as wide as its column: the offer,
  * the server's own steps as they come, then whose trace shows, with a switch
  * to the other side.
@@ -72,6 +104,7 @@ export function ServerTraceStatus({
   className,
 }: ServerTraceStatusProps) {
   const t = useTranslation();
+  const locale = useCurrentLocale();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const count = state.boxes.length;
   const step = STEP_OF[state.stage];
@@ -102,6 +135,8 @@ export function ServerTraceStatus({
         return t(
           state.noTool ? 'scan.serverTrace.status.busyNoTool' : 'scan.serverTrace.status.busy'
         );
+      case 'resting':
+        return restText(state.rest, state.noTool, locale, t);
       case 'off':
         return null;
     }
@@ -170,6 +205,7 @@ export function ServerTraceStatus({
   }
 
   const failed = state.stage === 'busy';
+  const resting = state.stage === 'resting';
 
   return (
     <div
@@ -203,7 +239,13 @@ export function ServerTraceStatus({
         <span className="flex min-w-[12rem] flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
           {step !== undefined && <Spinner size="sm" label="" aria-hidden />}
           {state.stage === 'done' && onServer && <CheckIcon />}
-          <span aria-hidden className={cn('tabular-nums', failed ? 'text-warning' : 'font-medium')}>
+          <span
+            aria-hidden
+            className={cn(
+              'tabular-nums',
+              failed ? 'text-warning' : resting ? 'text-content-secondary' : 'font-medium'
+            )}
+          >
             {text}
           </span>
           {(hint ?? change) && (
@@ -220,7 +262,7 @@ export function ServerTraceStatus({
             {t('scan.serverTrace.keep')}
           </Button>
         )}
-        {failed && onRetry && (
+        {(failed || (resting && state.rest?.reason === 'unavailable')) && onRetry && (
           <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
             {t('error.tryAgain')}
           </Button>

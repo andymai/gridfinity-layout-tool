@@ -2,8 +2,8 @@
  * The bin designer's single-scroll panel: five collapsible groups read down the
  * part the way it is built — Dimensions, then Lid (caps the top), Interior
  * (inside), Base (underneath), Finishing (appearance + output). The sibling
- * BinPanelShell offers the same sections as a compact category rail; a persisted
- * toggle picks between them.
+ * BinPanelShell shows the same groups as rail pages; a persisted toggle picks
+ * between them.
  *
  * Groups own their collapse state so a help deep-link can force the owning group
  * open before the dispatcher scrolls and pulses its target.
@@ -30,7 +30,7 @@ import {
   BaseGroup,
   FinishingGroup,
 } from '@/features/bin-designer/components/ParameterPanel/groups';
-import { GROUP_OF_CONTROL, HELP_SURFACES } from './groupControls';
+import { DESIGNER_HELP_SURFACES, groupForControl } from '@/features/bin-designer/settingsManifest';
 
 export interface BinScrollPanelProps {
   /** docked = desktop frame (resizable, collapsible); plain = fill the parent. */
@@ -77,14 +77,14 @@ export function BinScrollPanel({
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<HelpJumpEventDetail>).detail;
-      const group = detail.controlId ? GROUP_OF_CONTROL[detail.controlId] : undefined;
+      const group = detail.controlId ? groupForControl(detail.controlId) : undefined;
       if (group) openGroup(group);
     };
-    for (const surface of HELP_SURFACES) {
+    for (const surface of DESIGNER_HELP_SURFACES) {
       window.addEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
     }
     return () => {
-      for (const surface of HELP_SURFACES) {
+      for (const surface of DESIGNER_HELP_SURFACES) {
         window.removeEventListener(`${HELP_JUMP_EVENT_PREFIX}${surface}`, handler);
       }
     };

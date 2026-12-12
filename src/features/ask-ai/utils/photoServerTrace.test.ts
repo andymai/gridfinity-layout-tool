@@ -60,7 +60,7 @@ describe('sharpened', () => {
   afterEach(() => {
     vi.useRealTimers();
     endThisPhoto();
-    useServerTrace.setState({ answer: null });
+    useServerTrace.setState({ answer: null, rest: null });
   });
 
   it('wakes the server only for a reader who allows each tool photo', () => {
@@ -86,6 +86,17 @@ describe('sharpened', () => {
       foundByItself: true,
       options,
     });
+  });
+
+  it('sends nothing and names no server status while the server rests', async () => {
+    for (const answer of ['allowed', null] as const) {
+      useServerTrace.setState({
+        answer,
+        rest: { reason: 'paused', until: Date.now() + 60_000 },
+      });
+      expect(await read()).toEqual({ scene: device });
+    }
+    expect(sharpenOnServer).not.toHaveBeenCalled();
   });
 
   it('sends nothing for a reader who said no, and does not ask if the server is on', async () => {
@@ -140,6 +151,17 @@ describe('sharpened', () => {
       hints: [],
       reference: PAPER,
     });
+  });
+
+  it('names no failure when the token comes back refused for a rest', async () => {
+    for (const reason of ['paused', 'full', 'unavailable'] as const) {
+      vi.mocked(sharpenOnServer).mockImplementationOnce(async () => {
+        useServerTrace.setState({ rest: { reason, until: Date.now() + 60_000 } });
+        return null;
+      });
+      expect(await read()).toEqual({ scene: device });
+      useServerTrace.setState({ rest: null });
+    }
   });
 
   it('keeps the trace of the device when the server gives none, and says which', async () => {

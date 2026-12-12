@@ -8,20 +8,10 @@ import { test, expect } from '../fixtures';
 // too, so a fix must delete its entry. Adding an entry loosens the guard.
 
 const KNOWN_LAYOUT_FAULTS: readonly string[] = [
-  'rail@280 clipped [bd-colors] "Label tab"',
-  'rail@280 clipped [bd-colors] "Stacking lip"',
-  'rail@280 clipped [bd-label-tabs] "Label tab"',
-  'rail@280 clipped [bd-label-tabs] "Text color"',
-  'rail@280 clipped [bd-type] "Text color"',
-  'rail@280 wraps "Bins other makers shared"',
-  'rail@280 wraps [bd-label-tabs] "Supports in body color"',
-  'rail@280 wraps [bd-lid] "Separate baseplate (glue-on)"',
   'rail@280 wraps [bd-type] "Bold sans caps"',
   'rail@280 wraps [bd-type] "Monospace caps"',
   'rail@280 wraps [bd-type] "Tall narrow caps"',
   'rail@280 wraps [bd-type] "The default look"',
-  'rail@280 wraps [bd-wall-style] "Preview plates"',
-  'scroll@280 wraps "Bins other makers shared"',
 ];
 
 const VIEWS = ['scroll', 'rail'] as const;

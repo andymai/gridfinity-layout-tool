@@ -46,6 +46,7 @@ function fakeRedis() {
     incr: async (key: string) => incr(key),
     get: async (key: string) => store.values.get(key) ?? null,
     ttl: async (key: string) => (store.values.has(key) ? (store.ttls.get(key) ?? -1) : -2),
+    pttl: async (key: string) => (store.values.has(key) ? (store.ttls.get(key) ?? -1) * 1000 : -2),
     // The append script of assistantScan.ts, which the integration suite runs on a real Redis.
     eval: async (
       _lua: string,
@@ -281,7 +282,7 @@ describe('photo scan tools', () => {
         expiresInSeconds: number;
       };
       expect(data.url).toBe(`${SERVICE}/photo`);
-      expect(data.expiresInSeconds).toBe(300);
+      expect(data.expiresInSeconds).toBe(600);
       expect(traceTokenValid(SECRET, data.token, Math.floor(Date.now() / 1000))).toBe(true);
       const claims = JSON.parse(Buffer.from(data.token.split('.')[1], 'base64url').toString()) as {
         scan?: string;
@@ -310,6 +311,24 @@ describe('photo scan tools', () => {
       expect(text).toContain('no upstreams available');
       expect(text).toContain('try again later');
       expect(text).not.toContain('not JSON');
+    });
+
+    it('gives no token while tracing is paused or the service refused photos, and says why', async () => {
+      const client = await connect();
+      const scan = await openScan(client);
+      vi.stubEnv('TRACE_PAUSED_UNTIL', '2099-01-01');
+      const paused = await upload(client, scan);
+      expect(paused.isError).toBe(true);
+      expect((paused.content as Parts)[0].text).toContain('paused until 2099-01-01');
+
+      vi.stubEnv('TRACE_PAUSED_UNTIL', '');
+      store.values.set('trace:down', '404');
+      store.ttls.set('trace:down', 300);
+      const down = await upload(client, scan);
+      await client.close();
+      expect(down.isError).toBe(true);
+      expect((down.content as Parts)[0].text).toContain('does not answer now');
+      expect(warm).not.toHaveBeenCalled();
     });
 
     it('refuses a scan that is not open, and a scan that holds all its photos', async () => {

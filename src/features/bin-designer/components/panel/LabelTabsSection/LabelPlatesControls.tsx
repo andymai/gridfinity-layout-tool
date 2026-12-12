@@ -150,14 +150,22 @@ export function LabelPlatesControls() {
           onChange={() => setShowInPreview(!showInPreview)}
         />
       </div>
-      <div className="flex gap-2">
-        <Button variant="secondary" size="sm" fullWidth onClick={openPreview} disabled={!canExport}>
+      {/* Equal halves while both labels fit; `min-w-fit` makes each button
+          its own line instead of wrapping its label. */}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="min-w-fit flex-1"
+          onClick={openPreview}
+          disabled={!canExport}
+        >
           {t('binDesigner.plates.preview')}
         </Button>
         <Button
           variant="secondary"
           size="sm"
-          fullWidth
+          className="min-w-fit flex-1"
           onClick={() => setExportOpen(true)}
           disabled={!canExport}
         >

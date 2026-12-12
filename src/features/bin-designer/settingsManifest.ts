@@ -1,58 +1,65 @@
 /**
- * One table mapping designer controls to their rail category.
+ * The one table mapping designer controls to their panel group.
  *
- * Feeds the help-jump remap (a deep link opens the right category before the
- * dispatcher scrolls to the control) and, later, the command palette's
- * settings search. controlIds are the `data-help-target` markers set by
- * PanelSection and individual sections; keep entries in sync when a control
- * moves between categories.
+ * Both views read it: a help deep link opens the owning group (the rail's page,
+ * the scroll view's collapsed group) before the dispatcher scrolls to the
+ * control, and search names the group of each result. controlIds are the
+ * `data-help-target` markers set by PanelSection and individual sections; a
+ * control that moves to another group must move here too.
  */
 
-import type { DesignerCategory } from '@/features/bin-designer/types';
+import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 
 export interface DesignerSettingEntry {
   readonly controlId: string;
-  readonly category: Exclude<DesignerCategory, 'selection'>;
+  readonly group: PanelGroup;
 }
 
 export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
-  { controlId: 'bd-dimensions', category: 'shape' },
-  { controlId: 'bd-overhang', category: 'shape' },
-  { controlId: 'bd-shape', category: 'shape' },
-  { controlId: 'bd-slant', category: 'shape' },
-  { controlId: 'bd-walls', category: 'shape' },
-  { controlId: 'bd-base', category: 'shape' },
-  { controlId: 'bd-interior', category: 'interior' },
-  { controlId: 'bd-label-tabs', category: 'interior' },
-  { controlId: 'bd-interior-fillet', category: 'interior' },
-  { controlId: 'bd-scoop', category: 'interior' },
-  { controlId: 'bd-knife-rest', category: 'interior' },
-  { controlId: 'bd-lid', category: 'features' },
-  { controlId: 'bd-lid-grip', category: 'features' },
-  { controlId: 'bd-handles', category: 'features' },
-  { controlId: 'bd-pull-tab', category: 'features' },
-  { controlId: 'bd-wall-cutouts', category: 'features' },
-  { controlId: 'bd-slide-tray', category: 'features' },
-  { controlId: 'bd-type', category: 'style' },
-  { controlId: 'bd-colors', category: 'style' },
-  { controlId: 'bd-wall-style', category: 'style' },
-  { controlId: 'bd-floor-pattern', category: 'style' },
-  { controlId: 'bd-physical-units', category: 'print' },
-  { controlId: 'bd-print-fit', category: 'print' },
+  { controlId: 'bd-dimensions', group: 'shape' },
+  { controlId: 'bd-overhang', group: 'shape' },
+  { controlId: 'bd-shape', group: 'shape' },
+  { controlId: 'bd-slant', group: 'shape' },
+  { controlId: 'bd-walls', group: 'shape' },
+  { controlId: 'bd-wall-cutouts', group: 'shape' },
+  { controlId: 'bd-print-fit', group: 'shape' },
+  { controlId: 'bd-lid', group: 'lid' },
+  { controlId: 'bd-lid-grip', group: 'lid' },
+  { controlId: 'bd-handles', group: 'lid' },
+  { controlId: 'bd-pull-tab', group: 'lid' },
+  { controlId: 'bd-interior', group: 'interior' },
+  { controlId: 'bd-label-tabs', group: 'interior' },
+  { controlId: 'bd-interior-fillet', group: 'interior' },
+  { controlId: 'bd-scoop', group: 'interior' },
+  { controlId: 'bd-knife-rest', group: 'interior' },
+  { controlId: 'bd-slide-tray', group: 'interior' },
+  { controlId: 'bd-base', group: 'base' },
+  { controlId: 'bd-type', group: 'finishing' },
+  { controlId: 'bd-colors', group: 'finishing' },
+  { controlId: 'bd-wall-style', group: 'finishing' },
+  { controlId: 'bd-floor-pattern', group: 'finishing' },
+  { controlId: 'bd-physical-units', group: 'finishing' },
 ];
 
-export function categoryForControl(
-  controlId: string
-): Exclude<DesignerCategory, 'selection'> | undefined {
-  return DESIGNER_SETTINGS.find((entry) => entry.controlId === controlId)?.category;
+/** The help surfaces the panel listens on, plus the umbrella surface. */
+export const DESIGNER_HELP_SURFACES = [
+  'binDesigner',
+  'binDesigner:shape',
+  'binDesigner:interior',
+  'binDesigner:base',
+  'binDesigner:lid',
+  'binDesigner:finishing',
+] as const;
+
+export function groupForControl(controlId: string): PanelGroup | undefined {
+  return DESIGNER_SETTINGS.find((entry) => entry.controlId === controlId)?.group;
 }
 
 /**
- * Jump the panel to a designer control: switches to its category (the shell
- * listens for the dispatched event), opens enclosing disclosures, then scrolls
- * and pulses the marker. A `target` inside it is then scrolled to and pulsed
- * as well.
+ * Jump the panel to a designer control: opens its group (the panel listens for
+ * the dispatched event), opens enclosing disclosures, then scrolls and pulses
+ * the marker. A `target` inside it is then scrolled to and pulsed as well.
  */
 export function jumpToDesignerControl(controlId: string, target?: string): void {
   void jumpToHelpTarget({ surface: 'binDesigner', controlId }).then((landed) => {

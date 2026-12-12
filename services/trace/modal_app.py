@@ -74,8 +74,8 @@ app = modal.App(APP_NAME, image=image)
 
 class SharedNonces:
     """Spent token nonces in a Modal Dict that every container shares, so a
-    token starts one trace across all of them. An entry outlives its 5-minute
-    token; Modal drops it after 7 days unused."""
+    token starts one trace across all of them. An entry outlives its
+    10-minute token; Modal drops it after 7 days unused."""
 
     def __init__(self) -> None:
         self.store = modal.Dict.from_name(f'{APP_NAME}-spent-tokens', create_if_missing=True)
@@ -100,10 +100,10 @@ class SharedNonces:
     max_concurrency=4,
     # At most two GPUs, however many scans come at once.
     max_containers=2,
-    # Long enough for one scan session, from its wake-up (GET /warm) through its
-    # last photo: with no container, Modal answers 503 and the reader waits for
-    # a cold start.
-    scaledown_window=600,
+    # An open scan pings GET /warm about every 90 s to keep its GPU, so a
+    # container stops 2 minutes after the last scan closes. The app's
+    # SERVICE_IDLE_MS (serverTrace.ts) must not be longer.
+    scaledown_window=120,
     # The first boot, with no snapshot yet, loads both models from disk.
     startup_timeout=600,
     # A cold start restores the GPU with both models loaded and warm, in place

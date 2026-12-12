@@ -134,6 +134,7 @@ export function useSplitOptionsSection() {
   // than the 0.4mm baseline (at which geometry is unchanged).
   const connectorsOn = config.enabled || config.wallConnector === 'key';
   const showNozzleNotice = connectorsOn && nozzleSizeMm > NOZZLE_BASELINE;
+  const bedFitShown = needsSplit || keptWhole || !splitToFitBed;
 
   return {
     needsSplit,
@@ -145,7 +146,9 @@ export function useSplitOptionsSection() {
     appSplitMode,
     // The scroll panel shows the bed-fit section only when it has something to
     // say; a switch turned off stays in reach so it can be turned back on.
-    bedFitShown: needsSplit || keptWhole || !splitToFitBed,
+    bedFitShown,
+    printFitShown: bedFitShown || slantTooLarge || fitsDiagonally,
+    splitOptionsShown: bedFitShown && !slantTooLarge,
     slantTooLarge,
     fitsDiagonally,
     printBedSize: {

@@ -3,8 +3,8 @@
  *
  * A persisted view toggle picks the layout: `BinScrollPanel` (the default) lays
  * the sections out as one top-to-bottom scroll of collapsible groups, while
- * `BinPanelShell` puts them behind a task-category rail. Both draw on the same
- * section components and share the community card, variant controls, and dock.
+ * `BinPanelShell` puts each group on its own rail page. Both render the same
+ * group components and share the community card, variant controls, and dock.
  *
  * The non-bin item kinds keep their own single-page panels inside the same
  * resizable frame.
@@ -33,17 +33,14 @@ import { warmChunk } from '@/shared/utils/chunkWarmers';
 import { BinPanelShell } from '../BinPanelShell';
 import { BinScrollPanel } from './BinScrollPanel';
 import { loadViewMode, saveViewMode, type BinPanelViewMode } from './binViewModeStorage';
-import { ShapePage } from '../panel/pages/ShapePage';
-import { InteriorPage } from '../panel/pages/InteriorPage';
-import { FeaturesPage } from '../panel/pages/FeaturesPage';
-import { StylePage } from '../panel/pages/StylePage';
-import { PrintPage } from '../panel/pages/PrintPage';
+import { ShapeGroup, LidGroup, InteriorGroup, BaseGroup, FinishingGroup } from './groups';
+import { SetDefaultFooter } from '../panel/SetDefaultFooter';
 import { useShapeGroupSummary } from './useShapeGroupSummary';
 import { useInteriorGroupSummary } from './useInteriorGroupSummary';
 import { useLidGroupSummary } from './useLidGroupSummary';
 import { usePrintSummary } from './usePrintSummary';
 import { useStyleSummary } from './useStyleSummary';
-import { modifiedCategories } from './categoryModified';
+import { modifiedGroups } from './groupModified';
 import { useTranslation } from '@/i18n';
 import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -116,8 +113,8 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
   // subscription on an immer object re-renders the whole shell on every params
   // write — dragging a slider re-ran the tree per frame. The selector still
   // runs per write; the render only happens when a flag flips.
-  const modified = useDesignerStore(useShallow((s) => modifiedCategories(s.params)));
-  const { needsSplit, keptWhole, bedFitShown } = useSplitOptionsSection();
+  const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
+  const { needsSplit, keptWhole, printFitShown, splitOptionsShown } = useSplitOptionsSection();
   const openExampleGallery = useBinExampleGalleryStore((s) => s.open);
   const hasUnseenDigest = useCommunityDigestStore((s) => s.hasUnseenDeltas);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
@@ -200,14 +197,18 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
           the showcase now that the tool switcher holds only the three
           editors, so it opens the gallery on the tab it names rather than on
           whichever tab was last used. */}
-      <div className="border-b border-stroke-subtle px-4 py-3">
+      <div className="@container border-b border-stroke-subtle px-4 py-3">
         <Button
           variant="ghost"
           onClick={() => openExampleGallery('community')}
           {...galleryIntent}
           className="group flex w-full items-center gap-3 rounded-lg border border-accent/20 bg-gradient-to-r from-accent/10 to-info/10 p-3 text-left transition-all hover:from-accent/20 hover:to-info/20"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105">
+          {/* The default panel must keep this icon; only a narrower one drops it. */}
+          <div
+            data-testid="community-entry-icon"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105 @max-[16rem]:hidden"
+          >
             <svg
               className="h-5 w-5 text-accent"
               fill="none"
@@ -325,7 +326,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
   // Search field and view toggle on one row, sharing a single divider.
   const topBar = (
     <div className="flex flex-shrink-0 items-center justify-end gap-2 border-b border-stroke-subtle px-3 py-2">
-      <DesignerSearchBar viewMode={viewMode} bedFitShown={bedFitShown} />
+      <DesignerSearchBar printFitShown={printFitShown} splitOptionsShown={splitOptionsShown} />
       {viewSwitchPill}
     </div>
   );
@@ -353,23 +354,27 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
         </div>
       }
       pages={{
-        shape: <ShapePage />,
-        interior: <InteriorPage />,
-        features: <FeaturesPage />,
-        style: <StylePage />,
-        print: <PrintPage />,
+        shape: <ShapeGroup />,
+        lid: <LidGroup />,
+        interior: <InteriorGroup />,
+        base: <BaseGroup />,
+        finishing: (
+          <>
+            <FinishingGroup />
+            <SetDefaultFooter />
+          </>
+        ),
       }}
       pageFooter={<AttributionFooter />}
       wrapPages={(pages) => wrapEditable(pages, true)}
       summaries={{
         shape: shapeSummary,
+        lid: lidSummary,
         interior: interiorSummary,
-        features: lidSummary,
-        style: styleSummary,
-        print: printSummary,
+        finishing: styleSummary ? `${styleSummary} · ${printSummary}` : printSummary,
       }}
       modified={modified}
-      warnings={{ print: needsSplit || keptWhole }}
+      warnings={{ shape: needsSplit || keptWhole }}
       dock={<UserDock />}
     />
   );

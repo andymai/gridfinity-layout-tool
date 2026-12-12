@@ -8,12 +8,17 @@ export const GREPTILE_CHECK = 'Greptile Review';
 /** The app that owns every check a workflow job or a GITHUB_TOKEN creates. */
 export const ACTIONS_APP_ID = 15368;
 /** The main ruleset's required checks, apart from the gate itself. */
-export const REQUIRED_CHECKS = ['Conventional Commit', 'Build', 'Unit Tests Complete', 'Quality'];
+export const REQUIRED_CHECKS = [
+  'Conventional Commit',
+  'Build',
+  'Unit Tests Complete',
+  'Quality',
+  'Panel layout',
+];
 
 export const NUDGE_AFTER_MIN = 15;
 export const HANDOFF_AFTER_MIN = 60;
 export const CHECKS_STALL_MIN = 120;
-export const MAX_CONFLICT_ROUNDS = 2;
 export const MERGEABLE_RETRY_MIN = 5;
 /** A rerun that the gate's token starts may start no workflow_run event when it ends, so the gate looks again while checks run. */
 export const RERUN_WAKE_MIN = 20;
@@ -184,8 +189,33 @@ export interface GateInput {
   readonly conflicted: boolean | null;
   /** Fix rounds for the review and the checks. Rounds that merged main count apart. */
   readonly fixRoundsUsed: number;
+  /** Merge rounds that left the PR on the main commit it is based on now. */
   readonly conflictRoundsUsed: number;
   readonly maxFixRounds: number;
+  readonly maxConflictRounds: number;
+}
+
+const MERGE_ROUND_PREFIX = '<!-- factory-gate:merge-main';
+const MERGE_ROUND_BASE = /<!-- factory-gate:merge-main base=([0-9a-f]{40}) -->/;
+
+/** The gate's note on a merge round, with the main commit that the PR was based on then. */
+export function mergeRoundMarker(base: string | null): string {
+  return base === null ? `${MERGE_ROUND_PREFIX} -->` : `${MERGE_ROUND_PREFIX} base=${base} -->`;
+}
+
+export const isMergeRound = (comment: string): boolean => comment.includes(MERGE_ROUND_PREFIX);
+
+/**
+ * A merge round that brought main in moves the PR's merge base, so a later
+ * conflict comes from newer commits on main and that round does not count. A
+ * round counts when the PR is still based where it was when the round was
+ * queued, or when either base is unknown.
+ */
+export function countConflictRounds(comments: readonly string[], base: string | null): number {
+  return comments.filter(isMergeRound).filter((comment) => {
+    const queuedAt = MERGE_ROUND_BASE.exec(comment)?.[1];
+    return queuedAt === undefined || base === null || queuedAt === base;
+  }).length;
 }
 
 const NONE: GateAction = { kind: 'none' };
@@ -289,10 +319,10 @@ export function nextAction(input: GateInput): GateAction {
   const sha = input.headSha.slice(0, 7);
 
   if (input.conflicted) {
-    return input.conflictRoundsUsed >= MAX_CONFLICT_ROUNDS
+    return input.conflictRoundsUsed >= input.maxConflictRounds
       ? {
           kind: 'handoff',
-          reason: `${sha} still conflicts with main after ${MAX_CONFLICT_ROUNDS} fix rounds that merged main.`,
+          reason: `${sha} still conflicts with main after ${input.maxConflictRounds} fix rounds that did not bring in main's newer commits.`,
         }
       : { kind: 'fix', conflict: true, reason: `${sha} conflicts with main.` };
   }

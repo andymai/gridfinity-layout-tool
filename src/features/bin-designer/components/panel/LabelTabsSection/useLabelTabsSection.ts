@@ -28,8 +28,6 @@ import type {
   LabelTabEdges,
   LabelTabMode,
   LabelTabSupport,
-  TextFontFamily,
-  TextMode,
 } from '../../../types';
 import { withFontSizeOverride } from '../../../types';
 
@@ -61,7 +59,6 @@ export function useLabelTabsSection() {
     setCompartmentLabelMode,
     setCompartmentPlateWidth,
     setCompartmentPlateIcon,
-    setTextDefaults,
     setLabelTabTextStyle,
     params,
   } = useDesignerStore(
@@ -80,7 +77,6 @@ export function useLabelTabsSection() {
       setCompartmentLabelMode: s.setCompartmentLabelMode,
       setCompartmentPlateWidth: s.setCompartmentPlateWidth,
       setCompartmentPlateIcon: s.setCompartmentPlateIcon,
-      setTextDefaults: s.setTextDefaults,
       setLabelTabTextStyle: s.setLabelTabTextStyle,
       params: s.params,
     }))
@@ -264,27 +260,6 @@ export function useLabelTabsSection() {
       updateLabel({ alignment });
     },
     [updateLabel]
-  );
-
-  const setTextFont = useCallback(
-    (font: TextFontFamily) => {
-      setTextDefaults({ font });
-    },
-    [setTextDefaults]
-  );
-
-  const setTextMode = useCallback(
-    (mode: TextMode) => {
-      setTextDefaults({ mode });
-    },
-    [setTextDefaults]
-  );
-
-  const setTextDepth = useCallback(
-    (depth: number) => {
-      setTextDefaults({ depth });
-    },
-    [setTextDefaults]
   );
 
   const setTextSize = useCallback(
@@ -883,9 +858,6 @@ export function useLabelTabsSection() {
       setLabelFocusCompartmentId,
       pickLabelOnGrid,
       applyBinNameSuggestion,
-      setTextFont,
-      setTextMode,
-      setTextDepth,
       setTextSize,
     },
     meta,

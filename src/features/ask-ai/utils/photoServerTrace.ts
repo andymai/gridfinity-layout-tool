@@ -1,7 +1,11 @@
 import type { ReadPhotoOutlinesData } from '@/agent/contract';
 import { sharpenOnServer } from '@/shared/scanReview/scanFlow';
 import { serverTraces, warmServerTrace } from '@/shared/scanReview/serverTrace';
-import { checkServerTraceDoor, useServerTrace } from '@/shared/scanReview/serverTraceConsent';
+import {
+  activeRest,
+  checkServerTraceDoor,
+  useServerTrace,
+} from '@/shared/scanReview/serverTraceConsent';
 import { detectReference } from '@/shared/scanTrace';
 import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scanTrace';
 
@@ -11,6 +15,11 @@ const SERVER_LIMIT_MS = 45_000;
 export interface Sharpened {
   readonly scene: SceneTrace | null;
   readonly server?: ReadPhotoOutlinesData['server'];
+}
+
+/** A token refused for a rest saves the rest, and then the server did not fail: it rests. */
+function failed(device: SceneTrace | null): Sharpened {
+  return activeRest() === null ? { scene: device, server: 'failed' } : { scene: device };
 }
 
 /** Starts the GPU server while the device traces. Its token stays for the photo, so the read takes one. */
@@ -31,7 +40,10 @@ export async function sharpened(
   gone?: AbortSignal
 ): Promise<Sharpened> {
   const { answer } = useServerTrace.getState();
-  if (answer === 'declined' || !(await checkServerTraceDoor())) return { scene: device };
+  // While the server rests, the model must not offer it or report it failed.
+  if (answer === 'declined' || !(await checkServerTraceDoor()) || activeRest() !== null) {
+    return { scene: device };
+  }
   const reference = device ? device.reference : detectReference(image, options);
   if (!serverTraces(reference)) return { scene: device };
   if (answer === null) return { scene: device, server: 'unasked' };
@@ -46,10 +58,10 @@ export async function sharpened(
       undefined,
       limit.signal
     );
-    if (scene === null) return { scene: device, server: 'failed' };
+    if (scene === null) return failed(device);
     return scene === 'none' ? { scene: device, server: 'noTool' } : { scene, server: 'used' };
   } catch {
-    return { scene: device, server: 'failed' };
+    return failed(device);
   } finally {
     clearTimeout(timer);
     gone?.removeEventListener('abort', stop);

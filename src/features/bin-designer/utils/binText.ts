@@ -10,6 +10,7 @@
  * Typography section when there is nothing for it to style.
  */
 
+import { blankCaptionSlot, placementCaption } from '@/shared/utils/placedCaption';
 import type { BinParams, Cutout } from '../types';
 
 const filled = (text: string | undefined): boolean => (text?.trim() ?? '') !== '';
@@ -30,4 +31,19 @@ export function binHasText(params: BinParams): boolean {
   if (params.cutouts.some(cutoutEngravesText)) return true;
   if (params.lid.cutouts?.some(cutoutEngravesText)) return true;
   return false;
+}
+
+/**
+ * {@link binHasText}, plus the caption a blank single tab takes from a linked
+ * placed bin's layout label. That caption lives on the layout, not the design,
+ * yet it is printed in the design's typography.
+ */
+export function designHasText(
+  params: BinParams,
+  linkedBinLabels: readonly string[],
+  nozzleSizeMm: number | undefined
+): boolean {
+  if (binHasText(params)) return true;
+  if (!linkedBinLabels.some((name) => placementCaption(name) !== null)) return false;
+  return blankCaptionSlot(params, nozzleSizeMm) !== null;
 }

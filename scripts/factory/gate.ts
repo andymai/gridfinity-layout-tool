@@ -17,10 +17,13 @@ import {
   REQUIRED_CHECKS,
   ciState,
   commitGate,
+  countConflictRounds,
   gateStatus,
   groupByHead,
   greptileVerdict,
   isAgentPr,
+  isMergeRound,
+  mergeRoundMarker,
   nextAction,
   nextWakeMin,
   type CheckRun,
@@ -177,13 +180,28 @@ function rerun(checks: readonly HeadCheck[], names: readonly string[]): void {
 }
 
 const nudgeMarker = (sha: string): string => `<!-- factory-gate:nudge:${sha} -->`;
-const MERGE_ROUND_MARKER = '<!-- factory-gate:merge-main -->';
 
 function gateComments(pr: number): string[] {
   return ghLines<string>(
     `repos/${repo()}/issues/${pr}/comments?per_page=100`,
     '.[] | select(.user.login == "github-actions[bot]") | .body'
   );
+}
+
+/** The main commit that the PR's head is based on, or null when GitHub cannot say. */
+function mergeBase(sha: string): string | null {
+  try {
+    const branch = encodeURIComponent(env('FACTORY_BASE_REF'));
+    const base = ghJson([
+      `repos/${repo()}/compare/${branch}...${sha}`,
+      '--jq',
+      '.merge_base_commit.sha | tojson',
+    ]) as string | null;
+    return typeof base === 'string' && /^[0-9a-f]{40}$/.test(base) ? base : null;
+  } catch {
+    note(`Could not read the merge base of ${sha}, so every merge round counts.`);
+    return null;
+  }
 }
 
 /** GitHub computes this on request, so null means not known yet. */
@@ -197,6 +215,7 @@ function act(
   action: GateAction,
   checks: readonly HeadCheck[],
   round: number,
+  base: string | null,
   config: FactoryConfig
 ): void {
   switch (action.kind) {
@@ -215,7 +234,7 @@ function act(
       postComment(
         pr.number,
         action.conflict
-          ? `A fix round that merges main is queued. ${action.reason}\n\n${MERGE_ROUND_MARKER}`
+          ? `A fix round that merges main is queued. ${action.reason}\n\n${mergeRoundMarker(base)}`
           : `Fix round ${round} of ${config.fixRounds} is queued. ${action.reason}`
       );
       note(`#${pr.number}: queued ${action.conflict ? 'a merge of main' : `fix round ${round}`}.`);
@@ -265,8 +284,9 @@ function evaluateCommit(
     const state = busy ? true : mergeable(pr.number);
     // A merge to main triggers no event on this PR, so read the state again soon.
     if (state === null) wakes.push(Date.now() + MERGEABLE_RETRY_MIN * 60_000);
-    const mergeRounds = comments.filter((body) => body.includes(MERGE_ROUND_MARKER)).length;
+    const mergeRounds = comments.filter(isMergeRound).length;
     const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length - mergeRounds;
+    const base = state === false ? mergeBase(sha) : null;
     const input = {
       agent: true,
       enabled,
@@ -278,11 +298,12 @@ function evaluateCommit(
       nudged: comments.some((body) => body.includes(nudgeMarker(sha))),
       conflicted: state === null ? null : !state,
       fixRoundsUsed: roundsUsed,
-      conflictRoundsUsed: mergeRounds,
+      conflictRoundsUsed: countConflictRounds(comments, base),
       maxFixRounds: config.fixRounds,
+      maxConflictRounds: config.conflictRounds,
     };
     const action = nextAction(input);
-    act(pr, action, checks, roundsUsed + 1, config);
+    act(pr, action, checks, roundsUsed + 1, base, config);
     const wakeMin = nextWakeMin(input, action);
     if (wakeMin !== null) wakes.push(firstSeen + wakeMin * 60_000);
     return action.kind;

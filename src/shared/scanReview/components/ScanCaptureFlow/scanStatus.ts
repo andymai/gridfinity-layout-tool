@@ -246,13 +246,12 @@ export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boo
  * The status once the server settles. Its trace takes the device's place while
  * the reader has not changed that or picked a side, and waits on the other
  * side once they have. A photo only the server traced shows its trace, or the
- * no-tool error.
+ * no-tool error. While the server rests, that photo stays, so its band says why.
  */
-export function withServed(status: Status, served: SceneTrace | null): Status {
+export function withServed(status: Status, served: SceneTrace | null, resting = false): Status {
   if (status.kind === 'serverOnly') {
-    return served
-      ? { ...reviewOf(status, served, true), served, fromServer: true }
-      : { kind: 'error', messageKey: 'scan.error.noObject' };
+    if (served) return { ...reviewOf(status, served, true), served, fromServer: true };
+    return resting ? status : { kind: 'error', messageKey: 'scan.error.noObject' };
   }
   if (status.kind !== 'review' || !served) return status;
   // Only a run for the search on screen settles, and a search starts on the device's side.

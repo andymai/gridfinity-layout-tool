@@ -1825,6 +1825,15 @@ const en: Record<string, string> = {
   'scan.serverTrace.status.device': 'Traced on this device',
   'scan.serverTrace.status.busy': "Our GPU server didn't answer. Keeping this device's trace.",
   'scan.serverTrace.status.busyNoTool': "Our GPU server didn't answer.",
+  'scan.serverTrace.rest.paused':
+    'GPU tracing is paused until {date}. This device traced your photo.',
+  'scan.serverTrace.rest.pausedNoTool': 'GPU tracing is paused until {date}.',
+  'scan.serverTrace.rest.full':
+    "GPU tracing reached today's limit and is back at {time}. This device traced your photo.",
+  'scan.serverTrace.rest.fullNoTool': "GPU tracing reached today's limit and is back at {time}.",
+  'scan.serverTrace.rest.unavailable':
+    "Our GPU server isn't answering. This device traced your photo.",
+  'scan.serverTrace.rest.unavailableNoTool': "Our GPU server isn't answering.",
   'scan.serverTrace.status.usual': 'usually under 30 s',
   'scan.serverTrace.status.slow': 'taking longer than usual',
   'scan.serverTrace.step.send': 'Send photo',
@@ -2438,9 +2447,9 @@ const en: Record<string, string> = {
     'Where the tab sits within the compartment when narrower than full width.',
   'binDesigner.tabEdges': 'Tab edges',
   'binDesigner.labelColor': 'Color',
-  'binDesigner.labelSupportsBodyColor': 'Supports in body color',
+  'binDesigner.labelSupportsBodyColor': 'Body supports',
   'binDesigner.labelSupportsBodyColorHint':
-    'Saves a filament swap on every layer the support spans.',
+    'On: supports under the tab print in the body color, which saves a filament swap on every layer they span. Off: they print in the label tab color.',
   'binDesigner.tabShapeGroup': 'Tab shape & size',
   'binDesigner.tabEdges.back': 'Back',
   'binDesigner.tabEdges.front': 'Front',
@@ -2638,11 +2647,9 @@ const en: Record<string, string> = {
   'binDesigner.textColor.turnOnMultiColor': 'Turn on multi-color',
   'binDesigner.textMode.throughCutStencilNote':
     'Through-cut uses Allerta Stencil so letter centers stay attached.',
-  'binDesigner.textFont': 'Font',
   'binDesigner.tabText.sharedTypeNote':
     'Case, size and tracking come from the design-wide type style.',
   'binDesigner.tabText.editTypography': 'Open typography',
-  'binDesigner.textDepth': 'Text depth',
   'binDesigner.textSize': 'Label size',
   'binDesigner.textSizeMax': 'Max label size',
   'binDesigner.textSizeCapHint': 'Tabs in a row share a size, so a longer label shrinks the rest.',
@@ -2781,7 +2788,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.magnetHoles': 'Magnet pockets',
   'binDesigner.lid.magnetSpec':
     'Pocket: ⌀{diameter}mm × {depth}mm deep (matches bin magnet specs).',
-  'binDesigner.lid.separateStackPlate': 'Separate baseplate (glue-on)',
+  'binDesigner.lid.separateStackPlate': 'Glue-on baseplate',
   'binDesigner.lid.separateStackPlateHint':
     'Baseplate prints flat on its own (grid up, glue-face down) so the lid stays support-free. Glue it onto the lid’s top after printing.',
   'binDesigner.lid.extraHeight': 'Extra lid height',
@@ -3464,7 +3471,6 @@ const en: Record<string, string> = {
   'binDesigner.panel.railTitle': 'Settings',
   'binDesigner.panel.viewAsScroll': 'Single scroll',
   'binDesigner.panel.viewAsRail': 'Compact sections',
-  'binDesigner.printFit.fits': 'Fits your {width} × {depth} mm print bed.',
   'binDesigner.printFit.keptWhole':
     'Larger than your {width} × {depth} mm print bed. It exports in one piece.',
   'binDesigner.printFit.fitsDiagonally':
@@ -7648,6 +7654,7 @@ const en: Record<string, string> = {
   'askAi.change.deleteBin': 'Delete “{label}”',
   'askAi.change.addCategory': 'Add the category “{name}”',
   'askAi.change.addLayer': 'Add a layer',
+  'askAi.change.setGridSize': 'Resize the grid to {width} × {depth}',
   'askAi.change.group.size': '{width} × {depth} × {height}u',
   'askAi.change.group.repeated': '{name} × {count}',
   'askAi.change.group.categories_one': '{count} category',
@@ -7663,6 +7670,8 @@ const en: Record<string, string> = {
   'askAi.change.group.stashed_other': '{count} bins to the stash',
   'askAi.change.group.deleted_one': '{count} bin deleted',
   'askAi.change.group.deleted_other': '{count} bins deleted',
+  'askAi.change.group.grid': 'Grid resized',
+  'askAi.change.group.gridSize': '{fromWidth} × {fromDepth} → {width} × {depth}',
   'askAi.plan.grid': '{width} × {depth} units',
   'askAi.plan.empty': 'empty drawer',
   'askAi.plan.bins_one': '{count} bin',

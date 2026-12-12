@@ -12,6 +12,8 @@ import {
 const PARITY_TOKEN =
   'v1.eyJleHAiOjE3MDAwMDAzMDAsIm5vbmNlIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAwIn0.zbqGY4j0XbiNeiCzkbmLluXiWah1cRGreN30KzdhT9w';
 const NOW = 1_700_000_000;
+// The literals expire at this time, which pins the format whatever the token's life.
+const MINTED = 1_700_000_300 - TRACE_TOKEN_TTL_SECONDS;
 // The same literals sit in services/trace/tests: a token for one photo of a
 // scan, and the header that the service relays the photo's outlines with.
 const SCAN = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
@@ -23,7 +25,7 @@ const RELAY_NOW = 1_700_000_200;
 
 describe('trace tokens', () => {
   it('signs the format the trace service verifies', () => {
-    expect(mintTraceToken('parity-secret', NOW, '00000000-0000-4000-8000-000000000000')).toBe(
+    expect(mintTraceToken('parity-secret', MINTED, '00000000-0000-4000-8000-000000000000')).toBe(
       PARITY_TOKEN
     );
   });
@@ -60,9 +62,9 @@ describe('trace tokens', () => {
   });
 
   it('names the scan of a token for one photo, as the service reads it', () => {
-    expect(mintTraceToken('parity-secret', NOW, '00000000-0000-4000-8000-000000000000', SCAN)).toBe(
-      PARITY_SCAN_TOKEN
-    );
+    expect(
+      mintTraceToken('parity-secret', MINTED, '00000000-0000-4000-8000-000000000000', SCAN)
+    ).toBe(PARITY_SCAN_TOKEN);
     expect(traceTokenValid('parity-secret', PARITY_SCAN_TOKEN, NOW)).toBe(true);
   });
 });

@@ -109,6 +109,20 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('says the new grid size, and draws the map at that size with the bins that stay', () => {
+    const preview = previewChanges(
+      open,
+      { summary: 'Smaller drawer', ops: [{ op: 'setGridSize', width: 1, depth: 6.5 }] },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual(['Resize the grid to 1 × 6.5']);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.grid).toEqual({ width: 1, depth: 6.5 });
+    expect(preview.bins.map((b) => b.label)).toEqual(['Pliers']);
+    expect(preview.stashed).toBe(1);
+  });
+
   it('names each value that an update sets', () => {
     const preview = previewChanges(
       open,

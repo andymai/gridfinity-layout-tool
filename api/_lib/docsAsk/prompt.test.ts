@@ -114,6 +114,11 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer/cutouts/lid', 'en', 'app')).toContain(
       "The reader is in the app, in the bin designer's cutout editor, on the cutouts in the lid."
     );
+    for (const group of ['shape', 'lid', 'interior', 'base', 'finishing']) {
+      expect(contextMessage(corpus, `app/designer/${group}`, 'en', 'app')).toContain(
+        `The reader is in the app, in the bin designer, on its ${group} settings.`
+      );
+    }
     expect(inspector).toContain('read_my_design');
     expect(inspector).toContain('read them with read_my_cutouts, then call propose_cutout_changes');
     expect(contextMessage(corpus, 'app/layout', 'en')).not.toContain('propose_cutout_changes');

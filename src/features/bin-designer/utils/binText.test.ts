@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { binHasText } from './binText';
+import { binHasText, designHasText } from './binText';
 
 const withParams = (over: Partial<BinParams>): BinParams => ({ ...DEFAULT_BIN_PARAMS, ...over });
 
@@ -94,5 +94,29 @@ describe('binHasText', () => {
         })
       )
     ).toBe(true);
+  });
+});
+
+describe('designHasText', () => {
+  const tabbed = withParams({ label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } });
+
+  it('counts the caption a blank single tab takes from a linked bin', () => {
+    expect(binHasText(tabbed)).toBe(false);
+    expect(designHasText(tabbed, ['Bolts'], undefined)).toBe(true);
+  });
+
+  it('ignores linked bins with blank labels', () => {
+    expect(designHasText(tabbed, ['', '  '], undefined)).toBe(false);
+  });
+
+  it('ignores linked labels when the design has no tab to caption', () => {
+    expect(designHasText(DEFAULT_BIN_PARAMS, ['Bolts'], undefined)).toBe(false);
+  });
+
+  it('sees the design text without linked bins', () => {
+    const captioned = withParams({
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['A'] },
+    });
+    expect(designHasText(captioned, [], undefined)).toBe(true);
   });
 });

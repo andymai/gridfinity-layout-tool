@@ -8,10 +8,10 @@ vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 const pages = {
   shape: <div data-testid="page-shape" />,
+  lid: <div data-testid="page-lid" />,
   interior: <div data-testid="page-interior" />,
-  features: <div data-testid="page-features" />,
-  style: <div data-testid="page-style" />,
-  print: <div data-testid="page-print" />,
+  base: <div data-testid="page-base" />,
+  finishing: <div data-testid="page-finishing" />,
 };
 
 describe('BinPanelShell', () => {
@@ -20,24 +20,41 @@ describe('BinPanelShell', () => {
     useDesignerStore.setState({ ui: { ...DEFAULT_UI_STATE } });
   });
 
+  it('shows one rail item per scroll group, in the scroll order', () => {
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    const names = screen
+      .getAllByRole('tab')
+      .filter((tab) => !tab.hasAttribute('disabled'))
+      .map((tab) => tab.getAttribute('aria-label'));
+    expect(names).toEqual(
+      ['shape', 'lid', 'interior', 'base', 'finishing'].map((g) => `binDesigner.group.${g}`)
+    );
+  });
+
   it('keeps every page mounted with only the active one visible', () => {
     render(<BinPanelShell frame="plain" pages={pages} />);
     expect(screen.getByTestId('page-shape')).toBeInTheDocument();
-    expect(screen.getByTestId('page-style')).toBeInTheDocument();
+    expect(screen.getByTestId('page-finishing')).toBeInTheDocument();
     expect(screen.getByRole('tabpanel')).toContainElement(screen.getByTestId('page-shape'));
   });
 
   it('persists the picked category', () => {
     render(<BinPanelShell frame="plain" pages={pages} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'binDesigner.category.print' }));
-    expect(localStorage.getItem('gridfinity-designer-category-v1')).toBe('print');
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('print');
+    fireEvent.click(screen.getByRole('tab', { name: 'binDesigner.group.lid' }));
+    expect(localStorage.getItem('gridfinity-designer-category-v1')).toBe('lid');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('lid');
   });
 
   it('restores the persisted category on mount', () => {
+    localStorage.setItem('gridfinity-designer-category-v1', 'base');
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('base');
+  });
+
+  it('opens the group that took over a stored legacy page', () => {
     localStorage.setItem('gridfinity-designer-category-v1', 'style');
     render(<BinPanelShell frame="plain" pages={pages} />);
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('style');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
   });
 
   it('ignores an invalid persisted category', () => {
@@ -51,7 +68,11 @@ describe('BinPanelShell', () => {
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner:finishing', { detail: { controlId: 'bd-colors' } })
     );
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('style');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('finishing');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-handles' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('lid');
   });
 
   it('wraps the page region when asked', () => {

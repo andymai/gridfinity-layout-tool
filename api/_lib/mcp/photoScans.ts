@@ -30,7 +30,7 @@ import {
   shownScanStep,
 } from '../scanSession.js';
 import type { AssistantScanPhoto, ScanSessionRecord } from '../scanSession.js';
-import { assistantTraceTokenAllowed, traceServer } from '../traceServer.js';
+import { assistantTraceTokenAllowed, traceRest, traceServer } from '../traceServer.js';
 import type { TraceServer } from '../traceServer.js';
 import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken } from '../traceToken.js';
 import { svgPng } from './planImage.js';
@@ -140,6 +140,18 @@ async function uploadToken(scan: string, address: string): Promise<Result<Upload
   if (server === null || redis === null) return err(UNAVAILABLE);
   const stored = await readPhotoScan(scan);
   if (stored === null) return err(NO_SCAN);
+  // The day's cap for assistants is their own share, which the count below checks.
+  const rest = await traceRest();
+  if (rest?.reason === 'paused') {
+    return err(
+      `GPU tracing is paused until ${rest.until.slice(0, 10)}. Use the link of start_photo_scan instead.`
+    );
+  }
+  if (rest?.reason === 'unavailable') {
+    return err(
+      'The GPU trace service does not answer now. Try again in a few minutes, or use the link of start_photo_scan.'
+    );
+  }
   if (stored.photos.length >= ASSISTANT_SCAN_PHOTOS) {
     return err(
       `This scan holds ${ASSISTANT_SCAN_PHOTOS} photos, the most that it takes. Call start_photo_scan for a new one.`

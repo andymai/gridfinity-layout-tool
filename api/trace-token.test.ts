@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   getRedis: vi.fn(),
   exec: vi.fn(),
+  probe: vi.fn(),
 }));
 
 vi.mock('./_lib/rateLimit.js', () => ({
@@ -49,7 +50,9 @@ async function handle(method = 'POST', headers: Record<string, string> = {}) {
   return res;
 }
 
-function redisCounting(count: number) {
+/** A Redis whose INCR gives `count`, holding `values`, each with its time left in ms. */
+function redisCounting(count: number, values: Record<string, [string, number]> = {}) {
+  const held = new Map(Object.entries(values));
   const chain = {
     incrby: () => chain,
     expire: () => chain,
@@ -59,8 +62,21 @@ function redisCounting(count: number) {
     [null, count],
     [null, 1],
   ]);
-  return { multi: () => chain };
+  return {
+    held,
+    multi: () => chain,
+    get: async (key: string) => held.get(key)?.[0] ?? null,
+    pttl: async (key: string) => held.get(key)?.[1] ?? -2,
+    set: async (key: string, value: string, _ex: string, seconds: number, only?: string) => {
+      if (only === 'NX' && held.has(key)) return null;
+      held.set(key, [value, seconds * 1000]);
+      return 'OK';
+    },
+    del: async (key: string) => Number(held.delete(key)),
+  };
 }
+
+const answering = (status: number) => async () => new Response(null, { status });
 
 describe('trace-token', () => {
   beforeEach(() => {
@@ -71,9 +87,15 @@ describe('trace-token', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     mocks.getRedis.mockReturnValue(redisCounting(1));
+    mocks.probe.mockImplementation(answering(401));
+    vi.stubGlobal('fetch', mocks.probe);
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it('rejects unsupported methods with 405', async () => {
     expect((await handle('PUT'))._status).toBe(405);
@@ -125,10 +147,104 @@ describe('trace-token', () => {
     expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'trace.token');
   });
 
-  it('503s past the daily cap', async () => {
+  it('503s past the daily cap, with the UTC midnight when it opens again', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T23:30:00Z'), toFake: ['Date'] });
     vi.stubEnv('TRACE_DAILY_CAP', '10');
     mocks.getRedis.mockReturnValue(redisCounting(11));
+    const res = await handle();
+    expect(res._status).toBe(503);
+    expect(res._body).toMatchObject({
+      rest: { reason: 'full', until: '2026-12-12T00:00:00.000Z' },
+    });
+    expect(mocks.probe).not.toHaveBeenCalled();
+  });
+
+  it('reports a pause, a refusal and a spent day to GET, and asks the service nothing', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
+    vi.stubEnv('TRACE_PAUSED_UNTIL', '2027-01-01');
+    expect((await handle('GET'))._body).toEqual({
+      enabled: false,
+      rest: { reason: 'paused', until: '2027-01-01T00:00:00.000Z' },
+    });
+    vi.stubEnv('TRACE_PAUSED_UNTIL', '2026-12-01');
+    expect((await handle('GET'))._body).toEqual({ enabled: true });
+
+    mocks.getRedis.mockReturnValue(redisCounting(1, { 'trace:down': ['404', 120_000] }));
+    expect((await handle('GET'))._body).toEqual({
+      enabled: false,
+      rest: { reason: 'unavailable', until: '2026-12-11T10:02:00.000Z' },
+    });
+
+    vi.stubEnv('TRACE_DAILY_CAP', '10');
+    mocks.getRedis.mockReturnValue(redisCounting(1, { 'trace:tokens:2026-12-11': ['10', -1] }));
+    expect((await handle('GET'))._body).toEqual({
+      enabled: false,
+      rest: { reason: 'full', until: '2026-12-12T00:00:00.000Z' },
+    });
+    expect(mocks.probe).not.toHaveBeenCalled();
+    expect(mocks.exec).not.toHaveBeenCalled();
+  });
+
+  it('gives no token and counts none while tracing is paused', async () => {
+    vi.stubEnv('TRACE_PAUSED_UNTIL', '2099-01-01T00:00:00Z');
+    const res = await handle();
+    expect(res._status).toBe(503);
+    expect(res._body).toMatchObject({
+      rest: { reason: 'paused', until: '2099-01-01T00:00:00.000Z' },
+    });
+    expect(mocks.exec).not.toHaveBeenCalled();
+    expect(mocks.probe).not.toHaveBeenCalled();
+  });
+
+  it('asks the service without a token before it gives one, and gives one while Modal starts it', async () => {
+    for (const status of [401, 204, 503, 502]) {
+      mocks.probe.mockImplementation(answering(status));
+      const redis = redisCounting(1);
+      mocks.getRedis.mockReturnValue(redis);
+      expect((await handle())._status).toBe(201);
+      expect(redis.held.has('trace:down')).toBe(false);
+    }
+    expect(mocks.probe).toHaveBeenCalledWith(
+      'https://trace.example/warm',
+      expect.not.objectContaining({ headers: expect.anything() })
+    );
+    mocks.probe.mockRejectedValue(new TypeError('fetch failed'));
+    expect((await handle())._status).toBe(201);
+  });
+
+  it('marks the service down when Modal refuses it, and later requests do not ask again', async () => {
+    mocks.probe.mockImplementation(answering(404));
+    const redis = redisCounting(1);
+    mocks.getRedis.mockReturnValue(redis);
+    const res = await handle();
+    expect(res._status).toBe(503);
+    expect(res._body).toMatchObject({ rest: { reason: 'unavailable' } });
+    expect(redis.held.get('trace:down')).toEqual(['404', 300_000]);
+
+    mocks.probe.mockClear();
     expect((await handle())._status).toBe(503);
+    expect(mocks.probe).not.toHaveBeenCalled();
+  });
+
+  it('marks the service down when a start that Modal began a minute ago still does not answer', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
+    const began = (secondsAgo: number) =>
+      redisCounting(1, { 'trace:cold': [String(Date.now() - secondsAgo * 1000), 60_000] });
+    mocks.probe.mockImplementation(answering(503));
+
+    mocks.getRedis.mockReturnValue(began(30));
+    expect((await handle())._status).toBe(201);
+
+    const stuck = began(61);
+    mocks.getRedis.mockReturnValue(stuck);
+    expect((await handle())._status).toBe(503);
+    expect(stuck.held.has('trace:down')).toBe(true);
+
+    const started = began(61);
+    mocks.getRedis.mockReturnValue(started);
+    mocks.probe.mockImplementation(answering(401));
+    expect((await handle())._status).toBe(201);
+    expect(started.held.has('trace:cold')).toBe(false);
   });
 
   it('503s in production without Redis, since the cap bounds the GPU bill', async () => {
@@ -142,7 +258,7 @@ describe('trace-token', () => {
     expect(res._status).toBe(201);
     const body = res._body as { token: string; url: string; expiresInSeconds: number };
     expect(body.url).toBe('https://trace.example/trace');
-    expect(body.expiresInSeconds).toBe(300);
+    expect(body.expiresInSeconds).toBe(600);
     expect(traceTokenValid('secret', body.token, Math.floor(Date.now() / 1000))).toBe(true);
     expect(traceTokenValid('other', body.token, Math.floor(Date.now() / 1000))).toBe(false);
   });

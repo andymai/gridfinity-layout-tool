@@ -8,7 +8,8 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'crypto';
  * the trace service share. `services/trace/trace_service/tokens.py` checks the
  * same format; keep the two in step.
  */
-export const TRACE_TOKEN_TTL_SECONDS = 300;
+/** As long as an open scan keeps its GPU up, which the token's pings to `/warm` do. */
+export const TRACE_TOKEN_TTL_SECONDS = 600;
 
 const VERSION = 'v1';
 

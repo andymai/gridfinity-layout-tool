@@ -259,13 +259,18 @@ def test_warm_checks_the_token_without_spending_it(client):
     assert post(client, t).status_code == 200
 
 
-def test_a_token_wakes_the_server_once(client):
+def test_a_token_wakes_the_server_once_a_minute(client, monkeypatch):
     t = token()
     headers = {'Authorization': f'Bearer {t}'}
+    start = (time.time() // 60) * 60
+    monkeypatch.setattr(time, 'time', lambda: start + 1)
     assert client.get('/warm', headers=headers).status_code == 204
+    monkeypatch.setattr(time, 'time', lambda: start + 59)
     again = client.get('/warm', headers=headers)
     assert again.status_code == 401
     assert 'already woke' in again.json()['detail']
+    monkeypatch.setattr(time, 'time', lambda: start + 61)
+    assert client.get('/warm', headers=headers).status_code == 204
     # It still carries its photo.
     assert post(client, t).status_code == 200
 

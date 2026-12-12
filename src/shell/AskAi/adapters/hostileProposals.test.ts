@@ -195,6 +195,7 @@ const addBin = {
   items: ['nuts'],
 };
 const updateBin = { op: 'updateBin', bin: { id: 'pliers' }, set: { height: 4, label: 'Pliers' } };
+const setGridSize = { op: 'setGridSize', width: 11, depth: 8.5 };
 
 /** The input at a dotted path, as own keys, as JSON.parse would make them. */
 function put(target: unknown, keys: readonly string[], value: unknown): unknown {
@@ -226,7 +227,7 @@ const layoutSubject: HostileSubject = {
   input: (edits, extra = {}) => ({
     ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
       summary: 'Add a bin',
-      ops: [addBin, updateBin],
+      ops: [addBin, updateBin, setGridSize],
     }) as object),
     ...extra,
   }),
@@ -250,13 +251,15 @@ const layoutSubject: HostileSubject = {
     { path: 'ops.0.height' },
     { path: 'ops.1.set.width', step: 0.5 },
     { path: 'ops.1.set.height' },
+    { path: 'ops.2.width', step: 0.5 },
+    { path: 'ops.2.depth', step: 0.5 },
   ],
   lists: [
     { path: 'ops.0.items', item: 'nuts', indexed: false },
     { path: 'ops', item: addBin, indexed: false },
   ],
   objects: ['ops.0.layer', 'ops.1.bin', 'ops.1.set'],
-  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id', 'ops.1.set.design'],
+  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id', 'ops.1.set.design', 'ops.2.op'],
   texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0', 'ops.1.set.design'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
   reset: () => {

@@ -9,14 +9,24 @@ import {
   sendError,
   serviceUnavailable,
 } from './_lib/shared.js';
-import { traceServer, traceTokenAllowed } from './_lib/traceServer.js';
+import {
+  DOWN_SECONDS,
+  fullRest,
+  traceRest,
+  traceServer,
+  traceServiceUp,
+  traceTokenAllowed,
+} from './_lib/traceServer.js';
+import type { TraceRest } from './_lib/traceServer.js';
 import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken } from './_lib/traceToken.js';
 
 /**
  * GET: whether server tracing is on, so the app shows its Labs card and asks
- * before the first upload only while it is.
+ * before the first upload only while it is, and the rest that holds it now.
+ * A rest reports `enabled: false`, so an older page offers nothing.
  *
  * POST: a short-lived token for one GPU trace, and where to send the photo.
+ * A refusal for a rest carries it, so the page can say why and until when.
  *
  * The photo goes straight to the trace service, never through this API, so
  * a phone photo is not held to Vercel's body limit. On any refusal the client
@@ -26,7 +36,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ enabled: traceServer() !== null });
+    const rest = traceServer() === null ? null : await traceRest();
+    return res
+      .status(200)
+      .json({ enabled: traceServer() !== null && rest === null, ...(rest ? { rest } : {}) });
   }
   if (req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
   // A page on another site could spend the daily cap from its visitors'
@@ -41,8 +54,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!rateLimit.allowed) {
       return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many traces. Try again later.');
     }
-    if (!(await traceTokenAllowed())) {
-      return serviceUnavailable(res, 'Server tracing is busy today.');
+    const rest = await traceRest();
+    if (rest) return resting(res, rest);
+    if (!(await traceTokenAllowed())) return resting(res, fullRest());
+    if (!(await traceServiceUp(server))) {
+      return resting(res, {
+        reason: 'unavailable',
+        until: new Date(Date.now() + DOWN_SECONDS * 1000).toISOString(),
+      });
     }
     const now = Math.floor(Date.now() / 1000);
     return res.status(201).json({
@@ -56,4 +75,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     return sendError(res, 500, ErrorCode.SERVER_ERROR, 'Failed to create a trace token');
   }
+}
+
+function resting(res: VercelResponse, rest: TraceRest): VercelResponse {
+  return res
+    .status(503)
+    .json({ error: 'Server tracing is resting.', code: ErrorCode.SERVICE_UNAVAILABLE, rest });
 }
