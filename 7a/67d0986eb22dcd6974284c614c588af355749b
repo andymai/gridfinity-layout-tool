@@ -1,0 +1,87 @@
+api/_lib/docsAsk/tools.ts
+  s_980381f61d66a1::t_0927114d40f53f 139
+api/_lib/mcp/proposalTools.ts
+  s_980381f61d66a1::t_639e7aece5392c 53
+scripts/i18n-values-allowlist.json
+  s_980381f61d66a1::t_18b8b5cb02c6bb 369
+src/core/cqrs/changeSet/schema.ts
+  s_980381f61d66a1::t_bb9d8c3021564f 80-81,88-97
+src/core/cqrs/changeSet/simulate.test.ts
+  s_980381f61d66a1::t_d105b70bc5bc43 148-228
+src/core/cqrs/changeSet/simulate.ts
+  s_980381f61d66a1::t_171c4c0a1bd373 22,36-37,157-159,338-348
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.tsx
+  s_980381f61d66a1::t_e063aed9befe76 26-29,123-137
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_980381f61d66a1::t_4e185f3b9fd383 6-8,256-284
+src/features/ask-ai/utils/changeGroups.ts
+  s_980381f61d66a1::t_d43e9367f35ffb 2,27-31,61-62,92,133-135,169-187,194,202-203
+src/features/ask-ai/utils/changePreview.test.ts
+  s_980381f61d66a1::t_5a2bea0b705d4b 112-125
+src/features/ask-ai/utils/changePreview.ts
+  s_980381f61d66a1::t_a3d7cf91fd1340 201-202
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_980381f61d66a1::t_e28da830c4b7da 28,183-185,189-190,258-261,356
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_980381f61d66a1::t_75829b392a88d1 25-27,88,450-455
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.test.tsx
+  s_980381f61d66a1::t_a156a540eb38b8 9,135-186
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.tsx
+  s_980381f61d66a1::t_8d49eb642ebd28 7,9,63-111,160-229,232-235
+src/features/grid-editor/store/proposedBins.ts
+  s_980381f61d66a1::t_bed14de7433287 20-21
+src/i18n/locales/cs.json
+  s_980381f61d66a1::t_bbe7f5bfe80d15 6440,6462-6463
+src/i18n/locales/de.json
+  s_980381f61d66a1::t_cec4b26771e480 6272,6288-6289
+src/i18n/locales/en.ts
+  s_980381f61d66a1::t_3386518bd58378 7651,7667-7668
+src/i18n/locales/es.json
+  s_980381f61d66a1::t_e57b7dc48131fc 6272,6288-6289
+src/i18n/locales/fr.json
+  s_980381f61d66a1::t_e4baa4af0a302d 6272,6288-6289
+src/i18n/locales/it.json
+  s_980381f61d66a1::t_baefb16227d903 6272,6288-6289
+src/i18n/locales/ja.json
+  s_980381f61d66a1::t_07959a6ae3f009 6106,6116-6117
+src/i18n/locales/ka.json
+  s_980381f61d66a1::t_f7cad8c876d927 6272,6288-6289
+src/i18n/locales/ko.json
+  s_980381f61d66a1::t_932634b4f56d34 6106,6116-6117
+src/i18n/locales/nb.json
+  s_980381f61d66a1::t_5dad92090c82a9 6272,6288-6289
+src/i18n/locales/nl.json
+  s_980381f61d66a1::t_b975715b3f3c99 6272,6288-6289
+src/i18n/locales/pl.json
+  s_980381f61d66a1::t_4136e1a8ef580a 6604,6632-6633
+src/i18n/locales/pt-BR.json
+  s_980381f61d66a1::t_5694ce07ffc9c6 6272,6288-6289
+src/i18n/locales/sv.json
+  s_980381f61d66a1::t_672a0eb19f5b4a 6272,6288-6289
+src/i18n/locales/uk.json
+  s_980381f61d66a1::t_69c3a81c325407 6604,6632-6633
+src/i18n/locales/zh-CN.json
+  s_980381f61d66a1::t_917a862fb65fcf 6106,6116-6117
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_980381f61d66a1::t_d4f5343bb4a76a 198,230,254-255,262
+src/shell/AskAi/adapters/layoutPreview.test.ts
+  s_980381f61d66a1::t_db5f0ec3cb080d 113-126
+src/shell/AskAi/adapters/layoutPreview.ts
+  s_980381f61d66a1::t_b7acef76d806d7 28-30,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a67d0986eb22dcd6974284c614c588af355749b",
+  "prompts": {},
+  "sessions": {
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
