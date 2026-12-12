@@ -5422,6 +5422,12 @@ const en: Record<string, string> = {
   'baseplate.magnetChamferShallow': 'Make the hole deeper than 0.8 mm for a lead-in.',
   'baseplate.solidFloor': 'Solid floor',
   'baseplate.ecoPlate': 'Eco plate',
+  'baseplate.featureTip.magnetHoles':
+    'A magnet hole in each corner of every pocket, so bins with magnets hold to the plate.',
+  'baseplate.featureTip.solidFloor':
+    'A floor under every pocket, so nothing falls through the plate.',
+  'baseplate.featureTip.screwHoles': 'Holes for screws, so the plate stays in place.',
+  'baseplate.featureTip.mountMagnets': 'Magnets in the underside hold the whole plate to steel.',
   'baseplate.ecoPlateDetail':
     'Saves up to a third of the filament. Bins are held by the corner posts only.',
   'baseplate.solidFloorThickness': 'Floor thickness',

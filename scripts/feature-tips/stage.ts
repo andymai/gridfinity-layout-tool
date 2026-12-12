@@ -22,7 +22,14 @@ import type {
   WebGLRenderer,
 } from 'three';
 import type { BinParams } from '../../src/features/bin-designer/types';
-import type { DefaultsModule, DesignerStoreModule, ThemeColorsModule } from './appModules';
+import type {
+  BaseplateDefaultsModule,
+  BaseplatePageStoreModule,
+  BaseplatePanelStateModule,
+  DefaultsModule,
+  DesignerStoreModule,
+  ThemeColorsModule,
+} from './appModules';
 
 export type Theme = 'light' | 'dark';
 export type ThemeFrames = Record<Theme, Buffer>;
@@ -127,33 +134,103 @@ export async function openStage(
   }
 }
 
+/** Stored baseplate settings a clip sets over the defaults, on a custom grid size. */
+export type BaseplateOverrides = Record<string, unknown>;
+
+export interface BaseplateStage extends StageView {
+  page: Page;
+  /** Builds the plate and waits for it; `exploded` pulls split pieces apart. */
+  setParams(overrides: BaseplateOverrides, view?: 'assembled' | 'exploded'): Promise<void>;
+}
+
+/** The same frames, from the baseplate page's own preview. */
+export async function openBaseplateStage(
+  base: string,
+  size: { width: number; height: number },
+  surfaces: Record<Theme, string>
+): Promise<BaseplateStage> {
+  const browser: Browser = await chromium.launch({ args: GPU_ARGS });
+  try {
+    const page = await newStagePage(browser, size);
+    await page.goto(`${base}/baseplate`);
+    const stage: BaseplateStage = {
+      page,
+      async setParams(overrides, view = 'assembled') {
+        await page.evaluate(
+          async ([o, v]) => {
+            const { replaceBaseplateParams } = (await import(
+              '/src/features/baseplate/components/BaseplatePanel/panelState.ts' satisfies string
+            )) as BaseplatePanelStateModule;
+            const { DEFAULT_BASEPLATE_PARAMS } = (await import(
+              '/src/core/baseplateDefaults.ts' satisfies string
+            )) as BaseplateDefaultsModule;
+            const { useBaseplatePageStore } = (await import(
+              '/src/features/baseplate/store/baseplatePageStore.ts' satisfies string
+            )) as BaseplatePageStoreModule;
+            const store = useBaseplatePageStore;
+            const snapshot = (): unknown[] => {
+              const st = store.getState();
+              return [st.generation.mesh, st.pieceMeshes, st.generation.status];
+            };
+            const before = snapshot();
+            replaceBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, syncWithLayout: false, ...o });
+            store.getState().setSplitViewMode(v);
+            // A draft lands first and an exact build, or a deferred plate's
+            // Manifold draft, replaces it; the plate is done once it stops changing.
+            const started = performance.now();
+            let last = before;
+            let stableSince = started;
+            for (;;) {
+              const now = snapshot();
+              if (now[2] === 'error') throw new Error('generation failed');
+              if (now.some((v, i) => v !== last[i])) {
+                last = now;
+                stableSince = performance.now();
+              }
+              const moved = last.some((v, i) => v !== before[i]);
+              const quiet = performance.now() - stableSince > 1500;
+              if (quiet && now[2] !== 'generating' && (moved || performance.now() - started > 4000))
+                break;
+              if (performance.now() - started > 180000) throw new Error('generation timed out');
+              await new Promise((r) => setTimeout(r, 40));
+            }
+            for (let n = 0; n < 8; n++) await new Promise((r) => requestAnimationFrame(r));
+          },
+          [overrides, view] as const
+        );
+      },
+      ...viewOf(page, browser),
+    };
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __observed: unknown[] }).__observed.some(
+          (o) => (o as { isWebGLRenderer?: boolean } | null)?.isWebGLRenderer === true
+        ),
+      null,
+      { timeout: 120000 }
+    );
+    // The preview renders on demand: the bridge reads the camera off a render,
+    // so it installs while a first plate builds.
+    const first = stage.setParams({ baseplateWidth: 1, baseplateDepth: 1 });
+    await Promise.all([
+      first,
+      page.evaluate(installBridge, { surfaces, kind: 'baseplate' as const }),
+    ]);
+    return stage;
+  } catch (e) {
+    await browser.close();
+    throw e;
+  }
+}
+
 async function setUpStage(
   browser: Browser,
   base: string,
   size: { width: number; height: number },
   surfaces: Record<Theme, string>
 ): Promise<Stage> {
-  const ctx = await browser.newContext({
-    viewport: size,
-    deviceScaleFactor: 2,
-    // The PWA worker answers fetches before the dev server sees them.
-    serviceWorkers: 'block',
-  });
-  await ctx.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
-    // tsx compiles with keepNames, which wraps named functions in a module-level
-    // `__name` helper that does not exist inside page.evaluate.
-    w.__name = (f: unknown) => f;
-    const observed: unknown[] = [];
-    w.__observed = observed;
-    w.__THREE_DEVTOOLS__ = {
-      dispatchEvent: (e: { detail: unknown }) => observed.push(e.detail),
-    };
-  });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.error('pageerror', e.message));
-  let tint: string | null = null;
-  let plateLift: number | null = null;
+  const page = await newStagePage(browser, size);
+  const view = viewOf(page, browser);
 
   const tiny = Buffer.from(JSON.stringify({ width: 1, depth: 1, height: 3 })).toString('base64');
   await page.goto(`${base}/?devThumbnails=1&params=${tiny}`);
@@ -162,7 +239,7 @@ async function setUpStage(
     null,
     { timeout: 120000 }
   );
-  await page.evaluate(installBridge, surfaces);
+  await page.evaluate(installBridge, { surfaces, kind: 'bin' as const });
 
   return {
     page,
@@ -223,6 +300,45 @@ async function setUpStage(
       return applied;
     },
     lidOffsetMax: () => page.evaluate(() => (window as unknown as Bridge).__tip.lidOffsetMax()),
+    ...view,
+  };
+}
+
+async function newStagePage(
+  browser: Browser,
+  size: { width: number; height: number }
+): Promise<Page> {
+  const ctx = await browser.newContext({
+    viewport: size,
+    deviceScaleFactor: 2,
+    // The PWA worker answers fetches before the dev server sees them.
+    serviceWorkers: 'block',
+  });
+  await ctx.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    // tsx compiles with keepNames, which wraps named functions in a module-level
+    // `__name` helper that does not exist inside page.evaluate.
+    w.__name = (f: unknown) => f;
+    const observed: unknown[] = [];
+    w.__observed = observed;
+    w.__THREE_DEVTOOLS__ = {
+      dispatchEvent: (e: { detail: unknown }) => observed.push(e.detail),
+    };
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.error('pageerror', e.message));
+  return page;
+}
+
+type StageView = Pick<
+  Stage,
+  'bounds' | 'fit' | 'setTint' | 'setPlateLift' | 'render' | 'blend' | 'close'
+>;
+
+function viewOf(page: Page, browser: Browser): StageView {
+  let tint: string | null = null;
+  let plateLift: number | null = null;
+  return {
     bounds: () =>
       page.evaluate((lift) => (window as unknown as Bridge).__tip.bounds(lift), plateLift),
     fit: (camera, bounds) =>
@@ -275,7 +391,13 @@ interface Bridge {
   };
 }
 
-async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
+async function installBridge({
+  surfaces,
+  kind,
+}: {
+  surfaces: Record<Theme, string>;
+  kind: 'bin' | 'baseplate';
+}): Promise<void> {
   const EDGE_OPACITY = 0.4;
   const w = window as unknown as { __observed: unknown[]; __tip?: Bridge['__tip'] };
   const flag = (o: unknown, key: string): boolean =>
@@ -327,10 +449,17 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
   };
 
   // Everything that isn't the part: the gradient backdrop and the ghost overlays.
+  // A baseplate scene adds a floor grid shader and flat hover planes.
   const chrome = (o: Object3D): boolean => {
     if (o.renderOrder >= 2) return true;
+    // The plate's own edges draw at order 1; its dimension lines at 0.
+    if (kind === 'baseplate' && isLines(o)) return o.renderOrder !== 1;
     if (!isMesh(o) || Array.isArray(o.material)) return false;
-    return Boolean((o.material as Partial<ShaderMaterial>).uniforms?.colorTop);
+    const material = o.material as Partial<ShaderMaterial> & { isMeshBasicMaterial?: boolean };
+    if (kind === 'baseplate') {
+      return material.uniforms !== undefined || material.isMeshBasicMaterial === true;
+    }
+    return Boolean(material.uniforms?.colorTop);
   };
   // The label plates share the overlays' render order, and each is drawn twice:
   // seated at the pose the worker reports, and again in a reference row beside

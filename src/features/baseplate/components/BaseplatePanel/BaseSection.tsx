@@ -50,6 +50,7 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import { SegmentedControl, SliderInput } from '@/design-system';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { FeatureTip } from '../FeatureTip';
 import { CornerRadiusControl } from './CornerRadiusControl';
 import { ConnectorSampleButton } from './ConnectorSampleButton';
 import { ConnectorPicker } from './ConnectorPicker';
@@ -359,7 +360,7 @@ export function BaseSection() {
           <div className="border-t border-stroke-subtle pt-3">
             <FeatureToggle
               label={t('baseplate.ecoPlate')}
-              info={t('baseplate.ecoPlateDetail')}
+              badge={<FeatureTip tip="ecoPlate" feature={t('baseplate.ecoPlate')} />}
               checked={baseplateParams.ecoPlate === true}
               onChange={() =>
                 updateParam('ecoPlate', baseplateParams.ecoPlate === true ? undefined : true)
@@ -372,6 +373,7 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.magnetHoles')}
+                badge={<FeatureTip tip="magnetHoles" feature={t('baseplate.magnetHoles')} />}
                 checked={baseplateParams.magnetHoles}
                 onChange={() => updateParam('magnetHoles', !baseplateParams.magnetHoles)}
                 valueSummary={`ø${baseplateParams.magnetDiameter}mm × ${baseplateParams.magnetDepth}mm`}
@@ -423,7 +425,12 @@ export function BaseSection() {
                 />
                 <FeatureToggle
                   label={t('baseplate.magnetPopOutHoles')}
-                  info={t('baseplate.magnetPopOutHolesDetail')}
+                  badge={
+                    <FeatureTip
+                      tip="magnetPopOutHoles"
+                      feature={t('baseplate.magnetPopOutHoles')}
+                    />
+                  }
                   checked={baseplateParams.magnetPopOutHoles === true}
                   onChange={() =>
                     updateParam(
@@ -437,6 +444,7 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.solidFloor')}
+                badge={<FeatureTip tip="solidFloor" feature={t('baseplate.solidFloor')} />}
                 // Independent of magnets — the floor is added below the grid
                 // (and below the magnet layer when present), keeping the
                 // underside continuous. Thickness is customizable either way.
@@ -464,7 +472,13 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.screwHoles.label')}
-                info={t('baseplate.screwHolesDetail')}
+                badge={
+                  <FeatureTip
+                    tip="screwHoles"
+                    feature={t('baseplate.screwHoles.label')}
+                    detail={t('baseplate.screwHolesDetail')}
+                  />
+                }
                 checked={screwHolesOn}
                 onChange={() => updateScrewHoles({ enabled: !screwHolesOn })}
                 valueSummary={screwSummary}
@@ -592,7 +606,13 @@ export function BaseSection() {
             <div className="border-t border-stroke-subtle pt-3">
               <FeatureToggle
                 label={t('baseplate.mountMagnets.label')}
-                info={t('baseplate.mountMagnetsDetail')}
+                badge={
+                  <FeatureTip
+                    tip="mountMagnets"
+                    feature={t('baseplate.mountMagnets.label')}
+                    detail={t('baseplate.mountMagnetsDetail')}
+                  />
+                }
                 checked={mountMagnetsOn}
                 onChange={() => updateMountMagnets({ enabled: !mountMagnetsOn })}
                 valueSummary={mountMagnetSummary}

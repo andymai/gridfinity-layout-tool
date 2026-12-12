@@ -126,13 +126,13 @@ function sweepTip({
 type Span = readonly [number, number];
 
 /** A part of a bin's box, as fractions of each axis (Z is up): a close-up. */
-interface Part {
+export interface Part {
   x: Span;
   y: Span;
   z: Span;
 }
 
-function partOf(bounds: Bounds, part: Part): Bounds {
+export function partOf(bounds: Bounds, part: Part): Bounds {
   const axis = (i: 0 | 1 | 2, [from, to]: Span): [number, number] => {
     const values = bounds.points.map((p) => p[i]);
     const lo = Math.min(...values);
@@ -177,30 +177,38 @@ function fadeTip({ id, color, states, camera = CLIP_CAMERA, part, zoned = false 
         view,
         states.map((params) => ({ params }))
       );
-      const fade = 12;
-      const holds = [21, ...states.slice(2).map(() => 15), 48];
-      const frames: ThemeFrames[] = [];
-      let poster = 0;
-      for (const [i, shot] of shots.entries()) {
-        const prev = shots[i - 1] as ThemeFrames | undefined;
-        if (prev) {
-          for (let k = 1; k <= fade; k++) {
-            frames.push(await stage.blend(prev, shot, easeInOut(k / fade)));
-          }
-        }
-        const held = holds[i] ?? 0;
-        if (i === shots.length - 1) poster = frames.length + Math.floor(held / 2);
-        frames.push(...hold(held, shot));
-      }
-      const end = shots.at(-1);
-      const start = shots.at(0);
-      if (!end || !start) throw new Error(`${id} rendered nothing`);
-      // Stops one step short: the loop's next frame is the first state itself.
-      for (let k = 1; k < fade; k++)
-        frames.push(await stage.blend(end, start, easeInOut(k / fade)));
-      return { frames, poster };
+      return crossfade((a, b, t) => stage.blend(a, b, t), shots, id);
     },
   };
+}
+
+/** Holds each shot, fades to the next, and loops back to the first. */
+export async function crossfade(
+  blend: (a: ThemeFrames, b: ThemeFrames, t: number) => Promise<ThemeFrames>,
+  shots: readonly ThemeFrames[],
+  id: string
+): Promise<Clip> {
+  const fade = 12;
+  const holds = [21, ...shots.slice(2).map(() => 15), 48];
+  const frames: ThemeFrames[] = [];
+  let poster = 0;
+  for (const [i, shot] of shots.entries()) {
+    const prev = shots[i - 1] as ThemeFrames | undefined;
+    if (prev) {
+      for (let k = 1; k <= fade; k++) {
+        frames.push(await blend(prev, shot, easeInOut(k / fade)));
+      }
+    }
+    const held = holds[i] ?? 0;
+    if (i === shots.length - 1) poster = frames.length + Math.floor(held / 2);
+    frames.push(...hold(held, shot));
+  }
+  const end = shots.at(-1);
+  const start = shots.at(0);
+  if (!end || !start) throw new Error(`${id} rendered nothing`);
+  // Stops one step short: the loop's next frame is the first state itself.
+  for (let k = 1; k < fade; k++) frames.push(await blend(end, start, easeInOut(k / fade)));
+  return { frames, poster };
 }
 
 const COMPARTMENTS = { cols: 2, rows: 1, thickness: 1.2, cells: [0, 1] };
@@ -308,7 +316,7 @@ const FROM_BELOW: Camera = { ...CLIP_CAMERA, el: -50 };
 // The palette's saturated colours all belong to earlier tips. Of the rest,
 // slate, stone and charcoal render too dark to hold the bin's outline on the
 // dark card, so these tips share cloud and carry accents where they have zones.
-const CLOUD = '#e2e8f0';
+export const CLOUD = '#e2e8f0';
 
 const LIP_CELLS = ['frontLeft', 'frontRight', 'backRight', 'backLeft'].flatMap((corner) =>
   [0, 1, 2, 3].map((band) => `lip:${corner}:${band}`)
