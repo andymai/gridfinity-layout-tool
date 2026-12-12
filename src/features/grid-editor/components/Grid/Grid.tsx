@@ -25,6 +25,7 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { GridCanvas } from './GridCanvas';
 import { DrawerMargin, useDrawerMarginInsets } from './DrawerMargin';
 import { useOutlineOverhangInsets } from './DrawerOutlineOverlay';
+import { useProposedBins } from '../../store/proposedBins';
 import { Overlay } from './Overlay';
 import { QuickLabelPopover } from './QuickLabelPopover';
 import { SelectionToolbar } from './SelectionToolbar';
@@ -179,11 +180,14 @@ export function Grid({
 
   useRevealGridBin();
 
+  // A proposed grid size shows as an outline over the grid, so the view fits both.
+  const proposedGrid = useProposedBins((s) => s.proposal?.grid);
+
   // Grid zoom hook - encapsulates zoom controls
   const zoomState = useGridZoom({
     scrollContainerRef,
-    drawerWidth: drawer.width,
-    drawerDepth: drawer.depth,
+    drawerWidth: Math.max(drawer.width, proposedGrid?.width ?? 0),
+    drawerDepth: Math.max(drawer.depth, proposedGrid?.depth ?? 0),
     gap,
     isMobile,
     isResizing: !!resizeDirection,
@@ -251,6 +255,10 @@ export function Grid({
   // Grid dimensions in pixels
   const gridWidth = drawer.width * scale * (visualCellSize + gap) + gap;
   const gridHeight = drawer.depth * scale * (visualCellSizeY + gap) + gap;
+  // The proposed grid grows from the front edge up, past where the container scrolls.
+  const proposedTop = proposedGrid
+    ? Math.max(0, proposedGrid.depth * scale * (visualCellSizeY + gap) + gap - gridHeight)
+    : 0;
 
   // Calculate axis label sizes for row/column labels
   const fullRowSize = scale * visualCellSizeY + (scale - 1) * gap;
@@ -345,7 +353,7 @@ export function Grid({
                 // wrapper itself when they're hidden; the top has no gutter at
                 // all. Both are 0 unless the shape actually reaches out there.
                 paddingLeft: labelsState.axisLabelsVisible ? undefined : outlineInsets.left,
-                paddingTop: outlineInsets.top,
+                paddingTop: Math.max(outlineInsets.top, proposedTop),
               }}
             >
               {/* Row labels column - sticky to left edge */}

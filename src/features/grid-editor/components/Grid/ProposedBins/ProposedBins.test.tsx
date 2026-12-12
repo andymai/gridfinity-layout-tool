@@ -6,7 +6,7 @@ import { clearProposedBins, showProposedBins } from '@/features/grid-editor/stor
 import type { ProposedBin } from '@/features/grid-editor/store/proposedBins';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { calculateBinLayout } from '../Bin/calculateBinLayout';
-import { ProposedBins } from './ProposedBins';
+import { ProposedBins, ProposedGrid } from './ProposedBins';
 
 const ghost = (over: Partial<ProposedBin> = {}): ProposedBin => ({
   id: 'new',
@@ -130,5 +130,57 @@ describe('ProposedBins', () => {
     const veilZ = Number(veils(root)[0].style.zIndex);
     expect(veilZ).toBeGreaterThan(40);
     expect(ghostZ).toBeGreaterThan(veilZ);
+  });
+});
+
+describe('ProposedGrid', () => {
+  const drawGrid = (): HTMLElement => render(<ProposedGrid cellSize={40} gap={1} />).container;
+  const outline = (root: HTMLElement): HTMLElement | null =>
+    root.querySelector<HTMLElement>('[data-proposed-grid]');
+
+  it('draws nothing for a proposal that keeps the grid size', () => {
+    showProposedBins({ bins: [ghost()], leaving: [] });
+    expect(outline(drawGrid())).toBeNull();
+  });
+
+  it('outlines the new grid from the front left corner, at the size of a grid of that many units', () => {
+    showProposedBins({
+      bins: [],
+      leaving: [],
+      grid: { width: gridUnits(12), depth: gridUnits(9.5) },
+    });
+    const mark = outline(drawGrid());
+    expect(mark).not.toBeNull();
+    expect(mark?.style.left).toBe('0px');
+    expect(mark?.style.bottom).toBe('0px');
+    expect(mark?.style.width).toBe(`${12 * 41 + 1}px`);
+    expect(mark?.style.height).toBe(`${9.5 * 41 + 1}px`);
+    expect(mark?.style.pointerEvents).toBe('none');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('places the ghosts in the new grid, and the bin grid keeps only the veils', () => {
+    showProposedBins({
+      bins: [ghost({ x: gridUnits(10), y: gridUnits(9) })],
+      leaving: [binId('pliers')],
+      grid: { width: gridUnits(12), depth: gridUnits(10) },
+    });
+    const [mark] = ghosts(drawGrid());
+    const bin = calculateBinLayout({
+      binX: gridUnits(10),
+      binY: gridUnits(9),
+      binWidth: gridUnits(2),
+      binDepth: gridUnits(1),
+      drawerWidth: gridUnits(12),
+      drawerDepth: gridUnits(10),
+      cellSize: 40,
+      gap: 1,
+    });
+    expect(mark.style.gridColumn).toBe(`${bin.gridCol} / span ${bin.gridColSpan}`);
+    expect(mark.style.gridRow).toBe(`${bin.gridRowStart} / span ${bin.gridRowSpan}`);
+
+    const onGrid = draw();
+    expect(ghosts(onGrid)).toHaveLength(0);
+    expect(veils(onGrid)).toHaveLength(1);
   });
 });

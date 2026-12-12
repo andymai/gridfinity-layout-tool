@@ -25,8 +25,11 @@ function proposalOf(data: ChangeCallData): ProposedBins | null {
   const after = prepared.result.layout;
   const colors = new Map(after.categories.map((category) => [category.id, category.color]));
   const { bins, leaving } = placeChanges(layout, after);
-  if (bins.length === 0 && leaving.length === 0) return null;
+  const resized =
+    after.drawer.width !== layout.drawer.width || after.drawer.depth !== layout.drawer.depth;
+  if (bins.length === 0 && leaving.length === 0 && !resized) return null;
   return {
+    ...(resized ? { grid: { width: after.drawer.width, depth: after.drawer.depth } } : {}),
     bins: bins.map((bin) => ({
       id: bin.id,
       layerId: bin.layerId,

@@ -1,4 +1,5 @@
 import type { ProposeChangesInput } from '@/agent/contract';
+import { STAGING_ID } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { opNames } from './changePreview';
@@ -23,6 +24,11 @@ export type ChangeGroup =
       readonly categories: readonly { readonly name: string; readonly color: string | null }[];
     }
   | { readonly kind: 'layer'; readonly count: number }
+  | {
+      readonly kind: 'grid';
+      readonly from: { readonly width: number; readonly depth: number };
+      readonly to: { readonly width: number; readonly depth: number };
+    }
   | {
       readonly kind: 'update';
       readonly count: number;
@@ -52,8 +58,8 @@ function counted(names: readonly string[], t: TFunction): string[] {
 }
 
 /**
- * The set's ops grouped by kind, in this order: added bins by size, layers,
- * categories, moves, updates, the stash, deletes. `after` is the layout that
+ * The set's ops grouped by kind, in this order: the grid, added bins by size,
+ * layers, categories, moves, updates, the stash, deletes. `after` is the layout that
  * the set makes, for the colors of new categories; null when it does not apply.
  */
 export function changeGroups(
@@ -83,6 +89,7 @@ export function changeGroups(
   const keyOf = (target: { id: string } | { ref: string }): string =>
     'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
   let layers = 0;
+  let grid: { width: number; depth: number } | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
   const colorOf = (name: string): string | null =>
     after?.categories.find((category) => !known.has(category.id) && category.name === name)
@@ -123,6 +130,9 @@ export function changeGroups(
       case 'addLayer':
         layers++;
         break;
+      case 'setGridSize':
+        grid = { width: op.width, depth: op.depth };
+        break;
       case 'moveBin': {
         const label = on.label(op.bin);
         if (on.inStash(op.layer)) {
@@ -156,14 +166,33 @@ export function changeGroups(
     on.note(op);
   }
 
-  const groups: ChangeGroup[] = [...added.values()].map((group) => {
+  // A resize stashes the bins that no longer fit with no op of their own, so the layout after the set
+  // names them, by their last label. An earlier op on the same bin does not hide where it ends.
+  if (grid !== null && after !== null) {
+    const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
+    for (const bin of layout.bins) {
+      const end = ends.get(bin.id);
+      if (bin.layerId === STAGING_ID || end?.layerId !== STAGING_ID) continue;
+      fates.set(`id:${bin.id}`, { kind: 'stash', details: [], label: end.label.trim() });
+    }
+  }
+
+  const groups: ChangeGroup[] = [];
+  if (grid !== null) {
+    groups.push({
+      kind: 'grid',
+      from: { width: layout.drawer.width, depth: layout.drawer.depth },
+      to: grid,
+    });
+  }
+  for (const group of added.values()) {
     const held = new Map<string, { names: string[]; holds: string }>();
     for (const bin of group.contents) {
       const same = held.get(`${bin.name}\n${bin.holds}`) ?? { names: [], holds: bin.holds };
       same.names.push(bin.name);
       held.set(`${bin.name}\n${bin.holds}`, same);
     }
-    return {
+    groups.push({
       kind: 'add',
       ...group,
       names: counted(group.names, t),
@@ -171,8 +200,8 @@ export function changeGroups(
         name: counted(same.names, t)[0],
         holds: same.holds,
       })),
-    };
-  });
+    });
+  }
   if (layers > 0) groups.push({ kind: 'layer', count: layers });
   if (categories.length > 0) {
     groups.push({ kind: 'category', count: categories.length, categories });

@@ -198,6 +198,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
       return t('askAi.change.addCategory', { name: op.name });
     case 'addLayer':
       return t('askAi.change.addLayer');
+    case 'setGridSize':
+      return t('askAi.change.setGridSize', { width: n(op.width), depth: n(op.depth) });
     default: {
       const _exhaustive: never = op;
       return String(_exhaustive);

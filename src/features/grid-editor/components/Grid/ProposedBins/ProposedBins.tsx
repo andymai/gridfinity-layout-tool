@@ -4,7 +4,9 @@ import { getCellSizeY } from '@/core/constants';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Drawer, GridUnits } from '@/core/types';
+import { useGridTemplate } from '@/shared/hooks';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
+import type { ProposedBin } from '@/features/grid-editor/store/proposedBins';
 import { calculateBinLayout } from '../Bin/calculateBinLayout';
 import type { BinLayoutResult } from '../Bin/calculateBinLayout';
 import { calculateBinText } from '../Bin/calculateBinText';
@@ -58,6 +60,55 @@ function placed(at: Footprint, frame: Frame): { layout: BinLayoutResult; style: 
   };
 }
 
+function GhostBin({ bin, frame }: { readonly bin: ProposedBin; readonly frame: Frame }) {
+  const { layout, style } = placed(bin, frame);
+  const text = calculateBinText({
+    binPixelMin: layout.binPixelMin,
+    binPixelWidth: layout.binPixelWidth,
+    binPixelHeight: layout.binPixelHeight,
+    binDepth: bin.depth,
+    binWidth: bin.width,
+    label: bin.label,
+    dimensionsText: layout.dimensionsText,
+  });
+  return (
+    <div
+      data-proposed-bin={bin.id}
+      aria-hidden="true"
+      className="flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
+      style={{
+        ...style,
+        zIndex: 45,
+        border: '2px dashed var(--color-accent)',
+        // Opaque, so a bin that changes in its place does not show through its ghost.
+        backgroundColor: `color-mix(in srgb, ${bin.color} 38%, var(--grid-cell))`,
+      }}
+    >
+      {layout.binPixelMin >= 24 && (
+        <div
+          className="flex flex-col items-center px-1 text-center font-mono leading-tight whitespace-nowrap text-content select-none"
+          style={{ transform: text.shouldRotate ? 'rotate(-90deg)' : 'none' }}
+        >
+          <span
+            style={{
+              fontSize: text.primaryFontSize,
+              fontWeight: text.showLabel ? 500 : 600,
+              letterSpacing: text.letterSpacing,
+            }}
+          >
+            {text.primaryText}
+          </span>
+          {text.secondaryText !== null && (
+            <span className="text-content-secondary" style={{ fontSize: text.secondaryFontSize }}>
+              {text.secondaryText}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface ProposedBinsProps {
   readonly cellSize: number;
   readonly gap: number;
@@ -106,60 +157,80 @@ export function ProposedBins({ cellSize, gap }: ProposedBinsProps) {
             }}
           />
         ))}
+      {proposal.grid === undefined &&
+        proposal.bins
+          .filter((bin) => bin.layerId === activeLayerId)
+          .map((bin) => <GhostBin key={`ghost:${bin.id}`} bin={bin} frame={frame} />)}
+    </>
+  );
+}
+
+function gridPixels(
+  width: number,
+  depth: number,
+  cellSize: number,
+  cellSizeY: number,
+  gap: number
+): { readonly width: number; readonly height: number } {
+  return { width: width * (cellSize + gap) + gap, height: depth * (cellSizeY + gap) + gap };
+}
+
+/**
+ * The grid size that a proposal sets: a dashed outline from the front left
+ * corner, where the grid starts, with the proposal's bins placed in that grid.
+ * A sibling of the CSS grid, because a bin past the current grid has no track
+ * in it.
+ */
+export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
+  const proposal = useProposedBins((s) => s.proposal);
+  const { drawer, gridUnitMm, gridUnitMmY } = useLayoutStore(
+    useShallow((s) => ({
+      drawer: s.layout.drawer,
+      gridUnitMm: s.layout.gridUnitMm,
+      gridUnitMmY: effectiveGridUnitMmY(s.layout),
+    }))
+  );
+  const activeLayerId = useSelectionStore((s) => s.activeLayerId);
+  const grid = proposal?.grid;
+  const proposed: Drawer = grid ? { ...drawer, width: grid.width, depth: grid.depth } : drawer;
+  const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
+  const { gridTemplateColumns, gridTemplateRows } = useGridTemplate({
+    drawer: proposed,
+    cellSize,
+    cellSizeY,
+    gap,
+  });
+  if (proposal === null || grid === undefined) return null;
+
+  const size = gridPixels(grid.width, grid.depth, cellSize, cellSizeY, gap);
+  const frame: Frame = { drawer: proposed, cellSize, cellSizeY, gap };
+  return (
+    <div
+      data-proposed-grid={`${grid.width}x${grid.depth}`}
+      aria-hidden="true"
+      className="absolute motion-safe:animate-fade-in"
+      style={{
+        left: 0,
+        bottom: 0,
+        width: size.width,
+        height: size.height,
+        display: 'grid',
+        gridTemplateColumns,
+        gridTemplateRows,
+        gap: `${gap}px`,
+        padding: `${gap}px`,
+        outline: '2px dashed var(--color-accent)',
+        outlineOffset: -1,
+        borderRadius: 'var(--radius-sm)',
+        pointerEvents: 'none',
+        zIndex: 46,
+      }}
+    >
       {proposal.bins
         .filter((bin) => bin.layerId === activeLayerId)
-        .map((bin) => {
-          const { layout, style } = placed(bin, frame);
-          const text = calculateBinText({
-            binPixelMin: layout.binPixelMin,
-            binPixelWidth: layout.binPixelWidth,
-            binPixelHeight: layout.binPixelHeight,
-            binDepth: bin.depth,
-            binWidth: bin.width,
-            label: bin.label,
-            dimensionsText: layout.dimensionsText,
-          });
-          return (
-            <div
-              key={`ghost:${bin.id}`}
-              data-proposed-bin={bin.id}
-              aria-hidden="true"
-              className="flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
-              style={{
-                ...style,
-                zIndex: 45,
-                border: '2px dashed var(--color-accent)',
-                // Opaque, so a bin that changes in its place does not show through its ghost.
-                backgroundColor: `color-mix(in srgb, ${bin.color} 38%, var(--grid-cell))`,
-              }}
-            >
-              {layout.binPixelMin >= 24 && (
-                <div
-                  className="flex flex-col items-center px-1 text-center font-mono leading-tight whitespace-nowrap text-content select-none"
-                  style={{ transform: text.shouldRotate ? 'rotate(-90deg)' : 'none' }}
-                >
-                  <span
-                    style={{
-                      fontSize: text.primaryFontSize,
-                      fontWeight: text.showLabel ? 500 : 600,
-                      letterSpacing: text.letterSpacing,
-                    }}
-                  >
-                    {text.primaryText}
-                  </span>
-                  {text.secondaryText !== null && (
-                    <span
-                      className="text-content-secondary"
-                      style={{ fontSize: text.secondaryFontSize }}
-                    >
-                      {text.secondaryText}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-    </>
+        .map((bin) => (
+          <GhostBin key={`ghost:${bin.id}`} bin={bin} frame={frame} />
+        ))}
+    </div>
   );
 }

@@ -3,6 +3,9 @@ import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types
 import type { Bin, Layout } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
+import { isOk } from '@/core/result';
+import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
+import type { ChangeOp } from '@/core/cqrs/changeSet';
 import { changeGroups } from './changeGroups';
 
 const english = (key: string, vars?: Record<string, unknown>): string =>
@@ -248,6 +251,61 @@ describe('changeGroups', () => {
       },
       { kind: 'stash', count: 2, names: ['Glue sticks'] },
       { kind: 'delete', count: 1, names: ['Pliers'] },
+    ]);
+  });
+
+  it('puts a grid resize first, and names the bins that it sends to the stash', () => {
+    const ops: ChangeOp[] = [
+      { op: 'deleteBin', bin: { id: 'c' } },
+      { op: 'setGridSize', width: 1, depth: 8 },
+    ];
+    const simulated = simulateChangeSet(layout, {
+      v: 1,
+      layoutId: 'layout-1',
+      baseRev: layoutRevision(layout),
+      summary: 'Smaller drawer',
+      ops,
+    });
+    expect(isOk(simulated)).toBe(true);
+    if (!isOk(simulated)) return;
+    const groups = changeGroups(
+      { summary: 'Smaller drawer', ops },
+      layout,
+      simulated.value.layout,
+      english,
+      'en'
+    );
+    // Glue no longer fits and goes to the stash with no op of its own. The deleted bin counts once.
+    expect(groups).toEqual([
+      { kind: 'grid', from: { width: 10, depth: 8 }, to: { width: 1, depth: 8 } },
+      { kind: 'stash', count: 1, names: ['Glue'] },
+      { kind: 'delete', count: 1, names: [] },
+    ]);
+  });
+
+  it('names a bin that an earlier op renamed in the stash, by its new name', () => {
+    const ops: ChangeOp[] = [
+      { op: 'updateBin', bin: { id: 'b' }, set: { label: 'Tape' } },
+      { op: 'setGridSize', width: 1, depth: 8 },
+    ];
+    const simulated = simulateChangeSet(layout, {
+      v: 1,
+      layoutId: 'layout-1',
+      baseRev: layoutRevision(layout),
+      summary: 'Smaller drawer',
+      ops,
+    });
+    expect(isOk(simulated)).toBe(true);
+    if (!isOk(simulated)) return;
+    const groups = changeGroups(
+      { summary: 'Smaller drawer', ops },
+      layout,
+      simulated.value.layout,
+      english,
+      'en'
+    );
+    expect(groups.filter((group) => group.kind === 'stash')).toEqual([
+      { kind: 'stash', count: 2, names: ['Tape'] },
     ]);
   });
 });

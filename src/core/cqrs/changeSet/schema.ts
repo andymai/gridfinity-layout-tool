@@ -77,12 +77,24 @@ const named = (set: object): boolean => Object.keys(set).length > 0;
 const NAME_ONE = 'Name at least one field to change.';
 const ONLY_CHANGED = 'Only the fields to change.';
 
+const gridSize = halfUnits.min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX);
+
 const laterOps = [
   z.object({ op: z.literal('moveBin'), bin: binRef, layer: layerRef, ...position }).strict(),
   z.object({ op: z.literal('stashBin'), bin: binRef }).strict(),
   z.object({ op: z.literal('deleteBin'), bin: binRef }).strict(),
   z.object({ op: z.literal('addCategory'), ref: newRef, name: label.min(1) }).strict(),
   z.object({ op: z.literal('addLayer'), ref: newRef }).strict(),
+  z
+    .object({
+      op: z.literal('setGridSize'),
+      width: gridSize.describe('Grid width in grid units, whole or half.'),
+      depth: gridSize.describe('Grid depth in grid units, whole or half.'),
+    })
+    .strict()
+    .describe(
+      'Resize the grid of the drawer, as its Grid size controls do. The bins that no longer fit go to the stash.'
+    ),
 ] as const;
 
 export const changeOpSchema = z.discriminatedUnion('op', [

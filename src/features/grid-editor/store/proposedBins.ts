@@ -17,6 +17,8 @@ export interface ProposedBin {
 export interface ProposedBins {
   readonly bins: readonly ProposedBin[];
   readonly leaving: readonly BinId[];
+  /** The grid size that the change sets, when it differs from the layout's. */
+  readonly grid?: { readonly width: GridUnits; readonly depth: GridUnits };
 }
 
 interface ProposedBinsState {
