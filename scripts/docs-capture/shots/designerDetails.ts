@@ -222,9 +222,11 @@ const drainage: Shot = {
       exact: true,
     });
     await s.ui.preReveal(sw);
-    // Ends above the hint under the scale slider, so no line of text is cut in half.
-    const area = panelFrame((await s.box(heading.first())).y - 32);
-    await s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.4);
+    await holdStill(heading.first());
+    // Starts just under the Lightweight floor row and the hint that the click adds
+    // to it, and ends just above the note under the scale slider.
+    const area = panelFrame((await s.box(heading.first())).y - 24);
+    await s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.25);
     await s.take(
       area,
       async () => {
@@ -721,6 +723,24 @@ const radio = (s: DocsSession, key: Parameters<typeof label>[0]): Locator =>
 
 const heading = (s: DocsSession, key: Parameters<typeof label>[0]): Locator =>
   s.page.getByText(label(key), { exact: true }).first();
+
+// Scrolls the panel to keep `anchor` in place when the layout above it grows,
+// so a fixed frame still shows the controls under it.
+async function holdStill(anchor: Locator): Promise<void> {
+  await anchor.evaluate((el) => {
+    let found = el.parentElement;
+    while (found && !/auto|scroll/.test(getComputedStyle(found).overflowY)) {
+      found = found.parentElement;
+    }
+    if (!found) throw new Error('no scrolling ancestor');
+    const scroller = found;
+    const top = el.getBoundingClientRect().top;
+    const keep = new ResizeObserver(() => {
+      scroller.scrollTop += el.getBoundingClientRect().top - top;
+    });
+    for (let n = el.parentElement; n && n !== scroller; n = n.parentElement) keep.observe(n);
+  });
+}
 
 async function frameFrom(s: DocsSession, target: Locator, above = 14): Promise<Rect> {
   return panelFrame((await s.box(target)).y - above);
@@ -1393,8 +1413,12 @@ const versions: Shot = {
     // The closed dialog hands focus back to its trigger, which would show a focus ring.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const button = await s.box(open);
-    // Ends in the gap before the language menu, so no header control is cut in half.
-    const header: Rect = { x: button.x + button.width + 6 - 500, y: 0, width: 500, height: 375 };
+    // Ends in the gap before the language menu, so no header control is cut in
+    // half. Starts in the panel's blank right padding at the earliest, so the
+    // design name above it shows whole and no panel control shows.
+    const end = button.x + button.width + 6;
+    const start = Math.max(PANEL.x + PANEL.width - 24, end - 500);
+    const header: Rect = { x: start, y: 0, width: end - start, height: ((end - start) * 3) / 4 };
     const list = frameAround({ ...naming, height: naming.height + 70 }, 20, 4 / 3, WINDOW);
     await s.ui.park(header.x + header.width * 0.7, header.y + header.height * 0.6);
     await s.take(
