@@ -833,16 +833,44 @@ describe('an arrange op', () => {
         gapped(1)
       )
     ).toMatchObject({ kind: 'refused', data: { path: 'align.2' } });
+    // A later change to a packed pocket, and a new pocket beside one, never asked for the gap.
+    expect(
+      runOps(
+        [
+          { path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 1 } },
+          { path: 'p1.width', value: 12 },
+        ],
+        gapped(1)
+      )
+    ).toMatchObject({ kind: 'refused', data: { path: 'arrange.1' } });
+    const beside: CutoutRules = {
+      ...gapped(1),
+      issues: (params) =>
+        list(params).some((p) => p.id === 'p1' && p.x === 0) &&
+        list(params).some((p) => p.id === 'n1')
+          ? [{ kind: 'thin', ids: ['p1', 'n1'], mm: 1 }]
+          : [],
+    };
+    const square = { shape: 'rectangle', x: 30, y: 30, width: 5, depth: 5 };
+    expect(
+      runOps(
+        [
+          { path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 1 } },
+          { path: 'new.1', value: square },
+        ],
+        beside
+      )
+    ).toMatchObject({ kind: 'refused' });
     // The packing keeps the gap from the wall too.
-    const beside = (kind: 'wall' | 'edge'): CutoutRules => ({
+    const atWall = (kind: 'wall' | 'edge'): CutoutRules => ({
       ...gapped(1),
       issues: (params) =>
         list(params).some((p) => p.id === 'p1' && p.x === 0)
           ? [{ kind, ids: ['p1'], mm: 0.9 }]
           : [],
     });
-    expect(pack(1, beside('wall'))).toMatchObject({ kind: 'preview', thinMm: 0.9 });
-    expect(pack(1, beside('edge'))).toMatchObject({ kind: 'refused', data: { path: 'arrange.1' } });
+    expect(pack(1, atWall('wall'))).toMatchObject({ kind: 'preview', thinMm: 0.9 });
+    expect(pack(1, atWall('edge'))).toMatchObject({ kind: 'refused', data: { path: 'arrange.1' } });
   });
 
   it('takes an id once, and refuses an op on fewer pockets or groups than its tool needs', () => {

@@ -7,6 +7,7 @@ import type {
   RoomChange,
   SmoothOp,
 } from '@/agent/contract';
+import { sameSettings } from '@/agent/changes/settingsPatch';
 import type { Cutout } from '@/shared/types/bin';
 import type { DesignRules } from '@/agent/changes/designChanges';
 
@@ -110,8 +111,8 @@ export interface ArrangeRun {
   readonly fits: Map<string, Size>;
   /** Moved pockets whose place a later single change set, which its own rules check too. */
   readonly placed: Set<string>;
-  /** The arrange ops whose gap is under the plastic that prints well. */
-  readonly narrow: Set<string>;
+  /** Each pocket as an arrange op with a gap under the plastic that prints well left it: a later change loses the gap. */
+  readonly narrow: Map<string, Cutout>;
   /** The editor's fixes that the changes apply, by path, for the card. */
   readonly fixes: Map<string, PocketFixKind>;
   /** The Outline cleanups that the changes run, by path, for the card. */
@@ -176,9 +177,7 @@ export function runArrangeOp(
     }
     run.fits.set(head, smallest);
   }
-  if (op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM) {
-    run.narrow.add(head);
-  }
+  const narrow = op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const next = rules.arrange(params, op);
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
   for (const c of cutoutsOf(next)) {
@@ -186,6 +185,7 @@ export function runArrangeOp(
       run.moved.set(c.id, head);
       // The op places it now, whatever an earlier change set.
       run.placed.delete(c.id);
+      if (narrow) run.narrow.set(c.id, c);
     }
   }
   run.heads.add(head);
@@ -413,20 +413,25 @@ export function arrangeProblem(
   const added = addedIssues(rules.issues(open), rules.issues(after), changed);
   const nozzle = rules.nozzleMm();
   const least = nozzle === null ? null : Math.round(NOZZLE_LINES * nozzle * 100) / 100;
+  const was = new Map(cutoutsOf(open).map((c) => [c.id, c]));
+  const now = new Map(cutoutsOf(after).map((c) => [c.id, c]));
+  // As the narrow op left it, or as the floor had it: a new or edited pocket never asked for the gap.
+  const asAsked = (id: string): boolean => {
+    const kept = run.narrow.get(id) ?? was.get(id);
+    return kept !== undefined && sameSettings(now.get(id), kept);
+  };
   const narrow = (issue: PlaceIssue): boolean =>
     least !== null &&
     least < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM &&
     (issue.kind === 'thin' || issue.kind === 'wall') &&
-    issue.ids.every((id) => {
-      const by = changed.get(id);
-      return by === undefined || run.narrow.has(by);
-    });
+    issue.ids.every(asAsked);
   const stands = (issue: PlaceIssue): boolean =>
     narrow(issue) && least !== null && issue.mm >= least - 1e-6;
   const refused = added.find((issue) => !stands(issue));
   if (refused !== undefined) {
-    const heads = refused.ids.flatMap((id) => changed.get(id) ?? []);
-    const by = heads.find((head) => !run.narrow.has(head)) ?? heads.at(0) ?? '';
+    const heads = (ids: readonly string[]) => ids.flatMap((id) => changed.get(id) ?? []);
+    const by =
+      heads(refused.ids.filter((id) => !asAsked(id))).at(0) ?? heads(refused.ids).at(0) ?? '';
     const reason = narrow(refused)
       ? `The arrangement ${issueWhat(refused)}. Plastic can go down to ${least} mm, two lines of the nozzle in the reader's print settings, so give a larger gap.`
       : issueReason(refused, by);

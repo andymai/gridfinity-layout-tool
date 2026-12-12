@@ -409,7 +409,7 @@ function runChanges(
     moved: new Map(),
     fits: new Map(),
     placed: new Set(),
-    narrow: new Set(),
+    narrow: new Map(),
     fixes: new Map(),
     smooths: new Map(),
     smoothCost: new Map(),
