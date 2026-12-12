@@ -149,34 +149,80 @@ function planName(
   return best;
 }
 
+/** A horizontal strip of the label that one text block is set in. */
+export interface LabelBand {
+  /** Height of the band's middle above the label centre. */
+  readonly centre: number;
+  readonly depth: number;
+}
+
+export interface LabelBands {
+  /** The whole inner height, for a name set alone. */
+  readonly single: LabelBand;
+  readonly name: LabelBand;
+  readonly detail: LabelBand;
+}
+
+export function labelBands(heightMm: number): LabelBands {
+  const edge = heightMm * EDGE_SHARE;
+  const inner = heightMm - 2 * edge;
+  const top = heightMm / 2 - edge;
+  const gap = inner * GAP_SHARE;
+  const detailDepth = (inner - gap) * DETAIL_SHARE;
+  const nameDepth = inner - gap - detailDepth;
+  return {
+    single: { centre: 0, depth: inner },
+    name: { centre: top - nameDepth / 2, depth: nameDepth },
+    detail: { centre: -top + detailDepth / 2, depth: detailDepth },
+  };
+}
+
+/**
+ * The `center` anchor centres cap height to font descender, which leaves text
+ * with no descenders high in its band. `plan.maxY` never drops below cap
+ * height, so lowercase-only text is measured from its own runs instead. The
+ * fit already budgets more than the ink, so centring the ink keeps the block
+ * in its band.
+ */
+function inkCentredY(plan: TypeBlockPlan, band: LabelBand, measurer: TypeMeasurer): number {
+  let top = -Infinity;
+  let bottom = Infinity;
+  for (const line of plan.lines) {
+    const run = measurer.run(line.text, plan.font);
+    if (run === null) return band.centre - (plan.minY + plan.maxY) / 2;
+    top = Math.max(top, line.baselineY + run.inkMaxY * line.fontSize);
+    bottom = Math.min(bottom, line.baselineY + run.inkMinY * line.fontSize);
+  }
+  return band.centre - (top + bottom) / 2;
+}
+
 function placeBlocks(
   name: string,
   detail: string,
   box: LabelBox,
   measurer: TypeMeasurer
 ): PlacedTypeBlock[] {
-  const edge = box.heightMm * EDGE_SHARE;
-  const inner = box.heightMm - 2 * edge;
+  const bands = labelBands(box.heightMm);
   const fitToText = box.lengthMm === null;
   const width = fitToText ? FIT_MAX_LENGTH_MM : box.lengthMm - 2 * END_MARGIN_MM;
 
   if (detail !== '') {
-    const top = box.heightMm / 2 - edge;
-    const gap = inner * GAP_SHARE;
-    const detailBand = (inner - gap) * DETAIL_SHARE;
-    const nameBand = inner - gap - detailBand;
-    const namePlan = planName(name, { width, depth: nameBand }, fitToText, measurer);
+    const namePlan = planName(name, { width, depth: bands.name.depth }, fitToText, measurer);
     const detailPlan = planBlock(
       detail,
       LABEL_DETAIL_FONT,
       DETAIL_MIN_EM_MM,
-      { width, depth: detailBand },
+      { width, depth: bands.detail.depth },
       measurer
     );
     if (namePlan && detailPlan) {
       return [
-        { line: 'name', plan: namePlan, y: top - nameBand / 2 },
-        { line: 'detail', plan: detailPlan, y: -top + detailBand / 2 },
+        { line: 'name', plan: namePlan, y: inkCentredY(namePlan, bands.name, measurer) },
+        {
+          line: 'detail',
+          plan: detailPlan,
+          y: inkCentredY(detailPlan, bands.detail, measurer),
+        },
       ];
     }
     // Only a band too short for the detail face at any width (6mm tape) earns
@@ -186,15 +232,17 @@ function placeBlocks(
         detail,
         LABEL_DETAIL_FONT,
         DETAIL_MIN_EM_MM,
-        { width: FIT_MAX_LENGTH_MM, depth: detailBand },
+        { width: FIT_MAX_LENGTH_MM, depth: bands.detail.depth },
         measurer
       ) === null;
     if (!detailBandTooShort) return [];
   }
 
   const singleText = detail === '' ? name : `${name} · ${detail}`;
-  const single = planName(singleText, { width, depth: inner }, fitToText, measurer);
-  return single ? [{ line: 'name', plan: single, y: 0 }] : [];
+  const single = planName(singleText, { width, depth: bands.single.depth }, fitToText, measurer);
+  return single
+    ? [{ line: 'name', plan: single, y: inkCentredY(single, bands.single, measurer) }]
+    : [];
 }
 
 function labelProblem(
