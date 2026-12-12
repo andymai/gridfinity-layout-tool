@@ -1,4 +1,5 @@
 import type * as ThreeModule from 'three';
+import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -7,6 +8,7 @@ import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../../constants';
 import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
 import { shouldGenerateLid } from '../../utils/lidCompatibility';
+import { LID_OFFSET_DEFAULT } from '../preview';
 
 // Mock Three.js rendering (jsdom has no WebGL)
 vi.mock('@react-three/fiber', () => ({
@@ -273,6 +275,15 @@ vi.mock('../../utils/thumbnail', async (importOriginal) => ({
 vi.mock('@/shared/spacemouse/components/SpaceMouseController', () => ({
   SpaceMouseController: () => <div data-testid="spacemouse" />,
 }));
+const slideTrayOffsets = vi.hoisted((): number[] => []);
+vi.mock('../preview', async (importOriginal) => ({
+  ...(await importOriginal<typeof PreviewModule>()),
+  SlideTrayMesh: ({ lidOffsetMm }: { lidOffsetMm: number }) => {
+    slideTrayOffsets.push(lidOffsetMm);
+    return null;
+  },
+}));
+
 vi.mock('../preview/MeasureTool', () => ({
   MeasureTool: () => <div data-testid="measure-tool" />,
 }));
@@ -640,6 +651,26 @@ describe('PreviewCanvas', () => {
       expect(shouldGenerateLid(params)).toBe(false);
       renderWithMesh(params);
       expect(screen.queryByLabelText('Lid open/close')).not.toBeInTheDocument();
+    });
+
+    const withTray: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true },
+    };
+
+    it('seats the sliding tray on its rails when there is no lid to lift it', () => {
+      slideTrayOffsets.length = 0;
+      expect(shouldGenerateLid(withTray)).toBe(false);
+      renderWithMesh(withTray);
+      expect(slideTrayOffsets.at(-1)).toBe(0);
+    });
+
+    it('lifts the sliding tray with the lid', () => {
+      const params: BinParams = { ...withTray, lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } };
+      slideTrayOffsets.length = 0;
+      expect(shouldGenerateLid(params)).toBe(true);
+      renderWithMesh(params);
+      expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
     });
   });
 });
