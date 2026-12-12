@@ -4,7 +4,6 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { designHasText } from '@/features/bin-designer/utils/binText';
 
-/** Whether the open design carries text that Typography styles. */
 export function useDesignHasText(): boolean {
   const designId = useDesignerStore((s) => s.currentDesignId);
   const linkedBinLabels = useLayoutStore(

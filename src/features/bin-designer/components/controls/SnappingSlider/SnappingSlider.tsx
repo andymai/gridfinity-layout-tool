@@ -41,6 +41,24 @@ interface SnappingSliderProps {
 }
 
 /**
+ * Stops sit this far in from each edge of the slider, so the thumb and the
+ * end labels, centred on the first and last stop, stay inside the slider's box.
+ * It must stay at least half the thumb's width.
+ */
+const STOP_INSET_PX = 12;
+
+function stopLeft(pct: number): string {
+  return `calc(${STOP_INSET_PX}px + (100% - ${STOP_INSET_PX * 2}px) * ${pct / 100})`;
+}
+
+// A label wider than twice the inset would still overhang the edge when
+// centred, so the end labels only shift as far as the edge allows. The 12px in
+// these classes is STOP_INSET_PX: Tailwind only generates literal class names.
+const FIRST_LABEL_SHIFT = 'translate-x-[max(-50%,-12px)]';
+const LAST_LABEL_SHIFT = 'translate-x-[min(-50%,calc(12px_-_100%))]';
+const LABEL_SHIFT = '-translate-x-1/2';
+
+/**
  * Pick which stops get a printed label, spacing them so they cannot collide.
  * Positions are percentages of the track, and the gap is derived from the
  * widest label against the narrowest track the sidebar ever gets (~200px), so
@@ -137,7 +155,9 @@ export function SnappingSlider({
     (clientX: number): number => {
       if (!trackRef.current) return value;
       const rect = trackRef.current.getBoundingClientRect();
-      const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const span = rect.width - STOP_INSET_PX * 2;
+      if (span <= 0) return value;
+      const percent = Math.max(0, Math.min(1, (clientX - rect.left - STOP_INSET_PX) / span));
       return min + percent * range;
     },
     [min, range, value]
@@ -240,9 +260,7 @@ export function SnappingSlider({
         </span>
       </div>
 
-      {/* Slider track with tick marks - px-3 accounts for thumb overflow at edges */}
-      <div className="relative px-3">
-        {/* Draggable track area - uses pointer events for responsive dragging */}
+      <div className="relative">
         <div
           ref={trackRef}
           data-testid="snapping-slider-track"
@@ -252,13 +270,13 @@ export function SnappingSlider({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         >
-          {/* Track background */}
-          <div className="absolute top-1/2 left-0 right-0 h-2 -translate-y-1/2 rounded-full bg-stroke-subtle" />
+          <div className="absolute top-1/2 left-3 right-3 h-2 -translate-y-1/2 rounded-full bg-stroke-subtle" />
 
-          {/* Filled portion - follows drag instantly */}
           <div
-            className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-full bg-accent"
-            style={{ width: `${getPosition(thumbPosition)}%` }}
+            className="absolute top-1/2 left-3 h-2 -translate-y-1/2 rounded-full bg-accent"
+            style={{
+              width: `calc((100% - ${STOP_INSET_PX * 2}px) * ${getPosition(thumbPosition) / 100})`,
+            }}
           />
 
           {/* Tick marks at snap points */}
@@ -279,7 +297,7 @@ export function SnappingSlider({
                 className={`absolute top-1/2 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${
                   isActive ? 'h-4' : 'h-3'
                 } ${tickColor}`}
-                style={{ left: `${getPosition(option.value)}%` }}
+                style={{ left: stopLeft(getPosition(option.value)) }}
               />
             );
           })}
@@ -288,7 +306,7 @@ export function SnappingSlider({
           {defaultValue !== undefined && (
             <div
               className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-content-tertiary opacity-40"
-              style={{ left: `${getPosition(defaultValue)}%` }}
+              style={{ left: stopLeft(getPosition(defaultValue)) }}
               title={t('snappingSlider.default')}
             />
           )}
@@ -315,15 +333,20 @@ export function SnappingSlider({
           <SliderThumb
             dragging={isDragging}
             className="top-1/2 -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${getPosition(thumbPosition)}%` }}
+            style={{ left: stopLeft(getPosition(thumbPosition)) }}
           />
         </div>
 
-        {/* Tick labels below track - only key values shown */}
         <div className="relative mt-1 h-9">
           {options.map((option) => {
             const isActive = Math.abs(option.value - value) < 0.001;
             if (!labelledValues.has(option.value)) return null;
+            const shift =
+              option.value === min
+                ? FIRST_LABEL_SHIFT
+                : option.value === max
+                  ? LAST_LABEL_SHIFT
+                  : LABEL_SHIFT;
             return (
               <Button
                 key={option.value}
@@ -331,10 +354,10 @@ export function SnappingSlider({
                 variant="ghost"
                 onClick={() => handleTickClick(option.value)}
                 disabled={disabled}
-                className={`absolute -translate-x-1/2 min-h-[36px] flex items-end pb-0.5 rounded-none px-0 hover:bg-transparent text-label tabular-nums transition-colors ${
+                className={`absolute ${shift} min-h-[36px] flex items-end pb-0.5 rounded-none px-0 hover:bg-transparent text-label tabular-nums transition-colors ${
                   disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:text-content'
                 } ${isActive ? 'font-semibold text-accent' : 'text-content-tertiary'}`}
-                style={{ left: `${getPosition(option.value)}%` }}
+                style={{ left: stopLeft(getPosition(option.value)) }}
                 aria-label={t('snappingSlider.select', { value: option.value, unit })}
               >
                 {option.value}

@@ -6091,6 +6091,7 @@
   "askAi.announce.condensing": "Ask AI oppsummerer de tidligere meldingene.",
   "askAi.notice.refusal": "Ask AI kan ikke svare på dette spørsmålet. Spør på en annen måte.",
   "askAi.notice.truncated": "Svaret stoppet før slutten. Spør igjen og be om et kortere svar.",
+  "askAi.notice.unfinished": "Ask AI stoppet før det skrev et svar. Be om én endring om gangen.",
   "askAi.notice.resting": "Ask AI har nådd grensen for i dag.",
   "askAi.notice.dailyLimit": "Du har nådd grensen din for spørsmål i dag.",
   "askAi.notice.rateLimited": "Du har stilt mange spørsmål den siste timen. Vent noen minutter, og spør så igjen.",

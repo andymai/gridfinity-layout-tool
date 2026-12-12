@@ -47,7 +47,9 @@ export function AppVersionButton({ align = 'start', onBeforeAction }: AppVersion
   const tooltip = state === 'update' ? t('pwaUpdate.readyTooltip') : t('whatsNew.openTooltip');
 
   return (
-    <Tooltip content={tooltip} placement="top">
+    // A start-aligned chip follows the app name, toward the right of a panel
+    // that can be 232 px wide; a centered bubble would hang past it.
+    <Tooltip content={tooltip} placement="top" align={align === 'center' ? 'center' : 'end'}>
       <Button
         variant="ghost"
         size="sm"

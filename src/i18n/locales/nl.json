@@ -6091,6 +6091,7 @@
   "askAi.announce.condensing": "Ask AI vat de eerdere berichten samen.",
   "askAi.notice.refusal": "Ask AI kan deze vraag niet beantwoorden. Stel hem op een andere manier.",
   "askAi.notice.truncated": "Het antwoord stopte voor het einde. Vraag het opnieuw en vraag om een korter antwoord.",
+  "askAi.notice.unfinished": "Ask AI stopte voordat het een antwoord schreef. Vraag om één wijziging tegelijk.",
   "askAi.notice.resting": "Ask AI heeft de limiet voor vandaag bereikt.",
   "askAi.notice.dailyLimit": "Je hebt je limiet aan vragen voor vandaag bereikt.",
   "askAi.notice.rateLimited": "Je hebt het afgelopen uur veel vragen gesteld. Wacht een paar minuten en vraag het dan opnieuw.",

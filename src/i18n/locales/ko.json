@@ -5926,6 +5926,7 @@
   "askAi.announce.condensing": "Ask AI가 이전 메시지를 압축하는 중입니다.",
   "askAi.notice.refusal": "Ask AI는 이 질문에 답할 수 없습니다. 다른 방식으로 질문하세요.",
   "askAi.notice.truncated": "답변이 끝나기 전에 멈췄습니다. 다시 질문하고 더 짧은 답변을 요청하세요.",
+  "askAi.notice.unfinished": "Ask AI가 답변을 쓰기 전에 멈췄습니다. 변경은 한 번에 하나씩 요청하세요.",
   "askAi.notice.resting": "Ask AI가 오늘 한도에 도달했습니다.",
   "askAi.notice.dailyLimit": "오늘의 질문 한도에 도달했습니다.",
   "askAi.notice.rateLimited": "지난 1시간 동안 질문을 많이 했습니다. 몇 분 기다린 후 다시 질문하세요.",

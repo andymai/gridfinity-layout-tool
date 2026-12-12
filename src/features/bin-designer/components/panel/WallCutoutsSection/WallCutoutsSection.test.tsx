@@ -178,6 +178,34 @@ describe('WallCutoutsSection', () => {
       expect(screen.queryByRole('button', { name: 'Auto' })).toBeNull();
     });
 
+    // jsdom performs no layout, so this pins the structure that lets a narrow
+    // panel wrap these rows; e2e/bin-designer/panel-layout.spec.ts measures it.
+    it('wraps the steppers as groups, keeping each button beside its stepper', () => {
+      enabled();
+      render(<WallCutoutsSection />);
+      openCorners();
+
+      const groupOf = (control: HTMLElement): HTMLElement => {
+        // The StepperField root is the shrinkable cell; its group sits above it.
+        const group = control.closest('.min-w-0')?.parentElement;
+        if (!(group instanceof HTMLElement)) throw new Error('no group');
+        return group;
+      };
+      const span = groupOf(screen.getAllByLabelText('Span (%)')[0]);
+      const height = groupOf(screen.getAllByLabelText('Height (%)')[0]);
+      const top = groupOf(screen.getAllByLabelText('Top corner radius (mm)')[0]);
+      const bottom = groupOf(screen.getAllByLabelText('Bottom corner radius (mm)')[0]);
+
+      expect(span).toContainElement(screen.getAllByRole('button', { name: 'Span unit' })[0]);
+      expect(height).toContainElement(screen.getAllByRole('button', { name: 'Height unit' })[0]);
+      expect(bottom).toContainElement(screen.getAllByRole('button', { name: 'Auto' })[0]);
+      expect(top).not.toBe(bottom);
+      expect(span).not.toBe(height);
+      for (const group of [span, height, top, bottom]) {
+        expect(group.parentElement).toHaveClass('flex-wrap');
+      }
+    });
+
     it('writes a top radius to every active side while linked', () => {
       enabled();
       render(<WallCutoutsSection />);

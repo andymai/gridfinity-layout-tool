@@ -103,8 +103,13 @@ export type { CardProps } from './Card';
 export { Badge } from './Badge';
 export type { BadgeProps } from './Badge';
 
-export { SegmentedControl } from './SegmentedControl';
-export type { SegmentedControlProps, SegmentedControlOption } from './SegmentedControl';
+export { SegmentedControl, useSegmentFit, FIT_EPSILON } from './SegmentedControl';
+export type {
+  SegmentedControlProps,
+  SegmentedControlOption,
+  SegmentFit,
+  SegmentMeasurement,
+} from './SegmentedControl';
 
 export { Alert } from './Alert';
 export type { AlertProps } from './Alert';

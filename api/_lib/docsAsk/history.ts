@@ -16,9 +16,9 @@ import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
-import { photoNoteSchema, photoNoteText, photoSchema, signedPhoto } from './photo.js';
+import { photoNoteSchema, photoSchema, questionContent, signedPhoto } from './photo.js';
 import type { PhotoNote, SentPhoto } from './photo.js';
-import { contextMessage } from './prompt.js';
+import { LAST_ROUND_NOTE, contextMessage, feedsLastRound } from './prompt.js';
 import { TOOL_NAMES, toolResult } from './tools.js';
 import type { Door, ToolRunner } from './tools.js';
 
@@ -447,7 +447,9 @@ function answerOnly(turn: StoredTurn): StoredBlock[][] {
 /**
  * Each assistant message with the results of its tool calls: a server tool
  * runs again, and a browser tool takes its stored result. Null when a browser
- * call has no result that fits its tool.
+ * call has no result that fits its tool. The last-round note goes where the
+ * live loop put it, except in a closed turn: there the next question follows
+ * the results, and the note would tell the model that no tool runs for it.
  */
 function answerMessages(
   messages: readonly StoredBlock[][],
@@ -455,11 +457,12 @@ function answerMessages(
   locale: string,
   clientTools: ClientTools,
   results: readonly StoredResult[],
-  compact = false
+  compact = false,
+  closed = false
 ): MessageParam[] | null {
   const out: MessageParam[] = [];
   let answered = 0;
-  for (const content of messages) {
+  for (const [round, content] of messages.entries()) {
     out.push({ role: 'assistant', content: content.map(toParam) });
     const calls = content.filter((block) => block.type === 'tool_use');
     if (calls.length === 0) continue;
@@ -486,6 +489,7 @@ function answerMessages(
       blocks.push(toolResult(call.id, ran));
     }
     out.push({ role: 'user', content: blocks });
+    if (!closed && feedsLastRound(round)) out.push({ role: 'system', content: LAST_ROUND_NOTE });
   }
   return out;
 }
@@ -521,24 +525,12 @@ function turnMessages(
           locale,
           clientTools,
           turn.results ?? [],
-          turn.compact === true
+          turn.compact === true,
+          closed
         )
       : null;
   if (full !== null) return full;
   return answerOnly(turn).map((content) => ({ role: 'assistant', content: content.map(toParam) }));
-}
-
-// The model sees a photo with its own question only. Later turns read its note.
-function questionContent(
-  question: string,
-  photo?: PhotoNote | SentPhoto
-): string | ContentBlockParam[] {
-  if (photo === undefined) return question;
-  if (!('data' in photo)) return `${question}\n\n${photoNoteText(photo)}`;
-  return [
-    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.data } },
-    { type: 'text', text: question },
-  ];
 }
 
 export function userTurn(

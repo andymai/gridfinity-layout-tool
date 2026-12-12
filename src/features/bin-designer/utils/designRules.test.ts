@@ -5,6 +5,7 @@ import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
+import { WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
 import { LIST_FIELDS, OBJECT_DEFS, OPEN_MAPS, OR_VALUE, designRules } from './designRules';
 
@@ -420,5 +421,35 @@ describe('a new interior style', () => {
   it('refuses a solid style with a floor that the change keeps open', () => {
     const kept = write('solid', [{ path: 'base.solid', value: false }]);
     expect(kept).toMatchObject({ kind: 'refused', data: { path: 'base.solid' } });
+  });
+});
+
+describe('a wall pattern by the name that the design read gives', () => {
+  const open = { ...DEFAULT_BIN_PARAMS } as unknown as Record<string, unknown>;
+  const pattern = (name: string) =>
+    prepareDesignChanges(
+      open,
+      {
+        summary: 'Pattern',
+        target: 'open',
+        set: [
+          { path: 'wallPattern.enabled', value: true },
+          { path: 'wallPattern.pattern', value: name },
+        ],
+      },
+      rules
+    );
+
+  it.each(WALL_PATTERN_TYPES)('turns on %s', (name) => {
+    const prepared = pattern(name);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.params).toMatchObject({ wallPattern: { enabled: true, pattern: name } });
+  });
+
+  it('refuses a group name for a pattern, which the designer would store as honeycomb', () => {
+    expect(pattern('kumiko')).toMatchObject({
+      kind: 'refused',
+      data: { path: 'wallPattern.pattern' },
+    });
   });
 });

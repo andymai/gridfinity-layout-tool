@@ -12,7 +12,7 @@ import { useCallback, useState } from 'react';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
-import { Button, Stepper, InfoIcon } from '@/design-system';
+import { Button, Stepper, InfoIcon, SegmentedControl } from '@/design-system';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { LabelTabAlignment, LabelTabEdges } from '../../../types';
 import {
@@ -155,27 +155,21 @@ export function LabelTabsSection() {
                 }
               />
             </span>
-            <div role="group" aria-label={t('binDesigner.tabMode')} className={SEGMENT_GROUP_CLASS}>
-              {TAB_MODE_OPTIONS.map((option) => {
-                const current = state.label.mode ?? 'text';
+            <SegmentedControl
+              aria-label={t('binDesigner.tabMode')}
+              fullWidth
+              value={state.label.mode ?? 'text'}
+              onChange={handlers.setTabMode}
+              options={TAB_MODE_OPTIONS.map((option) => {
                 const socketDisabled = option === 'socket' && state.socketUnavailable;
-                return (
-                  <Button
-                    key={option}
-                    type="button"
-                    variant="ghost"
-                    touchTarget={false}
-                    onClick={() => handlers.setTabMode(option)}
-                    aria-pressed={current === option}
-                    disabled={socketDisabled}
-                    title={socketDisabled ? t('binDesigner.tabMode.socketTooNarrow') : undefined}
-                    className={`flex-1 ${getSegmentClass(current === option)}`}
-                  >
-                    {t(`binDesigner.tabMode.${option}`)}
-                  </Button>
-                );
+                return {
+                  value: option,
+                  label: t(`binDesigner.tabMode.${option}`),
+                  disabled: socketDisabled,
+                  title: socketDisabled ? t('binDesigner.tabMode.socketTooNarrow') : undefined,
+                };
               })}
-            </div>
+            />
           </div>
 
           {labelText}
