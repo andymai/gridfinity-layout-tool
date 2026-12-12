@@ -1,0 +1,23 @@
+apps/docs/concepts/preview-and-export.md
+  s_980381f61d66a1::t_8797e0274363a9 14,149-160
+apps/docs/designer/label-plates.md
+  s_980381f61d66a1::t_af8c61797b8745 68
+apps/docs/designer/labels-and-text.md
+  s_980381f61d66a1::t_fce78bdae74820 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c948b04b049ecec441f7ddb2dc49ead9add798ac",
+  "prompts": {},
+  "sessions": {
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
