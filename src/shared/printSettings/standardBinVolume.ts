@@ -26,6 +26,7 @@
  *   model only (see `scalePrintTime`).
  */
 
+import { costPerKg } from './currency';
 import {
   PLA_DENSITY,
   FILAMENT_AREA_MM2,
@@ -345,7 +346,7 @@ function estimateFromVolume(volumeMm3: number, settings: PrintSettings): Standar
   const baseExtrusionMinutes = metersFilament * MINUTES_PER_METER;
   const printTimeMinutes = OVERHEAD_MINUTES + scalePrintTime(baseExtrusionMinutes, settings);
 
-  const cost = (gramsFilament / 1000) * settings.filamentCostPerKg;
+  const cost = (gramsFilament / 1000) * costPerKg(settings);
 
   return {
     volumeMm3: Math.round(volumeMm3),

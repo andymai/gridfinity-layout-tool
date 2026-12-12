@@ -214,6 +214,14 @@ describe('printEstimates', () => {
       expect(designer).toBeLessThan(shared * 1.1);
     });
 
+    it('prices a bin at the typical price of the currency when no price is set', () => {
+      const typical = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: null, currency: 'JPY' };
+      const typed = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 3200, currency: 'JPY' };
+      const cost = estimatePrint(DEFAULT_BIN_PARAMS, typical).cost;
+      expect(cost).toBeGreaterThan(0);
+      expect(cost).toBe(estimatePrint(DEFAULT_BIN_PARAMS, typed).cost);
+    });
+
     it('rounds volume and time, and leaves the cost to the display', () => {
       const settings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 6.789 };
       const est = estimatePrint(DEFAULT_BIN_PARAMS, settings);

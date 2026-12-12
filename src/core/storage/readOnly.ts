@@ -3,7 +3,7 @@ import { err, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageUnavailableError } from '@/core/result';
 import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import type { Layout, LayoutLibrary } from '@/core/types';
-import { DEFAULT_PRINT_SETTINGS, isCurrencyCode } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, isCurrencyCode, savedCost } from '@/shared/printSettings';
 import type { PrintSettings } from '@/shared/printSettings';
 import { decompressLayout } from '@/shared/utils/compression';
 import { isLengthUnit } from '@/shared/utils/lengthUnit';
@@ -166,9 +166,6 @@ export interface PrinterSettings {
 
 const positive = (value: unknown, fallback: number): number =>
   isFiniteNumber(value) && value > 0 ? value : fallback;
-const nonNegative = (value: unknown, fallback: number): number =>
-  isFiniteNumber(value) && value >= 0 ? value : fallback;
-
 /** The printer and unit settings, with the app's defaults where a field is missing. */
 export function readPrinterSettings(): Result<PrinterSettings, StorageUnavailableError> {
   const read = readLocal(SETTINGS_STORAGE_KEY);
@@ -195,10 +192,10 @@ export function readPrinterSettings(): Result<PrinterSettings, StorageUnavailabl
       layerHeightMm: positive(print.layerHeightMm, DEFAULT_PRINT_SETTINGS.layerHeightMm),
       maxPrintHeightMm: positive(print.maxPrintHeightMm, DEFAULT_PRINT_SETTINGS.maxPrintHeightMm),
       infillPercent: positive(print.infillPercent, DEFAULT_PRINT_SETTINGS.infillPercent),
-      filamentCostPerKg: nonNegative(
-        print.filamentCostPerKg,
-        DEFAULT_PRINT_SETTINGS.filamentCostPerKg
-      ),
+      filamentCostPerKg:
+        isFiniteNumber(print.filamentCostPerKg) && print.filamentCostPerKg >= 0
+          ? savedCost(print.filamentCostPerKg, print.currency)
+          : null,
       currency: isCurrencyCode(print.currency) ? print.currency : null,
     },
   });

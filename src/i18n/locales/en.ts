@@ -1195,6 +1195,8 @@ const en: Record<string, string> = {
   'settings.currency': 'Currency',
   'settings.currencyAuto': 'Match my region ({code})',
   'settings.filamentCostPerKg': 'Filament cost',
+  'settings.filamentCostPerKgInfo':
+    'Until you type your own price, estimates use a typical price for a 1 kg spool of PLA in this currency.',
   'settings.printLayerHeight': 'Layer height (slicer)',
   'settings.infillPercent': 'Infill',
   'settings.nozzleSize': 'Nozzle size',
@@ -2677,7 +2679,7 @@ const en: Record<string, string> = {
     'Through-cut uses Allerta Stencil so letter centers stay attached.',
   'binDesigner.tabText.sharedTypeNote':
     'Case, size and tracking come from the design-wide type style.',
-  'binDesigner.tabText.editTypography': 'Open typography',
+  'binDesigner.tabText.openSharedLook': 'Open shared look',
   'binDesigner.textSize': 'Label size',
   'binDesigner.textSizeMax': 'Max label size',
   'binDesigner.textSizeCapHint': 'Tabs in a row share a size, so a longer label shrinks the rest.',
@@ -4572,7 +4574,7 @@ const en: Record<string, string> = {
   'binDesigner.walls.pattern.dividers.tooSmall': 'Dividers are too small for this pattern',
   'binDesigner.walls.pattern.dividers.someTooSmall':
     'Some dividers are too small and will stay solid',
-  'binDesigner.type.heading': 'Typography',
+  'binDesigner.type.sharedLook': 'Shared look',
   'binDesigner.type.font': 'Typeface',
   'binDesigner.type.font.atkinson': 'Atkinson Hyperlegible',
   'binDesigner.type.font.atkinson-bold': 'Atkinson Hyperlegible Bold',
@@ -4627,8 +4629,7 @@ const en: Record<string, string> = {
   'binDesigner.type.preset.utility-mono.desc': 'Monospace caps',
   'binDesigner.type.preset.condensed-display.desc': 'Tall narrow caps',
   'binDesigner.type.preset.classic.desc': 'The default look',
-  'binDesigner.type.scope':
-    'One style for every caption on this bin: labels, wall text, and the lid.',
+  'binDesigner.type.sharedLookHint': 'Captions without their own style use this look.',
   'binDesigner.type.stemWarning':
     'At this size the strokes are thinner than a nozzle can print cleanly, so the letters will run together.',
   'binDesigner.type.stemWarningShort': 'These strokes are too thin to print cleanly.',

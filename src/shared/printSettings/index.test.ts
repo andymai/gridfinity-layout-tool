@@ -1,4 +1,19 @@
 import { describe, it, expect } from 'vitest';
+import { currencyNames, typicalCostPerKg } from './currency';
+import { savedCost } from './printSettings';
+
+describe('savedCost', () => {
+  it('reads the old default, 20 with no currency, as the typical price', () => {
+    expect(savedCost(20, null)).toBeNull();
+    expect(savedCost(20, undefined)).toBeNull();
+  });
+
+  it('keeps a price saved with its currency, and any other price', () => {
+    expect(savedCost(20, 'GBP')).toBe(20);
+    expect(savedCost(25, null)).toBe(25);
+    expect(savedCost(0, null)).toBe(0);
+  });
+});
 import {
   scalePrintTime,
   DEFAULT_PRINT_SETTINGS,
@@ -37,7 +52,8 @@ describe('shared printSettings', () => {
 
   describe('DEFAULT_PRINT_SETTINGS', () => {
     it('has reasonable defaults', () => {
-      expect(DEFAULT_PRINT_SETTINGS.filamentCostPerKg).toBe(20);
+      // Null is the typical price of the reader's currency.
+      expect(DEFAULT_PRINT_SETTINGS.filamentCostPerKg).toBeNull();
       expect(DEFAULT_PRINT_SETTINGS.layerHeightMm).toBe(0.2);
       expect(DEFAULT_PRINT_SETTINGS.infillPercent).toBe(15);
       expect(DEFAULT_PRINT_SETTINGS.nozzleSizeMm).toBe(0.4);
@@ -56,12 +72,10 @@ describe('shared printSettings', () => {
     });
 
     it('defaults fall within constraints', () => {
-      expect(DEFAULT_PRINT_SETTINGS.filamentCostPerKg).toBeGreaterThanOrEqual(
-        PRINT_SETTINGS_CONSTRAINTS.COST_MIN
-      );
-      expect(DEFAULT_PRINT_SETTINGS.filamentCostPerKg).toBeLessThanOrEqual(
-        PRINT_SETTINGS_CONSTRAINTS.COST_MAX
-      );
+      for (const { code } of currencyNames('en')) {
+        expect(typicalCostPerKg(code)).toBeGreaterThan(PRINT_SETTINGS_CONSTRAINTS.COST_MIN);
+        expect(typicalCostPerKg(code)).toBeLessThanOrEqual(PRINT_SETTINGS_CONSTRAINTS.COST_MAX);
+      }
       expect(DEFAULT_PRINT_SETTINGS.layerHeightMm).toBeGreaterThanOrEqual(
         PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_MIN
       );

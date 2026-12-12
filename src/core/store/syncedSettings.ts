@@ -7,7 +7,7 @@
  */
 
 import type { PrintSettings } from '@/shared/printSettings';
-import { isCurrencyCode, PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
+import { isCurrencyCode, PRINT_SETTINGS_CONSTRAINTS, savedCost } from '@/shared/printSettings';
 import { CONSTRAINTS } from '@/core/constants';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
 import type { UserSettings } from './settings.types';
@@ -71,7 +71,10 @@ export function pickSyncedSettings(settings: UserSettings): SyncedSettings {
   const print: { -readonly [K in keyof PrintSettings]: PrintSettings[K] } = {
     ...settings.printSettings,
   };
-  for (const key of SYNCED_PRINT_SETTING_KEYS) print[key] = clampTo(print[key], printBounds(key));
+  for (const key of SYNCED_PRINT_SETTING_KEYS) {
+    const value = print[key];
+    if (value !== null) print[key] = clampTo(value, printBounds(key));
+  }
   if (!isCurrencyCode(print.currency)) print.currency = null;
   const depth = settings.defaultPrintBedDepth;
   return {
@@ -99,13 +102,18 @@ export function parseSyncedSettings(payload: unknown): IncomingSyncedSettings | 
   const out: IncomingSyncedSettings = {};
   const print = raw.printSettings;
   if (typeof print === 'object' && print !== null && !Array.isArray(print)) {
-    const values: Partial<Record<PrintSettingKey, number>> & { currency?: string | null } = {};
+    const values: { -readonly [K in PrintSettingKey | 'currency']?: PrintSettings[K] } = {};
     for (const key of SYNCED_PRINT_SETTING_KEYS) {
       const value = (print as Record<string, unknown>)[key];
       if (within(value, printBounds(key))) values[key] = value;
     }
     const currency = (print as Record<string, unknown>).currency;
     if (currency === null || isCurrencyCode(currency)) values.currency = currency;
+    const cost = (print as Record<string, unknown>).filamentCostPerKg;
+    if (cost === null) values.filamentCostPerKg = null;
+    else if (typeof values.filamentCostPerKg === 'number') {
+      values.filamentCostPerKg = savedCost(values.filamentCostPerKg, currency);
+    }
     out.printSettings = values;
   }
   if (isSplitMode(raw.splitMode)) out.splitMode = raw.splitMode;

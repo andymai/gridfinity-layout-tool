@@ -47,8 +47,8 @@ export const EFFECTIVE_FLOW_MM3_PER_S = 11;
 export const MINUTES_PER_METER = (FILAMENT_AREA_MM2 * 1000) / EFFECTIVE_FLOW_MM3_PER_S / 60;
 /** User-configurable print settings stored in global preferences. */
 export interface PrintSettings {
-  /** Filament cost per kilogram, in `currency` */
-  readonly filamentCostPerKg: number;
+  /** Filament cost per kilogram, in `currency`, or null for a typical price in it. */
+  readonly filamentCostPerKg: number | null;
   /** ISO 4217 code of every cost, or null for the currency of the browser's region. */
   readonly currency: string | null;
   /** Layer height in mm (affects print time) */
@@ -63,7 +63,7 @@ export interface PrintSettings {
 
 /** Default print settings matching the calibration baseline. */
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
-  filamentCostPerKg: 20,
+  filamentCostPerKg: null,
   currency: null,
   layerHeightMm: BASELINE_LAYER_HEIGHT,
   infillPercent: BASELINE_INFILL,
@@ -74,11 +74,19 @@ export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
 export const isCurrencyCode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 
+/**
+ * A saved cost, or null for the typical price. Before typical prices, every
+ * version saved 20 by default and no currency with it, so that pair reads as
+ * the default. A price typed since then always carries its currency.
+ */
+export const savedCost = (cost: number, currency: unknown): number | null =>
+  cost === 20 && !isCurrencyCode(currency) ? null : cost;
+
 /** Validation constraints for print settings inputs. */
 export const PRINT_SETTINGS_CONSTRAINTS = {
   COST_MIN: 0,
-  // A kilogram costs tens of thousands in some currencies, such as won.
-  COST_MAX: 1_000_000,
+  // A kilogram costs tens of millions in some currencies, such as the Iranian rial.
+  COST_MAX: 100_000_000,
   COST_STEP: 1,
   LAYER_HEIGHT_MIN: 0.08,
   LAYER_HEIGHT_MAX: 0.32,

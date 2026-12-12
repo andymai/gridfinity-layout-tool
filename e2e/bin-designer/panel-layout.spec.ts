@@ -7,12 +7,7 @@ import { test, expect } from '../fixtures';
 // KNOWN_LAYOUT_FAULTS is a ratchet. A listed fault that no longer occurs fails
 // too, so a fix must delete its entry. Adding an entry loosens the guard.
 
-const KNOWN_LAYOUT_FAULTS: readonly string[] = [
-  'rail@280 wraps [bd-type] "Bold sans caps"',
-  'rail@280 wraps [bd-type] "Monospace caps"',
-  'rail@280 wraps [bd-type] "Tall narrow caps"',
-  'rail@280 wraps [bd-type] "The default look"',
-];
+const KNOWN_LAYOUT_FAULTS: readonly string[] = [];
 
 const VIEWS = ['scroll', 'rail'] as const;
 const WIDTHS = [280, 480] as const;

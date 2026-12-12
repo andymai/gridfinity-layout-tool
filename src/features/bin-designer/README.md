@@ -58,7 +58,7 @@ graph TB
   section leads with `AlignControls` (align/distribute, backed by the pure
   `panel/CutoutsSection/geometryAlign.ts`) and batch-edits position, size, rotation, cut depth,
   chamfer, scoop and colour.
-- `components/panel/TypeSection/` — the design-wide typography controls: a preset picker over a
+- `components/panel/TypeSection/` — the Shared look section: presets, finish and text colour over a
   disclosure holding the individual knobs (face, case, anchor, size mode, tracking, line scale,
   relief depth, edge profile), plus a specimen drawn from the REAL glyph outlines via
   `@/shared/utils/typePlan`. The style lives on `params.textDefaults`, so this one section governs

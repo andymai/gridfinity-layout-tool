@@ -14,7 +14,7 @@ import {
 } from './settings.types';
 import type { Category } from '@/core/types';
 import type { PrintSettings } from '@/shared/printSettings';
-import { DEFAULT_PRINT_SETTINGS, isCurrencyCode } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, isCurrencyCode, savedCost } from '@/shared/printSettings';
 import { isLengthUnit } from '@/shared/utils/lengthUnit';
 import { isSplitMode } from '@/shared/utils/splitPositions';
 import { isPreviewBackground } from '@/shared/utils/previewBackground';
@@ -157,8 +157,13 @@ export function loadSettings(): UserSettings {
     );
     // Normalize print settings
     const print: PrintSettings = { ...DEFAULT_PRINT_SETTINGS, ...parsed.printSettings };
+    const cost: unknown = print.filamentCostPerKg;
     const printSettings: PrintSettings = {
       ...print,
+      filamentCostPerKg:
+        typeof cost === 'number' && Number.isFinite(cost) && cost >= 0
+          ? savedCost(cost, print.currency)
+          : null,
       currency: isCurrencyCode(print.currency) ? print.currency : null,
     };
     // Merge with defaults to handle any missing fields

@@ -167,6 +167,18 @@ describe('read-only layout reads', () => {
     expect(settings.print.currency).toBeNull();
   });
 
+  it('reads the old default price with no currency, and a broken price, as the typical price', () => {
+    const saved = (printSettings: Record<string, unknown>) => {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ printSettings }));
+      return expectOk(readPrinterSettings()).print.filamentCostPerKg;
+    };
+    expect(saved({ filamentCostPerKg: 20 })).toBeNull();
+    expect(saved({ filamentCostPerKg: 20, currency: 'GBP' })).toBe(20);
+    expect(saved({ filamentCostPerKg: 25 })).toBe(25);
+    expect(saved({ filamentCostPerKg: 'cheap' })).toBeNull();
+    expect(saved({})).toBeNull();
+  });
+
   it('reads a saved currency code, and drops one that is not a code', () => {
     const saved = (currency: unknown) => {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ printSettings: { currency } }));

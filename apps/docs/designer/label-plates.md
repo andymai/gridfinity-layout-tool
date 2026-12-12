@@ -61,7 +61,7 @@ Next to the width menu, an icon picker adds a small picture to the plate. It hol
 
 <Screenshot id="designer-label-plates-icon" alt="The icon picker of the second plate is open, with the Search icons box, No icon and the Fasteners and Tooling icons." spec="Bin designer, the 4x1 socket bin with captions M3 and M4. Click the icon button under the second caption. Crop from the panel edge to the right edge of the picker." />
 
-The plate text follows the <Ui k="binDesigner.type.heading" /> section and its finish:
+The plate text follows the <Ui k="binDesigner.type.sharedLook" /> section and its finish:
 
 - An emboss finish gives raised letters.
 - A flat finish gives letters level with the plate.

@@ -13,6 +13,14 @@ const setCurrency = (currency: string | null) =>
     },
   });
 
+const setPrice = (currency: string | null, filamentCostPerKg: number | null) =>
+  useSettingsStore.setState({
+    settings: {
+      ...DEFAULT_SETTINGS,
+      printSettings: { ...DEFAULT_SETTINGS.printSettings, currency, filamentCostPerKg },
+    },
+  });
+
 afterEach(() => setCurrency(null));
 
 describe('useCostFormat', () => {
@@ -30,5 +38,15 @@ describe('useCostFormat', () => {
     expect(result.current.format(1.5)).toBe('€1.50');
     act(() => setCurrency('JPY'));
     expect(result.current.format(30.4)).toBe('¥30');
+  });
+
+  it('gives the typical price of the currency until the reader types one', () => {
+    setPrice('JPY', null);
+    const { result } = renderHook(() => useCostFormat());
+    expect(result.current.perKg).toBe(3200);
+    act(() => setPrice('GBP', null));
+    expect(result.current.perKg).toBe(17);
+    act(() => setPrice('GBP', 22));
+    expect(result.current.perKg).toBe(22);
   });
 });

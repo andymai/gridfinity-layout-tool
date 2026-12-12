@@ -37,7 +37,7 @@ export function LabelTabTextStyleControls({
         />
         <DependencyHint
           reason={t('binDesigner.tabText.sharedTypeNote')}
-          actionLabel={t('binDesigner.tabText.editTypography')}
+          actionLabel={t('binDesigner.tabText.openSharedLook')}
           onAction={() => jumpToDesignerControl('bd-type')}
         />
       </div>

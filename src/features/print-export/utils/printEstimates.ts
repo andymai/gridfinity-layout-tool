@@ -14,17 +14,18 @@ import {
   DEFAULT_PRINT_SETTINGS,
   type PrintSettings,
 } from '@/shared/printSettings';
+import { typicalCostPerKg } from '@/shared/printSettings/currency';
 
 // Re-export for backward compatibility
 export const DEFAULT_METERS_PER_KG = METERS_PER_KG;
-export const DEFAULT_COST_PER_KG = DEFAULT_PRINT_SETTINGS.filamentCostPerKg;
+export const DEFAULT_COST_PER_KG = typicalCostPerKg('USD');
 
 /**
  * Calculate cost estimate from filament meters.
  */
 export function calcFilamentCost(
   filamentMeters: number,
-  costPerKg: number = DEFAULT_PRINT_SETTINGS.filamentCostPerKg,
+  costPerKg: number = DEFAULT_COST_PER_KG,
   metersPerKg: number = METERS_PER_KG
 ): number {
   const kgUsed = filamentMeters / metersPerKg;
