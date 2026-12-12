@@ -7,7 +7,7 @@
  */
 
 import type { PrintSettings } from '@/shared/printSettings';
-import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
+import { isCurrencyCode, PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
 import { CONSTRAINTS } from '@/core/constants';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
 import type { UserSettings } from './settings.types';
@@ -72,6 +72,7 @@ export function pickSyncedSettings(settings: UserSettings): SyncedSettings {
     ...settings.printSettings,
   };
   for (const key of SYNCED_PRINT_SETTING_KEYS) print[key] = clampTo(print[key], printBounds(key));
+  if (!isCurrencyCode(print.currency)) print.currency = null;
   const depth = settings.defaultPrintBedDepth;
   return {
     printSettings: print,
@@ -86,7 +87,8 @@ export function sameSyncedSettings(a: UserSettings, b: UserSettings): boolean {
     a.splitMode === b.splitMode &&
     a.defaultPrintBedSize === b.defaultPrintBedSize &&
     a.defaultPrintBedDepth === b.defaultPrintBedDepth &&
-    SYNCED_PRINT_SETTING_KEYS.every((key) => a.printSettings[key] === b.printSettings[key])
+    SYNCED_PRINT_SETTING_KEYS.every((key) => a.printSettings[key] === b.printSettings[key]) &&
+    a.printSettings.currency === b.printSettings.currency
   );
 }
 
@@ -97,11 +99,13 @@ export function parseSyncedSettings(payload: unknown): IncomingSyncedSettings | 
   const out: IncomingSyncedSettings = {};
   const print = raw.printSettings;
   if (typeof print === 'object' && print !== null && !Array.isArray(print)) {
-    const values: Partial<Record<PrintSettingKey, number>> = {};
+    const values: Partial<Record<PrintSettingKey, number>> & { currency?: string | null } = {};
     for (const key of SYNCED_PRINT_SETTING_KEYS) {
       const value = (print as Record<string, unknown>)[key];
       if (within(value, printBounds(key))) values[key] = value;
     }
+    const currency = (print as Record<string, unknown>).currency;
+    if (currency === null || isCurrencyCode(currency)) values.currency = currency;
     out.printSettings = values;
   }
   if (isSplitMode(raw.splitMode)) out.splitMode = raw.splitMode;

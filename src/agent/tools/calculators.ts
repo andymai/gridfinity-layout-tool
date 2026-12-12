@@ -145,7 +145,6 @@ export function runPrintEstimate(input: PrintEstimateInput): ToolOutput<PrintEst
       ? `${line} each; ${round(each.gramsFilament * n)} g and ${duration(each.printTimeMinutes * n)} in all.`
       : `${line}.`;
   });
-  // Cost from the total mass: each bin's cost is already rounded to the cent.
   const costPerKg = input.printer?.filamentCostPerKg ?? DEFAULT_PRINT_SETTINGS.filamentCostPerKg;
   const cost = (grams / 1000) * costPerKg;
   return {

@@ -87,8 +87,8 @@ export interface PrintEstimate {
   readonly metersFilament: number;
   /** Estimated print time in minutes */
   readonly printTimeMinutes: number;
-  /** Estimated cost in USD */
-  readonly costUSD: number;
+  /** Estimated cost, in the currency of the print settings */
+  readonly cost: number;
 }
 /**
  * Computes print estimates from bin parameters.
@@ -126,14 +126,14 @@ export function estimateFromVolume(
   const baseExtrusionMinutes = metersFilament * MINUTES_PER_METER;
   const printTimeMinutes = OVERHEAD_MINUTES + scalePrintTime(baseExtrusionMinutes, printSettings);
 
-  const costUSD = (gramsFilament / 1000) * printSettings.filamentCostPerKg; // g → kg × $/kg
+  const cost = (gramsFilament / 1000) * printSettings.filamentCostPerKg;
 
   return {
     volumeMm3: Math.round(volumeMm3),
     gramsFilament: Math.round(gramsFilament * 10) / 10,
     metersFilament: Math.round(metersFilament * 100) / 100,
     printTimeMinutes: Math.round(printTimeMinutes),
-    costUSD: Math.round(costUSD * 100) / 100,
+    cost,
   };
 }
 

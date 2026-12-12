@@ -11,7 +11,7 @@ export const SETTINGS_IDS = ['print'] as const;
 
 /** Mirrors `PRINT_SETTINGS_CONSTRAINTS` in src/shared/printSettings/printSettings.ts. */
 export const PRINT_SETTING_BOUNDS = {
-  filamentCostPerKg: { min: 0, max: 200 },
+  filamentCostPerKg: { min: 0, max: 1_000_000 },
   layerHeightMm: { min: 0.08, max: 0.32 },
   infillPercent: { min: 5, max: 100 },
   nozzleSizeMm: { min: 0.2, max: 1 },
@@ -39,7 +39,7 @@ type PrintSettingKey = keyof typeof PRINT_SETTING_BOUNDS;
  * device that reads the item keeps its own value for it.
  */
 export interface StoredPrintSettings {
-  printSettings?: Partial<Record<PrintSettingKey, number>>;
+  printSettings?: Partial<Record<PrintSettingKey, number>> & { currency?: string | null };
   splitMode?: (typeof VALID_SPLIT_MODES)[number];
   defaultPrintBedSize?: number;
   /** `null` is a square bed: the depth follows the size. */
@@ -59,6 +59,10 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const within = (v: unknown, bounds: { min: number; max: number }): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= bounds.min && v <= bounds.max;
 
+/** A copy of `isCurrencyCode` in src/shared/printSettings/printSettings.ts. Null follows the region. */
+export const isCurrencyCode = (v: unknown): v is string =>
+  typeof v === 'string' && /^[A-Z]{3}$/.test(v);
+
 /** Unknown keys are dropped, not refused, so a newer client can still sync the rest. */
 export function validatePrintSettings(payload: unknown): Validated {
   if (!isObject(payload)) return invalid('settings must be an object');
@@ -67,7 +71,7 @@ export function validatePrintSettings(payload: unknown): Validated {
   if (payload.printSettings !== undefined) {
     if (!isObject(payload.printSettings))
       return invalid('settings.printSettings must be an object');
-    const print: Partial<Record<PrintSettingKey, number>> = {};
+    const print: NonNullable<StoredPrintSettings['printSettings']> = {};
     for (const key of Object.keys(PRINT_SETTING_BOUNDS) as PrintSettingKey[]) {
       const value = payload.printSettings[key];
       if (value === undefined) continue;
@@ -75,6 +79,13 @@ export function validatePrintSettings(payload: unknown): Validated {
         return invalid(`settings.printSettings.${key} is out of range`);
       }
       print[key] = value;
+    }
+    const currency = payload.printSettings.currency;
+    if (currency !== undefined) {
+      if (currency !== null && !isCurrencyCode(currency)) {
+        return invalid('settings.printSettings.currency must be a currency code or null');
+      }
+      print.currency = currency;
     }
     stored.printSettings = print;
   }

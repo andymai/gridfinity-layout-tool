@@ -929,7 +929,7 @@ const en: Record<string, string> = {
   'print.summary.filament': '~{meters}m filament',
   'print.summary.filamentTooltip': 'Estimated 1.75mm PLA usage based on bin dimensions',
   'print.summary.cost': '~{cost}',
-  'print.summary.costTooltip': 'Based on $15/kg filament cost',
+  'print.summary.costTooltip': 'Based on filament at {cost} a kg',
   'print.summary.printTime': '~{hours} print time',
   'print.summary.printTimeTooltip': 'Based on {nozzle}mm nozzle, 0.2mm layer height, 15% infill',
   'print.summary.spoolTooltip': 'Based on 1kg spool (~330m of 1.75mm PLA)',
@@ -1192,6 +1192,8 @@ const en: Record<string, string> = {
   'settings.printEstimates': 'Print estimates',
   'settings.printEstimatesHint':
     'Adjust these to match your printer profile for more accurate estimates:',
+  'settings.currency': 'Currency',
+  'settings.currencyAuto': 'Match my region ({code})',
   'settings.filamentCostPerKg': 'Filament cost',
   'settings.printLayerHeight': 'Layer height (slicer)',
   'settings.infillPercent': 'Infill',
@@ -1516,6 +1518,11 @@ const en: Record<string, string> = {
     'Apply a decorative pattern — hex, ribbed, grid, and more — to the outer bin walls.',
   'help.target.binDesigner.wallStyle.keywords':
     'wall pattern|surface|texture|hex|honeycomb|ribbed|grid|decorative|finish|style',
+  'help.target.binDesigner.wallText.title': 'Wall text',
+  'help.target.binDesigner.wallText.description':
+    'Put a caption on the front, back, left or right wall of the bin, on the outside or the inside.',
+  'help.target.binDesigner.wallText.keywords':
+    'wall text|engrave walls|emboss|sign|caption|side text',
   'help.target.binDesigner.floorPattern.title': 'Floor pattern',
   'help.target.binDesigner.floorPattern.description':
     'Perforate the bin floor with a drainage or ventilation pattern so water and air pass through.',

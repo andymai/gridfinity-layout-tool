@@ -3,7 +3,7 @@ import { err, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageUnavailableError } from '@/core/result';
 import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import type { Layout, LayoutLibrary } from '@/core/types';
-import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, isCurrencyCode } from '@/shared/printSettings';
 import type { PrintSettings } from '@/shared/printSettings';
 import { decompressLayout } from '@/shared/utils/compression';
 import { isLengthUnit } from '@/shared/utils/lengthUnit';
@@ -199,6 +199,7 @@ export function readPrinterSettings(): Result<PrinterSettings, StorageUnavailabl
         print.filamentCostPerKg,
         DEFAULT_PRINT_SETTINGS.filamentCostPerKg
       ),
+      currency: isCurrencyCode(print.currency) ? print.currency : null,
     },
   });
 }

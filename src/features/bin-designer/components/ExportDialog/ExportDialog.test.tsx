@@ -91,7 +91,7 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
       gramsFilament: 18.6,
       metersFilament: 5.02,
       printTimeMinutes: 34,
-      costUSD: 0.47,
+      cost: 0.47,
     },
     downloadBin: mockDownloadBin,
     downloadSplit: mockDownloadSplit,
@@ -306,6 +306,7 @@ describe('ExportDialog', () => {
     expect(screen.getByText('Weight')).toBeInTheDocument();
     expect(screen.getByText('Time')).toBeInTheDocument();
     expect(screen.getByText('Cost')).toBeInTheDocument();
+    expect(screen.getByText('$0.47')).toBeInTheDocument();
   });
 
   it('shows Download STL button by default', () => {

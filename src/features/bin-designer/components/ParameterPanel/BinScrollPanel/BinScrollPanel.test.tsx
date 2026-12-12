@@ -45,8 +45,10 @@ describe('BinScrollPanel', () => {
       'bd-lid',
       'bd-interior',
       'bd-base',
+      'bd-wall-text',
       'bd-floor-text',
       'bd-colors',
+      'bd-wall-style',
     ];
     const positions = order.map((target) => targets.indexOf(target));
     expect(
@@ -77,6 +79,19 @@ describe('BinScrollPanel', () => {
     act(() => {
       window.dispatchEvent(
         new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-floor-text' } })
+      );
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens Text for a help jump to wall text', () => {
+    const { getByRole } = render(<BinScrollPanel frame="plain" />);
+    const header = getByRole('button', { name: 'binDesigner.group.text' });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-wall-text' } })
       );
     });
     expect(header).toHaveAttribute('aria-expanded', 'true');
