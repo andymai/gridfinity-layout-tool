@@ -1,0 +1,35 @@
+.claude/skills/bin-designer/SKILL.md
+  s_9f2edb2d0bf0ec::t_434d477b40c4f4 57-69
+src/features/bin-designer/components/BinPanelShell/BinPanelShell.tsx
+  s_9f2edb2d0bf0ec::t_85e7dc74447322 14-15,22-26,40-41,93,191
+src/features/bin-designer/components/ParameterPanel/BinScrollPanel/BinScrollPanel.tsx
+  s_9f2edb2d0bf0ec::t_6cae8d4f312c41 12,31-32,35,75,172
+src/features/bin-designer/components/ParameterPanel/DesignerPanelFrame/DesignerPanelFrame.test.tsx
+  s_9f2edb2d0bf0ec::t_fff9bacb5a1e45 1-30
+src/features/bin-designer/components/ParameterPanel/DesignerPanelFrame/DesignerPanelFrame.tsx
+  s_9f2edb2d0bf0ec::t_4848678de75e3c 1-39
+src/features/bin-designer/components/ParameterPanel/DesignerPanelFrame/index.ts
+  s_9f2edb2d0bf0ec::t_022f7d64a67a73 1
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.tsx
+  s_9f2edb2d0bf0ec::t_1f0d87a1ed67eb 15,35,64,70-74,76-87,91
+src/features/bin-designer/components/ParameterPanel/useDesignerHelpJump.test.ts
+  s_9f2edb2d0bf0ec::t_49d8baacbc9972 1-30
+src/features/bin-designer/components/ParameterPanel/useDesignerHelpJump.ts
+  s_9f2edb2d0bf0ec::t_92a16524af58fe 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d354cf869d5ffa761750d9f9ef88e7be860a7eb7",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
