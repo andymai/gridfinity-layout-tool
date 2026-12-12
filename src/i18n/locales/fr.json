@@ -2369,6 +2369,8 @@
   "binDesigner.textMode.engrave": "Gravure",
   "binDesigner.textMode.through-cut": "Découpe traversante",
   "binDesigner.textMode.flat": "À plat",
+  "binDesigner.captionStyle.shared": "Style partagé",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Couleur du texte",
   "binDesigner.textColor.hidden": "Même couleur que la surface en dessous, les lettres à plat ne se verront pas.",
   "binDesigner.textColor.useContrasting": "Utiliser une couleur contrastée",

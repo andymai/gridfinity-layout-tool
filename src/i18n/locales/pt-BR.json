@@ -2369,6 +2369,8 @@
   "binDesigner.textMode.engrave": "Gravar",
   "binDesigner.textMode.through-cut": "Vazado",
   "binDesigner.textMode.flat": "Plano",
+  "binDesigner.captionStyle.shared": "Estilo compartilhado",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Cor do texto",
   "binDesigner.textColor.hidden": "Mesma cor da superfície onde está, então as letras planas não vão aparecer.",
   "binDesigner.textColor.useContrasting": "Usar uma cor de contraste",

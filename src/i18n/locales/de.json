@@ -2369,6 +2369,8 @@
   "binDesigner.textMode.engrave": "Gravieren",
   "binDesigner.textMode.through-cut": "Durchschneiden",
   "binDesigner.textMode.flat": "Bündig",
+  "binDesigner.captionStyle.shared": "Gemeinsamer Stil",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Beschriftungsfarbe",
   "binDesigner.textColor.hidden": "Gleiche Farbe wie die Fläche darunter, daher sind die bündigen Buchstaben nicht zu sehen.",
   "binDesigner.textColor.useContrasting": "Kontrastfarbe verwenden",

@@ -91,16 +91,19 @@ export function useWallTextSection() {
     [setWallText]
   );
 
+  const allWallsStyle = params.surfaceText?.allWallsStyle;
   const setTextMode = useCallback(
     (mode: TextMode) => {
-      setSurfaceTextStyle({ ...params.surfaceText?.allWallsStyle, mode });
+      if (mode !== wallTextMode) setSurfaceTextStyle({ ...allWallsStyle, mode });
     },
-    [params.surfaceText, setSurfaceTextStyle]
+    [allWallsStyle, wallTextMode, setSurfaceTextStyle]
   );
+  const resetStyle = useCallback(() => setSurfaceTextStyle(null), [setSurfaceTextStyle]);
 
   return {
     state: {
       wallTexts,
+      allWallsStyle,
       wallTextAnchor,
       wallTextMode,
       hasAnyWallText,
@@ -119,6 +122,7 @@ export function useWallTextSection() {
       setWallTextFace,
       setInsideTextAnchor,
       setTextMode,
+      resetStyle,
       toggleWallText,
     },
     t,

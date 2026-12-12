@@ -54,6 +54,7 @@ export function useLidTextSection() {
     },
     [lidStyle, style.anchor, setLidTextStyle]
   );
+  const resetStyle = useCallback(() => setLidTextStyle(null), [setLidTextStyle]);
 
   const toggleStackLipOnly = useCallback(() => {
     if (!lid.stackableTop) return;
@@ -84,6 +85,7 @@ export function useLidTextSection() {
       lidText,
       hasLidText,
       isOpen,
+      lidStyle,
       textMode: style.mode,
       anchor: style.anchor,
       disabledReason,
@@ -96,6 +98,7 @@ export function useLidTextSection() {
       commitLidText,
       setTextMode,
       setAnchor,
+      resetStyle,
       toggleLidText,
       toggleStackLipOnly,
     },

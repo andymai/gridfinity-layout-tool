@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { LidTextSection } from './LidTextSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { resolveLidTextStyle } from '@/features/bin-designer/types';
 
 function resetStore(overrides: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
   useDesignerStore.setState({
@@ -10,6 +11,110 @@ function resetStore(overrides: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
     ui: { ...DEFAULT_UI_STATE },
   });
 }
+
+/** The style controls sit in the caption's style row, closed at first. */
+function openStyleRow(): void {
+  const row = screen
+    .getAllByRole('button')
+    .find((button) => button.getAttribute('aria-expanded') === 'false');
+  if (row === undefined) throw new Error('no closed style row');
+  fireEvent.click(row);
+}
+
+describe('LidTextSection style row (#5828)', () => {
+  beforeEach(() => {
+    resetStore();
+  });
+
+  it('shows shared style when the caption has no style of its own', () => {
+    resetStore({
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      surfaceText: { lidText: 'Fuses' },
+    });
+    const { unmount } = render(<LidTextSection />);
+    expect(screen.getByRole('button', { name: 'Shared style' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    unmount();
+
+    resetStore({
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      surfaceText: { lidText: 'Fuses', lidStyle: {} },
+    });
+    render(<LidTextSection />);
+    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+  });
+
+  it('names the finish and position once the caption has its own style', () => {
+    resetStore({
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      surfaceText: { lidText: 'Fuses', lidStyle: { mode: 'emboss', anchor: 'top-left' } },
+    });
+    render(<LidTextSection />);
+    expect(screen.getByRole('button', { name: 'Emboss, Top left' })).toBeInTheDocument();
+  });
+
+  it('shows no style row before there is a caption', () => {
+    resetStore({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+    render(<LidTextSection />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Lid text' }));
+    expect(screen.queryByRole('button', { name: 'Shared style' })).not.toBeInTheDocument();
+  });
+
+  it('opens and closes finish, position and rotation', () => {
+    resetStore({
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      surfaceText: { lidText: 'Fuses' },
+    });
+    render(<LidTextSection />);
+    expect(screen.queryByRole('radiogroup', { name: 'Finish' })).not.toBeInTheDocument();
+    const row = screen.getByRole('button', { name: 'Shared style' });
+    fireEvent.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('radiogroup', { name: 'Finish' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Lid text position' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Rotation' })).toBeInTheDocument();
+    fireEvent.click(row);
+    expect(screen.queryByRole('radiogroup', { name: 'Finish' })).not.toBeInTheDocument();
+  });
+
+  it('picking a finish names it in the row', () => {
+    resetStore({
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      surfaceText: { lidText: 'Fuses' },
+    });
+    render(<LidTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
+    const anchor = DEFAULT_BIN_PARAMS.textDefaults.anchor;
+    const position = anchor.charAt(0).toUpperCase() + anchor.slice(1).replace('-', ' ');
+    expect(screen.getByRole('button', { name: `Emboss, ${position}` })).toBeInTheDocument();
+  });
+
+  it('reset makes the caption follow the shared look', () => {
+    resetStore({
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      surfaceText: {
+        lidText: 'Fuses',
+        lidTextRotation: 90,
+        lidStyle: { mode: 'emboss', anchor: 'top-left' },
+      },
+    });
+    render(<LidTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Emboss, Top left' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    const { params } = useDesignerStore.getState();
+    expect(params.surfaceText?.lidStyle).toBeUndefined();
+    expect(params.surfaceText?.lidTextRotation).toBe(90);
+    expect(resolveLidTextStyle(params.textDefaults, params.surfaceText)).toEqual(
+      params.textDefaults
+    );
+    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
+  });
+});
 
 describe('LidTextSection (#2695)', () => {
   beforeEach(() => {
@@ -47,6 +152,7 @@ describe('LidTextSection (#2695)', () => {
       surfaceText: { lidText: 'Cables' },
     });
     render(<LidTextSection />);
+    openStyleRow();
     expect(screen.getByRole('radiogroup', { name: 'Rotation' })).toBeInTheDocument();
   });
 
@@ -95,6 +201,7 @@ describe('LidTextSection (#2695)', () => {
       surfaceText: { lidText: 'Cables' },
     });
     render(<LidTextSection />);
+    openStyleRow();
     expect(screen.getByRole('radio', { name: 'Emboss' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Lid text position' })).toBeInTheDocument();
   });
@@ -108,6 +215,7 @@ describe('LidTextSection (#2695)', () => {
       surfaceText: { lidText: 'Cables', walls: { front: 'Cables' } },
     });
     render(<LidTextSection />);
+    openStyleRow();
     fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
     const { surfaceText } = useDesignerStore.getState().params;
     expect(surfaceText?.lidStyle?.mode).toBe('emboss');
@@ -124,6 +232,7 @@ describe('LidTextSection (#2695)', () => {
       },
     });
     render(<LidTextSection />);
+    openStyleRow();
     const position = screen.getByRole('radiogroup', { name: 'Lid text position' });
     // Otherwise the setter's no-op guard would swallow the click.
     expect(DEFAULT_BIN_PARAMS.textDefaults.anchor).not.toBe('top-left');
@@ -144,6 +253,7 @@ describe('LidTextSection (#2695)', () => {
       surfaceText: { lidText: 'Fuses', lidStyle: { anchor: 'top-left' } },
     });
     render(<LidTextSection />);
+    openStyleRow();
     const before = useDesignerStore.getState().params;
     const position = screen.getByRole('radiogroup', { name: 'Lid text position' });
     fireEvent.click(within(position).getByRole('radio', { name: 'Top left' }));
@@ -156,6 +266,7 @@ describe('LidTextSection (#2695)', () => {
       surfaceText: { lidText: 'Cables', lidStyle: { mode: 'through-cut' } },
     });
     render(<LidTextSection />);
+    openStyleRow();
     expect(screen.getByText(/stencil/i)).toBeInTheDocument();
   });
 
@@ -198,7 +309,7 @@ describe('LidTextSection (#2695)', () => {
     expect(screen.getByText(/won’t seat flat/i)).toBeInTheDocument();
   });
 
-  it('offers Flat for lid text on a multi-color design', () => {
+  it('offers Flat for lid text on a multi-color design, leaving its color to Typography', () => {
     resetStore({
       lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
       textDefaults: { ...DEFAULT_BIN_PARAMS.textDefaults, mode: 'flat' },
@@ -206,9 +317,10 @@ describe('LidTextSection (#2695)', () => {
       surfaceText: { lidText: 'Cables' },
     });
     render(<LidTextSection />);
+    openStyleRow();
     const finish = within(screen.getByRole('radiogroup', { name: 'Finish' }));
     expect(finish.getByRole('radio', { name: 'Flat' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('button', { name: /^Text color:/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Text color:/ })).not.toBeInTheDocument();
   });
 
   it('does not warn about embossed text on a plain flat top', () => {

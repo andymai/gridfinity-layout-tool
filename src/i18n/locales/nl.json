@@ -2369,6 +2369,8 @@
   "binDesigner.textMode.engrave": "Graveren",
   "binDesigner.textMode.through-cut": "Doorsnijden",
   "binDesigner.textMode.flat": "Vlak",
+  "binDesigner.captionStyle.shared": "Gedeelde stijl",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Tekstkleur",
   "binDesigner.textColor.hidden": "Dezelfde kleur als het oppervlak eronder, dus de vlakke letters zijn niet te zien.",
   "binDesigner.textColor.useContrasting": "Een contrasterende kleur gebruiken",

@@ -7,16 +7,14 @@
 import { SegmentedControl } from '@/design-system';
 import type { TextMode, WallTextFace } from '@/features/bin-designer/types';
 import { WALL_TEXT_FACES, WALL_TEXT_SIDES } from '@/features/bin-designer/types';
-import type { TextSurface } from '@/features/bin-designer/utils/flatTextContrast';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
-import { FieldLabel, Hint, TextColorControl, TextFinishGrid } from '../shared';
+import { CaptionStyleRow, FieldLabel, Hint, TextFinishGrid } from '../shared';
 import { useWallTextSection } from './useWallTextSection';
 
 const TEXT_MODE_OPTIONS: readonly TextMode[] = ['engrave', 'emboss', 'through-cut'] as const;
-const WALL_SURFACE: readonly TextSurface[] = ['body'];
 
 export function WallTextSection() {
   const { state, handlers, t } = useWallTextSection();
@@ -74,52 +72,49 @@ export function WallTextSection() {
           {state.insideFaceSolidNote !== undefined && <Hint>{state.insideFaceSolidNote}</Hint>}
           {state.hasAnyWallText && (
             <>
-              <TextFinishGrid
-                modes={TEXT_MODE_OPTIONS}
-                value={state.wallTextMode}
-                onChange={handlers.setTextMode}
-              />
-              {state.wallTextMode === 'through-cut' && (
-                <p className="text-label leading-relaxed text-content-tertiary">
-                  {t('binDesigner.textMode.throughCutStencilNote')}
-                </p>
-              )}
-              <TextColorControl surfaces={WALL_SURFACE} flat={state.wallTextMode === 'flat'} />
-              <div className="space-y-1">
-                <span className="block text-label text-content-tertiary">
-                  {t('binDesigner.type.anchor')}
-                </span>
-                {state.anyWallTextInside ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <span className="block text-label text-content-tertiary">
-                        {t('binDesigner.walls.text.face.outside')}
-                      </span>
-                      <AnchorPicker
-                        value={state.wallTextAnchor}
-                        onChange={handlers.setSurfaceTextAnchor}
-                        label={t('binDesigner.walls.text.anchorOutside')}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="block text-label text-content-tertiary">
-                        {t('binDesigner.walls.text.face.inside')}
-                      </span>
-                      <AnchorPicker
-                        value={state.insideTextAnchor}
-                        onChange={handlers.setInsideTextAnchor}
-                        label={t('binDesigner.walls.text.anchorInside')}
-                      />
-                    </div>
-                  </div>
-                ) : (
+              <CaptionStyleRow
+                layer={state.allWallsStyle}
+                finish={state.wallTextMode}
+                anchor={state.wallTextAnchor}
+                onReset={handlers.resetStyle}
+              >
+                <TextFinishGrid
+                  modes={TEXT_MODE_OPTIONS}
+                  value={state.wallTextMode}
+                  onChange={handlers.setTextMode}
+                />
+                {state.wallTextMode === 'through-cut' && (
+                  <p className="text-label leading-relaxed text-content-tertiary">
+                    {t('binDesigner.textMode.throughCutStencilNote')}
+                  </p>
+                )}
+                <div className="space-y-1">
+                  <span className="block text-label text-content-tertiary">
+                    {t('binDesigner.type.anchor')}
+                  </span>
                   <AnchorPicker
                     value={state.wallTextAnchor}
                     onChange={handlers.setSurfaceTextAnchor}
-                    label={t('binDesigner.walls.text.anchor')}
+                    label={
+                      state.anyWallTextInside
+                        ? t('binDesigner.walls.text.anchorOutside')
+                        : t('binDesigner.walls.text.anchor')
+                    }
                   />
-                )}
-              </div>
+                </div>
+              </CaptionStyleRow>
+              {/* `insideStyle` is not the row's layer, so its picker stays
+                  outside the row that Reset and the summary describe. */}
+              {state.anyWallTextInside && (
+                <div className="space-y-1">
+                  <FieldLabel>{t('binDesigner.walls.text.anchorInside')}</FieldLabel>
+                  <AnchorPicker
+                    value={state.insideTextAnchor}
+                    onChange={handlers.setInsideTextAnchor}
+                    label={t('binDesigner.walls.text.anchorInside')}
+                  />
+                </div>
+              )}
               <p className="text-label leading-relaxed text-content-tertiary">
                 {t('binDesigner.type.secondLineHint')}
               </p>

@@ -6,16 +6,14 @@
 import { SegmentedControl } from '@/design-system';
 import type { TextMode } from '@/features/bin-designer/types';
 import { TEXT_QUARTER_TURNS, isTextQuarterTurn } from '@/features/bin-designer/types';
-import type { TextSurface } from '@/features/bin-designer/utils/flatTextContrast';
 import { FeatureToggle } from '../FeatureToggle';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
-import { TextColorControl, TextFinishGrid } from '../shared';
+import { CaptionStyleRow, TextFinishGrid } from '../shared';
 import { useFloorTextSection } from './useFloorTextSection';
 
 /** A floor has a base under it, so it offers no through-cut. */
 const TEXT_MODE_OPTIONS: readonly TextMode[] = ['engrave', 'emboss'] as const;
-const FLOOR_SURFACE: readonly TextSurface[] = ['body'];
 
 export function FloorTextSection() {
   const { t, state, handlers } = useFloorTextSection();
@@ -40,13 +38,17 @@ export function FloorTextSection() {
             onCommit={handlers.commitText}
           />
           {state.hasText && (
-            <>
+            <CaptionStyleRow
+              layer={state.floorStyle}
+              finish={state.mode}
+              anchor={state.anchor}
+              onReset={handlers.resetStyle}
+            >
               <TextFinishGrid
                 modes={TEXT_MODE_OPTIONS}
                 value={state.mode}
                 onChange={handlers.setMode}
               />
-              <TextColorControl surfaces={FLOOR_SURFACE} flat={state.mode === 'flat'} />
               <AnchorPicker
                 value={state.anchor}
                 onChange={handlers.setAnchor}
@@ -74,7 +76,7 @@ export function FloorTextSection() {
                   }))}
                 />
               </div>
-            </>
+            </CaptionStyleRow>
           )}
         </>
       }

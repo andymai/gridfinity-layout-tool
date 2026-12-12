@@ -9,5 +9,6 @@ export { ModeTiles, type ModeTileOption } from './ModeTiles';
 export { DependencyHint } from './DependencyHint';
 export { FlatTextClashWarning } from './FlatTextClashWarning';
 export { SlantTooLargeNotice } from './SlantTooLargeNotice';
+export { CaptionStyleRow } from './CaptionStyleRow';
 export { TextColorControl } from './TextColorControl';
 export { TextFinishGrid } from './TextFinishGrid';

@@ -2337,6 +2337,8 @@
   "binDesigner.textMode.engrave": "彫刻",
   "binDesigner.textMode.through-cut": "貫通切り",
   "binDesigner.textMode.flat": "フラット",
+  "binDesigner.captionStyle.shared": "共通のスタイル",
+  "binDesigner.captionStyle.summary": "{finish}、{position}",
   "binDesigner.textColor": "文字の色",
   "binDesigner.textColor.hidden": "下の面と同じ色のため、フラットな文字が見えません。",
   "binDesigner.textColor.useContrasting": "コントラストのある色を使う",

@@ -506,6 +506,10 @@ export function wallTextFace(
   return surfaceText?.wallFaces?.[side] === 'inside' ? 'inside' : 'outside';
 }
 
+export function hasOwnTextStyle(layer: TextStyleOverride | undefined): boolean {
+  return layer !== undefined && Object.keys(layer).length > 0;
+}
+
 /** The one place a wall caption's style layers are ordered. */
 export function resolveWallTextStyle(
   defaults: TextStyleDefaults,

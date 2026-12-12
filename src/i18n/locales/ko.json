@@ -2337,6 +2337,8 @@
   "binDesigner.textMode.engrave": "음각",
   "binDesigner.textMode.through-cut": "관통 컷",
   "binDesigner.textMode.flat": "평면",
+  "binDesigner.captionStyle.shared": "공통 스타일",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "텍스트 색상",
   "binDesigner.textColor.hidden": "아래 표면과 같은 색이라 평면 글자가 보이지 않습니다.",
   "binDesigner.textColor.useContrasting": "대비되는 색상 사용",
