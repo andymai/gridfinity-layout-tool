@@ -4,12 +4,12 @@
  * bin-designer route.
  *
  * Each target.surface is one of:
- *   - 'binDesigner:shape'    — Shape group (dimensions, shape, walls)
+ *   - 'binDesigner:shape'    — Shape group (dimensions, units, shape, walls, print fit)
  *   - 'binDesigner:interior' — Interior dividers, label tabs, scoop
  *   - 'binDesigner:base'     : Body type, mounting, feet, floor
  *   - 'binDesigner:lid'      — the lid, in the Top group
  *   - 'binDesigner:text'     — floor text and typography
- *   - 'binDesigner:finishing': Multi-color and physical units
+ *   - 'binDesigner:finishing': Multi-color and wall style
  *
  * The ParameterPanel listens for `help-jump:binDesigner:*` events and
  * expands the corresponding StickyGroupHeader before the dispatcher
@@ -134,14 +134,14 @@ export const helpEntries: FeatureHelpEntry[] = [
     target: { surface: 'binDesigner:base', controlId: 'bd-base' },
   },
   {
-    id: 'feature/bin-designer/physical-units',
+    id: 'feature/bin-designer/grid-units',
     kind: 'feature',
-    titleKey: 'help.target.binDesigner.physicalUnits.title',
-    descriptionKey: 'help.target.binDesigner.physicalUnits.description',
-    keywordsKey: 'help.target.binDesigner.physicalUnits.keywords',
-    category: 'base',
+    titleKey: 'help.target.binDesigner.gridUnits.title',
+    descriptionKey: 'help.target.binDesigner.gridUnits.description',
+    keywordsKey: 'help.target.binDesigner.gridUnits.keywords',
+    category: 'shape',
     routes: ['designer'],
-    target: { surface: 'binDesigner:finishing', controlId: 'bd-physical-units' },
+    target: { surface: 'binDesigner:shape', controlId: 'bd-dimensions' },
   },
   {
     id: 'feature/bin-designer/print-bed-size',
@@ -149,8 +149,8 @@ export const helpEntries: FeatureHelpEntry[] = [
     titleKey: 'help.target.binDesigner.printBedSize.title',
     descriptionKey: 'help.target.binDesigner.printBedSize.description',
     keywordsKey: 'help.target.binDesigner.printBedSize.keywords',
-    category: 'base',
+    category: 'shape',
     routes: ['designer'],
-    target: { surface: 'binDesigner:finishing', controlId: 'bd-physical-units' },
+    target: { surface: 'binDesigner:shape', controlId: 'bd-print-fit' },
   },
 ];

@@ -262,6 +262,7 @@ export function changePockets(
     toolSetNames: partNames,
     maxSetWidthMm: () => setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
     halfGridMode: () => false,
+    nozzleMm: () => null,
   });
   const rules = tracedOutline === undefined ? editor : { ...editor, tracedOutline };
   const prepared = prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules);

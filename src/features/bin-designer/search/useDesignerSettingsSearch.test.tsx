@@ -7,7 +7,6 @@ import type { ControlAvailabilityContext } from './controlAvailability';
 const allAvailable: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
-  printFitShown: true,
   splitOptionsShown: true,
   slideTrayEnabled: true,
   scanAvailable: true,
@@ -17,7 +16,6 @@ const allAvailable: ControlAvailabilityContext = {
 const restricted: ControlAvailabilityContext = {
   style: 'solid',
   hasText: false,
-  printFitShown: false,
   splitOptionsShown: false,
   slideTrayEnabled: false,
   scanAvailable: false,
@@ -38,9 +36,14 @@ describe('useDesignerSettingsSearch', () => {
   });
 
   it('keeps the print-fit notice searchable but drops split options it does not render', () => {
-    const notesOnly = { ...allAvailable, printFitShown: true, splitOptionsShown: false };
+    const notesOnly = { ...allAvailable, splitOptionsShown: false };
     const results = renderHook(() => useDesignerSettingsSearch('split', notesOnly)).result.current;
     expect(results.some((r) => r.kind === 'option' && r.controlId === 'bd-print-fit')).toBe(false);
+    const nozzle = renderHook(() => useDesignerSettingsSearch('nozzle', notesOnly)).result.current;
+    expect(nozzle.find((r) => r.id === 'opt-nozzle')).toMatchObject({
+      controlId: 'bd-print-fit',
+      target: 'bd-nozzle',
+    });
     const section = renderHook(() => useDesignerSettingsSearch('', notesOnly)).result.current;
     expect(ids(section)).toContain('bd-print-fit');
 
@@ -133,7 +136,7 @@ describe('useDesignerSettingsSearch', () => {
     expect(ids(font.result.current)).not.toContain('bd-type');
 
     const split = renderHook(() => useDesignerSettingsSearch('split', restricted));
-    expect(ids(split.result.current)).not.toContain('bd-print-fit');
+    expect(split.result.current.some((r) => r.id === 'opt-split-to-fit-bed')).toBe(false);
   });
 
   it('never jumps to the unanchored lid-grip marker (grip lands on the lid)', () => {

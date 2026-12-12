@@ -25,7 +25,7 @@ describe('FinishingGroup', () => {
   it('renders its sections in order', () => {
     const { container } = render(<FinishingGroup />);
     const targets = helpTargets(container);
-    const order = ['bd-colors', 'bd-wall-style', 'bd-physical-units'];
+    const order = ['bd-colors', 'bd-wall-style'];
     const positions = order.map((target) => targets.indexOf(target));
     expect(
       positions.every((p) => p >= 0),
@@ -45,6 +45,14 @@ describe('FinishingGroup', () => {
     expect(container.querySelector('[data-help-target="bd-floor-text"]')).toBeNull();
     expect(container.querySelector('[data-help-target="bd-type"]')).toBeNull();
     expect(container.textContent).not.toContain('binDesigner.floor.text.heading');
+  });
+
+  it('leaves the units, the print bed and the nozzle to Shape', () => {
+    const { container } = render(<FinishingGroup />);
+    expect(container.querySelector('[data-help-target="bd-physical-units"]')).toBeNull();
+    expect(container.textContent).not.toContain('binDesigner.gridUnit');
+    expect(container.textContent).not.toContain('settings.printBed');
+    expect(container.textContent).not.toContain('settings.nozzleSize');
   });
 
   it('leaves label slots and drainage holes to other groups', () => {

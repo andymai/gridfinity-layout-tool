@@ -1463,10 +1463,10 @@ const en: Record<string, string> = {
     'Configure the base of the bin: stacking lip, magnet holes, screw holes, and weight savings.',
   'help.target.binDesigner.base.keywords':
     'base|bottom|magnets|magnet holes|screw holes|stacking lip|weight savings',
-  'help.target.binDesigner.physicalUnits.title': 'Physical units (designer)',
-  'help.target.binDesigner.physicalUnits.description':
+  'help.target.binDesigner.gridUnits.title': 'Grid and height units (designer)',
+  'help.target.binDesigner.gridUnits.description':
     'Override the grid unit (mm) and height unit (mm) for this custom bin. Defaults to Gridfinity standards (42mm / 7mm).',
-  'help.target.binDesigner.physicalUnits.keywords':
+  'help.target.binDesigner.gridUnits.keywords':
     'unit|grid unit|height unit|42mm|7mm|mm|millimeters',
   'help.target.binDesigner.printBedSize.title': 'Print bed size (designer)',
   'help.target.binDesigner.printBedSize.description':
@@ -3487,6 +3487,10 @@ const en: Record<string, string> = {
   'binDesigner.panel.railTitle': 'Settings',
   'binDesigner.panel.viewAsScroll': 'Single scroll',
   'binDesigner.panel.viewAsRail': 'Compact sections',
+  'binDesigner.printFit.heading': 'Print fit',
+  'binDesigner.printFit.fits': 'Fits a {width} × {depth} mm bed',
+  'binDesigner.printFit.changeNozzle': 'Change',
+  'binDesigner.units.heading': 'Grid and height units',
   'binDesigner.printFit.keptWhole':
     'Larger than your {width} × {depth} mm print bed. It exports in one piece.',
   'binDesigner.printFit.fitsDiagonally':
@@ -7617,6 +7621,8 @@ const en: Record<string, string> = {
   'askAi.change.newDesign': 'New design: “{name}”',
   'askAi.change.previewingPockets':
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
+  'askAi.change.thinGap':
+    'The gap leaves only {mm} mm of plastic at its thinnest. {min} mm or more prints well.',
   'askAi.pockets.add': 'Add a {pocket}, {place}',
   'askAi.pockets.addSet': 'Add a tool set: {set}',
   'askAi.pockets.smallestBin': 'Smallest bin: {width} × {depth} units',

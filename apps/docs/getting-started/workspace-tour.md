@@ -118,14 +118,14 @@ The bin designer header starts with the tool switcher and the design name. Then 
 
 The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
-| Group                                  | What you set there                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />     | Size, footprint, slant, walls, wall cutouts, handles, pull tab, bed fit |
-| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                    |
-| <Ui k="binDesigner.group.interior" />  | Compartments, dividers, label tabs, label slots, finger scoop and more  |
-| <Ui k="binDesigner.group.base" />      | Feet, magnets, screws and drainage holes                                |
-| <Ui k="binDesigner.group.text" />      | Floor text and typography                                               |
-| <Ui k="binDesigner.group.finishing" /> | Wall text, colors, wall patterns and physical units                     |
+| Group                                  | What you set there                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.group.shape" />     | Size, units, footprint, slant, walls, wall cutouts, handles, pull tab, bed and nozzle |
+| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                                  |
+| <Ui k="binDesigner.group.interior" />  | Compartments, dividers, label tabs, label slots, finger scoop and more                |
+| <Ui k="binDesigner.group.base" />      | Feet, magnets, screws and drainage holes                                              |
+| <Ui k="binDesigner.group.text" />      | Floor text and typography                                                             |
+| <Ui k="binDesigner.group.finishing" /> | Wall text, colors and wall patterns                                                   |
 
 This is the <Ui k="binDesigner.panel.viewAsScroll" /> view, the default, and every bin designer page in these docs uses it. A switch next to the search field at the top of the panel also offers <Ui k="binDesigner.panel.viewAsRail" />, a more compact view of the same settings.
 

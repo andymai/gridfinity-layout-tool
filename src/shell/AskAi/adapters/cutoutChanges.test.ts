@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useSettingsStore } from '@/core/store/settings';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
@@ -64,6 +65,22 @@ beforeEach(async () => {
 });
 
 describe('pocket changes on the open design', () => {
+  it('gives the card the thinnest plastic of a small arrange gap, at the nozzle of the print settings', async () => {
+    const [p1] = cutouts();
+    if (p1 === undefined) throw new Error('no pocket');
+    useDesignerStore.getState().setParams({ cutouts: [p1, { ...p1, id: 'p2', x: 40 }] });
+    const pack = () => prepared(call([{ path: 'arrange.1', value: { gap: 1 } }]));
+    expect((await pack()).data).toMatchObject({ thinMm: expect.closeTo(1, 6) });
+    const { printSettings } = useSettingsStore.getState().settings;
+    useSettingsStore
+      .getState()
+      .updateSetting('printSettings', { ...printSettings, nozzleSizeMm: 0.6 });
+    expect((await pack()).settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('under the 1.2 mm that prints well'),
+    });
+  });
+
   it('shows the change as ghosts, and applies it as one undo step under the ids the card showed', async () => {
     const card = await prepared(
       call([

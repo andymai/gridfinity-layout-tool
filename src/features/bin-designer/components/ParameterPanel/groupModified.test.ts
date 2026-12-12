@@ -47,8 +47,9 @@ describe('modifiedGroups', () => {
     ['wallPattern', { modified: true }, 'finishing'],
     ['floorPattern', { modified: true }, 'base'],
     ['wallLabelSlots', { modified: true }, 'interior'],
-    ['heightUnitMm', 9, 'finishing'],
-    ['gridUnitMm', 43, 'finishing'],
+    ['heightUnitMm', 9, 'shape'],
+    ['gridUnitMm', 43, 'shape'],
+    ['gridUnitMmY', 40, 'shape'],
     ['surfaceText', { modified: true }, 'text'],
     ['textDefaults', { modified: true }, 'text'],
   ];

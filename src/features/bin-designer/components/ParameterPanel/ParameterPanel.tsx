@@ -121,7 +121,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
   // write — dragging a slider re-ran the tree per frame. The selector still
   // runs per write; the render only happens when a flag flips.
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
-  const { needsSplit, keptWhole, printFitShown, splitOptionsShown } = useSplitOptionsSection();
+  const { needsSplit, keptWhole, splitOptionsShown } = useSplitOptionsSection();
   const openExampleGallery = useBinExampleGalleryStore((s) => s.open);
   const hasUnseenDigest = useCommunityDigestStore((s) => s.hasUnseenDeltas);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
@@ -333,7 +333,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
   // Search field and view toggle on one row, sharing a single divider.
   const topBar = (
     <div className="flex flex-shrink-0 items-center justify-end gap-2 border-b border-stroke-subtle px-3 py-2">
-      <DesignerSearchBar printFitShown={printFitShown} splitOptionsShown={splitOptionsShown} />
+      <DesignerSearchBar splitOptionsShown={splitOptionsShown} />
       {viewSwitchPill}
     </div>
   );

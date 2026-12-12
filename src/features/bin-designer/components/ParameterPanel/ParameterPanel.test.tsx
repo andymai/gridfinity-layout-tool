@@ -89,6 +89,9 @@ describe('ParameterPanel', () => {
         'bd-wall-cutouts',
         'bd-handles',
         'bd-pull-tab',
+        'bd-print-fit',
+        'bd-print-bed',
+        'bd-nozzle',
       ]);
       expect(railTargets[3]).not.toContain('bd-top-rim');
     });

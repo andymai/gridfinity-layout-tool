@@ -11,6 +11,7 @@ sources:
   - src/shared/constants/connectors.ts
   - src/shared/generation/socketNozzle.ts
   - src/features/bin-designer/hooks/useSyncPhysicalUnits.ts
+  - src/features/bin-designer/components/panel/PrintFitSection/PrintFitSection.tsx
   - src/features/baseplate/utils/printGuide.ts
   - src/features/bin-designer/components/CutoutWorkspace/FitTestButton.tsx
   - src/features/bin-designer/components/SlotConfigurator/DividerFitSampleButton.tsx
@@ -42,7 +43,14 @@ Did you change one of these values? Then export the bins and the plate again. A 
 
 ## Set your nozzle size
 
-The nozzle size changes the parts that must fit closely, so that a wider nozzle can still print them. Set it in Settings, on the <Ui k="settings.tabs.print" /> tab. The same <Ui k="settings.nozzleSize" /> field is also in the baseplate generator and below the bin list. In the bin designer, it's in <Ui k="binDesigner.group.finishing" />. All of them change one value.
+The nozzle size changes the parts that must fit closely, so that a wider nozzle can still print them. Set it in Settings, on the <Ui k="settings.tabs.print" /> tab. The same <Ui k="settings.nozzleSize" /> field is also in the baseplate generator and below the bin list. All of them change one value.
+
+In the bin designer, <Ui k="binDesigner.printFit.heading" /> at the end of the <Ui k="binDesigner.group.shape" /> group has two rows for your printer:
+
+| Row                            | What it shows                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| <Ui k="settings.printBed" />   | The print bed of the open layout. Change it here, and the layout changes too. When the bin fits, the section says so above the rows. |
+| <Ui k="settings.nozzleSize" /> | The nozzle size. Click <Ui k="binDesigner.printFit.changeNozzle" /> to open Settings at the <Ui k="settings.tabs.print" /> tab.      |
 
 The range is 0.2 to 1.0 mm, and the default is 0.4 mm. Above 0.4 mm, the Layout Tool changes these parts:
 

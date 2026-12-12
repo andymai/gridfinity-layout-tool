@@ -45,10 +45,9 @@ const GROUP_OF: Partial<Record<keyof BinParams, PanelGroup>> = {
   textDefaults: 'text',
   wallPattern: 'finishing',
   featureColors: 'finishing',
-  gridUnitMm: 'finishing',
-  gridUnitMmY: 'finishing',
-  heightUnitMm: 'finishing',
-  nozzleSizeMm: 'finishing',
+  gridUnitMm: 'shape',
+  gridUnitMmY: 'shape',
+  heightUnitMm: 'shape',
 };
 
 /** The Top rim fields live in `base` but are edited in Top. */

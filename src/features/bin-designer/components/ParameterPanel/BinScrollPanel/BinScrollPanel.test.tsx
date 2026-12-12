@@ -56,9 +56,10 @@ describe('BinScrollPanel', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
-  it('keeps split out of the scroll until the bin overflows the bed', () => {
+  it('shows print fit but keeps split out of the scroll until the bin overflows the bed', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
-    expect(container.querySelector('[data-help-target="bd-print-fit"]')).toBeNull();
+    expect(container.querySelector('[data-help-target="bd-print-fit"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('binDesigner.splitToFitBed');
   });
 
   it('hides typography until the design carries text', () => {
@@ -68,17 +69,40 @@ describe('BinScrollPanel', () => {
 
   it('opens the group that the settings manifest names for a help-jump target', () => {
     const { getByRole } = render(<BinScrollPanel frame="plain" />);
-    const entry = DESIGNER_SETTINGS.find((e) => e.controlId === 'bd-physical-units');
-    expect(entry?.group).toBe('finishing');
-    const header = getByRole('button', { name: 'binDesigner.group.finishing' });
+    const entry = DESIGNER_SETTINGS.find((e) => e.controlId === 'bd-floor-text');
+    expect(entry?.group).toBe('text');
+    const header = getByRole('button', { name: 'binDesigner.group.text' });
     fireEvent.click(header);
     expect(header).toHaveAttribute('aria-expanded', 'false');
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-physical-units' } })
+        new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-floor-text' } })
       );
     });
     expect(header).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('sends an old physical-units link to Dimensions', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const { getByRole, container } = render(<BinScrollPanel frame="plain" />);
+    const header = getByRole('button', { name: 'binDesigner.group.shape' });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    const jumps: string[] = [];
+    const record = (e: Event) =>
+      jumps.push((e as CustomEvent<{ controlId: string }>).detail.controlId);
+    window.addEventListener('help-jump:binDesigner', record);
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('help-jump:binDesigner:finishing', {
+          detail: { controlId: 'bd-physical-units' },
+        })
+      );
+    });
+    window.removeEventListener('help-jump:binDesigner', record);
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(jumps).toContain('bd-dimensions');
+    expect(container.querySelector('[data-help-target="bd-physical-units"]')).toBeNull();
   });
 
   it('opens Shape for a help jump to the handles', () => {

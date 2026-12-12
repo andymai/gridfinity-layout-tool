@@ -11,7 +11,7 @@ sources:
   - src/shared/utils/heightUnits.ts
   - src/shared/printSettings/baseplateHeight.ts
   - src/shell/Sidebar/Sidebar.tsx
-  - src/features/bin-designer/components/panel/PhysicalUnitsSection/
+  - src/features/bin-designer/components/panel/DimensionsSection/UnitsFold.tsx
   - src/core/store/halfGridMode.ts
   - src/shared/generation/gridPitch.ts
   - src/shared/utils/drawerCeiling.ts
@@ -60,7 +60,7 @@ In the layout editor, open the <Ui k="common.physicalUnits" /> group in the left
 
 Want the standard back? <Ui k="settings.resetGridfinityStandard" /> sets 42 mm and 7 mm again.
 
-The units belong to the layout, and all three tools share them. The bin designer shows the same grid unit and height unit in the <Ui k="binDesigner.group.finishing" /> group, under <Ui k="common.physicalUnits" />. The baseplate generator shows the same grid unit. Change a value in one tool, and the other tools use the changed value.
+The units belong to the layout, and all three tools share them. The bin designer shows the same grid unit and height unit in the <Ui k="binDesigner.group.shape" /> group, under <Ui k="binDesigner.units.heading" /> in <Ui k="binDesigner.dimensions" />. The fold opens by itself when a unit is not the standard value. The baseplate generator shows the same grid unit. Change a value in one tool, and the other tools use the changed value.
 
 To pick the grid unit for each new layout, open <Ui k="sidebar.settings" />, then <Ui k="settings.tabs.defaults" />. Change <Ui k="settings.defaultGridUnit" /> there.
 
@@ -159,7 +159,7 @@ Turn on <Ui k="binDesigner.halfSockets" /> instead. In the bin designer, it's in
 
 Open the layout of that drawer, then open the bin in the bin designer and export it again.
 
-The bin designer takes the grid unit and the height unit from the open layout. So a bin that you export while another layout is open uses the units of that layout. <Ui k="common.physicalUnits" />, in the <Ui k="binDesigner.group.finishing" /> group, shows the units that the export uses. See [A bin is too tight in the plate](../printing/troubleshooting#a-bin-is-too-tight-in-the-plate).
+The bin designer takes the grid unit and the height unit from the open layout. So a bin that you export while another layout is open uses the units of that layout. <Ui k="binDesigner.units.heading" />, in the <Ui k="binDesigner.group.shape" /> group, shows the units that the export uses. See [A bin is too tight in the plate](../printing/troubleshooting#a-bin-is-too-tight-in-the-plate).
 
 ## Next steps
 
