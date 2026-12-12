@@ -18,7 +18,7 @@ sources:
 
 Gridfinity bins stack. The feet of one bin sit in the **stacking lip** of the bin below, so a deep drawer can hold more than one level. In the Gridfinity Layout Tool, you can shape that lip and lock small bins onto big ones. You can also see how tall a stack gets before you print it.
 
-The stacking controls are in the <Ui k="binDesigner.base.section.stacking" /> section of the <Ui k="binDesigner.group.base" /> group, just under the body type tiles. The <Ui k="assembledHeight.title" /> readout is in the <Ui k="binDesigner.group.shape" /> group. It sits under <Ui k="binDesigner.dimensions" />.
+The stacking controls are in the <Ui k="binDesigner.base.section.stacking" /> section, at the start of the <Ui k="binDesigner.group.top" /> group. The <Ui k="assembledHeight.title" /> readout is in the <Ui k="binDesigner.group.shape" /> group. It sits under <Ui k="binDesigner.dimensions" />.
 
 ## Turn the stacking lip on or off
 
@@ -55,7 +55,7 @@ The standard lip comes to a point. The top of that point prints as a thin line w
 
 All four shapes stack the same way, so you can change the peak without any worry about fit. The change is only at the top of the point.
 
-<Screenshot id="designer-stacking-top-rim" alt="In the Top rim section, picking Rounded under Lip peak and turning on Lip notches. Then a close view of the bin shows a small notch on the lip at each grid line." spec="Bin designer, Base group open, bin 3 x 2 x 3. In close-up, pick Rounded under Lip peak and turn on Lip notches. Then show the bin up close in the preview." />
+<Screenshot id="designer-stacking-top-rim" alt="In the Top rim section, picking Rounded under Lip peak and turning on Lip notches. Then a close view of the bin shows a small notch on the lip at each grid line." spec="Bin designer, Top group open, bin 3 x 2 x 3. In close-up, pick Rounded under Lip peak and turn on Lip notches. Then show the bin up close in the preview." />
 
 ## Keep smaller bins in place on bigger ones
 

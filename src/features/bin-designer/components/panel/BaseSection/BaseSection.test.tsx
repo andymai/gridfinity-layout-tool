@@ -7,34 +7,6 @@ import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/co
 import en from '@/i18n/locales/en';
 
 describe('BaseSection', () => {
-  it('offers plain-rim rounding, stores its toggle, and limits radius for thinner walls', async () => {
-    useDesignerStore.setState({
-      params: {
-        ...DEFAULT_BIN_PARAMS,
-        wallThickness: 2,
-        base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, rimFilletRadius: 0.8 },
-      },
-    });
-    const user = userEvent.setup();
-    render(<BaseSection />);
-    const toggle = screen.getByRole('switch', { name: 'Round top rim' });
-    expect(toggle).not.toBeChecked();
-    await user.click(toggle);
-    expect(useDesignerStore.getState().params.base.rimFillet).toBe(true);
-    expect(screen.getByRole('slider', { name: 'Rim fillet radius' })).toHaveAttribute(
-      'aria-valuenow',
-      '0.8'
-    );
-    act(() => useDesignerStore.setState((s) => ({ params: { ...s.params, wallThickness: 1.2 } })));
-    expect(screen.getByRole('slider', { name: 'Rim fillet radius' })).toHaveAttribute(
-      'aria-valuemax',
-      '0.59'
-    );
-    await user.click(toggle);
-    expect(useDesignerStore.getState().params.base.rimFillet).toBe(false);
-    expect(useDesignerStore.getState().params.base.rimFilletRadius).toBe(0.8);
-  });
-
   beforeEach(() => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS },
@@ -46,7 +18,6 @@ describe('BaseSection', () => {
     render(<BaseSection />);
 
     expect(screen.getByText('Body type')).toBeInTheDocument();
-    expect(screen.getByText('Top rim')).toBeInTheDocument();
     expect(screen.getByText('Mounting')).toBeInTheDocument();
     expect(screen.getByText('Feet')).toBeInTheDocument();
     expect(screen.getByText('Floor')).toBeInTheDocument();
@@ -70,8 +41,15 @@ describe('BaseSection', () => {
 
     expect(screen.getByText('Magnet holes')).toBeInTheDocument();
     expect(screen.getByText('Screw holes')).toBeInTheDocument();
-    expect(screen.getByText('Stacking lip')).toBeInTheDocument();
     expect(screen.getByText('Lightweight floor')).toBeInTheDocument();
+  });
+
+  it('leaves the top rim to the Top group', () => {
+    render(<BaseSection />);
+
+    expect(screen.queryByText('Top rim')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Stacking lip' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Lip notches' })).not.toBeInTheDocument();
   });
 
   it('plays a clip of the magnet holes from the dot beside their toggle', async () => {
@@ -86,40 +64,6 @@ describe('BaseSection', () => {
     render(<BaseSection />);
     await user.click(screen.getByRole('button', { name: 'Watch a clip: Lightweight floor' }));
     expect(screen.getByText(en['binDesigner.featureTip.lightweightFloor'])).toBeInTheDocument();
-  });
-
-  describe('lip notches', () => {
-    const sized = (over: Partial<typeof DEFAULT_BIN_PARAMS> = {}) => {
-      act(() => {
-        useDesignerStore.setState({
-          params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 2, ...over },
-        });
-      });
-    };
-
-    it('stores the toggle on, and nothing at all once off again', async () => {
-      const user = userEvent.setup();
-      render(<BaseSection />);
-      sized();
-      const toggle = screen.getByRole('switch', { name: 'Lip notches' });
-      await user.click(toggle);
-      expect(useDesignerStore.getState().params.base.lipNotches).toBe(true);
-      await user.click(toggle);
-      expect('lipNotches' in useDesignerStore.getState().params.base).toBe(false);
-    });
-
-    it('says why it is off on a lidded bin', () => {
-      render(<BaseSection />);
-      sized({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
-      expect(screen.getByRole('switch', { name: 'Lip notches' })).toBeDisabled();
-      expect(screen.getByText(/Not available with a lid/)).toBeInTheDocument();
-    });
-
-    it('is not offered without a lip', () => {
-      render(<BaseSection />);
-      sized({ base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } });
-      expect(screen.queryByRole('switch', { name: 'Lip notches' })).not.toBeInTheDocument();
-    });
   });
 
   describe('body type', () => {

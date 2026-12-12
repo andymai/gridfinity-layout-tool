@@ -4,12 +4,13 @@
  * Organised as one exclusive choice followed by the families of settings that
  * choice admits:
  *   1. Body type: feet, floor and walls, or some of them (`BodyTypeTiles`)
- *   2. Stacking:  the lip, which is the base's mating partner one bin up
- *   3. Mounting:  magnet and screw pockets
- *   4. Feet:      how the feet are laid out under the bin
- *   5. Floor:     what is removed from the floor
+ *   2. Mounting:  magnet and screw pockets
+ *   3. Feet:      how the feet are laid out under the bin
+ *   4. Floor:     what is removed from the floor
  *
- * Subsections 3-5 drop their controls where the chosen body has no use for
+ * The stacking lip is in `TopRimSection`, shown in the Top group.
+ *
+ * Subsections 2-4 drop their controls where the chosen body has no use for
  * them: a spacer has no floor to perforate, a flat base has no socket to drill
  * or lighten. Each keeps its heading and one line saying why, so a control is
  * never simply absent between one body type and the next. Nothing that is still
@@ -40,7 +41,6 @@ import {
   LID_EXTRA_HEIGHT_MAX_MM,
   LID_EXTRA_HEIGHT_MIN_MM,
   LID_RAIL_SIDES,
-  LIP_TIP_STYLES,
   LIGHTWEIGHT_MODES,
   DETACHABLE_PIN_DIAMETERS_MM,
 } from '@/features/bin-designer/types';
@@ -48,20 +48,9 @@ import { useTranslation } from '@/i18n';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { BodyTypeTiles } from './BodyTypeTiles';
 import { useBaseSection } from './useBaseSection';
-import type { LipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 
 /** Axis key suffixes for the foot-lattice translation keys. */
 const FOOT_LATTICE_AXES = ['x', 'y'] as const;
-
-/** `noLip` has no entry: the toggle is only rendered while the lip is on. */
-const LIP_NOTCH_BLOCKED = {
-  lid: 'binDesigner.base.lipNotches.blockedLid',
-  shape: 'binDesigner.base.lipNotches.blockedShape',
-  overhang: 'binDesigner.base.lipNotches.blockedOverhang',
-  lattice: 'binDesigner.base.lipNotches.blockedLattice',
-  size: 'binDesigner.base.lipNotches.blockedSize',
-  singleCell: 'binDesigner.base.lipNotches.blockedSingleCell',
-} as const satisfies Record<Exclude<LipNotchBlocker, 'noLip'>, string>;
 
 /**
  * A family the chosen body cannot have, named rather than removed.
@@ -169,90 +158,6 @@ export function BaseSection() {
           onChange={handlers.setBodyType}
           options={{ tray: trayOptions }}
         />
-      </PanelSection>
-
-      {/* ── Stacking ──────────────────────────────────────────────────
-          The lip is the base's mating partner one bin up: it is what the NEXT
-          bin's feet drop into, which is why it is filed here rather than with
-          the walls it sits on. */}
-      <PanelSection className="space-y-2">
-        <SubHeader>{t('binDesigner.base.section.stacking')}</SubHeader>
-        {/* Shares the assembled-height breakdown's noun (the same lip, named
-            once) rather than duplicating the string across every locale. */}
-        <FeatureToggle
-          label={t('assembledHeight.stackingLip')}
-          checked={state.base.stackingLip}
-          onChange={handlers.toggleStackingLip}
-          info={t('binDesigner.base.stackingLip.hint')}
-          disabledReason={state.slanted ? t('binDesigner.slant.noStackingLip') : undefined}
-        />
-        {!state.base.stackingLip && (
-          <FeatureToggle
-            label={t('binDesigner.base.rimFillet')}
-            checked={state.base.rimFillet ?? false}
-            onChange={handlers.toggleRimFillet}
-            disabledReason={
-              state.rimFilletAvailable ? undefined : t('binDesigner.base.rimFillet.unavailable')
-            }
-            info={t('binDesigner.base.rimFillet.hint')}
-            primaryControls={
-              <>
-                <SliderInput
-                  label={t('binDesigner.base.rimFillet.radius')}
-                  value={state.rimFilletRadius}
-                  onChange={handlers.setRimFilletRadius}
-                  min={0.1}
-                  max={state.rimFilletMax}
-                  step={0.05}
-                  unit="mm"
-                />
-              </>
-            }
-          />
-        )}
-        {/* Only while there IS a lip. The finish is a property of its peak, and
-            offering it on a lipless bin would be a control with nothing to act
-            on. */}
-        {state.base.stackingLip && (
-          <div className="space-y-1 pt-1">
-            <FieldLabel
-              info={
-                <OptionNotes
-                  options={LIP_TIP_STYLES.map((tip) => ({
-                    label: t(`binDesigner.base.lipTip.${tip}`),
-                    note: t(`binDesigner.base.lipTip.${tip}.hint`),
-                  }))}
-                />
-              }
-            >
-              {t('binDesigner.base.lipTip')}
-            </FieldLabel>
-            <SegmentedControl
-              options={LIP_TIP_STYLES.map((tip) => ({
-                value: tip,
-                label: t(`binDesigner.base.lipTip.${tip}`),
-              }))}
-              value={state.lipTip}
-              onChange={handlers.setLipTip}
-              aria-label={t('binDesigner.base.lipTip')}
-              size="sm"
-              fullWidth
-            />
-          </div>
-        )}
-        {state.base.stackingLip && (
-          <FeatureToggle
-            label={t('binDesigner.base.lipNotches')}
-            checked={state.lipNotches}
-            onChange={handlers.toggleLipNotches}
-            info={t('binDesigner.base.lipNotchesDetail')}
-            disabledReason={
-              state.lipNotchBlocker === null || state.lipNotchBlocker === 'noLip'
-                ? undefined
-                : t(LIP_NOTCH_BLOCKED[state.lipNotchBlocker])
-            }
-          />
-        )}
       </PanelSection>
 
       {/* ── Mounting ──────────────────────────────────────────────────── */}

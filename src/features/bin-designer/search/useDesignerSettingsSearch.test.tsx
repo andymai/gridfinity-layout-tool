@@ -54,9 +54,17 @@ describe('useDesignerSettingsSearch', () => {
     expect(result.current).toHaveLength(DESIGNER_CONTROL_SEARCH.length);
     expect(result.current.every((r) => r.kind === 'section')).toBe(true);
     expect(result.current[0].category).toBe('shape');
-    const order = ['shape', 'lid', 'interior', 'base', 'finishing'];
+    const order = ['shape', 'top', 'interior', 'base', 'finishing'];
     const seen = result.current.map((r) => order.indexOf(r.category));
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
+
+  it('files the stacking lip under Top rim, in Top', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('stacking lip', allAvailable));
+    const hit = result.current.find((r) => r.label === 'Stacking lip');
+    expect(hit?.controlId).toBe('bd-top-rim');
+    expect(hit?.category).toBe('top');
+    expect(hit?.breadcrumb).toBe('Top rim');
   });
 
   it('surfaces a finer sub-option, with its section as a breadcrumb', () => {

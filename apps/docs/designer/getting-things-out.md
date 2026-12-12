@@ -20,7 +20,7 @@ sources:
 
 Ever chased the last tiny screw around the corner of a bin? Or tugged at a full bin that won't come out of the drawer? The Gridfinity Layout Tool has three fixes. A finger scoop and an interior fillet help you get the contents out, and a pull tab helps you lift the bin.
 
-The finger scoop and the interior fillet are in the <Ui k="binDesigner.group.interior" /> group of the bin designer. The pull tab is in the <Ui k="binDesigner.group.lid" /> group.
+The finger scoop and the interior fillet are in the <Ui k="binDesigner.group.interior" /> group of the bin designer. The pull tab is in the <Ui k="binDesigner.group.shape" /> group, after <Ui k="binDesigner.wallCutouts" />.
 
 ## Add a finger scoop
 
@@ -81,7 +81,7 @@ The fillet needs a solid floor. A solid bin, a spacer, a base-only bin and a <Ui
 
 A **pull tab** is a raised grip that stands above the rim of a wall. Hold it to lift the bin out of a drawer.
 
-1. In the <Ui k="binDesigner.group.lid" /> group, turn on <Ui k="binDesigner.pullTab.title" />.
+1. In the <Ui k="binDesigner.group.shape" /> group, turn on <Ui k="binDesigner.pullTab.title" />.
 2. Under <Ui k="binDesigner.pullTab.wall" />, pick one or more walls.
 3. Set <Ui k="binDesigner.pullTab.width" />, in millimeters or as a percentage of the wall.
 4. Set <Ui k="binDesigner.pullTab.height" />, from 3 to 40 mm.
@@ -101,7 +101,7 @@ Keep every wall of the bin plain. Wall cutouts, handles, a wall pattern, wall te
 
 A pull tab also needs a rectangular, hollow bin with walls, no lid and no overhang. On a small bin, tabs on opposite walls can close the inside. If that happens, pick fewer walls or a thinner tab.
 
-<Screenshot id="designer-getting-things-out-pull-tab" alt="Pull tab is turned on, and the Back wall is added to the Front wall. The bin then shows a pull tab above the front wall and one above the back wall." spec="Bin designer, bin 3 x 2 x 4 with no other wall features. Close-up of the Lid group: turn on Pull tab, add the Back wall. Cut to the bin." />
+<Screenshot id="designer-getting-things-out-pull-tab" alt="Pull tab is turned on, and the Back wall is added to the Front wall. The bin then shows a pull tab above the front wall and one above the back wall." spec="Bin designer, bin 3 x 2 x 4 with no other wall features. Close-up of the Shape group: turn on Pull tab, add the Back wall. Cut to the bin." />
 
 ## Lift a divided tray from the middle
 
@@ -112,7 +112,7 @@ A large tray full of dividers is hard to lift from one end. Put the pull tab on 
 3. If <Ui k="binDesigner.pullTab.side.front" /> is on, click it to turn it off. The walls that you picked before stay on when you add <Ui k="binDesigner.pullTab.side.center" />. Turn off any other wall that is still on.
 4. If the bin has dividers in both directions, pick one under <Ui k="binDesigner.pullTab.centerAxis" />.
 
-<Screenshot id="designer-getting-things-out-center-tab" alt="Pull tab is turned on, Center is picked, Front is turned off, and Left to right is picked under Center divider. The bin then shows a pull tab on the divider across its middle." spec="Bin designer, bin 4 x 3 x 4 with Grid dividers set to 2 columns and 2 rows. Close-up of the Lid group: turn on Pull tab, click Center, click Front to turn it off, pick Left to right. Cut to the bin." />
+<Screenshot id="designer-getting-things-out-center-tab" alt="Pull tab is turned on, Center is picked, Front is turned off, and Left to right is picked under Center divider. The bin then shows a pull tab on the divider across its middle." spec="Bin designer, bin 4 x 3 x 4 with Grid dividers set to 2 columns and 2 rows. Close-up of the Shape group: turn on Pull tab, click Center, click Front to turn it off, pick Left to right. Cut to the bin." />
 
 The bin designer uses the divider nearest the middle of the bin, and makes it thicker on both sides. The center tab has these conditions:
 

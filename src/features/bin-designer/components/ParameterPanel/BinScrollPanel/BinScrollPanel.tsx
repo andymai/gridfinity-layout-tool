@@ -1,6 +1,6 @@
 /**
  * The bin designer's single-scroll panel: five collapsible groups read down the
- * part the way it is built — Dimensions, then Lid (caps the top), Interior
+ * part the way it is built — Dimensions, then Top (rim and lid), Interior
  * (inside), Base (underneath), Finishing (appearance + output). The sibling
  * BinPanelShell shows the same groups as rail pages; a persisted toggle picks
  * between them.
@@ -25,7 +25,7 @@ import {
 } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import {
   ShapeGroup,
-  LidGroup,
+  TopGroup,
   InteriorGroup,
   BaseGroup,
   FinishingGroup,
@@ -61,7 +61,7 @@ export function BinScrollPanel({
 
   const [open, setOpen] = useState<Record<PanelGroup, boolean>>({
     shape: true,
-    lid: true,
+    top: true,
     interior: true,
     base: true,
     finishing: true,
@@ -109,13 +109,13 @@ export function BinScrollPanel({
 
       <StickyGroupHeader
         variant="band"
-        title={t('binDesigner.group.lid')}
+        title={t('binDesigner.group.top')}
         docsSection="binLid"
-        expanded={open.lid}
-        onExpandedChange={(next) => setGroup('lid', next)}
-        modifiedLabel={markIf(modified.lid)}
+        expanded={open.top}
+        onExpandedChange={(next) => setGroup('top', next)}
+        modifiedLabel={markIf(modified.top)}
       >
-        <LidGroup />
+        <TopGroup />
       </StickyGroupHeader>
 
       <StickyGroupHeader

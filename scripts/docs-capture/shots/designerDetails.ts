@@ -335,7 +335,7 @@ const lidAttachment: Shot = {
     await s.ui.preReveal(sw);
     // The attachment choices end just inside this frame.
     const group = s.page.getByRole('heading', {
-      name: label('binDesigner.group.lid'),
+      name: label('binDesigner.group.top'),
       exact: true,
     });
     const area = panelFrame((await s.box(group)).y);
@@ -860,7 +860,7 @@ const lidNeedsLip: Shot = {
     const top =
       (
         await s.box(
-          s.page.getByRole('heading', { name: label('binDesigner.group.lid'), exact: true })
+          s.page.getByRole('heading', { name: label('binDesigner.group.top'), exact: true })
         )
       ).y - 4;
     const end = await s.box(fix);

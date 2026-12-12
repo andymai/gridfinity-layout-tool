@@ -84,10 +84,10 @@ The two bins in a stack don't need the same height. Here's why. Each unit adds 7
 In the bin designer, give the tray its compartments and hand holes:
 
 1. In the <Ui k="binDesigner.group.interior" /> group, set <Ui k="binDesigner.columns" /> to 3 and <Ui k="binDesigner.rows" /> to 2. Each compartment is about 68 × 82 mm.
-2. In the <Ui k="binDesigner.group.lid" /> group, turn on <Ui k="binDesigner.handles" />. They start on the front, left and right walls.
+2. In the <Ui k="binDesigner.group.shape" /> group, turn on <Ui k="binDesigner.handles" />. They start on the front, left and right walls.
 3. Click the front wall in the wall picker to turn it off. Keep the left and right walls.
 
-<Screenshot id="recipes-deep-tool-drawer-handles" alt="The Handles section with the left and right walls picked, next to a divided tray with a hand hole in its side wall." spec="Bin designer, desktop 1440 px, 5 x 4 x 6u design with 3 columns and 2 rows of compartments. Lid group open, Handles on, Rectangle shape, only the left and right walls picked, default width and height. Turn the preview to show the left wall and its hole. Crop to panel plus preview." />
+<Screenshot id="recipes-deep-tool-drawer-handles" alt="The Handles section with the left and right walls picked, next to a divided tray with a hand hole in its side wall." spec="Bin designer, desktop 1440 px, 5 x 4 x 6u design with 3 columns and 2 rows of compartments. Shape group open, Handles on, Rectangle shape, only the left and right walls picked, default width and height. Turn the preview to show the left wall and its hole. Crop to panel plus preview." />
 
 Go back to the layout, select the tray, and press <kbd>Ctrl</kbd>+<kbd>D</kbd> three times. The copies land over the other three bins.
 

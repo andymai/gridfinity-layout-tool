@@ -1424,6 +1424,11 @@ const en: Record<string, string> = {
   'help.target.binDesigner.lid.description':
     'Generate a companion lid that mates with the stacking lip on top of the bin. Requires stacking lip enabled.',
   'help.target.binDesigner.lid.keywords': 'lid|cap|cover|top|click-lock|stacking lip',
+  'help.target.binDesigner.topRim.title': 'Top rim',
+  'help.target.binDesigner.topRim.description':
+    'Turn the stacking lip on or off, pick how its tip is finished, and add lip notches. Without a lip, round the plain rim instead.',
+  'help.target.binDesigner.topRim.keywords':
+    'top rim|stacking lip|lip|rim|stack|stackable|lip tip|lip notches|rim fillet|round rim',
   'help.target.binDesigner.lidGrip.title': 'Lid grip',
   'help.target.binDesigner.lidGrip.description':
     "Removes material where the lid meets the bin so you can get it off again. A chamfer cuts a small V at the seam for a fingernail. A shadow line cuts a groove with a lip to hook under, and reads as a deliberate design line. A scallop is a rounded pocket for a fingertip, and the deepest of the three. Pick the walls it goes on, how wide it is and how tall; the depth is set for you from what the lid can spare, and a relief is shortened if the lid is not tall enough for it. Dipping the bin's lip as well gets a fingertip right under the lid, at the cost of anything stacked on top having nothing to locate against there.",
@@ -3444,7 +3449,7 @@ const en: Record<string, string> = {
   'binDesigner.stylesMutuallyExclusive': 'Only one bin style can be active',
   'binDesigner.group.colors': 'Multi-color',
   'binDesigner.group.shape': 'Shape',
-  'binDesigner.group.lid': 'Lid',
+  'binDesigner.group.top': 'Top',
   'binDesigner.group.interior': 'Interior',
   'binDesigner.group.base': 'Base',
   'binDesigner.group.finishing': 'Finishing',

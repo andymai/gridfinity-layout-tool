@@ -32,6 +32,8 @@ describe('ShapeGroup', () => {
       'bd-slant',
       'bd-walls',
       'bd-wall-cutouts',
+      'bd-handles',
+      'bd-pull-tab',
     ];
     const positions = order.map((target) => targets.indexOf(target));
     expect(
@@ -51,6 +53,6 @@ describe('ShapeGroup', () => {
     const { container } = render(<ShapeGroup />);
     const targets = helpTargets(container);
     expect(targets).toContain('bd-print-fit');
-    expect(targets.indexOf('bd-print-fit')).toBeGreaterThan(targets.indexOf('bd-wall-cutouts'));
+    expect(targets.indexOf('bd-print-fit')).toBeGreaterThan(targets.indexOf('bd-pull-tab'));
   });
 });

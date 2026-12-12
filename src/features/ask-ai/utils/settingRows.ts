@@ -175,7 +175,7 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   base: 'binDesigner.group.base',
   label: 'binDesigner.labelTabs',
   scoop: 'binDesigner.fingerScoop',
-  lid: 'binDesigner.group.lid',
+  lid: 'binDesigner.lid.enable',
   handles: 'binDesigner.handles',
   pullTab: 'binDesigner.pullTab.title',
   slide: 'binDesigner.slideTray.title',

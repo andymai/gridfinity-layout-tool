@@ -6,6 +6,8 @@ import { ShapeSection } from '@/features/bin-designer/components/panel/ShapeSect
 import { SlantSection } from '@/features/bin-designer/components/panel/SlantSection';
 import { WallThicknessSection } from '@/features/bin-designer/components/panel/WallsSection';
 import { WallCutoutsSection } from '@/features/bin-designer/components/panel/WallCutoutsSection';
+import { HandleSection } from '@/features/bin-designer/components/panel/HandleSection';
+import { PullTabSection } from '@/features/bin-designer/components/panel/PullTabSection';
 import { SplitOptionsSection } from '@/features/bin-designer/components/panel/SplitOptionsSection';
 import { useSplitOptionsSection } from '@/features/bin-designer/components/panel/SplitOptionsSection/useSplitOptionsSection';
 import { SlantTooLargeNotice } from '@/features/bin-designer/components/panel/shared';
@@ -38,6 +40,12 @@ export function ShapeGroup() {
         <div data-help-target="bd-wall-cutouts">
           <WallCutoutsSection />
         </div>
+      </PanelSection>
+      <PanelSection helpTarget="bd-handles">
+        <HandleSection />
+      </PanelSection>
+      <PanelSection helpTarget="bd-pull-tab">
+        <PullTabSection />
       </PanelSection>
       {/* No all-clear row when the bin fits: shown when it overruns the bed
           square-on, or while the design's split switch is off. */}

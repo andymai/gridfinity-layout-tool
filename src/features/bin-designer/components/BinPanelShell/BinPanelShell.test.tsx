@@ -8,7 +8,7 @@ vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 const pages = {
   shape: <div data-testid="page-shape" />,
-  lid: <div data-testid="page-lid" />,
+  top: <div data-testid="page-top" />,
   interior: <div data-testid="page-interior" />,
   base: <div data-testid="page-base" />,
   finishing: <div data-testid="page-finishing" />,
@@ -27,7 +27,7 @@ describe('BinPanelShell', () => {
       .filter((tab) => !tab.hasAttribute('disabled'))
       .map((tab) => tab.getAttribute('aria-label'));
     expect(names).toEqual(
-      ['shape', 'lid', 'interior', 'base', 'finishing'].map((g) => `binDesigner.group.${g}`)
+      ['shape', 'top', 'interior', 'base', 'finishing'].map((g) => `binDesigner.group.${g}`)
     );
   });
 
@@ -40,9 +40,15 @@ describe('BinPanelShell', () => {
 
   it('persists the picked category', () => {
     render(<BinPanelShell frame="plain" pages={pages} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'binDesigner.group.lid' }));
-    expect(localStorage.getItem('gridfinity-designer-category-v1')).toBe('lid');
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('lid');
+    fireEvent.click(screen.getByRole('tab', { name: 'binDesigner.group.top' }));
+    expect(localStorage.getItem('gridfinity-designer-category-v1')).toBe('top');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('top');
+  });
+
+  it('opens Top for a stored Lid page', () => {
+    localStorage.setItem('gridfinity-designer-category-v1', 'lid');
+    render(<BinPanelShell frame="plain" pages={pages} />);
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('top');
   });
 
   it('restores the persisted category on mount', () => {
@@ -72,7 +78,15 @@ describe('BinPanelShell', () => {
     window.dispatchEvent(
       new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-handles' } })
     );
-    expect(useDesignerStore.getState().ui.activeCategory).toBe('lid');
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('shape');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner:lid', { detail: { controlId: 'bd-lid' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('top');
+    window.dispatchEvent(
+      new CustomEvent('help-jump:binDesigner', { detail: { controlId: 'bd-top-rim' } })
+    );
+    expect(useDesignerStore.getState().ui.activeCategory).toBe('top');
   });
 
   it('wraps the page region when asked', () => {

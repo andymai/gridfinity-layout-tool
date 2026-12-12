@@ -20,4 +20,10 @@ describe('BaseGroup', () => {
     const { container } = render(<BaseGroup />);
     expect(container.querySelector('[data-help-target="bd-base"]')).not.toBeNull();
   });
+
+  it('does not show the top rim', () => {
+    const { container } = render(<BaseGroup />);
+    expect(container.querySelector('[data-help-target="bd-top-rim"]')).toBeNull();
+    expect(container.textContent).not.toContain('binDesigner.base.section.stacking');
+  });
 });

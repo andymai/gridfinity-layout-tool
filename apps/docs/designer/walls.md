@@ -24,8 +24,7 @@ Thin walls print fast and leave more room inside. Thick walls survive a toolbox.
 
 The wall controls are in three groups of the bin designer:
 
-- <Ui k="binDesigner.group.shape" />: the wall thickness and wall cutouts.
-- <Ui k="binDesigner.group.lid" />: handles.
+- <Ui k="binDesigner.group.shape" />: the wall thickness, wall cutouts and handles.
 - <Ui k="binDesigner.group.finishing" />: wall patterns, label slots and drainage holes.
 
 ## Set the wall thickness
@@ -114,7 +113,7 @@ A bin keeps its four walls, and no setting removes one. For a bin that is open o
 
 <Ui k="binDesigner.handles" /> cut a hole through a wall, so you can lift the bin out of a deep drawer.
 
-1. In the <Ui k="binDesigner.group.lid" /> group, turn on <Ui k="binDesigner.handles" />.
+1. In the <Ui k="binDesigner.group.shape" /> group, turn on <Ui k="binDesigner.handles" />.
 2. Pick a hole shape.
 3. Pick the walls in the wall picker.
 4. Set the size and place of the hole.
