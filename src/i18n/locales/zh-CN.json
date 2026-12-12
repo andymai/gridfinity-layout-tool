@@ -6057,6 +6057,7 @@
   "askAi.change.buildFailed": "预览未能生成：{reason}",
   "askAi.change.newDesign": "新设计：“{name}”",
   "askAi.change.previewingPockets": "收纳盒设计器会显示修改，切口编辑器会把凹槽标为虚影。",
+  "askAi.change.thinGap": "这个间距在最薄处只剩 {mm}mm 塑料。{min}mm 及以上才能打印得好。",
   "askAi.pockets.add": "添加{pocket}，{place}",
   "askAi.pockets.addSet": "添加工具套装：{set}",
   "askAi.pockets.smallestBin": "最小收纳盒：{width} × {depth} 单位",

@@ -6223,6 +6223,7 @@
   "askAi.change.buildFailed": "Förhandsvisningen byggdes inte: {reason}",
   "askAi.change.newDesign": "Ny design: ”{name}”",
   "askAi.change.previewingPockets": "Behållardesignern visar ändringen, och urtagsredigeraren markerar facken som spöken.",
+  "askAi.change.thinGap": "Avståndet lämnar bara {mm} mm plast där det är tunnast. {min} mm eller mer skrivs ut bra.",
   "askAi.pockets.add": "Lägg till {pocket}, {place}",
   "askAi.pockets.addSet": "Lägg till en verktygssats: {set}",
   "askAi.pockets.smallestBin": "Minsta låda: {width} × {depth} enheter",

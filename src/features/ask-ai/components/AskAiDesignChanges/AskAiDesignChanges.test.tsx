@@ -144,6 +144,27 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
   });
 
+  it('flags the thin plastic that a small arrange gap leaves, and only then', () => {
+    const { rerender } = render(
+      <AskAiDesignChanges
+        call={call({ pockets: true, plan: null, changes: [], thinMm: 0.8 })}
+        previewing={false}
+      />
+    );
+    expect(
+      screen.getByText(
+        'The gap leaves only 0.8 mm of plastic at its thinnest. 1.2 mm or more prints well.'
+      )
+    ).toBeInTheDocument();
+    rerender(
+      <AskAiDesignChanges
+        call={call({ pockets: true, plan: null, changes: [] })}
+        previewing={false}
+      />
+    );
+    expect(screen.queryByText(/at its thinnest/)).not.toBeInTheDocument();
+  });
+
   it('lists the settings and the pockets of one design change on one card', () => {
     owner.set('built');
     const tape = { shape: 'circle', x: 10, y: 10, width: 66, depth: 66, rotation: 0, label: '' };

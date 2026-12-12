@@ -6223,6 +6223,7 @@
   "askAi.change.buildFailed": "L'anteprima non è stata costruita: {reason}",
   "askAi.change.newDesign": "Nuovo design: «{name}»",
   "askAi.change.previewingPockets": "Il progettista di contenitori mostra la modifica, e l’editor dei ritagli segna le tasche come fantasmi.",
+  "askAi.change.thinGap": "Lo spazio lascia solo {mm} mm di plastica nel punto più sottile. Da {min} mm in su si stampa bene.",
   "askAi.pockets.add": "Aggiungi {pocket}, {place}",
   "askAi.pockets.addSet": "Aggiungi un set di utensili: {set}",
   "askAi.pockets.smallestBin": "Contenitore più piccolo: {width} × {depth} unità",

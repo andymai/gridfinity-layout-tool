@@ -6057,6 +6057,7 @@
   "askAi.change.buildFailed": "プレビューを作成できませんでした: {reason}",
   "askAi.change.newDesign": "新しいデザイン:「{name}」",
   "askAi.change.previewingPockets": "ビンデザイナーに変更が表示され、カットアウトエディターでポケットがゴーストとして示されます。",
+  "askAi.change.thinGap": "この間隔では、いちばん薄いところのプラスチックが{mm}mmしかありません。{min}mm以上あるときれいに印刷できます。",
   "askAi.pockets.add": "{pocket}を追加（{place}）",
   "askAi.pockets.addSet": "工具セットを追加：{set}",
   "askAi.pockets.smallestBin": "最小のビン：{width} × {depth} ユニット",

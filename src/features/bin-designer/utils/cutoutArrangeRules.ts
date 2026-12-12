@@ -293,7 +293,7 @@ function nearMaskEdges(design: BinParams): PlaceIssue[] {
 export function arrangeRules(
   update: (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings,
   halfGridMode: () => boolean
-): ArrangeRules {
+): Omit<ArrangeRules, 'nozzleMm'> {
   return {
     // Each position as updateCutoutsBatch merges it; the clean-up after each one leaves positions alone.
     arrange: (params, op) =>

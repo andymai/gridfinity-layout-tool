@@ -3,6 +3,7 @@ import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import type { ArrangeOp } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
@@ -179,6 +180,56 @@ describe('arrangeRules', () => {
         rules
       )
     ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('packs at a gap under 1.2 mm down to two lines of the nozzle, and gives the card the thinnest plastic', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    useDesignerStore.getState().setParams({
+      cutouts: [pocket('a', 5, 5), pocket('b', 40, 5), pocket('c', 70, 20)],
+    });
+    const nozzle = (nozzleSizeMm: number) => {
+      const { printSettings } = useSettingsStore.getState().settings;
+      useSettingsStore
+        .getState()
+        .updateSetting('printSettings', { ...printSettings, nozzleSizeMm });
+    };
+    const arrange = (value: Record<string, unknown>) =>
+      prepareCutoutChanges(
+        params(),
+        {
+          summary: 'Pack',
+          set: [{ path: 'arrange.1', value: { ids: ['a', 'b', 'c'], ...value } }],
+        },
+        rules
+      );
+    nozzle(0.4);
+    const packed = arrange({ gap: 1 });
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    expect(packed.thinMm).toBeCloseTo(1, 6);
+    expect(rules.issues(packed.params)).toContainEqual(
+      expect.objectContaining({ kind: 'thin', mm: expect.closeTo(1, 6) })
+    );
+    expect(arrange({ gap: 0.8 })).toMatchObject({
+      kind: 'preview',
+      thinMm: expect.closeTo(0.8, 6),
+    });
+    const wide = arrange({});
+    expect(wide).toMatchObject({ kind: 'preview' });
+    expect(wide).not.toHaveProperty('thinMm');
+    expect(arrange({ gap: 0.5 })).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'arrange.1',
+        reason: expect.stringContaining('Plastic can go down to 0.8 mm, two lines of the nozzle'),
+      },
+    });
+    nozzle(0.6);
+    expect(arrange({ gap: 1 })).toMatchObject({
+      kind: 'refused',
+      data: {
+        reason: expect.stringContaining('under the 1.2 mm that prints well. Give a larger gap'),
+      },
+    });
   });
 
   it.each([

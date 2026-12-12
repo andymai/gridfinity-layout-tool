@@ -29,6 +29,8 @@ export interface DesignCallData {
   /** A design change's own pocket changes, run on the design after its settings. */
   readonly pocketChanges?: readonly SettingDiff[];
   readonly plan: DesignPlan | null;
+  /** The least plastic, in mm, that a narrow arrange gap leaves, for the card to flag. */
+  readonly thinMm?: number;
 }
 
 export const isDesignCall = (call: PreparedCall): boolean =>

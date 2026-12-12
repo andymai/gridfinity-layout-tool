@@ -6223,6 +6223,7 @@
   "askAi.change.buildFailed": "Die Vorschau wurde nicht erstellt: {reason}",
   "askAi.change.newDesign": "Neues Design: „{name}“",
   "askAi.change.previewingPockets": "Der Bin-Designer zeigt die Änderung, und der Ausschnitt-Editor markiert die Taschen als Geister.",
+  "askAi.change.thinGap": "Der Abstand lässt an der dünnsten Stelle nur {mm} mm Kunststoff. Ab {min} mm druckt es sich gut.",
   "askAi.pockets.add": "{pocket} hinzufügen, {place}",
   "askAi.pockets.addSet": "Werkzeugsatz hinzufügen: {set}",
   "askAi.pockets.smallestBin": "Kleinster Behälter: {width} × {depth} Einheiten",

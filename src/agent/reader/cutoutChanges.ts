@@ -103,6 +103,8 @@ export type PreparedCutouts =
       readonly changes: readonly SettingDiff[];
       /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
       readonly room?: BinRoom;
+      /** The least plastic, in mm, that an arrange gap under the plastic that prints well leaves. */
+      readonly thinMm?: number;
     }
   | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
 
@@ -407,6 +409,7 @@ function runChanges(
     moved: new Map(),
     fits: new Map(),
     placed: new Set(),
+    narrow: new Set(),
     fixes: new Map(),
     smooths: new Map(),
     smoothCost: new Map(),
@@ -493,15 +496,18 @@ function prepareOn(
           : { outcome: 'applied', added: 0, changed: 0, removed: 0 };
       }
     : null;
-  let stands: ReturnType<typeof arrangeProblem>;
+  let stands: ReturnType<typeof arrangeProblem> | null;
   try {
     stands =
       placedProblem(open, after, touched, run.moved, floor, rules, replay) ??
-      (run.heads.size > 0 ? arrangeProblem(open, after, run.moved, rules, replay) : null);
+      (run.heads.size > 0 ? arrangeProblem(open, after, run, rules, replay) : null);
   } catch {
     return refused(null, 'The cutout editor could not check these changes.');
   }
-  if (stands !== null) return refused(stands.path, stands.reason, stands.room);
+  if (stands !== null && 'reason' in stands) {
+    return refused(stands.path, stands.reason, stands.room);
+  }
+  const thinMm = stands?.thinMm ?? null;
   const cleanup = run.smooths.size > 0 ? smoothProblem(open, after, run.smooths, rules) : null;
   if (cleanup !== null) return refused(cleanup.path, cleanup.reason);
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
@@ -557,5 +563,6 @@ function prepareOn(
     rows,
     changes,
     ...(room ? { room } : {}),
+    ...(thinMm === null ? {} : { thinMm }),
   };
 }

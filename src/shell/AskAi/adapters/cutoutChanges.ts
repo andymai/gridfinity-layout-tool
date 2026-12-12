@@ -15,6 +15,7 @@ import {
 import type { BinParams } from '@/features/bin-designer/types';
 import { sameSettings } from '@/agent/changes/settingsPatch';
 import { useLayoutStore } from '@/core/store/layout';
+import { useSettingsStore } from '@/core/store/settings';
 import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
 import { cutoutRules } from './cutoutRules';
 import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
@@ -64,6 +65,7 @@ function prepareNow(callId: string, input: unknown): PreparedCutouts {
     open?.params ?? null,
     useDesignerStore.getState().ui.halfGridMode,
     useLayoutStore.getState().layout.printBedSize,
+    useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
     meshOutlinesRevision(),
     photoOutlinesRevision(),
   ];
@@ -140,6 +142,7 @@ export async function prepareCutoutCall(
     name: null,
     changes: prepared.changes,
     plan: null,
+    ...(prepared.thinMm === undefined ? {} : { thinMm: prepared.thinMm }),
   };
   return { ...base, data, unavailable: false };
 }

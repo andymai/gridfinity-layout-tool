@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
+import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import { useTranslation } from '@/i18n';
 import { changeOwnerOf } from '../../adapter';
 import type { DesignCallData } from '../../utils/designCalls';
@@ -94,6 +95,14 @@ export function AskAiDesignChanges({
             </li>
           ))}
         </ul>
+      )}
+      {data?.thinMm !== undefined && (
+        <p className="text-xs text-warning">
+          {t('askAi.change.thinGap', {
+            mm: data.thinMm.toFixed(1),
+            min: CUTOUT_CHANGE_LIMITS.WALL_MIN_MM,
+          })}
+        </p>
       )}
       {planRows.length > 0 && (
         <div className="text-xs">

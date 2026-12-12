@@ -6223,6 +6223,7 @@
   "askAi.change.buildFailed": "La vista previa no se generó: {reason}",
   "askAi.change.newDesign": "Diseño nuevo: «{name}»",
   "askAi.change.previewingPockets": "El diseñador de cajas muestra el cambio, y el editor de recortes marca los huecos como fantasmas.",
+  "askAi.change.thinGap": "La separación deja solo {mm} mm de plástico en su punto más delgado. Desde {min} mm se imprime bien.",
   "askAi.pockets.add": "Añadir {pocket}, {place}",
   "askAi.pockets.addSet": "Añadir un juego de herramientas: {set}",
   "askAi.pockets.smallestBin": "Contenedor más pequeño: {width} × {depth} unidades",

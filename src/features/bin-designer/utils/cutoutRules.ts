@@ -71,6 +71,8 @@ export interface CutoutEnv {
   /** The widest set that the print bed takes, in mm. */
   readonly maxSetWidthMm: () => number;
   readonly halfGridMode: () => boolean;
+  /** The nozzle in the reader's print settings, or null where no card shows the reader thin plastic. */
+  readonly nozzleMm: () => number | null;
 }
 
 /**
@@ -129,6 +131,7 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     },
     update,
     ...arrangeRules(update, env.halfGridMode),
+    nozzleMm: env.nozzleMm,
     smooth: smoothRule(update),
     fingerAccess: (params, id, ids) => {
       const list = fingerAccessCutouts(params as unknown as BinParams, id, ids);

@@ -90,6 +90,7 @@ const rules: CutoutRules = {
   newId: () => 'n1',
   newSetId: () => 'S1',
   floor: () => ({ width: 80, depth: 40, fillMm: 20 }),
+  nozzleMm: () => 0.4,
   // Arrange stacks the pockets that it names, or every pocket, in a row 20 mm apart from x 0.
   arrange: (params, op) => {
     const ids = ('ids' in op ? op.ids : undefined) ?? list(params).map((p) => p.id);
@@ -776,6 +777,72 @@ describe('an arrange op', () => {
     expect(
       runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], had)
     ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('keeps thin plastic between pockets from an arrange gap under 1.2 mm, down to two lines of the nozzle', () => {
+    const gapped = (mm: number, nozzle: number | null = 0.4): CutoutRules => ({
+      ...rules,
+      nozzleMm: () => nozzle,
+      issues: (params) =>
+        list(params).some((p) => p.id === 'p1' && p.x === 0)
+          ? [{ kind: 'thin', ids: ['p1', 'k1'], mm }]
+          : [],
+    });
+    const pack = (gap: number | undefined, with_: CutoutRules) =>
+      runOps(
+        [
+          {
+            path: 'arrange.1',
+            value: { ids: ['p1', 'k1'], ...(gap === undefined ? {} : { gap }) },
+          },
+        ],
+        with_
+      );
+    expect(pack(1, gapped(1))).toMatchObject({ kind: 'preview', thinMm: 1 });
+    expect(pack(0.8, gapped(0.8))).toMatchObject({ kind: 'preview', thinMm: 0.8 });
+    expect(pack(1, { ...rules, nozzleMm: () => 0.4 })).not.toHaveProperty('thinMm');
+    expect(pack(0.5, gapped(0.5))).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'arrange.1',
+        reason:
+          'The arrangement leaves 0.5 mm of plastic between pockets "p1" and "k1", under the 1.2 mm that prints well. Plastic can go down to 0.8 mm, two lines of the nozzle in the reader\'s print settings, so give a larger gap.',
+      },
+    });
+    const kept = 'Give a larger gap, arrange every pocket together by leaving ids out';
+    // Two lines of a 0.6 mm nozzle are no thinner than the plastic that prints well.
+    expect(pack(1, gapped(1, 0.6))).toMatchObject({
+      data: { reason: expect.stringContaining(kept) },
+    });
+    // A server has no card that shows the reader thin plastic.
+    expect(pack(1, gapped(1, null))).toMatchObject({
+      data: { reason: expect.stringContaining(kept) },
+    });
+    // The reader asked for no small gap.
+    expect(pack(undefined, gapped(1))).toMatchObject({
+      data: { reason: expect.stringContaining(kept) },
+    });
+    // Another op moved one of the pockets last, and that op asked for no small gap.
+    expect(
+      runOps(
+        [
+          { path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 1 } },
+          { path: 'align.2', value: { ids: ['k1', 'm1'], mode: 'left' } },
+        ],
+        gapped(1)
+      )
+    ).toMatchObject({ kind: 'refused', data: { path: 'align.2' } });
+    // The packing keeps the gap from the wall too.
+    const beside = (kind: 'wall' | 'edge'): CutoutRules => ({
+      ...gapped(1),
+      issues: (params) =>
+        list(params).some((p) => p.id === 'p1' && p.x === 0)
+          ? [{ kind, ids: ['p1'], mm: 0.9 }]
+          : [],
+    });
+    expect(pack(1, beside('wall'))).toMatchObject({ kind: 'preview', thinMm: 0.9 });
+    expect(pack(1, beside('edge'))).toMatchObject({ kind: 'refused', data: { path: 'arrange.1' } });
   });
 
   it('takes an id once, and refuses an op on fewer pockets or groups than its tool needs', () => {

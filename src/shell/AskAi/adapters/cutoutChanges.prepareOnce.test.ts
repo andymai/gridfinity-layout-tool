@@ -5,6 +5,7 @@ import type * as Reader from '@/agent/reader/cutoutChanges';
 import { useDesignerStore } from '@/features/bin-designer';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
+import { useSettingsStore } from '@/core/store/settings';
 import { mm } from '@/core/types';
 import { setMeshOutlines } from '@/shared/generation/meshOutlines';
 import { keepPhotoOutlines } from '@/features/ask-ai/utils/photoOutlineStore';
@@ -77,6 +78,15 @@ describe('one preparation for the card, the preview and Apply', () => {
         useLayoutStore.setState({
           layout: { ...layout, printBedSize: mm(layout.printBedSize + 10) },
         });
+      },
+    ],
+    [
+      'the nozzle',
+      () => {
+        const { printSettings } = useSettingsStore.getState().settings;
+        useSettingsStore
+          .getState()
+          .updateSetting('printSettings', { ...printSettings, nozzleSizeMm: 0.6 });
       },
     ],
     ['a model outline', () => setMeshOutlines('hash-of-a-model', [])],
