@@ -1,6 +1,6 @@
 /** Help-jump wiring for the scroll panel's anatomical groups. */
 
-import type { PanelGroup } from '../groupModified';
+import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 
 /** The help surfaces the groups listen on, plus the umbrella surface. */
 export const HELP_SURFACES = [
