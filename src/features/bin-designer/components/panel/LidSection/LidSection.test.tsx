@@ -439,9 +439,7 @@ describe('LidSection', () => {
       resetStore({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, stackableTop: true } });
       render(<LidSection />);
       expect(screen.getByRole('switch', { name: 'Magnet pockets' })).toBeInTheDocument();
-      expect(
-        screen.getByRole('switch', { name: 'Separate baseplate (glue-on)' })
-      ).toBeInTheDocument();
+      expect(screen.getByRole('switch', { name: 'Glue-on baseplate' })).toBeInTheDocument();
       expect(screen.getByRole('switch', { name: 'Stacking lip only' })).toBeInTheDocument();
     });
 
@@ -454,9 +452,9 @@ describe('LidSection', () => {
     it('toggles the separate baseplate and shows its hint', () => {
       resetStore({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, stackableTop: true } });
       render(<LidSection />);
-      fireEvent.click(screen.getByRole('switch', { name: 'Separate baseplate (glue-on)' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Glue-on baseplate' }));
       expect(useDesignerStore.getState().params.lid.separateStackPlate).toBe(true);
-      fireEvent.click(screen.getByRole('button', { name: 'About Separate baseplate (glue-on)' }));
+      fireEvent.click(screen.getByRole('button', { name: 'About Glue-on baseplate' }));
       expect(screen.getByText(/Glue it onto the lid/i)).toBeInTheDocument();
     });
 

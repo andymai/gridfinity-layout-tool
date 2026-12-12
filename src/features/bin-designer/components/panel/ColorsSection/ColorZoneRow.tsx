@@ -92,27 +92,34 @@ export function ColorZoneRow({
         }}
         // `justify-start` overrides the Button base: centred content splits any
         // overflow across both edges, which clips the leading swatch instead of
-        // running off the trailing side.
-        className="group flex w-full items-center justify-start gap-3 rounded-lg px-2 py-2 -mx-2 transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 data-[open=true]:bg-surface-hover md:py-1.5"
+        // running off the trailing side. In a narrow panel the hex readout
+        // wraps to a second line so the zone name keeps its full width.
+        className="group flex w-full flex-wrap items-center justify-start gap-x-3 gap-y-1 rounded-lg px-2 py-2 -mx-2 transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/40 data-[open=true]:bg-surface-hover md:py-1.5"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-label={`${label}: ${color}`}
         data-open={isOpen}
       >
-        <span
-          className="w-6 h-6 rounded-md border border-stroke-subtle/60 shrink-0 shadow-inner transition-transform group-hover:scale-105"
-          style={{ backgroundColor: color }}
-        />
-        <span className="min-w-0 flex-1 truncate text-left text-xs font-normal text-content-secondary">
-          {label}
+        <span data-testid="color-zone-name" className="flex min-w-0 flex-auto items-center gap-3">
+          <span
+            className="w-6 h-6 rounded-md border border-stroke-subtle/60 shrink-0 shadow-inner transition-transform group-hover:scale-105"
+            style={{ backgroundColor: color }}
+          />
+          {/* `flex-auto`, not `flex-1`: a zero basis would hide the name's
+              width from the row's wrap decision. */}
+          <span className="min-w-0 flex-auto truncate text-left text-xs font-normal text-content-secondary">
+            {label}
+          </span>
         </span>
-        <span className="font-mono text-label font-normal text-content-secondary tabular-nums">
-          {color}
+        <span data-testid="color-zone-value" className="ml-auto flex shrink-0 items-center gap-3">
+          <span className="font-mono text-label font-normal text-content-secondary tabular-nums">
+            {color}
+          </span>
+          <ChevronDownIcon
+            size="sm"
+            className="-rotate-90 text-content-tertiary transition-transform group-hover:translate-x-0.5"
+          />
         </span>
-        <ChevronDownIcon
-          size="sm"
-          className="-rotate-90 text-content-tertiary transition-transform group-hover:translate-x-0.5"
-        />
       </Button>
 
       {isOpen && (

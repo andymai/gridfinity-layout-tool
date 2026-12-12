@@ -44,6 +44,22 @@ describe('ColorZoneRow', () => {
     expect(screen.getByText('#3b82f6')).toBeInTheDocument();
   });
 
+  it('lets the hex readout wrap below the name instead of truncating the name', () => {
+    render(<ColorZoneRow {...baseProps} label="Stacking lip" />);
+    const row = screen.getByRole('button', { name: 'Stacking lip: #3b82f6' });
+    expect(row).toHaveClass('flex-wrap');
+
+    const name = screen.getByTestId('color-zone-name');
+    const value = screen.getByTestId('color-zone-value');
+    expect(name).toHaveTextContent('Stacking lip');
+    expect(name).toHaveClass('flex-auto');
+    expect(name).not.toHaveClass('flex-1');
+    expect(name.querySelector('.truncate')).toHaveClass('flex-auto');
+    expect(value).toHaveTextContent('#3b82f6');
+    expect(value).toHaveClass('shrink-0');
+    expect(name).not.toContainElement(value);
+  });
+
   it('opens color picker on click', () => {
     render(<ColorZoneRow {...baseProps} />);
     fireEvent.click(screen.getByRole('button'));
