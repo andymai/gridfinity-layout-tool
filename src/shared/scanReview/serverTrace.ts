@@ -267,10 +267,18 @@ export async function keepServerWarm(): Promise<void> {
   }
 }
 
-/** The token a wake-up keeps for the next photo; null when it takes none. Never rejects. */
+/**
+ * The token a wake-up sends and keeps for the next photo; null when it takes
+ * none. A kept token wakes the service again once its container may be gone.
+ * Never rejects.
+ */
 async function wakeToken(): Promise<Access | null> {
   try {
-    if (fresh(kept) || !(await serverTraceAllowed())) return null;
+    if (!(await serverTraceAllowed())) return null;
+    if (fresh(kept)) {
+      const up = lastRequest !== null && Date.now() - lastRequest < SERVICE_IDLE_MS;
+      return up ? null : kept;
+    }
     const access = await requestAccess();
     if (access) kept = access;
     return access;

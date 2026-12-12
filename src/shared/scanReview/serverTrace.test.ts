@@ -709,6 +709,33 @@ describe('keepServerWarm', () => {
     }
   });
 
+  it('wakes the server again with the kept token when a scan opens after the idle window', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetch
+        .mockResolvedValueOnce(granted(600))
+        .mockResolvedValue(new Response(null, { status: 204 }));
+      await client.warmServerTrace();
+      expect(warms()).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      await client.warmServerTrace();
+      expect(warms()).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(120_000);
+      await client.warmServerTrace();
+      expect(warms()).toHaveLength(2);
+      expect(warms()[1][1]).toMatchObject({ headers: { Authorization: 'Bearer tok' } });
+      const tokens = mocks.fetch.mock.calls.filter(([url]) =>
+        String(url).endsWith('/api/trace-token')
+      );
+      expect(tokens).toHaveLength(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps a wake-up's GPU up with its token until the photo comes", async () => {
     vi.useFakeTimers();
     try {
