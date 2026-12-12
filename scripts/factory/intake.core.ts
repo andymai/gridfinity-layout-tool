@@ -34,12 +34,14 @@ const SOURCE_MARKER = /^<!-- factory-intake:source=(\d+) -->/;
 export const isBot = (login: string): boolean => normalizeLogin(login).endsWith('[bot]');
 
 export const ERROR_TRACKER = 'posthog[bot]';
-// PostHog's links spell the path both as error-tracking and error_tracking.
-const FINGERPRINT_LINK = /\/error[-_]tracking\/fingerprint\/([0-9a-f]{16,})/;
+// PostHog puts its link after the exception text, which a browser controls, so
+// only the last link counts. The path is spelled error-tracking and error_tracking.
+const FINGERPRINT_LINK =
+  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/([0-9a-f]{16,})/gm;
 
 export function errorFingerprint(author: string, body: string): string | null {
   if (normalizeLogin(author) !== ERROR_TRACKER) return null;
-  return FINGERPRINT_LINK.exec(body)?.[1] ?? null;
+  return [...body.matchAll(FINGERPRINT_LINK)].at(-1)?.[1] ?? null;
 }
 
 export type TriageKind = 'report' | 'error';

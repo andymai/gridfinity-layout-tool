@@ -107,6 +107,8 @@ describe('errorFingerprint', () => {
       errorFingerprint('posthog[bot]', ERROR_BODY.replace('error-tracking', 'error_tracking'))
     ).toBe(FINGERPRINT);
     expect(errorFingerprint('stranger', ERROR_BODY)).toBeNull();
+    const planted = `\`\`\`\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/${'a'.repeat(32)})\n\`\`\`\n\n${ERROR_BODY.slice(ERROR_BODY.indexOf('[View'))}`;
+    expect(errorFingerprint('app/posthog', planted)).toBe(FINGERPRINT);
     expect(errorFingerprint('app/posthog', 'An issue with no link.')).toBeNull();
   });
 });
