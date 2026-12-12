@@ -20,7 +20,13 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { SetDefaultFooter } from '../../panel/SetDefaultFooter';
 import { modifiedGroups, type PanelGroup } from '../groupModified';
-import { ShapeGroup, LidGroup, InteriorGroup, BaseGroup, FinishingGroup } from '../groups';
+import {
+  ShapeGroup,
+  LidGroup,
+  InteriorGroup,
+  BaseGroup,
+  FinishingGroup,
+} from '@/features/bin-designer/components/ParameterPanel/groups';
 import { GROUP_OF_CONTROL, HELP_SURFACES } from './groupControls';
 
 export interface BinScrollPanelProps {

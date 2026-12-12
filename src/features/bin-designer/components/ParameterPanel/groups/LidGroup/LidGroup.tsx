@@ -1,7 +1,7 @@
 import { PanelSection } from '@/shared/components/PanelSection';
-import { LidSection } from '../../../panel/LidSection';
-import { PullTabSection } from '../../../panel/PullTabSection';
-import { HandleSection } from '../../../panel/HandleSection';
+import { LidSection } from '@/features/bin-designer/components/panel/LidSection';
+import { PullTabSection } from '@/features/bin-designer/components/panel/PullTabSection';
+import { HandleSection } from '@/features/bin-designer/components/panel/HandleSection';
 
 export function LidGroup() {
   return (

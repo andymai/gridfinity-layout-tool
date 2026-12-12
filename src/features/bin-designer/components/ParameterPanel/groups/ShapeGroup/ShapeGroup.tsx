@@ -1,14 +1,14 @@
 import { useTranslation } from '@/i18n';
 import { PanelSection } from '@/shared/components/PanelSection';
-import { DimensionsSection } from '../../../panel/DimensionsSection';
-import { OverhangSection } from '../../../panel/OverhangSection';
-import { ShapeSection } from '../../../panel/ShapeSection';
-import { SlantSection } from '../../../panel/SlantSection';
-import { WallThicknessSection } from '../../../panel/WallsSection';
-import { WallCutoutsSection } from '../../../panel/WallCutoutsSection';
-import { SplitOptionsSection } from '../../../panel/SplitOptionsSection';
-import { useSplitOptionsSection } from '../../../panel/SplitOptionsSection/useSplitOptionsSection';
-import { SlantTooLargeNotice } from '../../../panel/shared';
+import { DimensionsSection } from '@/features/bin-designer/components/panel/DimensionsSection';
+import { OverhangSection } from '@/features/bin-designer/components/panel/OverhangSection';
+import { ShapeSection } from '@/features/bin-designer/components/panel/ShapeSection';
+import { SlantSection } from '@/features/bin-designer/components/panel/SlantSection';
+import { WallThicknessSection } from '@/features/bin-designer/components/panel/WallsSection';
+import { WallCutoutsSection } from '@/features/bin-designer/components/panel/WallCutoutsSection';
+import { SplitOptionsSection } from '@/features/bin-designer/components/panel/SplitOptionsSection';
+import { useSplitOptionsSection } from '@/features/bin-designer/components/panel/SplitOptionsSection/useSplitOptionsSection';
+import { SlantTooLargeNotice } from '@/features/bin-designer/components/panel/shared';
 
 export function ShapeGroup() {
   const t = useTranslation();

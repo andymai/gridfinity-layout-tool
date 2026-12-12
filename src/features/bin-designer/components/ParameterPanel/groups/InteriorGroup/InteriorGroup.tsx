@@ -4,14 +4,14 @@ import { PanelSection } from '@/shared/components/PanelSection';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
-import { FeatureGate } from '../../../panel/FeatureGate';
-import { DependencyHint } from '../../../panel/shared';
-import { InteriorSection } from '../../../panel/InteriorSection';
-import { LabelTabsSection } from '../../../panel/LabelTabsSection';
-import { InteriorFilletSection } from '../../../panel/InteriorFilletSection';
-import { ScoopSection } from '../../../panel/ScoopSection';
-import { KnifeRestSection } from '../../../panel/KnifeRestSection';
-import { SlideTraySection } from '../../../panel/SlideTraySection';
+import { FeatureGate } from '@/features/bin-designer/components/panel/FeatureGate';
+import { DependencyHint } from '@/features/bin-designer/components/panel/shared';
+import { InteriorSection } from '@/features/bin-designer/components/panel/InteriorSection';
+import { LabelTabsSection } from '@/features/bin-designer/components/panel/LabelTabsSection';
+import { InteriorFilletSection } from '@/features/bin-designer/components/panel/InteriorFilletSection';
+import { ScoopSection } from '@/features/bin-designer/components/panel/ScoopSection';
+import { KnifeRestSection } from '@/features/bin-designer/components/panel/KnifeRestSection';
+import { SlideTraySection } from '@/features/bin-designer/components/panel/SlideTraySection';
 
 export function InteriorGroup() {
   const t = useTranslation();

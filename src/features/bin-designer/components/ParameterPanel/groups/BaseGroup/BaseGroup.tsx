@@ -1,4 +1,4 @@
-import { BaseSection } from '../../../panel/BaseSection';
+import { BaseSection } from '@/features/bin-designer/components/panel/BaseSection';
 
 export function BaseGroup() {
   return <BaseSection />;

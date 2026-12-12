@@ -4,6 +4,7 @@ import { InteriorGroup } from './InteriorGroup';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLabsStore } from '@/core/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -24,6 +25,7 @@ function helpTargets(container: HTMLElement): string[] {
 
 describe('InteriorGroup', () => {
   beforeEach(() => {
+    resetAllStores();
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, style: 'standard' },
       ui: { ...DEFAULT_UI_STATE },
