@@ -139,7 +139,7 @@ For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. The
 
 ## Give a caption its own style
 
-Wall, lid and floor text each show a style row under the text box. The row says <Ui k="binDesigner.captionStyle.shared" /> while the caption follows the <Ui k="binDesigner.type.heading" /> section. Click the row to open the finish and the position, and for lid and floor text the rotation. Once you change one of them, the row names the caption's finish and position, for example Emboss, Top left. <Ui k="common.reset" /> drops the caption's own style, so it follows the shared style again. The text color is set in the <Ui k="binDesigner.type.heading" /> section and in [Colors](./colors).
+Wall, lid and floor text each show a style row under the text box. The row says <Ui k="binDesigner.captionStyle.shared" /> while the caption follows the <Ui k="binDesigner.type.sharedLook" /> section. Click the row to open the finish and the position, and for lid and floor text the rotation. Once you change one of them, the row names the caption's finish and position, for example Emboss, Top left. <Ui k="common.reset" /> drops the caption's own style, so it follows the shared style again. The text color is set in the <Ui k="binDesigner.type.sharedLook" /> section and in [Colors](./colors).
 
 ## Use label suggestions
 
