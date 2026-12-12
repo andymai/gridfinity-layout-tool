@@ -653,6 +653,62 @@ describe('keepServerWarm', () => {
     }
   });
 
+  it.each([
+    [
+      'a network failure',
+      () => mocks.fetch.mockRejectedValueOnce(new TypeError('Failed to fetch')),
+    ],
+    ["Modal's 503", () => mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))],
+  ])('stops the pings after %s, so that a later ping starts no GPU', async (_, fail) => {
+    vi.useFakeTimers();
+    try {
+      await traced();
+      fail();
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps pinging after a 401, which the service itself sent', async () => {
+    vi.useFakeTimers();
+    try {
+      await traced();
+      mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(2);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends no ping after the reader says Never', async () => {
+    vi.useFakeTimers();
+    const consent = await import('./serverTraceConsent');
+    try {
+      await traced();
+      consent.useServerTrace.setState({ answer: 'declined' });
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(0);
+    } finally {
+      consent.useServerTrace.setState({ answer: null });
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps a wake-up's GPU up with its token until the photo comes", async () => {
     vi.useFakeTimers();
     try {

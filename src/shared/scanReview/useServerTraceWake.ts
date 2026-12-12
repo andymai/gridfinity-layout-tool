@@ -3,7 +3,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { checkServerTraceDoor, useServerTrace } from './serverTraceConsent';
 import { keepServerWarm, warmServerTrace } from './serverTrace';
 
-/** How often an open scan checks whether its GPU needs a ping. */
 const KEEP_WARM_TICK_MS = 20_000;
 
 /**

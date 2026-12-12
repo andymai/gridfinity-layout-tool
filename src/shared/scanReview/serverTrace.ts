@@ -16,6 +16,7 @@ import {
   restFrom,
   serverTraceAllowed,
   setRest,
+  useServerTrace,
 } from './serverTraceConsent';
 import { isRecord, replyFrom, ringFrom, serverAsk, serverTraces } from './serverTraceShapes';
 import type { Reply } from './serverTraceShapes';
@@ -68,7 +69,6 @@ export const SERVICE_IDLE_MS = 120_000;
 /** An open scan pings its GPU this long after its last request, well inside the idle window. */
 const KEEP_WARM_MS = 80_000;
 
-/** When this tab last sent the service a request; null before the first. */
 let lastRequest: number | null = null;
 
 /** The token of the last photo that this tab sent, for the pings that keep its GPU up. */
@@ -240,11 +240,13 @@ async function wake(): Promise<void> {
  * Keeps the GPU that this tab woke or used up while its scan stays open, so
  * the next photo finds it warm. It pings only a container that is still up,
  * and only with a token that this tab holds, so it starts no GPU and lasts no
- * longer than that token. Never rejects.
+ * longer than that token. A ping that no container answers ends the pings
+ * until the next request. Never rejects.
  */
 export async function keepServerWarm(): Promise<void> {
   const now = Date.now();
   if (lastRequest === null || activeRest() !== null) return;
+  if (useServerTrace.getState().answer === 'declined') return;
   const idle = now - lastRequest;
   if (idle < KEEP_WARM_MS || idle >= SERVICE_IDLE_MS) return;
   const access = [kept, sentWith]
@@ -254,12 +256,14 @@ export async function keepServerWarm(): Promise<void> {
   if (!access) return;
   lastRequest = now;
   try {
-    await fetch(warmUrl(access.url), {
+    const response = await fetch(warmUrl(access.url), {
       headers: { Authorization: `Bearer ${access.token}` },
       signal: timeoutSignal(READY_TIMEOUT_MS),
     });
+    // Modal's own 503 says that no container took the ping. A 401 came from the service.
+    if (response.status >= 500) lastRequest = null;
   } catch {
-    // The next photo wakes the service again, or the device traces.
+    lastRequest = null;
   }
 }
 
