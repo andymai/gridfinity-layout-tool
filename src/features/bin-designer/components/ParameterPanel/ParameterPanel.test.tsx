@@ -26,7 +26,7 @@ describe('ParameterPanel', () => {
     render(<ParameterPanel />);
 
     expect(screen.queryByRole('tab', { name: 'Shape' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Finishing' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Appearance' })).toBeInTheDocument();
   });
 
   it('drops the community card icon in a narrow panel so the hint keeps one line', () => {
@@ -55,7 +55,7 @@ describe('ParameterPanel', () => {
     it('renders the category rail', () => {
       render(<ParameterPanel />);
 
-      for (const name of ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Finishing']) {
+      for (const name of ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Appearance']) {
         expect(screen.getByRole('tab', { name })).toBeInTheDocument();
       }
     });
@@ -72,7 +72,7 @@ describe('ParameterPanel', () => {
 
       saveViewMode('scroll');
       const scroll = render(<ParameterPanel />);
-      const groups = ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Finishing'].map((name) => {
+      const groups = ['Shape', 'Top', 'Interior', 'Base', 'Text', 'Appearance'].map((name) => {
         const header = screen.getByRole('button', { name });
         const region = document.getElementById(header.getAttribute('aria-controls') ?? '');
         return region ? targetsOf(region) : [];

@@ -21,7 +21,9 @@ describe('BinScrollPanel', () => {
       .map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '')
       .filter((name) => /^binDesigner\.group\.[a-z]+$/.test(name));
     expect(headers).toEqual(
-      ['shape', 'top', 'interior', 'base', 'text', 'finishing'].map((g) => `binDesigner.group.${g}`)
+      ['shape', 'top', 'interior', 'base', 'text', 'appearance'].map(
+        (g) => `binDesigner.group.${g}`
+      )
     );
   });
 
@@ -31,7 +33,7 @@ describe('BinScrollPanel', () => {
     expect(container.querySelectorAll('[data-variant="default"]')).toHaveLength(0);
   });
 
-  it('reads down the part: dimensions first, then top, interior, base, text, finishing', () => {
+  it('reads down the part: dimensions first, then top, interior, base, text, appearance', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
     const targets = Array.from(container.querySelectorAll('[data-help-target]')).map((el) =>
       el.getAttribute('data-help-target')
@@ -47,8 +49,8 @@ describe('BinScrollPanel', () => {
       'bd-base',
       'bd-wall-text',
       'bd-floor-text',
-      'bd-colors',
       'bd-wall-style',
+      'bd-colors',
     ];
     const positions = order.map((target) => targets.indexOf(target));
     expect(

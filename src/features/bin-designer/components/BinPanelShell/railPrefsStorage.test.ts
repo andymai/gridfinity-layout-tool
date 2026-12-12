@@ -18,9 +18,14 @@ describe('railPrefsStorage', () => {
     expect(loadLastCategory()).toBe('top');
   });
 
-  it('opens Finishing for a stored style page', () => {
+  it('opens Appearance for a stored style page', () => {
     localStorage.setItem(KEY, 'style');
-    expect(loadLastCategory()).toBe('finishing');
+    expect(loadLastCategory()).toBe('appearance');
+  });
+
+  it('opens Appearance for a stored finishing page', () => {
+    localStorage.setItem(KEY, 'finishing');
+    expect(loadLastCategory()).toBe('appearance');
   });
 
   it('opens Shape for a stored print page', () => {
@@ -29,7 +34,7 @@ describe('railPrefsStorage', () => {
   });
 
   it('round-trips every group', () => {
-    for (const group of ['shape', 'top', 'interior', 'base', 'finishing'] as const) {
+    for (const group of ['shape', 'top', 'interior', 'base', 'text', 'appearance'] as const) {
       saveLastCategory(group);
       expect(loadLastCategory()).toBe(group);
     }

@@ -101,7 +101,9 @@ const APP_PLACES: Readonly<Record<string, string>> = {
   'app/designer/base': 'the bin designer, on its base settings',
   'app/designer/text':
     'the bin designer, on its text settings: wall text, floor text and typography',
-  'app/designer/finishing': 'the bin designer, on its finishing settings',
+  'app/designer/appearance': 'the bin designer, on its appearance settings',
+  // An app build from before the rename still sends this page.
+  'app/designer/finishing': 'the bin designer, on its appearance settings',
   'app/designer/selection':
     'the bin designer, with a compartment, a divider or a label tab selected',
   'app/designer/cutouts': "the bin designer's cutout editor, on the pockets in the bin's floor",

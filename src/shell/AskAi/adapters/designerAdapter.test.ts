@@ -39,7 +39,7 @@ beforeEach(() => {
 
 describe('designerPlace', () => {
   it('names the settings section on screen by its group id', () => {
-    for (const group of ['shape', 'top', 'interior', 'base', 'text', 'finishing'] as const) {
+    for (const group of ['shape', 'top', 'interior', 'base', 'text', 'appearance'] as const) {
       expect(designerPlace(state({ activeCategory: group }))).toBe(`app/designer/${group}`);
     }
     expect(designerPlace(state({ activeCategory: 'selection' }))).toBe('app/designer/selection');

@@ -118,18 +118,18 @@ The bin designer header starts with the tool switcher and the design name. Then 
 
 The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
-| Group                                  | What you set there                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| <Ui k="binDesigner.group.shape" />     | Size, units, footprint, slant, walls, wall cutouts, handles, pull tab, bed and nozzle |
-| <Ui k="binDesigner.group.top" />       | Stacking lip and lid                                                                  |
-| <Ui k="binDesigner.group.interior" />  | Compartments, dividers, label tabs, label slots, finger scoop and more                |
-| <Ui k="binDesigner.group.base" />      | Feet, magnets, screws and drainage holes                                              |
-| <Ui k="binDesigner.group.text" />      | Wall text, floor text and typography                                                  |
-| <Ui k="binDesigner.group.finishing" /> | Colors and wall patterns                                                              |
+| Group                                   | What you set there                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| <Ui k="binDesigner.group.shape" />      | Size, units, footprint, slant, walls, wall cutouts, handles, pull tab, bed and nozzle |
+| <Ui k="binDesigner.group.top" />        | Stacking lip and lid                                                                  |
+| <Ui k="binDesigner.group.interior" />   | Compartments, dividers, label tabs, label slots, finger scoop and more                |
+| <Ui k="binDesigner.group.base" />       | Feet, magnets, screws and drainage holes                                              |
+| <Ui k="binDesigner.group.text" />       | Wall text, floor text and typography                                                  |
+| <Ui k="binDesigner.group.appearance" /> | Wall patterns and colors                                                              |
 
 This is the <Ui k="binDesigner.panel.viewAsScroll" /> view, the default, and every bin designer page in these docs uses it. A switch next to the search field at the top of the panel also offers <Ui k="binDesigner.panel.viewAsRail" />, a more compact view of the same settings.
 
-<Screenshot id="getting-started-workspace-tour-designer" alt="The bin designer header with the tool switcher, the design name and its buttons, above the settings panel with the Shape, Top, Interior, Base, Text and Finishing groups closed." spec="Bin designer, desktop 1440 px, a 3 x 2 x 4 design. Close all six groups. Crop to the header up to Version history and the panel down to the Finishing group." />
+<Screenshot id="getting-started-workspace-tour-designer" alt="The bin designer header with the tool switcher, the design name and its buttons, above the settings panel with the Shape, Top, Interior, Base, Text and Appearance groups closed." spec="Bin designer, desktop 1440 px, a 3 x 2 x 4 design. Close all six groups. Crop to the header up to Version history and the panel down to the Appearance group." />
 
 The baseplate generator header has the tool switcher, the baseplate name, and <Ui k="common.export" />. Its panel starts with the <Ui k="baseplate.sectionDimensions" /> and <Ui k="baseplate.sectionBase" /> groups. Below them come <Ui k="common.physicalUnits" /> and, for a split plate, the map of pieces.
 

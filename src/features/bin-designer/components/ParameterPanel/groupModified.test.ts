@@ -9,14 +9,14 @@ const modify = (key: string, value: unknown): BinParams => ({
   [key]: value,
 });
 
-const GROUPS: readonly PanelGroup[] = ['shape', 'top', 'interior', 'base', 'text', 'finishing'];
+const GROUPS: readonly PanelGroup[] = ['shape', 'top', 'interior', 'base', 'text', 'appearance'];
 const NONE: Record<PanelGroup, boolean> = {
   shape: false,
   top: false,
   interior: false,
   base: false,
   text: false,
-  finishing: false,
+  appearance: false,
 };
 
 describe('modifiedGroups', () => {
@@ -43,8 +43,8 @@ describe('modifiedGroups', () => {
     ['knifeRest', { modified: true }, 'interior'],
     ['slide', { modified: true }, 'interior'],
     ['base', { modified: true }, 'base'],
-    ['featureColors', { modified: true }, 'finishing'],
-    ['wallPattern', { modified: true }, 'finishing'],
+    ['featureColors', { modified: true }, 'appearance'],
+    ['wallPattern', { modified: true }, 'appearance'],
     ['floorPattern', { modified: true }, 'base'],
     ['wallLabelSlots', { modified: true }, 'interior'],
     ['heightUnitMm', 9, 'shape'],

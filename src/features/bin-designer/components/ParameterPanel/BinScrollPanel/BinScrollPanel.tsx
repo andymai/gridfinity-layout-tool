@@ -1,7 +1,7 @@
 /**
- * The bin designer's single-scroll panel: five collapsible groups read down the
+ * The bin designer's single-scroll panel: collapsible groups read down the
  * part the way it is built — Dimensions, then Top (rim and lid), Interior
- * (inside), Base (underneath), Finishing (appearance + output). The sibling
+ * (inside), Base (underneath), Text, Appearance. The sibling
  * BinPanelShell shows the same groups as rail pages; a persisted toggle picks
  * between them.
  *
@@ -29,7 +29,7 @@ import {
   InteriorGroup,
   BaseGroup,
   TextGroup,
-  FinishingGroup,
+  AppearanceGroup,
 } from '@/features/bin-designer/components/ParameterPanel/groups';
 import {
   DESIGNER_HELP_SURFACES,
@@ -70,7 +70,7 @@ export function BinScrollPanel({
     interior: true,
     base: true,
     text: true,
-    finishing: true,
+    appearance: true,
   });
   const openGroup = useCallback((group: PanelGroup) => {
     setOpen((prev) => (prev[group] ? prev : { ...prev, [group]: true }));
@@ -159,12 +159,12 @@ export function BinScrollPanel({
 
       <StickyGroupHeader
         variant="band"
-        title={t('binDesigner.group.finishing')}
-        expanded={open.finishing}
-        onExpandedChange={(next) => setGroup('finishing', next)}
-        modifiedLabel={markIf(modified.finishing)}
+        title={t('binDesigner.group.appearance')}
+        expanded={open.appearance}
+        onExpandedChange={(next) => setGroup('appearance', next)}
+        modifiedLabel={markIf(modified.appearance)}
       >
-        <FinishingGroup />
+        <AppearanceGroup />
       </StickyGroupHeader>
 
       <SetDefaultFooter />

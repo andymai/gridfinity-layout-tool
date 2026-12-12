@@ -41,8 +41,8 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-wall-text', group: 'text' },
   { controlId: 'bd-floor-text', group: 'text' },
   { controlId: 'bd-type', group: 'text' },
-  { controlId: 'bd-colors', group: 'finishing' },
-  { controlId: 'bd-wall-style', group: 'finishing' },
+  { controlId: 'bd-wall-style', group: 'appearance' },
+  { controlId: 'bd-colors', group: 'appearance' },
 ];
 
 /**
@@ -65,6 +65,8 @@ export const DESIGNER_HELP_SURFACES = [
   'binDesigner:base',
   'binDesigner:lid',
   'binDesigner:text',
+  'binDesigner:appearance',
+  // Saved links still name the group's old surface.
   'binDesigner:finishing',
 ] as const;
 
