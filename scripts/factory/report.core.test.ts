@@ -21,7 +21,7 @@ function data(overrides: Partial<ReportData> = {}): ReportData {
     fixRounds: 0,
     handoffs: 0,
     reverted: [],
-    intake: { questions: 1, triaged: 3, tasksWritten: 2, tasksApproved: 1, stopped: 0 },
+    intake: { questions: 1, triaged: 3, noise: 2, tasksWritten: 2, tasksApproved: 1, stopped: 0 },
     needsYou: [],
     ...overrides,
   };
@@ -87,7 +87,14 @@ describe('renderReport', () => {
           { number: 5, why: 'decision' },
           { number: 7, why: 'stopped' },
         ],
-        intake: { questions: 1, triaged: 3, tasksWritten: 2, tasksApproved: 1, stopped: 1 },
+        intake: {
+          questions: 1,
+          triaged: 3,
+          noise: 2,
+          tasksWritten: 2,
+          tasksApproved: 1,
+          stopped: 1,
+        },
       })
     );
     expect(title).toBe('Factory report: 2026-12-07 to 2026-12-14');
@@ -125,7 +132,8 @@ describe('renderReport', () => {
     expect(body).toContain('| Lit | 1 | 0 | 0 | 1 |');
     expect(body).toContain('- #1: dark, 0 fix rounds, outside commit.');
     expect(body).toContain('- #2: lit, 1 fix round, handed off.');
-    expect(body).toContain('| Reports triaged | 4 |');
+    expect(body).toContain('| Reports triaged | 6 |');
+    expect(body).toContain('| Errors closed as noise | 2 |');
     expect(body).toContain('| Reports sent to a maintainer | 1 |');
     expect(renderReport(data()).body).toContain('Nothing waits for you.');
   });

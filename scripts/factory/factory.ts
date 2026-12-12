@@ -66,6 +66,7 @@ import {
   TRIAGE_STOPPED_MARKER,
   approvedBy,
   awaitsApproval,
+  duplicateOf,
   hasReporterReplyAfter,
   lastQuestionAt,
   maintainerIsEngaged,
@@ -77,6 +78,7 @@ import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
+  closeIssue,
   env,
   fetchDetail,
   fetchPull,
@@ -271,6 +273,27 @@ function listReactions(issue: number): Reaction[] {
   );
 }
 
+/** A duplicate needs no intake run, so it closes even while a run is live or at the cap. */
+function closeDuplicates(
+  open: readonly IssueSummary[],
+  now: Date,
+  config: FactoryConfig
+): Set<number> {
+  const closed = new Set<number>();
+  for (const issue of open.filter((i) => shouldTriage(i, now, config))) {
+    const first = duplicateOf(issue, open);
+    if (first === null) continue;
+    postComment(
+      issue.number,
+      `PostHog filed the same error in #${first}, so I close this issue as its duplicate.`
+    );
+    closeIssue(issue.number, 'duplicate');
+    closed.add(issue.number);
+    note(`Closed #${issue.number} as a duplicate of #${first}.`);
+  }
+  return closed;
+}
+
 /**
  * Intake runs beside the worker, in its own workflow and concurrency group, so
  * a live worker run does not hold up triage.
@@ -282,6 +305,7 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
     const labeledAt = labeledTimes(item.number, LABEL.triaging).at(-1) ?? item.createdAt;
     if (isStaleRunning(labeledAt, now, active, config)) {
       const posted = postedOutcome(listComments(item.number, labeledAt), labeledAt, config);
+      if (posted === LABEL.noise) closeIssue(item.number, 'not_planned');
       if (posted !== null) addLabels(item.number, [posted]);
       removeLabel(item.number, LABEL.triaging);
       note(
@@ -289,16 +313,17 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
       );
     }
   }
+  const open = listIssues(config);
+  const closed = closeDuplicates(open, now, config);
   if (active) return;
   if (runsSince(runs, startOfUtcDay(now)) >= config.intakeDailyCap) {
     note(`The daily cap of ${config.intakeDailyCap} intake runs is reached.`);
     return;
   }
 
-  const open = listIssues(config);
   const specFor = new Set(open.flatMap((i) => (i.intakeSource === null ? [] : [i.intakeSource])));
   const candidates = open
-    .filter((i) => shouldTriage(i, now, config))
+    .filter((i) => !closed.has(i.number) && shouldTriage(i, now, config))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   for (const issue of candidates) {
     if (specFor.has(issue.number)) {

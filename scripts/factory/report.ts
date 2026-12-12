@@ -14,6 +14,7 @@ import {
   isTriageStop,
   outcomeMarker,
   triageStoppedPending,
+  type IntakeOutcome,
 } from './intake.core.ts';
 import { LABEL, normalizeLogin, parseConfig, type FactoryConfig } from './queue.core.ts';
 import {
@@ -130,7 +131,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     '.[] | {author: .user.login, body: (.body // ""), createdAt: .created_at}'
   ).filter((c) => inWindow(c.createdAt));
   const appComments = recentComments.filter((c) => normalizeLogin(c.author) === config.bot);
-  const withMarker = (label: typeof LABEL.asked | typeof LABEL.triaged): number =>
+  const withMarker = (label: IntakeOutcome): number =>
     appComments.filter((c) => c.body.includes(outcomeMarker(label))).length;
   const isTask = (i: SearchItem): boolean => intakeSource(i.author, i.body, config.bot) !== null;
 
@@ -147,6 +148,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     intake: {
       questions: withMarker(LABEL.asked),
       triaged: withMarker(LABEL.triaged),
+      noise: withMarker(LABEL.noise),
       tasksWritten: search(`is:issue ${by} created:${range}`).filter(isTask).length,
       tasksApproved: search(`is:issue ${by} updated:${range}`)
         .filter(isTask)

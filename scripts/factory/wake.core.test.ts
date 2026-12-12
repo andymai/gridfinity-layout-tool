@@ -37,6 +37,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
     state: 'open',
     isPullRequest: false,
     intakeSource: null,
+    errorFingerprint: null,
     dependsOn: [],
     ...overrides,
   };
