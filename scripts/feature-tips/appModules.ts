@@ -36,3 +36,21 @@ export interface SettingsStoreModule {
 export interface ThemeColorsModule {
   THREE_COLORS: Record<Theme, { groundBounce: string }>;
 }
+
+export interface BaseplatePanelStateModule {
+  replaceBaseplateParams: (params: Record<string, unknown>) => void;
+}
+
+export interface BaseplateDefaultsModule {
+  DEFAULT_BASEPLATE_PARAMS: Record<string, unknown>;
+}
+
+export interface BaseplatePageStoreModule {
+  useBaseplatePageStore: {
+    getState(): {
+      generation: { status: string; mesh: unknown };
+      pieceMeshes: unknown;
+      setSplitViewMode(mode: 'assembled' | 'exploded'): void;
+    };
+  };
+}
