@@ -1,0 +1,69 @@
+scripts/feature-tips/stage.ts
+  s_9f2edb2d0bf0ec::t_000714a6aced31 144-145,205-213
+scripts/feature-tips/tipsBaseplate.ts
+  s_9f2edb2d0bf0ec::t_34224486dc216a 2-6,9,46-122,127-128
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_9f2edb2d0bf0ec::t_57296978e432d3 253
+src/features/baseplate/components/BaseplatePanel/ConnectorPicker.test.tsx
+  s_9f2edb2d0bf0ec::t_bfcc5bc09a940b 25-37
+src/features/baseplate/components/BaseplatePanel/ConnectorPicker.tsx
+  s_9f2edb2d0bf0ec::t_e54430796df937 71-72,80,115-122
+src/features/baseplate/components/BaseplatePanel/StackPrintSection.test.tsx
+  s_9f2edb2d0bf0ec::t_6cd5421a4e3be0 3,38-44
+src/features/baseplate/components/BaseplatePanel/StackPrintSection.tsx
+  s_9f2edb2d0bf0ec::t_5c5596719283f0 27,128
+src/features/baseplate/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_31ae3357d8b2f6 18-26
+src/features/baseplate/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_5deeb1e561098b 7-14,40,43-44,53-70
+src/features/baseplate/data/featureTips/timing.ts
+  s_9f2edb2d0bf0ec::t_883b16f7449895 1-4
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_3157e67dfb1a38 330
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_17c71b1967b61b 324
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_9fc46f757c835c 5431-5432
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_fdaea1feb782a0 324
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_5f6e6f2063ca53 324
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_f9f92777393dca 324
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_04f48afa30732c 318
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_7f452864c8fbd1 4343
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_4f8c20a6130bff 318
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_441e2ca6345ee8 324
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_4c9638f7d92bd2 324
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_9cabb6be4c64e8 336
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_e0cc025a0e250b 324
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_b4996829fd5e99 324
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_80e78a79078d5c 336
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_9fcb5986e0768c 318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e8181ce6d7036f786950a2c64d84340f98da545",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
