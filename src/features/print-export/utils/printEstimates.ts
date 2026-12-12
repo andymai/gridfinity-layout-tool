@@ -28,7 +28,8 @@ export function calcFilamentCost(
   metersPerKg: number = METERS_PER_KG
 ): number {
   const kgUsed = filamentMeters / metersPerKg;
-  return Math.round(kgUsed * costPerKg * 100) / 100; // Round to cents
+  // Unrounded: the display rounds to the minor unit of the currency, which can be 0 or 3 digits.
+  return kgUsed * costPerKg;
 }
 
 /**

@@ -57,9 +57,9 @@ describe('printEstimates', () => {
       expect(calcFilamentCost(400, 20, 400)).toBe(20);
     });
 
-    it('rounds to cents (2 decimal places)', () => {
-      // 100m @ $20/kg with 330m/kg = 0.303kg × $20 = $6.060 → $6.06
-      expect(calcFilamentCost(100)).toBe(6.06);
+    it('leaves the cost unrounded, for the display to round to the currency', () => {
+      // 100 m at 20 a kg with 330 m a kg: 0.30303 kg, 6.0606. KWD shows 6.061.
+      expect(calcFilamentCost(100)).toBeCloseTo(6.0606, 4);
     });
 
     it('handles 0 filament', () => {
@@ -67,8 +67,8 @@ describe('printEstimates', () => {
     });
 
     it('handles very small amounts', () => {
-      // 1m @ $20/kg = 0.003kg × $20 = $0.060 → $0.06
-      expect(calcFilamentCost(1)).toBe(0.06);
+      // 1 m at 20 a kg: 0.0030303 kg, 0.060606
+      expect(calcFilamentCost(1)).toBeCloseTo(0.060606, 6);
     });
 
     it('handles very large amounts', () => {

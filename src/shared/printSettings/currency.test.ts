@@ -68,6 +68,17 @@ describe('currencySign', () => {
 });
 
 describe('currencyNames', () => {
+  it('names each currency by its code where the browser has no DisplayNames', () => {
+    const displayNames = Intl.DisplayNames;
+    Object.defineProperty(Intl, 'DisplayNames', { value: undefined, configurable: true });
+    try {
+      const names = currencyNames('de');
+      expect(names.find((c) => c.code === 'USD')?.name).toBe('USD');
+    } finally {
+      Object.defineProperty(Intl, 'DisplayNames', { value: displayNames, configurable: true });
+    }
+  });
+
   it('names each currency in the reader language, sorted by name', () => {
     const names = currencyNames('de');
     expect(names.find((c) => c.code === 'USD')?.name).toBe('US-Dollar');

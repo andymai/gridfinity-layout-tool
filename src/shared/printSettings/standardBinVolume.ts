@@ -352,6 +352,6 @@ function estimateFromVolume(volumeMm3: number, settings: PrintSettings): Standar
     gramsFilament: Math.round(gramsFilament * 10) / 10,
     metersFilament: Math.round(metersFilament * 100) / 100,
     printTimeMinutes: Math.round(printTimeMinutes),
-    cost: Math.round(cost * 100) / 100,
+    cost,
   };
 }

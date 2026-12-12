@@ -213,12 +213,16 @@ export const currencySign = (currency: string, locale: string): string =>
 
 /** Every currency that the browser knows, with its name in the reader's language, by name. */
 export function currencyNames(locale: string): readonly { code: string; name: string }[] {
-  const names = new Intl.DisplayNames([locale], { type: 'currency' });
+  // Firefox before 86, a build target, has no DisplayNames: the code names the currency there.
+  const names =
+    typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames([locale], { type: 'currency' })
+      : null;
   const codes =
     typeof Intl.supportedValuesOf === 'function'
       ? Intl.supportedValuesOf('currency')
       : Object.keys(REGIONS);
   return codes
-    .map((code) => ({ code, name: names.of(code) ?? code }))
+    .map((code) => ({ code, name: names?.of(code) ?? code }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 }

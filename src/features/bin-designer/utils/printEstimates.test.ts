@@ -8,6 +8,7 @@ import {
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import {
   DEFAULT_PRINT_SETTINGS,
+  PLA_DENSITY,
   estimateStandardBinVolume,
   detachableFeetVolume,
   LOW_PROFILE_DETACHABLE_FEET_SCALE,
@@ -213,14 +214,13 @@ describe('printEstimates', () => {
       expect(designer).toBeLessThan(shared * 1.1);
     });
 
-    it('returns rounded values', () => {
+    it('rounds volume and time, and leaves the cost to the display', () => {
       const est = estimatePrint(DEFAULT_BIN_PARAMS);
-      // Volume should be integer
       expect(est.volumeMm3).toBe(Math.round(est.volumeMm3));
-      // Time should be integer
       expect(est.printTimeMinutes).toBe(Math.round(est.printTimeMinutes));
-      // Cost should have at most 2 decimals
-      expect(est.cost * 100).toBeCloseTo(Math.round(est.cost * 100), 5);
+      // A currency such as KWD shows three decimals, so cents would lose one.
+      const grams = (est.volumeMm3 / 1000) * PLA_DENSITY;
+      expect(est.cost).toBeCloseTo((grams / 1000) * DEFAULT_PRINT_SETTINGS.filamentCostPerKg, 3);
     });
 
     it('handles half-unit dimensions', () => {
