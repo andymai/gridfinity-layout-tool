@@ -33,8 +33,7 @@ describe('ParameterPanel', () => {
     render(<ParameterPanel />);
 
     const icon = screen.getByTestId('community-entry-icon');
-    // The default 320 px panel leaves its container about 270 px, so the
-    // breakpoint has to sit below that to keep the icon there.
+    // The default panel must keep its icon; only a narrower one drops it.
     expect(icon).toHaveClass('@max-[16rem]:hidden');
     expect(icon.closest('.\\@container')).toContainElement(
       screen.getByText('Bins other makers shared')

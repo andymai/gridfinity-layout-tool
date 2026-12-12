@@ -207,7 +207,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
           {...galleryIntent}
           className="group flex w-full items-center gap-3 rounded-lg border border-accent/20 bg-gradient-to-r from-accent/10 to-info/10 p-3 text-left transition-all hover:from-accent/20 hover:to-info/20"
         >
-          {/* A narrow panel drops the icon so the hint keeps one line. */}
+          {/* The default panel must keep this icon; only a narrower one drops it. */}
           <div
             data-testid="community-entry-icon"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/20 transition-transform group-hover:scale-105 @max-[16rem]:hidden"
