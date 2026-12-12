@@ -2797,6 +2797,12 @@ const en: Record<string, string> = {
   'binDesigner.featureTip.floorText':
     'Put a name on the floor, to read it when you look into the bin.',
   'binDesigner.featureTip.lidText': 'Put a name on the lid, so you can tell closed bins apart.',
+  'binDesigner.featureTip.lipNotches':
+    'Ridges on the lip hold a smaller bin on top in one cell, so it does not slide.',
+  'binDesigner.featureTip.knifeRest':
+    'A rest past the open end of the block holds up each knife handle.',
+  'binDesigner.featureTip.slideTray':
+    'A tray slides on rails inside the bin, so you can reach what is under it.',
   'binDesigner.lid.text.useStackLipOnly': 'Use stacking lip only',
   'binDesigner.lid.text.disabledStackable': 'Not available with a full stack grid.',
   'binDesigner.lid.text.disabledPolygon': 'Not available for custom-shape bins.',

@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLabsStore } from '@/core/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import en from '@/i18n/locales/en';
 import { SlideTraySection } from './SlideTraySection';
 
 function setParams(over: Partial<typeof DEFAULT_BIN_PARAMS>): void {
@@ -35,6 +37,13 @@ describe('SlideTraySection', () => {
   it('renders the feature toggle', () => {
     render(<SlideTraySection />);
     expect(screen.getByText('Sliding tray')).toBeInTheDocument();
+  });
+
+  it('plays a clip of the tray from the dot beside its toggle', async () => {
+    const user = userEvent.setup();
+    render(<SlideTraySection />);
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Sliding tray' }));
+    expect(screen.getByText(en['binDesigner.featureTip.slideTray'])).toBeInTheDocument();
   });
 
   it('shows the mount picker and its hint once enabled', () => {

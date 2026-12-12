@@ -31,6 +31,14 @@ describe('TopRimSection', () => {
     expect(screen.getByText(en['binDesigner.base.stackingLip.hint'])).toBeInTheDocument();
   });
 
+  it('plays a clip of the lip notches, with their explanation under it', async () => {
+    const user = userEvent.setup();
+    render(<TopRimSection />);
+    await user.click(screen.getByRole('button', { name: 'Watch a clip: Lip notches' }));
+    expect(screen.getByText(en['binDesigner.featureTip.lipNotches'])).toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.base.lipNotchesDetail'])).toBeInTheDocument();
+  });
+
   it('offers plain-rim rounding, stores its toggle, and limits radius for thinner walls', async () => {
     useDesignerStore.setState({
       params: {

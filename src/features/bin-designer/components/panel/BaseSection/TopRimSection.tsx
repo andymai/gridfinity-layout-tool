@@ -99,7 +99,13 @@ export function TopRimSection() {
           label={t('binDesigner.base.lipNotches')}
           checked={state.lipNotches}
           onChange={handlers.toggleLipNotches}
-          info={t('binDesigner.base.lipNotchesDetail')}
+          badge={
+            <FeatureTip
+              tip="lipNotches"
+              feature={t('binDesigner.base.lipNotches')}
+              detail={t('binDesigner.base.lipNotchesDetail')}
+            />
+          }
           disabledReason={
             state.lipNotchBlocker === null || state.lipNotchBlocker === 'noLip'
               ? undefined

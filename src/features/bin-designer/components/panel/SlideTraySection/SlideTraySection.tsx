@@ -22,6 +22,7 @@
 import { useTranslation } from '@/i18n';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { PanelSection } from '@/shared/components/PanelSection';
+import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { StepperField } from '../shared';
 import { SegmentedControl } from '@/design-system';
@@ -52,6 +53,7 @@ function SlideTrayControls() {
       onChange={handlers.toggle}
       valueSummary={meta.summary}
       disabledReason={blockedReason}
+      badge={<FeatureTip tip="slideTray" feature={t('binDesigner.slideTray.title')} />}
       primaryControls={
         <>
           <SegmentedControl
