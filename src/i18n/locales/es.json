@@ -5663,7 +5663,6 @@
   "binDesigner.panel.viewAsScroll": "Lista continua",
   "binDesigner.panel.viewAsRail": "Secciones compactas",
   "common.more": "Más",
-  "binDesigner.printFit.fits": "Cabe en tu cama de impresión de {width} × {depth} mm.",
   "binDesigner.printFit.keptWhole": "Más grande que tu cama de impresión de {width} × {depth} mm. Se exporta en una pieza.",
   "binDesigner.printFit.fitsDiagonally": "Cabe en tu cama de impresión de {width} × {depth} mm en diagonal. Gíralo en tu laminador.",
   "binDesigner.printFit.slantTooLarge": "Este bin inclinado es demasiado grande para tu cama de impresión de {width} × {depth} mm.",

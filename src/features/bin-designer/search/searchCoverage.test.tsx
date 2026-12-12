@@ -13,8 +13,8 @@ import type { ControlAvailabilityContext } from './controlAvailability';
 const ALL_AVAILABLE: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
-  bedFitShown: true,
-  viewMode: 'rail',
+  printFitShown: true,
+  splitOptionsShown: true,
   slideTrayEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,

@@ -1,19 +1,16 @@
 /**
- * Which single-scroll panel groups hold something changed from the defaults.
+ * Which panel groups hold something changed from the defaults.
  *
- * Drives the dot on a StickyGroupHeader, so a collapsed group still says where
- * the edits are. The sibling `modifiedCategories` answers the same question for
- * the rail's task categories; this one is keyed to the scroll panel's
- * anatomical groups (shape/lid/interior/base/finishing), which read down the
- * part the way the object is built.
+ * Drives the dot on a scroll view's group header and on a rail item, so a
+ * collapsed group or a closed page still says where the edits are.
  */
 
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, DesignerCategory } from '@/features/bin-designer/types';
 
 import { paramFieldModified } from './paramFieldModified';
 
-export type PanelGroup = 'shape' | 'lid' | 'interior' | 'base' | 'finishing';
+export type PanelGroup = Exclude<DesignerCategory, 'selection'>;
 
 /**
  * Where a param is edited. Anything unlisted belongs to Shape, which is what

@@ -32,6 +32,35 @@ describe('useSplitOptionsSection', () => {
     expect(result.current.pieceCount).toBe(1);
   });
 
+  it('shows the print-fit section for a bin that fits only diagonally', () => {
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 1.5, depth: 7 } });
+    const { result } = renderHook(() => useSplitOptionsSection());
+    expect(result.current.bedFitShown).toBe(false);
+    expect(result.current.printFitShown).toBe(true);
+    expect(result.current.splitOptionsShown).toBe(false);
+  });
+
+  it('shows the print-fit section for a slanted bin too long for the bed', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        width: 6,
+        depth: 6,
+        height: 6,
+        slant: { angleDeg: 45, side: 'right' },
+      },
+    });
+    const { result } = renderHook(() => useSplitOptionsSection());
+    expect(result.current.bedFitShown).toBe(false);
+    expect(result.current.printFitShown).toBe(true);
+    expect(result.current.splitOptionsShown).toBe(false);
+  });
+
+  it('hides the print-fit section for a small bin with splitting on', () => {
+    const { result } = renderHook(() => useSplitOptionsSection());
+    expect(result.current.printFitShown).toBe(false);
+  });
+
   it('reports needsSplit=false for small bin', () => {
     const { result } = renderHook(() => useSplitOptionsSection());
     expect(result.current.needsSplit).toBe(false);

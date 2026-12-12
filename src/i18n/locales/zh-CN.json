@@ -5521,7 +5521,6 @@
   "binDesigner.panel.viewAsScroll": "单列滚动",
   "binDesigner.panel.viewAsRail": "紧凑分区",
   "common.more": "更多",
-  "binDesigner.printFit.fits": "可放入您的 {width} × {depth} mm 打印床。",
   "binDesigner.printFit.keptWhole": "大于您的 {width} × {depth} mm 打印床。将整体导出。",
   "binDesigner.printFit.fitsDiagonally": "斜放可放入您的 {width} × {depth} mm 打印床。请在切片软件中旋转它。",
   "binDesigner.printFit.slantTooLarge": "此倾斜收纳盒超出了您的 {width} × {depth} mm 打印床。",

@@ -12,9 +12,13 @@ export const TOOL_SET_TARGET = 'bd-tool-set';
 export interface ControlAvailabilityContext {
   readonly style: BinParams['style'];
   readonly hasText: boolean;
-  /** The scroll panel mounts its bed-fit section (`useSplitOptionsSection`). */
-  readonly bedFitShown: boolean;
-  readonly viewMode: 'scroll' | 'rail';
+  /** The Shape group mounts its print-fit section (`useSplitOptionsSection`). */
+  readonly printFitShown: boolean;
+  /**
+   * The print-fit section renders its split controls. A diagonal fit or an
+   * oversized slant shows the section with only a notice.
+   */
+  readonly splitOptionsShown: boolean;
   /** The `sliding_tray` labs flag — the slide-tray section only mounts when on. */
   readonly slideTrayEnabled: boolean;
   /** A bin that can take cutouts: when a "Scan a tool" entry renders. */
@@ -26,9 +30,8 @@ export interface ControlAvailabilityContext {
 /**
  * The conditionally-mounted controls; everything else has an always-mounted
  * marker. Label tabs need a standard style; typography needs text on the bin;
- * the slide tray is behind a labs flag; print-fit is view-dependent (the rail's
- * PrintPage always renders it, passive when the bin fits, the scroll panel only
- * when the bin overruns the bed or its split switch is off).
+ * the slide tray is behind a labs flag; print-fit shows only when the bin
+ * overruns the bed or its split switch is off.
  */
 export function isDesignerControlAvailable(
   controlId: string,
@@ -42,7 +45,7 @@ export function isDesignerControlAvailable(
     case 'bd-slide-tray':
       return ctx.slideTrayEnabled;
     case 'bd-print-fit':
-      return ctx.viewMode === 'rail' || ctx.bedFitShown;
+      return ctx.printFitShown;
     case SCAN_TOOL_TARGET:
       return ctx.scanAvailable;
     case TOOL_SET_TARGET:
@@ -50,4 +53,13 @@ export function isDesignerControlAvailable(
     default:
       return true;
   }
+}
+
+/** Whether a sub-option inside `section` is mounted, beyond its section being shown. */
+export function isDesignerOptionAvailable(
+  section: string,
+  ctx: ControlAvailabilityContext
+): boolean {
+  if (section === 'bd-print-fit') return ctx.splitOptionsShown;
+  return isDesignerControlAvailable(section, ctx);
 }

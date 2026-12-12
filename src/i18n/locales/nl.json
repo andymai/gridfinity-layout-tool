@@ -5663,7 +5663,6 @@
   "binDesigner.panel.viewAsScroll": "Doorlopende lijst",
   "binDesigner.panel.viewAsRail": "Compacte secties",
   "common.more": "Meer",
-  "binDesigner.printFit.fits": "Past op je printbed van {width} × {depth} mm.",
   "binDesigner.printFit.keptWhole": "Groter dan je printbed van {width} × {depth} mm. Hij wordt in één stuk geëxporteerd.",
   "binDesigner.printFit.fitsDiagonally": "Past diagonaal op je printbed van {width} × {depth} mm. Draai hem in je slicer.",
   "binDesigner.printFit.slantTooLarge": "Deze schuine bin is te groot voor je printbed van {width} × {depth} mm.",

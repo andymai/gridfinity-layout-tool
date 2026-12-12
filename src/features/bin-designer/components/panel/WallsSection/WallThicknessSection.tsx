@@ -1,7 +1,7 @@
 /**
  * Wall thickness: discrete options (multiples of common FDM nozzle sizes) on a
  * snapping slider with tick marks. The wall surface styling (patterns, text)
- * lives on the Style page; the wall-mounted features on the Features page.
+ * lives in the Finishing group.
  */
 
 import { SnappingSlider } from '../../controls/SnappingSlider';

@@ -15,9 +15,8 @@ import {
 import type { HighlightRange } from '@/features/bin-designer/search/matcher';
 
 interface DesignerSearchBarProps {
-  readonly viewMode: 'scroll' | 'rail';
-  /** The scroll panel shows its bed-fit section (`useSplitOptionsSection`). */
-  readonly bedFitShown: boolean;
+  readonly printFitShown: boolean;
+  readonly splitOptionsShown: boolean;
 }
 
 /** Renders `label` with the matched ranges emphasized. */
@@ -45,7 +44,7 @@ function highlighted(label: string, ranges: readonly HighlightRange[]): ReactNod
  * sections by category to browse. Selecting a result jumps the panel to the
  * section that holds it (the same deep-link the Help modal uses).
  */
-export function DesignerSearchBar({ viewMode, bedFitShown }: DesignerSearchBarProps) {
+export function DesignerSearchBar({ printFitShown, splitOptionsShown }: DesignerSearchBarProps) {
   const t = useTranslation();
   const style = useDesignerStore((s) => s.params.style);
   const hasText = useDesignHasText();
@@ -58,13 +57,13 @@ export function DesignerSearchBar({ viewMode, bedFitShown }: DesignerSearchBarPr
     () => ({
       style,
       hasText,
-      bedFitShown,
-      viewMode,
+      printFitShown,
+      splitOptionsShown,
       slideTrayEnabled,
       scanAvailable,
       toolSetAvailable: scanAvailable && isDesktop,
     }),
-    [style, hasText, bedFitShown, viewMode, slideTrayEnabled, scanAvailable, isDesktop]
+    [style, hasText, printFitShown, splitOptionsShown, slideTrayEnabled, scanAvailable, isDesktop]
   );
 
   const [query, setQuery] = useState('');

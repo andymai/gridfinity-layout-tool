@@ -1,10 +1,5 @@
 /**
  * Whether a single top-level param field differs from its stock default.
- *
- * Shared by `groupModified` and `categoryModified`, which route the same
- * yes/no through two different taxonomies (anatomical groups vs. task
- * categories) and decide separately what to do with keys that span more than
- * one bucket.
  */
 
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';

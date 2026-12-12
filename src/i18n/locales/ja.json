@@ -5521,7 +5521,6 @@
   "binDesigner.panel.viewAsScroll": "連続スクロール",
   "binDesigner.panel.viewAsRail": "コンパクトなセクション",
   "common.more": "その他",
-  "binDesigner.printFit.fits": "{width} × {depth} mm のプリントベッドに収まります。",
   "binDesigner.printFit.keptWhole": "{width} × {depth} mm のプリントベッドより大きいです。一体でエクスポートされます。",
   "binDesigner.printFit.fitsDiagonally": "{width} × {depth} mm のプリントベッドに斜めに置くと収まります。スライサーで回転させてください。",
   "binDesigner.printFit.slantTooLarge": "この傾斜ビンは {width} × {depth} mm のプリントベッドに収まりません。",
