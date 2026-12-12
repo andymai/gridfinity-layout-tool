@@ -1,0 +1,19 @@
+src/shared/scanReview/useServerSharpen.test.tsx
+  s_9f2edb2d0bf0ec::t_47aa3b959791b1 41-43,247,264,320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c0b952a822a958972d33275e9f285e6235216dc",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
