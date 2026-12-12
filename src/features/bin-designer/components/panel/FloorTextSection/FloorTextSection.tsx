@@ -4,6 +4,7 @@
  */
 
 import type { TextMode } from '@/features/bin-designer/types';
+import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
@@ -23,7 +24,9 @@ export function FloorTextSection() {
       checked={state.isOpen}
       onChange={handlers.toggle}
       disabledReason={state.disabledReason}
-      info={t('binDesigner.floor.text.hint')}
+      badge={
+        <FeatureTip tip="floorText" feature={heading} detail={t('binDesigner.floor.text.hint')} />
+      }
       primaryControls={
         <>
           <CompartmentTextInput

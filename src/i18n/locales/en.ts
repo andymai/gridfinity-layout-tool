@@ -2788,6 +2788,15 @@ const en: Record<string, string> = {
     'Round the inside edges and corners, so small parts do not catch in a corner.',
   'binDesigner.featureTip.taperWalls':
     'Flare the wall out above the base, so the bin fills a drawer with curved sides.',
+  'binDesigner.featureTip.stackingLip':
+    'Bins with a stacking lip stand one on another, to use the height of a deep drawer.',
+  'binDesigner.featureTip.screwHoles':
+    'Holes for screws under each foot, on their own or inside the magnet holes.',
+  'binDesigner.featureTip.magnetCrushRibs':
+    'Press each magnet in by hand, and it stays put without glue.',
+  'binDesigner.featureTip.floorText':
+    'Put a name on the floor, to read it when you look into the bin.',
+  'binDesigner.featureTip.lidText': 'Put a name on the lid, so you can tell closed bins apart.',
   'binDesigner.lid.text.useStackLipOnly': 'Use stacking lip only',
   'binDesigner.lid.text.disabledStackable': 'Not available with a full stack grid.',
   'binDesigner.lid.text.disabledPolygon': 'Not available for custom-shape bins.',

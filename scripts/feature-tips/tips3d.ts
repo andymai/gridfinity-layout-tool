@@ -90,6 +90,8 @@ interface Sweep {
   camera?: Camera;
   /** The designs paint their own colour zones, so the part is not tinted. */
   zoned?: boolean;
+  /** Holds the lid this far above the bin; 0 closes it. */
+  lid?: number;
 }
 
 function sweepTip({
@@ -102,6 +104,7 @@ function sweepTip({
   step,
   camera = CLIP_CAMERA,
   zoned = false,
+  lid,
 }: Sweep): Tip {
   return {
     id,
@@ -109,10 +112,40 @@ function sweepTip({
     async capture({ stage }) {
       stage.setTint(zoned ? null : color);
       await stage.setParams(at(to));
+      if (lid !== undefined) await stage.setLidOffset(lid);
       const view = await stage.fit(camera, await stage.bounds());
-      const grow = ramp(30, from, to).map((v) => ({ params: at(Math.round(v / step) * step) }));
-      return sweepLoop(stage, view, { params: base }, grow, { params: at(to) });
+      const grow = ramp(30, from, to).map((v) => ({
+        params: at(Math.round(v / step) * step),
+        lid,
+      }));
+      return sweepLoop(stage, view, { params: base, lid }, grow, { params: at(to), lid });
     },
+  };
+}
+
+type Span = readonly [number, number];
+
+/** A part of a bin's box, as fractions of each axis (Z is up): a close-up. */
+interface Part {
+  x: Span;
+  y: Span;
+  z: Span;
+}
+
+function partOf(bounds: Bounds, part: Part): Bounds {
+  const axis = (i: 0 | 1 | 2, [from, to]: Span): [number, number] => {
+    const values = bounds.points.map((p) => p[i]);
+    const lo = Math.min(...values);
+    const size = Math.max(...values) - lo;
+    return [lo + size * from, lo + size * to];
+  };
+  const xs = axis(0, part.x);
+  const ys = axis(1, part.y);
+  const zs = axis(2, part.z);
+  return {
+    points: xs.flatMap((x) =>
+      ys.flatMap((y) => zs.map((z): [number, number, number] => [x, y, z]))
+    ),
   };
 }
 
@@ -121,12 +154,14 @@ interface Fade {
   color: string;
   states: readonly ParamOverrides[];
   camera?: Camera;
+  /** Frames this part of the last design, for a feature too small to read whole. */
+  part?: Part;
   /** The designs paint their own colour zones, so the part is not tinted. */
   zoned?: boolean;
 }
 
 /** For a feature with no value to sweep, where the states crossfade instead. */
-function fadeTip({ id, color, states, camera = CLIP_CAMERA, zoned = false }: Fade): Tip {
+function fadeTip({ id, color, states, camera = CLIP_CAMERA, part, zoned = false }: Fade): Tip {
   return {
     id,
     color,
@@ -135,7 +170,8 @@ function fadeTip({ id, color, states, camera = CLIP_CAMERA, zoned = false }: Fad
       if (!last || states.length < 2) throw new Error(`${id} needs two states`);
       stage.setTint(zoned ? null : color);
       await stage.setParams(last);
-      const view = await stage.fit(camera, await stage.bounds());
+      const whole = await stage.bounds();
+      const view = await stage.fit(camera, part ? partOf(whole, part) : whole);
       const shots = await renderRun(
         stage,
         view,
@@ -362,6 +398,83 @@ const wallText = sweepTip({
   to: WALL_WORD.length,
   step: 1,
   camera: FACING_FRONT_WALL,
+});
+
+const stackingLip = fadeTip({
+  id: 'stackingLip',
+  color: CLOUD,
+  states: [
+    { ...BIN, base: { stackingLip: false } },
+    { ...BIN, base: { stackingLip: true } },
+  ],
+  camera: { ...CLIP_CAMERA, el: 30 },
+  part: { x: [0.35, 1], y: [0, 0.65], z: [0.45, 1] },
+});
+
+const screwHoles = fadeTip({
+  id: 'screwHoles',
+  color: CLOUD,
+  states: [
+    { ...BIN, base: { style: 'magnet' } },
+    { ...BIN, base: { style: 'magnet_and_screw' } },
+  ],
+  camera: FROM_BELOW,
+  part: { x: [0.5, 1], y: [0, 0.5], z: [0, 0.3] },
+});
+
+const magnetCrushRibs = fadeTip({
+  id: 'magnetCrushRibs',
+  color: CLOUD,
+  states: [
+    { ...BIN, base: { style: 'magnet' } },
+    { ...BIN, base: { style: 'magnet', magnetCrushRibs: true } },
+  ],
+  camera: FROM_BELOW,
+  part: { x: [0.82, 1], y: [0, 0.18], z: [0, 0.1] },
+});
+
+const FLOOR_WORD = 'CABLES';
+
+const floorText = sweepTip({
+  id: 'floorText',
+  color: CLOUD,
+  zoned: true,
+  base: { ...SHALLOW_BIN, featureColors: WALL_TEXT_COLORS },
+  at: (letters) => ({
+    ...SHALLOW_BIN,
+    featureColors: WALL_TEXT_COLORS,
+    surfaceText: {
+      floorText: FLOOR_WORD.slice(0, letters),
+      floorStyle: { mode: 'emboss', anchor: 'center', sizeMode: 'fixed', fixedSize: 16 },
+    },
+  }),
+  from: 1,
+  to: FLOOR_WORD.length,
+  step: 1,
+  camera: { ...CLIP_CAMERA, az: -90, el: 62 },
+});
+
+const LIDDED = { ...SHALLOW_BIN, lid: { enabled: true, attachment: 'friction' } };
+const LID_WORD = 'SPARES';
+
+const lidText = sweepTip({
+  id: 'lidText',
+  color: CLOUD,
+  zoned: true,
+  base: { ...LIDDED, featureColors: WALL_TEXT_COLORS },
+  at: (letters) => ({
+    ...LIDDED,
+    featureColors: WALL_TEXT_COLORS,
+    surfaceText: {
+      lidText: LID_WORD.slice(0, letters),
+      lidStyle: { mode: 'emboss', anchor: 'center', sizeMode: 'fixed', fixedSize: 16 },
+    },
+  }),
+  from: 1,
+  to: LID_WORD.length,
+  step: 1,
+  camera: { ...CLIP_CAMERA, az: -90, el: 50 },
+  lid: 0,
 });
 
 const LABELLED = { ...BIN, compartments: COMPARTMENTS, label: { enabled: true } };
@@ -620,4 +733,9 @@ export const TIPS_3D: readonly Tip[] = [
   halfSockets,
   interiorFillet,
   taperWalls,
+  stackingLip,
+  screwHoles,
+  magnetCrushRibs,
+  floorText,
+  lidText,
 ];
