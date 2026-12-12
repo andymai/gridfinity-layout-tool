@@ -92,12 +92,14 @@ export function cutoutDepthFrame(params: BinParams): CutoutDepthFrame {
 }
 
 export function cutoutFloorRange(frame: CutoutDepthFrame): CutoutFloorRange {
-  const min = frame.baseMm > 0 ? frame.baseMm : MIN_CUTOUT_FLOOR_MM;
+  // The feet of neighbouring cells stand apart up to their tops, so a floor
+  // flush with them opens a slit over every seam: the thinnest floor bridges them.
+  const min = frame.baseMm + MIN_CUTOUT_FLOOR_MM;
   const max = Math.min(
     MAX_CUTOUT_FLOOR_MM,
     Math.max(min, frame.baseMm + frame.fillDepthMm - MIN_FLOORED_DEPTH_MM)
   );
-  const initial = Math.min(max, frame.baseMm > 0 ? frame.baseMm : DEFAULT_CUTOUT_FLOOR_MM);
+  const initial = Math.min(max, frame.baseMm > 0 ? min : DEFAULT_CUTOUT_FLOOR_MM);
   return { min: round2(min), max: round2(max), initial: round2(initial) };
 }
 
@@ -165,7 +167,8 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
     case 'through':
       return round2(frame.fillDepthMm);
     case 'floor': {
-      const floor = cutout.floorMm ?? cutoutFloorRange(frame).initial;
+      const range = cutoutFloorRange(frame);
+      const floor = Math.max(range.min, cutout.floorMm ?? range.initial);
       const drop = frame.fillDepthMm + frame.baseMm - floor;
       const { cos, sweep } = leanTerms(cutout);
       const depth = (drop - sweep) / cos;
