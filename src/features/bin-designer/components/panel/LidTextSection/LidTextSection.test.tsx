@@ -32,7 +32,7 @@ describe('LidTextSection style row (#5828)', () => {
       surfaceText: { lidText: 'Fuses' },
     });
     const { unmount } = render(<LidTextSection />);
-    expect(screen.getByRole('button', { name: 'Shared style' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Shared look' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
@@ -43,7 +43,7 @@ describe('LidTextSection style row (#5828)', () => {
       surfaceText: { lidText: 'Fuses', lidStyle: {} },
     });
     render(<LidTextSection />);
-    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Shared look' })).toBeInTheDocument();
   });
 
   it('names the finish and position once the caption has its own style', () => {
@@ -59,7 +59,7 @@ describe('LidTextSection style row (#5828)', () => {
     resetStore({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
     render(<LidTextSection />);
     fireEvent.click(screen.getByRole('switch', { name: 'Lid text' }));
-    expect(screen.queryByRole('button', { name: 'Shared style' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Shared look' })).not.toBeInTheDocument();
   });
 
   it('opens and closes finish, position and rotation', () => {
@@ -69,7 +69,7 @@ describe('LidTextSection style row (#5828)', () => {
     });
     render(<LidTextSection />);
     expect(screen.queryByRole('radiogroup', { name: 'Finish' })).not.toBeInTheDocument();
-    const row = screen.getByRole('button', { name: 'Shared style' });
+    const row = screen.getByRole('button', { name: 'Shared look' });
     fireEvent.click(row);
     expect(row).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('radiogroup', { name: 'Finish' })).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('LidTextSection style row (#5828)', () => {
       surfaceText: { lidText: 'Fuses' },
     });
     render(<LidTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
     const anchor = DEFAULT_BIN_PARAMS.textDefaults.anchor;
     const position = anchor.charAt(0).toUpperCase() + anchor.slice(1).replace('-', ' ');
@@ -111,7 +111,7 @@ describe('LidTextSection style row (#5828)', () => {
     expect(resolveLidTextStyle(params.textDefaults, params.surfaceText)).toEqual(
       params.textDefaults
     );
-    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Shared look' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
   });
 });

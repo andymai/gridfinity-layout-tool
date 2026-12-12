@@ -44,8 +44,7 @@ import {
 import { SetDefaultFooter } from '../panel/SetDefaultFooter';
 import { useShapeGroupSummary } from './useShapeGroupSummary';
 import { useInteriorGroupSummary } from './useInteriorGroupSummary';
-import { useLidGroupSummary } from './useLidGroupSummary';
-import { usePrintSummary } from './usePrintSummary';
+import { useTopGroupSummary } from './useTopGroupSummary';
 import { useStyleSummary } from './useStyleSummary';
 import { modifiedGroups } from './groupModified';
 import { useTranslation } from '@/i18n';
@@ -112,8 +111,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
   const t = useTranslation();
   const shapeSummary = useShapeGroupSummary();
   const interiorSummary = useInteriorGroupSummary();
-  const lidSummary = useLidGroupSummary();
-  const printSummary = usePrintSummary();
+  const topSummary = useTopGroupSummary();
   const styleSummary = useStyleSummary();
   // Selected through `useShallow` over derived flags rather than subscribing
   // to `params` wholesale: this is the panel ROOT, and an `Object.is`
@@ -377,9 +375,9 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
       wrapPages={(pages) => wrapEditable(pages, true)}
       summaries={{
         shape: shapeSummary,
-        top: lidSummary,
+        top: topSummary,
         interior: interiorSummary,
-        appearance: styleSummary ? `${styleSummary} · ${printSummary}` : printSummary,
+        appearance: styleSummary,
       }}
       modified={modified}
       warnings={{ shape: needsSplit || keptWhole }}

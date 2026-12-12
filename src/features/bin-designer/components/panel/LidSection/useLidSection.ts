@@ -671,7 +671,7 @@ export function useLidSection() {
   }, [t, railSummary]);
 
   // Rich value summary for the collapsed group header. Shared with
-  // `useLidGroupSummary` via the pure `lidValueSummary` helper so the header
+  // `useTopGroupSummary` via the pure `lidValueSummary` helper so the header
   // can subscribe to just `lid` instead of re-running this whole hook.
   const valueSummary = useMemo(() => lidValueSummary(lid, t), [lid, t]);
 

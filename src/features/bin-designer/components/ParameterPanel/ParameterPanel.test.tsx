@@ -60,6 +60,15 @@ describe('ParameterPanel', () => {
       }
     });
 
+    it('sums up each group in its rail tooltip', () => {
+      render(<ParameterPanel />);
+      const tips = screen.getAllByRole('tooltip', { hidden: true }).map((el) => el.textContent);
+
+      expect(tips).toContain('Top · Stacking lip');
+      expect(tips).toContain('Appearance');
+      expect(tips.some((tip) => tip?.includes('grid'))).toBe(false);
+    });
+
     it('shows on each page the sections of the matching scroll group', () => {
       const targetsOf = (root: Element): string[] =>
         Array.from(root.querySelectorAll('[data-help-target]')).map(
