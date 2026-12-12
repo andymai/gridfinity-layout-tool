@@ -1,0 +1,21 @@
+src/features/ask-ai/utils/settingRows.test.ts
+  s_9f2edb2d0bf0ec::t_2b9ff6955cb8a7 50-63
+src/features/ask-ai/utils/settingRows.ts
+  s_9f2edb2d0bf0ec::t_fb737ee55feed4 2,4-8,108,115,136,175-195,201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05af6325e4b1afc7e85c2db07b9fd82f86146604",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
