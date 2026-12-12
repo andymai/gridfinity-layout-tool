@@ -1,12 +1,12 @@
 /**
- * Captures the feature-tip clips of the bin designer and the baseplate
- * generator into each one's data/featureTips/clips/, one H.264 loop and one
- * poster per theme.
+ * Captures the feature-tip clips of the bin designer, the baseplate generator
+ * and the layout editor, one H.264 loop and one poster per theme.
  *
  * Usage: run the dev server, then `pnpm run capture:feature-tips [id,...]`.
- * A baseplate tip is named `baseplate:<id>`. BASE_URL picks the dev server
- * (default http://localhost:5173). Each tip's frames are kept under
- * node_modules/.cache/feature-tips/<id>/ (baseplate/<id>/) for review.
+ * A baseplate tip is named `baseplate:<id>` and a layout editor tip
+ * `layout:<id>`. BASE_URL picks the dev server (default http://localhost:5173).
+ * Each tip's frames are kept under node_modules/.cache/feature-tips/<id>/
+ * (baseplate/<id>/, layout/<id>/) for review.
  */
 
 import { readFileSync } from 'node:fs';
@@ -17,6 +17,7 @@ import type { Theme } from './stage';
 import { TIPS_3D } from './tips3d';
 import type { Clip } from './tips3d';
 import { TIPS_BASEPLATE } from './tipsBaseplate';
+import { TIPS_LAYOUT } from './tipsLayout';
 import { TIPS_UI } from './tipsUi';
 
 const ROOT = process.cwd();
@@ -67,6 +68,17 @@ const SURFACES: readonly Surface[] = [
         }
       } finally {
         await stage.close();
+      }
+    },
+  },
+  {
+    prefix: 'layout:',
+    out: 'src/shared/layoutTips/clips',
+    work: 'layout',
+    ids: TIPS_LAYOUT.map((t) => t.id),
+    async capture(ids, each) {
+      for (const tip of TIPS_LAYOUT.filter((t) => ids.includes(t.id))) {
+        each(tip.id, await tip.capture(BASE));
       }
     },
   },

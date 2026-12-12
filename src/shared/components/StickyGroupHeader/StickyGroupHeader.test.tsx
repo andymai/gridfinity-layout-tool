@@ -141,6 +141,24 @@ describe('StickyGroupHeader', () => {
     expect(link.closest('button')).toBeNull();
   });
 
+  it('shows its tip outside the toggle, before the docs link', () => {
+    render(
+      <StickyGroupHeader
+        title="Layers"
+        docsSection="layoutLayers"
+        tip={<button type="button">Watch a clip</button>}
+      >
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+
+    const tip = screen.getByRole('button', { name: 'Watch a clip' });
+    expect(screen.getByRole('button', { name: /Layers/ })).not.toContainElement(tip);
+    expect(
+      tip.compareDocumentPosition(screen.getByRole('link', { name: 'Open the docs for Layers' }))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('shows no docs link without a section', () => {
     render(
       <StickyGroupHeader title="Layers">

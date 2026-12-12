@@ -12,6 +12,7 @@ import { useCategoryManager } from '../../hooks/useCategoryManager';
 import { Button, IconButton, Input, PlusIcon, XIcon } from '@/design-system';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
+import { LayoutTip } from '@/shared/components/LayoutTip';
 
 interface ColorPaletteGridProps {
   selectedColor: string;
@@ -184,6 +185,7 @@ export function CategoriesPanel() {
         variant="band"
         title={t('common.categories')}
         docsSection="layoutCategories"
+        tip={<LayoutTip tip="categories" feature={t('common.categories')} />}
         actions={actionButtons}
       >
         <PanelSection>
