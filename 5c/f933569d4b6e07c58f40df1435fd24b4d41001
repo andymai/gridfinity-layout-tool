@@ -1,0 +1,74 @@
+scripts/feature-tips/tipsLayout.ts
+  s_9f2edb2d0bf0ec::t_eaed99495b79a0 1-195
+  s_9f2edb2d0bf0ec::t_130ccf71bf289c 196-224
+scripts/feature-tips/capture.ts
+  s_9f2edb2d0bf0ec::t_b77bb7ce85baf3 2-3,6-9,20,74-84
+src/features/categories/components/CategoriesPanel/CategoriesPanel.tsx
+  s_9f2edb2d0bf0ec::t_5596dfd3c204ae 15,188
+src/features/layers/components/LayerPanel/LayerPanel.tsx
+  s_9f2edb2d0bf0ec::t_9e96b62505d9f9 16,100
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_ad4c1336681d3b 1908-1910
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_3857ef36c604bc 1876-1878
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_6a4da87f8d706c 2745-2748
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_0a652d672eaaf3 1876-1878
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_68d5911277a1df 1876-1878
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_00e41ca56f6eea 1876-1878
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_bdbcf5a63f6ec0 1844-1846
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_06c218acabae49 2196-2198
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_845e965bb19475 1844-1846
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_0ffe75f6cef69f 1876-1878
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_6c8414ce21d897 1876-1878
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_48e20b275c9e4a 1940-1942
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_b28706c0091f5b 1876-1878
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_6b0e4ae2587db6 1876-1878
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_109f8795d565ea 1940-1942
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_8ddce3e8b7a662 1844-1846
+src/shared/components/LayoutTip/LayoutTip.test.tsx
+  s_9f2edb2d0bf0ec::t_fbf1fa66b8ff23 1-18
+src/shared/components/LayoutTip/LayoutTip.tsx
+  s_9f2edb2d0bf0ec::t_8e9e24ab3f35e2 1-12
+src/shared/components/LayoutTip/index.ts
+  s_9f2edb2d0bf0ec::t_ec64c9520c5944 1-2
+src/shared/components/StickyGroupHeader/StickyGroupHeader.test.tsx
+  s_9f2edb2d0bf0ec::t_68bcee0309e340 144-161
+src/shared/components/StickyGroupHeader/StickyGroupHeader.tsx
+  s_9f2edb2d0bf0ec::t_28a6c25804d4e2 104-105,128,211,213
+src/shared/layoutTips/index.ts
+  s_9f2edb2d0bf0ec::t_9c2bb07838ffec 1-45
+src/shared/layoutTips/layoutTips.test.ts
+  s_9f2edb2d0bf0ec::t_60174f918d7044 1-5
+src/shell/RightPanel/RightPanel.tsx
+  s_9f2edb2d0bf0ec::t_999e152eee80b0 31,243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5cf933569d4b6e07c58f40df1435fd24b4d41001",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
