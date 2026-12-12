@@ -133,7 +133,7 @@ describe('LabelTabsSection', () => {
     expect(screen.getByRole('button', { name: 'Left', pressed: false })).toBeInTheDocument();
   });
 
-  it('keeps only Label size and the typography link under Tab text', () => {
+  it('keeps only Label size and the shared look link under Tab text', () => {
     useDesignerStore.setState((s) => ({
       params: {
         ...s.params,
@@ -145,7 +145,7 @@ describe('LabelTabsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tab text/, expanded: false }));
 
     expect(screen.getByText('Label size')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open typography' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open shared look' })).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Through-cut' })).not.toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Emboss' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Text depth')).not.toBeInTheDocument();

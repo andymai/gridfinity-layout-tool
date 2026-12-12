@@ -46,10 +46,10 @@ describe('LabelTabTextStyleControls', () => {
     });
   });
 
-  it('shows Label size and the typography link, and no other text style control', () => {
+  it('shows Label size and the shared look link, and no other text style control', () => {
     render(<Harness />);
     expect(screen.getByText('Label size')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open typography' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open shared look' })).toBeInTheDocument();
 
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -57,9 +57,9 @@ describe('LabelTabTextStyleControls', () => {
     expect(screen.queryByRole('button', { name: /^Text color/ })).not.toBeInTheDocument();
   });
 
-  it('opens the Typography section from the link', () => {
+  it('opens the Shared look section from the link', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open typography' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open shared look' }));
     expect(jumpToDesignerControl).toHaveBeenCalledWith('bd-type');
   });
 
