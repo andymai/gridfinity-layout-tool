@@ -11,6 +11,7 @@ sources:
   - src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx
   - src/shared/components/preview/PreviewBackgroundPicker/PreviewBackgroundPicker.tsx
   - src/shared/components/preview/previewPalette.ts
+  - src/shared/webgl/WebGLFallback.tsx
   - src/features/bin-designer/utils/thumbnail.ts
   - src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
   - src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
@@ -144,6 +145,18 @@ The layout editor draws its 3D preview from the layout itself, not from the geom
 Update your browser, or open the Layout Tool in a recent Chrome, Edge, Firefox or Safari. If the message says that the engine failed to load, check your connection. Then click <Ui k="binDesigner.retry" />, or reload the page.
 
 The bin designer and the baseplate generator build each model in your browser, with WebAssembly. An old browser, or a security setting that turns WebAssembly off, stops the engine.
+
+### The preview says that your browser couldn't load 3D rendering
+
+The 3D previews draw with WebGL, which uses your graphics card. This message shows when the browser has WebGL turned off or can't start it.
+
+1. Turn on hardware acceleration in the settings of your browser. Then close and open the browser again.
+2. Update your graphics drivers and your browser.
+3. Try another browser.
+
+<Ui k="webgl.fallback.helpLink" /> opens a page that tests WebGL in your browser.
+
+Does the message say <Ui k="webgl.fallback.lostTitle" />? Then your browser reset its graphics. Click <Ui k="webgl.fallback.reload" />.
 
 ### The preview says the model failed
 

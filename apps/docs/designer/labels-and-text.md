@@ -130,7 +130,7 @@ Inside text reads from inside the bin, so a caption on the back wall faces you w
 
 ## Add floor and lid text
 
-For floor text, open the <Ui k="binDesigner.group.finishing" /> group, turn on <Ui k="binDesigner.floor.text.heading" /> and type the text. It goes on the largest clear part of the floor, away from dividers, scoops and raised floors. A floor has a base under it, so it can't take Through-cut. <Ui k="binDesigner.lid.text.rotation" /> turns the text in quarter turns.
+For floor text, open the <Ui k="binDesigner.group.finishing" /> group, turn on <Ui k="binDesigner.floor.text.heading" /> and type the text. It goes on the largest clear part of the floor, away from dividers, scoops and raised floors. A floor has a base under it, so it can't take Through-cut. A [swappable label plate](./label-plates) cuts Through-cut letters into the plate, not through it. <Ui k="binDesigner.lid.text.rotation" /> turns the text in quarter turns.
 
 <Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Finishing group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
 
