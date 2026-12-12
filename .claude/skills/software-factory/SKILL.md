@@ -71,5 +71,5 @@ GitHub starts few of this repo's cron runs, so the crons are only a backstop. Wh
 
 ## Merge rules
 
-- The main ruleset requires five checks on every PR: Conventional Commit, Build, Unit Tests Complete, Quality, and Factory gate. Quality runs lint, format, the i18n checks, module boundaries, union exhaustiveness, and doc drift in CI. A PR that skipped the pre-commit hook still meets these checks.
+- The main ruleset requires six checks on every PR: Conventional Commit, Build, Unit Tests Complete, Quality, Panel layout, and Factory gate. Quality runs lint, format, the i18n checks, module boundaries, union exhaustiveness, and doc drift in CI. A PR that skipped the pre-commit hook still meets these checks. Panel layout runs `e2e/bin-designer/panel-layout.spec.ts`: a designer control that wraps or spills out of its row fails it, and so does a fault that its `KNOWN_LAYOUT_FAULTS` list still holds after a fix.
 - The `test-integrity` rule in `.greptile/config.json` flags a PR at critical severity when it deletes or loosens an existing assertion or skips a test. The rule also flags a snapshot or fixture update next to the code that it checks. The rule accepts the change when the PR body explains why the old expectation was wrong.

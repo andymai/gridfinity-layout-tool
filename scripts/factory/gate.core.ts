@@ -8,7 +8,13 @@ export const GREPTILE_CHECK = 'Greptile Review';
 /** The app that owns every check a workflow job or a GITHUB_TOKEN creates. */
 export const ACTIONS_APP_ID = 15368;
 /** The main ruleset's required checks, apart from the gate itself. */
-export const REQUIRED_CHECKS = ['Conventional Commit', 'Build', 'Unit Tests Complete', 'Quality'];
+export const REQUIRED_CHECKS = [
+  'Conventional Commit',
+  'Build',
+  'Unit Tests Complete',
+  'Quality',
+  'Panel layout',
+];
 
 export const NUDGE_AFTER_MIN = 15;
 export const HANDOFF_AFTER_MIN = 60;
