@@ -2,6 +2,7 @@ import { PanelSection } from '@/shared/components/PanelSection';
 import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
 import { TypeSection } from '@/features/bin-designer/components/panel/TypeSection';
 import { FloorTextSection } from '@/features/bin-designer/components/panel/FloorTextSection';
+import { TextLinksSection } from '@/features/bin-designer/components/panel/TextLinksSection';
 
 export function TextGroup() {
   const hasText = useDesignHasText();
@@ -11,6 +12,7 @@ export function TextGroup() {
       <PanelSection helpTarget="bd-floor-text">
         <FloorTextSection />
       </PanelSection>
+      <TextLinksSection />
       {hasText && (
         <PanelSection helpTarget="bd-type">
           <TypeSection />

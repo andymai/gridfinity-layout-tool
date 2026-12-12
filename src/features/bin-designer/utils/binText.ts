@@ -15,9 +15,15 @@ import type { BinParams, Cutout } from '../types';
 
 const filled = (text: string | undefined): boolean => (text?.trim() ?? '') !== '';
 
-function cutoutEngravesText(cutout: Cutout): boolean {
+export function cutoutEngravesText(cutout: Cutout): boolean {
   if (cutout.shape !== 'text' && !cutout.engraveLabel) return false;
   return filled(cutout.label) || (cutout.array?.labels?.some(filled) ?? false);
+}
+
+/** How many cutouts, on the bin and its lid, engrave a label. */
+export function engravedCutoutLabelCount(params: BinParams): number {
+  const cutouts = [...params.cutouts, ...(params.lid.cutouts ?? [])];
+  return cutouts.filter(cutoutEngravesText).length;
 }
 
 export function binHasText(params: BinParams): boolean {

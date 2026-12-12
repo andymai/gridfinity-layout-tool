@@ -6,7 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { useTranslation } from '@/i18n';
-import { spanningTabEligible } from '@/shared/types/bin';
+import { spanningCaptionRows } from '@/features/bin-designer/utils/labelTabText';
 import { getFeatureStatus } from '@/shared/constraints';
 import {
   LABEL_TAB_LIP_HEIGHT_DEFAULT_MM,
@@ -622,35 +622,15 @@ export function useLabelTabsSection() {
     });
   }, [compartments, t]);
 
-  // When the tabs span rows the text list follows: one field per row that
-  // actually hosts a spanning tab, judged by the worker's own eligibility, so
-  // no field is offered for a caption that would render nothing.
   const rowTextRows = useMemo(() => {
     if (!spanning) return [];
-    const edges = label.edges ?? 'back';
-    const texts = label.rowTexts ?? [];
-    const fit = {
-      tabDepth: label.depth,
-      inset: label.inset ?? 0,
-      cellD: cutoutInterior(params).innerD / compartments.rows,
-      bothEdges: edges === 'both',
-    };
-    const rows = [];
-    for (let row = 0; row < compartments.rows; row++) {
-      const hosts =
-        ((edges === 'back' || edges === 'both') &&
-          spanningTabEligible(compartments, row, 'back', fit)) ||
-        ((edges === 'front' || edges === 'both') &&
-          spanningTabEligible(compartments, row, 'front', fit));
-      if (!hosts) continue;
-      rows.push({
-        row,
-        label: t('binDesigner.rowNumberLabel', { n: row + 1 }),
-        value: texts[row] ?? '',
-      });
-    }
-    return rows;
-  }, [spanning, label.edges, label.rowTexts, label.depth, label.inset, params, compartments, t]);
+    const texts = params.label.rowTexts ?? [];
+    return spanningCaptionRows(params).map((row) => ({
+      row,
+      label: t('binDesigner.rowNumberLabel', { n: row + 1 }),
+      value: texts[row] ?? '',
+    }));
+  }, [spanning, params, t]);
 
   // The build's own verdict on which captions overflow, reported alongside the
   // mesh because the drop leaves no trace in it. Absent while a generation is
