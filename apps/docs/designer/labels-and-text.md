@@ -135,11 +135,11 @@ For floor text, open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k=
 
 <Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Text group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
 
-For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. Then open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.lid.section.text" /> after the wall text, and type the text. Open its style row and pick a point in <Ui k="binDesigner.lid.text.anchor" /> to move the text on the lid, for example to its top-left corner. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
+For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. Then open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.lid.section.text" /> after the wall text, and type the text. Open its style row and pick a point in <Ui k="binDesigner.type.anchor" /> to move the text on the lid, for example to its top-left corner. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
 
 ## Give a caption its own style
 
-Wall, lid and floor text each show a style row under the text box. The row says <Ui k="binDesigner.captionStyle.shared" /> while the caption follows the <Ui k="binDesigner.type.sharedLook" /> section. Click the row to open the finish and the position, and for lid and floor text the rotation. Once you change one of them, the row names the caption's finish and position, for example Emboss, Top left. <Ui k="common.reset" /> drops the caption's own style, so it follows the shared style again. The text color is set in the <Ui k="binDesigner.type.sharedLook" /> section and in [Colors](./colors).
+Wall, lid and floor text each show a style row under the text box. While the caption uses the settings of the <Ui k="binDesigner.type.sharedLook" /> section, the row says <Ui k="binDesigner.captionStyle.shared" />. Click the row to open the finish and the position, and for lid and floor text the rotation. Once you change one of them, the row names the caption's finish and position, for example Emboss, Top left. <Ui k="common.reset" /> drops the caption's own style, so it uses the shared look again. The text color is set in the <Ui k="binDesigner.type.sharedLook" /> section and in [Colors](./colors).
 
 ## Use label suggestions
 

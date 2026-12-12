@@ -857,7 +857,11 @@ const lidNeedsLip: Shot = {
     const top =
       (
         await s.box(
-          s.page.getByRole('heading', { name: label('binDesigner.group.top'), exact: true })
+          // The group heading's name also holds its changed dot and its summary.
+          s.page.getByRole('heading', {
+            level: 2,
+            name: new RegExp(`^${label('binDesigner.group.top')}\\b`),
+          })
         )
       ).y - 4;
     const end = await s.box(fix);
@@ -1039,10 +1043,9 @@ const wallCutouts: Shot = {
       await s.ui.click(sw);
       await s.ui.hold(0.5);
       await s.ui.click(
-        s.page.getByRole('button', {
-          name: label('binDesigner.wallCutouts.shape.scoop'),
-          exact: true,
-        })
+        s.page
+          .getByRole('radiogroup', { name: label('binDesigner.wallCutouts'), exact: true })
+          .getByRole('radio', { name: label('binDesigner.wallCutouts.shape.scoop'), exact: true })
       );
       await s.ui.hold(0.3);
       await s.ui.click(walls('front').first());
@@ -1077,7 +1080,9 @@ const handles: Shot = {
       await s.ui.click(sw);
       await s.ui.hold(0.5);
       await s.ui.click(
-        s.page.getByRole('button', { name: label('binDesigner.handles.shape.oval'), exact: true })
+        s.page
+          .getByRole('radiogroup', { name: label('binDesigner.handles.shape'), exact: true })
+          .getByRole('radio', { name: label('binDesigner.handles.shape.oval'), exact: true })
       );
       await s.ui.hold(0.3);
       await bringUp(s, front, area);

@@ -593,7 +593,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     locale: 'de',
     turns: ['Wie füge ich einem Behälter einen Deckel hinzu?'],
     sources: ['/designer/lids'],
-    expect: 'In German: open the lid group, turn on the lid, and pick how it attaches.',
+    expect: 'In German: open the Top group, turn on the lid, and pick how it attaches.',
   },
   {
     id: 'X02',
