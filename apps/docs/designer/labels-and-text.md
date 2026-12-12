@@ -135,7 +135,7 @@ For floor text, open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k=
 
 <Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Text group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
 
-For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group, then turn on <Ui k="binDesigner.lid.section.text" />. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
+For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. Then open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.lid.section.text" /> after the wall text, and type the text. Pick a point in <Ui k="binDesigner.lid.text.anchor" /> to move the text on the lid, for example to its top-left corner. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
 
 ## Use label suggestions
 

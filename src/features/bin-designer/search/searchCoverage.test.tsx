@@ -15,6 +15,7 @@ const ALL_AVAILABLE: ControlAvailabilityContext = {
   hasText: true,
   splitOptionsShown: true,
   slideTrayEnabled: true,
+  lidEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
 };

@@ -23,6 +23,8 @@ export interface ControlAvailabilityContext {
   readonly splitOptionsShown: boolean;
   /** The `sliding_tray` labs flag — the slide-tray section only mounts when on. */
   readonly slideTrayEnabled: boolean;
+  /** The bin has a lid: the Text group mounts lid text only then. */
+  readonly lidEnabled: boolean;
   /** A bin that can take cutouts: when a "Scan a tool" entry renders. */
   readonly scanAvailable: boolean;
   /** {@link scanAvailable} on desktop: when an "Add a tool set" entry renders. */
@@ -32,7 +34,7 @@ export interface ControlAvailabilityContext {
 /**
  * The conditionally-mounted controls; everything else has an always-mounted
  * marker. Label tabs need a standard style; typography needs text on the bin;
- * the slide tray is behind a labs flag.
+ * lid text needs a lid; the slide tray is behind a labs flag.
  */
 export function isDesignerControlAvailable(
   controlId: string,
@@ -45,6 +47,8 @@ export function isDesignerControlAvailable(
       return ctx.hasText;
     case 'bd-slide-tray':
       return ctx.slideTrayEnabled;
+    case 'bd-lid-text':
+      return ctx.lidEnabled;
     case SCAN_TOOL_TARGET:
       return ctx.scanAvailable;
     case TOOL_SET_TARGET:

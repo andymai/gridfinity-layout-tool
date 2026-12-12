@@ -1,0 +1,75 @@
+/**
+ * A caption on the lid's top face. Lives in the Text group and shows only while
+ * the bin has a lid; the worker places it on the clear area of the plate.
+ */
+
+import type { TextMode } from '@/features/bin-designer/types';
+import type { TextSurface } from '@/features/bin-designer/utils/flatTextContrast';
+import { FeatureToggle } from '../FeatureToggle';
+import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
+import { AnchorPicker } from '../../controls/AnchorPicker';
+import { DependencyHint, Hint, TextColorControl, TextFinishGrid } from '../shared';
+import { LidTextRotation } from './LidTextRotation';
+import { useLidTextSection } from './useLidTextSection';
+
+const TEXT_MODE_OPTIONS: readonly TextMode[] = ['engrave', 'emboss', 'through-cut'] as const;
+const LID_SURFACE: readonly TextSurface[] = ['lid'];
+
+export function LidTextSection() {
+  const { state, handlers, t } = useLidTextSection();
+
+  return (
+    <div className="space-y-2">
+      <FeatureToggle
+        label={t('binDesigner.lid.section.text')}
+        checked={state.isOpen}
+        onChange={handlers.toggleLidText}
+        disabledReason={state.disabledReason}
+        primaryControls={
+          <>
+            <CompartmentTextInput
+              multiline
+              committedValue={state.lidText}
+              compartmentId={0}
+              placeholder={t('binDesigner.lid.text.placeholder')}
+              ariaLabel={t('binDesigner.lid.text.aria')}
+              onCommit={handlers.commitLidText}
+            />
+            {state.hasLidText && (
+              <>
+                <TextFinishGrid
+                  modes={TEXT_MODE_OPTIONS}
+                  value={state.textMode}
+                  onChange={handlers.setTextMode}
+                />
+                {state.textMode === 'through-cut' && (
+                  <Hint>{t('binDesigner.textMode.throughCutStencilNote')}</Hint>
+                )}
+                <AnchorPicker
+                  value={state.anchor}
+                  onChange={handlers.setAnchor}
+                  label={t('binDesigner.lid.text.anchor')}
+                />
+                <LidTextRotation />
+                <TextColorControl surfaces={LID_SURFACE} flat={state.textMode === 'flat'} />
+                {state.onTrayFloor && <Hint>{t('binDesigner.lid.text.trayHint')}</Hint>}
+                {state.onStackLipFloor && <Hint>{t('binDesigner.lid.text.stackLipHint')}</Hint>}
+                {state.embossBlocksStacking && (
+                  <Hint info={t('binDesigner.lid.text.stackLipEmbossWarningDetail')}>
+                    {t('binDesigner.lid.text.stackLipEmbossWarning')}
+                  </Hint>
+                )}
+              </>
+            )}
+          </>
+        }
+      />
+      {state.disabledByStackGrid && (
+        <DependencyHint
+          actionLabel={t('binDesigner.lid.text.useStackLipOnly')}
+          onAction={handlers.toggleStackLipOnly}
+        />
+      )}
+    </div>
+  );
+}

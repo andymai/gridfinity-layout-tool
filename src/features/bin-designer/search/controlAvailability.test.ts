@@ -10,6 +10,7 @@ const baseCtx: ControlAvailabilityContext = {
   hasText: true,
   splitOptionsShown: true,
   slideTrayEnabled: true,
+  lidEnabled: true,
   scanAvailable: true,
   toolSetAvailable: true,
 };
@@ -23,10 +24,18 @@ describe('isDesignerControlAvailable', () => {
         hasText: false,
         splitOptionsShown: false,
         slideTrayEnabled: false,
+        lidEnabled: false,
         scanAvailable: false,
         toolSetAvailable: false,
       })
     ).toBe(true);
+  });
+
+  it('offers lid text only while the bin has a lid', () => {
+    expect(isDesignerControlAvailable('bd-lid-text', baseCtx)).toBe(true);
+    expect(isDesignerControlAvailable('bd-lid-text', { ...baseCtx, lidEnabled: false })).toBe(
+      false
+    );
   });
 
   it('offers Add a tool set only where its entry renders', () => {

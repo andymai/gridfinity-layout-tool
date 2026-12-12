@@ -48,6 +48,29 @@ describe('TextGroup', () => {
     expect(type).toBeGreaterThan(floorText);
   });
 
+  it('shows walls, lid, floor text and typography in that order when the lid is on', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+        surfaceText: { lidText: 'Fuses' },
+      },
+    });
+    const { container } = render(<TextGroup />);
+    expect(helpTargets(container)).toEqual([
+      'bd-wall-text',
+      'bd-lid-text',
+      'bd-floor-text',
+      'bd-type',
+    ]);
+  });
+
+  it('hides the lid block while the bin has no lid', () => {
+    const { container, queryByRole } = render(<TextGroup />);
+    expect(container.querySelector('[data-help-target="bd-lid-text"]')).toBeNull();
+    expect(queryByRole('switch', { name: 'binDesigner.lid.section.text' })).toBeNull();
+  });
+
   it('places the links after floor text and before typography', () => {
     useDesignerStore.setState({
       params: {
