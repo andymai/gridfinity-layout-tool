@@ -101,6 +101,8 @@ A bin that uses a saved design has a front and a back, so the Layout Tool also t
 
 Need a bin between two sizes? Turn on <Ui k="sidebar.halfBinMode" /> in the left panel, or press <kbd>H</kbd>. Bins can then have sizes and positions in half grid units. The arrow keys move a bin with a half-unit size or position by half a unit.
 
+<Screenshot id="layouts-placing-bins-half-units" alt="H turns on half-grid mode. A drag draws a bin 1.5 units wide and 2 deep, and the right arrow key moves it half a unit." spec="Clip. Layout editor on desktop. Layout with a 6 by 4 drawer, four bins on the left and an empty area on the right. Press H, drag across an area 1.5 units wide and 2 deep, then press the right arrow key. Crop to the grid." />
+
 Half-grid mode doesn't change the feet under a bin. For a denser grid of feet, see [Use half-size feet](../designer/base#use-half-size-feet).
 
 To turn the mode off, every bin needs a whole-unit size and position. If a bin doesn't have them, the switch and <kbd>H</kbd> open the same dialog. Click <Ui k="halfBinBlocked.confirm" /> to put those bins in the stash, or <Ui k="common.cancel" /> to keep the mode on.

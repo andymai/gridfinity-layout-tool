@@ -2669,6 +2669,106 @@ const drawerHeightCheck: Shot = {
   },
 };
 
+const LAYERED_BENCH: FixtureLayout = {
+  ...WORKBENCH,
+  layers: [
+    { name: 'Layer 1', height: 6 },
+    { name: 'Layer 2', height: 3 },
+  ],
+  bins: [
+    ...(WORKBENCH.bins ?? []),
+    { x: 0, y: 0, w: 2, d: 2, h: 3, label: 'Pencils', cat: 'Hand tools', layer: 1 },
+  ],
+};
+
+const layersActive: Shot = {
+  id: 'layouts-layers-active',
+  kind: 'clip',
+  async take(s) {
+    await openQuiet(s, LAYERED_BENCH);
+    const panel = await s.box(s.page.locator('aside').first());
+    const col = await s.box(
+      s.page.getByRole('button', {
+        name: label('grid.selectColumnAria', { column: 4 }),
+        exact: true,
+      })
+    );
+    const top = 48;
+    const area: Rect = {
+      x: panel.x,
+      y: top,
+      width: col.x + col.width + 12 - panel.x,
+      height: col.y + col.height + 8 - top,
+    };
+    const upper = s.page.locator('aside').first().getByText('Layer 2', { exact: true }).first();
+    const row = await s.box(upper);
+    const rest = stripRest(panel, row.y + 70);
+    await s.ui.park(...rest);
+    await s.take(area, async () => {
+      await s.ui.hold(0.5);
+      await s.ui.click(upper);
+      await s.ui.moveTo(...rest);
+      await s.ui.hold(0.6);
+      s.poster();
+      await s.ui.hold(0.8);
+      await s.keys('s', 'S');
+      await s.ui.hold(1.1);
+      await s.keys('w', 'W');
+      await s.ui.hold(1.4);
+    });
+  },
+};
+
+/** Screen point of a grid position in units, from the front-left corner of the grid. */
+async function gridPoint(s: DocsSession, x: number, y: number): Promise<[number, number]> {
+  const [ax, ay] = await cellCenter(s, 1, 1);
+  const [bx, by] = await cellCenter(s, 2, 2);
+  return [ax + (x - 0.5) * (bx - ax), ay + (y - 0.5) * (by - ay)];
+}
+
+const placingHalfUnits: Shot = {
+  id: 'layouts-placing-bins-half-units',
+  kind: 'clip',
+  async take(s) {
+    await openQuiet(s, DRAW_DRAWER);
+    const area = await gridFrame(s, DRAW_DRAWER);
+    // Read before H: the pitch of one unit stays, but the row and column buttons change.
+    const from = await gridPoint(s, 2.25, 1.25);
+    const to = await gridPoint(s, 3.25, 2.75);
+    await parkBelow(s, DRAW_DRAWER, 0.75);
+    await s.take(area, async () => {
+      await s.ui.hold(0.4);
+      await s.keys('h', 'H');
+      await s.ui.hold(0.6);
+      await s.ui.drag(from, to, 18);
+      await parkAway(s, DRAW_DRAWER, 0.75);
+      await s.ui.hold(0.6);
+      await s.keys('ArrowRight', '\u2192');
+      s.poster();
+      await s.ui.hold(1.6);
+    });
+  },
+};
+
+/** The workbench with baseplate padding, which the fixture format has no field for. */
+function paddedFile(): object {
+  const file = layoutFile(WORKBENCH) as Record<string, unknown>;
+  file.baseplateParams = { paddingLeft: 17, paddingRight: 17, paddingFront: 9, paddingBack: 9 };
+  return file;
+}
+
+const drawerMargin: Shot = {
+  id: 'layouts-drawer-setup-margin',
+  kind: 'still',
+  async take(s) {
+    await installAppImport(s);
+    await s.open('/', grid);
+    await s.importLayouts([paddedFile()], grid);
+    await quietHints(s);
+    await s.still(await gridFrame(s, WORKBENCH));
+  },
+};
+
 export const LAYOUTS: readonly Shot[] = [
   placingStash,
   placingDraw,
@@ -2708,4 +2808,7 @@ export const LAYOUTS: readonly Shot[] = [
   drawerCeiling,
   categoriesPanel,
   organizingManager,
+  layersActive,
+  placingHalfUnits,
+  drawerMargin,
 ];

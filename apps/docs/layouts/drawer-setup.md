@@ -95,6 +95,8 @@ The gap between the grid and the drawer walls is the **margin**. A baseplate can
 
 When the layout has padding, a dashed band around the grid shows the margin to scale. You can't place bins in the band.
 
+<Screenshot id="layouts-drawer-setup-margin" alt="A 9 by 7 grid of bins with a dashed band around it. The band is wider at the left and right than at the front and back." spec="Layout editor on desktop. Workbench layout with a 9 by 7 drawer, with baseplate padding of 17 mm at the left and right and 9 mm at the front and back. Crop to the grid, its band and the row and column numbers." />
+
 ### Extend edge bins into the margin
 
 Want to use that space? A bin that touches a padded edge can grow its walls out into the margin. The inside of the bin grows with its walls, so the bin holds more.
