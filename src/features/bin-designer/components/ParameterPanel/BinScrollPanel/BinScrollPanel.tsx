@@ -18,8 +18,11 @@ import { HELP_JUMP_EVENT_PREFIX, type HelpJumpEventDetail } from '@/shared/help/
 import { useDesignerStore } from '@/features/bin-designer/store';
 
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
-import { SetDefaultFooter } from '../../panel/SetDefaultFooter';
-import { modifiedGroups, type PanelGroup } from '../groupModified';
+import { SetDefaultFooter } from '@/features/bin-designer/components/panel/SetDefaultFooter';
+import {
+  modifiedGroups,
+  type PanelGroup,
+} from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import {
   ShapeGroup,
   LidGroup,
