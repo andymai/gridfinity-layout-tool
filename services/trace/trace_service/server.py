@@ -150,6 +150,9 @@ async def _refuse(send, status: int, detail: str) -> None:
     await send({'type': 'http.response.body', 'body': body})
 
 
+
+WARM_EVERY_S = 60
+
 def create_app(secret: str, allowed_origins: list[str], spent=None, app_origin: str | None = None) -> ASGIApp:
     """`spent` keeps each token to one trace: by default per process; a host with
     several containers passes one they all share."""
@@ -157,8 +160,8 @@ def create_app(secret: str, allowed_origins: list[str], spent=None, app_origin: 
     store = spent or tokens.SpentNonces()
 
     # Wakes a container when a scan opens, so it is ready when the photo comes.
-    # The token stays good for the photo, but wakes only once: a token that
-    # could call this again and again would keep a paid GPU up for its life.
+    # The token stays good for the photo, and wakes at most once a minute: an
+    # open scan keeps its GPU up that way, and for no longer than the token's life.
     @app.get('/warm', status_code=204)
     async def warm(authorization: str | None = Header(None)) -> Response:
         token = (authorization or '').removeprefix('Bearer ').strip()
@@ -168,12 +171,12 @@ def create_app(secret: str, allowed_origins: list[str], spent=None, app_origin: 
         except tokens.TokenError as error:
             raise HTTPException(status_code=401, detail=str(error)) from error
         try:
-            fresh = await _spend(store, f'warm:{nonce}', exp, now)
+            fresh = await _spend(store, f'warm:{nonce}:{int(now // WARM_EVERY_S)}', exp, now)
         except Exception as error:
             logging.exception('nonce store failed')
             raise HTTPException(status_code=503, detail='try again later') from error
         if not fresh:
-            raise HTTPException(status_code=401, detail='token already woke the server')
+            raise HTTPException(status_code=401, detail='token already woke the server this minute')
         return Response(status_code=204)
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does

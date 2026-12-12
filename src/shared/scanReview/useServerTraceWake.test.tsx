@@ -6,7 +6,8 @@ import { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 const server = vi.hoisted(() => ({ on: true }));
 
 const warm = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('./serverTrace', () => ({ warmServerTrace: warm }));
+const keepWarm = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('./serverTrace', () => ({ warmServerTrace: warm, keepServerWarm: keepWarm }));
 
 vi.mock('./serverTraceConsent', async () => {
   const { create } = await import('zustand');
@@ -41,6 +42,29 @@ describe('useServerTraceWake', () => {
     const { rerender } = renderHook(() => useServerTraceWake());
     rerender();
     expect(warm).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the GPU up while the scan stays open and in view, and stops when it closes', () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    try {
+      keepWarm.mockClear();
+      const { unmount } = renderHook(() => useServerTraceWake());
+      vi.advanceTimersByTime(60_000);
+      expect(keepWarm).toHaveBeenCalledTimes(3);
+
+      visibility.mockReturnValue('hidden');
+      vi.advanceTimersByTime(60_000);
+      expect(keepWarm).toHaveBeenCalledTimes(3);
+
+      visibility.mockReturnValue('visible');
+      unmount();
+      vi.advanceTimersByTime(60_000);
+      expect(keepWarm).toHaveBeenCalledTimes(3);
+    } finally {
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 

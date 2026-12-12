@@ -590,6 +590,171 @@ describe('outlinesFromServer', () => {
   });
 });
 
+describe('keepServerWarm', () => {
+  const warms = () => mocks.fetch.mock.calls.filter(([url]) => String(url).endsWith('/warm'));
+
+  async function traced() {
+    mocks.fetch.mockResolvedValueOnce(granted(600));
+    streams([done([tool(400, 300, 1200, 600)])]);
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toHaveLength(1);
+    mocks.fetch.mockResolvedValue(new Response(null, { status: 204 }));
+  }
+
+  it('pings the GPU of the last photo about every 80 s, until its token runs out', async () => {
+    vi.useFakeTimers();
+    try {
+      await traced();
+      await vi.advanceTimersByTimeAsync(70_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(1);
+      expect(warms()[0]).toEqual([
+        'https://trace.example/warm',
+        expect.objectContaining({ headers: { Authorization: 'Bearer tok' } }),
+      ]);
+
+      // Pings at 85 s apart reach 595 s, inside the token's 600 s.
+      for (let i = 0; i < 10; i++) {
+        await vi.advanceTimersByTimeAsync(85_000);
+        await client.keepServerWarm();
+      }
+      expect(warms()).toHaveLength(7);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts no GPU: nothing before a request, after the idle window, or while the server rests', async () => {
+    vi.useFakeTimers();
+    try {
+      await client.keepServerWarm();
+      expect(mocks.fetch).not.toHaveBeenCalled();
+
+      await traced();
+      await vi.advanceTimersByTimeAsync(125_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(0);
+
+      vi.resetModules();
+      client = await import('./serverTrace');
+      const consent = await import('./serverTraceConsent');
+      await traced();
+      consent.setRest({ reason: 'paused', until: Date.now() + 3_600_000 });
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(0);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    [
+      'a network failure',
+      () => mocks.fetch.mockRejectedValueOnce(new TypeError('Failed to fetch')),
+    ],
+    ["Modal's 503", () => mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))],
+  ])('stops the pings after %s, so that a later ping starts no GPU', async (_, fail) => {
+    vi.useFakeTimers();
+    try {
+      await traced();
+      fail();
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps pinging after a 401, which the service itself sent', async () => {
+    vi.useFakeTimers();
+    try {
+      await traced();
+      mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(2);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends no ping after the reader says Never', async () => {
+    vi.useFakeTimers();
+    const consent = await import('./serverTraceConsent');
+    try {
+      await traced();
+      consent.useServerTrace.setState({ answer: 'declined' });
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(0);
+    } finally {
+      consent.useServerTrace.setState({ answer: null });
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('wakes the server again with the kept token when a scan opens after the idle window', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetch
+        .mockResolvedValueOnce(granted(600))
+        .mockResolvedValue(new Response(null, { status: 204 }));
+      await client.warmServerTrace();
+      expect(warms()).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      await client.warmServerTrace();
+      expect(warms()).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(120_000);
+      await client.warmServerTrace();
+      expect(warms()).toHaveLength(2);
+      expect(warms()[1][1]).toMatchObject({ headers: { Authorization: 'Bearer tok' } });
+      const tokens = mocks.fetch.mock.calls.filter(([url]) =>
+        String(url).endsWith('/api/trace-token')
+      );
+      expect(tokens).toHaveLength(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a wake-up's GPU up with its token until the photo comes", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetch
+        .mockResolvedValueOnce(granted(600))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValue(new Response(null, { status: 204 }));
+      await client.warmServerTrace();
+      await vi.advanceTimersByTimeAsync(85_000);
+      await client.keepServerWarm();
+      expect(warms()).toHaveLength(2);
+      expect(warms()[1][1]).toMatchObject({ headers: { Authorization: 'Bearer tok' } });
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('warmServerTrace', () => {
   it('wakes the server with a token that then carries the photo', async () => {
     mocks.fetch

@@ -11,10 +11,12 @@ import {
 } from '@/shared/scanTrace';
 import {
   TRACE_TOKEN_ENDPOINT,
+  activeRest,
   markUnreachable,
   restFrom,
   serverTraceAllowed,
   setRest,
+  useServerTrace,
 } from './serverTraceConsent';
 import { isRecord, replyFrom, ringFrom, serverAsk, serverTraces } from './serverTraceShapes';
 import type { Reply } from './serverTraceShapes';
@@ -57,6 +59,20 @@ const READY_POLL_MS = 2_000;
 const READY_TIMEOUT_MS = 5_000;
 
 const warmUrl = (traceUrl: string): string => traceUrl.replace(/\/trace$/, '/warm');
+
+/**
+ * The service stops a container this long after its last request
+ * (`scaledown_window` in services/trace/modal_app.py).
+ */
+export const SERVICE_IDLE_MS = 120_000;
+
+/** An open scan pings its GPU this long after its last request, well inside the idle window. */
+const KEEP_WARM_MS = 80_000;
+
+let lastRequest: number | null = null;
+
+/** The token of the last photo that this tab sent, for the pings that keep its GPU up. */
+let sentWith: Access | null = null;
 
 const pause = (ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
@@ -208,6 +224,8 @@ async function wake(): Promise<void> {
   const access = await arriving;
   arriving = null;
   if (!access) return;
+  // A cold service fails this request in the browser, but Modal still starts a container for it.
+  lastRequest = Date.now();
   try {
     await fetch(warmUrl(access.url), {
       headers: { Authorization: `Bearer ${access.token}` },
@@ -218,10 +236,49 @@ async function wake(): Promise<void> {
   }
 }
 
-/** The token a wake-up keeps for the next photo; null when it takes none. Never rejects. */
+/**
+ * Keeps the GPU that this tab woke or used up while its scan stays open, so
+ * the next photo finds it warm. It pings only a container that is still up,
+ * and only with a token that this tab holds, so it starts no GPU and lasts no
+ * longer than that token. A ping that no container answers ends the pings
+ * until the next request. Never rejects.
+ */
+export async function keepServerWarm(): Promise<void> {
+  const now = Date.now();
+  if (lastRequest === null || activeRest() !== null) return;
+  if (useServerTrace.getState().answer === 'declined') return;
+  const idle = now - lastRequest;
+  if (idle < KEEP_WARM_MS || idle >= SERVICE_IDLE_MS) return;
+  const access = [kept, sentWith]
+    .filter((held): held is Access => held !== null && held.expiresAt > now)
+    .sort((a, b) => b.expiresAt - a.expiresAt)
+    .at(0);
+  if (!access) return;
+  lastRequest = now;
+  try {
+    const response = await fetch(warmUrl(access.url), {
+      headers: { Authorization: `Bearer ${access.token}` },
+      signal: timeoutSignal(READY_TIMEOUT_MS),
+    });
+    // Modal's own 503 says that no container took the ping. A 401 came from the service.
+    if (response.status >= 500) lastRequest = null;
+  } catch {
+    lastRequest = null;
+  }
+}
+
+/**
+ * The token a wake-up sends and keeps for the next photo; null when it takes
+ * none. A kept token wakes the service again once its container may be gone.
+ * Never rejects.
+ */
 async function wakeToken(): Promise<Access | null> {
   try {
-    if (fresh(kept) || !(await serverTraceAllowed())) return null;
+    if (!(await serverTraceAllowed())) return null;
+    if (fresh(kept)) {
+      const up = lastRequest !== null && Date.now() - lastRequest < SERVICE_IDLE_MS;
+      return up ? null : kept;
+    }
     const access = await requestAccess();
     if (access) kept = access;
     return access;
@@ -363,6 +420,7 @@ export async function outlinesFromServer(
       signal?.removeEventListener('abort', stop);
       return end === 'aborted' && !signal?.aborted ? 'timeout' : end;
     };
+    sentWith = access;
     let end = await send();
     // A photo the network lost before the service took it left the token
     // unspent, so it goes again once the service answers: a cold service had
@@ -373,6 +431,7 @@ export async function outlinesFromServer(
       if (!(await untilReady(access, deadline, startBy, signal))) break;
       end = await send();
     }
+    lastRequest = Date.now();
     if ((end === 'lost' || end === 'timeout') && !seen.started && !signal?.aborted) {
       markUnreachable();
     }
