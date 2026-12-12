@@ -1,12 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 interface Workflow {
   'run-name'?: string;
   concurrency?: { group?: string };
-  jobs: Record<string, { steps?: { env?: Record<string, string> }[] }>;
+  jobs: Record<string, { steps?: { name?: string; run?: string; env?: Record<string, string> }[] }>;
 }
 
 const WORKFLOWS = join(import.meta.dirname, '../../.github/workflows');
@@ -43,5 +45,75 @@ describe('the worker runs that heldTargets reads', () => {
           e.FACTORY_BASE_REF === '${{ github.event.repository.default_branch }}'
       )
     ).toBe(true);
+  });
+});
+
+describe('the worker step that installs subprocess isolation', () => {
+  const run = Object.values(workflow('factory-worker.yml').jobs)
+    .flatMap((job) => job.steps ?? [])
+    .find((step) => step.name === 'Install subprocess isolation')?.run;
+  const dirs: string[] = [];
+
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  const executable = (path: string, body: string): void => {
+    writeFileSync(path, `#!/bin/sh\n${body}\n`);
+    chmodSync(path, 0o755);
+  };
+
+  /** Runs the step with stand-ins for sudo and apt-get, which log each call. */
+  function runStep(apt: { update: boolean; install: boolean; tools: boolean }) {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-isolation-'));
+    dirs.push(dir);
+    const bin = join(dir, 'bin');
+    const tools = join(dir, 'tools');
+    mkdirSync(bin);
+    mkdirSync(tools);
+    const log = join(dir, 'apt.log');
+    executable(join(bin, 'sudo'), 'exec "$@"');
+    executable(join(bin, 'sleep'), ':');
+    executable(join(bin, 'sysctl'), ':');
+    executable(
+      join(bin, 'apt-get'),
+      `echo "$1" >> '${log}'\n[ "$1" = update ] && exit ${apt.update ? 0 : 100}\nexit ${apt.install ? 0 : 100}`
+    );
+    if (apt.tools) {
+      executable(join(tools, 'bwrap'), ':');
+      executable(join(tools, 'socat'), ':');
+    }
+    const script = join(dir, 'step.sh');
+    writeFileSync(script, run ?? '');
+    const result = spawnSync('/bin/bash', ['-e', script], {
+      env: { PATH: `${bin}:${tools}` },
+      encoding: 'utf8',
+    });
+    const calls = readFileSync(log, 'utf8').trim().split('\n');
+    return { status: result.status, calls, output: result.stdout };
+  }
+
+  it('goes on to the install when every update fails', () => {
+    const { status, calls } = runStep({ update: false, install: true, tools: true });
+    expect(status).toBe(0);
+    expect(calls).toEqual(['update', 'update', 'update', 'install']);
+  });
+
+  it('stops trying once a command works', () => {
+    const { status, calls } = runStep({ update: true, install: true, tools: true });
+    expect(status).toBe(0);
+    expect(calls).toEqual(['update', 'install']);
+  });
+
+  it('fails when the install keeps failing', () => {
+    const { status, calls } = runStep({ update: true, install: false, tools: false });
+    expect(status).not.toBe(0);
+    expect(calls).toEqual(['update', 'install', 'install', 'install']);
+  });
+
+  it('fails when bubblewrap or socat is missing after the install', () => {
+    const { status, output } = runStep({ update: true, install: true, tools: false });
+    expect(status).not.toBe(0);
+    expect(output).toContain('bubblewrap or socat is not installed');
   });
 });

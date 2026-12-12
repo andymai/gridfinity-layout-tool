@@ -151,10 +151,26 @@ jobs:
       # The action installs bubblewrap only when allowed_non_write_users is set.
       # With it, the scrub below also puts the agent's commands in their own PID
       # namespace, so they cannot read the OAuth token from the Claude process.
+      # A third-party source on the runner image can fail to refresh while the
+      # Ubuntu sources refresh fine, so each apt command gets three tries and the
+      # step goes on. It still fails when bubblewrap or socat is missing, so the
+      # agent never runs without isolation.
       - name: Install subprocess isolation
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends bubblewrap socat
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && break
+            echo "::warning::apt-get update failed on try $attempt of 3."
+            [ "$attempt" = 3 ] || sleep $((attempt * 10))
+          done
+          for attempt in 1 2 3; do
+            sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            echo "::warning::apt-get install failed on try $attempt of 3."
+            [ "$attempt" = 3 ] || sleep $((attempt * 10))
+          done
+          if ! command -v bwrap >/dev/null || ! command -v socat >/dev/null; then
+            echo '::error::bubblewrap or socat is not installed, so the agent cannot run isolated.'
+            exit 1
+          fi
           if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
