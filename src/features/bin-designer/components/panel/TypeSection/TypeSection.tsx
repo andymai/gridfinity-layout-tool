@@ -284,8 +284,7 @@ export function TypeSection() {
             onChange={handlers.setAnchor}
             caption={t('binDesigner.type.anchor')}
           />
-          <div>
-            <FieldLabel>{t('binDesigner.type.tracking')}</FieldLabel>
+          <Field label={t('binDesigner.type.tracking')}>
             <div className="space-y-1">
               <Slider
                 value={style.tracking}
@@ -301,7 +300,7 @@ export function TypeSection() {
                 onChange={() => handlers.setAutoTracking(!style.autoTracking)}
               />
             </div>
-          </div>
+          </Field>
           <Field label={t('binDesigner.type.lineScale')}>
             <Stepper
               aria-label={t('binDesigner.type.lineScale')}

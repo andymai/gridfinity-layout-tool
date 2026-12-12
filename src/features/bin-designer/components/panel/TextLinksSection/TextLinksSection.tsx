@@ -70,7 +70,7 @@ export function TextLinksSection() {
               onClick={() => jumpToDesignerControl(link.controlId)}
             >
               <span className="whitespace-nowrap text-xs text-content-secondary">{link.name}</span>
-              <span className="flex items-center gap-1 whitespace-nowrap text-xs font-normal tabular-nums text-content-tertiary">
+              <span className="flex items-center gap-1 whitespace-nowrap text-xs tabular-nums text-content-tertiary">
                 {link.count}
                 <ChevronDownIcon size="xs" className="-rotate-90" />
               </span>
