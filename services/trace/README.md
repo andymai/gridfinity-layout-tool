@@ -25,7 +25,7 @@ it cannot.
 
 `server.py`: `POST /trace` with `Authorization: Bearer <token>` and a multipart
 body of `photo`, and optional `region` and `hints` as JSON. A token comes from
-the app's `POST /api/trace-token` and lasts 5 minutes; `tokens.py` checks it
+the app's `POST /api/trace-token` and lasts 10 minutes; `tokens.py` checks it
 with the secret the two share (format in its docstring, kept in step with
 `api/_lib/traceToken.ts`). A token starts one trace: `SpentNonces` keeps each
 nonce until its token expires, per process.

@@ -282,7 +282,7 @@ describe('photo scan tools', () => {
         expiresInSeconds: number;
       };
       expect(data.url).toBe(`${SERVICE}/photo`);
-      expect(data.expiresInSeconds).toBe(300);
+      expect(data.expiresInSeconds).toBe(600);
       expect(traceTokenValid(SECRET, data.token, Math.floor(Date.now() / 1000))).toBe(true);
       const claims = JSON.parse(Buffer.from(data.token.split('.')[1], 'base64url').toString()) as {
         scan?: string;
