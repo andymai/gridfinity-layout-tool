@@ -440,6 +440,15 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/printing/file-formats', '/printing/slicers'],
     expect: 'The format that the pages recommend for that slicer, with the reason they give.',
   },
+  {
+    id: 'S13',
+    group: 'synthesis',
+    page: '/baseplates/splitting',
+    turns: ['My baseplate fits my print bed in one piece. Which connector style should I pick?'],
+    sources: ['/reference/glossary', '/baseplates/splitting'],
+    expect:
+      'Says that a plate that prints in one piece needs no connector, because connectors join the pieces of a split plate. The style matters only when the plate splits, for example for a smaller bed. It does not say that the app or its pages do not answer this.',
+  },
 
   // "Can it do X?" with a "no" answer
   {

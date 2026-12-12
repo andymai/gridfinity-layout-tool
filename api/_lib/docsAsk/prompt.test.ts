@@ -23,7 +23,7 @@ describe('SYSTEM_PROMPT', () => {
   // contextMessage instead; change this hash only for an edit made on purpose.
   it('stays byte-identical', () => {
     expect(createHash('sha256').update(SYSTEM_PROMPT).digest('hex')).toBe(
-      '8e6c1271582a07750868538a04e3e8b3f129634813406d6a3a67c055aebf4de8'
+      'c0508837ef58258ca08073903c787dc88de26768be37bd8c96a90cbc6a227060'
     );
   });
 });
@@ -43,6 +43,15 @@ describe('the voice of an answer', () => {
     );
     expect(SYSTEM_PROMPT).toContain(
       `When nothing that you read answers the question, say that you can't find it in the app, give the nearest thing that the app can do, and link the Q&A forum: ${DISCUSSIONS_URL}`
+    );
+  });
+
+  it('makes general printing practice the only addition to what the pages state', () => {
+    expect(SYSTEM_PROMPT).toContain(
+      'Add no step, rule, limit or count for the app that the pages do not state'
+    );
+    expect(SYSTEM_PROMPT).toContain(
+      'This is the only thing that you can add to what the pages state. Say that it is general practice, not a setting of the app.'
     );
   });
 });
