@@ -51,6 +51,8 @@ To empty the active layer, click the clear button under the size brush, then cli
 
 You draw and edit bins on the active layer only. To change it, click a layer row, or press <kbd>W</kbd> for the layer above and <kbd>S</kbd> for the layer below. With two or more layers, the toolbar above the grid shows the name and height of the active layer.
 
+<Screenshot id="layouts-layers-active" alt="A click on Layer 2 makes it the active layer. The toolbar changes to Layer 2 3u, and the bins of Layer 1 turn pale around a bin on Layer 2. S steps down to Layer 1, and W steps back up." spec="Clip. Layout editor on desktop, left panel open. Workbench layout with two layers and one bin on Layer 2. Click the Layer 2 row, then press S and W. Crop to the left panel, the toolbar and the left part of the grid." />
+
 When you change the layer, the Layout Tool clears the selection. To move bins to a different layer, select them and use <Ui k="selectionToolbar.moveToLayer" />. See [Work with several bins](./multi-select).
 
 ## Stack bins on bins
