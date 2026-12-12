@@ -404,7 +404,7 @@ describe('buildTriagePrompt', () => {
       comments: [],
     };
     const prompt = buildTriagePrompt(error, context, config);
-    expect(prompt).toContain('PostHog');
+    expect(prompt).toContain("up to five of the app's own frames");
     expect(prompt).toContain('- noise:');
     expect(prompt).not.toContain('- question:');
     expect(prompt).toContain('STATUS: spec, noise, or decision');

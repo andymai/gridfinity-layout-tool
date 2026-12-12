@@ -263,7 +263,7 @@ export function buildTriagePrompt(
 
   const intro =
     kind === 'error'
-      ? 'PostHog error tracking wrote the issue for an exception that the app reported from a browser. The report holds the exception type and message, the browser, the operating system, and the release. It holds no stack trace.'
+      ? "PostHog error tracking wrote the issue for an exception that the app reported from a browser. The report holds the exception type and message, the browser, the operating system, and the release. When PostHog maps the stack to the app's source, a code block also lists up to five of the app's own frames, each with a file, a line, and a function. A report with no such block has no frame in the app's code."
       : 'A person outside the project wrote the issue.';
   const data =
     kind === 'error'
