@@ -222,9 +222,11 @@ const drainage: Shot = {
       exact: true,
     });
     await s.ui.preReveal(sw);
-    // Ends above the hint under the scale slider, so no line of text is cut in half.
-    const area = panelFrame((await s.box(heading.first())).y - 32);
-    await s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.4);
+    await holdStill(heading.first());
+    // Starts just under the Lightweight floor row and the hint that the click adds
+    // to it, and ends just above the note under the scale slider.
+    const area = panelFrame((await s.box(heading.first())).y - 24);
+    await s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.25);
     await s.take(
       area,
       async () => {
@@ -721,6 +723,24 @@ const radio = (s: DocsSession, key: Parameters<typeof label>[0]): Locator =>
 
 const heading = (s: DocsSession, key: Parameters<typeof label>[0]): Locator =>
   s.page.getByText(label(key), { exact: true }).first();
+
+// Scrolls the panel to keep `anchor` in place when the layout above it grows,
+// so a fixed frame still shows the controls under it.
+async function holdStill(anchor: Locator): Promise<void> {
+  await anchor.evaluate((el) => {
+    let found = el.parentElement;
+    while (found && !/auto|scroll/.test(getComputedStyle(found).overflowY)) {
+      found = found.parentElement;
+    }
+    if (!found) throw new Error('no scrolling ancestor');
+    const scroller = found;
+    const top = el.getBoundingClientRect().top;
+    const keep = new ResizeObserver(() => {
+      scroller.scrollTop += el.getBoundingClientRect().top - top;
+    });
+    for (let n = el.parentElement; n && n !== scroller; n = n.parentElement) keep.observe(n);
+  });
+}
 
 async function frameFrom(s: DocsSession, target: Locator, above = 14): Promise<Rect> {
   return panelFrame((await s.box(target)).y - above);
