@@ -34,6 +34,9 @@ const SERVER_TRACE_TIMEOUT_MS = 150_000;
  */
 const START_WAIT_MS = 45_000;
 
+/** An upload that ends near or past the start wait gives the service this long to take it. */
+const TAKE_GRACE_MS = 10_000;
+
 /** A kept token goes with the photo only while it has this long left. */
 const ACCESS_MARGIN_MS = 60_000;
 
@@ -309,9 +312,27 @@ export async function outlinesFromServer(
     const seen = { started: false };
     const deadline = Date.now() + SERVER_TRACE_TIMEOUT_MS;
     const startBy = Date.now() + START_WAIT_MS;
-    const send = () => {
+    const send = async () => {
       onStep({ kind: 'sending', fraction: 0 });
-      return postAndStream(
+      // A request that the service has not taken by the start wait ends. An
+      // upload still under way past it gets the grace from its last byte.
+      const late = new AbortController();
+      const upload = { moving: false };
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const takeBy = (at: number) => {
+        clearTimeout(timer);
+        timer = setTimeout(
+          () => {
+            if (!seen.started && !upload.moving) late.abort();
+          },
+          Math.max(0, at - Date.now())
+        );
+      };
+      const stop = () => late.abort();
+      signal?.addEventListener('abort', stop, { once: true });
+      if (signal?.aborted) late.abort();
+      takeBy(startBy);
+      const end = await postAndStream(
         access.url,
         access.token,
         form,
@@ -319,7 +340,11 @@ export async function outlinesFromServer(
           onUpload: (loaded, total) => {
             if (seen.started) return;
             onStep({ kind: 'sending', fraction: total > 0 ? loaded / total : 0 });
-            if (loaded >= total) onStep({ kind: 'starting' });
+            upload.moving = loaded < total;
+            if (loaded >= total) {
+              onStep({ kind: 'starting' });
+              takeBy(Math.max(startBy, Date.now() + TAKE_GRACE_MS));
+            }
           },
           onEvent: (event) => {
             if (!isRecord(event)) return;
@@ -332,8 +357,11 @@ export async function outlinesFromServer(
             if (step) onStep(step);
           },
         },
-        { timeoutMs: Math.max(0, deadline - Date.now()), signal }
+        { timeoutMs: Math.max(0, deadline - Date.now()), signal: late.signal }
       );
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+      return end === 'aborted' && !signal?.aborted ? 'timeout' : end;
     };
     let end = await send();
     // A photo the network lost before the service took it left the token

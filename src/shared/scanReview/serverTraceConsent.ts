@@ -162,3 +162,12 @@ export async function serverTraceUnasked(): Promise<boolean> {
   if (useServerTrace.getState().answer !== null) return false;
   return (await checkServerTraceDoor()) && activeRest() === null;
 }
+
+/**
+ * The server has a part in a photo: it may look, it may be offered, or it
+ * rests and its band says why.
+ */
+export async function serverTraceInPlay(): Promise<boolean> {
+  if ((await serverTraceAllowed()) || (await serverTraceUnasked())) return true;
+  return (await serverTraceResting()) !== null;
+}

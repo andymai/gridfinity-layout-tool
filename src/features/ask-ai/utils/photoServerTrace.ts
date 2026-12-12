@@ -17,6 +17,11 @@ export interface Sharpened {
   readonly server?: ReadPhotoOutlinesData['server'];
 }
 
+/** A token refused for a rest saves the rest, and then the server did not fail: it rests. */
+function failed(device: SceneTrace | null): Sharpened {
+  return activeRest() === null ? { scene: device, server: 'failed' } : { scene: device };
+}
+
 /** Starts the GPU server while the device traces. Its token stays for the photo, so the read takes one. */
 export function wakeServer(): void {
   if (useServerTrace.getState().answer === 'allowed') void warmServerTrace();
@@ -53,10 +58,10 @@ export async function sharpened(
       undefined,
       limit.signal
     );
-    if (scene === null) return { scene: device, server: 'failed' };
+    if (scene === null) return failed(device);
     return scene === 'none' ? { scene: device, server: 'noTool' } : { scene, server: 'used' };
   } catch {
-    return { scene: device, server: 'failed' };
+    return failed(device);
   } finally {
     clearTimeout(timer);
     gone?.removeEventListener('abort', stop);

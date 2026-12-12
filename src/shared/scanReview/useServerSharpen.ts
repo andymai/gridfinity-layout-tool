@@ -58,7 +58,7 @@ export interface SharpenState {
   readonly scene: SceneTrace | null;
   /** The device found no tool in the photo, so there is no trace of its own to keep. */
   readonly noTool: boolean;
-  /** The reader let the server go for this photo, and can ask for it after all. */
+  /** The reader let the server go for this photo, or its rest ended, and can ask for it after all. */
   readonly askable: boolean;
   /** Why the server takes no photo now, at the `resting` stage. */
   readonly rest: TraceRest | null;
@@ -92,6 +92,8 @@ export const SHARPEN_OFF: SharpenState = {
 };
 
 const LET_GO: SharpenState = { ...SHARPEN_OFF, askable: true };
+
+const MAX_TIMER_MS = 2 ** 31 - 1;
 
 /**
  * How many more tools the server's trace holds than the device's, as the tool
@@ -127,7 +129,7 @@ function next(state: SharpenState, step: ServerStep): SharpenState {
   }
 }
 
-type Settle = (scene: SceneTrace | null) => void;
+type Settle = (scene: SceneTrace | null, resting?: boolean) => void;
 
 /**
  * The server's sharper trace of a photo the device already traced, run beside
@@ -136,7 +138,7 @@ type Settle = (scene: SceneTrace | null) => void;
  * the server instead, and `answerOffer` runs it or lets it go. `keep` stops
  * a run for the device's trace, which for a reader without a standing answer
  * is a Not now. `onSettled` hears the server's scene, or null when it has none
- * or the reader let it go. A new `start`, `reset` or `restore` drops the run
+ * or the reader let it go, and whether the server rests. A new `start`, `reset` or `restore` drops the run
  * before it, which then settles never. `reset` also ends a one-photo yes, as a
  * new photo comes. `ask` takes back a Not now: it offers the server again, or
  * runs it for a reader who said Always.
@@ -193,7 +195,7 @@ export function useServerSharpen(): {
         // In place of the offer too: it must not ask to send a photo that cannot go.
         if (rest && (useServerTrace.getState().answer === 'allowed' || !notNow.current)) {
           setState({ ...SHARPEN_OFF, stage: 'resting', rest, noTool: input.hints.length === 0 });
-          onSettled?.(null);
+          onSettled?.(null, true);
           return;
         }
         if (!notNow.current && (await serverTraceUnasked())) {
@@ -216,16 +218,18 @@ export function useServerSharpen(): {
       if (stopped()) return;
       // A refused token says why. A server that does not answer fails this photo, with Try again.
       const rest = result === null ? activeRest() : null;
+      const resting = rest !== null && rest.reason !== 'unavailable';
       setState((s) =>
         result === 'none'
           ? { ...s, stage: 'device' }
           : result
             ? { ...s, stage: 'done', scene: result }
-            : rest && rest.reason !== 'unavailable'
+            : resting
               ? { ...s, stage: 'resting', rest }
               : { ...s, stage: 'busy' }
       );
-      onSettled?.(result === 'none' ? null : result);
+      if (resting) onSettled?.(null, true);
+      else onSettled?.(result === 'none' ? null : result);
     })();
   }, []);
 
@@ -279,6 +283,20 @@ export function useServerSharpen(): {
     offered.current = again;
     setState({ ...SHARPEN_OFF, stage: 'offer', noTool: again.input.hints.length === 0 });
   }, [start]);
+
+  // A rest ends at its own time, and then the band offers the server again.
+  const restEnds = state.stage === 'resting' ? (state.rest?.until ?? null) : null;
+  useEffect(() => {
+    if (restEnds === null) return;
+    const wait = restEnds - Date.now();
+    // A longer delay overflows setTimeout, which then fires at once.
+    if (wait > MAX_TIMER_MS) return;
+    const timer = setTimeout(
+      () => setState((s) => (s.stage === 'resting' ? LET_GO : s)),
+      Math.max(0, wait)
+    );
+    return () => clearTimeout(timer);
+  }, [restEnds]);
 
   useEffect(
     () => () => {

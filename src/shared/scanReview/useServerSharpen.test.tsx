@@ -253,7 +253,7 @@ describe('useServerSharpen', () => {
     });
     expect(mocks.sharpen).not.toHaveBeenCalled();
     expect(mocks.unasked).not.toHaveBeenCalled();
-    expect(settled).toHaveBeenCalledWith(null);
+    expect(settled).toHaveBeenCalledWith(null, true);
   });
 
   it('shows the rest to a reader who said Always, and nothing to one who said Never', async () => {
@@ -269,14 +269,55 @@ describe('useServerSharpen', () => {
     expect(result.current.state.stage).toBe('off');
   });
 
+  it('offers the server again when the rest ends, and sends the photo on a yes', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.allowed.mockImplementation(() => Promise.resolve(mocks.rest === null));
+      mocks.answer = 'allowed';
+      mocks.rest = { reason: 'full', until: Date.now() + 60_000 };
+      const { result } = renderHook(() => useServerSharpen());
+      await act(async () => result.current.start(INPUT));
+      expect(result.current.state.stage).toBe('resting');
+
+      act(() => vi.advanceTimersByTime(59_000));
+      expect(result.current.state.stage).toBe('resting');
+      mocks.rest = null;
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+
+      mocks.sharpen.mockResolvedValueOnce(trace());
+      await act(async () => result.current.ask());
+      expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a pause past the longest timer on screen', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.allowed.mockResolvedValue(false);
+      mocks.answer = 'allowed';
+      mocks.rest = { reason: 'paused', until: Date.now() + 30 * 86_400_000 };
+      const { result } = renderHook(() => useServerSharpen());
+      await act(async () => result.current.start(INPUT));
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(result.current.state.stage).toBe('resting');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the rest that a refused token gives, in place of a failure', async () => {
     const run = scripted();
+    const settled = vi.fn();
     const { result } = renderHook(() => useServerSharpen());
-    act(() => result.current.start(INPUT));
+    act(() => result.current.start(INPUT, settled));
     await waitFor(() => expect(result.current.state.stage).toBe('sending'));
     mocks.rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
     await run.end(null);
     expect(result.current.state).toMatchObject({ stage: 'resting', rest: mocks.rest });
+    expect(settled).toHaveBeenLastCalledWith(null, true);
   });
 
   it('fails a photo the server never took, and Try again sends past the rest it left', async () => {

@@ -115,11 +115,15 @@ describe('server trace consent', () => {
       expect(await consent.serverTraceResting()).toEqual(rest);
       expect(consent.useServerTrace.getState().door).toBe(true);
 
+      expect(await consent.serverTraceInPlay()).toBe(true);
+
       consent.useServerTrace.getState().setAnswer(null);
       expect(await consent.serverTraceUnasked()).toBe(false);
       expect(await consent.serverTraceResting()).toEqual(rest);
+      expect(await consent.serverTraceInPlay()).toBe(true);
       consent.useServerTrace.getState().setAnswer('declined');
       expect(await consent.serverTraceResting()).toBeNull();
+      expect(await consent.serverTraceInPlay()).toBe(false);
 
       consent.useServerTrace.getState().setAnswer('allowed');
       vi.setSystemTime(new Date('2027-01-01T00:00:01Z'));

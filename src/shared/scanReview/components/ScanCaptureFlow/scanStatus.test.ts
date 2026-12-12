@@ -98,6 +98,8 @@ describe('withServed', () => {
       kind: 'error',
       messageKey: 'scan.error.noObject',
     });
+    // A server that rests found nothing yet, so the photo stays with its band.
+    expect(withServed(waiting, null, true)).toBe(waiting);
   });
 
   it('leaves a scan that moved on alone', () => {

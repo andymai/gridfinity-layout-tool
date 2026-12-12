@@ -153,6 +153,17 @@ describe('sharpened', () => {
     });
   });
 
+  it('names no failure when the token comes back refused for a rest', async () => {
+    for (const reason of ['paused', 'full', 'unavailable'] as const) {
+      vi.mocked(sharpenOnServer).mockImplementationOnce(async () => {
+        useServerTrace.setState({ rest: { reason, until: Date.now() + 60_000 } });
+        return null;
+      });
+      expect(await read()).toEqual({ scene: device });
+      useServerTrace.setState({ rest: null });
+    }
+  });
+
   it('keeps the trace of the device when the server gives none, and says which', async () => {
     vi.mocked(sharpenOnServer).mockResolvedValueOnce(null);
     expect(await read()).toEqual({ scene: device, server: 'failed' });
