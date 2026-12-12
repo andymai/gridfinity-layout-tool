@@ -506,6 +506,11 @@ export function wallTextFace(
   return surfaceText?.wallFaces?.[side] === 'inside' ? 'inside' : 'outside';
 }
 
+/** Whether a caption's style layer departs from the shared look at all. */
+export function hasOwnTextStyle(layer: TextStyleOverride | undefined): boolean {
+  return layer !== undefined && Object.keys(layer).length > 0;
+}
+
 /** The one place a wall caption's style layers are ordered. */
 export function resolveWallTextStyle(
   defaults: TextStyleDefaults,

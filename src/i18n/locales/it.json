@@ -2369,6 +2369,8 @@
   "binDesigner.textMode.engrave": "Incisione",
   "binDesigner.textMode.through-cut": "Taglio passante",
   "binDesigner.textMode.flat": "A filo",
+  "binDesigner.captionStyle.shared": "Stile condiviso",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Colore del testo",
   "binDesigner.textColor.hidden": "Stesso colore della superficie sottostante, quindi le lettere a filo non si vedranno.",
   "binDesigner.textColor.useContrasting": "Usa un colore a contrasto",

@@ -96,8 +96,53 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
     expect(screen.getByRole('radio', { name: 'Emboss' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Top left' })).toBeInTheDocument();
+  });
+
+  it('shows shared style when the caption has no style of its own', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        surfaceText: { walls: { front: 'Cables' }, allWallsStyle: {} },
+      },
+      ui: { ...DEFAULT_UI_STATE },
+    });
+    render(<WallTextSection />);
+    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Text color:/ })).not.toBeInTheDocument();
+  });
+
+  it('reset makes the caption follow the shared look', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        surfaceText: {
+          walls: { front: 'Cables' },
+          allWallsStyle: { mode: 'emboss', anchor: 'top-right' },
+        },
+      },
+      ui: { ...DEFAULT_UI_STATE },
+    });
+    render(<WallTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Emboss, Top right' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(useDesignerStore.getState().params.surfaceText).toEqual({ walls: { front: 'Cables' } });
+    expect(screen.getByRole('button', { name: 'Shared style' })).toBeInTheDocument();
+  });
+
+  it('keeps the outside and inside choice outside the style row', () => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Cables' } } },
+      ui: { ...DEFAULT_UI_STATE },
+    });
+    render(<WallTextSection />);
+    expect(screen.getByRole('button', { name: 'Shared style' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    expect(screen.getByRole('radiogroup', { name: 'Front wall text face' })).toBeInTheDocument();
   });
 
   it('anchor picker writes the anchor onto the wall style', () => {
@@ -106,6 +151,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
     // Not 'Bottom left': the default preset already anchors there, so the
     // setter's no-op guard would (correctly) swallow it and the test would
     // pass without the picker being wired to anything.
@@ -119,6 +165,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Emboss' }));
     expect(useDesignerStore.getState().params.surfaceText?.allWallsStyle?.mode).toBe('emboss');
   });
@@ -159,6 +206,7 @@ describe('WallTextSection', () => {
       ui: { ...DEFAULT_UI_STATE },
     });
     render(<WallTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shared style' }));
     expect(screen.queryByRole('radiogroup', { name: 'Inside wall text position' })).toBeNull();
 
     const backFace = screen.getByRole('radiogroup', { name: 'Back wall text face' });

@@ -2665,6 +2665,8 @@ const en: Record<string, string> = {
   'binDesigner.textMode.emboss': 'Emboss',
   'binDesigner.textMode.through-cut': 'Through-cut',
   'binDesigner.textMode.flat': 'Flat',
+  'binDesigner.captionStyle.shared': 'Shared style',
+  'binDesigner.captionStyle.summary': '{finish}, {position}',
   'binDesigner.textColor': 'Text color',
   'binDesigner.textColor.hidden':
     "Same color as the surface it sits on, so the flat letters won't show.",

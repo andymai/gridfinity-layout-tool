@@ -4,16 +4,14 @@
  */
 
 import type { TextMode } from '@/features/bin-designer/types';
-import type { TextSurface } from '@/features/bin-designer/utils/flatTextContrast';
 import { FeatureToggle } from '../FeatureToggle';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
-import { DependencyHint, Hint, TextColorControl, TextFinishGrid } from '../shared';
+import { CaptionStyleRow, DependencyHint, Hint, TextFinishGrid } from '../shared';
 import { LidTextRotation } from './LidTextRotation';
 import { useLidTextSection } from './useLidTextSection';
 
 const TEXT_MODE_OPTIONS: readonly TextMode[] = ['engrave', 'emboss', 'through-cut'] as const;
-const LID_SURFACE: readonly TextSurface[] = ['lid'];
 
 export function LidTextSection() {
   const { state, handlers, t } = useLidTextSection();
@@ -37,21 +35,27 @@ export function LidTextSection() {
             />
             {state.hasLidText && (
               <>
-                <TextFinishGrid
-                  modes={TEXT_MODE_OPTIONS}
-                  value={state.textMode}
-                  onChange={handlers.setTextMode}
-                />
-                {state.textMode === 'through-cut' && (
-                  <Hint>{t('binDesigner.textMode.throughCutStencilNote')}</Hint>
-                )}
-                <AnchorPicker
-                  value={state.anchor}
-                  onChange={handlers.setAnchor}
-                  label={t('binDesigner.lid.text.anchor')}
-                />
-                <LidTextRotation />
-                <TextColorControl surfaces={LID_SURFACE} flat={state.textMode === 'flat'} />
+                <CaptionStyleRow
+                  layer={state.lidStyle}
+                  finish={state.textMode}
+                  anchor={state.anchor}
+                  onReset={handlers.resetStyle}
+                >
+                  <TextFinishGrid
+                    modes={TEXT_MODE_OPTIONS}
+                    value={state.textMode}
+                    onChange={handlers.setTextMode}
+                  />
+                  {state.textMode === 'through-cut' && (
+                    <Hint>{t('binDesigner.textMode.throughCutStencilNote')}</Hint>
+                  )}
+                  <AnchorPicker
+                    value={state.anchor}
+                    onChange={handlers.setAnchor}
+                    label={t('binDesigner.lid.text.anchor')}
+                  />
+                  <LidTextRotation />
+                </CaptionStyleRow>
                 {state.onTrayFloor && <Hint>{t('binDesigner.lid.text.trayHint')}</Hint>}
                 {state.onStackLipFloor && <Hint>{t('binDesigner.lid.text.stackLipHint')}</Hint>}
                 {state.embossBlocksStacking && (

@@ -76,6 +76,7 @@ export function useFloorTextSection() {
     },
     [floorStyle, style.anchor, setFloorTextStyle]
   );
+  const resetStyle = useCallback(() => setFloorTextStyle(null), [setFloorTextStyle]);
 
   return {
     t,
@@ -83,6 +84,7 @@ export function useFloorTextSection() {
       text,
       hasText,
       isOpen,
+      floorStyle,
       mode: style.mode,
       anchor: style.anchor,
       rotation: params.surfaceText?.floorTextRotation ?? 0,
@@ -93,6 +95,7 @@ export function useFloorTextSection() {
       commitText,
       setMode,
       setAnchor,
+      resetStyle,
       setRotation: (rotation: TextQuarterTurn) => setFloorTextRotation(rotation),
     },
   };

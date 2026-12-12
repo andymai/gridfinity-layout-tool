@@ -2433,6 +2433,8 @@
   "binDesigner.textMode.engrave": "Гравірувати",
   "binDesigner.textMode.through-cut": "Наскрізний виріз",
   "binDesigner.textMode.flat": "Врівень",
+  "binDesigner.captionStyle.shared": "Спільний стиль",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Колір тексту",
   "binDesigner.textColor.hidden": "Такий самий колір, як у поверхні під ним, тож пласкі літери не буде видно.",
   "binDesigner.textColor.useContrasting": "Використати контрастний колір",

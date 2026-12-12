@@ -2433,6 +2433,8 @@
   "binDesigner.textMode.engrave": "Grawer",
   "binDesigner.textMode.through-cut": "Wycięcie na wylot",
   "binDesigner.textMode.flat": "Płaski",
+  "binDesigner.captionStyle.shared": "Wspólny styl",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Kolor tekstu",
   "binDesigner.textColor.hidden": "Ten sam kolor co powierzchnia pod spodem, więc płaskie litery nie będą widoczne.",
   "binDesigner.textColor.useContrasting": "Użyj kontrastowego koloru",

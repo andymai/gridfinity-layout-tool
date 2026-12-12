@@ -58,6 +58,7 @@ export {
   WALL_ALIGN_TO_ANCHOR,
   applyTextCase,
   autoTrackingEm,
+  hasOwnTextStyle,
   matchTextPreset,
   normalizeTextInput,
   resolveTextStyle,

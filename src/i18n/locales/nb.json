@@ -2369,6 +2369,8 @@
   "binDesigner.textMode.engrave": "Graver",
   "binDesigner.textMode.through-cut": "Gjennomskjær",
   "binDesigner.textMode.flat": "Plan",
+  "binDesigner.captionStyle.shared": "Felles stil",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Tekstfarge",
   "binDesigner.textColor.hidden": "Samme farge som overflaten den står på, så de plane bokstavene vises ikke.",
   "binDesigner.textColor.useContrasting": "Bruk en kontrastfarge",

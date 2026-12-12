@@ -2125,6 +2125,8 @@
   "binDesigner.textMode.emboss": "ამობურცვა",
   "binDesigner.textMode.through-cut": "გამჭოლი ჭრა",
   "binDesigner.textMode.flat": "ბრტყელი",
+  "binDesigner.captionStyle.shared": "საერთო სტილი",
+  "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "ტექსტის ფერი",
   "binDesigner.textColor.hidden": "იგივე ფერია, რაც ზედაპირი, ამიტომ ბრტყელი ასოები არ გამოჩნდება.",
   "binDesigner.textColor.useContrasting": "კონტრასტული ფერის გამოყენება",

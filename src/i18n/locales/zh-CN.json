@@ -2337,6 +2337,8 @@
   "binDesigner.textMode.engrave": "雕刻",
   "binDesigner.textMode.through-cut": "透雕",
   "binDesigner.textMode.flat": "平面",
+  "binDesigner.captionStyle.shared": "共用样式",
+  "binDesigner.captionStyle.summary": "{finish}、{position}",
   "binDesigner.textColor": "文字颜色",
   "binDesigner.textColor.hidden": "与所在表面颜色相同，平面文字将无法显示。",
   "binDesigner.textColor.useContrasting": "使用对比色",
