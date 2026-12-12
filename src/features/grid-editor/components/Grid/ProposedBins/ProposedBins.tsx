@@ -165,7 +165,6 @@ export function ProposedBins({ cellSize, gap }: ProposedBinsProps) {
   );
 }
 
-/** The pixel size of a grid of `width` by `depth` units, as the grid element sizes itself. */
 function gridPixels(
   width: number,
   depth: number,

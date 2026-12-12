@@ -166,13 +166,14 @@ export function changeGroups(
     on.note(op);
   }
 
-  // A resize stashes the bins that no longer fit with no op of their own, so the layout after the set names them.
+  // A resize stashes the bins that no longer fit with no op of their own, so the layout after the set
+  // names them, by their last label. An earlier op on the same bin does not hide where it ends.
   if (grid !== null && after !== null) {
-    const ends = new Map(after.bins.map((bin) => [bin.id, bin.layerId]));
+    const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
-      const key = `id:${bin.id}`;
-      if (bin.layerId === STAGING_ID || ends.get(bin.id) !== STAGING_ID || fates.has(key)) continue;
-      fates.set(key, { kind: 'stash', details: [], label: bin.label.trim() });
+      const end = ends.get(bin.id);
+      if (bin.layerId === STAGING_ID || end?.layerId !== STAGING_ID) continue;
+      fates.set(`id:${bin.id}`, { kind: 'stash', details: [], label: end.label.trim() });
     }
   }
 

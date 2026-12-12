@@ -212,6 +212,65 @@ describe('a grid resize', () => {
     expect(result.error.reason).toContain('at least 6 x 4');
   });
 
+  it('refuses a resize that leaves out a bin that the set added, moved or grew, and names it', () => {
+    const shrink = { op: 'setGridSize', width: 4, depth: 8 } as const;
+    const cases: [ChangeOp, string][] = [
+      [
+        {
+          op: 'addBin',
+          ref: 'new',
+          layer: { id: 'layer1' },
+          x: 4,
+          y: 0,
+          width: 2,
+          depth: 2,
+          height: 3,
+        },
+        '{ ref: "new" }',
+      ],
+      [{ op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 2 }, '"a"'],
+      [{ op: 'updateBin', bin: { id: 'b' }, set: { width: 3 } }, '"b"'],
+    ];
+    for (const [placing, name] of cases) {
+      const result = simulateChangeSet(layout, set([placing, shrink]));
+      expect(isErr(result)).toBe(true);
+      if (!isErr(result)) continue;
+      expect(result.error).toMatchObject({ opIndex: 1, op: 'setGridSize' });
+      expect(result.error.reason).toContain(name);
+      expect(result.error.reason).toContain('Put setGridSize before');
+    }
+  });
+
+  it('lets a resize stash the bins that the set did not place, and keeps a moved bin that still fits', () => {
+    const result = simulateChangeSet(
+      layout,
+      set([
+        { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 0, y: 2 },
+        { op: 'setGridSize', width: 3, depth: 8 },
+      ])
+    );
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value.layout.bins.find((b) => b.id === 'a')).toMatchObject({
+      layerId: 'layer1',
+      y: 2,
+    });
+    expect(result.value.layout.bins.find((b) => b.id === 'b')?.layerId).toBe(STAGING_ID);
+  });
+
+  it('takes the set that follows the refusal: the resize first, then the bin inside the new grid', () => {
+    const result = simulateChangeSet(
+      layout,
+      set([
+        { op: 'setGridSize', width: 4, depth: 8 },
+        { op: 'addBin', layer: { id: 'layer1' }, x: 2, y: 2, width: 2, depth: 2, height: 3 },
+      ])
+    );
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value.layout.bins.filter((b) => b.layerId === 'layer1')).toHaveLength(3);
+  });
+
   it('takes whole or half units in the grid range, in the app ops and the plain ops', () => {
     for (const schema of [changeOpSchema, plainChangeOpSchema]) {
       expect(schema.safeParse({ op: 'setGridSize', width: 7.5, depth: 50 }).success).toBe(true);

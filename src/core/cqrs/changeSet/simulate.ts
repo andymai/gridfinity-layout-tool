@@ -193,6 +193,8 @@ export function simulateChangeSet(
   const refs = new Map<string, { kind: RefKind; id: string }>();
   // The design that this set linked each bin to, which a later update of the bin must still fit.
   const linked = new Map<string, string>();
+  // The bins that this set put on a layer or sized, which a later grid resize must not push off.
+  const placed = new Set<string>();
 
   for (const [opIndex, op] of changeSet.ops.entries()) {
     const fail = (reason: string): Result<never, ChangeSetFailure> =>
@@ -226,6 +228,7 @@ export function simulateChangeSet(
 
     let step: Result<{ layout: Layout; value: unknown; event: ChangeSetEvent }, string>;
     let added: { ref: string | undefined; kind: RefKind } | null = null;
+    let moved: string | null = null;
 
     switch (op.op) {
       case 'addBin': {
@@ -277,6 +280,7 @@ export function simulateChangeSet(
           current,
           env
         );
+        if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;
         if (design === null) linked.delete(bin.value);
         else if (design !== undefined) linked.set(bin.value, design);
         const link = linked.get(bin.value);
@@ -309,6 +313,7 @@ export function simulateChangeSet(
                   current,
                   env
                 );
+        if (layer.value !== STAGING_ID) moved = bin.value;
         break;
       }
       case 'stashBin': {
@@ -344,6 +349,20 @@ export function simulateChangeSet(
             `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape first, or give a grid at least that size.`
           );
         }
+        const pushed =
+          isOk(step) && step.value.event.type === 'drawer.updated'
+            ? step.value.event.payload.displacedBinIds.filter((id) => placed.has(id))
+            : [];
+        if (pushed.length > 0) {
+          const names = pushed.map((id) => {
+            const label = current.bins.find((b) => b.id === id)?.label.trim();
+            const ref = [...refs].find(([, entry]) => entry.id === id)?.[0];
+            return label ? `"${label}"` : ref !== undefined ? `{ ref: "${ref}" }` : `"${id}"`;
+          });
+          return fail(
+            `The new grid leaves out ${names.join(', ')}, which an earlier op in this set placed or sized. Put setGridSize before the ops that place or size bins, so that each bin lands inside the new grid.`
+          );
+        }
         break;
       }
       default: {
@@ -356,7 +375,9 @@ export function simulateChangeSet(
     if (added) {
       const saved = remember(added.ref, added.kind, String(step.value.value));
       if (isErr(saved)) return fail(saved.error);
+      if (added.kind === 'bin') placed.add(String(step.value.value));
     }
+    if (moved !== null) placed.add(moved);
     current = step.value.layout;
     events.push(step.value.event);
   }
