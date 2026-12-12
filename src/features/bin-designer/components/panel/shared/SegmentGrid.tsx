@@ -17,8 +17,10 @@
 
 import { useCallback, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Button, FIT_EPSILON, useSegmentFit } from '@/design-system';
+import { Button, useSegmentFit } from '@/design-system';
 import type { SegmentMeasurement } from '@/design-system';
+import { COLUMN_CLASS, fitColumns } from './fitColumns';
+import type { ColumnCount } from './fitColumns';
 import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
 import { cn } from '@/design-system/cn';
 
@@ -29,32 +31,12 @@ export interface SegmentGridOption<T extends string> {
   readonly title?: string;
 }
 
-type ColumnCount = 1 | 2 | 3;
-
 interface SegmentGridProps<T extends string> {
   readonly 'aria-label': string;
   readonly value: T;
   readonly onChange: (value: T) => void;
   readonly options: readonly SegmentGridOption<T>[];
   readonly columns?: 2 | 3;
-}
-
-const COLUMN_CLASS: Record<ColumnCount, string> = {
-  1: 'grid-cols-1',
-  2: 'grid-cols-2',
-  3: 'grid-cols-3',
-};
-
-/** The most columns, up to `max`, whose cells each hold the widest label. */
-function fitColumns(
-  { cellWidths, available, gap }: Pick<SegmentMeasurement, 'cellWidths' | 'available' | 'gap'>,
-  max: ColumnCount
-): ColumnCount {
-  const widest = Math.max(0, ...cellWidths);
-  for (let count = max; count > 1; count--) {
-    if (widest <= (available - gap * (count - 1)) / count + FIT_EPSILON) return count;
-  }
-  return 1;
 }
 
 export function SegmentGrid<T extends string>({

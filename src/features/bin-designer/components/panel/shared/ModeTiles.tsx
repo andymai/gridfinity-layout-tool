@@ -1,7 +1,11 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Button } from '@/design-system';
+import { Button, useSegmentFit } from '@/design-system';
+import type { SegmentMeasurement } from '@/design-system';
+import { cn } from '@/design-system/cn';
 import { FeatureGate } from '../FeatureGate';
+import { COLUMN_CLASS, fitColumns } from './fitColumns';
+import type { ColumnCount } from './fitColumns';
 
 export interface ModeTileOption<T extends string> {
   readonly value: T;
@@ -18,6 +22,7 @@ interface ModeTilesProps<T extends string> {
   readonly value: T;
   readonly onChange: (value: T) => void;
   readonly options: readonly ModeTileOption<T>[];
+  /** A ceiling: the tiles drop to fewer columns when a name would not fit on one line. */
   readonly columns?: 2 | 3;
   /** The chosen mode's own controls. */
   readonly children?: ReactNode;
@@ -25,7 +30,10 @@ interface ModeTilesProps<T extends string> {
   readonly ungated?: ReactNode;
 }
 
-const COLUMNS = { 2: 'grid-cols-2', 3: 'grid-cols-3' } as const;
+// The probe cell must carry the tile's horizontal border and padding, so its
+// width is what a stacked tile needs to hold the name on one line.
+const TILE_INSET = 'border px-1.5';
+const TILE_NAME = 'text-label font-medium leading-tight';
 
 const TILE_ON = 'border-accent bg-accent/10 text-content';
 const TILE_OFF =
@@ -41,6 +49,13 @@ export function ModeTiles<T extends string>({
   ungated,
 }: ModeTilesProps<T>) {
   const tiles = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
+  const fit = useCallback(
+    (measurement: SegmentMeasurement) => fitColumns(measurement, columns),
+    [columns]
+  );
+  const { groupRef, probeRef, layout: fitted } = useSegmentFit<ColumnCount>(columns, fit);
+  const columnCount = Math.min(fitted, columns) as ColumnCount;
+  const inRow = columnCount === 1;
   const chosen = options.find((option) => option.value === value);
   const choosable = options.filter((option) => option.disabledReason === undefined);
   const blockedReason = chosen?.disabledReason;
@@ -74,12 +89,30 @@ export function ModeTiles<T extends string>({
   return (
     <div className="space-y-2">
       <div
+        ref={groupRef}
         role="radiogroup"
         aria-label={ariaLabel}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={`grid gap-1.5 ${COLUMNS[columns]}`}
+        className={cn('relative grid gap-1.5', COLUMN_CLASS[columnCount])}
       >
+        {/* Zero-size overflow-hidden wrapper: the probe's natural width must not
+            reach an ancestor's scrollable overflow. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute top-0 left-0 h-0 w-0 overflow-hidden"
+        >
+          <div ref={probeRef} data-measure="" className="inline-flex w-max whitespace-nowrap">
+            {options.map((option) => (
+              <span
+                key={option.value}
+                className={cn('shrink-0 whitespace-nowrap', TILE_INSET, TILE_NAME)}
+              >
+                {option.label}
+              </span>
+            ))}
+          </div>
+        </div>
         {options.map((option) => {
           const isOn = option.value === value;
           return (
@@ -98,12 +131,17 @@ export function ModeTiles<T extends string>({
               onClick={() => choose(option.value)}
               // A disabled Button drops pointer events, which would also drop
               // the hover that shows an unchosen mode's reason in its title.
-              className={`flex h-auto min-w-0 flex-col items-center justify-start gap-1 rounded-lg border px-1.5 py-2 text-center font-normal transition-colors disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={cn(
+                'flex h-auto min-w-0 rounded-lg py-2 font-normal transition-colors disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-50',
+                TILE_INSET,
+                inRow
+                  ? 'flex-row items-center justify-start gap-2 text-left'
+                  : 'flex-col items-center justify-start gap-1 text-center',
                 isOn ? TILE_ON : TILE_OFF
-              }`}
+              )}
             >
               {option.icon}
-              <span className="text-label font-medium leading-tight">{option.label}</span>
+              <span className={TILE_NAME}>{option.label}</span>
             </Button>
           );
         })}

@@ -14,9 +14,6 @@ const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 clipped [bd-label-tabs] "Text color"',
   'rail@280 clipped [bd-type] "Text color"',
   'rail@280 wraps "Bins other makers shared"',
-  'rail@280 wraps [bd-base] "Base only"',
-  'rail@280 wraps [bd-interior] "Custom cutouts"',
-  'rail@280 wraps [bd-interior] "Removable dividers"',
   'rail@280 wraps [bd-label-tabs] "Supports in body color"',
   'rail@280 wraps [bd-lid] "Separate baseplate (glue-on)"',
   'rail@280 wraps [bd-type] "Bold sans caps"',
@@ -25,7 +22,6 @@ const KNOWN_LAYOUT_FAULTS: readonly string[] = [
   'rail@280 wraps [bd-type] "The default look"',
   'rail@280 wraps [bd-wall-style] "Preview plates"',
   'scroll@280 wraps "Bins other makers shared"',
-  'scroll@280 wraps [bd-interior] "Removable dividers"',
 ];
 
 const VIEWS = ['scroll', 'rail'] as const;
