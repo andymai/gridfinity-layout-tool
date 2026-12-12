@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { isDesignerControlAvailable, type ControlAvailabilityContext } from './controlAvailability';
+import {
+  isDesignerControlAvailable,
+  isDesignerOptionAvailable,
+  type ControlAvailabilityContext,
+} from './controlAvailability';
 
 const baseCtx: ControlAvailabilityContext = {
   style: 'standard',
   hasText: true,
-  printFitShown: true,
   splitOptionsShown: true,
   slideTrayEnabled: true,
   scanAvailable: true,
@@ -18,7 +21,6 @@ describe('isDesignerControlAvailable', () => {
       isDesignerControlAvailable('bd-dimensions', {
         style: 'solid',
         hasText: false,
-        printFitShown: false,
         splitOptionsShown: false,
         slideTrayEnabled: false,
         scanAvailable: false,
@@ -58,12 +60,23 @@ describe('isDesignerControlAvailable', () => {
     ).toBe(false);
   });
 
-  it('shows print-fit in both views only when it has something to say', () => {
-    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, printFitShown: false })).toBe(
-      false
-    );
-    expect(isDesignerControlAvailable('bd-print-fit', { ...baseCtx, printFitShown: true })).toBe(
+  it('always offers print fit, which shows the bed and nozzle for every bin', () => {
+    expect(
+      isDesignerControlAvailable('bd-print-fit', { ...baseCtx, splitOptionsShown: false })
+    ).toBe(true);
+  });
+});
+
+describe('isDesignerOptionAvailable', () => {
+  it('offers the bed and nozzle rows while the split controls are hidden', () => {
+    const ctx = { ...baseCtx, splitOptionsShown: false };
+    expect(
+      isDesignerOptionAvailable({ section: 'bd-print-fit', target: 'bd-print-bed' }, ctx)
+    ).toBe(true);
+    expect(isDesignerOptionAvailable({ section: 'bd-print-fit', target: 'bd-nozzle' }, ctx)).toBe(
       true
     );
+    expect(isDesignerOptionAvailable({ section: 'bd-print-fit' }, ctx)).toBe(false);
+    expect(isDesignerOptionAvailable({ section: 'bd-print-fit' }, baseCtx)).toBe(true);
   });
 });

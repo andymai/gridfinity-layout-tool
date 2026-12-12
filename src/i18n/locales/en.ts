@@ -1463,10 +1463,10 @@ const en: Record<string, string> = {
     'Configure the base of the bin: stacking lip, magnet holes, screw holes, and weight savings.',
   'help.target.binDesigner.base.keywords':
     'base|bottom|magnets|magnet holes|screw holes|stacking lip|weight savings',
-  'help.target.binDesigner.physicalUnits.title': 'Physical units (designer)',
-  'help.target.binDesigner.physicalUnits.description':
+  'help.target.binDesigner.gridUnits.title': 'Grid and height units (designer)',
+  'help.target.binDesigner.gridUnits.description':
     'Override the grid unit (mm) and height unit (mm) for this custom bin. Defaults to Gridfinity standards (42mm / 7mm).',
-  'help.target.binDesigner.physicalUnits.keywords':
+  'help.target.binDesigner.gridUnits.keywords':
     'unit|grid unit|height unit|42mm|7mm|mm|millimeters',
   'help.target.binDesigner.printBedSize.title': 'Print bed size (designer)',
   'help.target.binDesigner.printBedSize.description':
@@ -3486,6 +3486,10 @@ const en: Record<string, string> = {
   'binDesigner.panel.railTitle': 'Settings',
   'binDesigner.panel.viewAsScroll': 'Single scroll',
   'binDesigner.panel.viewAsRail': 'Compact sections',
+  'binDesigner.printFit.heading': 'Print fit',
+  'binDesigner.printFit.fits': 'Fits a {width} × {depth} mm bed',
+  'binDesigner.printFit.changeNozzle': 'Change',
+  'binDesigner.units.heading': 'Grid and height units',
   'binDesigner.printFit.keptWhole':
     'Larger than your {width} × {depth} mm print bed. It exports in one piece.',
   'binDesigner.printFit.fitsDiagonally':

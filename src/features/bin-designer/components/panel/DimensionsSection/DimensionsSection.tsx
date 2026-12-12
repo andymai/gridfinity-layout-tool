@@ -1,6 +1,6 @@
 /**
  * Dimensions section: Width, Depth, Height with stepper controls,
- * half-bin mode toggle, and physical unit settings.
+ * half-bin mode toggle, and the grid and height units.
  *
  * Layout matches the bin inspector: width/depth on same row with swap button,
  * height on its own row.
@@ -17,6 +17,7 @@ import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimens
 import { AssembledHeightBreakdown } from '../AssembledHeightBreakdown';
 import { FieldLabel, Hint, LabelInfo, SubHeader } from '../shared';
 import { useDimensionsSection } from './useDimensionsSection';
+import { UnitsFold } from './UnitsFold';
 
 export function DimensionsSection() {
   const { readout, mmTitle } = useMeasureUnit();
@@ -223,6 +224,8 @@ export function DimensionsSection() {
         checked={state.halfGridMode}
         onChange={handlers.toggleHalfGridMode}
       />
+
+      <UnitsFold />
     </div>
   );
 }

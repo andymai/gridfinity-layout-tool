@@ -3,6 +3,10 @@ import type { BinParams } from '@/features/bin-designer/types';
 /** Mark every visible "Scan a tool" and "Add a tool set" entry in the panel. */
 export const SCAN_TOOL_TARGET = 'bd-scan-tool';
 export const TOOL_SET_TARGET = 'bd-tool-set';
+/** Markers inside Dimensions (the units fold) and Print fit (the bed and nozzle rows). */
+export const UNITS_TARGET = 'bd-units';
+export const PRINT_BED_TARGET = 'bd-print-bed';
+export const NOZZLE_TARGET = 'bd-nozzle';
 
 /**
  * The panel state a control's availability depends on. A control whose section
@@ -12,11 +16,9 @@ export const TOOL_SET_TARGET = 'bd-tool-set';
 export interface ControlAvailabilityContext {
   readonly style: BinParams['style'];
   readonly hasText: boolean;
-  /** The Shape group mounts its print-fit section (`useSplitOptionsSection`). */
-  readonly printFitShown: boolean;
   /**
-   * The print-fit section renders its split controls. A diagonal fit or an
-   * oversized slant shows the section with only a notice.
+   * The print-fit section renders its split controls. A bin that fits, fits
+   * diagonally, or leans too far shows the section without them.
    */
   readonly splitOptionsShown: boolean;
   /** The `sliding_tray` labs flag — the slide-tray section only mounts when on. */
@@ -30,8 +32,7 @@ export interface ControlAvailabilityContext {
 /**
  * The conditionally-mounted controls; everything else has an always-mounted
  * marker. Label tabs need a standard style; typography needs text on the bin;
- * the slide tray is behind a labs flag; print-fit shows only when the bin
- * overruns the bed or its split switch is off.
+ * the slide tray is behind a labs flag.
  */
 export function isDesignerControlAvailable(
   controlId: string,
@@ -44,8 +45,6 @@ export function isDesignerControlAvailable(
       return ctx.hasText;
     case 'bd-slide-tray':
       return ctx.slideTrayEnabled;
-    case 'bd-print-fit':
-      return ctx.printFitShown;
     case SCAN_TOOL_TARGET:
       return ctx.scanAvailable;
     case TOOL_SET_TARGET:
@@ -55,11 +54,17 @@ export function isDesignerControlAvailable(
   }
 }
 
-/** Whether a sub-option inside `section` is mounted, beyond its section being shown. */
+/**
+ * Whether a sub-option is mounted, beyond its section being shown. In print fit
+ * the bed and nozzle rows always render; an option without a marker of its own
+ * is one of the split controls.
+ */
 export function isDesignerOptionAvailable(
-  section: string,
+  option: { readonly section: string; readonly target?: string },
   ctx: ControlAvailabilityContext
 ): boolean {
-  if (section === 'bd-print-fit') return ctx.splitOptionsShown;
-  return isDesignerControlAvailable(section, ctx);
+  if (option.section === 'bd-print-fit' && option.target === undefined) {
+    return ctx.splitOptionsShown;
+  }
+  return isDesignerControlAvailable(option.section, ctx);
 }

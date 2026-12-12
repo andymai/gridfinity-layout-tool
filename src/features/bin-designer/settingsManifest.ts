@@ -42,8 +42,19 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-colors', group: 'finishing' },
   { controlId: 'bd-wall-style', group: 'finishing' },
   { controlId: 'bd-floor-text', group: 'finishing' },
-  { controlId: 'bd-physical-units', group: 'finishing' },
 ];
+
+/**
+ * Retired controlIds that a saved link or an older help entry can still name,
+ * mapped to the control that took their place.
+ */
+const RETIRED_CONTROLS: Readonly<Record<string, string>> = {
+  'bd-physical-units': 'bd-dimensions',
+};
+
+export function currentControlId(controlId: string): string {
+  return RETIRED_CONTROLS[controlId] ?? controlId;
+}
 
 /** The help surfaces the panel listens on, plus the umbrella surface. */
 export const DESIGNER_HELP_SURFACES = [
@@ -56,7 +67,19 @@ export const DESIGNER_HELP_SURFACES = [
 ] as const;
 
 export function groupForControl(controlId: string): PanelGroup | undefined {
-  return DESIGNER_SETTINGS.find((entry) => entry.controlId === controlId)?.group;
+  const current = currentControlId(controlId);
+  return DESIGNER_SETTINGS.find((entry) => entry.controlId === current)?.group;
+}
+
+/**
+ * A jump to a retired controlId waits for a marker that no longer renders, so
+ * the panel re-sends it to the control that replaced it. Returns whether it did.
+ */
+export function redirectRetiredJump(controlId: string): boolean {
+  const current = currentControlId(controlId);
+  if (current === controlId) return false;
+  jumpToDesignerControl(current);
+  return true;
 }
 
 /**
