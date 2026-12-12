@@ -8,6 +8,7 @@
  *   - 'binDesigner:interior' — Interior dividers, label tabs, scoop
  *   - 'binDesigner:base'     : Body type, mounting, feet, floor
  *   - 'binDesigner:lid'      — the lid, in the Top group
+ *   - 'binDesigner:text'     — floor text and typography
  *   - 'binDesigner:finishing': Multi-color and physical units
  *
  * The ParameterPanel listens for `help-jump:binDesigner:*` events and

@@ -1470,6 +1470,7 @@
   "binDesigner.group.colors": "多色",
   "binDesigner.group.finishing": "外观与单位",
   "binDesigner.group.interior": "内部",
+  "binDesigner.group.text": "文字",
   "binDesigner.group.top": "顶部",
   "help.target.binDesigner.topRim.title": "顶部边缘",
   "help.target.binDesigner.topRim.description": "开启或关闭堆叠边缘，选择卡口尖端的样式，并添加卡口定位凸棱。没有堆叠边缘时，可以改为圆滑顶部边缘。",

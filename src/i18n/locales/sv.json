@@ -1497,6 +1497,7 @@
   "binDesigner.group.colors": "Flerfärgad",
   "binDesigner.group.finishing": "Finish",
   "binDesigner.group.interior": "Interiör",
+  "binDesigner.group.text": "Text",
   "binDesigner.group.top": "Ovansida",
   "help.target.binDesigner.topRim.title": "Övre kant",
   "help.target.binDesigner.topRim.description": "Slå på eller av staplingskanten, välj hur läppspetsen avslutas och lägg till skåror i läppen. Utan staplingskant kan du runda överkanten i stället.",

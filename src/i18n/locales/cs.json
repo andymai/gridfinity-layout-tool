@@ -1524,6 +1524,7 @@
   "binDesigner.group.colors": "Vícebarevné",
   "binDesigner.group.finishing": "Dokončení",
   "binDesigner.group.interior": "Vnitřek",
+  "binDesigner.group.text": "Text",
   "binDesigner.group.top": "Vršek",
   "help.target.binDesigner.topRim.title": "Horní okraj",
   "help.target.binDesigner.topRim.description": "Zapněte nebo vypněte stohovací lem, zvolte zakončení jeho špičky a přidejte zářezy v lemu. Bez lemu můžete místo toho zaoblit horní okraj.",

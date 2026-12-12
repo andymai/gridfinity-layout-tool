@@ -38,10 +38,10 @@ export const DESIGNER_SETTINGS: readonly DesignerSettingEntry[] = [
   { controlId: 'bd-slide-tray', group: 'interior' },
   { controlId: 'bd-base', group: 'base' },
   { controlId: 'bd-floor-pattern', group: 'base' },
-  { controlId: 'bd-type', group: 'finishing' },
+  { controlId: 'bd-floor-text', group: 'text' },
+  { controlId: 'bd-type', group: 'text' },
   { controlId: 'bd-colors', group: 'finishing' },
   { controlId: 'bd-wall-style', group: 'finishing' },
-  { controlId: 'bd-floor-text', group: 'finishing' },
   { controlId: 'bd-physical-units', group: 'finishing' },
 ];
 
@@ -52,6 +52,7 @@ export const DESIGNER_HELP_SURFACES = [
   'binDesigner:interior',
   'binDesigner:base',
   'binDesigner:lid',
+  'binDesigner:text',
   'binDesigner:finishing',
 ] as const;
 

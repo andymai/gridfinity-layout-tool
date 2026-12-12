@@ -92,6 +92,7 @@ export const ICON_PATHS = {
     'M4 9h16M4 15h16',
     'M10 6h4M10 12h4M10 18h4',
   ],
+  text: ['M4 7V4h16v3', 'M12 4v16', 'M9 20h6'],
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

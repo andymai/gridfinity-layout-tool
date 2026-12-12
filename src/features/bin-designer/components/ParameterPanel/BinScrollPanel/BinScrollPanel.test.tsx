@@ -15,20 +15,23 @@ describe('BinScrollPanel', () => {
     });
   });
 
-  it('shows the five groups, top to bottom', () => {
-    const { getByText } = render(<BinScrollPanel frame="plain" />);
-    for (const group of ['shape', 'top', 'interior', 'base', 'finishing']) {
-      expect(getByText(`binDesigner.group.${group}`)).toBeTruthy();
-    }
+  it('shows the six groups, top to bottom', () => {
+    const { getAllByRole } = render(<BinScrollPanel frame="plain" />);
+    const headers = getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '')
+      .filter((name) => /^binDesigner\.group\.[a-z]+$/.test(name));
+    expect(headers).toEqual(
+      ['shape', 'top', 'interior', 'base', 'text', 'finishing'].map((g) => `binDesigner.group.${g}`)
+    );
   });
 
   it('sets every group header as a band, apart from its sub-headers', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
-    expect(container.querySelectorAll('[data-variant="band"]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-variant="band"]')).toHaveLength(6);
     expect(container.querySelectorAll('[data-variant="default"]')).toHaveLength(0);
   });
 
-  it('reads down the part: dimensions first, then top, interior, base, finishing', () => {
+  it('reads down the part: dimensions first, then top, interior, base, text, finishing', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
     const targets = Array.from(container.querySelectorAll('[data-help-target]')).map((el) =>
       el.getAttribute('data-help-target')
@@ -42,6 +45,7 @@ describe('BinScrollPanel', () => {
       'bd-lid',
       'bd-interior',
       'bd-base',
+      'bd-floor-text',
       'bd-colors',
     ];
     const positions = order.map((target) => targets.indexOf(target));
@@ -97,6 +101,19 @@ describe('BinScrollPanel', () => {
     act(() => {
       window.dispatchEvent(
         new CustomEvent('help-jump:binDesigner:lid', { detail: { controlId: 'bd-lid' } })
+      );
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens Text for a help jump on the text surface', () => {
+    const { getByRole } = render(<BinScrollPanel frame="plain" />);
+    const header = getByRole('button', { name: 'binDesigner.group.text' });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('help-jump:binDesigner:text', { detail: { controlId: 'bd-floor-text' } })
       );
     });
     expect(header).toHaveAttribute('aria-expanded', 'true');

@@ -12,5 +12,6 @@ export const PANEL_GROUPS: readonly PanelGroupDef[] = [
   { id: 'top', labelKey: 'binDesigner.group.top', iconPaths: ICON_PATHS.layers },
   { id: 'interior', labelKey: 'binDesigner.group.interior', iconPaths: ICON_PATHS.dashboard },
   { id: 'base', labelKey: 'binDesigner.group.base', iconPaths: ICON_PATHS.baseplate },
+  { id: 'text', labelKey: 'binDesigner.group.text', iconPaths: ICON_PATHS.text },
   { id: 'finishing', labelKey: 'binDesigner.group.finishing', iconPaths: ICON_PATHS.brush },
 ];
