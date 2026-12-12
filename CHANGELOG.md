@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.576.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.575.0...gridfinity-layout-tool-v4.576.0) (2026-12-12)
+
+
+### Features
+
+* **designer:** play clips of the lip notches, handle rest, and sliding tray ([#5885](https://github.com/andymai/gridfinity-layout-tool/issues/5885)) ([78bf19e](https://github.com/andymai/gridfinity-layout-tool/commit/78bf19e84224afe754be6b0d42c38948c5f76804))
+* **designer:** play clips of the stacking lip, screw holes, crush ribs, and floor and lid text ([#5883](https://github.com/andymai/gridfinity-layout-tool/issues/5883)) ([5e6e0a7](https://github.com/andymai/gridfinity-layout-tool/commit/5e6e0a7a4b7100731098e854b60bbe14a9ac3b69))
+
+
+### Bug Fixes
+
+* **designer:** seat the sliding tray on its rails when the bin has no lid ([#5884](https://github.com/andymai/gridfinity-layout-tool/issues/5884)) ([87284b5](https://github.com/andymai/gridfinity-layout-tool/commit/87284b511a1667b521a536bee434654458797868))
+* **labels:** centre label text on its ink ([#5882](https://github.com/andymai/gridfinity-layout-tool/issues/5882)) ([f73ba67](https://github.com/andymai/gridfinity-layout-tool/commit/f73ba674a2c56d4922bc30abd7b0406b94976990))
+
 ## [4.575.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.574.0...gridfinity-layout-tool-v4.575.0) (2026-12-12)
 
 
