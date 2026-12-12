@@ -97,6 +97,72 @@ describe('server trace consent', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('reads a rest from the server, which holds the offer and the upload until it ends', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00Z'), toFake: ['Date'] });
+    try {
+      const consent = await load({ [KEY]: 'allowed' });
+      fetchMock.mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            enabled: false,
+            rest: { reason: 'paused', until: '2027-01-01T00:00:00.000Z' },
+          }),
+          { status: 200 }
+        )
+      );
+      const rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
+      expect(await consent.serverTraceAllowed()).toBe(false);
+      expect(await consent.serverTraceResting()).toEqual(rest);
+      expect(consent.useServerTrace.getState().door).toBe(true);
+
+      consent.useServerTrace.getState().setAnswer(null);
+      expect(await consent.serverTraceUnasked()).toBe(false);
+      expect(await consent.serverTraceResting()).toEqual(rest);
+      consent.useServerTrace.getState().setAnswer('declined');
+      expect(await consent.serverTraceResting()).toBeNull();
+
+      consent.useServerTrace.getState().setAnswer('allowed');
+      vi.setSystemTime(new Date('2027-01-01T00:00:01Z'));
+      expect(await consent.serverTraceAllowed()).toBe(true);
+      expect(consent.useServerTrace.getState().rest).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('rests this tab for a while after a photo that the server never took', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00Z'), toFake: ['Date'] });
+    try {
+      const consent = await load({ [KEY]: 'allowed' });
+      fetchMock.mockResolvedValue(door(true));
+      consent.markUnreachable();
+      expect(await consent.serverTraceAllowed()).toBe(false);
+      expect((await consent.serverTraceResting())?.reason).toBe('unavailable');
+      vi.setSystemTime(new Date('2026-12-20T12:10:01Z'));
+      expect(await consent.serverTraceAllowed()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('takes only a rest with a known reason and a time', async () => {
+    const { restFrom } = await load();
+    expect(restFrom({ reason: 'full', until: '2026-12-21T00:00:00.000Z' })).toEqual({
+      reason: 'full',
+      until: Date.parse('2026-12-21T00:00:00.000Z'),
+    });
+    for (const bad of [
+      null,
+      'paused',
+      { reason: 'nap', until: '2026-12-21' },
+      { reason: 'full' },
+    ]) {
+      expect(restFrom(bad)).toBeNull();
+    }
+    expect(restFrom({ reason: 'full', until: 'soon' })).toBeNull();
+  });
+
   it('asks the server once a page, and reads a closed door or no answer as off', async () => {
     fetchMock.mockResolvedValue(door(false));
     const consent = await load();

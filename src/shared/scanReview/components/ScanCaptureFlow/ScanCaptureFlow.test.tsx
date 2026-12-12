@@ -74,6 +74,9 @@ vi.mock('../../scanFlow', async (importOriginal) => ({
 vi.mock('../../serverTraceConsent', () => ({
   serverTraceAllowed: () => (server.once ? Promise.resolve(true) : server.allowed()),
   serverTraceUnasked: server.unasked,
+  serverTraceResting: () => Promise.resolve(null),
+  activeRest: () => null,
+  setRest: () => {},
   allowThisPhoto: () => {
     server.once = true;
   },

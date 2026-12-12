@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from './scanFlow';
 import type { ServerStep } from './serverTrace';
+import type { TraceRest } from './serverTraceConsent';
 import { toolsGained, useServerSharpen, type SharpenInput } from './useServerSharpen';
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   once: false,
   setAnswer: vi.fn(),
   answer: null as 'allowed' | 'declined' | null,
+  rest: null as TraceRest | null,
 }));
 
 vi.mock('./scanFlow', async (importOriginal) => ({
@@ -21,6 +23,11 @@ vi.mock('./scanFlow', async (importOriginal) => ({
 vi.mock('./serverTraceConsent', () => ({
   serverTraceAllowed: () => (mocks.once ? Promise.resolve(true) : mocks.allowed()),
   serverTraceUnasked: mocks.unasked,
+  serverTraceResting: () => Promise.resolve(mocks.answer === 'declined' ? null : mocks.rest),
+  activeRest: () => mocks.rest,
+  setRest: (rest: TraceRest | null) => {
+    mocks.rest = rest;
+  },
   allowThisPhoto: () => {
     mocks.once = true;
   },
@@ -63,6 +70,7 @@ beforeEach(() => {
   mocks.unasked.mockResolvedValue(false);
   mocks.once = false;
   mocks.answer = null;
+  mocks.rest = null;
   mocks.setAnswer.mockImplementation((answer: 'allowed' | 'declined') => {
     mocks.answer = answer;
     mocks.allowed.mockResolvedValue(answer === 'allowed');
@@ -226,6 +234,65 @@ describe('useServerSharpen', () => {
     const again = scripted();
     act(() => result.current.retry());
     await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(2));
+    await again.end(trace());
+    expect(result.current.state.stage).toBe('done');
+  });
+
+  it('shows the rest in place of the offer, and sends nothing', async () => {
+    mocks.allowed.mockResolvedValue(false);
+    mocks.unasked.mockResolvedValue(true);
+    mocks.rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
+    const { result } = renderHook(() => useServerSharpen());
+    const settled = vi.fn();
+    await act(async () => result.current.start({ hints: [] } as unknown as SharpenInput, settled));
+
+    expect(result.current.state).toMatchObject({
+      stage: 'resting',
+      rest: mocks.rest,
+      noTool: true,
+    });
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+    expect(mocks.unasked).not.toHaveBeenCalled();
+    expect(settled).toHaveBeenCalledWith(null);
+  });
+
+  it('shows the rest to a reader who said Always, and nothing to one who said Never', async () => {
+    mocks.allowed.mockResolvedValue(false);
+    mocks.rest = { reason: 'full', until: Date.parse('2026-12-12T00:00:00Z') };
+    mocks.answer = 'allowed';
+    const { result } = renderHook(() => useServerSharpen());
+    await act(async () => result.current.start(INPUT));
+    expect(result.current.state.stage).toBe('resting');
+
+    mocks.answer = 'declined';
+    await act(async () => result.current.start(INPUT));
+    expect(result.current.state.stage).toBe('off');
+  });
+
+  it('shows the rest that a refused token gives, in place of a failure', async () => {
+    const run = scripted();
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.stage).toBe('sending'));
+    mocks.rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
+    await run.end(null);
+    expect(result.current.state).toMatchObject({ stage: 'resting', rest: mocks.rest });
+  });
+
+  it('fails a photo the server never took, and Try again sends past the rest it left', async () => {
+    const run = scripted();
+    const { result } = renderHook(() => useServerSharpen());
+    act(() => result.current.start(INPUT));
+    await waitFor(() => expect(result.current.state.stage).toBe('sending'));
+    mocks.rest = { reason: 'unavailable', until: Date.now() + 600_000 };
+    await run.end(null);
+    expect(result.current.state.stage).toBe('busy');
+
+    mocks.allowed.mockImplementation(() => Promise.resolve(mocks.rest === null));
+    const again = scripted();
+    act(() => result.current.retry());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(2));
+    expect(mocks.rest).toBeNull();
     await again.end(trace());
     expect(result.current.state.stage).toBe('done');
   });

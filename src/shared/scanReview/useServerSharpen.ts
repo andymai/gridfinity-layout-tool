@@ -11,18 +11,23 @@ import type {
 import { sharpenOnServer, visibleShapes } from './scanFlow';
 import type { ServerStep, TraceBox } from './serverTrace';
 import {
+  activeRest,
   allowThisPhoto,
   endThisPhoto,
   serverTraceAllowed,
+  serverTraceResting,
   serverTraceUnasked,
+  setRest,
   useServerTrace,
 } from './serverTraceConsent';
+import type { TraceRest } from './serverTraceConsent';
 
 /**
  * Where the server trace is, for the status line and the photo's live layer.
  * `off`: no server in play, nothing to show. `offer`: the reader has no
  * standing answer, so the status line offers the server. `device`: the server
  * found no tool, so the device's trace stands. `busy`: the server failed.
+ * `resting`: the server takes no photo now, for the reason in `rest`.
  */
 export type SharpenStage =
   | 'off'
@@ -34,7 +39,8 @@ export type SharpenStage =
   | 'tracing'
   | 'done'
   | 'device'
-  | 'busy';
+  | 'busy'
+  | 'resting';
 
 export interface SharpenState {
   readonly stage: SharpenStage;
@@ -54,6 +60,8 @@ export interface SharpenState {
   readonly noTool: boolean;
   /** The reader let the server go for this photo, and can ask for it after all. */
   readonly askable: boolean;
+  /** Why the server takes no photo now, at the `resting` stage. */
+  readonly rest: TraceRest | null;
 }
 
 /** The reader's answer to the offer: Always, Just this one, or Not now. */
@@ -80,6 +88,7 @@ export const SHARPEN_OFF: SharpenState = {
   scene: null,
   noTool: false,
   askable: false,
+  rest: null,
 };
 
 const LET_GO: SharpenState = { ...SHARPEN_OFF, askable: true };
@@ -179,6 +188,14 @@ export function useServerSharpen(): {
     void (async () => {
       if (!(await serverTraceAllowed())) {
         if (stopped()) return;
+        const rest = await serverTraceResting();
+        if (stopped()) return;
+        // In place of the offer too: it must not ask to send a photo that cannot go.
+        if (rest && (useServerTrace.getState().answer === 'allowed' || !notNow.current)) {
+          setState({ ...SHARPEN_OFF, stage: 'resting', rest, noTool: input.hints.length === 0 });
+          onSettled?.(null);
+          return;
+        }
         if (!notNow.current && (await serverTraceUnasked())) {
           if (stopped()) return;
           offered.current = { input, onSettled };
@@ -197,12 +214,16 @@ export function useServerSharpen(): {
       setState({ ...SHARPEN_OFF, stage: 'sending', noTool: input.hints.length === 0 });
       const result = await sharpenOnServer(input, onStep, controller.signal);
       if (stopped()) return;
+      // A refused token says why. A server that does not answer fails this photo, with Try again.
+      const rest = result === null ? activeRest() : null;
       setState((s) =>
         result === 'none'
           ? { ...s, stage: 'device' }
           : result
             ? { ...s, stage: 'done', scene: result }
-            : { ...s, stage: 'busy' }
+            : rest && rest.reason !== 'unavailable'
+              ? { ...s, stage: 'resting', rest }
+              : { ...s, stage: 'busy' }
       );
       onSettled?.(result === 'none' ? null : result);
     })();
@@ -237,8 +258,11 @@ export function useServerSharpen(): {
     kept?.onSettled?.(null);
   }, []);
 
+  // Try again sends past this tab's own rest; the server's rests still hold.
   const retry = useCallback(() => {
-    if (last.current) start(last.current.input, last.current.onSettled);
+    if (!last.current) return;
+    if (activeRest()?.reason === 'unavailable') setRest(null);
+    start(last.current.input, last.current.onSettled);
   }, [start]);
 
   const ask = useCallback(() => {

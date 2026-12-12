@@ -54,6 +54,41 @@ describe('ServerTraceStatus', () => {
     expect(screen.getAllByText(text)).not.toHaveLength(0);
   });
 
+  it('says that GPU tracing is paused until its UTC day, with no button', () => {
+    const rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') } as const;
+    show({ stage: 'resting', rest });
+    expect(
+      screen.getAllByText('GPU tracing is paused until January 1. This device traced your photo.')
+    ).not.toHaveLength(0);
+    expect(screen.queryByRole('button')).toBeNull();
+    show({ stage: 'resting', rest, noTool: true });
+    expect(screen.getAllByText('GPU tracing is paused until January 1.')).not.toHaveLength(0);
+  });
+
+  it("says when the day's limit opens again, in local time", () => {
+    const until = Date.parse('2026-12-12T00:00:00Z');
+    const time = new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(until);
+    show({ stage: 'resting', rest: { reason: 'full', until } });
+    expect(
+      screen.getAllByText(
+        `GPU tracing reached today's limit and is back at ${time}. This device traced your photo.`
+      )
+    ).not.toHaveLength(0);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('lets the reader try a server that is not answering again', () => {
+    const { onRetry } = show({
+      stage: 'resting',
+      rest: { reason: 'unavailable', until: Date.now() + 600_000 },
+    });
+    expect(
+      screen.getAllByText("Our GPU server isn't answering. This device traced your photo.")
+    ).not.toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('counts the seconds while a GPU starts', () => {
     vi.useFakeTimers();
     show({ stage: 'starting', waitingSince: Date.now() });

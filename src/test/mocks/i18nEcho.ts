@@ -30,6 +30,11 @@ export function useTranslation() {
   };
 }
 
+/** The real hook's answer without a provider. */
+export function useCurrentLocale(): string {
+  return 'en';
+}
+
 /**
  * Deterministic `useFormatting`, so a component that formats a date is
  * testable without a LocaleProvider and without the runner's own locale

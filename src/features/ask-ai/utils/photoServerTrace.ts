@@ -1,7 +1,11 @@
 import type { ReadPhotoOutlinesData } from '@/agent/contract';
 import { sharpenOnServer } from '@/shared/scanReview/scanFlow';
 import { serverTraces, warmServerTrace } from '@/shared/scanReview/serverTrace';
-import { checkServerTraceDoor, useServerTrace } from '@/shared/scanReview/serverTraceConsent';
+import {
+  activeRest,
+  checkServerTraceDoor,
+  useServerTrace,
+} from '@/shared/scanReview/serverTraceConsent';
 import { detectReference } from '@/shared/scanTrace';
 import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scanTrace';
 
@@ -31,7 +35,10 @@ export async function sharpened(
   gone?: AbortSignal
 ): Promise<Sharpened> {
   const { answer } = useServerTrace.getState();
-  if (answer === 'declined' || !(await checkServerTraceDoor())) return { scene: device };
+  // While the server rests, the model must not offer it or report it failed.
+  if (answer === 'declined' || !(await checkServerTraceDoor()) || activeRest() !== null) {
+    return { scene: device };
+  }
   const reference = device ? device.reference : detectReference(image, options);
   if (!serverTraces(reference)) return { scene: device };
   if (answer === null) return { scene: device, server: 'unasked' };
