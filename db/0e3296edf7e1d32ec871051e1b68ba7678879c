@@ -1,0 +1,69 @@
+scripts/feature-tips/tips3d.ts
+  s_9f2edb2d0bf0ec::t_095878d617e55f 93-94,107,115,117-121,126-151,157-158,164,173-174,403-479,736-740
+src/features/bin-designer/components/panel/BaseSection/BaseSection.test.tsx
+  s_9f2edb2d0bf0ec::t_1d9144f89ff7d6 62-68,327-335
+src/features/bin-designer/components/panel/BaseSection/BaseSection.tsx
+  s_9f2edb2d0bf0ec::t_0a27a2b63189cf 209-215,250
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.test.tsx
+  s_9f2edb2d0bf0ec::t_cbc35b91c82fca 7,26-33
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.tsx
+  s_9f2edb2d0bf0ec::t_01a8aa8b3a869e 11,39-45
+src/features/bin-designer/components/panel/FloorTextSection/FloorTextSection.test.tsx
+  s_9f2edb2d0bf0ec::t_5b2755ea1d45d5 3,8,25-32
+src/features/bin-designer/components/panel/FloorTextSection/FloorTextSection.tsx
+  s_9f2edb2d0bf0ec::t_648fc1bbb8660c 7,27-29
+src/features/bin-designer/components/panel/LidTextSection/LidTextSection.test.tsx
+  s_9f2edb2d0bf0ec::t_742c3df1c09bce 3,8,19,21-22,130-137
+src/features/bin-designer/components/panel/LidTextSection/LidTextSection.tsx
+  s_9f2edb2d0bf0ec::t_d07e9a1f8d66d7 7,32
+src/features/bin-designer/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_d3ddf07ef264eb 28-31,60-63,68-71,96-99,104-107,150-155,347-381
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_b12ac4845ef67d 1927-1931
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_fd4e72f5b27bb8 1895-1899
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_e39c9c96b625f8 2791-2799
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_586823684769dd 1895-1899
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_741987ada57893 1895-1899
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_fffb3c1fcce2a5 1895-1899
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_6315ac6fcff618 1863-1867
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_3e94170e75e933 2220-2224
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_6b44e064e047d8 1863-1867
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_cf93a01c1a30ba 1895-1899
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_dbdffd7f72794e 1895-1899
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_6db86a68a13d44 1959-1963
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_27925bc68b3d64 1895-1899
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_6f47171f02ea7d 1895-1899
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_84c60c4dc8b564 1959-1963
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_238b43df657f57 1863-1867
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db0e3296edf7e1d32ec871051e1b68ba7678879c",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
