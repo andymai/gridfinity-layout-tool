@@ -69,6 +69,8 @@ A magnet held by crush ribs or glue is hard to get out again. Turn on <Ui k="bas
 
 The small hole is 2 mm wide at most, so the floor still holds the magnet. The <Ui k="baseplate.mountMagnets.label" /> holes don't get one.
 
+<Screenshot id="baseplates-magnets-pop-out" alt="The preview looks up at the plate from below. Magnet pop-out holes is turned on, and each magnet hole then gets a small hole through the floor under it." spec="Baseplate generator, 4 by 3 plate with magnet holes. Open Customize, orbit the preview to look at the underside, and zoom in on the center. The plate, then a close-up of the panel where Magnet pop-out holes is turned on, then the plate again with its small holes." />
+
 ### Magnet position on large grids
 
 When the <Ui k="baseplate.gridUnit" /> is more than 42 mm, <Ui k="common.physicalUnits" /> shows <Ui k="baseplate.magnetAnchor" />. This one setting applies to the plate, the bins and the lids together, so their magnets stay lined up.
@@ -77,6 +79,8 @@ When the <Ui k="baseplate.gridUnit" /> is more than 42 mm, <Ui k="common.physica
 | --------------------------------------- | ---------------------------------------------------------------------------------- |
 | <Ui k="baseplate.magnetAnchorEdge" />   | 8 mm from each cell edge, the standard Gridfinity position                         |
 | <Ui k="baseplate.magnetAnchorCenter" /> | 13 mm from each cell center, to match parts that you printed with an older version |
+
+<Screenshot id="baseplates-magnets-anchor" alt="On a 50 mm grid, Physical units shows Magnet anchor. Corners is selected, and the note under it says that the magnets stay 8 mm from each cell edge." spec="Baseplate generator, 4 by 3 plate with magnet holes. In Physical units, set Grid unit to 50. Crop from the section heading to the note under Magnet anchor." />
 
 Not sure? Pick <Ui k="baseplate.magnetAnchorEdge" />. It's the standard position.
 

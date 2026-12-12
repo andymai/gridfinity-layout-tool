@@ -28,6 +28,8 @@ In the baseplate generator:
 2. Choose <Ui k="drawerShape.corners.open" /> for cut, round or notched corners, or <Ui k="drawerShape.penOpen" /> for a free outline.
 3. Click <Ui k="drawerShape.editor.apply" />.
 
+<Screenshot id="baseplates-odd-shaped-editor" alt="The Corner cuts dialog, with a diagonal cut at the back right corner and a notch at the front left corner. Each cut has its size below it." spec="Baseplate generator, 5 by 4 plate. In Dimensions, click Edit shape, then Corner cuts. Set Back right to Diagonal cut and Front left to Notch. Crop to the dialog." />
+
 The button works only while <Ui k="baseplate.syncWithLayout" /> is on. The new shape also changes the drawer in your layout, so bins outside the shape move to the stash. <Ui k="common.undo" /> takes back the shape and the bins in one step.
 
 In the layout editor:
@@ -86,6 +88,8 @@ A shaped plate splits like any other plate. See [Split for your print bed](./spl
 - Each piece follows the part of the outline that it holds.
 - The Layout Tool doesn't print the grid positions outside the shape, and the print guide skips their labels.
 - A seam that the shape crosses gets no connector. Line up those pieces by their outline.
+
+<Screenshot id="baseplates-odd-shaped-split" alt="A shaped plate in pieces for a 180 mm print bed. Fit whole cells only is on, so solid plastic fills the rounded back corners and the notch." spec="Baseplate generator. Layout with a 6 by 5 drawer, a 180 mm print bed and a shape from Corner cuts: two rounded back corners and a notch at the front right. Connectors and Fit whole cells only on, preview in iso view." />
 
 With <Ui k="baseplate.stackPrint.enable" /> on, pieces with the same shape stack together, and a piece with a unique edge prints as its own stack. With <Ui k="baseplate.stackPrint.mixedSizes.label" />, a shaped piece stacks only with pieces like it.
 
