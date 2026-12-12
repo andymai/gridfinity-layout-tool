@@ -182,7 +182,6 @@ function fadeTip({ id, color, states, camera = CLIP_CAMERA, part, zoned = false 
   };
 }
 
-/** Holds each shot, fades to the next, and loops back to the first. */
 export async function crossfade(
   blend: (a: ThemeFrames, b: ThemeFrames, t: number) => Promise<ThemeFrames>,
   shots: readonly ThemeFrames[],

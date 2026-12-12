@@ -153,6 +153,7 @@ export async function openBaseplateStage(
   try {
     const page = await newStagePage(browser, size);
     await page.goto(`${base}/baseplate`);
+    await sizePreview(page, size);
     const stage: BaseplateStage = {
       page,
       async setParams(overrides, view = 'assembled') {
@@ -221,6 +222,34 @@ export async function openBaseplateStage(
     await browser.close();
     throw e;
   }
+}
+
+/**
+ * The panel and the header share the window with the preview, and the encoder
+ * scales every frame to 4:3, so the window grows until the canvas alone has
+ * the frame size. Any other canvas shape stretches the plate.
+ */
+async function sizePreview(page: Page, size: { width: number; height: number }): Promise<void> {
+  const canvas = page.locator('canvas').first();
+  await canvas.waitFor({ state: 'visible', timeout: 120000 });
+  for (let pass = 0; pass < 5; pass++) {
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('no preview canvas');
+    const was = [Math.round(box.width), Math.round(box.height)] as const;
+    const [dw, dh] = [size.width - was[0], size.height - was[1]];
+    if (dw === 0 && dh === 0) return;
+    const viewport = page.viewportSize() ?? size;
+    await page.setViewportSize({ width: viewport.width + dw, height: viewport.height + dh });
+    await page.waitForFunction(
+      ([w, h]) => {
+        const c = document.querySelector('canvas');
+        return c !== null && (c.clientWidth !== w || c.clientHeight !== h);
+      },
+      was,
+      { timeout: 10000 }
+    );
+  }
+  throw new Error('the preview canvas never reached the frame size');
 }
 
 async function setUpStage(

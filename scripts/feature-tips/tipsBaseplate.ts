@@ -51,7 +51,7 @@ export const TIPS_BASEPLATE: readonly BaseplateTip[] = [
     [{ magnetHoles: true }, { magnetHoles: true, magnetPopOutHoles: true }],
     {
       camera: FROM_BELOW,
-      part: { x: [0.36, 0.64], y: [0, 0.3], z: WHOLE_HEIGHT },
+      part: { x: [0.33, 0.67], y: [0, 0.36], z: WHOLE_HEIGHT },
     }
   ),
   fadeTip('mountMagnets', [{}, { mountMagnets: MOUNT_MAGNETS }], {
