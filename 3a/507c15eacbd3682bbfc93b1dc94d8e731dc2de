@@ -1,0 +1,21 @@
+scripts/feature-tips/stage.ts
+  s_9f2edb2d0bf0ec::t_3fa652a419c8ba 156,227-254
+scripts/feature-tips/tipsBaseplate.ts
+  s_9f2edb2d0bf0ec::t_14033c42a88a6d 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3a507c15eacbd3682bbfc93b1dc94d8e731dc2de",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
