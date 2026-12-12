@@ -1,8 +1,3 @@
-/**
- * Vertical label slots in the outer walls, with the plates they take. Lives in
- * Interior after the label tabs; the slot itself is cut through a wall.
- */
-
 import { Stepper } from '@/design-system';
 import { MAX_WALL_LABEL_SLOT_PITCH_CELLS, WALL_PATTERN_SIDES } from '@/features/bin-designer/types';
 import { useWallsSection } from './useWallsSection';
