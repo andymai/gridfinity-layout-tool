@@ -1,0 +1,23 @@
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_9f2edb2d0bf0ec::t_8ab067aecf5180 1854-1855,1862
+src/shared/utils/cutoutDepth.test.ts
+  s_9f2edb2d0bf0ec::t_d86bce39f8ab21 104-107,128-129,143-145
+src/shared/utils/cutoutDepth.ts
+  s_9f2edb2d0bf0ec::t_d01469802e7dfd 95-97,102,170-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "902d6ab94b111f34d535fa7acc8de974d324826d",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
