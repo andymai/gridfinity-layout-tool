@@ -99,13 +99,13 @@ function writePrompt(issue: number, config: FactoryConfig): void {
 
 /**
  * The message goes first: a label without its message would strand the report.
- * Noise closes before its label, because an open issue with that label is
- * never triaged again.
+ * The triaging label goes last: while an open issue keeps it, the dispatcher
+ * finishes a stopped run from the message's marker.
  */
 function finish(issue: number, label: IntakeOutcome, message: string): void {
   postComment(issue, `${message}\n\n${outcomeMarker(label)}`);
-  if (label === LABEL.noise) closeIssue(issue, 'not_planned');
   addLabels(issue, [label]);
+  if (label === LABEL.noise) closeIssue(issue, 'not_planned');
   removeLabel(issue, LABEL.triaging);
 }
 
