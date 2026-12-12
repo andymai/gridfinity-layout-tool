@@ -38,6 +38,9 @@ vi.mock('./serverTraceConsent', () => ({
 }));
 
 const INPUT = { hints: [{}] } as unknown as SharpenInput;
+// A rest that has ended moves the hook off `resting` on a 0 ms timer, so a
+// test that reads `resting` needs one that ends after the test does.
+const DAY_MS = 86_400_000;
 
 const trace = (): SceneTrace => ({
   shapes: [],
@@ -241,7 +244,7 @@ describe('useServerSharpen', () => {
   it('shows the rest in place of the offer, and sends nothing', async () => {
     mocks.allowed.mockResolvedValue(false);
     mocks.unasked.mockResolvedValue(true);
-    mocks.rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
+    mocks.rest = { reason: 'paused', until: Date.now() + DAY_MS };
     const { result } = renderHook(() => useServerSharpen());
     const settled = vi.fn();
     await act(async () => result.current.start({ hints: [] } as unknown as SharpenInput, settled));
@@ -258,7 +261,7 @@ describe('useServerSharpen', () => {
 
   it('shows the rest to a reader who said Always, and nothing to one who said Never', async () => {
     mocks.allowed.mockResolvedValue(false);
-    mocks.rest = { reason: 'full', until: Date.parse('2026-12-12T00:00:00Z') };
+    mocks.rest = { reason: 'full', until: Date.now() + DAY_MS };
     mocks.answer = 'allowed';
     const { result } = renderHook(() => useServerSharpen());
     await act(async () => result.current.start(INPUT));
@@ -314,7 +317,7 @@ describe('useServerSharpen', () => {
     const { result } = renderHook(() => useServerSharpen());
     act(() => result.current.start(INPUT, settled));
     await waitFor(() => expect(result.current.state.stage).toBe('sending'));
-    mocks.rest = { reason: 'paused', until: Date.parse('2027-01-01T00:00:00Z') };
+    mocks.rest = { reason: 'paused', until: Date.now() + DAY_MS };
     await run.end(null);
     expect(result.current.state).toMatchObject({ stage: 'resting', rest: mocks.rest });
     expect(settled).toHaveBeenLastCalledWith(null, true);
