@@ -39,7 +39,7 @@ import {
   InteriorGroup,
   BaseGroup,
   TextGroup,
-  FinishingGroup,
+  AppearanceGroup,
 } from './groups';
 import { SetDefaultFooter } from '../panel/SetDefaultFooter';
 import { useShapeGroupSummary } from './useShapeGroupSummary';
@@ -366,9 +366,9 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
         interior: <InteriorGroup />,
         base: <BaseGroup />,
         text: <TextGroup />,
-        finishing: (
+        appearance: (
           <>
-            <FinishingGroup />
+            <AppearanceGroup />
             <SetDefaultFooter />
           </>
         ),
@@ -379,7 +379,7 @@ function BinParameterPanel({ frame }: { readonly frame: 'docked' | 'plain' }) {
         shape: shapeSummary,
         top: lidSummary,
         interior: interiorSummary,
-        finishing: styleSummary ? `${styleSummary} · ${printSummary}` : printSummary,
+        appearance: styleSummary ? `${styleSummary} · ${printSummary}` : printSummary,
       }}
       modified={modified}
       warnings={{ shape: needsSplit || keptWhole }}

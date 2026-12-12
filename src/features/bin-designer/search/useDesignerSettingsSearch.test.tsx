@@ -59,7 +59,7 @@ describe('useDesignerSettingsSearch', () => {
     expect(result.current).toHaveLength(DESIGNER_CONTROL_SEARCH.length);
     expect(result.current.every((r) => r.kind === 'section')).toBe(true);
     expect(result.current[0].category).toBe('shape');
-    const order = ['shape', 'top', 'interior', 'base', 'text', 'finishing'];
+    const order = ['shape', 'top', 'interior', 'base', 'text', 'appearance'];
     const seen = result.current.map((r) => order.indexOf(r.category));
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
   });

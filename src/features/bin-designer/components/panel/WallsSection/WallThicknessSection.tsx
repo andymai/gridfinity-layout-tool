@@ -1,7 +1,7 @@
 /**
  * Wall thickness: discrete options (multiples of common FDM nozzle sizes) on a
- * snapping slider with tick marks. The wall surface styling (patterns, text)
- * lives in the Finishing group.
+ * snapping slider with tick marks. The wall pattern lives in the Appearance
+ * group, wall text in Text.
  */
 
 import { SnappingSlider } from '../../controls/SnappingSlider';

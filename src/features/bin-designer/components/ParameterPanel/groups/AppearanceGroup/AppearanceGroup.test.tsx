@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { FinishingGroup } from './FinishingGroup';
+import { AppearanceGroup } from './AppearanceGroup';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resetAllStores } from '@/test/testUtils';
@@ -13,7 +13,7 @@ function helpTargets(container: HTMLElement): string[] {
   );
 }
 
-describe('FinishingGroup', () => {
+describe('AppearanceGroup', () => {
   beforeEach(() => {
     resetAllStores();
     useDesignerStore.setState({
@@ -22,16 +22,9 @@ describe('FinishingGroup', () => {
     });
   });
 
-  it('renders its sections in order', () => {
-    const { container } = render(<FinishingGroup />);
-    const targets = helpTargets(container);
-    const order = ['bd-colors', 'bd-wall-style'];
-    const positions = order.map((target) => targets.indexOf(target));
-    expect(
-      positions.every((p) => p >= 0),
-      `present in ${targets.join()}`
-    ).toBe(true);
-    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  it('shows the wall pattern, then color, and no other section', () => {
+    const { container } = render(<AppearanceGroup />);
+    expect(helpTargets(container)).toEqual(['bd-wall-style', 'bd-colors']);
   });
 
   it('leaves floor text and typography to Text, even when the design carries text', () => {
@@ -41,7 +34,7 @@ describe('FinishingGroup', () => {
         compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['A'] },
       },
     });
-    const { container } = render(<FinishingGroup />);
+    const { container } = render(<AppearanceGroup />);
     expect(container.querySelector('[data-help-target="bd-floor-text"]')).toBeNull();
     expect(container.querySelector('[data-help-target="bd-type"]')).toBeNull();
     expect(container.textContent).not.toContain('binDesigner.floor.text.heading');
@@ -51,7 +44,7 @@ describe('FinishingGroup', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Cables' } } },
     });
-    const { container } = render(<FinishingGroup />);
+    const { container } = render(<AppearanceGroup />);
     expect(container.querySelector('[data-help-target="bd-wall-text"]')).toBeNull();
     expect(container.textContent).not.toContain('binDesigner.walls.text.heading');
     expect(container.querySelector('textarea')).toBeNull();
@@ -59,7 +52,7 @@ describe('FinishingGroup', () => {
   });
 
   it('leaves the units, the print bed and the nozzle to Shape', () => {
-    const { container } = render(<FinishingGroup />);
+    const { container } = render(<AppearanceGroup />);
     expect(container.querySelector('[data-help-target="bd-physical-units"]')).toBeNull();
     expect(container.textContent).not.toContain('binDesigner.gridUnit');
     expect(container.textContent).not.toContain('settings.printBed');
@@ -67,7 +60,7 @@ describe('FinishingGroup', () => {
   });
 
   it('leaves label slots and drainage holes to other groups', () => {
-    const { container } = render(<FinishingGroup />);
+    const { container } = render(<AppearanceGroup />);
     expect(container.querySelector('[data-help-target="bd-floor-pattern"]')).toBeNull();
     expect(container.querySelector('[data-help-target="bd-label-slots"]')).toBeNull();
     expect(container.textContent).not.toContain('binDesigner.walls.labelSlots.heading');

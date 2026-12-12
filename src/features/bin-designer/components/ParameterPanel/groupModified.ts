@@ -43,8 +43,8 @@ const GROUP_OF: Partial<Record<keyof BinParams, PanelGroup>> = {
   floorPattern: 'base',
   surfaceText: 'text',
   textDefaults: 'text',
-  wallPattern: 'finishing',
-  featureColors: 'finishing',
+  wallPattern: 'appearance',
+  featureColors: 'appearance',
   gridUnitMm: 'shape',
   gridUnitMmY: 'shape',
   heightUnitMm: 'shape',
@@ -70,7 +70,7 @@ export function modifiedGroups(params: BinParams): Record<PanelGroup, boolean> {
     interior: false,
     base: false,
     text: false,
-    finishing: false,
+    appearance: false,
   };
 
   // Both sides, so an optional field the defaults omit (`cellMask`) still

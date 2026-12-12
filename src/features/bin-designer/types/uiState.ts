@@ -54,7 +54,7 @@ export type DesignerCategory =
   | 'interior'
   | 'base'
   | 'text'
-  | 'finishing';
+  | 'appearance';
 
 /**
  * What the contextual Selection page is pointed at. Compartment ids renumber

@@ -1656,15 +1656,15 @@ const setDefault: Shot = {
       height: 3,
       base: { style: 'magnet' },
     });
-    const finishing = (expanded: boolean): Locator =>
+    const appearance = (expanded: boolean): Locator =>
       s.page
         .getByRole('button', {
-          name: new RegExp(`^${label('binDesigner.group.finishing')}`),
+          name: new RegExp(`^${label('binDesigner.group.appearance')}`),
           expanded,
         })
         .first();
-    await s.ui.preClick(finishing(true));
-    await s.until(finishing(false));
+    await s.ui.preClick(appearance(true));
+    await s.until(appearance(false));
     const button = s.page.getByRole('button', { name: label('binDesigner.setAsDefault') });
     await s.ui.preClick(button);
     const note = s.page.getByText(label('binDesigner.customDefaultActive'), { exact: true });
@@ -1685,7 +1685,7 @@ const setDefault: Shot = {
     await s.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await s.ui.warm(20);
     await s.dismissToasts();
-    const top = (await s.box(finishing(false))).y - 10;
+    const top = (await s.box(appearance(false))).y - 10;
     const bottom = await s.box(note);
     await s.still(
       { x: 0, y: top, width: PANEL.width, height: bottom.y + bottom.height + 10 - top },

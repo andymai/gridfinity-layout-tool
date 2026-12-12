@@ -4,6 +4,7 @@ import { TypeSection } from '@/features/bin-designer/components/panel/TypeSectio
 import { WallTextSection } from '@/features/bin-designer/components/panel/WallTextSection';
 import { LidTextSection } from '@/features/bin-designer/components/panel/LidTextSection';
 import { FloorTextSection } from '@/features/bin-designer/components/panel/FloorTextSection';
+import { TextLinksSection } from '@/features/bin-designer/components/panel/TextLinksSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 
 export function TextGroup() {
@@ -23,6 +24,7 @@ export function TextGroup() {
       <PanelSection helpTarget="bd-floor-text">
         <FloorTextSection />
       </PanelSection>
+      <TextLinksSection />
       {hasText && (
         <PanelSection helpTarget="bd-type">
           <TypeSection />
