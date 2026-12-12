@@ -3,7 +3,9 @@ import { render } from '@testing-library/react';
 import { FinishingGroup } from './FinishingGroup';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
-import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore } from '@/core/store/layout';
+import { designId } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -25,6 +27,20 @@ describe('FinishingGroup', () => {
   it('hides typography until the design carries text', () => {
     const { container } = render(<FinishingGroup />);
     expect(container.querySelector('[data-help-target="bd-type"]')).toBeNull();
+  });
+
+  it('shows typography when a linked bin captions the blank label tab', () => {
+    useDesignerStore.setState({
+      currentDesignId: 'design-1',
+      params: { ...DEFAULT_BIN_PARAMS, label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } },
+    });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [createTestBin({ linkedDesignId: designId('design-1'), label: 'Bolts' })],
+      }),
+    });
+    const { container } = render(<FinishingGroup />);
+    expect(container.querySelector('[data-help-target="bd-type"]')).not.toBeNull();
   });
 
   it('renders its sections in order once the design carries text', () => {

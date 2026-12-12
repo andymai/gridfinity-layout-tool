@@ -148,6 +148,7 @@ export function useSplitOptionsSection() {
     // say; a switch turned off stays in reach so it can be turned back on.
     bedFitShown,
     printFitShown: bedFitShown || slantTooLarge || fitsDiagonally,
+    splitOptionsShown: bedFitShown && !slantTooLarge,
     slantTooLarge,
     fitsDiagonally,
     printBedSize: {

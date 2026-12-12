@@ -4,7 +4,11 @@ import { groupForControl } from '@/features/bin-designer/settingsManifest';
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
 import { DESIGNER_CONTROL_SEARCH, DESIGNER_OPTION_RECORDS } from './designerControlRegistry';
-import { isDesignerControlAvailable, type ControlAvailabilityContext } from './controlAvailability';
+import {
+  isDesignerControlAvailable,
+  isDesignerOptionAvailable,
+  type ControlAvailabilityContext,
+} from './controlAvailability';
 import { matchRecords, type HighlightRange, type SearchableRecord } from './matcher';
 
 export interface DesignerSearchResult {
@@ -107,7 +111,7 @@ export function useDesignerSettingsSearch(
     // Finer sub-options join the sections only once the user is searching.
     const options = DESIGNER_OPTION_RECORDS.filter(
       (o) =>
-        isDesignerControlAvailable(o.section, ctx) &&
+        isDesignerOptionAvailable(o.section, ctx) &&
         (o.target === undefined || isDesignerControlAvailable(o.target, ctx))
     ).flatMap((o): SearchableRecord<ResultMeta>[] => {
       const category = groupForControl(o.section);

@@ -14,6 +14,11 @@ export interface ControlAvailabilityContext {
   readonly hasText: boolean;
   /** The Shape group mounts its print-fit section (`useSplitOptionsSection`). */
   readonly printFitShown: boolean;
+  /**
+   * The print-fit section renders its split controls. A diagonal fit or an
+   * oversized slant shows the section with only a notice.
+   */
+  readonly splitOptionsShown: boolean;
   /** The `sliding_tray` labs flag — the slide-tray section only mounts when on. */
   readonly slideTrayEnabled: boolean;
   /** A bin that can take cutouts: when a "Scan a tool" entry renders. */
@@ -48,4 +53,13 @@ export function isDesignerControlAvailable(
     default:
       return true;
   }
+}
+
+/** Whether a sub-option inside `section` is mounted, beyond its section being shown. */
+export function isDesignerOptionAvailable(
+  section: string,
+  ctx: ControlAvailabilityContext
+): boolean {
+  if (section === 'bd-print-fit') return ctx.splitOptionsShown;
+  return isDesignerControlAvailable(section, ctx);
 }

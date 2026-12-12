@@ -2438,9 +2438,9 @@ const en: Record<string, string> = {
     'Where the tab sits within the compartment when narrower than full width.',
   'binDesigner.tabEdges': 'Tab edges',
   'binDesigner.labelColor': 'Color',
-  'binDesigner.labelSupportsBodyColor': 'Supports in body color',
+  'binDesigner.labelSupportsBodyColor': 'Body supports',
   'binDesigner.labelSupportsBodyColorHint':
-    'Saves a filament swap on every layer the support spans.',
+    'On: supports under the tab print in the body color, which saves a filament swap on every layer they span. Off: they print in the label tab color.',
   'binDesigner.tabShapeGroup': 'Tab shape & size',
   'binDesigner.tabEdges.back': 'Back',
   'binDesigner.tabEdges.front': 'Front',
@@ -2638,11 +2638,9 @@ const en: Record<string, string> = {
   'binDesigner.textColor.turnOnMultiColor': 'Turn on multi-color',
   'binDesigner.textMode.throughCutStencilNote':
     'Through-cut uses Allerta Stencil so letter centers stay attached.',
-  'binDesigner.textFont': 'Font',
   'binDesigner.tabText.sharedTypeNote':
     'Case, size and tracking come from the design-wide type style.',
   'binDesigner.tabText.editTypography': 'Open typography',
-  'binDesigner.textDepth': 'Text depth',
   'binDesigner.textSize': 'Label size',
   'binDesigner.textSizeMax': 'Max label size',
   'binDesigner.textSizeCapHint': 'Tabs in a row share a size, so a longer label shrinks the rest.',
@@ -2781,7 +2779,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.magnetHoles': 'Magnet pockets',
   'binDesigner.lid.magnetSpec':
     'Pocket: ⌀{diameter}mm × {depth}mm deep (matches bin magnet specs).',
-  'binDesigner.lid.separateStackPlate': 'Separate baseplate (glue-on)',
+  'binDesigner.lid.separateStackPlate': 'Glue-on baseplate',
   'binDesigner.lid.separateStackPlateHint':
     'Baseplate prints flat on its own (grid up, glue-face down) so the lid stays support-free. Glue it onto the lid’s top after printing.',
   'binDesigner.lid.extraHeight': 'Extra lid height',

@@ -57,9 +57,9 @@ test.describe('Lid separate baseplate (visual)', () => {
     // The separate-baseplate switch only renders under a stackable top. The
     // design-system Switch is an sr-only input wrapped in a <label>, so click
     // the visible label text to toggle it.
-    const separate = page.getByRole('switch', { name: 'Separate baseplate (glue-on)' });
+    const separate = page.getByRole('switch', { name: 'Glue-on baseplate' });
     await expect(separate).toBeVisible();
-    await page.getByText('Separate baseplate (glue-on)', { exact: true }).click();
+    await page.getByText('Glue-on baseplate', { exact: true }).click();
     await expect(separate).toBeChecked();
     await waitForGenerationComplete(page);
     const split = await canvas.screenshot();

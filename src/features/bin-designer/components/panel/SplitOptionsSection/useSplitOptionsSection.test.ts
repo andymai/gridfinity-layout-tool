@@ -37,6 +37,7 @@ describe('useSplitOptionsSection', () => {
     const { result } = renderHook(() => useSplitOptionsSection());
     expect(result.current.bedFitShown).toBe(false);
     expect(result.current.printFitShown).toBe(true);
+    expect(result.current.splitOptionsShown).toBe(false);
   });
 
   it('shows the print-fit section for a slanted bin too long for the bed', () => {
@@ -52,6 +53,7 @@ describe('useSplitOptionsSection', () => {
     const { result } = renderHook(() => useSplitOptionsSection());
     expect(result.current.bedFitShown).toBe(false);
     expect(result.current.printFitShown).toBe(true);
+    expect(result.current.splitOptionsShown).toBe(false);
   });
 
   it('hides the print-fit section for a small bin with splitting on', () => {
