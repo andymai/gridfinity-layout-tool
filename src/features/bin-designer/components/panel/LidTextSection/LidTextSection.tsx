@@ -1,14 +1,19 @@
 /**
- * A caption on the lid's top face. Lives in the Text group and shows only while
- * the bin has a lid; the worker places it on the clear area of the plate.
+ * A caption on the lid's top face. The worker places it on the clear area of
+ * the plate.
  */
 
 import type { TextMode } from '@/features/bin-designer/types';
 import { FeatureToggle } from '../FeatureToggle';
 import { CompartmentTextInput } from '../LabelTabsSection/CompartmentTextInput';
 import { AnchorPicker } from '../../controls/AnchorPicker';
-import { CaptionStyleRow, DependencyHint, Hint, TextFinishGrid } from '../shared';
-import { LidTextRotation } from './LidTextRotation';
+import {
+  CaptionStyleRow,
+  DependencyHint,
+  Hint,
+  TextFinishGrid,
+  TextRotationControl,
+} from '../shared';
 import { useLidTextSection } from './useLidTextSection';
 
 const TEXT_MODE_OPTIONS: readonly TextMode[] = ['engrave', 'emboss', 'through-cut'] as const;
@@ -52,9 +57,10 @@ export function LidTextSection() {
                   <AnchorPicker
                     value={state.anchor}
                     onChange={handlers.setAnchor}
+                    caption={t('binDesigner.type.anchor')}
                     label={t('binDesigner.lid.text.anchor')}
                   />
-                  <LidTextRotation />
+                  <TextRotationControl value={state.rotation} onChange={handlers.setRotation} />
                 </CaptionStyleRow>
                 {state.onTrayFloor && <Hint>{t('binDesigner.lid.text.trayHint')}</Hint>}
                 {state.onStackLipFloor && <Hint>{t('binDesigner.lid.text.stackLipHint')}</Hint>}

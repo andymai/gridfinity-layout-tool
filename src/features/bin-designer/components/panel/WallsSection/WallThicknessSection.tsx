@@ -1,7 +1,6 @@
 /**
  * Wall thickness: discrete options (multiples of common FDM nozzle sizes) on a
- * snapping slider with tick marks. The wall pattern lives in the Appearance
- * group, wall text in Text.
+ * snapping slider with tick marks.
  */
 
 import { SnappingSlider } from '../../controls/SnappingSlider';

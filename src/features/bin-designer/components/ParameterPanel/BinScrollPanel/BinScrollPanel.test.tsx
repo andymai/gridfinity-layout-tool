@@ -27,6 +27,14 @@ describe('BinScrollPanel', () => {
     );
   });
 
+  it('links every group header to its docs page', () => {
+    const { container } = render(<BinScrollPanel frame="plain" />);
+    const bands = Array.from(container.querySelectorAll('[data-variant="band"]'));
+    for (const band of bands) {
+      expect(band.querySelector('a[href^="/docs/designer/"]')).not.toBeNull();
+    }
+  });
+
   it('sets every group header as a band, apart from its sub-headers', () => {
     const { container } = render(<BinScrollPanel frame="plain" />);
     expect(container.querySelectorAll('[data-variant="band"]')).toHaveLength(6);

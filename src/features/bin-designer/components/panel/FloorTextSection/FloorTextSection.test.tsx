@@ -20,6 +20,14 @@ describe('FloorTextSection', () => {
     expect(screen.queryByRole('radio', { name: 'Cut through' })).not.toBeInTheDocument();
   });
 
+  it('captions the position and rotation pickers', () => {
+    render(<FloorTextSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
+    expect(screen.getByRole('radiogroup', { name: 'Floor text position' })).toBeInTheDocument();
+    expect(screen.getByText('Position')).toBeVisible();
+    expect(screen.getByText('Rotation')).toBeVisible();
+  });
+
   it('writes the turn and drops the key again at 0°', () => {
     render(<FloorTextSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));

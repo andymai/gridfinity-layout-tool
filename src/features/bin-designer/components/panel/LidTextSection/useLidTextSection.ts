@@ -1,19 +1,20 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { TextAnchor, TextMode } from '@/features/bin-designer/types';
 import { resolveLidTextStyle } from '@/features/bin-designer/types';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { useCaptionToggle } from '../shared/useCaptionToggle';
 
 export function useLidTextSection() {
   const t = useTranslation();
-  const { params, currentDesignId, setLidText, setLidTextStyle, updateLid } = useDesignerStore(
+  const { params, setLidText, setLidTextStyle, setLidTextRotation, updateLid } = useDesignerStore(
     useShallow((s) => ({
       params: s.params,
-      currentDesignId: s.currentDesignId,
       setLidText: s.setLidText,
       setLidTextStyle: s.setLidTextStyle,
+      setLidTextRotation: s.setLidTextRotation,
       updateLid: s.updateLid,
     }))
   );
@@ -24,9 +25,9 @@ export function useLidTextSection() {
   const lipOnlyTop = lid.stackableTop && lid.stackLipOnly;
   const stackGridOwnsTop = lid.stackableTop && !lid.stackLipOnly;
 
-  // Polygon lids are excluded (rectangular auto-fit), mirroring the worker.
   const lidText = params.surfaceText?.lidText ?? '';
   const hasLidText = lidText.trim() !== '';
+  // Polygon lids are excluded (rectangular auto-fit), mirroring the worker.
   const disabledReason = stackGridOwnsTop
     ? t('binDesigner.lid.text.disabledStackable')
     : isPartialMask(params.cellMask)
@@ -61,24 +62,8 @@ export function useLidTextSection() {
     updateLid({ stackLipOnly: !lid.stackLipOnly });
   }, [lid.stackableTop, lid.stackLipOnly, updateLid]);
 
-  // The open state is UI-only: `local || hasText` opens a loaded design with
-  // saved lid text without a migration. The local flag resets on a design
-  // switch, because the panel is not remounted then.
-  const [lidTextOpen, setLidTextOpen] = useState(false);
-  const [lidTextDesignId, setLidTextDesignId] = useState(currentDesignId);
-  if (lidTextDesignId !== currentDesignId) {
-    setLidTextDesignId(currentDesignId);
-    setLidTextOpen(false);
-  }
-  const isOpen = lidTextOpen || hasLidText;
-  const toggleLidText = useCallback(() => {
-    if (isOpen) {
-      setLidText('');
-      setLidTextOpen(false);
-    } else {
-      setLidTextOpen(true);
-    }
-  }, [isOpen, setLidText]);
+  const clearLidText = useCallback(() => setLidText(''), [setLidText]);
+  const { isOpen, toggle: toggleLidText } = useCaptionToggle(hasLidText, clearLidText);
 
   return {
     state: {
@@ -88,6 +73,7 @@ export function useLidTextSection() {
       lidStyle,
       textMode: style.mode,
       anchor: style.anchor,
+      rotation: params.surfaceText?.lidTextRotation ?? 0,
       disabledReason,
       disabledByStackGrid: stackGridOwnsTop,
       onTrayFloor: !lid.stackableTop && lid.tray.enabled,
@@ -98,6 +84,7 @@ export function useLidTextSection() {
       commitLidText,
       setTextMode,
       setAnchor,
+      setRotation: setLidTextRotation,
       resetStyle,
       toggleLidText,
       toggleStackLipOnly,

@@ -12,3 +12,4 @@ export { SlantTooLargeNotice } from './SlantTooLargeNotice';
 export { CaptionStyleRow } from './CaptionStyleRow';
 export { TextColorControl } from './TextColorControl';
 export { TextFinishGrid } from './TextFinishGrid';
+export { TextRotationControl } from './TextRotationControl';

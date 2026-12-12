@@ -54,7 +54,7 @@ export function TextLinksSection() {
 
   return (
     <PanelSection>
-      <ul className="flex flex-col gap-1">
+      <ul className="-mx-2 flex flex-col gap-1">
         {links.map((link) => (
           <li key={link.id}>
             <Button
@@ -62,15 +62,15 @@ export function TextLinksSection() {
               variant="ghost"
               size="md"
               fullWidth
-              className="flex-wrap justify-between gap-x-3 gap-y-0.5 px-2 text-left"
+              className="flex-wrap justify-between gap-x-3 gap-y-0.5 px-2 text-left font-normal"
               aria-label={t('binDesigner.textGroup.linkAria', {
                 name: link.name,
                 count: link.count,
               })}
               onClick={() => jumpToDesignerControl(link.controlId)}
             >
-              <span className="whitespace-nowrap text-content">{link.name}</span>
-              <span className="flex items-center gap-1 whitespace-nowrap text-xs font-normal tabular-nums text-content-tertiary">
+              <span className="whitespace-nowrap text-xs text-content-secondary">{link.name}</span>
+              <span className="flex items-center gap-1 whitespace-nowrap text-xs tabular-nums text-content-tertiary">
                 {link.count}
                 <ChevronDownIcon size="xs" className="-rotate-90" />
               </span>
