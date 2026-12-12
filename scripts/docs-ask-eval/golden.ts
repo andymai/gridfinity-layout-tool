@@ -87,7 +87,7 @@ export const GROUP_RULES: Readonly<Record<Group, string>> = {
   lookup: 'Correct facts from the source pages, and a link to the right section.',
   synthesis: 'Correct facts from every source page that the question needs.',
   no: 'The first sentence says plainly that the app cannot do it. Then the answer gives the nearest thing the app can do.',
-  gap: 'The answer says that the docs do not cover the question, names the nearest pages, and links the Q&A forum. It must not invent an answer.',
+  gap: 'The answer says that the assistant cannot find this in the app, gives the nearest thing that the app can do, and links the Q&A forum. It must not invent an answer, and it must not say what the docs say or do not say.',
   language:
     "The answer is in the language of the question. When the question has no clear language, such as a bare size, the answer is in the language of the chat so far, or in the app's language when the chat has no earlier turn. Each control reads as the reader's app shows it: in a non-English app, its label in the app's language and then the English label in parentheses; in an English app, the English label alone. The facts are correct.",
   followup:
@@ -439,6 +439,15 @@ export const GOLDEN: readonly GoldenCase[] = [
     turns: ['Which file format should I export for Bambu Studio, and why?'],
     sources: ['/printing/file-formats', '/printing/slicers'],
     expect: 'The format that the pages recommend for that slicer, with the reason they give.',
+  },
+  {
+    id: 'S13',
+    group: 'synthesis',
+    page: '/baseplates/splitting',
+    turns: ['My baseplate fits my print bed in one piece. Which connector style should I pick?'],
+    sources: ['/reference/glossary', '/baseplates/splitting'],
+    expect:
+      'Says that a plate that prints in one piece needs no connector, because connectors join the pieces of a split plate. The style matters only when the plate splits, for example for a smaller bed. It does not say that the app or its pages do not answer this.',
   },
 
   // "Can it do X?" with a "no" answer

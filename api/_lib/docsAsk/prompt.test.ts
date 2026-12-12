@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT, contextMessage } from './prompt.js';
+import { DISCUSSIONS_URL, SYSTEM_PROMPT, contextMessage } from './prompt.js';
 
 const corpus: AskCorpus = {
   version: 'test',
@@ -23,7 +23,35 @@ describe('SYSTEM_PROMPT', () => {
   // contextMessage instead; change this hash only for an edit made on purpose.
   it('stays byte-identical', () => {
     expect(createHash('sha256').update(SYSTEM_PROMPT).digest('hex')).toBe(
-      '569d0ab24364cd8d0ea6ce4ea575d66689800060bc0f0a15120371d31a409399'
+      'c0508837ef58258ca08073903c787dc88de26768be37bd8c96a90cbc6a227060'
+    );
+  });
+});
+
+describe('the voice of an answer', () => {
+  it('speaks about the app, and says what it cannot confirm after the answer, not first', () => {
+    expect(SYSTEM_PROMPT).not.toContain('say that the docs do not cover it');
+    expect(SYSTEM_PROMPT).toContain(
+      'Never write that the docs say, show, list or cover something, or that they do not.'
+    );
+    expect(SYSTEM_PROMPT).toContain('Never start an answer with what you do not know.');
+  });
+
+  it('works out a part that the pages leave open, and links the forum only when nothing answers', () => {
+    expect(SYSTEM_PROMPT).toContain(
+      'Then give the answer that follows from what the pages state, with the reason.'
+    );
+    expect(SYSTEM_PROMPT).toContain(
+      `When nothing that you read answers the question, say that you can't find it in the app, give the nearest thing that the app can do, and link the Q&A forum: ${DISCUSSIONS_URL}`
+    );
+  });
+
+  it('makes general printing practice the only addition to what the pages state', () => {
+    expect(SYSTEM_PROMPT).toContain(
+      'Add no step, rule, limit or count for the app that the pages do not state'
+    );
+    expect(SYSTEM_PROMPT).toContain(
+      'This is the only thing that you can add to what the pages state. Say that it is general practice, not a setting of the app.'
     );
   });
 });
