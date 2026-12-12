@@ -1,69 +1,69 @@
 src/features/bin-designer/components/ParameterPanel/useTopGroupSummary.ts
   s_9f2edb2d0bf0ec::t_92647e70da0f23 6-17
 src/features/bin-designer/components/ParameterPanel/BinScrollPanel/BinScrollPanel.tsx
-  s_9f2edb2d0bf0ec::t_3dbd12a832b43c 3
+  s_9f2edb2d0bf0ec::t_d1c9f7e933182e 3
 src/features/bin-designer/components/ParameterPanel/ParameterPanel.test.tsx
-  s_9f2edb2d0bf0ec::t_ef1e2a6fbb42cd 63-71
+  s_9f2edb2d0bf0ec::t_c23b687692a628 63-71
 src/features/bin-designer/components/ParameterPanel/ParameterPanel.tsx
-  s_9f2edb2d0bf0ec::t_154f333dc7eb53 47,114,378,380
+  s_9f2edb2d0bf0ec::t_e361ad8581b722 47,114,378,380
 src/features/bin-designer/components/ParameterPanel/useTopGroupSummary.test.ts
-  s_9f2edb2d0bf0ec::t_edfaceeb14507c 3,13,18,20-21,32,42,53
+  s_9f2edb2d0bf0ec::t_4c337573f59c8e 3,13,18,20-21,32,42,53
 src/features/bin-designer/components/panel/DimensionsSection/UnitsFold.test.tsx
-  s_9f2edb2d0bf0ec::t_d0fc1df95ff7df 25
+  s_9f2edb2d0bf0ec::t_f7ad32ec01e03f 25
 src/features/bin-designer/components/panel/DimensionsSection/useUnitsFold.test.ts
-  s_9f2edb2d0bf0ec::t_dcc86a484a171b 21,42
+  s_9f2edb2d0bf0ec::t_6d9ff45e42e4ef 21,42
 src/features/bin-designer/components/panel/DimensionsSection/useUnitsFold.ts
-  s_9f2edb2d0bf0ec::t_d07f85038f9338 6,14,35-38
+  s_9f2edb2d0bf0ec::t_03cc6637ded9d4 6,14,35-38
 src/features/bin-designer/components/panel/FloorTextSection/FloorTextSection.test.tsx
-  s_9f2edb2d0bf0ec::t_64fd3ced67b7fe 18,25,43,74
+  s_9f2edb2d0bf0ec::t_00298185e5eb9a 18,25,43,74
 src/features/bin-designer/components/panel/LidSection/useLidSection.ts
-  s_9f2edb2d0bf0ec::t_54d54b4bddc4e2 674
+  s_9f2edb2d0bf0ec::t_18d8c3530bb010 674
 src/features/bin-designer/components/panel/LidTextSection/LidTextSection.test.tsx
-  s_9f2edb2d0bf0ec::t_1291dc839f23cc 35,46,62,72,88,114
+  s_9f2edb2d0bf0ec::t_70bb4e98a4d694 35,46,62,72,88,114
 src/features/bin-designer/components/panel/WallTextSection/WallTextSection.test.tsx
-  s_9f2edb2d0bf0ec::t_2c6de8fbe85413 99,113,132,141,154,168,209,235
+  s_9f2edb2d0bf0ec::t_bb74803565effd 99,113,132,141,154,168,209,235
 src/features/bin-designer/components/panel/shared/CaptionStyleRow.test.tsx
-  s_9f2edb2d0bf0ec::t_de5b8a8ef85aac 15,21
+  s_9f2edb2d0bf0ec::t_0bc9e0d3b2bd8b 15,21
 src/features/bin-designer/helpEntries.test.ts
-  s_9f2edb2d0bf0ec::t_4192edfb1296ec 3,30-37
+  s_9f2edb2d0bf0ec::t_e6f7c3b4424b99 3,30-37
 src/features/bin-designer/helpEntries.ts
-  s_9f2edb2d0bf0ec::t_e0044d5126a1ba 6-7,67-76
+  s_9f2edb2d0bf0ec::t_5da6c0ee78d8d1 6-7,67-76
 src/features/bin-designer/search/designerControlRegistry.ts
-  s_9f2edb2d0bf0ec::t_404cb6456bc2a3 13-14
+  s_9f2edb2d0bf0ec::t_a51fa11cab0f32 13-14
 src/features/bin-designer/search/searchCoverage.test.tsx
-  s_9f2edb2d0bf0ec::t_a6ec5a76cbdefe 44-45
+  s_9f2edb2d0bf0ec::t_3312c2410dc889 44-45
 src/i18n/locales/cs.json
-  s_9f2edb2d0bf0ec::t_c351a0766fe2d2 1486,2404,4047-4049,4079
+  s_9f2edb2d0bf0ec::t_bf631a76f7757f 1486,2404,4047-4049,4079
 src/i18n/locales/de.json
-  s_9f2edb2d0bf0ec::t_97129480b1d374 1459,2372,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_1303aca5f3bcb3 1459,2372,3976-3978,4008
 src/i18n/locales/en.ts
-  s_9f2edb2d0bf0ec::t_d521c84a7d6a0f 1422,1424-1425,1512,1519,2669,3509
+  s_9f2edb2d0bf0ec::t_562a6d499398ca 1422,1424-1425,1512,1519,2669,3509
 src/i18n/locales/es.json
-  s_9f2edb2d0bf0ec::t_c136bfcfd8b957 1459,2372,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_475580423ffb9b 1459,2372,3976-3978,4008
 src/i18n/locales/fr.json
-  s_9f2edb2d0bf0ec::t_2f3919967bb7a3 1459,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_4a76d0c43fa6a1 1459,3976-3978,4008
 src/i18n/locales/it.json
-  s_9f2edb2d0bf0ec::t_3475da9dad42cc 1459,2372,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_9b13136b7a12e7 1459,2372,3976-3978,4008
 src/i18n/locales/ja.json
-  s_9f2edb2d0bf0ec::t_8e50b0c359123a 1432,2340,3905-3907,3937
+  s_9f2edb2d0bf0ec::t_38be10240d748a 1432,2340,3905-3907,3937
 src/i18n/locales/ka.json
-  s_9f2edb2d0bf0ec::t_92d16cabb6008f 1142-1144,1200,2129,4023
+  s_9f2edb2d0bf0ec::t_bc95e619affe51 1142-1144,1200,2129,4023
 src/i18n/locales/ko.json
-  s_9f2edb2d0bf0ec::t_2426a45b59215d 1432,3905-3907,3937
+  s_9f2edb2d0bf0ec::t_1b48eb7a43094a 1432,3905-3907,3937
 src/i18n/locales/nb.json
-  s_9f2edb2d0bf0ec::t_d6257789ae39cd 1459,2372,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_4e9a3cebd73ce0 1459,2372,3976-3978,4008
 src/i18n/locales/nl.json
-  s_9f2edb2d0bf0ec::t_46446a1cf95d5f 1459,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_2872709a086016 1459,3976-3978,4008
 src/i18n/locales/pl.json
-  s_9f2edb2d0bf0ec::t_98770e49a8b9ec 1513,2436,4118-4120,4150
+  s_9f2edb2d0bf0ec::t_e493a36ee00b4a 1513,2436,4118-4120,4150
 src/i18n/locales/pt-BR.json
-  s_9f2edb2d0bf0ec::t_dc1f3cd8e61585 1459,2372,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_4d0a28960d678d 1459,2372,3976-3978,4008
 src/i18n/locales/sv.json
-  s_9f2edb2d0bf0ec::t_b624851eec0428 1459,2372,3976-3978,4008
+  s_9f2edb2d0bf0ec::t_b974c2357a6eb1 1459,2372,3976-3978,4008
 src/i18n/locales/uk.json
-  s_9f2edb2d0bf0ec::t_0e4fa99ae23617 1513,2436,4118-4120,4150
+  s_9f2edb2d0bf0ec::t_e5111bc305fd67 1513,2436,4118-4120,4150
 src/i18n/locales/zh-CN.json
-  s_9f2edb2d0bf0ec::t_8971b1efc44627 1432,3905-3907,3937
+  s_9f2edb2d0bf0ec::t_1763fb4b7f7f7a 1432,3905-3907,3937
 ---
 {
   "schema_version": "authorship/3.0.0",
