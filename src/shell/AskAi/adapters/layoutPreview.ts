@@ -1,7 +1,7 @@
 import type { PreparedCall } from '@/agent/client/session';
 import { prepareChanges } from '@/agent/reader/changes';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSharedPreviewStore } from '@/core/store';
 import { cardLayout } from '@/features/ask-ai/utils/browserCalls';
 import type { ChangeCallData } from '@/features/ask-ai/utils/browserCalls';
 import { placeChanges } from '@/features/ask-ai/utils/changePreview';
@@ -67,7 +67,15 @@ export function showLayoutPreview(call: PreparedCall): void {
   const data = call.data as ChangeCallData | null;
   if (data === null) return;
   show(data);
-  stop = useLayoutStore.subscribe((state, prior) => {
+  const stopLayout = useLayoutStore.subscribe((state, prior) => {
     if (state.layout !== prior.layout || state.activeLayoutId !== prior.activeLayoutId) show(data);
   });
+  // Opening a preview writes the layout before the preview, so the layout notice still sees the old plan.
+  const stopPreview = useSharedPreviewStore.subscribe((state, prior) => {
+    if (state.sharedPreview !== prior.sharedPreview) show(data);
+  });
+  stop = () => {
+    stopLayout();
+    stopPreview();
+  };
 }

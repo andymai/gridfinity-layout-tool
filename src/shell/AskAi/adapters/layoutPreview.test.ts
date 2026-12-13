@@ -260,6 +260,23 @@ describe('the layout preview on the grid', () => {
     expect(shown()).toBeNull();
   });
 
+  it('clears the ghosts when a shared layout opens with the layout written before the preview', async () => {
+    const plan = createTestLayout({ name: 'Cutlery plan', bins: [pliers, glue] });
+    openPreview(plan, 'plan');
+    const [card] = await prepareCalls(
+      [{ id: 'c', name: 'propose_changes', input: { summary: 'Tidy up', ops: [addM3] } }],
+      (key: string) => key
+    );
+    if (!card) throw new Error('no card');
+    showLayoutPreview(card);
+    expect(shown()?.bins.map((bin) => bin.label)).toEqual(['M3']);
+
+    const shared = { ...plan, name: 'Shared drawer' };
+    useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout: shared });
+    useSharedPreviewStore.getState().setSharedLayoutPreview(shared, shared.name);
+    expect(shown()).toBeNull();
+  });
+
   it('applies a set to an unsaved plan in place, as one undo step', async () => {
     const plan = createTestLayout({ name: 'Cutlery plan', bins: [pliers, glue] });
     openPreview(plan, 'plan');
