@@ -443,7 +443,6 @@ const CHECKED_TOOLS = new Set([
   'print_estimate',
 ]);
 
-/** What a case has open in the app: its layout, the design open in the bin designer, and its settings. */
 interface OpenApp {
   layout: AppLayout;
   design?: AppDesign;
