@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  DESIGN_BINS_MAX,
   OWN_CALL_HEADS,
   POCKET_HEADS,
   POCKET_OPTIONS,
@@ -35,7 +36,7 @@ const unnamed = (text: string, words: readonly string[]): string[] =>
 // Each of these leaves its value open on purpose; its refine and the preparer check it.
 const OPEN_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   propose_cutout_changes: ['set.value'],
-  propose_design_changes: ['set.value', 'pockets.value'],
+  propose_design_changes: ['set.value', 'pockets.value', 'more.set.value'],
 };
 
 describe('the setting tool text that the model reads', () => {
@@ -73,6 +74,14 @@ describe('the setting tool text that the model reads', () => {
     expect(REFUSED_DESIGN_PATHS).toEqual(expect.arrayContaining(['cutouts', 'cellMask']));
     expect(REFUSED_DESIGN_PATHS.filter((path) => !design.includes(path))).toEqual([]);
     expect(design).toContain(REFUSED_DESIGN_PATHS.join(', '));
+  });
+
+  it('makes more designs in one call, and links bins in a later propose_changes call', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'more')).toBe(true);
+    expect(design).toContain(`up to ${DESIGN_BINS_MAX - 1} more designs`);
+    expect(design).toContain('after Apply, link placed bins');
+    expect(design).toContain('later propose_changes call');
   });
 
   it('names each appearance setting', () => {

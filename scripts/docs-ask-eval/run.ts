@@ -313,10 +313,15 @@ async function designResult(
       ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: params }
       : { ...(app.design ?? { id: 'design', name: 'Design' }), settings: params };
   }
+  const more = prepared.more ?? [];
   const data = {
     outcome: 'applied',
     created,
-    ...(copy ? { copy: true, designId: 'new-design' } : {}),
+    ...(copy || more.length > 0 ? { designId: 'new-design' } : {}),
+    ...(copy ? { copy: true } : {}),
+    ...(more.length > 0
+      ? { designIds: ['new-design', ...more.map((_, index) => `new-design-${index + 2}`)] }
+      : {}),
     resized: 0,
     unlinked: 0,
     ...(pockets === null ? {} : { pockets }),

@@ -124,6 +124,7 @@ export type PreparedDesign =
       name: string | null;
       params: Record<string, unknown>;
       changes: readonly unknown[];
+      more?: readonly { name: string; params: Record<string, unknown> }[];
     }
   | { kind: 'refused'; data: ProposeDesignChangesData };
 
@@ -470,6 +471,19 @@ export const TOOL_PLAN: PlanLayoutInput = {
     { label: 'Washers', width: 1, depth: 1, height: 3, category: 'Screws' },
     { label: 'Nuts', width: 1, depth: 1, height: 3, category: 'Screws' },
     { label: 'Hex keys', width: 3, depth: 2, height: 3, category: 'Tools' },
+  ],
+};
+
+export const THREE_SIZES: PlanLayoutInput = {
+  title: 'Craft drawer',
+  grid: { width: 6, depth: 4, height: 9 },
+  categories: ['Craft'],
+  bins: [
+    { label: 'Beads', width: 1, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Buttons', width: 1, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Thread', width: 2, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Ribbon', width: 2, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Scissors', width: 2, depth: 2, height: 3, category: 'Craft' },
   ],
 };
 

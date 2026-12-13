@@ -97,6 +97,37 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByText('Copy “Vice Grips 6” of “Vice Grips”')).toBeInTheDocument();
   });
 
+  it('lists each design of a card with more designs, with its name and its settings', () => {
+    render(
+      <AskAiDesignChanges
+        call={call({
+          target: 'new',
+          name: 'Tray 1x1',
+          designId: null,
+          plan: null,
+          changes: [{ path: 'height', from: 3, to: 6 }],
+          more: [
+            { name: 'Tray 2x1', changes: [{ path: 'width', from: 2, to: 1 }] },
+            { name: 'Tray 3x2', changes: [{ path: 'label.enabled', from: false, to: true }] },
+          ],
+        })}
+        previewing={false}
+      />
+    );
+    const designs = screen.getAllByRole('listitem').filter((item) => item.dataset.design);
+    expect(designs.map((item) => item.dataset.design)).toEqual([
+      'Tray 1x1',
+      'Tray 2x1',
+      'Tray 3x2',
+    ]);
+    expect(within(designs[0]).getByText('New design: “Tray 1x1”')).toBeInTheDocument();
+    expect(within(designs[0]).getByText('Height')).toBeInTheDocument();
+    expect(within(designs[1]).getByText('New design: “Tray 2x1”')).toBeInTheDocument();
+    expect(within(designs[1]).getByText('Width')).toBeInTheDocument();
+    expect(within(designs[2]).getByText('Label tabs')).toBeInTheDocument();
+    expect(within(designs[2]).queryByText('Height')).not.toBeInTheDocument();
+  });
+
   it('follows the build of the preview while the card waits in the designer', () => {
     owner.set('building');
     render(<AskAiDesignChanges call={call()} previewing />);

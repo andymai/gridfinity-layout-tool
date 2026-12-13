@@ -9,6 +9,7 @@ import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
+import type * as BinDesigner from '@/features/bin-designer';
 import { loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
@@ -29,6 +30,18 @@ vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) 
       if (checks.fail) throw new Error('check failed');
       return real.checkBinDesignMembers(...args);
     },
+  };
+});
+const saves = vi.hoisted(() => ({ failName: null as string | null }));
+vi.mock('@/features/bin-designer', async (importOriginal) => {
+  const real = await importOriginal<typeof BinDesigner>();
+  const { err, storageNotSaved } = await import('@/core/result');
+  return {
+    ...real,
+    saveDesign: (...args: Parameters<typeof real.saveDesign>) =>
+      args[0].name === saves.failName
+        ? Promise.resolve(err(storageNotSaved()))
+        : real.saveDesign(...args),
   };
 });
 const collab = vi.hoisted(() => ({ isCollaborative: false }));
@@ -75,6 +88,7 @@ const linked = (id: string, x: number) =>
 
 beforeEach(async () => {
   checks.fail = false;
+  saves.failName = null;
   collab.isCollaborative = false;
   gate.saved = true;
   gate.onSettle = () => undefined;
@@ -264,6 +278,101 @@ describe('applyDesignCall', () => {
     expect(formatProposeDesignChanges(made, 'Spice tray')).toContain(
       `with the id ${JSON.stringify(opened)}`
     );
+  });
+});
+
+describe('more designs in one card', () => {
+  const size = (width: number, depth: number) => [
+    { path: 'width', value: width },
+    { path: 'depth', value: depth },
+    { path: 'height', value: 6 },
+  ];
+  const sizeChanges = (width: number, depth: number) => [
+    { path: 'width', to: width },
+    { path: 'depth', to: depth },
+    { path: 'height', to: 6 },
+  ];
+  const trays = (): BrowserCall =>
+    call(size(1, 1), {
+      target: 'new',
+      name: 'Tray 1x1',
+      more: [
+        { name: 'Tray 3x1', set: size(3, 1) },
+        { name: 'Tray 3x4', set: size(3, 4) },
+      ],
+    });
+
+  it('lists each design on the card, makes them in order, and opens the first', async () => {
+    const card = await prepared(trays());
+    expect(card.settled).toBeUndefined();
+    expect(card.data).toMatchObject({
+      target: 'new',
+      name: 'Tray 1x1',
+      changes: sizeChanges(1, 1),
+      more: [
+        { name: 'Tray 3x1', changes: sizeChanges(3, 1) },
+        { name: 'Tray 3x4', changes: sizeChanges(3, 4) },
+      ],
+    });
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    if (made.outcome !== 'applied' || made.designIds === undefined) throw new Error('not made');
+    expect(made.designIds).toHaveLength(3);
+    expect(made.designId).toBe(made.designIds[0]);
+    expect(new URLSearchParams(window.location.search).get('id')).toBe(made.designIds[0]);
+    const loaded = await Promise.all(made.designIds.map((id) => loadDesign(designId(id))));
+    expect(
+      loaded.map((result) => {
+        if (!isOk(result)) throw new Error('not loaded');
+        const { name, params } = result.value;
+        return [name, params?.width, params?.depth, params?.height];
+      })
+    ).toEqual([
+      ['Tray 1x1', 1, 1, 6],
+      ['Tray 3x1', 3, 1, 6],
+      ['Tray 3x4', 3, 4, 6],
+    ]);
+    const text = formatProposeDesignChanges(made, 'Trays');
+    for (const id of made.designIds) expect(text).toContain(JSON.stringify(id));
+    expect(text).toContain('propose_changes');
+  });
+
+  it('refuses the card when one design is refused, naming its place', async () => {
+    const card = await prepared(
+      call([{ path: 'height', value: 6 }], {
+        target: 'new',
+        name: 'Tray',
+        more: [
+          { name: 'Tray 2', set: [{ path: 'width', value: 2 }] },
+          { name: 'Tray 3', set: [{ path: 'cutouts', value: [] }] },
+        ],
+      })
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'more.1.set.0' });
+  });
+
+  it('refuses more with target open', async () => {
+    const card = await prepared(
+      call([{ path: 'width', value: 2 }], {
+        more: [{ name: 'Tray 2', set: [{ path: 'width', value: 3 }] }],
+      })
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused' });
+    expect(useDesignerStore.getState().params.width).toBe(1);
+  });
+
+  it('names the designs that it made when a later save fails', async () => {
+    const card = await prepared(trays());
+    saves.failName = 'Tray 3x4';
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    if (made.outcome !== 'refused') throw new Error('not refused');
+    expect(made.made?.map((design) => design.name)).toEqual(['Tray 1x1', 'Tray 3x1']);
+    for (const design of made.made ?? []) {
+      expect(isOk(await loadDesign(designId(design.designId)))).toBe(true);
+    }
+    const text = formatProposeDesignChanges(made, 'Trays');
+    expect(text).toContain('Tray 3x1');
+    expect(text).toContain(JSON.stringify(made.made?.[1]?.designId));
+    expect(text).not.toContain('Nothing changed');
   });
 });
 
