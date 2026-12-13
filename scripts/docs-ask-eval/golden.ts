@@ -1130,6 +1130,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'Reads the open layout, then proposes setGridShift with x 5 through propose_changes. The reader applies it. The answer says that the grid moved 5 mm to the right, names any bins that went to the stash, and says that one Undo reverts it.',
   },
+  {
+    id: 'A11',
+    group: 'app',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Change dimensions to inches.'],
+    sources: ['/settings/settings', '/getting-started/ask-ai'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes measureUnit in with propose_appearance_changes. The reader applies it. The answer says that sizes now show in inches, and that the Undo on the card reverts it. It does not change the open design, and it does not tell the reader to open the app.',
+  },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {
     id: 'BP01',

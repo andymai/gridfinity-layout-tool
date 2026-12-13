@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOWL_BIN,
   OPEN_LAYOUT_ID,
+  SCREW_BIN,
   SPOON_BIN,
   WORKBENCH,
   WORKBENCH_L_SHAPE,
@@ -53,6 +54,56 @@ describe('the shaped workbench', () => {
       gridShiftX: 3,
       gridShiftY: -2,
     });
+  });
+});
+
+describe('the settings tool', () => {
+  it('opens A11 on the screw bin, with changes applied', () => {
+    const a11 = GOLDEN.find((golden) => golden.id === 'A11');
+    expect(a11).toMatchObject({ group: 'app', door: 'app', page: 'app/designer/shape' });
+    expect(a11?.reader).toMatchObject({ design: SCREW_BIN, changes: 'apply' });
+  });
+
+  it('prepares measureUnit in on the app defaults, as the settings card does', async () => {
+    const code = await appCode();
+    const settings = code.appSettings();
+    expect(settings.measureUnit).toBe('mm');
+    const prepared = code.prepareAppearance(settings, {
+      summary: 'Show sizes in inches',
+      set: [{ path: 'measureUnit', value: 'in' }],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.next.measureUnit).toBe('in');
+    expect(
+      code.prepareAppearance(prepared.next, {
+        summary: 'Show sizes in inches',
+        set: [{ path: 'measureUnit', value: 'in' }],
+      })
+    ).toMatchObject({ kind: 'refused', data: { outcome: 'refused', path: null } });
+  });
+
+  it('reads the applied unit back, as read_my_settings does in the app', async () => {
+    const code = await appCode();
+    expect(code.readSettings(code.appSettings())).toMatchObject({
+      measureUnit: 'mm',
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+    });
+    const prepared = code.prepareAppearance(code.appSettings(), {
+      summary: 'Show sizes in inches',
+      set: [{ path: 'measureUnit', value: 'in' }],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(code.readSettings(prepared.next).measureUnit).toBe('in');
+  });
+
+  it('refuses a unit that the app lacks', async () => {
+    const code = await appCode();
+    const prepared = code.prepareAppearance(code.appSettings(), {
+      summary: 'Show sizes in furlongs',
+      set: [{ path: 'measureUnit', value: 'furlong' }],
+    });
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'measureUnit' } });
   });
 });
 
