@@ -196,4 +196,11 @@ describe('the propose_changes text that the model reads', () => {
       expect(tool.description).toContain(part);
     }
   });
+
+  it('names setLowProfileBase as a layout setting that changes each bin', () => {
+    const tool = appTool('propose_changes');
+    for (const part of ['setLowProfileBase', 'Low-profile base', 'each bin']) {
+      expect(tool.description).toContain(part);
+    }
+  });
 });

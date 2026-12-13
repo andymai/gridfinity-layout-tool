@@ -362,6 +362,33 @@ const gridShiftSubject: HostileSubject = {
   },
 };
 
+const setLowProfileBase = { op: 'setLowProfileBase', enabled: true };
+
+const lowProfileSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (Low-profile base)`,
+  valid: [{ path: 'ops.0', value: setLowProfileBase }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Low-profile base',
+      ops: [setLowProfileBase],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [],
+  lists: [{ path: 'ops', item: setLowProfileBase, indexed: false }],
+  objects: ['ops.0'],
+  scalars: ['ops.0.op', 'ops.0.enabled'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+};
+
 const plate: StoredBaseplateParams = {
   ...DEFAULT_BASEPLATE_PARAMS,
   paddingAnchor: 'c',
@@ -840,6 +867,7 @@ describe('a design check that throws', () => {
 
 describeHostileProposals(layoutSubject);
 describeHostileProposals(gridShiftSubject);
+describeHostileProposals(lowProfileSubject);
 describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
