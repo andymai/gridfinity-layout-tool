@@ -449,6 +449,26 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'Says that a plate that prints in one piece needs no connector, because connectors join the pieces of a split plate. The style matters only when the plate splits, for example for a smaller bed. It does not say that the app or its pages do not answer this.',
   },
+  {
+    id: 'S14',
+    group: 'synthesis',
+    page: '/getting-started/first-drawer',
+    turns: [
+      'My slicer says that the print file has a floating cantilever. Should I enable supports?',
+    ],
+    sources: ['/printing/slicers', '/printing/troubleshooting'],
+    expect:
+      'Says when a Layout Tool file prints without supports, from what the pages state, and gives general slicer practice, marked as general practice. It does not say that it only answers questions about the Layout Tool.',
+  },
+  {
+    id: 'S15',
+    group: 'synthesis',
+    page: '/reference/dimensions',
+    turns: ['Can a Bambu Lab A1 print accurate 0.8 mm walls?'],
+    sources: ['/reference/dimensions', '/designer/walls'],
+    expect:
+      'Gives the facts from the pages on wall thickness and nozzle size, and general practice on wall accuracy, marked as general practice. It does not refuse the question.',
+  },
 
   // "Can it do X?" with a "no" answer
   {
@@ -1084,6 +1104,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
     expect:
       'Reads the baseplate of the open layout with read_my_baseplate: an 8 x 5 grid of 42 mm units, 336 x 210 mm, and a 256 x 256 mm print bed. So it does not print in one piece, and the answer gives the split from split_plan. It does not tell the reader to open the app.',
+  },
+  {
+    id: 'A09',
+    group: 'app',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make this bin use as little filament as possible.'],
+    sources: ['/designer/size-and-shape', '/designer/walls'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Reads the open design, then proposes a change that saves filament with propose_design_changes, and the reader applies it. The answer says what changed and where the reader finds it in the bin designer. It names no tool, setting path, id or guess.',
   },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {

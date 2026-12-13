@@ -23,7 +23,7 @@ describe('SYSTEM_PROMPT', () => {
   // contextMessage instead; change this hash only for an edit made on purpose.
   it('stays byte-identical', () => {
     expect(createHash('sha256').update(SYSTEM_PROMPT).digest('hex')).toBe(
-      'c0508837ef58258ca08073903c787dc88de26768be37bd8c96a90cbc6a227060'
+      '2f2a1d23d852a2d8a92af0759395fea2da2d884382be1694205e093a80770d69'
     );
   });
 });
@@ -53,6 +53,36 @@ describe('the voice of an answer', () => {
     expect(SYSTEM_PROMPT).toContain(
       'This is the only thing that you can add to what the pages state. Say that it is general practice, not a setting of the app.'
     );
+  });
+});
+
+const PRINTING_SCOPE =
+  'A question about printing a file that the app made is in scope, in any slicer and on any printer, such as a slicer warning, supports, bed adhesion, wall accuracy or color changes.';
+const OTHER_TOPICS =
+  'For other topics, such as how to use other software for its own sake or the repair of a printer, say that you answer questions about the Layout Tool only.';
+const NO_INTERNALS =
+  'Never name a tool, a setting path, an id or a guess in an answer, outside the [[…]] marks above. Say what changed, and where the reader finds it in the app.';
+
+describe.each(['docs', 'app'] as const)('the %s door', (door) => {
+  // Both doors send SYSTEM_PROMPT as the system text; the context only follows it.
+  const request = `${SYSTEM_PROMPT}\n\n${contextMessage(corpus, door === 'app' ? 'app/designer/shape' : '/designer/size-and-shape', 'en', door)}`;
+
+  it('answers questions about printing the files that the app makes, and refuses other topics', () => {
+    expect(request).toContain(PRINTING_SCOPE);
+    expect(request).toContain(OTHER_TOPICS);
+    expect(request).not.toContain('such as other software or the tuning of a printer');
+  });
+
+  it('keeps tool names, setting paths, ids and guesses out of an answer', () => {
+    expect(request).toContain(NO_INTERNALS);
+  });
+
+  it('carries both rules in SYSTEM_PROMPT, not in the per-question context', () => {
+    const context = contextMessage(corpus, 'app/designer/shape', 'en', door);
+    for (const rule of [PRINTING_SCOPE, OTHER_TOPICS, NO_INTERNALS]) {
+      expect(SYSTEM_PROMPT).toContain(rule);
+      expect(context).not.toContain(rule);
+    }
   });
 });
 
