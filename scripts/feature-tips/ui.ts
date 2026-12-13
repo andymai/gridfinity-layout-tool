@@ -157,7 +157,13 @@ export interface UiSession {
   moveTo(x: number, y: number): Promise<void>;
   click(target: Locator): Promise<void>;
   clickAt(x: number, y: number): Promise<void>;
-  drag(from: [number, number], to: [number, number], frames: number): Promise<void>;
+  /** `whileDown` runs at `to` before the release, while guides drawn mid-drag are on camera. */
+  drag(
+    from: [number, number],
+    to: [number, number],
+    frames: number,
+    whileDown?: () => Promise<void>
+  ): Promise<void>;
   /** Eases the target's scroller so it sits in view, on camera, as a person would scroll. */
   reveal(target: Locator): Promise<void>;
   /** Off camera: puts the target in view and clicks it. */
@@ -308,7 +314,7 @@ export async function openUi(
       await release();
       await session.hold(0.12);
     },
-    async drag(from, to, n) {
+    async drag(from, to, n, whileDown) {
       await session.moveTo(...from);
       await press();
       for (let i = 1; i <= n; i++) {
@@ -319,6 +325,7 @@ export async function openUi(
         await drawCursor();
         await frame();
       }
+      if (whileDown) await whileDown();
       await release();
       await session.hold(0.06);
     },

@@ -161,8 +161,11 @@ async function dockBox(s: DocsSession): Promise<Rect> {
     .getByRole('button', { name: label('binDesigner.cutoutEditor.inspectorCollapse') })
     .first()
     .evaluate((el, t) => {
+      // The first ancestor that holds the tab can be a wrapper with no box of its own.
+      const isDock = (e: HTMLElement): boolean =>
+        t !== null && e.contains(t) && e.getBoundingClientRect().width > 0;
       let n: HTMLElement | null = el as HTMLElement;
-      while (n && !(t && n.contains(t))) n = n.parentElement;
+      while (n && !isDock(n)) n = n.parentElement;
       if (!n) throw new Error('no dock');
       const r = n.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
@@ -1049,6 +1052,184 @@ const basicsWallOpening: Shot = {
       await s.ui.hold(0.3);
       s.poster();
       await s.ui.hold(1.8);
+    });
+  },
+};
+
+const basicsSnap: Shot = {
+  id: 'cutouts-basics-snap',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    const row = { y: 20.5, width: 24, depth: 40 };
+    const from = 60;
+    const to = 48;
+    await openCutEditor(s, 'Driver rack', { width: 3, depth: 2, height: 3 }, [
+      { id: 'left', shape: 'rectangle', x: 8, ...row },
+      { id: 'middle', shape: 'rectangle', x: from, ...row },
+      { id: 'right', shape: 'rectangle', x: 88, ...row },
+    ]);
+    const frame = await boardFrame(s);
+    const toScreen = await boardToScreen(s.page);
+    const y = row.y + row.depth / 2;
+    const grab = toScreen([from + row.width / 2, y]);
+    const drop = toScreen([to + row.width / 2, y]);
+    await s.ui.park(grab[0] + 50, grab[1] + 60);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.drag(grab, drop, 26, async () => {
+        await s.ui.hold(0.4);
+        s.poster();
+        await s.ui.hold(1.2);
+      });
+      await s.ui.moveTo(...toScreen([to + row.width + 6, row.y - 9]));
+      await s.ui.hold(1.2);
+    });
+  },
+};
+
+/** The dock and the 3D preview beside it, from just above `row`, with the bin zoomed in. */
+async function dockAndPreview(s: DocsSession, row: Rect, zoom: number): Promise<Rect> {
+  const dock = await dockBox(s);
+  const preview = await previewFrame(s);
+  await previewZoom(s, preview, zoom);
+  const view = s.page.viewportSize() ?? DESKTOP;
+  const width = preview.x + preview.width - dock.x;
+  const height = (width * 3) / 4;
+  const y = Math.min(Math.max(0, row.y - 40), view.height - height);
+  return { x: dock.x, y, width, height };
+}
+
+/** Over the middle of a 2x2 bin, so it fills the zoomed preview. */
+const MID_POCKET = { x: 16, y: 22, width: 51, depth: 39 };
+const MID_POCKET_CENTER: [number, number] = [
+  MID_POCKET.x + MID_POCKET.width / 2,
+  MID_POCKET.y + MID_POCKET.depth / 2,
+];
+
+const basicsDepth: Shot = {
+  id: 'cutouts-basics-depth',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    await openCutEditor(s, 'Socket tray', { width: 2, depth: 2, height: 4 }, [
+      { id: 'sockets', shape: 'rectangle', ...MID_POCKET },
+    ]);
+    await selectAt(s, MID_POCKET_CENTER);
+    const mode = (key: string): Locator =>
+      s.page
+        .getByRole('button', { name: label(`binDesigner.cutouts.depthMode.${key}`), exact: true })
+        .first();
+    const row = await s.box(
+      s.page.getByRole('group', { name: label('binDesigner.cutouts.depthMode') }).first()
+    );
+    const frame = await dockAndPreview(s, row, 3);
+    await s.ui.park(row.x + row.width * 0.5, row.y + 110);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.5);
+      await s.ui.click(mode('floor'));
+      await s.ui.waitBuilt();
+      await s.ui.hold(1.4);
+      await s.ui.click(mode('through'));
+      await s.ui.waitBuilt();
+      s.poster();
+      await s.ui.hold(1.8);
+    });
+  },
+};
+
+const basicsEntryEdge: Shot = {
+  id: 'cutouts-basics-entry-edge',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    await openCutEditor(s, 'Bit tray', { width: 2, depth: 2, height: 4 }, [
+      { id: 'bits', shape: 'rectangle', ...MID_POCKET, cutDepth: 14, chamferWidth: 3 },
+    ]);
+    await selectAt(s, MID_POCKET_CENTER);
+    const edge = (key: string): Locator =>
+      s.page
+        .getByRole('button', {
+          name: label(`binDesigner.cutouts.entryProfile.${key}`),
+          exact: true,
+        })
+        .first();
+    await dockReveal(s, edge('round'));
+    const row = await s.box(
+      s.page.getByRole('group', { name: label('binDesigner.cutouts.entryProfile') }).first()
+    );
+    const frame = await dockAndPreview(s, row, 4);
+    await s.ui.park(row.x + row.width * 0.5, row.y + 110);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.5);
+      await s.ui.click(edge('round'));
+      await s.ui.waitBuilt();
+      s.poster();
+      await s.ui.hold(1.6);
+      await s.ui.click(edge('chamfer'));
+      await s.ui.waitBuilt();
+      await s.ui.hold(1.2);
+    });
+  },
+};
+
+const basicsLean: Shot = {
+  id: 'cutouts-basics-lean',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    // Narrow across the tilt, so at 45° its low edge stays inside the fill.
+    const slot = { x: 16, y: 34, width: 51, depth: 16 };
+    await openCutEditor(s, 'Driver tray', { width: 2, depth: 2, height: 5 }, [
+      { id: 'driver', shape: 'rectangle', ...slot, cutDepth: 16 },
+    ]);
+    await selectAt(s, [slot.x + slot.width / 2, slot.y + slot.depth / 2]);
+    const slider = s.page
+      .getByRole('slider', { name: label('binDesigner.cutouts.lean'), exact: true })
+      .first();
+    await dockReveal(s, slider);
+    const track = await s.box(slider);
+    const frame = await dockAndPreview(s, { ...track, y: track.y - 30 }, 3);
+    // The track runs from -80° to 80°, so 0° is its middle.
+    const y = track.y + track.height / 2;
+    const zero = track.x + track.width / 2;
+    await s.ui.park(zero + 40, y + 70);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.5);
+      await s.ui.drag([zero, y], [zero + (track.width / 2) * (45 / 80), y], 20);
+      await s.ui.waitBuilt();
+      s.poster();
+      await s.ui.hold(2);
+    });
+  },
+};
+
+const basicsCradle: Shot = {
+  id: 'cutouts-basics-cradle',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    // The example in basics.md, so the radius line reads what the text says.
+    const can = { x: 12.5, y: 1, width: 56, depth: 79 };
+    await openCutEditor(s, 'Can rack', { width: 2, depth: 2, height: 4 }, [
+      { id: 'can', shape: 'rectangle', ...can, cutDepth: 16 },
+    ]);
+    await selectAt(s, [can.x + can.width / 2, can.y + can.depth / 2]);
+    const toggle = s.page
+      .getByRole('switch', { name: label('binDesigner.cutouts.cradle'), exact: true })
+      .first();
+    await dockReveal(s, toggle);
+    const row = await s.box(toggle);
+    const frame = await dockAndPreview(s, row, 2);
+    await s.ui.park(row.x - 60, row.y + 90);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.5);
+      await s.ui.click(toggle);
+      // The rows above close up, so the switch leaves the cursor over the hint text.
+      await s.ui.moveTo(row.x + row.width + 24, row.y - 40);
+      await s.ui.waitBuilt();
+      s.poster();
+      await s.ui.hold(2);
     });
   },
 };
@@ -2424,7 +2605,12 @@ export const CUTOUTS: readonly Shot[] = [
   basicsEditor,
   basicsOpen,
   basicsDraw,
+  basicsSnap,
+  basicsDepth,
+  basicsEntryEdge,
+  basicsLean,
   basicsWallOpening,
+  basicsCradle,
   basicsLabel,
   basicsSplit,
   arrangingAlign,

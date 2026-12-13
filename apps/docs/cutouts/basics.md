@@ -68,6 +68,8 @@ To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with 
 
 When you drag a cutout along a row, it also snaps to even spacing. It snaps where the spaces on its two sides are equal. It also snaps where a space beside it matches a space between two other cutouts in the row. The bin walls count as neighbors. A bracket with the size in mm marks each space that matches.
 
+<Screenshot id="cutouts-basics-snap" alt="The middle of three pockets moves to the left. Lines show while it moves. When it snaps, a bracket marks each of the two equal 16.0 mm spaces." spec="Cut editor, 3x2 bin, three 24 x 40 mm rectangles in a row. Drag the middle one to the left until it snaps halfway between the other two, and hold it there." />
+
 ## Set the depth
 
 A new cutout is 5 mm deep. Rectangles, circles, polygons, slots, trapezoids and pen shapes also have a <Ui k="binDesigner.cutouts.depthMode" />:
@@ -85,12 +87,16 @@ A standard base counts toward the floor, so a <Ui k="binDesigner.cutouts.depthMo
 - The cutout is beside a tapered wall.
 - The bin has detachable feet.
 
+<Screenshot id="cutouts-basics-depth" alt="In the inspector, the depth mode changes from Fixed to To floor, then to Through. The 3D preview shows a deeper pocket, then a hole through the bottom." spec="Cut editor, 2x2 bin, one 51 x 39 mm rectangle, selected. Click To floor, then Through. The 3D preview is beside the inspector, zoomed in." />
+
 ## Shape the top edge and the floor
 
 Open <Ui k="binDesigner.cutouts.section.fit" />:
 
 - <Ui k="binDesigner.cutouts.clearance" /> makes the cutout larger so a part drops in. It goes from 0 to 5 mm. A circle, polygon, slot or trapezoid gets the value in total, half on each side. A pen shape grows by the value on each side.
 - <Ui k="binDesigner.cutouts.entryProfile" /> sets the shape of the top edge. <Ui k="binDesigner.cutouts.entryProfile.chamfer" /> is a 45° bevel that guides bits and sockets in. <Ui k="binDesigner.cutouts.entryProfile.round" /> is a smooth curve for tools that you lift out by hand.
+
+<Screenshot id="cutouts-basics-entry-edge" alt="In Fit & insertion, the entry edge changes from Chamfer to Round, then back to Chamfer. The 3D preview shows a flat bevel, then a curve, on the top edge of the pocket." spec="Cut editor, 2x2 bin, one 51 x 39 mm rectangle, 14 mm deep, with a 3 mm entry edge. Click Round, then Chamfer. The 3D preview is beside the inspector, zoomed in on the rim." />
 
 A cutout with an entry edge gets a dashed line on the board. The line shows the hole at the top surface, with the clearance and the entry edge. When the dashed lines of two cutouts touch, the two cutouts cut one hole.
 
@@ -103,6 +109,8 @@ To round the floor edges, set <Ui k="binDesigner.cutouts.scoopRadius" /> in <Ui 
 ## Lean a cutout off vertical
 
 <Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The <Ui k="binDesigner.cutouts.rotation" /> sets the direction of the tilt. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots, trapezoids and pen shapes.
+
+<Screenshot id="cutouts-basics-lean" alt="The Lean slider moves from 0° to 45°. In the 3D preview, the slot tilts and its floor slopes down to one side." spec="Cut editor, 2x2 bin 5 units high, one 51 x 16 mm rectangle, 16 mm deep, selected. Drag Lean from 0° to 45°. The 3D preview is beside the inspector." />
 
 A steep lean lets a long tool lie in a shallow bin. The hole in the top gets longer as the lean gets steeper: at 80°, it is almost 6 times the length of the shape you draw. A dashed outline on the board shows the real hole.
 
@@ -129,6 +137,8 @@ A can or a bottle lies on its side in a cradle. Select a rectangle, then turn on
 - The depth of the cutout is the depth of the arc at its middle. If the depth is more than half the width, the arc is a half circle with straight sides above it.
 
 The line under the switch gives the radius of the arc. Make it a little more than the radius of the item. For example, a width of 56 mm and a depth of 16 mm give a radius of 32.5 mm, which holds a can 65 mm across.
+
+<Screenshot id="cutouts-basics-cradle" alt="The Cradle switch turns on, and the line under it gives an arc radius of 32.5 mm. In the 3D preview, the flat floor of the pocket becomes an arc." spec="Cut editor, 2x2 bin, one 56 x 79 mm rectangle, 16 mm deep, selected. Turn on Cradle. The 3D preview is beside the inspector." />
 
 To run the cradle through the bin, open the walls at its two ends with <Ui k="binDesigner.cutouts.openSides" />. The arc then goes through each wall and the stacking lip, with no step where the floor meets the wall. A cradle opens only the walls at its ends, and only when it is square to the walls and not in a group.
 
