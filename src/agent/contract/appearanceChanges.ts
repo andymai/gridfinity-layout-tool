@@ -99,7 +99,6 @@ export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
   return entry;
 }
 
-/** The values that an entry takes, in words, for the tool's description and its refusals. */
 export function catalogTakes(entry: SettingsCatalogEntry): string {
   switch (entry.kind) {
     case 'enum':

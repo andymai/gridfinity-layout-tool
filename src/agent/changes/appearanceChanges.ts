@@ -33,10 +33,6 @@ const onStep = (value: number, min: number, step: number): boolean => {
   return Math.abs(steps - Math.round(steps)) <= STEP_TOLERANCE;
 };
 
-/**
- * The stored form of a proposed value, or undefined when the entry does not
- * take it. A value out of bounds or off the step is refused, never clamped.
- */
 export function catalogValue(
   entry: SettingsCatalogEntry,
   value: string | number | boolean | null
@@ -68,11 +64,6 @@ export function catalogValue(
   }
 }
 
-/**
- * Runs proposed appearance changes on the settings as they are now. Each
- * setting takes only the values that its catalog entry allows, which are the
- * values that its control in Settings offers.
- */
 export function prepareAppearanceChanges(
   current: AppearanceSettings,
   input: unknown
