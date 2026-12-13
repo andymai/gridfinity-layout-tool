@@ -108,10 +108,7 @@ const priceOf = (settings: AppearanceSettings): Price => ({
   currency: settings[CURRENCY] as string | null,
 });
 
-/**
- * Runs proposed settings changes on `current`. `languages` pick the currency
- * that a price is in where the settings leave it to the browser's region.
- */
+/** `languages` pick the currency that a price is in where the settings leave it to the browser's region. */
 export function prepareAppearanceChanges(
   current: AppearanceSettings,
   input: unknown,
@@ -150,7 +147,6 @@ export function prepareAppearanceChanges(
     next[PRICE] = ruled.filamentCostPerKg;
     next[CURRENCY] = ruled.currency;
   }
-  // A setting that the price rules move shows on the card too, after those that the proposal names.
   const changes = [...seen, ...APPEARANCE_SETTINGS.filter((path) => !seen.has(path))]
     .map((path) => ({ path, from: current[path], to: next[path] }))
     .filter((diff) => diff.from !== diff.to);

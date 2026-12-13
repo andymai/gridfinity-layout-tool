@@ -14,7 +14,6 @@ import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
-// A write names the top-level setting, such as printSettings for printSettings.currency.
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
   APPEARANCE_SETTINGS.map((path) => path.split('.')[0])
 );

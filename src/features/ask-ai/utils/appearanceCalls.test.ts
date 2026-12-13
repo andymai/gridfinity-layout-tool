@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { DEFAULT_SETTINGS, onSettingsWrite, useSettingsStore } from '@/core/store';
-import { onSyncedSettingsTouched } from '@/core/store/syncedSettings';
+import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
+import {
+  SYNCED_SETTINGS_STAMP_KEY,
+  __resetSyncedSettingsForTests,
+  onSyncedSettingsTouched,
+  syncedSettingsModifiedAt,
+} from '@/core/store/syncedSettings';
 import {
   isAppearancePreviewShown,
   setAppearancePreview,
@@ -185,6 +191,29 @@ describe('appearance calls', () => {
         filamentCostPerKg: null,
         infillPercent: 20,
       });
+    });
+
+    it('keeps a print setting that another tab saved since the card', () => {
+      syncedSettingsModifiedAt();
+      const card = call([{ path: 'printSettings.infillPercent', value: 40 }], 'p3');
+      const otherTab = {
+        ...DEFAULT_SETTINGS,
+        printSettings: { ...DEFAULT_SETTINGS.printSettings, nozzleSizeMm: 0.6 },
+      };
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(otherTab));
+      localStorage.setItem(SYNCED_SETTINGS_STAMP_KEY, String(Date.now() + 1000));
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+        expect(settings().printSettings).toMatchObject({ infillPercent: 40, nozzleSizeMm: 0.6 });
+        changeOwnerOf('appearance')?.undo('p3');
+        expect(settings().printSettings).toMatchObject({
+          infillPercent: DEFAULT_SETTINGS.printSettings.infillPercent,
+          nozzleSizeMm: 0.6,
+        });
+      } finally {
+        localStorage.removeItem(SYNCED_SETTINGS_STAMP_KEY);
+        __resetSyncedSettingsForTests();
+      }
     });
   });
 

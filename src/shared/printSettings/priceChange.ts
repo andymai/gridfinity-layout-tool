@@ -3,7 +3,6 @@ import type { PrintSettings } from './printSettings';
 type PriceSettings = Pick<PrintSettings, 'filamentCostPerKg' | 'currency'>;
 
 /**
- * Print settings after a change, with the rules of the price and its currency.
  * `shownCurrency` is the currency that the current price is in, also where the
  * settings leave it to the browser's region.
  *
