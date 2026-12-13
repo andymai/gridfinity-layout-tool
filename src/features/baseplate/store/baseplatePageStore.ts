@@ -124,6 +124,11 @@ interface BaseplatePageState {
    */
   previewParams: StoredBaseplateParams | null;
   /**
+   * A proposed grid shift (mm), under the same rules as `previewParams`. The
+   * live shift lives on the layout's drawer, which keeps its own.
+   */
+  previewGridShift: PreviewGridShift | null;
+  /**
    * Which settings built the mesh on screen. A build that fails keeps the last
    * mesh, so after a preview the plate can still show it: a thumbnail capture
    * runs only on a mesh of the layout's own settings.
@@ -149,7 +154,20 @@ interface BaseplatePageState {
   setExportProgress: (progress: { current: number; total: number } | null) => void;
   setDedupStats: (stats: DedupStats | null) => void;
   setPreviewParams: (params: StoredBaseplateParams | null) => void;
+  setPreview: (params: StoredBaseplateParams | null, gridShift: PreviewGridShift | null) => void;
+  clearPreview: () => void;
 }
+
+export interface PreviewGridShift {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Whether a preview of proposed settings or of a proposed grid shift shows. */
+export const isPreviewShowing = (state: {
+  readonly previewParams: StoredBaseplateParams | null;
+  readonly previewGridShift: PreviewGridShift | null;
+}): boolean => state.previewParams !== null || state.previewGridShift !== null;
 
 export const useBaseplatePageStore = create<BaseplatePageState>()(
   immer((set) => ({
@@ -172,6 +190,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     exportProgress: null,
     previewParams: null,
+    previewGridShift: null,
     meshSource: null,
     buildSource: 'live',
 
@@ -179,7 +198,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set((state) => {
         state.generation.status = status;
         if (status === 'generating') {
-          state.buildSource = state.previewParams === null ? 'live' : 'preview';
+          state.buildSource = isPreviewShowing(state) ? 'preview' : 'live';
         }
       });
     },
@@ -288,10 +307,24 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setPreviewParams: (params) => {
       set({ previewParams: params });
     },
+
+    setPreview: (params, gridShift) => {
+      set({ previewParams: params, previewGridShift: gridShift });
+    },
+
+    clearPreview: () => {
+      set({ previewParams: null, previewGridShift: null });
+    },
   }))
 );
 
-/** Shows proposed settings on the baseplate page, or ends the preview with null. */
-export function setBaseplatePreview(params: StoredBaseplateParams | null): void {
-  useBaseplatePageStore.getState().setPreviewParams(params);
+/**
+ * Shows proposed settings, a proposed grid shift, or both on the baseplate
+ * page. Nulls for both end the preview.
+ */
+export function setBaseplatePreview(
+  params: StoredBaseplateParams | null,
+  gridShift: PreviewGridShift | null = null
+): void {
+  useBaseplatePageStore.getState().setPreview(params, gridShift);
 }

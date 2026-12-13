@@ -103,11 +103,11 @@ export function useBaseplateGeneration(): void {
   // Single memoized selection drives both the values used below and the regen
   // effect's dependency (see `selectGenerationTriggers`). `useShallow` keeps the
   // object reference stable until any tracked field changes, so depending on the
-  // whole object is equivalent to listing every field — without the duplication
-  // that previously let `connectorStyle` fall out of the trigger set.
+  // whole object is equivalent to listing every field, with no duplicate list.
   const preview = useBaseplatePageStore((s) => s.previewParams);
+  const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
   const generationTriggers = useLayoutStore(
-    useShallow((s) => selectGenerationTriggers(s, preview))
+    useShallow((s) => selectGenerationTriggers(s, preview, previewGridShift))
   );
   const {
     drawerWidth,

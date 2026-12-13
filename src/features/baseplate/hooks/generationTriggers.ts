@@ -77,9 +77,12 @@ function hasEffectivePerimeterMemoized(
  */
 export function selectGenerationTriggers(
   state: LayoutState,
-  preview: StoredBaseplateParams | null = null
+  preview: StoredBaseplateParams | null = null,
+  previewGridShift: { readonly x: number; readonly y: number } | null = null
 ) {
   const bp = preview ?? state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+  const shiftX = previewGridShift?.x ?? state.layout.drawer.gridShiftX ?? 0;
+  const shiftY = previewGridShift?.y ?? state.layout.drawer.gridShiftY ?? 0;
   // Stacking strips screws AND magnets in buildFullParams (a flipped tile
   // would put the head recess and the magnet bridges on the underside), so
   // neither family's fields can change the mesh while it is on.
@@ -110,13 +113,9 @@ export function selectGenerationTriggers(
     // Folded out unless a synced drawer shape is active — the resolver ignores
     // it otherwise, so it cannot change the mesh.
     gridShiftX:
-      state.layout.drawer.outline !== undefined && bp.syncWithLayout !== false
-        ? (state.layout.drawer.gridShiftX ?? 0)
-        : 0,
+      state.layout.drawer.outline !== undefined && bp.syncWithLayout !== false ? shiftX : 0,
     gridShiftY:
-      state.layout.drawer.outline !== undefined && bp.syncWithLayout !== false
-        ? (state.layout.drawer.gridShiftY ?? 0)
-        : 0,
+      state.layout.drawer.outline !== undefined && bp.syncWithLayout !== false ? shiftY : 0,
     overTile: bp.overTile ?? false,
     overTileHalfGrid: bp.overTile === true ? (bp.overTileHalfGrid ?? false) : false,
     overTileHalfGridSolidLeftover:

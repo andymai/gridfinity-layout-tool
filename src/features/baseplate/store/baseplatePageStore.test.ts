@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useBaseplatePageStore } from './baseplatePageStore';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { isPreviewShowing, setBaseplatePreview, useBaseplatePageStore } from './baseplatePageStore';
 import type { PieceMeshEntry } from './baseplatePageStore';
 import type { BaseplateTiling } from '../types/tiling';
 
@@ -374,6 +375,37 @@ describe('baseplatePageStore', () => {
 
       expect(useBaseplatePageStore.getState().hoveredPieceLabel).toBeNull();
       expect(useBaseplatePageStore.getState().selectedPieceLabel).toBeNull();
+    });
+  });
+
+  describe('grid shift preview', () => {
+    beforeEach(() => {
+      useBaseplatePageStore.getState().clearPreview();
+    });
+
+    it('sets the proposed settings and shift in one action, and clears both in one', () => {
+      const params = { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true };
+      useBaseplatePageStore.getState().setPreview(params, { x: 3, y: -1 });
+      expect(useBaseplatePageStore.getState().previewParams).toBe(params);
+      expect(useBaseplatePageStore.getState().previewGridShift).toEqual({ x: 3, y: -1 });
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(true);
+
+      useBaseplatePageStore.getState().clearPreview();
+      expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+      expect(useBaseplatePageStore.getState().previewGridShift).toBeNull();
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(false);
+    });
+
+    it('counts a shift alone as a preview, for the build and for the checks', () => {
+      setBaseplatePreview(null, { x: 3, y: 0 });
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(true);
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().buildSource).toBe('preview');
+
+      setBaseplatePreview(null);
+      expect(useBaseplatePageStore.getState().previewGridShift).toBeNull();
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().buildSource).toBe('live');
     });
   });
 });
