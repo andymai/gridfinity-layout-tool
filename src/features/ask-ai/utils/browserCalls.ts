@@ -161,7 +161,6 @@ export interface ChangeCallData extends ChangeChecks {
   readonly check?: LayoutChangeCheck;
 }
 
-/** A throw in the checks reads as a failed run, never as a clean one. */
 export function runChangeCheck(
   check: LayoutChangeCheck,
   proposed: Layout,

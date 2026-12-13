@@ -25,7 +25,6 @@ export type AskAiSituation =
   | 'split'
   | 'failed';
 
-/** The checks of a proposed layout, each finding that the live layout lacks marked as added. */
 export type LayoutChangeCheck = (proposed: Layout, live: Layout) => ChangeChecks;
 
 export interface SituationSource {

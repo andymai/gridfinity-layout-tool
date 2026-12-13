@@ -120,7 +120,6 @@ interface DesignRulesCode {
 
 type GridShift = { readonly x: number; readonly y: number };
 
-/** Two bins of a layout, by label: `bin` moves onto the spot of `onto`. */
 export interface BinOverlap {
   readonly bin: string;
   readonly onto: string;
@@ -130,9 +129,14 @@ interface Membered {
   readonly finding: CheckFinding;
 }
 
+type LinkedOf = (design: string) => undefined;
+
+// The eval's layouts link no designs, so no bin has design facts for the print bed.
+const noLinkedDesigns: LinkedOf = () => undefined;
+
 interface LayoutCheckCode {
-  checkLayout(layout: unknown): CheckFinding[];
-  checkLayoutMembers(layout: unknown): Membered[];
+  checkOpenLayout(layout: unknown, linkedOf: LinkedOf): CheckFinding[];
+  checkOpenLayoutMembers(layout: unknown, linkedOf: LinkedOf): Membered[];
 }
 
 type PreparedBaseplate =
@@ -317,10 +321,12 @@ export function appCode(): Promise<AppCode> {
           drawer: { ...plain.drawer, outline: { vertices } },
         } as unknown as AppLayout;
       },
-      checkLayout: (layout) => checks.checkLayout(layout),
+      checkLayout: (layout) => checks.checkOpenLayout(layout, noLinkedDesigns),
       checkLayoutChange: (after, before) => {
-        const found = checks.checkLayoutMembers(after);
-        const added = new Set(findingDiff.addedFindings(checks.checkLayoutMembers(before), found));
+        const found = checks.checkOpenLayoutMembers(after, noLinkedDesigns);
+        const added = new Set(
+          findingDiff.addedFindings(checks.checkOpenLayoutMembers(before, noLinkedDesigns), found)
+        );
         return found.map((one) => ({ ...one.finding, added: added.has(one) }));
       },
       withOverlap: (layout, overlap) => {

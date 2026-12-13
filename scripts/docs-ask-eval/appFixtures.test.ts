@@ -82,6 +82,22 @@ describe('the overlapping workbench', () => {
     ]);
     expect(code.checkLayoutChange(clean, layout)).toEqual([]);
   });
+
+  it('checks the fit on the print bed as the panel does', async () => {
+    const code = await appCode();
+    const built = code.buildPlanLayout({
+      ...WORKBENCH,
+      bins: [{ label: 'Long rail', width: 8, depth: 1, height: 3, category: 'Tools' }],
+    });
+    if (!built.ok || !built.value) throw new Error('the long rail does not build');
+    const layout = built.value.layout;
+    expect(code.checkLayout(layout)).toEqual([
+      expect.objectContaining({ code: 'binsSplitForBed', names: ['Long rail'] }),
+    ]);
+    expect(code.checkLayoutChange(layout, layout)).toEqual([
+      expect.objectContaining({ code: 'binsSplitForBed', added: false }),
+    ]);
+  });
 });
 
 describe('the pocket fixtures', () => {
