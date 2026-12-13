@@ -11,26 +11,128 @@ export const THEMES = ['dark', 'light', 'system'] as const;
 export const ACCENT_COLORS = ['amber', 'rose', 'fuchsia', 'emerald', 'sky', 'violet'] as const;
 export const UI_DENSITIES = ['compact', 'default', 'comfortable'] as const;
 
-export const APPEARANCE_SETTINGS = [
-  'theme',
-  'accentColor',
-  'uiDensity',
-  'previewBackground',
-] as const;
-export type AppearanceSetting = (typeof APPEARANCE_SETTINGS)[number];
+/** The tab ids of the Settings dialog (`SettingsTabId` in the shell, which the contract may not import). */
+export type SettingsCatalogTab =
+  | 'general'
+  | 'appearance'
+  | 'accessibility'
+  | 'defaults'
+  | 'print'
+  | 'categories'
+  | 'account'
+  | 'privacy'
+  | 'storage'
+  | 'exports'
+  | 'integrations'
+  | 'labs';
+
+interface CatalogEntryBase {
+  readonly path: string;
+  readonly tab: SettingsCatalogTab;
+  /** True when the app can show the setting before Apply. */
+  readonly previewable: boolean;
+  /** What the setting does, when its name does not say it, for the tool's description. */
+  readonly about?: string;
+}
+
+export type SettingsCatalogEntry =
+  | (CatalogEntryBase & { readonly kind: 'enum'; readonly values: readonly string[] })
+  | (CatalogEntryBase & {
+      readonly kind: 'number';
+      readonly min: number;
+      readonly max: number;
+      readonly step: number;
+    })
+  | (CatalogEntryBase & { readonly kind: 'boolean' })
+  | (CatalogEntryBase & {
+      readonly kind: 'string';
+      readonly nullable: boolean;
+      /** Words that the setting takes as they are. */
+      readonly values: readonly string[];
+      /** A free form that the setting also takes, in its stored form. */
+      readonly format: 'hexColor' | null;
+      /** The values in words, for the tool's description and its refusals. */
+      readonly takes: string;
+    });
+
+export const SETTINGS_CATALOG = [
+  { path: 'theme', kind: 'enum', values: THEMES, tab: 'appearance', previewable: true },
+  {
+    path: 'accentColor',
+    kind: 'enum',
+    values: ACCENT_COLORS,
+    tab: 'appearance',
+    previewable: true,
+    about: 'buttons and other controls',
+  },
+  {
+    path: 'uiDensity',
+    kind: 'enum',
+    values: UI_DENSITIES,
+    tab: 'appearance',
+    previewable: true,
+    about: 'spacing and text size',
+  },
+  {
+    path: 'previewBackground',
+    kind: 'string',
+    nullable: false,
+    values: ['theme'],
+    format: 'hexColor',
+    takes: 'theme, or a hex color such as #3d5a80',
+    tab: 'appearance',
+    previewable: true,
+    about: 'behind the model in the bin designer and baseplate 3D previews',
+  },
+] as const satisfies readonly SettingsCatalogEntry[];
+
+export type AppearanceSetting = (typeof SETTINGS_CATALOG)[number]['path'];
+
+export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
+  AppearanceSetting,
+  ...AppearanceSetting[],
+];
+
+export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
+  const entry = SETTINGS_CATALOG.find((candidate) => candidate.path === path);
+  if (entry === undefined) throw new Error(`No catalog entry for ${path}`);
+  return entry;
+}
+
+/** The values that an entry takes, in words, for the tool's description and its refusals. */
+export function catalogTakes(entry: SettingsCatalogEntry): string {
+  switch (entry.kind) {
+    case 'enum':
+      return entry.values.join(', ');
+    case 'number':
+      return `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
+    case 'boolean':
+      return 'true or false';
+    case 'string':
+      return entry.nullable ? `${entry.takes}, or null` : entry.takes;
+  }
+}
+
+const orList = (items: readonly string[]): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`;
 
 export const appearanceChange = z
   .object({
     path: z
       .enum(APPEARANCE_SETTINGS)
       .describe(
-        'theme, accentColor (buttons and other controls), uiDensity (spacing and text size) or previewBackground (behind the model in the bin designer and baseplate 3D previews).'
+        `${orList(
+          SETTINGS_CATALOG.map((entry: SettingsCatalogEntry) =>
+            entry.about === undefined ? entry.path : `${entry.path} (${entry.about})`
+          )
+        )}.`
       ),
     value: z
-      .string()
-      .max(16)
+      .union([z.string().max(16), z.number(), z.boolean(), z.null()])
       .describe(
-        `theme: ${THEMES.join(', ')}. accentColor: ${ACCENT_COLORS.join(', ')}. uiDensity: ${UI_DENSITIES.join(', ')}. previewBackground: theme (follows the theme) or a hex color such as #3d5a80.`
+        SETTINGS_CATALOG.map(
+          (entry: SettingsCatalogEntry) => `${entry.path}: ${catalogTakes(entry)}.`
+        ).join(' ')
       ),
   })
   .strict();

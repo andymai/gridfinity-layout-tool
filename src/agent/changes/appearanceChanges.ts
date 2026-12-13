@@ -1,10 +1,9 @@
-import {
-  ACCENT_COLORS,
-  THEMES,
-  UI_DENSITIES,
-  proposeAppearanceChangesInput,
+import { catalogEntry, catalogTakes, proposeAppearanceChangesInput } from '@/agent/contract';
+import type {
+  AppearanceSetting,
+  ProposeAppearanceChangesData,
+  SettingsCatalogEntry,
 } from '@/agent/contract';
-import type { AppearanceSetting, ProposeAppearanceChangesData } from '@/agent/contract';
 import type { UserSettings } from '@/core/store/settings.types';
 import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
@@ -26,28 +25,53 @@ const refused = (path: string | null, reason: string): PreparedAppearance => ({
   data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
 });
 
-const oneOf = <T extends string>(choices: readonly T[], value: string): T | null =>
-  (choices as readonly string[]).includes(value) ? (value as T) : null;
+/** The value counts as on the step when it lies this close to one, in steps. */
+const STEP_TOLERANCE = 1e-9;
 
-/** The stored form of a proposed value, or null when the setting does not take it. */
-function settingValue(path: AppearanceSetting, value: string): string | null {
-  if (path === 'theme') return oneOf(THEMES, value);
-  if (path === 'accentColor') return oneOf(ACCENT_COLORS, value);
-  if (path === 'uiDensity') return oneOf(UI_DENSITIES, value);
-  return value === 'theme' ? 'theme' : parsePreviewBackgroundHex(value);
-}
-
-const CHOICES: Readonly<Record<AppearanceSetting, string>> = {
-  theme: THEMES.join(', '),
-  accentColor: ACCENT_COLORS.join(', '),
-  uiDensity: UI_DENSITIES.join(', '),
-  previewBackground: 'theme, or a hex color such as #3d5a80',
+const onStep = (value: number, min: number, step: number): boolean => {
+  const steps = (value - min) / step;
+  return Math.abs(steps - Math.round(steps)) <= STEP_TOLERANCE;
 };
 
 /**
+ * The stored form of a proposed value, or undefined when the entry does not
+ * take it. A value out of bounds or off the step is refused, never clamped.
+ */
+export function catalogValue(
+  entry: SettingsCatalogEntry,
+  value: string | number | boolean | null
+): string | number | boolean | null | undefined {
+  switch (entry.kind) {
+    case 'enum': {
+      if (typeof value !== 'string') return undefined;
+      const word = value.trim();
+      return entry.values.includes(word) ? word : undefined;
+    }
+    case 'number':
+      return typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value >= entry.min &&
+        value <= entry.max &&
+        onStep(value, entry.min, entry.step)
+        ? value
+        : undefined;
+    case 'boolean':
+      return typeof value === 'boolean' ? value : undefined;
+    case 'string': {
+      if (value === null) return entry.nullable ? null : undefined;
+      if (typeof value !== 'string') return undefined;
+      const word = value.trim();
+      if (entry.values.includes(word)) return word;
+      if (entry.format === 'hexColor') return parsePreviewBackgroundHex(word) ?? undefined;
+      return undefined;
+    }
+  }
+}
+
+/**
  * Runs proposed appearance changes on the settings as they are now. Each
- * setting takes only the values that its control in Settings offers, and a
- * hex color for the preview background.
+ * setting takes only the values that its catalog entry allows, which are the
+ * values that its control in Settings offers.
  */
 export function prepareAppearanceChanges(
   current: AppearanceSettings,
@@ -58,13 +82,14 @@ export function prepareAppearanceChanges(
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
     return refused(path, reason);
   }
-  const next: Record<AppearanceSetting, string> = { ...current };
+  const next: Record<AppearanceSetting, unknown> = { ...current };
   const seen = new Set<AppearanceSetting>();
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
-    const stored = settingValue(path, value.trim());
-    if (stored === null) return refused(path, `${path} takes ${CHOICES[path]}.`);
+    const entry = catalogEntry(path);
+    const stored = catalogValue(entry, value);
+    if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);
     next[path] = stored;
   }
   const changes = [...seen]

@@ -50,8 +50,11 @@ export {
   APPEARANCE_CHANGES_UNAVAILABLE,
   APPEARANCE_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
+  SETTINGS_CATALOG,
   THEMES,
   UI_DENSITIES,
+  catalogEntry,
+  catalogTakes,
   formatProposeAppearanceChanges,
   proposeAppearanceChangesData,
   proposeAppearanceChangesInput,
@@ -59,6 +62,8 @@ export {
 export type {
   AppearanceChange,
   AppearanceSetting,
+  SettingsCatalogEntry,
+  SettingsCatalogTab,
   ProposeAppearanceChangesData,
   ProposeAppearanceChangesInput,
 } from './appearanceChanges';
