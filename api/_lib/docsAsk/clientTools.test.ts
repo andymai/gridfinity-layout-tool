@@ -291,6 +291,10 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(described('read_photo_outlines')).toContain(
       "or on its GPU server when the reader's setting allows that"
     );
+    expect(described('read_photo_outlines')).toContain(
+      'Give known when the reader gives the real size of one tool, or when a read says that its scale is wrong'
+    );
+    expect(described('read_photo_outlines')).toContain('"known"');
     expect(described('propose_cutout_changes')).toContain(
       'A new pocket of shape path with a trace id from read_photo_outlines'
     );

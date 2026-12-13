@@ -572,6 +572,14 @@ describe('the read of the tools in a photo', () => {
     });
   });
 
+  it('passes the length that the reader gave to the read', async () => {
+    const known = { tool: 't3', longMm: 250 };
+
+    await read({ known });
+
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone, known);
+  });
+
   it('says so when the page holds no photo, also with no source of one', async () => {
     vi.mocked(readPhotoOutlines).mockResolvedValue({ photo: null, missing: 'noPhoto' });
 

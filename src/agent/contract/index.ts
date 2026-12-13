@@ -145,6 +145,7 @@ export {
   readPhotoOutlinesInput,
 } from './photoOutlines';
 export type {
+  KnownLength,
   PhotoScale,
   PhotoScaleFacts,
   PhotoTool,

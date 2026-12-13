@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
+import {
+  PHOTO_OUTLINE_LIMITS,
+  formatReadPhotoOutlines,
+  readPhotoOutlinesData,
+} from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import { traceAll } from '@/shared/scanReview/scanFlow';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
@@ -368,6 +372,85 @@ describe('readPhotoOutlines', () => {
     expect(data.photo?.found).toBe(1);
     expect(data.photo).not.toHaveProperty('key');
     expect(photoOutlinesRevision()).toBe(before);
+  });
+
+  describe('with a length that the reader gave', () => {
+    const two = scene([tool(160, 52), tool(40, 12, box(600, 100, 100, 30))]);
+
+    it('scales each tool by the mm per px of the named outline', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 200 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't1', longMm: 200 });
+      expect(data.photo?.tools.map(({ id, longMm, shortMm }) => [id, longMm, shortMm])).toEqual([
+        ['t1', 200, 50],
+        ['t2', 50, 15],
+      ]);
+      expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+    });
+
+    it('gives each pocket the shape of the scaled sizes, and leaves the outlines of the photo', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+      const sent = photo();
+
+      const plain = await readPhotoOutlines(sent);
+      const data = await readPhotoOutlines(sent, undefined, { tool: 't1', longMm: 200 });
+
+      const key = data.photo?.key;
+      expect(key).toMatch(/^[0-9a-f]{6}$/);
+      expect(key).not.toBe(plain.photo?.key);
+      const given = photoOutline(`${key}.t1`);
+      expect(given).toMatchObject({ units: 'mm', long: 200 });
+      const ys = given?.points.map(([, y]) => y) ?? [];
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(50);
+      expect(photoOutline(`${key}.t2`)).toMatchObject({ long: 50 });
+      expect(photoOutline(`${plain.photo?.key}.t1`)).toMatchObject({ long: 160 });
+    });
+
+    it('scales a photo with no scale of its own', async () => {
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([tool(400, 100)], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 120 });
+
+      expect(data.photo?.tools[0]).toMatchObject({ longPx: 400, longMm: 120, shortMm: 30 });
+    });
+
+    it('keeps the length that the reader gave when the surface measures over the largest pocket', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      const small = tool(40, 12, box(600, 100, 60, 20));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface, small], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't2', longMm: 100 });
+      const text = formatReadPhotoOutlines(data);
+
+      expect(data.photo?.tools[1]).toMatchObject({ longMm: 100, shortMm: 33.3 });
+      expect(text).not.toContain('That scale is wrong');
+      expect(text).toContain('- t2: 100 x 33.3 mm (60 x 20 px).');
+      expect(text).toContain('These sizes use the length that the reader gave');
+    });
+
+    it('fails with its reason for an id that the photo does not hold', async () => {
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't7', longMm: 200 });
+
+      expect(data).toEqual({ photo: null, missing: 'unknownTool' });
+    });
+
+    it('keeps no scale, so a later read without it gives the scale of the photo', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+      const sent = photo();
+
+      await readPhotoOutlines(sent, undefined, { tool: 't2', longMm: 30 });
+      const later = await readPhotoOutlines(sent);
+
+      expect(later.photo?.scale?.kind).toBe('paper');
+      expect(later.photo?.tools[0]).toMatchObject({ longMm: 160, shortMm: 52 });
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('with the GPU server', () => {
