@@ -408,7 +408,6 @@ export const WORKBENCH_L_SHAPE: readonly DrawerVertex[] = [
 /** The open layout's id in the app, which a change set must name. */
 export const OPEN_LAYOUT_ID = 'workbench';
 
-/** The app's SHARED_PREVIEW_ID: an unsaved plan opens under it, as a shared layout does. */
 export const PLAN_PREVIEW_ID = '__shared_preview__';
 
 export function openedLayout(

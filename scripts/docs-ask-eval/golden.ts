@@ -58,7 +58,6 @@ export interface ReaderFixture {
   readonly changes?: 'apply' | 'decline';
   /** The design open in the bin designer, which the design reads go through. */
   readonly design?: AppDesign;
-  /** The open layout is an unsaved plan from plan_layout, not one of the reader's layouts. */
   readonly unsavedPlan?: true;
 }
 
