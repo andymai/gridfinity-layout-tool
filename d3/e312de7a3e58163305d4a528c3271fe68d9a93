@@ -1,0 +1,37 @@
+api/_lib/mcp/analytics.ts
+  s_82fbee2b0a2dac::t_da81e2f2eb58b2 1-72
+package.json
+  s_82fbee2b0a2dac::t_2606f6d6a7cbd3 151
+api/_lib/mcp/door.ts
+  s_82fbee2b0a2dac::t_12fcdb72cf0825 154-155,157-164
+  s_82fbee2b0a2dac::t_1e343fb8667ff5 9
+  s_82fbee2b0a2dac::t_9ff23c8ffb6640 89
+api/README.md
+  s_82fbee2b0a2dac::t_d7db9b5fbaa2e0 116
+api/mcp.test.ts
+  s_82fbee2b0a2dac::t_d287d98a281ab2 90-97,99-117
+  s_82fbee2b0a2dac::t_e6d340ed2efd3c 7
+  s_82fbee2b0a2dac::t_35772e9a195733 362
+  s_82fbee2b0a2dac::t_362258a8fdca7c 359-361,363-386,388-391
+  s_82fbee2b0a2dac::t_70e29fef97911a 98,387
+scripts/doc-budget.json
+  s_82fbee2b0a2dac::t_00fc97afeaff03 32
+pnpm-lock.yaml
+  s_82fbee2b0a2dac::t_281c25f745726d 99-101,2271-2286,2298-2300,8681-8692,8706-8707
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3e312de7a3e58163305d4a528c3271fe68d9a93",
+  "prompts": {},
+  "sessions": {
+    "s_82fbee2b0a2dac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
