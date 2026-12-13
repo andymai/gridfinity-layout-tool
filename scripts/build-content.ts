@@ -13,10 +13,10 @@ import { composeSerpTitle, estimateTitlePx, SERP_TITLE_MAX_PX } from './serpTitl
 import { renderContentImage } from './contentImage';
 import { resolvePageLastmod } from './contentLastmod';
 import { parseFrontmatter } from './contentFrontmatter';
+import { organizationPublisher, SITE_URL } from './brandProfiles';
 
 const CONTENT_DIR = path.join(process.cwd(), 'content');
 const OUTPUT_DIR = path.join(process.cwd(), 'public');
-const SITE_URL = 'https://gridfinitylayouttool.com';
 
 // SERP truncation guards (see). The " | {siteName}" brand suffix is
 // appended only when the composed title still fits Google's title column, so a
@@ -551,11 +551,7 @@ function generateHtml(
             '@type': 'Person',
             name: 'Andy Aragon',
           },
-          publisher: {
-            '@type': 'Organization',
-            name: 'Gridfinity Layout Tool',
-            url: SITE_URL,
-          },
+          publisher: organizationPublisher(),
         }
       : {
           '@context': 'https://schema.org',
@@ -569,11 +565,7 @@ function generateHtml(
             '@type': 'Person',
             name: 'Andy Aragon',
           },
-          publisher: {
-            '@type': 'Organization',
-            name: 'Gridfinity Layout Tool',
-            url: SITE_URL,
-          },
+          publisher: organizationPublisher(),
         };
 
   const structuredDataBlocks: object[] = [primarySchema];
