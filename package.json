@@ -148,6 +148,7 @@
     "@liveblocks/react": "^3.25.2",
     "@mediapipe/tasks-vision": "1.2.3",
     "@modelcontextprotocol/server": "2.4.0",
+    "@posthog/mcp": "1.15.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@resvg/resvg-js": "2.6.2",

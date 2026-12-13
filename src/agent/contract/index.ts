@@ -139,10 +139,17 @@ export {
   PHOTO_SCALES,
   READ_PHOTO_OUTLINES,
   formatReadPhotoOutlines,
+  photoScaleFacts,
+  photoScaleWrong,
   readPhotoOutlinesData,
   readPhotoOutlinesInput,
 } from './photoOutlines';
-export type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from './photoOutlines';
+export type {
+  PhotoScale,
+  PhotoScaleFacts,
+  PhotoTool,
+  ReadPhotoOutlinesData,
+} from './photoOutlines';
 export {
   PAGE_STEPS,
   PHOTO_SCAN_LIMITS,

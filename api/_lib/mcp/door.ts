@@ -6,6 +6,7 @@ import { capFromEnv, countToday } from '../dailyCount.js';
 import { appOrigin } from '../docsAsk/origin.js';
 import { logger } from '../logger.js';
 import { accountInstructions } from './accountInstructions.js';
+import { trackServer, withMcpAnalytics } from './analytics.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { mcpCallsKey } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
@@ -85,7 +86,7 @@ const mcp = createMcpHandler(
   (ctx) =>
     attachSkills(serverFor(accountOf(ctx.authInfo)), (error) =>
       logger.error('MCP skills not served', { error: error.message })
-    ),
+    ).then(trackServer),
   {
     responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
@@ -150,13 +151,17 @@ export function mcpDoor(door: McpDoor) {
       if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
         return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
       }
-      const call = count <= EVENT_CEILING ? toolCallIn(message, TOOL_NAMES) : null;
+      const recorded = count <= EVENT_CEILING;
+      const call = recorded ? toolCallIn(message, TOOL_NAMES) : null;
       const start = performance.now();
-      const response = await mcp.fetch(webRequest(req, door.path), {
-        parsedBody: body,
-        ...(authInfo ? { authInfo } : {}),
-      });
-      const text = await response.text();
+      const serve = async () => {
+        const response = await mcp.fetch(webRequest(req, door.path), {
+          parsedBody: body,
+          ...(authInfo ? { authInfo } : {}),
+        });
+        return { response, text: await response.text() };
+      };
+      const { response, text } = recorded ? await withMcpAnalytics(serve) : await serve();
       if (call) {
         captureServerEvent('mcp_tool_called', crypto.randomUUID(), {
           tool: call.tool,

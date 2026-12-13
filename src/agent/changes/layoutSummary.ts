@@ -109,6 +109,7 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
         effectiveGridUnitMmY(layout)
       ) !== undefined,
     ...gridShiftOf(layout, layout.baseplateParams),
+    ...(layout.lowProfileBase === true ? { lowProfileBase: true as const } : {}),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     magnets: layout.baseplateParams?.magnetHoles ?? null,
     layers: layout.layers.map((layer) => ({

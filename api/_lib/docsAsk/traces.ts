@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { FeedbackDetail } from '../agent/index.js';
+import type { FeedbackDetail, PhotoScaleFacts } from '../agent/index.js';
 import { captureServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
@@ -43,6 +43,7 @@ export interface AskTrace {
   readonly generations: readonly Generation[];
   /** The question came with a photo. The trace records only that. */
   readonly photo: boolean;
+  readonly photoScale?: PhotoScaleFacts | undefined;
   /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
   readonly staff: boolean;
   /** The question's earlier requests, from the envelope that this request resumes. */
@@ -192,6 +193,7 @@ export function sendAskTrace(trace: AskTrace): void {
     docs_ask_pages: [...(earlier?.links ?? []), ...trace.links],
     docs_ask_doc_gap: trace.docGap,
     docs_ask_photo: trace.photo,
+    ...(trace.photoScale === undefined ? {} : { docs_ask_photo_scale: trace.photoScale }),
     docs_ask_cost_usd: (earlier?.costUsd ?? 0) + costUsd,
   });
 }
