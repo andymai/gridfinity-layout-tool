@@ -361,7 +361,6 @@ const CATALOG: readonly SettingsCatalogEntry[] = SETTINGS_CATALOG;
 
 type CatalogValue = string | number | boolean | null;
 
-/** What each setting holds when a case starts. */
 function restingValue(entry: SettingsCatalogEntry): CatalogValue {
   switch (entry.kind) {
     case 'enum':
@@ -375,7 +374,6 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
   }
 }
 
-/** A value that the setting takes, other than its resting one. */
 function movedValue(entry: SettingsCatalogEntry): CatalogValue {
   switch (entry.kind) {
     case 'enum':

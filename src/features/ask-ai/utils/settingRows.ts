@@ -157,7 +157,6 @@ function catalogValueLabel(
   return settingValue(value, t);
 }
 
-/** Catalog settings, grouped by the Settings tab that holds them, each by its control's label. */
 export function catalogRows(
   changes: readonly SettingDiff[],
   t: TFunction,
