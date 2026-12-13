@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { formatProposeDesignChanges } from '@/agent/contract';
+import { KNIFE_PRESET_IDS, KNIFE_SLOT_TEXT, formatProposeDesignChanges } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -13,6 +13,8 @@ import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import type { Cutout } from '@/features/bin-designer/types';
+import { knifeSlotCutout } from '@/features/bin-designer/utils/knifeSlotCutout';
+import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { prepareCutoutCall } from './cutoutChanges';
 import {
@@ -315,6 +317,53 @@ describe('a design change with pockets', () => {
     });
     expect(params().width).toBeGreaterThan(2);
     expect(params().cutouts.at(-1)).toMatchObject({ shape: 'path', x: 10, y: 10, width: 150 });
+  });
+
+  it('adds a knife slot and turns on the handle rest in one card, and the rest has a plan', async () => {
+    const paring = {
+      shape: 'knifeSlot',
+      preset: 'paring',
+      handleSide: 'end',
+      rotation: 90,
+      x: 0,
+      y: 48.35,
+    };
+    const card = await prepared(
+      call(
+        [
+          { path: 'style', value: 'solid' },
+          { path: 'depth', value: 3 },
+          { path: 'height', value: 10 },
+          { path: 'knifeRest.enabled', value: true },
+        ],
+        [{ path: 'new.1', value: paring }]
+      )
+    );
+    expect(card.settled).toBeUndefined();
+
+    previewDesignCall(card);
+    const proposal = useDesignPreviewStore.getState().session?.proposal;
+    expect(proposal?.cutouts.at(-1)).toMatchObject({
+      shape: 'knifeSlot',
+      knife: { openEnd: 'end' },
+    });
+    expect(proposal && planKnifeRest(proposal)).toMatchObject({ side: 'front' });
+
+    expect(await apply(card)).toMatchObject({ outcome: 'applied', pockets: { added: 1 } });
+    expect(params().knifeRest).toMatchObject({ enabled: true });
+    expect(planKnifeRest(params())).toMatchObject({ side: 'front' });
+  });
+
+  it.each(KNIFE_PRESET_IDS)('names the slot that the %s preset cuts in the pocket text', (id) => {
+    const slot = knifeSlotCutout({
+      id: 'k',
+      presetId: id,
+      handleSide: 'end',
+      x: 0,
+      y: 0,
+      quarterTurns: 0,
+    });
+    expect(KNIFE_SLOT_TEXT).toContain(`${id} ${slot?.width} x ${slot?.depth} x ${slot?.cutDepth}`);
   });
 
   it('ends the ghosts on a clear', async () => {

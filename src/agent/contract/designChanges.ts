@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { settingChange } from './baseplateChanges';
 import { changeChecks, formatChangeFindings } from './checks';
-import { CUTOUT_CHANGE_LIMITS, OWN_CALL_HEADS, cutoutChange } from './cutoutChanges';
+import {
+  CUTOUT_CHANGE_LIMITS,
+  KNIFE_SLOT_TEXT,
+  OWN_CALL_HEADS,
+  cutoutChange,
+} from './cutoutChanges';
 
 /**
  * A browser act of the app door: the model proposes new settings for the bin
@@ -55,7 +60,7 @@ export const proposeDesignChangesInput = z
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .optional()
       .describe(
-        `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call.`
+        `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call. ${KNIFE_SLOT_TEXT}`
       ),
   })
   .strict();
