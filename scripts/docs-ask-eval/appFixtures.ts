@@ -13,6 +13,7 @@ import type {
   ReadMyBaseplateData,
   PlanLayoutInput,
   ProposeBaseplateChangesData,
+  ProposeAppearanceChangesData,
   ProposeChangesData,
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
@@ -58,6 +59,27 @@ interface AppCode {
   readCutouts(design: AppDesign): ReadMyCutoutsData;
   /** Pocket changes on settings, with the cutout editor's rules, as the MCP design_bin tool runs them. */
   changePockets(settings: Settings, set: readonly unknown[]): PocketsResult;
+  /** A fresh device's values: a case does not set its own. */
+  appSettings(): AppSettings;
+  prepareAppearance(settings: AppSettings, input: unknown): PreparedAppearance;
+}
+
+export type AppSettings = Readonly<Record<string, unknown>>;
+
+export type PreparedAppearance =
+  | { kind: 'preview'; next: AppSettings; changes: readonly unknown[] }
+  | { kind: 'refused'; data: ProposeAppearanceChangesData };
+
+interface SettingsCode {
+  DEFAULT_SETTINGS: unknown;
+}
+
+interface CatalogCode {
+  catalogValues(settings: unknown): AppSettings;
+}
+
+interface AppearanceCode {
+  prepareAppearanceChanges(current: AppSettings, input: unknown): PreparedAppearance;
 }
 
 type Applied = Extract<ProposeCutoutChangesData, { outcome: 'applied' }>;
@@ -150,6 +172,11 @@ const POCKETS = [
   'src/features/bin-designer/utils/binDimensions.ts',
   'src/shared/utils/cellMask.ts',
 ];
+const SETTINGS = [
+  'src/core/store/settings.types.ts',
+  'src/shared/schema/settingsCatalog.ts',
+  'src/agent/changes/appearanceChanges.ts',
+];
 
 interface DesignCode {
   summarizeDesign(
@@ -200,10 +227,19 @@ export function appCode(): Promise<AppCode> {
       domain,
       board,
       mask,
+      settings,
+      catalog,
+      appearance,
     ] = (await Promise.all(
-      [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES, ...POCKETS].map(
-        (file) => import(new URL(file, root).href)
-      )
+      [
+        ...SOURCES,
+        CHANGES,
+        ...DESIGNS,
+        ...BASEPLATE,
+        ...DESIGN_CHANGES,
+        ...POCKETS,
+        ...SETTINGS,
+      ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
       Pick<AppCode, 'summarizeLayout'>,
@@ -220,6 +256,9 @@ export function appCode(): Promise<AppCode> {
       PocketDomain,
       BoardCode,
       { isPartialMask(mask: unknown): boolean },
+      SettingsCode,
+      CatalogCode,
+      AppearanceCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -318,6 +357,8 @@ export function appCode(): Promise<AppCode> {
           settings,
           set as readonly { readonly path: string; readonly value: unknown }[]
         ),
+      appSettings: () => catalog.catalogValues(settings.DEFAULT_SETTINGS),
+      prepareAppearance: (current, input) => appearance.prepareAppearanceChanges(current, input),
     };
   })();
   return loaded;

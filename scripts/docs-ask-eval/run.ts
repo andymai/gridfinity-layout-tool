@@ -53,7 +53,7 @@ import { transcriptOf, writeSummary } from '../../api/_lib/docsAsk/summary.js';
 import { createToolRunner, toolDefinitions } from '../../api/_lib/docsAsk/tools.js';
 import type { ToolRunner } from '../../api/_lib/docsAsk/tools.js';
 import { OPEN_LAYOUT_ID, appCode } from './appFixtures';
-import type { AppDesign, AppLayout } from './appFixtures';
+import type { AppDesign, AppLayout, AppSettings } from './appFixtures';
 import { checkAnswer, checkPlans, chipLabels } from './checks';
 import type { AnswerChecks } from './checks';
 import { GOLDEN } from './golden';
@@ -175,6 +175,7 @@ async function readerResult(
   if (call.name === 'propose_baseplate_changes') return baseplateResult(fixture, call, app);
   if (call.name === 'propose_design_changes') return designResult(fixture, call, app);
   if (call.name === 'propose_cutout_changes') return pocketResult(fixture, call, app);
+  if (call.name === 'propose_appearance_changes') return appearanceResult(fixture, call, app);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -370,6 +371,20 @@ async function pocketResult(
   return { callId: id, status: 'shared', data };
 }
 
+async function appearanceResult(
+  fixture: ReaderFixture | undefined,
+  call: BrowserCall,
+  app: OpenApp | null
+): Promise<ClientResult> {
+  if (app === null) return { callId: call.id, status: 'unavailable' };
+  const prepared = (await appCode()).prepareAppearance(app.settings, call.input);
+  if (prepared.kind === 'refused')
+    return { callId: call.id, status: 'shared', data: prepared.data };
+  if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
+  app.settings = prepared.next;
+  return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
+}
+
 /** Baseplate changes on the case's open layout, as the app panel runs and applies them. */
 async function baseplateResult(
   fixture: ReaderFixture | undefined,
@@ -424,10 +439,11 @@ const CHECKED_TOOLS = new Set([
   'print_estimate',
 ]);
 
-/** What a case has open in the app: its layout, and the design open in the bin designer. */
+/** What a case has open in the app: its layout, the design open in the bin designer, and its settings. */
 interface OpenApp {
   layout: AppLayout;
   design?: AppDesign;
+  settings: AppSettings;
 }
 
 async function openLayout(golden: GoldenCase): Promise<OpenApp | null> {
@@ -439,7 +455,7 @@ async function openLayout(golden: GoldenCase): Promise<OpenApp | null> {
   const shape = golden.reader?.shape;
   const layout =
     shape === undefined ? built.value.layout : code.withOutline(built.value.layout, shape);
-  return { layout, design: golden.reader?.design };
+  return { layout, design: golden.reader?.design, settings: code.appSettings() };
 }
 
 /**
@@ -818,7 +834,8 @@ const summary = {
               call.startsWith('propose_changes ') ||
               call.startsWith('propose_baseplate_changes ') ||
               call.startsWith('propose_design_changes ') ||
-              call.startsWith('propose_cutout_changes ')
+              call.startsWith('propose_cutout_changes ') ||
+              call.startsWith('propose_appearance_changes ')
           )
         )
     )
