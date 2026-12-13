@@ -42,6 +42,7 @@ import {
   ghLines,
   labeledTimes,
   listReviews,
+  mainFailingChecks,
   note,
   postComment,
   repo,
@@ -265,7 +266,8 @@ function evaluateCommit(
   sha: string,
   pulls: readonly PullSummary[],
   config: FactoryConfig,
-  enabled: boolean
+  enabled: boolean,
+  mainFailing: readonly string[]
 ): Evaluation {
   const latest = gateRuns(sha).at(0);
   const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
@@ -307,6 +309,7 @@ function evaluateCommit(
       conflictRoundsUsed: countConflictRounds(comments, base),
       maxFixRounds: config.fixRounds,
       maxConflictRounds: config.conflictRounds,
+      mainFailing,
     };
     const action = nextAction(input);
     act(pr, action, checks, roundsUsed + 1, base, config);
@@ -322,9 +325,17 @@ const enabled = process.env.FACTORY_ENABLED === 'true';
 let failures = 0;
 let queuedFix = false;
 const wakes: number[] = [];
+let mainFailing: string[] = [];
+try {
+  mainFailing = enabled ? mainFailingChecks(REQUIRED_CHECKS) : [];
+  if (mainFailing.length > 0)
+    note(`Main fails ${mainFailing.join(', ')}, so PRs that fail only those wait.`);
+} catch (error) {
+  note(`Could not read main's CI: ${error instanceof Error ? error.message : String(error)}`);
+}
 for (const [sha, pulls] of groupByHead(listPulls())) {
   try {
-    const { actions, wakeAt } = evaluateCommit(sha, pulls, config, enabled);
+    const { actions, wakeAt } = evaluateCommit(sha, pulls, config, enabled, mainFailing);
     if (actions.includes('fix')) queuedFix = true;
     if (wakeAt !== null) wakes.push(wakeAt);
   } catch (error) {

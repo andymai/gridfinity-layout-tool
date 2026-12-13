@@ -12,6 +12,7 @@ import {
   STATUS_DESCRIPTION_MAX,
   buildFixBrief,
   ciState,
+  failedOnMain,
   cleanReviewText,
   commitGate,
   countConflictRounds,
@@ -102,6 +103,7 @@ function input(overrides: Partial<GateInput> = {}): GateInput {
     conflictRoundsUsed: 0,
     maxFixRounds: 2,
     maxConflictRounds: 2,
+    mainFailing: [],
     ...overrides,
   };
 }
@@ -311,6 +313,15 @@ describe('nextWakeMin', () => {
     expect(nextWakeMin(input({ waitedMin: 5, greptile: 'none' }), rerun)).toBe(NUDGE_AFTER_MIN);
   });
 
+  it('looks again every 20 minutes while a PR waits for main', () => {
+    const waiting = input({
+      waitedMin: 30,
+      mainFailing: ['Build'],
+      ci: { kind: 'failed', failed: ['Build'], retryable: [] },
+    });
+    expect(nextWakeMin(waiting, none)).toBe(30 + RERUN_WAKE_MIN);
+  });
+
   it('keeps looking while checks run, so a rerun result is not lost after an approval', () => {
     const approved = input({ waitedMin: 14, ci: { kind: 'pending' } });
     expect(nextWakeMin(approved, none)).toBe(14 + RERUN_WAKE_MIN);
@@ -357,6 +368,29 @@ describe('nextAction', () => {
       checks: ['Unit Tests Complete'],
     });
     expect(nextAction(input({ ci: failedFirst, greptile: 'rejected' })).kind).toBe('fix');
+  });
+
+  it('holds a PR that fails only checks that main fails too, and fixes everything else', () => {
+    const onMain = { mainFailing: ['Build'] };
+    const retryable = { kind: 'failed', failed: ['Build'], retryable: ['Build'] } as const;
+    expect(nextAction(input({ ...onMain, ci: failedFinal }))).toEqual({ kind: 'none' });
+    expect(nextAction(input({ ...onMain, ci: retryable }))).toEqual({ kind: 'none' });
+    expect(
+      nextAction(
+        input({ ...onMain, ci: failedFinal, greptile: 'none', waitedMin: 30, nudged: true })
+      )
+    ).toEqual({ kind: 'none' });
+    expect(nextAction(input({ ...onMain, ci: failedFinal, greptile: 'rejected' }))).toEqual({
+      kind: 'fix',
+      conflict: false,
+      reason: 'Greptile scored abcdef1 below 5/5.',
+    });
+    const both = { kind: 'failed', failed: ['Build', 'Quality'], retryable: [] } as const;
+    expect(nextAction(input({ ...onMain, ci: both }))).toEqual({
+      kind: 'fix',
+      conflict: false,
+      reason: 'Quality failed.',
+    });
   });
 
   it('waits for Greptile, asks once, then hands off', () => {
@@ -526,7 +560,8 @@ describe('buildFixBrief', () => {
     failedJobs: [],
     maintainerComments: [],
     taskBrief: '# Task #5675: test(plan): cover the cell tables\n\nThe spec.\n',
-    mergingMain: false,
+    merge: 'none' as const,
+    mainFailing: [],
   };
 
   it('puts the findings first and the task last', () => {
@@ -555,11 +590,39 @@ describe('buildFixBrief', () => {
   });
 
   it('asks a merge round to finish the merge that the run started', () => {
-    const brief = buildFixBrief({ ...base, mergingMain: true });
+    const brief = buildFixBrief({ ...base, merge: 'conflict' });
     expect(brief.startsWith('# Fix round for PR #7: merge main')).toBe(true);
     expect(brief).toContain('`git merge main123`');
     expect(brief).toContain('Do not abort the merge.');
     expect(brief).not.toContain('Fix round 1 of 2');
     expect(brief.trimEnd().endsWith('The spec.')).toBe(true);
+  });
+
+  it('asks a fix round to finish a clean merge of main before it changes anything', () => {
+    const brief = buildFixBrief({ ...base, merge: 'clean' });
+    expect(brief.startsWith('# Fix round 1 of 2 for PR #7')).toBe(true);
+    expect(brief).toContain('`git merge main123`');
+    expect(brief).toContain('`git commit --no-edit`');
+    expect(buildFixBrief(base)).not.toContain('git merge');
+  });
+
+  it('names the checks that fail on main, so the agent leaves them alone', () => {
+    expect(buildFixBrief({ ...base, mainFailing: ['Build'] })).toContain(
+      'Build also failed on main.'
+    );
+    expect(buildFixBrief(base)).not.toContain('also failed on main');
+  });
+});
+
+describe('failedOnMain', () => {
+  it('counts a failed or timed-out required job, and not a cancelled, skipped, or other job', () => {
+    const jobs = [
+      { name: 'Build', conclusion: 'failure' },
+      { name: 'Quality', conclusion: 'cancelled' },
+      { name: 'Panel layout', conclusion: 'timed_out' },
+      { name: 'Unit Tests Complete', conclusion: 'skipped' },
+      { name: 'Unit Tests (full 1/8)', conclusion: 'failure' },
+    ];
+    expect(failedOnMain(jobs, REQUIRED_CHECKS)).toEqual(['Build', 'Panel layout']);
   });
 });

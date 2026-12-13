@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import type { PullSummary, Review } from './gate.core.ts';
+import { failedOnMain, type MainJob, type PullSummary, type Review } from './gate.core.ts';
 import { errorFingerprint, intakeSource } from './intake.core.ts';
 import {
   LABEL,
@@ -98,6 +98,26 @@ export function swapLabel(issue: number, from: string, to: string): void {
 
 export function fetchLabels(issue: number): string[] {
   return ghJson([`repos/${repo()}/issues/${issue}`, '--jq', '[.labels[].name]']) as string[];
+}
+
+/** A run that a newer push cancelled has no verdict, so the latest run with one counts. */
+export function mainFailingChecks(required: readonly string[]): string[] {
+  const branch = encodeURIComponent(env('FACTORY_BASE_REF'));
+  const runId = ghJson([
+    `repos/${repo()}/actions/workflows/ci.yml/runs?branch=${branch}&event=push&status=completed&per_page=20`,
+    '--jq',
+    '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | .id][0] | tojson',
+  ]) as number | null;
+  if (runId === null) return [];
+  const jobs = ghLines<MainJob>(
+    `repos/${repo()}/actions/runs/${runId}/jobs?per_page=100`,
+    '.jobs[] | {name, conclusion}'
+  );
+  return failedOnMain(jobs, required);
+}
+
+export function behindBy(base: string, head: string): number {
+  return ghJson([`repos/${repo()}/compare/${base}...${head}`, '--jq', '.behind_by']) as number;
 }
 
 export function postComment(issue: number, body: string): void {
