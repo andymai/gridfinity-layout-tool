@@ -92,6 +92,7 @@ describe('baseplate calls', () => {
     expect(
       prepareBaseplateCall(call([{ path: 'paddingLeft', value: 999 }]), check).data
     ).not.toHaveProperty('findings');
+    expect(check).not.toHaveBeenCalled();
     const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), check);
     check.mockClear();
     useLayoutStore.setState({ activeLayoutId: layoutId('garage') });
