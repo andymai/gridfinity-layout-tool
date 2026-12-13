@@ -134,6 +134,18 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it("shows an STL search site under STL search, by the site's own name", () => {
+    expect(
+      catalogRows([{ path: 'stlSearchSites.thangs.enabled', from: true, to: false }], t)
+    ).toEqual([
+      {
+        group: 'integrations',
+        label: 'STL search',
+        rows: [{ path: 'stlSearchSites.thangs.enabled', label: 'Thangs', from: 'On', to: 'Off' }],
+      },
+    ]);
+  });
+
   it('labels every catalog setting with a key that the locale holds', () => {
     for (const entry of SETTINGS_CATALOG as readonly SettingsCatalogEntry[]) {
       expect(t(entry.label)).not.toBe(entry.label);

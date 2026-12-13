@@ -72,6 +72,10 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     defaultLayerHeight: 3,
     defaultGridUnitMm: 42,
     defaultPrintBedSize: 256,
+    defaultPrintBedDepth: undefined,
+    'stlSearchSites.printables.enabled': true,
+    'stlSearchSites.makerworld.enabled': true,
+    'stlSearchSites.thangs.enabled': false,
   };
 
   it.each([

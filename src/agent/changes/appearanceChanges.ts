@@ -1,15 +1,15 @@
 import { catalogEntry, catalogTakes, proposeAppearanceChangesInput } from '@/agent/contract';
 import type {
   AppearanceSetting,
+  CatalogValues,
   ProposeAppearanceChangesData,
   SettingsCatalogEntry,
 } from '@/agent/contract';
-import type { UserSettings } from '@/core/store/settings.types';
 import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
-export type AppearanceSettings = Pick<UserSettings, AppearanceSetting>;
+export type AppearanceSettings = CatalogValues;
 
 export type PreparedAppearance =
   | {
@@ -80,6 +80,8 @@ export function prepareAppearanceChanges(
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
     const entry = catalogEntry(path);
+    if (current[path] === undefined && !(entry.kind === 'number' && entry.unset !== undefined))
+      return refused(path, 'This device does not hold this setting.');
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);
     // A cleared number is a missing key in the store, as the Defaults tab leaves it.

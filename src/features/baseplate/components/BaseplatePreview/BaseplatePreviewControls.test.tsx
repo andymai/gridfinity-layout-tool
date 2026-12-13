@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
+import type * as Constants from '@/core/constants';
 
-vi.mock('@/core/constants', () => ({
+vi.mock('@/core/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof Constants>()),
   FILAMENT_COLORS: [{ color: '#d4d8dc', nameKey: 'colors.filament.lightGrey' }],
 }));
 
