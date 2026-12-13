@@ -386,6 +386,24 @@ describe('readPhotoOutlines', () => {
       expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
     });
 
+    it('gives each pocket the shape of the scaled sizes, and leaves the outlines of the photo', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+      const sent = photo();
+
+      const plain = await readPhotoOutlines(sent);
+      const data = await readPhotoOutlines(sent, undefined, { tool: 't1', longMm: 200 });
+
+      const key = data.photo?.key;
+      expect(key).toMatch(/^[0-9a-f]{6}$/);
+      expect(key).not.toBe(plain.photo?.key);
+      const given = photoOutline(`${key}.t1`);
+      expect(given).toMatchObject({ units: 'mm', long: 200 });
+      const ys = given?.points.map(([, y]) => y) ?? [];
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(50);
+      expect(photoOutline(`${key}.t2`)).toMatchObject({ long: 50 });
+      expect(photoOutline(`${plain.photo?.key}.t1`)).toMatchObject({ long: 160 });
+    });
+
     it('scales a photo with no scale of its own', async () => {
       vi.mocked(traceAll).mockResolvedValue(
         ok({ scene: scene([tool(400, 100)], null), canRefine: false })
