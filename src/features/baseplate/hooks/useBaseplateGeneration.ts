@@ -106,8 +106,9 @@ export function useBaseplateGeneration(): void {
   // whole object is equivalent to listing every field, with no duplicate list.
   const preview = useBaseplatePageStore((s) => s.previewParams);
   const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
+  const previewLowProfile = useBaseplatePageStore((s) => s.previewLowProfile);
   const generationTriggers = useLayoutStore(
-    useShallow((s) => selectGenerationTriggers(s, preview, previewGridShift))
+    useShallow((s) => selectGenerationTriggers(s, preview, previewGridShift, previewLowProfile))
   );
   const {
     drawerWidth,

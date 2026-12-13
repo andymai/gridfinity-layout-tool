@@ -408,4 +408,37 @@ describe('baseplatePageStore', () => {
       expect(useBaseplatePageStore.getState().buildSource).toBe('live');
     });
   });
+
+  describe('low-profile preview', () => {
+    beforeEach(() => {
+      useBaseplatePageStore.getState().clearPreview();
+    });
+
+    it('sets a proposed low-profile base with the other values, and clears it with them', () => {
+      useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 }, true);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBe(true);
+      expect(useBaseplatePageStore.getState().previewGridShift).toEqual({ x: 3, y: 0 });
+
+      useBaseplatePageStore.getState().clearPreview();
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(false);
+    });
+
+    it('counts a low-profile value alone as a preview, off as well as on', () => {
+      setBaseplatePreview(null, null, false);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBe(false);
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(true);
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().buildSource).toBe('preview');
+
+      setBaseplatePreview(null, null, true);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBe(true);
+
+      setBaseplatePreview(null);
+      expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
+      expect(isPreviewShowing(useBaseplatePageStore.getState())).toBe(false);
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().buildSource).toBe('live');
+    });
+  });
 });

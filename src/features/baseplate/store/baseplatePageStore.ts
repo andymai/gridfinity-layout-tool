@@ -128,6 +128,7 @@ interface BaseplatePageState {
    * live shift lives on the layout's drawer, which keeps its own.
    */
   previewGridShift: PreviewGridShift | null;
+  previewLowProfile: boolean | null;
   /**
    * Which settings built the mesh on screen. A build that fails keeps the last
    * mesh, so after a preview the plate can still show it: a thumbnail capture
@@ -154,7 +155,11 @@ interface BaseplatePageState {
   setExportProgress: (progress: { current: number; total: number } | null) => void;
   setDedupStats: (stats: DedupStats | null) => void;
   setPreviewParams: (params: StoredBaseplateParams | null) => void;
-  setPreview: (params: StoredBaseplateParams | null, gridShift: PreviewGridShift | null) => void;
+  setPreview: (
+    params: StoredBaseplateParams | null,
+    gridShift: PreviewGridShift | null,
+    lowProfile?: boolean | null
+  ) => void;
   clearPreview: () => void;
 }
 
@@ -163,11 +168,14 @@ export interface PreviewGridShift {
   readonly y: number;
 }
 
-/** Whether a preview of proposed settings or of a proposed grid shift shows. */
 export const isPreviewShowing = (state: {
   readonly previewParams: StoredBaseplateParams | null;
   readonly previewGridShift: PreviewGridShift | null;
-}): boolean => state.previewParams !== null || state.previewGridShift !== null;
+  readonly previewLowProfile: boolean | null;
+}): boolean =>
+  state.previewParams !== null ||
+  state.previewGridShift !== null ||
+  state.previewLowProfile !== null;
 
 export const useBaseplatePageStore = create<BaseplatePageState>()(
   immer((set) => ({
@@ -191,6 +199,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     exportProgress: null,
     previewParams: null,
     previewGridShift: null,
+    previewLowProfile: null,
     meshSource: null,
     buildSource: 'live',
 
@@ -308,23 +317,20 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set({ previewParams: params });
     },
 
-    setPreview: (params, gridShift) => {
-      set({ previewParams: params, previewGridShift: gridShift });
+    setPreview: (params, gridShift, lowProfile = null) => {
+      set({ previewParams: params, previewGridShift: gridShift, previewLowProfile: lowProfile });
     },
 
     clearPreview: () => {
-      set({ previewParams: null, previewGridShift: null });
+      set({ previewParams: null, previewGridShift: null, previewLowProfile: null });
     },
   }))
 );
 
-/**
- * Shows proposed settings, a proposed grid shift, or both on the baseplate
- * page. Nulls for both end the preview.
- */
 export function setBaseplatePreview(
   params: StoredBaseplateParams | null,
-  gridShift: PreviewGridShift | null = null
+  gridShift: PreviewGridShift | null = null,
+  lowProfile: boolean | null = null
 ): void {
-  useBaseplatePageStore.getState().setPreview(params, gridShift);
+  useBaseplatePageStore.getState().setPreview(params, gridShift, lowProfile);
 }
