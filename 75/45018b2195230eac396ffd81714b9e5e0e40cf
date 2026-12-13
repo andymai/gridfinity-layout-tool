@@ -1,0 +1,53 @@
+scripts/docs-diagrams/sheet.ts
+  s_9f2edb2d0bf0ec::t_a9b98e0435d874 1-129
+  s_9f2edb2d0bf0ec::t_5a6ec4a1fb24ac 130-161
+scripts/docs-diagrams/diagrams.ts
+  s_9f2edb2d0bf0ec::t_f88e177b8d6098 1-193
+  s_9f2edb2d0bf0ec::t_06aa5208d4d7d8 194-214
+apps/docs/.vitepress/theme/components/Diagram.vue
+  s_9f2edb2d0bf0ec::t_00080d6433ac2a 1-17
+apps/docs/.vitepress/theme/custom.css
+  s_9f2edb2d0bf0ec::t_0a67bdf86ad1d3 407-418
+apps/docs/.vitepress/theme/index.ts
+  s_9f2edb2d0bf0ec::t_aad7375a8eb9d5 8,91
+apps/docs/diagrams/bin-section.svg
+  s_9f2edb2d0bf0ec::t_b90ac8ac861583 1-33
+apps/docs/diagrams/foot-profile.svg
+  s_9f2edb2d0bf0ec::t_4738aae3ed8a9d 1-36
+apps/docs/diagrams/lip-profile.svg
+  s_9f2edb2d0bf0ec::t_5c7ee5679f33bd 1-19
+apps/docs/reference/dimensions.md
+  s_9f2edb2d0bf0ec::t_83222a85ffba26 50-51,78-79,92-93
+apps/docs/reference/glossary.md
+  s_9f2edb2d0bf0ec::t_3b721b47cebebd 21-24
+package.json
+  s_9f2edb2d0bf0ec::t_cb3ed56509d659 91
+scripts/build-docs-llms.test.ts
+  s_9f2edb2d0bf0ec::t_878820e1459c25 75-80
+scripts/build-docs-llms.ts
+  s_9f2edb2d0bf0ec::t_425d0b38a293d8 91,157-162,195
+scripts/check-user-docs.test.ts
+  s_9f2edb2d0bf0ec::t_d8481c9e86f0a7 11,162-174
+scripts/check-user-docs.ts
+  s_9f2edb2d0bf0ec::t_f893e5eda2802c 185-205,492-495
+scripts/docs-diagrams/build.ts
+  s_9f2edb2d0bf0ec::t_eeb28d31592b9b 1-10
+scripts/docs-diagrams/diagrams.test.ts
+  s_9f2edb2d0bf0ec::t_8f287799595444 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7545018b2195230eac396ffd81714b9e5e0e40cf",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
