@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { isPreviewable } from '@/agent/contract';
 import { prepareAppearanceChanges } from './appearanceChanges';
 import type { AppearanceSettings } from './appearanceChanges';
+import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
+import { DEFAULT_SETTINGS as SPACE_MOUSE_DEFAULTS } from '@/shared/spacemouse/constants';
 
 const saved: AppearanceSettings = {
   locale: 'auto',
@@ -31,6 +33,7 @@ const saved: AppearanceSettings = {
   'stlSearchSites.printables.enabled': true,
   'stlSearchSites.makerworld.enabled': true,
   'stlSearchSites.thangs.enabled': false,
+  ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
 };
 
 const input = (set: readonly { path: string; value: string | number | null }[]) => ({
@@ -271,6 +274,71 @@ describe('prepareAppearanceChanges', () => {
     if (prepared.kind === 'refused' && prepared.data.outcome === 'refused') {
       expect(prepared.data.reason).toContain(choices);
     }
+  });
+
+  it('prepares a lower SpaceMouse sensitivity, a speed and an inverted axis', () => {
+    const prepared = prepareAppearanceChanges(saved, {
+      summary: 'Calmer SpaceMouse',
+      set: [
+        { path: 'spaceMouse.sensitivity', value: 0.5 },
+        { path: 'spaceMouse.rotateSpeed', value: 1.25 },
+        { path: 'spaceMouse.invert.zoom', value: true },
+        { path: 'spaceMouse.enabled', value: true },
+      ],
+    });
+    expect(prepared).toEqual({
+      kind: 'preview',
+      next: {
+        ...saved,
+        'spaceMouse.sensitivity': 0.5,
+        'spaceMouse.rotateSpeed': 1.25,
+        'spaceMouse.invert.zoom': true,
+        'spaceMouse.enabled': true,
+      },
+      changes: [
+        { path: 'spaceMouse.sensitivity', from: 1, to: 0.5 },
+        { path: 'spaceMouse.rotateSpeed', from: 1, to: 1.25 },
+        { path: 'spaceMouse.invert.zoom', from: false, to: true },
+        { path: 'spaceMouse.enabled', from: false, to: true },
+      ],
+    });
+  });
+
+  it.each([
+    ['spaceMouse.sensitivity', 0.05, 'from 0.1 to 5'],
+    ['spaceMouse.sensitivity', 5.1, 'from 0.1 to 5'],
+    ['spaceMouse.translateSpeed', -0.05, 'from 0 to 3'],
+    ['spaceMouse.rotateSpeed', 3.05, 'from 0 to 3'],
+    ['spaceMouse.invert.panX', 1, 'true or false'],
+  ])('refuses %s = %j and names its bounds', (path, value, takes) => {
+    const prepared = prepareAppearanceChanges(saved, {
+      summary: 'Change it',
+      set: [{ path, value }],
+    });
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
+    if (prepared.kind === 'refused' && prepared.data.outcome === 'refused') {
+      expect(prepared.data.reason).toContain(takes);
+    }
+  });
+
+  it('takes the SpaceMouse bounds themselves', () => {
+    const prepared = prepareAppearanceChanges(saved, {
+      summary: 'Change it',
+      set: [
+        { path: 'spaceMouse.sensitivity', value: 5 },
+        { path: 'spaceMouse.translateSpeed', value: 0 },
+        { path: 'spaceMouse.rotateSpeed', value: 3 },
+      ],
+    });
+    expect(prepared.kind).toBe('preview');
+  });
+
+  it('refuses a SpaceMouse setting that the store does not hold', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([{ path: 'spaceMouse.invert.roll', value: 'true' }])
+    );
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'spaceMouse.invert.roll' } });
   });
 
   it.each([
