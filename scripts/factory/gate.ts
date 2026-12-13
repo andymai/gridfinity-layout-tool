@@ -36,6 +36,7 @@ import { DISPATCH_WORKFLOW, GATE_WORKFLOW } from './wake.core.ts';
 import {
   addLabels,
   env,
+  fetchLabels,
   gh,
   ghJson,
   ghLines,
@@ -218,6 +219,11 @@ function act(
   base: string | null,
   config: FactoryConfig
 ): void {
+  // pr.labels comes from the list at the start of this run, and a dispatch can start a fix round since then.
+  if ((action.kind === 'fix' || action.kind === 'handoff') && isBusy(fetchLabels(pr.number))) {
+    note(`#${pr.number}: left alone, because a fix round or a hand-off started during this run.`);
+    return;
+  }
   switch (action.kind) {
     case 'none':
       return;
