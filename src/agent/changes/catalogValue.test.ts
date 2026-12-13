@@ -99,6 +99,9 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     'stlSearchSites.printables.enabled': true,
     'stlSearchSites.makerworld.enabled': true,
     'stlSearchSites.thangs.enabled': false,
+    'labs.show_generation_perf': false,
+    'labs.sliding_tray': false,
+    'labs.places': false,
     ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
   };
 

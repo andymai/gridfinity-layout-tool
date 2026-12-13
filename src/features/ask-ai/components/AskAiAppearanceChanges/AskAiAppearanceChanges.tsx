@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { PreparedCall } from '@/agent/client/session';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import { isLayoutDefault, isPreviewable } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { useLabsStore, useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useAppearancePreviewShown } from '@/shared/hooks/appearancePreview';
 import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
@@ -11,7 +11,7 @@ import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { catalogSettings } from '../../utils/appearanceCalls';
 import type { AppearanceCallData } from '../../utils/appearanceCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
-import { catalogRows } from '../../utils/settingRows';
+import { catalogRows, labsWarnings } from '../../utils/settingRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
 
 /** The catalog settings that a proposed change moves, each with its old and new value. */
@@ -30,7 +30,11 @@ export function AskAiAppearanceChanges({
   // The settings can change while the card waits, so the rows follow them, as Apply does.
   const settings = useSettingsStore((s) => s.settings);
   const spaceMouse = useSpaceMouseStore(useShallow(spaceMouseCatalogValues));
-  const live = useMemo(() => catalogSettings(settings, spaceMouse), [settings, spaceMouse]);
+  const labs = useLabsStore((s) => s.preferences);
+  const live = useMemo(
+    () => catalogSettings(settings, spaceMouse, labs),
+    [settings, spaceMouse, labs]
+  );
   const data = call.data as AppearanceCallData | null;
   const now = useMemo(() => prepareAppearanceChanges(live, data?.input), [live, data]);
   const changes = now.kind === 'preview' ? now.changes : (data?.changes ?? []);
@@ -45,6 +49,12 @@ export function AskAiAppearanceChanges({
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       <AskAiSettingGroups groups={catalogRows(changes, t)} />
+      {labsWarnings(changes, t).map(({ path, name, warning }) => (
+        <p key={path} className="text-xs text-warning">
+          <span className="font-medium">{name}: </span>
+          {warning}
+        </p>
+      ))}
       {now.kind === 'refused' && now.data.outcome === 'refused' && (
         <p className="text-xs text-warning" role="status">
           {t('askAi.change.refusedAppearance', { reason: now.data.reason })}

@@ -246,7 +246,6 @@ export function AskAiLayoutChanges({
     return activeLayoutId === null ? null : { id: activeLayoutId, layout };
   }, [call.unavailable, data, activeLayoutId, layout]);
   const elsewhere = !call.unavailable && open === null;
-  // The layout can change while the card waits, so the preview and its checks follow it.
   const { preview, checks } = useMemo((): {
     preview: ChangePreview;
     checks: ChangeChecks;

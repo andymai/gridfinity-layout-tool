@@ -47,7 +47,6 @@ export interface ReaderFixture {
   readonly open?: PlanLayoutInput;
   /** The drawer shape of the open layout, which plan_layout cannot give. */
   readonly shape?: readonly DrawerVertex[];
-  /** Two bins of the open layout on one spot, which plan_layout cannot give. */
   readonly overlap?: BinOverlap;
   /** What the reader does with each preview of changes: apply it, or open it in the app from the docs. */
   readonly changes?: 'apply' | 'decline';
@@ -68,7 +67,6 @@ export interface GoldenCase {
   readonly expect: string;
   /** The reader's data for a case that reads it. Without it, every request is declined. */
   readonly reader?: ReaderFixture;
-  /** Asks each turn that is `/check` as the command, with the findings of the open layout's checks. */
   readonly check?: boolean;
   /** The drawer that the last answer must end with, checked by decoding its link. Null: no plan. */
   readonly openDrawer?: OpenDrawer | null;

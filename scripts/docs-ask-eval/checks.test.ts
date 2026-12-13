@@ -99,7 +99,6 @@ describe('the golden set', () => {
         expect(c.compactAfter, c.id).toBeGreaterThan(4);
         expect(c.turns.length, c.id).toBeGreaterThan(c.compactAfter ?? Infinity);
       } else if (c.group !== 'care') {
-        // A /check case may follow up with the fix that its findings ask for.
         const turns = c.group === 'followup' ? [2] : c.check === true ? [1, 2] : [1];
         expect(turns, c.id).toContain(c.turns.length);
       }

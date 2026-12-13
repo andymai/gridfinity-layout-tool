@@ -20,7 +20,6 @@ function membersOnScreen(layout: Layout): MemberedFinding[] {
   }));
 }
 
-/** The checks of the open layout, with the facts of its linked designs that the grid reads. */
 export function checkLayoutOnScreen(layout: Layout): CheckFinding[] {
   return membersOnScreen(layout).map((one) => one.finding);
 }

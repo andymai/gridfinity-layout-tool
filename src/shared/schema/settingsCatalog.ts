@@ -1,4 +1,5 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
+import type { FeatureId } from '@/core/labs';
 import type { StartIn, UserSettings } from '@/core/store/settings.types';
 import type { Locale } from '@/i18n/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings/printSettings';
@@ -57,8 +58,6 @@ export type SettingsCatalogTab = (typeof SETTINGS_TABS)[number];
 interface CatalogEntryBase {
   readonly path: string;
   readonly tab: SettingsCatalogTab;
-  /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
-  readonly label: string;
   /** The i18n keys of the headings over the control, outermost first, where its label alone is vague. */
   readonly within?: readonly string[];
   /** True when the app can show the setting before Apply. */
@@ -69,8 +68,13 @@ interface CatalogEntryBase {
   readonly name?: string;
 }
 
+interface UserSettingEntry extends CatalogEntryBase {
+  /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
+  readonly label: string;
+}
+
 export type SettingsCatalogEntry =
-  | (CatalogEntryBase & {
+  | (UserSettingEntry & {
       readonly kind: 'enum';
       readonly values: readonly string[];
       /** The i18n key of each value, where its control does not keep it under `label`. */
@@ -78,7 +82,7 @@ export type SettingsCatalogEntry =
       /** Names that the card shows as they are, in no locale, as a language's own name. */
       readonly valueNames?: Readonly<Record<string, string>>;
     })
-  | (CatalogEntryBase & {
+  | (UserSettingEntry & {
       readonly kind: 'number';
       readonly min: number;
       readonly max: number;
@@ -93,8 +97,8 @@ export type SettingsCatalogEntry =
         readonly means: string;
       };
     })
-  | (CatalogEntryBase & { readonly kind: 'boolean' })
-  | (CatalogEntryBase & {
+  | (UserSettingEntry & { readonly kind: 'boolean' })
+  | (UserSettingEntry & {
       readonly kind: 'string';
       readonly nullable: boolean;
       /** Words that the setting takes as they are. */
@@ -103,7 +107,9 @@ export type SettingsCatalogEntry =
       readonly format: 'hexColor' | 'currency' | null;
       /** The values in words, for the tool's description and its refusals. */
       readonly takes: string;
-    });
+    })
+  /** Kept in the Labs store, not `UserSettings`, and labelled with its feature card's name. */
+  | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId });
 
 // DEFAULT_STL_SEARCH_SITES, which the agent server bundle may not import from the store.
 const stlSearchSite = <Id extends string>(id: Id, name: string) =>
@@ -438,22 +444,64 @@ export const SETTINGS_CATALOG = [
   stlSearchSite('printables', 'Printables'),
   stlSearchSite('makerworld', 'MakerWorld'),
   stlSearchSite('thangs', 'Thangs'),
+  {
+    path: 'labs.show_generation_perf',
+    kind: 'labsFeature',
+    feature: 'show_generation_perf',
+    tab: 'labs',
+    previewable: false,
+    about: 'an overlay of generation timings in the bin designer',
+  },
+  {
+    path: 'labs.sliding_tray',
+    kind: 'labsFeature',
+    feature: 'sliding_tray',
+    tab: 'labs',
+    previewable: false,
+    about: 'a rail on a bin, with a tray that slides along it, in the bin designer',
+  },
+  {
+    path: 'labs.places',
+    kind: 'labsFeature',
+    feature: 'places',
+    tab: 'labs',
+    previewable: false,
+    about: 'what each bin holds, found in any layout from the command palette',
+  },
 ] as const satisfies readonly SettingsCatalogEntry[];
 
 type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
 export type AppearanceSetting = CatalogEntries['path'];
 export type PreviewableSetting = Extract<CatalogEntries, { readonly previewable: true }>['path'];
+export type LabsSetting = Extract<CatalogEntries, { readonly kind: 'labsFeature' }>['path'];
 
 export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
   AppearanceSetting,
   ...AppearanceSetting[],
 ];
 
+const isLabsEntry = (
+  entry: CatalogEntries
+): entry is Extract<CatalogEntries, { readonly kind: 'labsFeature' }> =>
+  entry.kind === 'labsFeature';
+
+export const LABS_SETTINGS: readonly LabsSetting[] = SETTINGS_CATALOG.filter(isLabsEntry).map(
+  (entry) => entry.path
+);
+const isLabsSetting = (path: string): path is LabsSetting =>
+  (LABS_SETTINGS as readonly string[]).includes(path);
+
+export const labsFeatureOf = (path: LabsSetting): FeatureId => {
+  const entry = SETTINGS_CATALOG.filter(isLabsEntry).find((candidate) => candidate.path === path);
+  if (entry === undefined) throw new Error(`No Labs feature for ${path}`);
+  return entry.feature;
+};
+
 /** The catalog's settings that live in the SpaceMouse store, not in `UserSettings`. */
 export const SPACE_MOUSE_PREFIX = 'spaceMouse.';
 type SpaceMouseEntries = Extract<CatalogEntries, { readonly path: `spaceMouse.${string}` }>;
 export type SpaceMouseSetting = SpaceMouseEntries['path'];
-export type UserSettingsPath = Exclude<AppearanceSetting, SpaceMouseSetting>;
+export type UserSettingsPath = Exclude<AppearanceSetting, SpaceMouseSetting | LabsSetting>;
 export type SpaceMouseCatalogValues = {
   readonly [E in SpaceMouseEntries as E['path']]: E extends { readonly kind: 'number' }
     ? number
@@ -464,7 +512,7 @@ export const isSpaceMouseSetting = (path: string): path is SpaceMouseSetting =>
   path.startsWith(SPACE_MOUSE_PREFIX);
 
 export const USER_SETTINGS_PATHS = APPEARANCE_SETTINGS.filter(
-  (path): path is UserSettingsPath => !isSpaceMouseSetting(path)
+  (path): path is UserSettingsPath => !isSpaceMouseSetting(path) && !isLabsSetting(path)
 );
 export const SPACE_MOUSE_SETTINGS = APPEARANCE_SETTINGS.filter(isSpaceMouseSetting);
 
@@ -580,6 +628,7 @@ export function catalogTakes(entry: SettingsCatalogEntry): string {
       return entry.nullable === true ? `${range}, or null` : range;
     }
     case 'boolean':
+    case 'labsFeature':
       return 'true or false';
     case 'string':
       return entry.nullable ? `${entry.takes}, or null` : entry.takes;

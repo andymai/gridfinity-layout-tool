@@ -155,7 +155,6 @@ interface Membered {
 
 type LinkedOf = (design: string) => undefined;
 
-// The eval's layouts link no designs, so no bin has design facts for the print bed.
 const noLinkedDesigns: LinkedOf = () => undefined;
 
 interface LayoutCheckCode {

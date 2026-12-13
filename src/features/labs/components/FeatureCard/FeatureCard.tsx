@@ -1,9 +1,9 @@
+import { featureText } from '@/core/labs';
 import type { FeatureFlag } from '@/core/labs';
 import { EarlyAccessBadge } from '../EarlyAccessBadge';
 import { InfoIcon } from '../icons';
 import { Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { featureText } from './featureText';
 
 interface FeatureCardProps {
   feature: FeatureFlag;

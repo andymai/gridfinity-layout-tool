@@ -7680,6 +7680,10 @@ const en: Record<string, string> = {
   'askAi.change.layoutChecksFailed':
     'The checks did not run on the changed layout, so its problems are not known.',
   'askAi.change.layoutChecksClean': 'The checks found nothing on the changed layout.',
+  'askAi.change.plateFindingsTitle': 'Checks of the changed plate',
+  'askAi.change.plateChecksFailed':
+    'The checks did not run on the changed plate, so its problems are not known.',
+  'askAi.change.plateChecksClean': 'The checks found nothing on the changed plate.',
   'askAi.finding.binsOverlap': 'Bins overlap',
   'askAi.finding.binOutOfDrawer': 'Bin outside the drawer',
   'askAi.finding.binTooTall': 'Bin taller than the drawer',

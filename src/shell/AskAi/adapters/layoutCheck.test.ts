@@ -113,7 +113,7 @@ describe('the layout adapter checks a change', () => {
     const live = createTestLayout({ drawer, printBedSize: mm(256), bins: [big] });
     const proposed = { ...live, bins: [big, placed('Over', 1, 2), placed('Wide', 8, 7)] };
 
-    const check = await adapterOf('layout').checkChange?.();
+    const check = await adapterOf('layout').loadLayoutCheck?.();
     if (check === undefined) throw new Error('no change check');
     expect(check(proposed, live)).toEqual({
       findings: [
@@ -128,7 +128,7 @@ describe('the layout adapter checks a change', () => {
 
   it('gives an empty list for a clean layout, so the card can say that the checks found nothing', async () => {
     const live = createTestLayout({ drawer, printBedSize: mm(256), bins: [placed('Small', 0, 2)] });
-    const check = await adapterOf('layout').checkChange?.();
+    const check = await adapterOf('layout').loadLayoutCheck?.();
     if (check === undefined) throw new Error('no change check');
     expect(check(live, live)).toEqual({ findings: [] });
   });

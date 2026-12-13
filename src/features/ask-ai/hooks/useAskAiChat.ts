@@ -73,7 +73,8 @@ export function useChatBridge(
             return newestPhoto([...earlier, ...exchanges]);
           },
           photoGone,
-          tool?.checkChange?.bind(tool)
+          tool?.loadLayoutCheck?.bind(tool),
+          tool?.checkChange
         );
       },
       apply: async (call: PreparedCall) => {
@@ -104,7 +105,9 @@ export function useChatBridge(
           return result;
         }
         if (isBaseplateCall(call)) {
-          const result = await applyBaseplateCall(call, mutations);
+          await adapter?.ready?.();
+          const tool = adapter?.loaded?.() ?? adapter;
+          const result = await applyBaseplateCall(call, mutations, tool?.checkChange);
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
             useAskAiDecisions
