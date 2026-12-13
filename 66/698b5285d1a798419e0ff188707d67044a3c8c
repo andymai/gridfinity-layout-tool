@@ -1,0 +1,24 @@
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_9f2edb2d0bf0ec::t_07bc6d8097ec12 5,35-64,107,233,257,278
+  s_9f2edb2d0bf0ec::t_46abccae0b60cf 1
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
+  s_9f2edb2d0bf0ec::t_387086ec8352b8 9,674-706
+apps/docs/layouts/placing-bins.md
+  s_9f2edb2d0bf0ec::t_231a3d97677483 102,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66698b5285d1a798419e0ff188707d67044a3c8c",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
