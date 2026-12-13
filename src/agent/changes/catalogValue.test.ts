@@ -52,6 +52,20 @@ describe('catalogValue', () => {
     expect(catalogValue(folder, 'outbox')).toBeUndefined();
     expect(catalogValue({ ...folder, nullable: false }, null)).toBeUndefined();
   });
+
+  it('takes null for a number only where the number is nullable', () => {
+    expect(catalogValue({ ...level, nullable: true }, null)).toBeNull();
+    expect(catalogValue({ ...level, nullable: true }, 12)).toBeUndefined();
+    expect(catalogValue(level, null)).toBeUndefined();
+  });
+
+  it('takes a currency code that the browser knows, in capitals', () => {
+    const currency: SettingsCatalogEntry = { ...folder, values: [], format: 'currency' };
+    expect(catalogValue(currency, 'GBP')).toBe('GBP');
+    expect(catalogValue(currency, ' gbp ')).toBe('GBP');
+    expect(catalogValue(currency, 'XXY')).toBeUndefined();
+    expect(catalogValue(currency, 'pounds')).toBeUndefined();
+  });
 });
 
 describe('prepareAppearanceChanges with values of the wrong kind', () => {
@@ -73,6 +87,12 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     defaultGridUnitMm: 42,
     defaultPrintBedSize: 256,
     defaultPrintBedDepth: undefined,
+    'printSettings.currency': null,
+    'printSettings.filamentCostPerKg': null,
+    'printSettings.layerHeightMm': 0.2,
+    'printSettings.infillPercent': 15,
+    'printSettings.nozzleSizeMm': 0.4,
+    splitMode: 'equal',
     'stlSearchSites.printables.enabled': true,
     'stlSearchSites.makerworld.enabled': true,
     'stlSearchSites.thangs.enabled': false,
@@ -90,6 +110,10 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     ['measureUnit', 25.4],
     ['highContrast', 'true'],
     ['highContrast', null],
+    ['printSettings.currency', 826],
+    ['printSettings.filamentCostPerKg', '22'],
+    ['printSettings.layerHeightMm', null],
+    ['splitMode', true],
   ])('refuses %s = %j and names the values it takes', (path, value) => {
     const prepared = prepareAppearanceChanges(saved, {
       summary: 'Change it',

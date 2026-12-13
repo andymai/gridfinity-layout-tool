@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { onSettingsWrite, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import { CATALOG_KEYS } from '@/shared/schema/settingsCatalog';
+import { CATALOG_KEYS, USER_SETTINGS, catalogValues } from '@/shared/schema/settingsCatalog';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
@@ -81,7 +81,10 @@ export function useChangePreview(
     showAppearancePreview(appearance);
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
     const stopMoves = useSettingsStore.subscribe((state, before) => {
-      if (CATALOG_KEYS.some((key) => state.settings[key] !== before.settings[key])) {
+      if (state.settings === before.settings) return;
+      const now = catalogValues(state.settings);
+      const was = catalogValues(before.settings);
+      if (USER_SETTINGS.some((key) => now[key] !== was[key])) {
         endAppearancePreview(appearance);
       }
     });

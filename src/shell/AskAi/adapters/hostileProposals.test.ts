@@ -23,6 +23,7 @@ import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
+  catalogSettings,
   showAppearancePreview,
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
@@ -37,7 +38,7 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import { CATALOG_KEYS, catalogPatch } from '@/shared/schema/settingsCatalog';
+import { catalogPatch } from '@/shared/schema/settingsCatalog';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import {
@@ -437,7 +438,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'enum':
       return entry.values[0];
     case 'number':
-      return entry.min;
+      return entry.nullable === true ? null : entry.min;
     case 'boolean':
     case 'labsFeature':
       return false;
@@ -457,6 +458,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
+      if (entry.format === 'currency') return 'GBP';
       return entry.nullable ? entry.values[0] : entry.values[entry.values.length - 1];
   }
 }
@@ -471,7 +473,13 @@ const appearanceSubject: HostileSubject = {
   at: pathOf,
   numbers: CATALOG.flatMap((entry) =>
     entry.kind === 'number'
-      ? [{ path: entry.path, step: entry.step, optional: entry.unset !== undefined }]
+      ? [
+          {
+            path: entry.path,
+            step: entry.step,
+            optional: entry.nullable === true || entry.unset !== undefined,
+          },
+        ]
       : []
   ),
   lists: [],
@@ -493,9 +501,10 @@ const appearanceSubject: HostileSubject = {
     appearanceWrites = 0;
     stopAppearanceWatch?.();
     const stopSettings = useSettingsStore.subscribe((state, before) => {
-      if (CATALOG_KEYS.some((key) => state.settings[key] !== before.settings[key])) {
-        appearanceWrites += 1;
-      }
+      const labs = useLabsStore.getState().preferences;
+      const now = catalogSettings(state.settings, labs);
+      const was = catalogSettings(before.settings, labs);
+      if (SETTINGS_CATALOG.some(({ path }) => now[path] !== was[path])) appearanceWrites += 1;
     });
     const stopLabs = useLabsStore.subscribe((state, before) => {
       if (state.preferences.enabledFeatures !== before.preferences.enabledFeatures) {

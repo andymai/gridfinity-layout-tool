@@ -1,16 +1,24 @@
-import { catalogEntry, catalogTakes, proposeAppearanceChangesInput } from '@/agent/contract';
+import {
+  APPEARANCE_SETTINGS,
+  catalogEntry,
+  catalogTakes,
+  proposeAppearanceChangesInput,
+} from '@/agent/contract';
 import type {
   AppearanceSetting,
-  CatalogValues,
-  LabsSetting,
   ProposeAppearanceChangesData,
   SettingsCatalogEntry,
 } from '@/agent/contract';
+import { browserLanguages, costCurrency, currencyNames } from '@/shared/printSettings/currency';
+import { withPriceRules } from '@/shared/printSettings/priceChange';
 import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
-export type AppearanceSettings = CatalogValues & Readonly<Record<LabsSetting, boolean>>;
+export type CatalogScalar = string | number | boolean | null;
+
+/** Undefined where this device lacks the setting, such as a site that its STL search list lacks. */
+export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar | undefined>>;
 
 const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {
   'labs.brepkit_kernel':
@@ -49,10 +57,33 @@ const onStep = (value: number, min: number, step: number): boolean => {
   return Math.abs(steps - Math.round(steps)) <= STEP_TOLERANCE;
 };
 
+let currencyCodes: ReadonlySet<string> | null = null;
+
+const isKnownCurrency = (code: string): boolean => {
+  currencyCodes ??= new Set(currencyNames('en').map((currency) => currency.code));
+  return currencyCodes.has(code);
+};
+
+function formatted(
+  entry: Extract<SettingsCatalogEntry, { kind: 'string' }>,
+  word: string
+): string | null {
+  switch (entry.format) {
+    case 'hexColor':
+      return parsePreviewBackgroundHex(word);
+    case 'currency': {
+      const code = word.toUpperCase();
+      return isKnownCurrency(code) ? code : null;
+    }
+    case null:
+      return null;
+  }
+}
+
 export function catalogValue(
   entry: SettingsCatalogEntry,
-  value: string | number | boolean | null
-): string | number | boolean | null | undefined {
+  value: CatalogScalar
+): CatalogScalar | undefined {
   switch (entry.kind) {
     case 'enum': {
       if (typeof value !== 'string') return undefined;
@@ -60,7 +91,8 @@ export function catalogValue(
       return entry.values.includes(word) ? word : undefined;
     }
     case 'number':
-      if (value === null) return entry.unset === undefined ? undefined : null;
+      if (value === null)
+        return entry.nullable === true || entry.unset !== undefined ? null : undefined;
       return typeof value === 'number' &&
         Number.isFinite(value) &&
         value >= entry.min &&
@@ -76,15 +108,29 @@ export function catalogValue(
       if (typeof value !== 'string') return undefined;
       const word = value.trim();
       if (entry.values.includes(word)) return word;
-      if (entry.format === 'hexColor') return parsePreviewBackgroundHex(word) ?? undefined;
-      return undefined;
+      return formatted(entry, word) ?? undefined;
     }
   }
 }
 
+const PRICE = 'printSettings.filamentCostPerKg';
+const CURRENCY = 'printSettings.currency';
+
+interface Price {
+  readonly filamentCostPerKg: number | null;
+  readonly currency: string | null;
+}
+
+const priceOf = (settings: AppearanceSettings): Price => ({
+  filamentCostPerKg: settings[PRICE] as number | null,
+  currency: settings[CURRENCY] as string | null,
+});
+
+/** `languages` pick the currency that a price is in where the settings leave it to the browser's region. */
 export function prepareAppearanceChanges(
   current: AppearanceSettings,
-  input: unknown
+  input: unknown,
+  languages: readonly string[] = browserLanguages()
 ): PreparedAppearance {
   const kept = keptOut(input);
   if (kept !== undefined) return refused(kept, KEPT_OUT_SETTINGS[kept]);
@@ -93,7 +139,7 @@ export function prepareAppearanceChanges(
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
     return refused(path, reason);
   }
-  const next: Partial<Record<AppearanceSetting, unknown>> = { ...current };
+  const next: Record<AppearanceSetting, CatalogScalar | undefined> = { ...current };
   const seen = new Set<AppearanceSetting>();
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
@@ -104,13 +150,32 @@ export function prepareAppearanceChanges(
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);
     // A cleared number is a missing key in the store, as the Defaults tab leaves it.
-    next[path] = stored === null && entry.kind === 'number' ? undefined : stored;
+    next[path] =
+      stored === null && entry.kind === 'number' && entry.unset !== undefined ? undefined : stored;
   }
-  const changes = [...seen]
+  if (seen.has(PRICE) || seen.has(CURRENCY)) {
+    const proposed = priceOf(next);
+    const priced = seen.has(PRICE) && proposed.filamentCostPerKg !== null;
+    if (priced && seen.has(CURRENCY) && proposed.currency === null) {
+      return refused(
+        PRICE,
+        `A price goes with its currency: set ${CURRENCY} to a currency code with it, or leave ${CURRENCY} out.`
+      );
+    }
+    const change: Partial<Price> = {
+      ...(seen.has(PRICE) ? { filamentCostPerKg: proposed.filamentCostPerKg } : {}),
+      ...(seen.has(CURRENCY) ? { currency: proposed.currency } : {}),
+    };
+    const was = priceOf(current);
+    const ruled = withPriceRules(was, change, costCurrency(was.currency, languages));
+    next[PRICE] = ruled.filamentCostPerKg;
+    next[CURRENCY] = ruled.currency;
+  }
+  const changes = [...seen, ...APPEARANCE_SETTINGS.filter((path) => !seen.has(path))]
     .map((path) => ({ path, from: current[path], to: next[path] }))
     .filter((diff) => diff.from !== diff.to);
   if (changes.length === 0) {
     return refused(null, 'The settings already hold these values, so nothing would change.');
   }
-  return { kind: 'preview', next: next as AppearanceSettings, changes };
+  return { kind: 'preview', next, changes };
 }

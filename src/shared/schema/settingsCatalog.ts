@@ -1,6 +1,7 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
 import type { FeatureId } from '@/core/labs';
 import type { StartIn, UserSettings } from '@/core/store/settings.types';
+import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings/printSettings';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { LAYOUT_DEFAULT_BOUNDS } from './layoutDefaultBounds';
 
@@ -60,6 +61,8 @@ export type SettingsCatalogEntry =
       readonly min: number;
       readonly max: number;
       readonly step: number;
+      /** True when the store holds null as a value, unlike `unset`. */
+      readonly nullable?: boolean;
       /** Present when null clears the setting, so the store holds no value for it. */
       readonly unset?: {
         /** The i18n key that the card shows for the cleared setting. */
@@ -75,7 +78,7 @@ export type SettingsCatalogEntry =
       /** Words that the setting takes as they are. */
       readonly values: readonly string[];
       /** A free form that the setting also takes, in its stored form. */
-      readonly format: 'hexColor' | null;
+      readonly format: 'hexColor' | 'currency' | null;
       /** The values in words, for the tool's description and its refusals. */
       readonly takes: string;
     })
@@ -250,6 +253,73 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'print bed depth of a new layout, in mm',
   },
+  {
+    path: 'printSettings.currency',
+    kind: 'string',
+    nullable: true,
+    values: [],
+    format: 'currency',
+    takes: 'an ISO 4217 currency code, such as GBP',
+    tab: 'print',
+    label: 'settings.currency',
+    previewable: false,
+    about: "of the print cost estimates; null follows the reader's region",
+  },
+  {
+    path: 'printSettings.filamentCostPerKg',
+    kind: 'number',
+    nullable: true,
+    min: PRINT_SETTINGS_CONSTRAINTS.COST_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.COST_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.COST_STEP,
+    tab: 'print',
+    label: 'settings.filamentCostPerKg',
+    previewable: false,
+    about: 'per kilogram, in the currency; null for a typical price',
+  },
+  {
+    path: 'printSettings.layerHeightMm',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_STEP,
+    tab: 'print',
+    label: 'settings.printLayerHeight',
+    previewable: false,
+    about: 'in mm',
+  },
+  {
+    path: 'printSettings.infillPercent',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.INFILL_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.INFILL_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.INFILL_STEP,
+    tab: 'print',
+    label: 'settings.infillPercent',
+    previewable: false,
+    about: 'in percent',
+  },
+  {
+    path: 'printSettings.nozzleSizeMm',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_STEP,
+    tab: 'print',
+    label: 'settings.nozzleSize',
+    previewable: false,
+    about: 'in mm',
+  },
+  {
+    path: 'splitMode',
+    kind: 'enum',
+    values: ['equal', 'gridLines'],
+    tab: 'print',
+    label: 'splitMode.label',
+    valueLabels: { equal: 'splitMode.equal', gridLines: 'splitMode.gridLines' },
+    previewable: false,
+    about: 'how a bin larger than the print bed is cut',
+  },
   stlSearchSite('printables', 'Printables'),
   stlSearchSite('makerworld', 'MakerWorld'),
   stlSearchSite('thangs', 'Thangs'),
@@ -310,14 +380,18 @@ export const labsFeatureOf = (path: LabsSetting): FeatureId => {
 
 /** The `UserSettings` values by path. A site that the STL search list lacks reads undefined. */
 export type CatalogValues = {
-  readonly [P in UserSetting]: P extends keyof UserSettings ? UserSettings[P] : boolean | undefined;
+  readonly [P in UserSetting]: P extends keyof UserSettings
+    ? UserSettings[P]
+    : P extends `printSettings.${infer K extends keyof UserSettings['printSettings']}`
+      ? UserSettings['printSettings'][K]
+      : boolean | undefined;
 };
 
 const SITE_PATH = /^stlSearchSites\.(.+)\.enabled$/;
 const siteIdOf = (path: string): string | null => SITE_PATH.exec(path)?.[1] ?? null;
 
 const settingKeyOf = (path: UserSetting): keyof UserSettings =>
-  siteIdOf(path) === null ? (path as keyof UserSettings) : 'stlSearchSites';
+  path.split('.')[0] as keyof UserSettings;
 
 export const CATALOG_KEYS: readonly (keyof UserSettings)[] = [
   ...new Set(USER_SETTINGS.map(settingKeyOf)),
@@ -330,14 +404,17 @@ export function catalogValues(settings: UserSettings): CatalogValues {
       return [
         path,
         site === null
-          ? settings[path as keyof UserSettings]
+          ? catalogSettingOf(settings, path)
           : settings.stlSearchSites.find((candidate) => candidate.id === site)?.enabled,
       ];
     })
   ) as CatalogValues;
 }
 
-/** The settings write that gives each path of `values` its value. A site is found by its id. */
+/**
+ * The settings write that gives each path of `values` its value. A site is found by its id.
+ * A nested path writes its whole parent object, built on `settings`.
+ */
 export function catalogPatch(
   settings: UserSettings,
   values: Partial<Record<AppearanceSetting, unknown>>
@@ -350,7 +427,11 @@ export function catalogPatch(
     if (!Object.hasOwn(values, path) || value === current[path]) continue;
     const site = siteIdOf(path);
     if (site === null) {
-      patch[path] = value;
+      const [head, leaf] = path.split('.') as [keyof UserSettings, string | undefined];
+      patch[head] =
+        leaf === undefined
+          ? value
+          : { ...((patch[head] ?? settings[head]) as object), [leaf]: value };
     } else if (typeof value === 'boolean' && current[path] !== undefined) {
       sites = sites.map((candidate) =>
         candidate.id === site ? { ...candidate, enabled: value } : candidate
@@ -381,13 +462,25 @@ export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
   return entry;
 }
 
+function catalogSettingOf(settings: object, path: AppearanceSetting): unknown {
+  let value: unknown = settings;
+  for (const key of path.split('.')) {
+    value =
+      typeof value === 'object' && value !== null && Object.hasOwn(value, key)
+        ? (value as Readonly<Record<string, unknown>>)[key]
+        : undefined;
+  }
+  return value;
+}
+
 export function catalogTakes(entry: SettingsCatalogEntry): string {
   switch (entry.kind) {
     case 'enum':
       return entry.values.join(', ');
     case 'number': {
       const range = `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
-      return entry.unset === undefined ? range : `${range}, or null for ${entry.unset.means}`;
+      if (entry.unset !== undefined) return `${range}, or null for ${entry.unset.means}`;
+      return entry.nullable === true ? `${range}, or null` : range;
     }
     case 'boolean':
     case 'labsFeature':

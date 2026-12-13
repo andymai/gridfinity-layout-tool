@@ -7,7 +7,7 @@ import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import type { LabsPreferences } from '@/core/labs';
 import { isErr, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
-import { useLabsStore, useSettingsStore } from '@/core/store';
+import { adoptSavedSyncedSettings, useLabsStore, useSettingsStore } from '@/core/store';
 import { resolveFeatureEnabled } from '@/core/store/labs';
 import type { UserSettings } from '@/core/store/settings.types';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
@@ -121,6 +121,9 @@ const same = (a: AppearanceSettings, b: AppearanceSettings): boolean =>
  * app's undo history, so the card's own Undo takes them back.
  */
 export function applyAppearanceCall(call: PreparedCall): ProposeAppearanceChangesData {
+  // Before the changes run: a write spreads the whole printSettings object, so
+  // one built on this tab's older copy would undo another tab's edit to it.
+  adoptSavedSyncedSettings();
   const prepared = currentAppearanceChange(call);
   if (prepared === null) {
     return { outcome: 'refused', path: null, reason: 'The changes are malformed.' };
@@ -150,6 +153,7 @@ registerChangeOwner('appearance', {
     return step !== undefined && same(saved(), step.to);
   },
   undo: (callId) => {
+    adoptSavedSyncedSettings();
     const step = steps.get(callId);
     if (step === undefined || !same(saved(), step.to)) return;
     write(step.from);
