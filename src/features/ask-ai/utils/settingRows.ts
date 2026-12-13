@@ -2,6 +2,7 @@ import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import { sameSettings } from '@/agent/changes/settingsPatch';
 import { SETTINGS_CATALOG, SETTINGS_TABS } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
+import { featureText, getFeature } from '@/core/labs';
 import type { TFunction } from '@/i18n';
 import { PREVIEW_BACKGROUND_PRESETS } from '@/shared/utils/previewBackground';
 import {
@@ -188,12 +189,40 @@ export function catalogRows(
     (path) => {
       const entry = entryOf(path);
       if (entry === undefined) return named(path);
-      return entry.name ?? [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ');
+      if (entry.kind !== 'labsFeature') {
+        return (
+          entry.name ?? [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ')
+        );
+      }
+      const feature = getFeature(entry.feature);
+      return feature === undefined ? named(path) : featureText(feature, t).name;
     },
     (tab) => t(`settings.tabs.${tab}`),
     t,
     (path, value) => catalogValueLabel(entryOf(path), value, t)
   );
+}
+
+export interface LabsWarning {
+  readonly path: string;
+  readonly name: string;
+  readonly warning: string;
+}
+
+export function labsWarnings(
+  changes: readonly SettingDiff[],
+  t: TFunction,
+  catalog: readonly SettingsCatalogEntry[] = SETTINGS_CATALOG
+): LabsWarning[] {
+  return changes.flatMap((change) => {
+    if (change.to !== true) return [];
+    const entry = catalog.find((candidate) => candidate.path === change.path);
+    if (entry?.kind !== 'labsFeature') return [];
+    const feature = getFeature(entry.feature);
+    if (feature === undefined || feature.risk === 'low') return [];
+    const { name, warning } = featureText(feature, t);
+    return warning === undefined ? [] : [{ path: change.path, name, warning }];
+  });
 }
 
 /** The designer panel's own label for a top-level setting, where it has one. */

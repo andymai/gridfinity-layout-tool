@@ -1,7 +1,14 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { Mutations } from '@/shared/contexts';
-import type { CheckFinding } from '@/agent/contract';
+import type { ChangeFinding, CheckFinding } from '@/agent/contract';
+import type { StoredBaseplateParams } from '@/core/types';
 import type { OpenDesign } from '@/agent/reader/designs';
+
+/** The grid shift lives on the drawer, not in the params, so a plate carries both. */
+export interface BaseplatePlate {
+  readonly params: StoredBaseplateParams;
+  readonly gridShift: { readonly x: number; readonly y: number };
+}
 
 /** The tool on screen has nothing that its checks can run on, such as a tool rack or a shared layout. */
 export class CheckUnavailable extends Error {
@@ -50,6 +57,14 @@ export interface AskAiAdapter {
   clearPreview?(): void;
   /** The tool's own checks, for /check. */
   check?(): Promise<readonly CheckFinding[]>;
+  /**
+   * The baseplate's checks of `after`, each finding marked when `before` lacks
+   * it, for the card of a baseplate change and its applied result.
+   */
+  checkChange?: (
+    after: BaseplatePlate,
+    before: BaseplatePlate
+  ) => { findings: ChangeFinding[] } | { checksFailed: true };
   situation?: SituationSource;
   /** Prepares a change of the tool's own kind for its card, or null for a call it does not take. */
   prepareChange?(call: BrowserCall): Promise<PreparedCall | null>;

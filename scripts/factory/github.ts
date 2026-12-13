@@ -87,6 +87,19 @@ export function removeLabel(issue: number, label: string): void {
   }
 }
 
+/**
+ * Adds before it removes. The gate and the dispatcher read labels while the
+ * other one writes, and an item with neither label looks free to them.
+ */
+export function swapLabel(issue: number, from: string, to: string): void {
+  addLabels(issue, [to]);
+  removeLabel(issue, from);
+}
+
+export function fetchLabels(issue: number): string[] {
+  return ghJson([`repos/${repo()}/issues/${issue}`, '--jq', '[.labels[].name]']) as string[];
+}
+
 export function postComment(issue: number, body: string): void {
   gh(['api', '-X', 'POST', `repos/${repo()}/issues/${issue}/comments`, '-f', `body=${body}`]);
 }

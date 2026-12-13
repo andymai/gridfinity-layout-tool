@@ -1,13 +1,17 @@
+import { addedFindings } from '@/agent/changes/findingDiff';
+import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
+import { mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { summarizeBaseplate } from '@/agent/reader/designs';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
+import { useSettingsStore } from '@/core/store/settings';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
-import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
+import type { AskAiAdapter, AskAiSituation, BaseplatePlate } from '@/features/ask-ai/adapter';
 import { currentBaseplateChange, isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { storedGenerationInput } from '@/features/baseplate/hooks/storedGenerationInput';
+import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import {
   setBaseplatePreview,
   useBaseplatePageStore,
@@ -21,20 +25,37 @@ type StoredBaseplateParams = NonNullable<Layout['baseplateParams']>;
 
 /**
  * The baseplate page's checks, on the layout's own settings even while a
- * preview shows others, or on `params` when given: pieces past the print bed,
- * and a plate past the measured drawer.
+ * preview shows others, or on `params` and `gridShift` when given: pieces past
+ * the print bed, and a plate past the measured drawer.
  */
-export function checkBaseplate(params?: StoredBaseplateParams): CheckFinding[] {
-  return checkBaseplateMembers(params).map((one) => one.finding);
+export function checkBaseplate(
+  params?: StoredBaseplateParams,
+  gridShift?: BaseplatePlate['gridShift']
+): CheckFinding[] {
+  return checkBaseplateMembers(params, gridShift).map((one) => one.finding);
 }
 
 /** {@link checkBaseplate} with the label of each piece past the print bed. */
-export function checkBaseplateMembers(params?: StoredBaseplateParams): MemberedFinding[] {
+export function checkBaseplateMembers(
+  params?: StoredBaseplateParams,
+  gridShift?: BaseplatePlate['gridShift']
+): MemberedFinding[] {
   const findings: MemberedFinding[] = [];
   const { activeLayoutId, layout: live } = useLayoutStore.getState();
   if (!isRealLayoutId(activeLayoutId)) return findings;
-  const layout = params === undefined ? live : { ...live, baseplateParams: params };
-  const input = storedGenerationInput(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
+  const layout: Layout = {
+    ...live,
+    baseplateParams: params ?? live.baseplateParams,
+    drawer:
+      gridShift === undefined
+        ? live.drawer
+        : { ...live.drawer, gridShiftX: mm(gridShift.x), gridShiftY: mm(gridShift.y) },
+  };
+  const input = layoutGenerationInput(
+    layout,
+    layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
+    useSettingsStore.getState().settings.printSettings.nozzleSizeMm
+  );
   const over = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm).bedOverages;
   if (over.length > 0) {
     findings.push({
@@ -87,6 +108,17 @@ export const baseplateAdapter: AskAiAdapter = {
     if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params, prepared.shift ?? null);
   },
   clearPreview: () => setBaseplatePreview(null),
+  checkChange: (after, before) => {
+    const found = checkBaseplateMembers(after.params, after.gridShift);
+    const added = new Set(
+      addedFindings(checkBaseplateMembers(before.params, before.gridShift), found)
+    );
+    return {
+      findings: found
+        .slice(0, CHECK_LIMITS.FINDINGS)
+        .map((one) => ({ ...one.finding, added: added.has(one) })),
+    };
+  },
   check: () => {
     const { activeLayoutId } = useLayoutStore.getState();
     if (!isRealLayoutId(activeLayoutId)) return Promise.reject(new CheckUnavailable());

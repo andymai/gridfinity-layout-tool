@@ -33,6 +33,9 @@ const saved: AppearanceSettings = {
   'stlSearchSites.printables.enabled': true,
   'stlSearchSites.makerworld.enabled': true,
   'stlSearchSites.thangs.enabled': false,
+  'labs.show_generation_perf': false,
+  'labs.sliding_tray': false,
+  'labs.places': false,
   ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
 };
 
@@ -361,6 +364,58 @@ describe('prepareAppearanceChanges', () => {
   it('refuses a setting outside the catalog', () => {
     const prepared = prepareAppearanceChanges(saved, input([{ path: 'splitMode', value: 'off' }]));
     expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'splitMode' } });
+  });
+
+  it('prepares the Labs switches', () => {
+    const prepared = prepareAppearanceChanges(
+      { ...saved, 'labs.sliding_tray': true },
+      {
+        summary: 'Change it',
+        set: [
+          { path: 'labs.places', value: true },
+          { path: 'labs.sliding_tray', value: false },
+          { path: 'labs.show_generation_perf', value: true },
+        ],
+      }
+    );
+    expect(prepared).toEqual({
+      kind: 'preview',
+      next: {
+        ...saved,
+        'labs.places': true,
+        'labs.sliding_tray': false,
+        'labs.show_generation_perf': true,
+      },
+      changes: [
+        { path: 'labs.places', from: false, to: true },
+        { path: 'labs.sliding_tray', from: true, to: false },
+        { path: 'labs.show_generation_perf', from: false, to: true },
+      ],
+    });
+  });
+
+  it('refuses a Labs switch that is not true or false', () => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path: 'labs.places', value: 'on' }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'labs.places' } });
+    expect(prepared.kind === 'refused' && prepared.data.outcome === 'refused').toBe(true);
+    if (prepared.kind === 'refused' && prepared.data.outcome === 'refused') {
+      expect(prepared.data.reason).toContain('true or false');
+    }
+  });
+
+  it('refuses the 3D engine switch, which needs a reload', () => {
+    const prepared = prepareAppearanceChanges(saved, {
+      summary: 'Change it',
+      set: [
+        { path: 'labs.places', value: true },
+        { path: 'labs.brepkit_kernel', value: true },
+      ],
+    });
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'labs.brepkit_kernel' } });
+    if (prepared.kind === 'refused' && prepared.data.outcome === 'refused') {
+      expect(prepared.data.reason).toContain('reload');
+      expect(prepared.data.reason).toContain('Labs tab');
+    }
   });
 
   it('turns an STL search site off by its id', () => {

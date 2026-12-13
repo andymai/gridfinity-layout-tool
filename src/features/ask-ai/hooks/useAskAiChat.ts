@@ -72,7 +72,8 @@ export function useChatBridge(
             const { earlier, exchanges } = chatSnapshot();
             return newestPhoto([...earlier, ...exchanges]);
           },
-          photoGone
+          photoGone,
+          tool?.checkChange
         );
       },
       apply: async (call: PreparedCall) => {
@@ -103,7 +104,9 @@ export function useChatBridge(
           return result;
         }
         if (isBaseplateCall(call)) {
-          const result = await applyBaseplateCall(call, mutations);
+          await adapter?.ready?.();
+          const tool = adapter?.loaded?.() ?? adapter;
+          const result = await applyBaseplateCall(call, mutations, tool?.checkChange);
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
             useAskAiDecisions

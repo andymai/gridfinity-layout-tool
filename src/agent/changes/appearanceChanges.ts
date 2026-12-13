@@ -20,6 +20,21 @@ export type CatalogScalar = string | number | boolean | null;
 /** Undefined where this device lacks the setting, such as a site that its STL search list lacks. */
 export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar | undefined>>;
 
+const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {
+  'labs.brepkit_kernel':
+    'labs.brepkit_kernel switches the 3D engine, which takes effect only after a reload, so Ask AI cannot change it. The reader switches it in Settings, on the Labs tab, under 3D Engine.',
+};
+
+function keptOut(input: unknown): string | undefined {
+  const set = (input as { set?: unknown } | null)?.set;
+  if (!Array.isArray(set)) return undefined;
+  for (const change of set as readonly unknown[]) {
+    const path = (change as { path?: unknown } | null)?.path;
+    if (typeof path === 'string' && Object.hasOwn(KEPT_OUT_SETTINGS, path)) return path;
+  }
+  return undefined;
+}
+
 export type PreparedAppearance =
   | {
       readonly kind: 'preview';
@@ -86,6 +101,7 @@ export function catalogValue(
         ? value
         : undefined;
     case 'boolean':
+    case 'labsFeature':
       return typeof value === 'boolean' ? value : undefined;
     case 'string': {
       if (value === null) return entry.nullable ? null : undefined;
@@ -116,6 +132,8 @@ export function prepareAppearanceChanges(
   input: unknown,
   languages: readonly string[] = browserLanguages()
 ): PreparedAppearance {
+  const kept = keptOut(input);
+  if (kept !== undefined) return refused(kept, KEPT_OUT_SETTINGS[kept]);
   const parsed = proposeAppearanceChangesInput.safeParse(input);
   if (!parsed.success) {
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ChangeFinding } from '@/agent/contract';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -11,7 +12,7 @@ import type { DrawerOutline } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { applyBaseplateCall, prepareBaseplateCall } from './baseplateCalls';
-import type { BaseplateCallData } from './baseplateCalls';
+import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
 
 const call = (set: { path: string; value: unknown }[]) => ({
   id: 'toolu_b',
@@ -47,6 +48,58 @@ describe('baseplate calls', () => {
     expect(result).toEqual({ outcome: 'applied' });
     expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
     expect(useHistoryStore.getState().past).toHaveLength(steps + 1);
+  });
+
+  it('checks the proposed settings against the live ones, and the applied ones at Apply', async () => {
+    const found: ChangeFinding = {
+      code: 'pieceOverBed',
+      severity: 'problem',
+      count: 1,
+      added: true,
+    };
+    const check = vi.fn<BaseplateCheck>(() => ({ findings: [found] }));
+    const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), check);
+    expect((prepared.data as BaseplateCallData).findings).toEqual([found]);
+    expect(check).toHaveBeenLastCalledWith(
+      { params: { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true }, gridShift: { x: 0, y: 0 } },
+      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } }
+    );
+    const applied = vi.fn<BaseplateCheck>(() => ({ findings: [{ ...found, added: false }] }));
+    const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), applied);
+    expect(result).toEqual({ outcome: 'applied', findings: [{ ...found, added: false }] });
+    expect(applied).toHaveBeenCalledTimes(1);
+    expect(applied).toHaveBeenLastCalledWith(
+      { params: useLayoutStore.getState().layout.baseplateParams, gridShift: { x: 0, y: 0 } },
+      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } }
+    );
+    expect(applied.mock.calls[0]?.[0].params).toMatchObject({ magnetHoles: true });
+  });
+
+  it('says the checks failed when they throw, at the card and at Apply', async () => {
+    const broken: BaseplateCheck = () => {
+      throw new Error('broken');
+    };
+    const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), broken);
+    expect(prepared.data).toMatchObject({ checksFailed: true });
+    expect((prepared.data as BaseplateCallData).findings).toBeUndefined();
+    const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken);
+    expect(result).toEqual({ outcome: 'applied', checksFailed: true });
+    expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
+  });
+
+  it('runs no check on a change that the app refuses', async () => {
+    const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
+    expect(
+      prepareBaseplateCall(call([{ path: 'paddingLeft', value: 999 }]), check).data
+    ).not.toHaveProperty('findings');
+    expect(check).not.toHaveBeenCalled();
+    const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), check);
+    check.mockClear();
+    useLayoutStore.setState({ activeLayoutId: layoutId('garage') });
+    expect(
+      await applyBaseplateCall(prepared, createCqrsMutations(commandBus), check)
+    ).toMatchObject({ outcome: 'refused' });
+    expect(check).not.toHaveBeenCalled();
   });
 
   it('sends a refused set back at once, and needs a layout of the reader', () => {
@@ -132,6 +185,21 @@ describe('baseplate calls', () => {
       useHistoryStore.getState().undo();
       expect(layout().baseplateParams?.paddingFront).toBe(0);
       expect(layout().drawer.gridShiftX).toBeUndefined();
+    });
+
+    it('checks the proposed grid shift at the card, and the applied one at Apply', async () => {
+      const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
+      const prepared = prepareBaseplateCall(call(SHIFTED), check);
+      const proposed = {
+        params: { ...DEFAULT_BASEPLATE_PARAMS, paddingFront: 10.5 },
+        gridShift: { x: -44, y: 0 },
+      };
+      const live = { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } };
+      expect(check).toHaveBeenLastCalledWith(proposed, live);
+      check.mockClear();
+      await applyBaseplateCall(prepared, recorded(), check);
+      expect(check).toHaveBeenCalledTimes(1);
+      expect(check).toHaveBeenLastCalledWith(proposed, live);
     });
 
     it('keeps on the grid each bin that the final frame keeps', async () => {
