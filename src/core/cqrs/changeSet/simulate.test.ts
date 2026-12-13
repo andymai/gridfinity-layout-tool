@@ -2,8 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isErr, isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
-import type { Bin, Layout } from '@/core/types';
-import { createTestLayout } from '@/test/testUtils';
+import type { Bin, Layout, LayoutId } from '@/core/types';
+import { useLayoutStore } from '@/core/store/layout';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { _resetUndoCaptureState } from '../middleware/undoCapture';
+import { commandBus } from '../bus/commandBus';
+import { createCqrsMutations } from '../integration/mutationsAdapter';
 import { produce } from 'immer';
 import { applyChangeSetEvents, simulateChangeSet } from './simulate';
 import { placedSlant, registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -380,6 +385,82 @@ describe('a grid shift', () => {
       expect(schema.safeParse({ op: 'setGridShift', x: '4' }).success).toBe(false);
       expect(schema.safeParse({ op: 'setGridShift', x: 4, z: 1 }).success).toBe(false);
     }
+  });
+});
+
+describe('a low-profile base', () => {
+  const lowSet = (on: Layout, ops: ChangeOp[]): ChangeSet => ({
+    ...set(ops),
+    baseRev: layoutRevision(on),
+  });
+  const low: Layout = { ...layout, lowProfileBase: true };
+
+  it('turns the low-profile base on and off, and the events replay', () => {
+    for (const [on, enabled] of [
+      [layout, true],
+      [low, false],
+    ] as const) {
+      const result = simulateChangeSet(on, lowSet(on, [{ op: 'setLowProfileBase', enabled }]));
+      if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+      expect(result.value.events.map((e) => e.type)).toEqual(['layout.lowProfileBaseSet']);
+      expect(result.value.layout.lowProfileBase === true).toBe(enabled);
+      if (!enabled) expect('lowProfileBase' in result.value.layout).toBe(false);
+      const replayed = produce(on, (draft) => {
+        applyChangeSetEvents(draft, result.value.events);
+      });
+      expect(replayed).toEqual(result.value.layout);
+    }
+  });
+
+  it('changes nothing when the op sets the current value', () => {
+    for (const [on, enabled] of [
+      [layout, false],
+      [low, true],
+    ] as const) {
+      const result = simulateChangeSet(on, lowSet(on, [{ op: 'setLowProfileBase', enabled }]));
+      if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+      expect(result.value.events).toEqual([]);
+      expect(result.value.layout).toEqual(on);
+    }
+  });
+
+  it('takes enabled as a boolean only, in the app ops and the plain ops', () => {
+    for (const schema of [changeOpSchema, plainChangeOpSchema]) {
+      expect(schema.safeParse({ op: 'setLowProfileBase', enabled: true }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setLowProfileBase', enabled: false }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setLowProfileBase' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setLowProfileBase', enabled: 'yes' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setLowProfileBase', enabled: true, x: 1 }).success).toBe(
+        false
+      );
+    }
+  });
+
+  describe('through the bus', () => {
+    const mutations = createCqrsMutations(commandBus);
+
+    beforeEach(() => {
+      resetAllStores();
+      _resetUndoCaptureState();
+      useLayoutStore.setState({ layout, activeLayoutId: 'layout-1' as LayoutId });
+    });
+
+    it('applies with a moved bin, and one Undo reverts both', () => {
+      const result = mutations.applyChangeSet(
+        lowSet(layout, [
+          { op: 'setLowProfileBase', enabled: true },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 4 },
+        ])
+      );
+      if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+      const after = useLayoutStore.getState().layout;
+      expect(after.lowProfileBase).toBe(true);
+      expect(after.bins.find((b) => b.id === 'a')).toMatchObject({ x: 4, y: 4 });
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
+      useHistoryStore.getState().undo();
+      expect(useLayoutStore.getState().layout).toEqual(layout);
+    });
   });
 });
 
