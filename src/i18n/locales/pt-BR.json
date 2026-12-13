@@ -6256,6 +6256,8 @@
   "askAi.appearance.previewing": "O app mostra estas alterações até você escolher.",
   "askAi.appearance.backgroundWhere": "O fundo aparece atrás da prévia 3D em Bins e Base.",
   "askAi.appearance.densityAtApply": "A densidade da interface muda quando você aplica as alterações.",
+  "askAi.appearance.newLayoutsOnly": "Novos layouts começam com estes padrões. O layout aberto fica como está.",
+  "askAi.appearance.squareBed": "Igual à largura",
   "askAi.change.previewingLayout": "A grade mostra estas alterações até você escolher.",
   "askAi.change.previewingLayers": "A grade mostra estas alterações um layer por vez. Troque de layer para ver todas.",
   "askAi.change.previewingNewLayer": "A grade mostra as alterações um layer por vez. Um layer novo só aparece depois que você aplica a alteração.",

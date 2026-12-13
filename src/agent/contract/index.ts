@@ -56,6 +56,7 @@ export {
   UI_DENSITIES,
   catalogEntry,
   catalogTakes,
+  isLayoutDefault,
   isPreviewable,
   formatProposeAppearanceChanges,
   proposeAppearanceChangesData,

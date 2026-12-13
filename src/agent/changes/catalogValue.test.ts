@@ -27,6 +27,19 @@ describe('catalogValue', () => {
     }
   );
 
+  it('takes null only where the number can be unset', () => {
+    const depth: SettingsCatalogEntry = {
+      ...base,
+      kind: 'number',
+      min: 10,
+      max: 100,
+      step: 5,
+      unset: { label: 'x', means: 'none' },
+    };
+    expect(catalogValue(depth, null)).toBeNull();
+    expect(catalogValue(depth, 105)).toBeUndefined();
+  });
+
   it('takes a boolean and refuses its words', () => {
     expect(catalogValue(flag, false)).toBe(false);
     expect(catalogValue(flag, 'true')).toBeUndefined();
@@ -47,6 +60,12 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     accentColor: 'amber',
     uiDensity: 'default',
     previewBackground: 'theme',
+    defaultDrawerWidth: 10,
+    defaultDrawerDepth: 8,
+    defaultDrawerHeight: 12,
+    defaultLayerHeight: 3,
+    defaultGridUnitMm: 42,
+    defaultPrintBedSize: 256,
   };
 
   it.each([

@@ -6089,6 +6089,8 @@
   "askAi.appearance.previewing": "선택하기 전까지 앱에 이 변경 사항이 표시됩니다.",
   "askAi.appearance.backgroundWhere": "배경은 수납통과 베이스플레이트의 3D 미리보기 뒤에 표시됩니다.",
   "askAi.appearance.densityAtApply": "UI 밀도는 적용할 때 바뀝니다.",
+  "askAi.appearance.newLayoutsOnly": "새 레이아웃은 이 기본값으로 시작합니다. 열려 있는 레이아웃은 그대로 유지됩니다.",
+  "askAi.appearance.squareBed": "너비와 같음",
   "askAi.change.previewingLayout": "선택하기 전까지 그리드에 이 변경 사항이 표시됩니다.",
   "askAi.change.previewingLayers": "그리드에는 이 변경 사항이 한 번에 한 레이어씩 표시됩니다. 모두 보려면 레이어를 전환하세요.",
   "askAi.change.previewingNewLayer": "그리드에는 변경 사항이 한 번에 한 레이어씩 표시됩니다. 새 레이어는 변경 사항을 적용한 후에만 표시됩니다.",

@@ -7,9 +7,14 @@ import {
   APPEARANCE_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
+  isLayoutDefault,
   isPreviewable,
 } from './appearanceChanges';
-import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
+import type {
+  AppearanceSetting,
+  SettingsCatalogEntry,
+  SettingsCatalogTab,
+} from './appearanceChanges';
 
 /**
  * Why a setting stays out of the catalog:
@@ -28,13 +33,6 @@ type Exclusion = 'consent' | 'action' | 'askAi' | 'noControl' | 'pending';
  * key fails the type check here until it is classified.
  */
 const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion> = {
-  defaultDrawerWidth: 'pending',
-  defaultDrawerDepth: 'pending',
-  defaultDrawerHeight: 'pending',
-  defaultLayerHeight: 'pending',
-  defaultPrintBedSize: 'pending',
-  defaultPrintBedDepth: 'pending',
-  defaultGridUnitMm: 'pending',
   defaultHeightUnitMm: 'action',
   defaultZoom: 'noControl',
   rememberPanelState: 'noControl',
@@ -108,7 +106,61 @@ describe('the settings catalog', () => {
   });
 
   it('holds the four appearance settings, previewable but for the density', () => {
-    expect(APPEARANCE_SETTINGS).toEqual(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
-    expect(APPEARANCE_SETTINGS.filter((path) => !isPreviewable(path))).toEqual(['uiDensity']);
+    const appearance = SETTINGS_CATALOG.filter((entry) => entry.tab === 'appearance');
+    expect(appearance.map((entry) => entry.path)).toEqual([
+      'theme',
+      'accentColor',
+      'uiDensity',
+      'previewBackground',
+    ]);
+    expect(appearance.filter((entry) => !isPreviewable(entry.path))).toMatchObject([
+      { path: 'uiDensity' },
+    ]);
+  });
+
+  it('holds the new-layout defaults with the bounds of the Defaults tab, none previewable', () => {
+    const defaults = SETTINGS_CATALOG.filter((entry) => entry.tab === 'defaults');
+    expect(
+      defaults.map((entry) => [entry.path, entry.kind === 'number' && [entry.min, entry.max]])
+    ).toEqual([
+      ['defaultDrawerWidth', [0.5, 50]],
+      ['defaultDrawerDepth', [0.5, 50]],
+      ['defaultDrawerHeight', [1, 50]],
+      ['defaultLayerHeight', [2, 50]],
+      ['defaultGridUnitMm', [20, 60]],
+      ['defaultPrintBedSize', [42, 3000]],
+      ['defaultPrintBedDepth', [42, 3000]],
+    ]);
+    for (const entry of defaults) {
+      expect(isPreviewable(entry.path)).toBe(false);
+      expect(isLayoutDefault(entry.path)).toBe(true);
+    }
+    expect(isLayoutDefault('theme')).toBe(false);
+  });
+
+  it('lets null clear only the print bed depth, which makes the bed square', () => {
+    expect(
+      SETTINGS_CATALOG.filter(
+        (entry: SettingsCatalogEntry) => entry.kind === 'number' && entry.unset !== undefined
+      ).map((entry) => entry.path)
+    ).toEqual(['defaultPrintBedDepth']);
+  });
+
+  it('labels each default with the key of its own control on the Defaults tab', () => {
+    const labels = Object.fromEntries(
+      SETTINGS_CATALOG.filter((entry) => entry.tab === 'defaults').map((entry) => [
+        entry.path,
+        entry.label,
+      ])
+    );
+    expect(labels).toEqual({
+      defaultDrawerWidth: 'common.width',
+      defaultDrawerDepth: 'common.depth',
+      defaultDrawerHeight: 'common.height',
+      defaultLayerHeight: 'settings.defaultLayerHeight',
+      defaultGridUnitMm: 'settings.defaultGridUnit',
+      defaultPrintBedSize: 'printBedInput.widthAriaLabel',
+      defaultPrintBedDepth: 'printBedInput.depthAriaLabel',
+    });
   });
 });

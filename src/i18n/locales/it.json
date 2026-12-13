@@ -6256,6 +6256,8 @@
   "askAi.appearance.previewing": "L'app mostra queste modifiche finché non scegli.",
   "askAi.appearance.backgroundWhere": "Lo sfondo appare dietro l'anteprima 3D in Bin e Baseplate.",
   "askAi.appearance.densityAtApply": "La densità dell'interfaccia cambia quando applichi le modifiche.",
+  "askAi.appearance.newLayoutsOnly": "I nuovi layout partono da questi valori predefiniti. Il layout aperto resta com'è.",
+  "askAi.appearance.squareBed": "Uguale alla larghezza",
   "askAi.change.previewingLayout": "La griglia mostra queste modifiche finché non scegli.",
   "askAi.change.previewingLayers": "La griglia mostra queste modifiche un livello alla volta. Cambia livello per vederle tutte.",
   "askAi.change.previewingNewLayer": "La griglia mostra le modifiche un livello alla volta. Mostra un nuovo livello solo dopo che hai applicato la modifica.",
