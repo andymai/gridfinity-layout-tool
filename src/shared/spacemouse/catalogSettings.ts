@@ -27,7 +27,6 @@ export function spaceMouseCatalogValues({
 export const readSpaceMouseCatalog = (): SpaceMouseCatalogValues =>
   spaceMouseCatalogValues(useSpaceMouseStore.getState());
 
-/** Writes every given value in one store update, so the store persists them together. */
 export function writeSpaceMouseCatalog(values: Partial<SpaceMouseCatalogValues>): void {
   useSpaceMouseStore.setState(({ enabled, settings }) => ({
     enabled: values['spaceMouse.enabled'] ?? enabled,
