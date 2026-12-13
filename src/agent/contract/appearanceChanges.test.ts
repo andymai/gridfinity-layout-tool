@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatProposeAppearanceChanges, proposeAppearanceChangesInput } from './appearanceChanges';
+import { z } from 'zod';
+import {
+  APPEARANCE_SETTINGS,
+  formatProposeAppearanceChanges,
+  proposeAppearanceChangesInput,
+} from './appearanceChanges';
 
 describe('formatProposeAppearanceChanges', () => {
   it('tells the model that the card Undo reverts an applied set', () => {
@@ -25,13 +30,40 @@ describe('formatProposeAppearanceChanges', () => {
 
 describe('proposeAppearanceChangesInput', () => {
   it('takes each setting once at most, in one list', () => {
-    const set = ['theme', 'accentColor', 'uiDensity', 'previewBackground', 'theme'].map((path) => ({
-      path,
-      value: 'x',
-    }));
+    const set = [...APPEARANCE_SETTINGS, 'theme'].map((path) => ({ path, value: 'x' }));
     expect(proposeAppearanceChangesInput.safeParse({ summary: 'a', set }).success).toBe(false);
     expect(
-      proposeAppearanceChangesInput.safeParse({ summary: 'a', set: set.slice(0, 4) }).success
+      proposeAppearanceChangesInput.safeParse({ summary: 'a', set: set.slice(0, -1) }).success
     ).toBe(true);
+  });
+});
+
+describe('the tool text of the print settings', () => {
+  const schema = z.toJSONSchema(proposeAppearanceChangesInput) as unknown as {
+    properties: {
+      set: { items: { properties: Record<'path' | 'value', { description: string }> } };
+    };
+  };
+  const { path, value } = schema.properties.set.items.properties;
+
+  it('names each print setting and the values it takes', () => {
+    for (const key of [
+      'printSettings.currency',
+      'printSettings.filamentCostPerKg',
+      'printSettings.layerHeightMm',
+      'printSettings.infillPercent',
+      'printSettings.nozzleSizeMm',
+      'splitMode',
+    ]) {
+      expect(path.description).toContain(key);
+      expect(value.description).toContain(`${key}:`);
+    }
+    expect(value.description).toContain(
+      'printSettings.layerHeightMm: a number from 0.08 to 0.32, in steps of 0.04.'
+    );
+    expect(value.description).toContain(
+      'printSettings.filamentCostPerKg: a number from 0 to 100000000, in steps of 1, or null.'
+    );
+    expect(value.description).toContain('splitMode: equal, gridLines.');
   });
 });

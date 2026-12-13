@@ -114,6 +114,38 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it('lists the print settings under Print & material, with the labels of the Print tab', () => {
+    const groups = catalogRows(
+      [
+        { path: 'printSettings.currency', from: null, to: 'GBP' },
+        { path: 'printSettings.filamentCostPerKg', from: null, to: 22 },
+        { path: 'splitMode', from: 'equal', to: 'gridLines' },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'print',
+        label: 'Print & material',
+        rows: [
+          { path: 'printSettings.currency', label: 'Currency', from: 'Default', to: 'GBP' },
+          {
+            path: 'printSettings.filamentCostPerKg',
+            label: 'Filament cost',
+            from: 'Default',
+            to: '22',
+          },
+          {
+            path: 'splitMode',
+            label: 'Cut oversized bins',
+            from: 'Equal pieces',
+            to: 'Along grid lines',
+          },
+        ],
+      },
+    ]);
+  });
+
   it('labels every catalog setting with a key that the locale holds', () => {
     for (const entry of SETTINGS_CATALOG) expect(t(entry.label)).not.toBe(entry.label);
   });

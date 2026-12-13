@@ -18,7 +18,7 @@ const usePreviewStore = create<{ shown: Partial<ShownAppearance> | null }>()(() 
 
 /** A setting that is not previewable waits for Apply, so it is left out. */
 export function setAppearancePreview(
-  proposed: Partial<Pick<UserSettings, AppearanceSetting>> | null
+  proposed: Readonly<Partial<Record<AppearanceSetting, unknown>>> | null
 ): void {
   const entries = Object.entries(proposed ?? {}).filter(([key]) => isPreviewable(key));
   usePreviewStore.setState({

@@ -3,13 +3,19 @@ import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
+import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
+import { SPLIT_MODES } from '@/shared/utils/splitPositions';
 import {
   APPEARANCE_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
+  catalogEntry,
+  catalogSettingOf,
   isPreviewable,
 } from './appearanceChanges';
 import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
+
+const HEADS = [...new Set(APPEARANCE_SETTINGS.map((path) => path.split('.')[0]))];
 
 /**
  * Why a setting stays out of the catalog:
@@ -27,7 +33,10 @@ type Exclusion = 'consent' | 'action' | 'askAi' | 'noControl' | 'pending';
  * Typed over every key that the catalog leaves out, so a new `UserSettings`
  * key fails the type check here until it is classified.
  */
-const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion> = {
+type HeadOf<P extends string> = P extends `${infer Head}.${string}` ? Head : P;
+type CatalogHead = HeadOf<AppearanceSetting>;
+
+const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   defaultDrawerWidth: 'pending',
   defaultDrawerDepth: 'pending',
   defaultDrawerHeight: 'pending',
@@ -59,8 +68,6 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion
   showUpdateSummaries: 'pending',
   showAskAi: 'askAi',
   startIn: 'pending',
-  printSettings: 'pending',
-  splitMode: 'pending',
   reduceMotion: 'pending',
   highContrast: 'pending',
   distinguishCategoriesByPattern: 'pending',
@@ -83,14 +90,72 @@ const TAB_IDS_MATCH: [SettingsCatalogTab, SettingsTabId] extends [SettingsTabId,
 
 describe('the settings catalog', () => {
   it('classifies each setting: in the catalog, or left out with a reason', () => {
-    const known = new Set<string>([...APPEARANCE_SETTINGS, ...Object.keys(EXCLUDED)]);
+    const known = new Set<string>([...HEADS, ...Object.keys(EXCLUDED)]);
     const keys = [...Object.keys(DEFAULT_SETTINGS), ...OPTIONAL_KEYS];
     expect(keys.filter((key) => !known.has(key))).toEqual([]);
     expect(Object.keys(EXCLUDED).filter((key) => !keys.includes(key))).toEqual([]);
   });
 
   it('never both holds a setting and leaves it out', () => {
-    expect(APPEARANCE_SETTINGS.filter((path) => Object.hasOwn(EXCLUDED, path))).toEqual([]);
+    expect(HEADS.filter((head) => Object.hasOwn(EXCLUDED, head))).toEqual([]);
+  });
+
+  it('reads each catalog path from the settings', () => {
+    for (const path of APPEARANCE_SETTINGS) {
+      expect(catalogSettingOf(DEFAULT_SETTINGS, path), path).not.toBeUndefined();
+    }
+  });
+
+  it('takes each print setting within the bounds and steps of the Print tab', () => {
+    const c = PRINT_SETTINGS_CONSTRAINTS;
+    const bounds = (path: AppearanceSetting) => {
+      const entry = catalogEntry(path);
+      return entry.kind === 'number'
+        ? { min: entry.min, max: entry.max, step: entry.step, nullable: entry.nullable ?? false }
+        : null;
+    };
+    expect(bounds('printSettings.filamentCostPerKg')).toEqual({
+      min: c.COST_MIN,
+      max: c.COST_MAX,
+      step: c.COST_STEP,
+      nullable: true,
+    });
+    expect(bounds('printSettings.layerHeightMm')).toEqual({
+      min: c.LAYER_HEIGHT_MIN,
+      max: c.LAYER_HEIGHT_MAX,
+      step: c.LAYER_HEIGHT_STEP,
+      nullable: false,
+    });
+    expect(bounds('printSettings.infillPercent')).toEqual({
+      min: c.INFILL_MIN,
+      max: c.INFILL_MAX,
+      step: c.INFILL_STEP,
+      nullable: false,
+    });
+    expect(bounds('printSettings.nozzleSizeMm')).toEqual({
+      min: c.NOZZLE_SIZE_MIN,
+      max: c.NOZZLE_SIZE_MAX,
+      step: c.NOZZLE_SIZE_STEP,
+      nullable: false,
+    });
+    expect(catalogEntry('splitMode')).toMatchObject({ kind: 'enum', values: SPLIT_MODES });
+    expect(catalogEntry('printSettings.currency')).toMatchObject({
+      kind: 'string',
+      nullable: true,
+      format: 'currency',
+    });
+  });
+
+  it('puts the print settings on the Print & material tab, under the labels of its controls', () => {
+    const print = SETTINGS_CATALOG.filter((entry) => entry.tab === 'print');
+    expect(Object.fromEntries(print.map((entry) => [entry.path, entry.label]))).toEqual({
+      'printSettings.currency': 'settings.currency',
+      'printSettings.filamentCostPerKg': 'settings.filamentCostPerKg',
+      'printSettings.layerHeightMm': 'settings.printLayerHeight',
+      'printSettings.infillPercent': 'settings.infillPercent',
+      'printSettings.nozzleSizeMm': 'settings.nozzleSize',
+      splitMode: 'splitMode.label',
+    });
   });
 
   it('holds each setting once', () => {
@@ -108,7 +173,15 @@ describe('the settings catalog', () => {
   });
 
   it('holds the four appearance settings, previewable but for the density', () => {
-    expect(APPEARANCE_SETTINGS).toEqual(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
-    expect(APPEARANCE_SETTINGS.filter((path) => !isPreviewable(path))).toEqual(['uiDensity']);
+    const appearance = SETTINGS_CATALOG.filter((entry) => entry.tab === 'appearance').map(
+      (entry) => entry.path
+    );
+    expect(appearance).toEqual(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
+    expect(appearance.filter((path) => !isPreviewable(path))).toEqual(['uiDensity']);
+  });
+
+  it('shows no print setting before Apply', () => {
+    const print = SETTINGS_CATALOG.filter((entry) => entry.tab === 'print');
+    expect(print.filter((entry) => isPreviewable(entry.path))).toEqual([]);
   });
 });

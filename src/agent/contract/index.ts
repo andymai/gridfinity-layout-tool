@@ -55,6 +55,7 @@ export {
   THEMES,
   UI_DENSITIES,
   catalogEntry,
+  catalogSettingOf,
   catalogTakes,
   isPreviewable,
   formatProposeAppearanceChanges,

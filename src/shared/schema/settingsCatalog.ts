@@ -1,4 +1,5 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
+import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings/printSettings';
 
 export const THEMES = ['dark', 'light', 'system'] as const;
 export const ACCENT_COLORS = ['amber', 'rose', 'fuchsia', 'emerald', 'sky', 'violet'] as const;
@@ -33,12 +34,18 @@ interface CatalogEntryBase {
 }
 
 export type SettingsCatalogEntry =
-  | (CatalogEntryBase & { readonly kind: 'enum'; readonly values: readonly string[] })
+  | (CatalogEntryBase & {
+      readonly kind: 'enum';
+      readonly values: readonly string[];
+      /** The i18n key that the values sit under, where it is not `label`. */
+      readonly valueLabels?: string;
+    })
   | (CatalogEntryBase & {
       readonly kind: 'number';
       readonly min: number;
       readonly max: number;
       readonly step: number;
+      readonly nullable?: boolean;
     })
   | (CatalogEntryBase & { readonly kind: 'boolean' })
   | (CatalogEntryBase & {
@@ -47,7 +54,7 @@ export type SettingsCatalogEntry =
       /** Words that the setting takes as they are. */
       readonly values: readonly string[];
       /** A free form that the setting also takes, in its stored form. */
-      readonly format: 'hexColor' | null;
+      readonly format: 'hexColor' | 'currency' | null;
       /** The values in words, for the tool's description and its refusals. */
       readonly takes: string;
     });
@@ -92,6 +99,75 @@ export const SETTINGS_CATALOG = [
     previewable: true,
     about: 'behind the model in the bin designer and baseplate 3D previews',
   },
+  {
+    path: 'printSettings.currency',
+    kind: 'string',
+    nullable: true,
+    values: [],
+    format: 'currency',
+    takes: 'an ISO 4217 currency code, such as GBP',
+    tab: 'print',
+    label: 'settings.currency',
+    previewable: false,
+    about:
+      "of the print cost estimates; null follows the reader's region. A new currency without a price in the same change sets the price to the typical one in it",
+  },
+  {
+    path: 'printSettings.filamentCostPerKg',
+    kind: 'number',
+    nullable: true,
+    min: PRINT_SETTINGS_CONSTRAINTS.COST_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.COST_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.COST_STEP,
+    tab: 'print',
+    label: 'settings.filamentCostPerKg',
+    previewable: false,
+    about:
+      'the price of a kilogram of filament in the currency, or null for a typical price in it. A price goes with the currency of the same change, else the one that the estimates show',
+  },
+  {
+    path: 'printSettings.layerHeightMm',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.LAYER_HEIGHT_STEP,
+    tab: 'print',
+    label: 'settings.printLayerHeight',
+    previewable: false,
+    about: 'in mm, for print time estimates',
+  },
+  {
+    path: 'printSettings.infillPercent',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.INFILL_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.INFILL_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.INFILL_STEP,
+    tab: 'print',
+    label: 'settings.infillPercent',
+    previewable: false,
+    about: 'in percent, for print time estimates',
+  },
+  {
+    path: 'printSettings.nozzleSizeMm',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_MAX,
+    step: PRINT_SETTINGS_CONSTRAINTS.NOZZLE_SIZE_STEP,
+    tab: 'print',
+    label: 'settings.nozzleSize',
+    previewable: false,
+    about: 'in mm, for print estimates',
+  },
+  {
+    path: 'splitMode',
+    kind: 'enum',
+    values: ['equal', 'gridLines'],
+    tab: 'print',
+    label: 'splitMode.label',
+    valueLabels: 'splitMode',
+    previewable: false,
+    about: 'how a bin larger than the print bed is cut: equal pieces, or along grid lines',
+  },
 ] as const satisfies readonly SettingsCatalogEntry[];
 
 type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
@@ -117,12 +193,26 @@ export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
   return entry;
 }
 
+/** The value at a catalog path, such as `printSettings.currency`, in the settings. */
+export function catalogSettingOf(settings: object, path: AppearanceSetting): unknown {
+  let value: unknown = settings;
+  for (const key of path.split('.')) {
+    value =
+      typeof value === 'object' && value !== null && Object.hasOwn(value, key)
+        ? (value as Readonly<Record<string, unknown>>)[key]
+        : undefined;
+  }
+  return value;
+}
+
 export function catalogTakes(entry: SettingsCatalogEntry): string {
   switch (entry.kind) {
     case 'enum':
       return entry.values.join(', ');
-    case 'number':
-      return `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
+    case 'number': {
+      const range = `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
+      return entry.nullable === true ? `${range}, or null` : range;
+    }
     case 'boolean':
       return 'true or false';
     case 'string':

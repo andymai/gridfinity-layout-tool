@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { APPEARANCE_SETTINGS } from '@/agent/contract';
+import { APPEARANCE_SETTINGS, catalogSettingOf } from '@/agent/contract';
 import { onSettingsWrite, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
@@ -14,7 +14,10 @@ import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
-const APPEARANCE_KEYS: ReadonlySet<string> = new Set(APPEARANCE_SETTINGS);
+// A write names the top-level setting, such as printSettings for printSettings.currency.
+const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
+  APPEARANCE_SETTINGS.map((path) => path.split('.')[0])
+);
 
 // Appearance settings belong to no tool, so their change shows in every one.
 type ChangeTool = AskAiMode | 'appearance';
@@ -81,7 +84,11 @@ export function useChangePreview(
     showAppearancePreview(appearance);
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
     const stopMoves = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+      if (
+        APPEARANCE_SETTINGS.some(
+          (key) => catalogSettingOf(state.settings, key) !== catalogSettingOf(before.settings, key)
+        )
+      ) {
         endAppearancePreview(appearance);
       }
     });

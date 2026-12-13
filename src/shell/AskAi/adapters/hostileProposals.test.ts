@@ -15,7 +15,6 @@ import {
   proposeDesignChangesData,
 } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
-import type { UserSettings } from '@/core/store/settings.types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -25,6 +24,8 @@ import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
+  catalogSettings,
+  catalogUpdates,
   showAppearancePreview,
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
@@ -427,7 +428,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'enum':
       return entry.values[0];
     case 'number':
-      return entry.min;
+      return entry.nullable === true ? null : entry.min;
     case 'boolean':
       return false;
     case 'string':
@@ -445,6 +446,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
+      if (entry.format === 'currency') return 'GBP';
       return entry.nullable ? entry.values[0] : entry.values[entry.values.length - 1];
   }
 }
@@ -458,7 +460,9 @@ const appearanceSubject: HostileSubject = {
   named: settingNamed,
   at: pathOf,
   numbers: CATALOG.flatMap((entry) =>
-    entry.kind === 'number' ? [{ path: entry.path, step: entry.step }] : []
+    entry.kind === 'number'
+      ? [{ path: entry.path, step: entry.step, optional: entry.nullable === true }]
+      : []
   ),
   lists: [],
   objects: [],
@@ -468,20 +472,20 @@ const appearanceSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
-    useSettingsStore
-      .getState()
-      .updateSettings(
-        Object.fromEntries(
-          CATALOG.map((entry) => [entry.path, restingValue(entry)])
-        ) as Partial<UserSettings>
-      );
+    const { settings, updateSettings } = useSettingsStore.getState();
+    updateSettings(
+      catalogUpdates(
+        settings,
+        Object.fromEntries(CATALOG.map((entry) => [entry.path, restingValue(entry)]))
+      )
+    );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
     stopAppearanceWatch = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
-        appearanceWrites += 1;
-      }
+      const now = catalogSettings(state.settings);
+      const was = catalogSettings(before.settings);
+      if (APPEARANCE_SETTINGS.some((key) => now[key] !== was[key])) appearanceWrites += 1;
     });
   },
   run: (calls, beforeApply) =>

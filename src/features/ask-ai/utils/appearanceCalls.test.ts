@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { DEFAULT_SETTINGS, onSettingsWrite, useSettingsStore } from '@/core/store';
+import { onSyncedSettingsTouched } from '@/core/store/syncedSettings';
 import {
   isAppearancePreviewShown,
   setAppearancePreview,
@@ -16,7 +17,7 @@ import {
 
 const settings = () => useSettingsStore.getState().settings;
 
-const call = (set: readonly { path: string; value: string }[], id = 'c1') =>
+const call = (set: readonly { path: string; value: string | number }[], id = 'c1') =>
   prepareAppearanceCall({
     id,
     name: PROPOSE_APPEARANCE_CHANGES,
@@ -123,6 +124,68 @@ describe('appearance calls', () => {
     expect(owner?.canUndo('c2')).toBe(false);
     owner?.undo('c2');
     expect(settings()).toMatchObject({ theme: 'light', accentColor: 'rose' });
+  });
+
+  describe('on the print settings', () => {
+    afterEach(() => {
+      useSettingsStore.getState().resetSettingKeys(['printSettings', 'splitMode']);
+    });
+
+    it('applies a price with its currency through the store, as a synced hand edit', () => {
+      useSettingsStore.getState().resetSettingKeys(['printSettings', 'splitMode']);
+      const touched = vi.fn();
+      const stopTouch = onSyncedSettingsTouched(touched);
+      const written = vi.fn();
+      const stopWrite = onSettingsWrite(written);
+      const card = call(
+        [
+          { path: 'printSettings.currency', value: 'GBP' },
+          { path: 'printSettings.filamentCostPerKg', value: 22 },
+          { path: 'splitMode', value: 'gridLines' },
+        ],
+        'p1'
+      );
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+      } finally {
+        stopTouch();
+        stopWrite();
+      }
+      expect(settings().printSettings).toEqual({
+        ...DEFAULT_SETTINGS.printSettings,
+        currency: 'GBP',
+        filamentCostPerKg: 22,
+      });
+      expect(settings().splitMode).toBe('gridLines');
+      expect(written).toHaveBeenCalledWith(['printSettings', 'splitMode']);
+      expect(touched).toHaveBeenCalledTimes(1);
+
+      changeOwnerOf('appearance')?.undo('p1');
+      expect(settings().printSettings).toEqual(DEFAULT_SETTINGS.printSettings);
+      expect(settings().splitMode).toBe('equal');
+    });
+
+    it('applies a currency alone with the typical price in it', () => {
+      useSettingsStore.getState().updateSetting('printSettings', {
+        ...DEFAULT_SETTINGS.printSettings,
+        currency: 'EUR',
+        filamentCostPerKg: 25,
+        infillPercent: 20,
+      });
+      const card = call([{ path: 'printSettings.currency', value: 'JPY' }], 'p2');
+      expect(card.data).toMatchObject({
+        changes: [
+          { path: 'printSettings.currency', from: 'EUR', to: 'JPY' },
+          { path: 'printSettings.filamentCostPerKg', from: 25, to: null },
+        ],
+      });
+      applyAppearanceCall(card);
+      expect(settings().printSettings).toMatchObject({
+        currency: 'JPY',
+        filamentCostPerKg: null,
+        infillPercent: 20,
+      });
+    });
   });
 
   it('refuses at Apply when the settings already hold the values', () => {
