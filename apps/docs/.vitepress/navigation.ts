@@ -151,6 +151,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Glossary', link: '/reference/glossary' },
       { text: 'FAQ', link: '/reference/faq' },
       { text: 'Use an AI assistant', link: '/reference/ai-assistants' },
+      { text: 'Run the MCP server locally', link: '/reference/local-mcp-server' },
       { text: 'Self-hosting with Docker', link: '/reference/self-hosting' },
     ],
   },
