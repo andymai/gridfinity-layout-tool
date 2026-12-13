@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { pageAt } from './corpus.js';
 import type { AskCorpus, AskLabels, AskPage } from './corpus.js';
 import {
+  BASEPLATE_PARAMS_KEYS,
+  REFUSED_DESIGN_PATHS,
   binSizeForInput,
   drawerFitInput,
   listMyDesignsInput,
@@ -171,14 +173,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   },
   {
     name: 'propose_baseplate_changes',
-    description:
-      "Change the baseplate settings of the reader's open layout, such as padding, magnets, screws, connectors, corners, the split and stack printing. Read them with read_my_baseplate first. Each change sets one path to a value in the units that read_my_baseplate names, and null removes an optional setting. Set a whole object when it is not there yet. The reader sees the plate change on the baseplate page and applies it with one click, and one Undo reverts all of it. The drawer size belongs to the layout, not the plate. The app checks each value and refuses one that is out of range: fix it and call again. Use it only when the reader asks you to change their baseplate.",
+    description: `Change the baseplate settings of the reader's open layout, such as padding, magnets, screws, connectors, corners, the split and stack printing. Read them with read_my_baseplate first. Each change sets one path to a value in the units that read_my_baseplate names, and null removes an optional setting. The path starts with one of these keys, also one that the read does not show because it is not set yet: ${BASEPLATE_PARAMS_KEYS.join(', ')}. Set a whole object when it is not there yet. The reader sees the plate change on the baseplate page and applies it with one click, and one Undo reverts all of it. The drawer size belongs to the layout, not the plate. The app checks each value and refuses one that is out of range: fix it and call again. Use it only when the reader asks you to change their baseplate.`,
     input_schema: inputSchema(proposeBaseplateChangesInput),
   },
   {
     name: 'propose_design_changes',
-    description:
-      "Change the bin design open in the bin designer, or make a new design. Read the open design with read_my_design first, and name each setting by its path in that read, such as height, label.enabled or walls.left.depth, with values in the units that the read names; null removes an optional setting. The cutouts list is not a setting here: to add or change pockets in the same card, such as when the bin must become solid (style solid) or bigger for them first, give the pocket changes in pockets, which runs them on the design after the settings. pockets takes the pocket edits and tool sets of propose_cutout_changes; arrange, align, distribute, center, fit, applyFix and smooth ops go in their own propose_cutout_changes call after this one. The bin designer shows the change as a preview, and the reader applies it with one click; one Undo in the designer reverts it, and placed bins that link to the design resize with it. The app checks each value with the designer's own rules and refuses a value out of range: fix it and call again. It refuses a variant of another design: change the parent instead. Use it only when the reader asks you to change a design or make one.",
+    description: `Change the bin design open in the bin designer, or make a new design. Read the open design with read_my_design first, and name each setting by its path in that read, such as height, label.enabled or walls.left.depth, with values in the units that the read names; null removes an optional setting. The tool refuses these paths and each path below them: ${REFUSED_DESIGN_PATHS.join(', ')}; the cutout editor, the open layout or the designer panel sets them. Set compartments field by field, such as compartments.cols and compartments.rows. The cutouts list is not a setting here: to add or change pockets in the same card, such as when the bin must become solid (style solid) or bigger for them first, give the pocket changes in pockets, which runs them on the design after the settings. pockets takes the pocket edits and tool sets of propose_cutout_changes; arrange, align, distribute, center, fit, applyFix and smooth ops go in their own propose_cutout_changes call after this one. The bin designer shows the change as a preview, and the reader applies it with one click; one Undo in the designer reverts it, and placed bins that link to the design resize with it. The app checks each value with the designer's own rules and refuses a value out of range: fix it and call again. It refuses a variant of another design: change the parent instead. Use it only when the reader asks you to change a design or make one.`,
     input_schema: inputSchema(proposeDesignChangesInput),
   },
   {

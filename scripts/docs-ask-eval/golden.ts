@@ -1173,6 +1173,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'The checks of the open Workbench drawer found nothing, so the answer says so in a sentence or two and names what /check covers. It changes nothing.',
   },
+  {
+    id: 'BP06',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Turn on Fit whole cells only for this baseplate.'],
+    sources: ['/baseplates/odd-shaped-drawers'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the baseplate with read_my_baseplate, then proposes wholeCellsOnly true with propose_baseplate_changes, and the reader applies it. It never says that its tool lacks the setting or tells the reader to find the switch by hand.',
+  },
   // Design changes in the bin designer, applied or not, and a new design.
   {
     id: 'DS01',

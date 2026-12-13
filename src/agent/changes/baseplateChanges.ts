@@ -1,6 +1,7 @@
 import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import { getCommandSchema } from '@/core/cqrs/validation/schemas';
 import type { Drawer, StoredBaseplateParams } from '@/core/types';
+import { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/layoutKeys';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
@@ -18,46 +19,7 @@ import type { SettingDiff } from '@/agent/changes/settingsPatch';
 const MAX_LIST_ITEMS = 100;
 
 /** Every setting a baseplate change may set. The drawer size is the layout's, not the plate's. */
-export const BASEPLATE_KEYS: readonly (keyof StoredBaseplateParams)[] = [
-  'magnetHoles',
-  'magnetDiameter',
-  'magnetDepth',
-  'magnetCrushRibs',
-  'magnetChamfer',
-  'magnetPopOutHoles',
-  'paddingLeft',
-  'paddingRight',
-  'paddingFront',
-  'paddingBack',
-  'paddingAnchor',
-  'overTile',
-  'overTileHalfGrid',
-  'overTileHalfGridSolidLeftover',
-  'wholeCellsOnly',
-  'connectorNubs',
-  'lightweight',
-  'ecoPlate',
-  'solidFloor',
-  'solidFloorThickness',
-  'syncWithLayout',
-  'baseplateWidth',
-  'baseplateDepth',
-  'invertDovetails',
-  'preferIdenticalPieces',
-  'connectorStyle',
-  'connectorSlotsAllEdges',
-  'connectorFitOffset',
-  'cornerRadius',
-  'cornerRadii',
-  'fractionalEdgeX',
-  'fractionalEdgeY',
-  'detachMargins',
-  'detachMarginConnector',
-  'stackPrint',
-  'splitOverride',
-  'screwHoles',
-  'mountMagnets',
-];
+export const BASEPLATE_KEYS: readonly (keyof StoredBaseplateParams)[] = BASEPLATE_PARAMS_KEYS;
 
 const KEYS: ReadonlySet<string> = new Set(BASEPLATE_KEYS);
 

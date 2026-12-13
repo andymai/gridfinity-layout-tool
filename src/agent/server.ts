@@ -63,6 +63,9 @@ export { formatFolderPath, listMyFoldersInput, myFoldersData } from './contract/
 export type { FolderRef } from './contract/folders';
 export type { StoredDesign } from './changes/storedDesigns';
 export { readStoredBaseplate } from './changes/storedBaseplate';
+// The same list as BASEPLATE_KEYS, from a module that keeps the change engine out of the bundle.
+export { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/baseplateKeys';
+export { REFUSED_DESIGN_PATHS } from './changes/designChanges';
 export type {
   MyLayoutData,
   MyLayoutsData,
