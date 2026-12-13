@@ -15,8 +15,10 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
       while (end >= 0) {
         const block = buffer.slice(0, end);
         buffer = buffer.slice(end + 2);
-        const event = /^event: (.*)$/m.exec(block)?.[1];
-        const data = /^data: (.*)$/m.exec(block)?.[1];
+        // Split on \n only: a regex line ends at U+2028 too, which JSON can hold raw.
+        const lines = block.split('\n');
+        const event = lines.find((line) => line.startsWith('event: '))?.slice(7);
+        const data = lines.find((line) => line.startsWith('data: '))?.slice(6);
         if (event && data !== undefined) {
           try {
             yield { event, data: JSON.parse(data) as unknown };

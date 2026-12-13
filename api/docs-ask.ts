@@ -72,8 +72,15 @@ const tooLong = (res: VercelResponse): VercelResponse =>
 const repeated = (res: VercelResponse): VercelResponse =>
   sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
 
+// JSON.stringify leaves U+2028 and U+2029 raw. A reader that splits lines on
+// them loses the event, and its turn then fails its signature.
+const SEPARATORS = /[\u2028\u2029]/g;
+const escapeSeparator = (char: string): string => (char === '\u2028' ? '\\u2028' : '\\u2029');
+
 function writeEvent(res: VercelResponse, event: string, data: unknown): void {
-  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  res.write(
+    `event: ${event}\ndata: ${JSON.stringify(data).replace(SEPARATORS, escapeSeparator)}\n\n`
+  );
 }
 
 type Messages = Parameters<typeof runAgent>[0]['messages'];
