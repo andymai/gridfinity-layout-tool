@@ -7,6 +7,8 @@ import { binId, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { PreparedCall } from '@/agent/client/session';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
+import { loadDesignRenamer } from '@/features/ask-ai/adapter';
+import { designRenamer } from './designRename';
 import { useAskAiAdapter } from './index';
 
 beforeEach(() => resetAllStores());
@@ -114,5 +116,12 @@ describe('the layout preview', () => {
     await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 15_000 });
     adapter.clearPreview?.();
     await waitFor(() => expect(shown()).toBeNull());
+  });
+});
+
+describe('the design renamer', () => {
+  it('loads the app rename of a saved design on first use', async () => {
+    const renamer = await loadDesignRenamer();
+    expect(renamer).toBe(designRenamer);
   });
 });

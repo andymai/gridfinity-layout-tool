@@ -24,6 +24,7 @@ import {
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
+  renameItemInput,
   runBinSizeFor,
   runDrawerFit,
   runPlanLayout,
@@ -193,6 +194,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Change the reader's settings on this device. General: startIn, the tool that the app opens at launch; locale, the language of the app (auto, which follows the browser, or a code such as de, fr, ja or pt-BR); measureUnit, the unit of the sizes that the app shows (mm, cm or in); showUpdateSummaries. The SpaceMouse section of General: spaceMouse.enabled, which turns on navigation with a 3Dconnexion SpaceMouse; spaceMouse.sensitivity, from 0.1 to 5; spaceMouse.translateSpeed (pan and zoom) and spaceMouse.rotateSpeed (orbit), each from 0 to 3; each of these is 1 by default, and a lower value moves the view less. The invert switches spaceMouse.invert.panX, spaceMouse.invert.panY, spaceMouse.invert.zoom, spaceMouse.invert.orbitH and spaceMouse.invert.orbitV reverse one axis each. Appearance: the theme (dark, light or system), the accentColor of buttons and other controls, the uiDensity, and the previewBackground, which is the color behind the model in the bin designer and baseplate 3D previews. The preview background takes theme, which follows the theme, or any hex color. Accessibility: reduceMotion, highContrast and distinguishCategoriesByPattern. Defaults, which only a new layout starts from: defaultDrawerWidth, defaultDrawerDepth (grid units), defaultDrawerHeight, defaultLayerHeight (height units), defaultGridUnitMm, defaultPrintBedSize and defaultPrintBedDepth (mm; null makes the bed square). Print & material, which the print estimates read: printSettings.currency, printSettings.filamentCostPerKg, printSettings.layerHeightMm, printSettings.infillPercent, printSettings.nozzleSizeMm and splitMode. For a price in another currency, such as 22 pounds a kilogram, set printSettings.currency (GBP) and printSettings.filamentCostPerKg (22) in one call; a currency alone resets the price to the typical one in it. STL search: stlSearchSites.printables.enabled, stlSearchSites.makerworld.enabled and stlSearchSites.thangs.enabled, each true to list that site in the STL search and false to leave it out. Labs, each true to turn the feature on or false to turn it off: labs.places (say what each bin holds and find it in any layout), labs.sliding_tray (a rail on a bin with a tray that slides along it) and labs.show_generation_perf (an overlay of generation timings in the bin designer). The 3D engine switch is not one of them: it needs a reload, so the reader switches it in Settings, on the Labs tab. The app shows the theme, the accent and the background while the card waits, and the other settings at Apply. The reader applies the card from any tool, and its own Undo reverts it. Saved and shared images keep the theme background. Use it only when the reader asks you to change one of these settings.",
     input_schema: inputSchema(proposeAppearanceChangesInput),
+  },
+  {
+    name: 'rename_item',
+    description:
+      "Rename one of the reader's saved layouts or bin designs on this device. list_my_layouts gives the id of each layout, with the open one marked, and list_my_designs the id of each design. A layout name has 64 characters at most, and a design name 100. The card shows the old and the new name, and the reader applies it from any tool. The new name shows in the library and in the open editor, and sync takes it to their other devices. The Undo on the card restores the old name. The app refuses an id that the device does not hold, and the name that the item has already. It renames no folder, chat or cutout library item. Use it only when the reader asks for the new name.",
+    input_schema: inputSchema(renameItemInput),
   },
 ];
 

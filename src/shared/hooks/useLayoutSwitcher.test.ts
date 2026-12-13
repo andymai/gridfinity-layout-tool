@@ -48,7 +48,7 @@ vi.mock('@/core/storage', () => {
   return {
     // Storage functions
     saveLayoutSync: vi.fn(),
-    saveLayoutAsync: vi.fn().mockResolvedValue(undefined),
+    saveLayoutAsync: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
     loadLayoutSync: vi.fn(),
     loadLayoutAsync: vi.fn(),
     loadLibraryAsync: vi.fn().mockResolvedValue(null),
@@ -1152,7 +1152,7 @@ describe('useLayoutSwitcher', () => {
       );
     });
 
-    it('uses fresh state when renaming layout', () => {
+    it('uses fresh state when renaming layout', async () => {
       const { result } = renderHook(() => useLayoutSwitcher());
 
       // Add a new entry to library after hook was rendered
@@ -1167,17 +1167,20 @@ describe('useLayoutSwitcher', () => {
         });
       });
 
+      vi.mocked(storage.loadLayoutAsync).mockResolvedValueOnce(createTestLayout('New Entry'));
       act(() => {
         result.current.renameLayout(toLayoutId('new-entry-id'), 'Renamed Entry');
       });
 
-      // renameLayoutEntry should be called with the FRESH library
-      expect(storage.renameLayoutEntry).toHaveBeenCalledWith(
-        'new-entry-id',
-        'Renamed Entry',
-        expect.objectContaining({
-          entries: expect.arrayContaining([expect.objectContaining({ id: 'new-entry-id' })]),
-        })
+      await vi.waitFor(() =>
+        expect(storage.saveLayoutWithMetadata).toHaveBeenCalledWith(
+          'new-entry-id',
+          expect.objectContaining({ name: 'Renamed Entry' }),
+          expect.objectContaining({
+            entries: expect.arrayContaining([expect.objectContaining({ id: 'new-entry-id' })]),
+          }),
+          expect.any(Object)
+        )
       );
     });
 

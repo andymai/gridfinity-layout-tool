@@ -6,6 +6,7 @@ import {
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
+  RENAME_ITEM,
   SETTINGS_CATALOG,
   isSpaceMouseSetting,
   proposeAppearanceChangesData,
@@ -13,6 +14,7 @@ import {
   proposeChangesData,
   proposeCutoutChangesData,
   proposeDesignChangesData,
+  renameItemData,
 } from '@/agent/contract';
 import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/contract';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -21,7 +23,7 @@ import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
-import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
+import type { DrawerOutline, Layout, LayoutLibrary, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
   catalogSettings,
@@ -29,6 +31,7 @@ import {
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
+import { applyRenameCall } from '@/features/ask-ai/utils/renameCalls';
 import {
   isPreviewShowing,
   useBaseplatePageStore,
@@ -865,7 +868,76 @@ describe('a design check that throws', () => {
   });
 });
 
+let renameWrites = 0;
+let stopRenameWatch: (() => void) | null = null;
+
+const namesOf = (library: LayoutLibrary): string =>
+  JSON.stringify(library.entries.map((entry) => entry.name));
+
+const renameSubject: HostileSubject = {
+  tool: RENAME_ITEM,
+  neighbour: PROPOSE_CHANGES,
+  output: renameItemData,
+  valid: [
+    { path: 'name', value: 'Garage drawer' },
+    { path: 'id', value: 'desk' },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'layout',
+      id: 'desk',
+      name: 'Garage drawer',
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['kind', 'id', 'name'],
+  texts: ['id', 'name'],
+  otherTargets: [],
+  reset: () => {
+    resetAllStores();
+    openLayout(createTestLayout());
+    resetCounts();
+    renameWrites = 0;
+    stopRenameWatch?.();
+    stopRenameWatch = useLibraryStore.subscribe((state, before) => {
+      if (namesOf(state.library) !== namesOf(before.library)) renameWrites += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card, m) => applyRenameCall(card, m),
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes + renameWrites,
+  previews: () => counts.previews,
+};
+
+describe('rename_item in the panel', () => {
+  it('renames the open layout once, and leaves the other entries', async () => {
+    await renameSubject.reset();
+    const [run] = await renameSubject.run([{ name: RENAME_ITEM, input: renameSubject.input([]) }]);
+    expect(run.applied).toEqual({
+      outcome: 'applied',
+      kind: 'layout',
+      from: 'Desk',
+      to: 'Garage drawer',
+    });
+    expect(namesOf(useLibraryStore.getState().library)).toBe(JSON.stringify(['Garage drawer']));
+    expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+  });
+});
+
 describeHostileProposals(layoutSubject);
+describeHostileProposals(renameSubject);
 describeHostileProposals(gridShiftSubject);
 describeHostileProposals(lowProfileSubject);
 describeHostileProposals(baseplateSubject);

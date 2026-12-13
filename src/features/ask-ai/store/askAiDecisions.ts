@@ -12,7 +12,7 @@ export interface Decision {
   readonly grid?: { readonly width: number; readonly depth: number };
   readonly bins?: readonly PreviewBin[];
   /** A change whose Undo its own owner keeps: the open bin design, or the appearance settings. */
-  readonly tool?: 'design' | 'appearance';
+  readonly tool?: 'design' | 'appearance' | 'rename';
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
 }

@@ -226,7 +226,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-10)).toEqual([
+    expect(names('app').slice(-11)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -237,6 +237,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_design_changes',
       'propose_cutout_changes',
       'propose_appearance_changes',
+      'rename_item',
     ]);
     expect(names('docs')).not.toContain('propose_appearance_changes');
     expect(clientToolsFor('app').get('propose_appearance_changes')?.kind).toBe('change');
@@ -614,5 +615,43 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
     ]) {
       expect(run(bad), JSON.stringify(bad)).toBeNull();
     }
+  });
+});
+
+describe('rename_item, the rename of a saved item on this device', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const input = { kind: 'design', id: 'd1', name: 'Vice Grips 5' };
+
+  it('is a change of the app door only, with the input of the MCP tool', () => {
+    const listed = toolDefinitions(corpus, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'rename_item'
+    );
+    expect(listed && 'input_schema' in listed ? listed.input_schema.required : null).toEqual([
+      'kind',
+      'id',
+      'name',
+    ]);
+    expect(clientToolsFor('app').get('rename_item')?.kind).toBe('change');
+    expect(clientToolsFor('docs').has('rename_item')).toBe(false);
+    const names = toolDefinitions(corpus, true, 'docs').map((t) => ('name' in t ? t.name : ''));
+    expect(names).not.toContain('rename_item');
+  });
+
+  it('writes both names after Apply, and refuses a result past its schema', () => {
+    const tool = APP_CLIENT_TOOLS.get('rename_item');
+    if (!tool) throw new Error('no rename_item');
+    const data = { outcome: 'applied', kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' };
+    const run = clientRun(tool, input, { callId: 'c', status: 'shared', data });
+    expect(run?.content).toContain('"Vice Grips" to "Vice Grips 5"');
+    expect(
+      clientRun(tool, input, {
+        callId: 'c',
+        status: 'shared',
+        data: { ...data, to: 'x'.repeat(101) },
+      })
+    ).toBeNull();
+    expect(clientRun(tool, input, { callId: 'c', status: 'declined' })?.content).toContain(
+      'chose not to rename'
+    );
   });
 });

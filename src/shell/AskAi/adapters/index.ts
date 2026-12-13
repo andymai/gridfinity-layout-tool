@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, registerDesignRenamer } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
@@ -16,6 +16,8 @@ function layoutSituation(): AskAiSituation {
 }
 
 const layoutPreview = lazyCalls(() => import('./layoutPreview'));
+
+registerDesignRenamer(() => import('./designRename').then((module) => module.designRenamer));
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>

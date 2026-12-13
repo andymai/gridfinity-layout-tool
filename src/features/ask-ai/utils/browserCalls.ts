@@ -7,6 +7,7 @@ import {
   PROPOSE_DESIGN_CHANGES,
   READER_TOOL_NAMES,
   READ_PHOTO_OUTLINES,
+  RENAME_ITEM,
   formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
@@ -33,6 +34,7 @@ import type {
   ReadMyDesignData,
   ReadMyLayoutData,
   ReaderToolName,
+  RenameItemData,
 } from '@/agent/contract';
 import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
 import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
@@ -41,6 +43,7 @@ import { runDesignReaderTool } from '@/agent/reader/designs';
 import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
+import { prepareRenameCall } from './renameCalls';
 import type { DesignCallData } from './designCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
@@ -265,6 +268,7 @@ const CHANGES: ReadonlySet<string> = new Set([
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
+  RENAME_ITEM,
 ]);
 
 /**
@@ -318,6 +322,7 @@ async function prepareCall(
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
+  if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(() => unavailable);
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
       return (await prepareChange?.(call)) ?? designElsewhere(call);
@@ -390,6 +395,7 @@ export function prepareCalls(
     PROPOSE_BASEPLATE_CHANGES,
     PROPOSE_DESIGN_CHANGES,
     PROPOSE_CUTOUT_CHANGES,
+    RENAME_ITEM,
   ].filter((name) => count(name) > 0);
   const mixed = kinds.length > 1;
   const refusals: Readonly<Record<string, readonly [unknown, unknown]>> = {
@@ -398,6 +404,7 @@ export function prepareCalls(
     [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
     [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
     [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
+    [RENAME_ITEM]: [MIXED_RENAMES, SEVERAL_RENAMES],
   };
   const several: Readonly<Record<string, unknown>> = Object.fromEntries(
     kinds
@@ -471,6 +478,17 @@ const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
   path: null,
   reason:
     'Pocket changes go alone, with no layout, baseplate or other design change in the same request: each tool takes its own card. Send the pocket changes in a later request.',
+};
+
+const MIXED_RENAMES: RenameItemData = {
+  outcome: 'refused',
+  reason:
+    'A rename takes a card of its own, with no other change in the same request. Propose one of them now, and the other in a later answer.',
+};
+const SEVERAL_RENAMES: RenameItemData = {
+  outcome: 'refused',
+  reason:
+    'The app takes one rename at a time. Rename one item now, and the next in a later answer.',
 };
 
 /**

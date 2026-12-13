@@ -22,7 +22,6 @@ import {
   deleteLayoutWithEntry,
   duplicateLayoutEntry as duplicateLayoutStorage,
   switchActiveLayout,
-  renameLayoutEntry,
 } from '@/core/storage';
 import { setLayoutURL } from '@/shared/utils/url';
 import {
@@ -45,6 +44,7 @@ import { ok, err, OK, layoutLastEntity, layoutInvalidOperation, fromUnknown } fr
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { queueCatchUp } from './openLayoutCatchUp';
+import { renameLibraryLayout } from './renameLayout';
 
 type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
 
@@ -310,23 +310,12 @@ export function useLayoutSwitcher() {
 
   const renameLayout = useCallback(
     (id: LayoutId, newName: string): void => {
-      void queueLibraryWrite((library) => {
-        const result = renameLayoutEntry(id, newName, library);
-
-        if (isOk(result)) {
-          setLibrary(result.value);
-
-          if (id === useLayoutStore.getState().activeLayoutId) {
-            mutations.setName(newName);
-          }
-
-          trackLayoutAction('renamed');
-        } else {
-          addToast(t('toast.layoutRenameFailed'), 'error');
-        }
-      });
+      const failed = (): void => addToast(t('toast.layoutRenameFailed'), 'error');
+      void renameLibraryLayout(id, newName, mutations).then((result) => {
+        if (isErr(result)) failed();
+      }, failed);
     },
-    [setLibrary, addToast, t, mutations]
+    [addToast, t, mutations]
   );
 
   /**

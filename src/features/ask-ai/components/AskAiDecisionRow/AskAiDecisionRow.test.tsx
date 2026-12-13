@@ -218,4 +218,37 @@ describe('the Applied row of a design change', () => {
       expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
     });
   });
+
+  describe('a rename', () => {
+    const rename = { onTop: true, undo: vi.fn() };
+
+    beforeEach(() => {
+      rename.onTop = true;
+      rename.undo.mockClear();
+      registerChangeOwner('rename', {
+        subscribe: () => () => undefined,
+        build: () => null,
+        buildError: () => null,
+        canUndo: () => rename.onTop,
+        undo: rename.undo,
+      });
+      useAskAiDecisions
+        .getState()
+        .record('toolu_r', { outcome: 'applied', summary: 'Rename', tool: 'rename' });
+    });
+
+    it('offers its own Undo in any tool while the item has the new name', () => {
+      render(<AskAiDecisionRow callId="toolu_r" toolMode="designer" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(rename.undo).toHaveBeenCalledWith('toolu_r');
+      expect(useHistoryStore.getState().past).toHaveLength(0);
+    });
+
+    it('hides Undo once the item has another name', () => {
+      rename.onTop = false;
+      render(<AskAiDecisionRow callId="toolu_r" toolMode="layout" />);
+      expect(screen.getByText('Applied')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    });
+  });
 });

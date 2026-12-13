@@ -229,6 +229,13 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('names rename_item for a new name of a saved layout or design, in the app only', () => {
+    expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
+      'To rename a saved layout or bin design, call rename_item'
+    );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('rename_item');
+  });
+
   it('says that propose_changes changes an unsaved plan in place, until Save', () => {
     const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(rules).toContain(

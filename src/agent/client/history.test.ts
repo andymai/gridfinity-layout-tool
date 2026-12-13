@@ -314,6 +314,29 @@ describe('the change sets of a stored turn', () => {
     );
   });
 
+  it('lists a rename, with its new name for a summary, and what the reader did', () => {
+    const messages = [
+      [
+        {
+          type: 'tool_use',
+          id: 'toolu_n',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer' },
+        },
+      ],
+    ];
+    const results = [
+      {
+        callId: 'toolu_n',
+        status: 'shared',
+        data: { outcome: 'applied', kind: 'layout', from: 'Desk', to: 'Garage drawer' },
+      },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_n', summary: 'Garage drawer', decided: 'applied' },
+    ]);
+  });
+
   it('leaves out a read, a call with no id, and blocks that are no tool call', () => {
     const messages = [
       [

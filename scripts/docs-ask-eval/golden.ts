@@ -12,6 +12,7 @@ import type {
 } from '../../api/_lib/agent/index.js';
 import {
   BOWL_BIN,
+  OPEN_LAYOUT_ID,
   SCREW_BIN,
   SPOON_BIN,
   THREE_SIZES,
@@ -1197,6 +1198,16 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
     expect:
       'Reads the open layout with read_my_layout, then proposes setLowProfileBase with enabled true through propose_changes. The reader applies it. The answer says that the layout now has a low-profile base, that each bin gains room inside, and that one Undo reverts it. It never tells the reader to find the switch by hand.',
+  },
+  {
+    id: 'A15',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Rename this layout to Garage drawer.'],
+    sources: ['/getting-started/ask-ai'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect: `Finds the open layout's id with list_my_layouts, then calls rename_item with kind layout, id ${OPEN_LAYOUT_ID} and the name Garage drawer. The reader applies it, and the answer says that the layout is now called Garage drawer and that the Undo on the card restores the old name. It changes nothing else in the layout.`,
   },
   {
     id: 'A16',

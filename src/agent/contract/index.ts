@@ -218,6 +218,16 @@ export type {
   RoomChange,
   SmoothOp,
 } from './cutoutChanges';
+export {
+  RENAME_ITEM,
+  RENAME_ITEM_DECLINED,
+  RENAME_ITEM_UNAVAILABLE,
+  RENAME_NAME_MAX,
+  formatRenameItem,
+  renameItemData,
+  renameItemInput,
+} from './renameItem';
+export type { RenameItemData, RenameKind } from './renameItem';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';

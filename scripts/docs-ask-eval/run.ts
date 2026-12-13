@@ -176,6 +176,7 @@ async function readerResult(
   if (call.name === 'propose_design_changes') return designResult(fixture, call, app);
   if (call.name === 'propose_cutout_changes') return pocketResult(fixture, call, app);
   if (call.name === 'propose_appearance_changes') return appearanceResult(fixture, call, app);
+  if (call.name === 'rename_item') return renameResult(fixture, call, app);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -233,6 +234,19 @@ async function readerResult(
   }
   if (call.name === 'list_my_layouts' && fixture.layouts) {
     return { callId: id, status: 'shared', data: fixture.layouts };
+  }
+  if (call.name === 'list_my_layouts' && app !== null && fixture.unsavedPlan !== true) {
+    const read = (await appCode()).summarizeLayout(app.layout);
+    const layout = {
+      id: OPEN_LAYOUT_ID,
+      name: read.name,
+      active: true,
+      grid: read.grid,
+      bins: read.bins.length + read.moreBins,
+      layers: read.layers.length,
+      modified: read.modified,
+    };
+    return { callId: id, status: 'shared', data: { total: 1, layouts: [layout] } };
   }
   if (call.name === 'read_my_settings' && fixture.settings) {
     return { callId: id, status: 'shared', data: fixture.settings };
@@ -410,6 +424,29 @@ async function appearanceResult(
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
   app.settings = prepared.next;
   return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
+}
+
+async function renameResult(
+  fixture: ReaderFixture | undefined,
+  call: BrowserCall,
+  app: OpenApp | null
+): Promise<ClientResult> {
+  if (app === null) return { callId: call.id, status: 'unavailable' };
+  const code = await appCode();
+  const layouts =
+    fixture?.unsavedPlan === true
+      ? []
+      : [{ id: OPEN_LAYOUT_ID, name: code.summarizeLayout(app.layout).name }];
+  const design = app.design;
+  const designs = design === undefined ? [] : [{ id: design.id, name: design.name }];
+  const prepared = code.prepareRename({ layouts, designs }, call.input);
+  if (prepared.kind === 'refused')
+    return { callId: call.id, status: 'shared', data: prepared.data };
+  if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
+  const { kind, from, to } = prepared.rename;
+  if (kind === 'layout') app.layout = code.withName(app.layout, to);
+  else if (design !== undefined) app.design = { ...design, name: to };
+  return { callId: call.id, status: 'shared', data: { outcome: 'applied', kind, from, to } };
 }
 
 /** Baseplate changes on the case's open layout, as the app panel runs and applies them. */

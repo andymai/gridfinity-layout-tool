@@ -7584,6 +7584,7 @@ const en: Record<string, string> = {
   'askAi.step.proposeAppearanceChanges': 'Preparing changes to the appearance',
   'askAi.step.proposeDesignChanges': 'Preparing changes to your design',
   'askAi.step.proposeCutoutChanges': 'Preparing changes to your pockets',
+  'askAi.step.renameItem': 'Preparing a new name',
   'askAi.step.notShared': 'Not shared',
   'askAi.step.notApplied': 'Not applied',
   'askAi.read.layouts': 'Your saved layouts ({count})',
@@ -7655,6 +7656,13 @@ const en: Record<string, string> = {
   'askAi.appearance.newLayoutsOnly':
     'New layouts start from these defaults. The open layout stays as it is.',
   'askAi.appearance.squareBed': 'Same as width',
+  'askAi.rename.title': 'Rename to “{name}”',
+  'askAi.rename.kind': 'Item',
+  'askAi.rename.layout': 'Layout',
+  'askAi.rename.design': 'Bin design',
+  'askAi.rename.from': 'Old name',
+  'askAi.rename.to': 'New name',
+  'askAi.rename.undoFailed': 'Could not restore the old name. Try Undo again.',
   'askAi.change.previewingLayout': 'The grid shows these changes until you choose.',
   'askAi.change.previewingLayers':
     'The grid shows these changes one layer at a time. Switch layers to see them all.',

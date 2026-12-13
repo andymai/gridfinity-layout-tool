@@ -259,6 +259,36 @@ describe('AskAiRequestCard', () => {
     useSettingsStore.getState().resetSettingKeys(['theme']);
   });
 
+  it('applies a rename from any tool, with the kind and both names', () => {
+    const rename = request([
+      {
+        id: 'toolu_r',
+        kind: 'change',
+        title: 'Rename to “Vice Grips 5”',
+        preview: null,
+        data: {
+          tool: 'rename',
+          input: {},
+          rename: { kind: 'design', id: 'vice', from: 'Vice Grips', to: 'Vice Grips 5' },
+        },
+        unavailable: false,
+      },
+    ]);
+    for (const toolMode of ['layout', 'designer', 'baseplate'] as const) {
+      const onAnswer = vi.fn();
+      const { unmount } = render(
+        <AskAiRequestCard request={rename} onAnswer={onAnswer} toolMode={toolMode} />
+      );
+      expect(screen.getByText('Rename to “Vice Grips 5”')).toBeInTheDocument();
+      expect(screen.getByText('Bin design')).toBeInTheDocument();
+      expect(screen.getByText('Vice Grips')).toBeInTheDocument();
+      expect(screen.queryByText(/Switch to/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+      expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+      unmount();
+    }
+  });
+
   it('says what Apply does on the first change card, until the first Apply', () => {
     const change = request([
       {

@@ -63,6 +63,30 @@ describe('the shaped workbench', () => {
   });
 });
 
+describe('the rename of the open layout', () => {
+  it('opens the workbench in A15, which takes rename_item with its id, as the panel does', async () => {
+    const a15 = GOLDEN.find((golden) => golden.id === 'A15');
+    expect(a15).toMatchObject({ group: 'app', door: 'app', page: 'app/layout' });
+    expect(a15?.turns).toEqual(['Rename this layout to Garage drawer.']);
+    expect(a15?.reader).toMatchObject({ open: WORKBENCH, changes: 'apply' });
+    expect(a15?.expect).toContain(`rename_item with kind layout, id ${OPEN_LAYOUT_ID}`);
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const name = code.summarizeLayout(built.value.layout).name;
+    const prepared = code.prepareRename(
+      { layouts: [{ id: OPEN_LAYOUT_ID, name }], designs: [] },
+      { kind: 'layout', id: OPEN_LAYOUT_ID, name: 'Garage drawer' }
+    );
+    expect(prepared).toEqual({
+      kind: 'preview',
+      rename: { kind: 'layout', id: OPEN_LAYOUT_ID, from: name, to: 'Garage drawer' },
+    });
+    const renamed = code.withName(built.value.layout, 'Garage drawer');
+    expect(code.summarizeLayout(renamed).name).toBe('Garage drawer');
+  });
+});
+
 describe('the workbench in BP08', () => {
   it('takes a Low-profile base as the baseplate page does, and reads it after Apply', async () => {
     const bp08 = GOLDEN.find((golden) => golden.id === 'BP08');
