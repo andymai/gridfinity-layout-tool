@@ -85,8 +85,15 @@ export type PreparedDesign =
       /** The settings that Apply writes, each a whole top-level value as the write leaves it. */
       readonly patch: Settings;
       readonly changes: readonly SettingDiff[];
+      readonly more?: readonly MoreDesign[];
     }
   | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData };
+
+export interface MoreDesign {
+  readonly name: string;
+  readonly params: Settings;
+  readonly changes: readonly SettingDiff[];
+}
 
 const refused = (path: string | null, reason: string): PreparedDesign => ({
   kind: 'refused',
@@ -290,7 +297,33 @@ export function prepareDesignChanges(
   input: unknown,
   rules: DesignRules
 ): PreparedDesign {
-  return prepare(open, input, rules, true);
+  const first = prepare(open, input, rules, true);
+  if (first.kind !== 'preview') return first;
+  const parsed = proposeDesignChangesInput.safeParse(input);
+  if (!parsed.success || parsed.data.more === undefined) return first;
+  const { summary, more } = parsed.data;
+  const designs: MoreDesign[] = [];
+  for (const [index, design] of more.entries()) {
+    const one = { summary, target: first.target, ...design };
+    const prepared = prepare(open, one, rules, true);
+    if (prepared.kind === 'refused') return moreRefused(index, design.set, prepared.data);
+    designs.push({ name: design.name, params: prepared.params, changes: prepared.changes });
+  }
+  return { ...first, more: designs };
+}
+
+function moreRefused(
+  index: number,
+  set: readonly { readonly path: string }[],
+  data: ProposeDesignChangesData
+): PreparedDesign {
+  if (data.outcome !== 'refused') return refused(`more.${index}`, 'The design was refused.');
+  const named = data.path;
+  const exact = named === null ? -1 : set.findIndex((change) => change.path === named);
+  const at =
+    named === null || exact >= 0 ? exact : set.findIndex((change) => covers(change.path, named));
+  const where = at < 0 ? `more.${index}` : `more.${index}.set.${at}`;
+  return refused(where, named === null ? data.reason : `${named}: ${data.reason}`);
 }
 
 function prepare(
@@ -301,7 +334,12 @@ function prepare(
 ): PreparedDesign {
   const parsed = proposeDesignChangesInput.safeParse(input);
   if (!parsed.success) {
-    const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
+    const issue = parsed.error.issues.at(0);
+    if (issue?.path[0] === 'more' && issue.path.length > 1) {
+      const where = issue.path.map(String).join('.');
+      return refused(issue.path.slice(0, 4).map(String).join('.'), `${where}: ${issue.message}`);
+    }
+    const { path, reason } = issueRefusal(input, issue);
     return refused(path, reason);
   }
   const { target, name, set } = parsed.data;

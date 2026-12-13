@@ -692,6 +692,20 @@ const newDesignSubject: HostileSubject = {
   retarget: undefined,
 };
 
+const moreDesignsSubject: HostileSubject = {
+  ...newDesignSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (more designs)`,
+  named: () => 'more.0.set.0',
+  input: (edits, extra = {}) => ({
+    summary: 'Change it',
+    target: 'new',
+    name: 'Spice tray',
+    set: [{ path: 'height', value: 6 }],
+    more: [{ name: 'Spice tray 2', set: edits }],
+    ...extra,
+  }),
+};
+
 const copySubject: HostileSubject = {
   ...designSubject,
   name: `${PROPOSE_DESIGN_CHANGES} (copy)`,
@@ -858,6 +872,7 @@ describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(newDesignSubject);
+describeHostileProposals(moreDesignsSubject);
 describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
 describeHostileProposals(designPocketsSubject);

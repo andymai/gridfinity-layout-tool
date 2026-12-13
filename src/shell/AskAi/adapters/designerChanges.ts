@@ -264,6 +264,9 @@ export async function prepareDesignCall(
     changes: prepared.changes,
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     plan,
+    ...(prepared.more
+      ? { more: prepared.more.map(({ name, changes }) => ({ name, changes })) }
+      : {}),
     ...checks,
   };
   return { ...base, data, unavailable: false };
@@ -365,8 +368,7 @@ export async function applyDesignCall(
   if (data.target !== 'open' || open === null) {
     clearDesignCallPreview();
     const made = await createDesign(
-      prepared.name ?? 'Untitled',
-      prepared.params,
+      [{ name: prepared.name ?? 'Untitled', params: prepared.params }, ...(prepared.more ?? [])],
       copy ? data : null
     );
     Pockets.forgetPocketIds(call.id);

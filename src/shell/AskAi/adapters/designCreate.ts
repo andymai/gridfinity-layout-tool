@@ -6,6 +6,10 @@ import { loadDesign, saveDesign } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import {
+  registryParamsEntry,
+  upsertRegistryEntry,
+} from '@/features/bin-designer/store/customBinRegistry';
+import {
   buildDesignerUrl,
   dispatchSyntheticPopstate,
   isDesignerPath,
@@ -15,10 +19,14 @@ import type { Settings } from './designCallShared';
 
 type Kept = Pick<SavedDesign, 'exportFileNameConfig' | 'tags' | 'lineage'>;
 
-const refused = (reason: string): ProposeDesignChangesData => ({
+const refused = (
+  reason: string,
+  made: readonly { name: string; designId: string }[] = []
+): ProposeDesignChangesData => ({
   outcome: 'refused',
   path: null,
   reason,
+  ...(made.length > 0 ? { made: [...made] } : {}),
 });
 
 const MOVED = refused(
@@ -33,9 +41,13 @@ async function keptOf(source: DesignCallData | null): Promise<Kept> {
   return { exportFileNameConfig, tags, lineage };
 }
 
+export interface NewDesign {
+  readonly name: string;
+  readonly params: Settings;
+}
+
 export async function createDesign(
-  name: string,
-  params: Settings,
+  designs: readonly NewDesign[],
   source: DesignCallData | null
 ): Promise<ProposeDesignChangesData> {
   const designer = isDesignerPath();
@@ -49,24 +61,36 @@ export async function createDesign(
   if (!stays()) return MOVED;
   const kept = await keptOf(source);
   if (!stays()) return MOVED;
-  const saved = await saveDesign({
-    ...kept,
-    name,
-    params: params as unknown as BinParams,
-    thumbnail: null,
-  });
-  if (!isOk(saved)) return refused('The app could not save the new design.');
+  const made: { name: string; designId: string }[] = [];
+  for (const design of designs) {
+    const saved = await saveDesign({
+      ...kept,
+      name: design.name,
+      params: design.params as unknown as BinParams,
+      thumbnail: null,
+    });
+    if (!isOk(saved)) {
+      return refused(`The app could not save the new design ${JSON.stringify(design.name)}.`, made);
+    }
+    const entry = registryParamsEntry(saved.value);
+    if (entry !== null) upsertRegistryEntry(entry);
+    made.push({ name: design.name, designId: saved.value.id });
+  }
+  const first = made.at(0)?.designId;
+  if (first === undefined) return refused('The card held no design to make.');
   if (!stays()) {
     return refused(
-      `The app saved the copy with the id ${JSON.stringify(saved.value.id)}, but did not open it: the reader opened another design or left the bin designer meanwhile.`
+      'The app did not open the new design: the reader opened another design or left the bin designer while it saved.',
+      made
     );
   }
-  window.history.pushState({ designId: saved.value.id }, '', buildDesignerUrl(saved.value.id));
+  window.history.pushState({ designId: first }, '', buildDesignerUrl(first));
   dispatchSyntheticPopstate();
   return {
     outcome: 'applied',
     created: true,
-    designId: saved.value.id,
+    designId: first,
+    ...(made.length > 1 ? { designIds: made.map((design) => design.designId) } : {}),
     resized: 0,
     unlinked: 0,
   };

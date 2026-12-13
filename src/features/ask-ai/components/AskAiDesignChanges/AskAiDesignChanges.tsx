@@ -42,6 +42,23 @@ export function AskAiDesignChanges({
     () => (pockets ? [] : designRows(data?.changes ?? [], t)),
     [data, pockets, t]
   );
+  const designs = useMemo(
+    () =>
+      data?.more === undefined || data.more.length === 0
+        ? []
+        : [
+            { name: data.name ?? '', groups },
+            ...data.more.map((design) => ({
+              name: design.name,
+              groups: designRows(design.changes, t),
+            })),
+          ],
+    [data, groups, t]
+  );
+  const heading = (name: string): string =>
+    data?.target === 'copy'
+      ? t('askAi.change.copyDesign', { name, source: data.source ?? '' })
+      : t('askAi.change.newDesign', { name });
   const pocketLines = useMemo(
     () => pocketRows((pockets ? data.changes : data?.pocketChanges) ?? [], t),
     [data, pockets, t]
@@ -77,17 +94,23 @@ export function AskAiDesignChanges({
     : [];
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
-      {data?.target === 'new' && (
-        <p className="text-xs font-medium text-content">
-          {t('askAi.change.newDesign', { name: data.name ?? '' })}
-        </p>
+      {designs.length > 0 ? (
+        <ul className="space-y-2.5">
+          {designs.map((design, index) => (
+            <li key={index} data-design={design.name} className="space-y-1.5">
+              <p className="text-xs font-medium text-content">{heading(design.name)}</p>
+              <AskAiSettingGroups groups={design.groups} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          {data !== null && data.target !== 'open' && (
+            <p className="text-xs font-medium text-content">{heading(data.name ?? '')}</p>
+          )}
+          <AskAiSettingGroups groups={groups} />
+        </>
       )}
-      {data?.target === 'copy' && (
-        <p className="text-xs font-medium text-content">
-          {t('askAi.change.copyDesign', { name: data.name ?? '', source: data.source ?? '' })}
-        </p>
-      )}
-      <AskAiSettingGroups groups={groups} />
       {pocketLines.length > 0 && (
         <ul className="space-y-1 text-xs">
           {pocketLines.map((row) => (

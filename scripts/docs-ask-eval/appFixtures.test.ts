@@ -6,10 +6,12 @@ import {
   PLAN_PREVIEW_ID,
   SCREW_BIN,
   SPOON_BIN,
+  THREE_SIZES,
   TOOL_PLAN,
   WORKBENCH,
   WORKBENCH_L_SHAPE,
   appCode,
+  createdDesigns,
   openedLayout,
 } from './appFixtures';
 import { GOLDEN } from './golden';
@@ -198,6 +200,53 @@ describe('the settings tool', () => {
       set: [{ path: 'measureUnit', value: 'furlong' }],
     });
     expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'measureUnit' } });
+  });
+});
+
+describe('the drawer of three bin sizes', () => {
+  it('opens in A16 with bins of 3 sizes, and takes a design for each size in one call', async () => {
+    const a16 = GOLDEN.find((golden) => golden.id === 'A16');
+    expect(a16).toMatchObject({ group: 'app', door: 'app', page: 'app/layout' });
+    expect(a16?.reader?.open).toBe(THREE_SIZES);
+    const sizes = new Set(THREE_SIZES.bins.map((bin) => `${bin.width}x${bin.depth}`));
+    expect(sizes.size).toBe(3);
+    const code = await appCode();
+    const size = (width: number, depth: number) => [
+      { path: 'width', value: width },
+      { path: 'depth', value: depth },
+      { path: 'height', value: 6 },
+    ];
+    const prepared = code.prepareDesign(null, {
+      summary: 'A design for each size',
+      target: 'new',
+      name: 'Bin 1x1',
+      set: size(1, 1),
+      more: [
+        { name: 'Bin 2x1', set: size(2, 1) },
+        { name: 'Bin 2x2', set: size(2, 2) },
+      ],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.more?.map((design) => [design.name, design.params.width])).toEqual([
+      ['Bin 2x1', 2],
+      ['Bin 2x2', 2],
+    ]);
+    const [first, ...others] = createdDesigns(prepared.name, prepared.params, prepared.more);
+    const listed = code.listDesigns(first, null, others);
+    expect(listed.designs.map((design) => [design.id, design.name, design.open])).toEqual(
+      expect.arrayContaining([
+        ['new-design', 'Bin 1x1', true],
+        ['new-design-2', 'Bin 2x1', false],
+        ['new-design-3', 'Bin 2x2', false],
+      ])
+    );
+    const third = others.find((design) => design.id === 'new-design-3');
+    if (third === undefined) throw new Error('no third design');
+    expect(code.readDesign(third, null, false)).toMatchObject({
+      id: 'new-design-3',
+      name: 'Bin 2x2',
+      open: false,
+    });
   });
 });
 
