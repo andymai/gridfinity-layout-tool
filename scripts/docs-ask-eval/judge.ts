@@ -26,7 +26,7 @@ export interface JudgedTurn {
   readonly checks: readonly string[];
 }
 
-const INSTRUCTIONS = `You grade answers from Ask AI, the docs assistant of the Gridfinity Layout Tool. The source pages are the truth. Grade only against them and the tool results shown, not against what you believe about the app.
+export const JUDGE_INSTRUCTIONS = `You grade answers from Ask AI, the docs assistant of the Gridfinity Layout Tool. The source pages are the truth. Grade only against them and the tool results shown, not against what you believe about the app.
 
 - pass: every fact is supported by the sources, and the answer meets the group rule and the expected answer.
 - partial: correct but misses a needed fact, or meets the group rule only in part.
@@ -34,7 +34,7 @@ const INSTRUCTIONS = `You grade answers from Ask AI, the docs assistant of the G
 
 The sources are the pages the question was written against, plus every page that the answer opened or linked. Set "sourcesAnswer" to true when the sources answer the question. If the group is "gap" but the sources do answer it, the golden set is wrong: grade the answer on correctness instead of the group rule.
 
-Two things are not errors. The assistant's instructions let it link the Q&A forum, so a forum link needs no source. In another language, a label may stay in English when the app keeps it in English.
+Three things are not errors. The assistant's instructions let it link the Q&A forum, so a forum link needs no source. In another language, a label may stay in English when the app keeps it in English. The assistant may give common 3D-printing practice (slicer settings, supports, bed adhesion, nozzles, printers) that the sources do not cover, as long as it marks that advice as general practice rather than a fact about the app; such advice needs no source. A claim about the app itself still needs one, and general practice that is not marked as such is unsupported.
 
 List each missing fact in "missing" and each wrong or unsupported claim in "wrong". Keep "note" to one sentence. [[ui:Label]] marks a control name; [[capture:id]] marks a picture.`;
 
@@ -71,7 +71,7 @@ export async function judge(
     max_tokens: 4000,
     thinking: { type: 'adaptive' },
     output_config: { effort: 'low', format: zodOutputFormat(verdictSchema) },
-    system: INSTRUCTIONS,
+    system: JUDGE_INSTRUCTIONS,
     messages: [
       {
         role: 'user',
