@@ -12,7 +12,6 @@ import { SegmentedControl, Stepper } from '@/design-system';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import type { SegmentedControlOption } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge';
 
 const SIDES: readonly SlantSide[] = ['back', 'front', 'left', 'right'];
 const DEFAULT_ANGLE_DEG = 45;
@@ -40,7 +39,6 @@ export function SlantedRowControls({ size = 'md' }: { size?: 'md' | 'lg' }) {
       <FeatureToggle
         variant={size === 'lg' ? 'mobile' : 'desktop'}
         label={t('layers.slantedRow.title')}
-        badge={<ExperimentalBadge />}
         checked={paintSlant !== null}
         onChange={() =>
           setPaintSlant(paintSlant === null ? { angleDeg: DEFAULT_ANGLE_DEG, side: 'back' } : null)
