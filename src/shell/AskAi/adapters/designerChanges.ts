@@ -23,8 +23,8 @@ import { designId as toDesignId } from '@/core/types';
 import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
-import { saveDesign, useDesignerStore } from '@/features/bin-designer';
-import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
+import { useDesignerStore } from '@/features/bin-designer';
+import { createDesign } from './designCreate';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 // The controller, not designPreviewApi: a second importer moves the API into the startup chunk.
 import {
@@ -52,7 +52,6 @@ import type { Size } from './designPlacement';
 import { getEnglishTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
-import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
@@ -339,33 +338,6 @@ function resizeLinked(
   return { resized, unlinked };
 }
 
-async function createDesign(name: string, params: Settings): Promise<ProposeDesignChangesData> {
-  // The open design shows the new one as a preview; the new design opens in its place.
-  clearDesignCallPreview();
-  if (!(await settleDesignSaves())) {
-    return refusal(
-      null,
-      'The edits to the open design did not save, so the app made no new design. Nothing changed.'
-    );
-  }
-  const saved = await saveDesign({
-    name,
-    params: params as unknown as BinParams,
-    thumbnail: null,
-    exportFileNameConfig: null,
-  });
-  if (!isOk(saved)) return refusal(null, 'The app could not save the new design.');
-  window.history.pushState({ designId: saved.value.id }, '', buildDesignerUrl(saved.value.id));
-  dispatchSyntheticPopstate();
-  return {
-    outcome: 'applied',
-    created: true,
-    designId: saved.value.id,
-    resized: 0,
-    unlinked: 0,
-  };
-}
-
 /**
  * Applies a design change that the reader approved. The changes run again on
  * the design as it is now; the designer writes them in one transaction, so
@@ -391,7 +363,12 @@ export async function applyDesignCall(
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
   }
   if (data.target !== 'open' || open === null) {
-    const made = await createDesign(prepared.name ?? 'Untitled', prepared.params);
+    clearDesignCallPreview();
+    const made = await createDesign(
+      prepared.name ?? 'Untitled',
+      prepared.params,
+      copy ? data : null
+    );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;
     const from = copy ? ((open?.params ?? null) as BinParams | null) : null;

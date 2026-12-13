@@ -32,9 +32,12 @@ vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) 
   };
 });
 const collab = vi.hoisted(() => ({ isCollaborative: false }));
-const gate = vi.hoisted(() => ({ saved: true }));
+const gate = vi.hoisted(() => ({ saved: true, onSettle: (): void => undefined }));
 vi.mock('@/features/bin-designer/hooks/designSaveGate', () => ({
-  settleDesignSaves: () => Promise.resolve(gate.saved),
+  settleDesignSaves: () => {
+    gate.onSettle();
+    return Promise.resolve(gate.saved);
+  },
 }));
 vi.mock('@/shared/hooks/useCollabMode', async (importOriginal) => ({
   ...(await importOriginal<typeof CollabMode>()),
@@ -74,6 +77,8 @@ beforeEach(async () => {
   checks.fail = false;
   collab.isCollaborative = false;
   gate.saved = true;
+  gate.onSettle = () => undefined;
+  window.history.replaceState({}, '', '/');
   resetAllStores();
   useHistoryStore.getState().clear();
   localStorage.clear();
@@ -374,6 +379,54 @@ describe('a copy of the open design', () => {
     expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
       outcome: 'refused',
     });
+  });
+
+  it('carries the tags, credit and export naming of the original, but not its published id', async () => {
+    const original = await openViceGrips();
+    const stored = await loadDesign(original);
+    if (!isOk(stored)) throw new Error('not loaded');
+    const lineage = {
+      parentId: 'c1',
+      rootId: 'c0',
+      parentName: 'Pliers',
+      parentAuthorName: 'Ada',
+      rootAuthorName: 'Grace',
+    };
+    const exportFileNameConfig = { style: 'custom' as const, customName: 'grips' };
+    await saveDesign({
+      ...stored.value,
+      tags: ['tools'],
+      lineage,
+      exportFileNameConfig,
+      publishedId: 'pub1',
+    });
+    const card = await prepared(copy([{ path: 'width', value: 6 }]));
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    if (made.outcome !== 'applied' || made.designId === undefined) throw new Error('no copy');
+    const loaded = await loadDesign(designId(made.designId));
+    if (!isOk(loaded)) throw new Error('not loaded');
+    expect(loaded.value).toMatchObject({ tags: ['tools'], lineage, exportFileNameConfig });
+    expect(loaded.value.publishedId).toBeUndefined();
+  });
+
+  it('does not open the copy when the reader opened another design while it saved', async () => {
+    await openViceGrips();
+    window.history.pushState({}, '', '/designer');
+    const card = await prepared(copy([{ path: 'width', value: 6 }]));
+    gate.onSettle = () => useDesignerStore.setState({ currentDesignId: 'd2' });
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(made).toMatchObject({ outcome: 'refused' });
+    expect(window.location.search).toBe('');
+  });
+
+  it('does not open the copy when the reader left the designer while it saved', async () => {
+    await openViceGrips();
+    window.history.pushState({}, '', '/designer');
+    const card = await prepared(copy([{ path: 'width', value: 6 }]));
+    gate.onSettle = () => window.history.pushState({}, '', '/');
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(made).toMatchObject({ outcome: 'refused' });
+    expect(window.location.pathname).toBe('/');
   });
 });
 
