@@ -3,7 +3,7 @@ import type { SettingsCatalogEntry } from '@/agent/contract';
 import { catalogValue, prepareAppearanceChanges } from './appearanceChanges';
 import type { AppearanceSettings } from './appearanceChanges';
 
-const base = { path: 'x', tab: 'general', previewable: false } as const;
+const base = { path: 'x', tab: 'general', label: 'x', previewable: false } as const;
 const level: SettingsCatalogEntry = { ...base, kind: 'number', min: 10, max: 100, step: 5 };
 const flag: SettingsCatalogEntry = { ...base, kind: 'boolean' };
 const folder: SettingsCatalogEntry = {

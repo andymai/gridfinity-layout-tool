@@ -68,6 +68,21 @@ describe('AskAiAppearanceChanges', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('lists the theme and the density under the Appearance heading, and previews the theme', () => {
+    const waiting = card([
+      { path: 'theme', value: 'light' },
+      { path: 'uiDensity', value: 'compact' },
+    ]);
+    act(() => showAppearancePreview(waiting));
+    render(<AskAiAppearanceChanges call={waiting} previewing toolMode="layout" />);
+    expect(screen.getByText('Appearance')).toBeInTheDocument();
+    expect(screen.getByText('Theme')).toBeInTheDocument();
+    expect(screen.getByText('UI density')).toBeInTheDocument();
+    expect(screen.getByText('Compact')).toBeInTheDocument();
+    expect(screen.getByText('The UI density changes when you apply.')).toBeInTheDocument();
+    expect(screen.getByText('The app shows these changes until you choose.')).toBeInTheDocument();
+  });
+
   it('says that the density changes at Apply', () => {
     render(
       <AskAiAppearanceChanges

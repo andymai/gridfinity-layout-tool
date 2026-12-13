@@ -7,8 +7,8 @@ import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import { isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
+import type { UserSettings } from '@/core/store/settings.types';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import type { ShownAppearance } from '@/shared/hooks/appearancePreview';
 import { registerChangeOwner } from '../adapter';
 
 /** What an appearance change carries to the card and to Apply. */
@@ -22,10 +22,10 @@ export interface AppearanceCallData {
 export const isAppearanceCall = (call: PreparedCall): boolean =>
   (call.data as { tool?: unknown } | null)?.tool === 'appearance';
 
-function saved(): AppearanceSettings {
-  const { theme, accentColor, uiDensity, previewBackground } = useSettingsStore.getState().settings;
-  return { theme, accentColor, uiDensity, previewBackground };
-}
+export const catalogSettings = (settings: UserSettings): AppearanceSettings =>
+  Object.fromEntries(APPEARANCE_SETTINGS.map((key) => [key, settings[key]])) as AppearanceSettings;
+
+const saved = (): AppearanceSettings => catalogSettings(useSettingsStore.getState().settings);
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -55,9 +55,6 @@ export function currentAppearanceChange(call: PreparedCall): PreparedAppearance 
   return data === null ? null : prepareAppearanceChanges(saved(), data.input);
 }
 
-// The density moves the whole panel, so it changes only at Apply.
-const SHOWN: readonly (keyof ShownAppearance)[] = ['theme', 'accentColor', 'previewBackground'];
-
 // Cards whose preview a hand edit ended, by call id: a new copy of the call must not show it again.
 const handEdited = new Set<string>();
 
@@ -75,10 +72,11 @@ export function showAppearancePreview(call: PreparedCall): void {
     return;
   }
   const moved = new Set(prepared.changes.map((change) => change.path));
-  const shown = Object.fromEntries(
-    SHOWN.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
+  setAppearancePreview(
+    Object.fromEntries(
+      APPEARANCE_SETTINGS.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
+    )
   );
-  setAppearancePreview(Object.keys(shown).length === 0 ? null : shown);
 }
 
 function write(values: AppearanceSettings): Result<void, StorageError> {

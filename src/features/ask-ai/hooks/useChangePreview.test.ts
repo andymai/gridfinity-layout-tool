@@ -103,7 +103,7 @@ describe('useChangePreview', () => {
 
     afterEach(() => {
       setAppearancePreview(null);
-      useSettingsStore.getState().resetSettingKeys(['theme', 'accentColor']);
+      useSettingsStore.getState().resetSettingKeys(['theme', 'accentColor', 'uiDensity']);
     });
 
     it('shows in any tool, past the tool adapter, until the wait ends', () => {
@@ -164,6 +164,15 @@ describe('useChangePreview', () => {
       rerender({ exchanges: [exchange('asking', lighter('toolu_h'))] });
       expect(shownAppearance('theme')).toBe('dark');
       expect(shownAppearance('accentColor')).toBe('rose');
+    });
+
+    it('ends at a hand edit of a catalog setting that it does not preview', () => {
+      renderHook(() =>
+        useChangePreview([exchange('asking', lighter('toolu_d'))], adapter(), 'layout')
+      );
+      expect(shownAppearance('theme')).toBe('light');
+      useSettingsStore.getState().updateSetting('uiDensity', 'comfortable');
+      expect(shownAppearance('theme')).toBe('dark');
     });
   });
 });

@@ -1,9 +1,11 @@
 import { create } from 'zustand';
+import { isPreviewable } from '@/shared/schema/settingsCatalog';
+import type { AppearanceSetting, PreviewableSetting } from '@/shared/schema/settingsCatalog';
 import { useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
 
-/** The appearance settings that Ask AI can show before the reader applies them. */
-export type ShownAppearance = Pick<UserSettings, 'theme' | 'accentColor' | 'previewBackground'>;
+/** The settings that Ask AI can show before the reader applies them. */
+export type ShownAppearance = Pick<UserSettings, PreviewableSetting>;
 
 /**
  * Values that a waiting Ask AI card shows over the saved settings. Nothing
@@ -14,8 +16,14 @@ const usePreviewStore = create<{ shown: Partial<ShownAppearance> | null }>()(() 
   shown: null,
 }));
 
-export function setAppearancePreview(shown: Partial<ShownAppearance> | null): void {
-  usePreviewStore.setState({ shown });
+/** A setting that is not previewable waits for Apply, so it is left out. */
+export function setAppearancePreview(
+  proposed: Partial<Pick<UserSettings, AppearanceSetting>> | null
+): void {
+  const entries = Object.entries(proposed ?? {}).filter(([key]) => isPreviewable(key));
+  usePreviewStore.setState({
+    shown: entries.length === 0 ? null : (Object.fromEntries(entries) as Partial<ShownAppearance>),
+  });
 }
 
 export function isAppearancePreviewShown(): boolean {
@@ -26,7 +34,7 @@ export function useAppearancePreviewShown(): boolean {
   return usePreviewStore((s) => s.shown !== null);
 }
 
-/** What the screen shows for an appearance setting: the preview, else the saved value. */
+/** What the screen shows for a previewable setting: the preview, else the saved value. */
 export function useShownAppearance<K extends keyof ShownAppearance>(key: K): ShownAppearance[K] {
   const saved = useSettingsStore((s) => s.settings[key]);
   const shown = usePreviewStore((s) => s.shown?.[key]);

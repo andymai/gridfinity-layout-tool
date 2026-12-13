@@ -1,0 +1,131 @@
+// Free of zod, so the startup code that shows a preview can read the catalog.
+
+export const THEMES = ['dark', 'light', 'system'] as const;
+export const ACCENT_COLORS = ['amber', 'rose', 'fuchsia', 'emerald', 'sky', 'violet'] as const;
+export const UI_DENSITIES = ['compact', 'default', 'comfortable'] as const;
+
+/** The tabs of the Settings dialog, in its order (`TAB_DEFINITIONS` in the shell, which the contract may not import). */
+export const SETTINGS_TABS = [
+  'general',
+  'appearance',
+  'accessibility',
+  'defaults',
+  'print',
+  'categories',
+  'account',
+  'privacy',
+  'storage',
+  'exports',
+  'integrations',
+  'labs',
+] as const;
+export type SettingsCatalogTab = (typeof SETTINGS_TABS)[number];
+
+interface CatalogEntryBase {
+  readonly path: string;
+  readonly tab: SettingsCatalogTab;
+  /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
+  readonly label: string;
+  /** True when the app can show the setting before Apply. */
+  readonly previewable: boolean;
+  /** What the setting does, when its name does not say it, for the tool's description. */
+  readonly about?: string;
+}
+
+export type SettingsCatalogEntry =
+  | (CatalogEntryBase & { readonly kind: 'enum'; readonly values: readonly string[] })
+  | (CatalogEntryBase & {
+      readonly kind: 'number';
+      readonly min: number;
+      readonly max: number;
+      readonly step: number;
+    })
+  | (CatalogEntryBase & { readonly kind: 'boolean' })
+  | (CatalogEntryBase & {
+      readonly kind: 'string';
+      readonly nullable: boolean;
+      /** Words that the setting takes as they are. */
+      readonly values: readonly string[];
+      /** A free form that the setting also takes, in its stored form. */
+      readonly format: 'hexColor' | null;
+      /** The values in words, for the tool's description and its refusals. */
+      readonly takes: string;
+    });
+
+export const SETTINGS_CATALOG = [
+  {
+    path: 'theme',
+    kind: 'enum',
+    values: THEMES,
+    tab: 'appearance',
+    label: 'settings.theme',
+    previewable: true,
+  },
+  {
+    path: 'accentColor',
+    kind: 'enum',
+    values: ACCENT_COLORS,
+    tab: 'appearance',
+    label: 'settings.accentColor',
+    previewable: true,
+    about: 'buttons and other controls',
+  },
+  {
+    path: 'uiDensity',
+    kind: 'enum',
+    values: UI_DENSITIES,
+    tab: 'appearance',
+    label: 'settings.uiDensity',
+    // It moves the whole panel, the card included, so it waits for Apply.
+    previewable: false,
+    about: 'spacing and text size',
+  },
+  {
+    path: 'previewBackground',
+    kind: 'string',
+    nullable: false,
+    values: ['theme'],
+    format: 'hexColor',
+    takes: 'theme, or a hex color such as #3d5a80',
+    tab: 'appearance',
+    label: 'settings.previewBackground',
+    previewable: true,
+    about: 'behind the model in the bin designer and baseplate 3D previews',
+  },
+] as const satisfies readonly SettingsCatalogEntry[];
+
+type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
+export type AppearanceSetting = CatalogEntries['path'];
+export type PreviewableSetting = Extract<CatalogEntries, { readonly previewable: true }>['path'];
+
+export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
+  AppearanceSetting,
+  ...AppearanceSetting[],
+];
+
+const PREVIEWABLE: ReadonlySet<string> = new Set(
+  SETTINGS_CATALOG.filter((entry: SettingsCatalogEntry) => entry.previewable).map(
+    (entry) => entry.path
+  )
+);
+
+export const isPreviewable = (path: string): path is PreviewableSetting => PREVIEWABLE.has(path);
+
+export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
+  const entry = SETTINGS_CATALOG.find((candidate) => candidate.path === path);
+  if (entry === undefined) throw new Error(`No catalog entry for ${path}`);
+  return entry;
+}
+
+export function catalogTakes(entry: SettingsCatalogEntry): string {
+  switch (entry.kind) {
+    case 'enum':
+      return entry.values.join(', ');
+    case 'number':
+      return `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
+    case 'boolean':
+      return 'true or false';
+    case 'string':
+      return entry.nullable ? `${entry.takes}, or null` : entry.takes;
+  }
+}

@@ -1,6 +1,9 @@
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import { sameSettings } from '@/agent/changes/settingsPatch';
+import { SETTINGS_CATALOG, SETTINGS_TABS } from '@/agent/contract';
+import type { SettingsCatalogEntry } from '@/agent/contract';
 import type { TFunction } from '@/i18n';
+import { PREVIEW_BACKGROUND_PRESETS } from '@/shared/utils/previewBackground';
 import {
   DESIGNER_PANEL_GROUPS,
   designerPanelGroupOf,
@@ -108,7 +111,8 @@ function groupRows(
   groupOf: (change: SettingDiff) => string,
   label: (path: string) => string,
   heading: (group: string) => string,
-  t: TFunction
+  t: TFunction,
+  shown: (path: string, value: unknown) => string = (_path, value) => settingValue(value, t)
 ): SettingRowGroup[] {
   const byGroup = new Map<string, SettingRow[]>();
   for (const change of changes) {
@@ -117,8 +121,8 @@ function groupRows(
     rows.push({
       path: change.path,
       label: label(change.path),
-      from: settingValue(change.from, t),
-      to: settingValue(change.to, t),
+      from: shown(change.path, change.from),
+      to: shown(change.path, change.to),
     });
     byGroup.set(group, rows);
   }
@@ -137,6 +141,41 @@ export function baseplateRows(changes: readonly SettingDiff[], t: TFunction): Se
     (path) => settingLabel(path, t),
     (group) => t(`askAi.setting.group.${group}`),
     t
+  );
+}
+
+function catalogValueLabel(
+  entry: SettingsCatalogEntry | undefined,
+  value: unknown,
+  t: TFunction
+): string {
+  if (entry?.kind === 'enum') return t(`${entry.label}.${String(value)}`);
+  if (entry?.kind === 'string' && entry.format === 'hexColor') {
+    const preset = PREVIEW_BACKGROUND_PRESETS.find((candidate) => candidate.value === value);
+    if (preset) return t(preset.nameKey);
+  }
+  return settingValue(value, t);
+}
+
+/** Catalog settings, grouped by the Settings tab that holds them, each by its control's label. */
+export function catalogRows(
+  changes: readonly SettingDiff[],
+  t: TFunction,
+  catalog: readonly SettingsCatalogEntry[] = SETTINGS_CATALOG
+): SettingRowGroup[] {
+  const entryOf = (path: string): SettingsCatalogEntry | undefined =>
+    catalog.find((entry) => entry.path === path);
+  return groupRows(
+    changes,
+    SETTINGS_TABS,
+    (change) => entryOf(change.path)?.tab ?? 'general',
+    (path) => {
+      const entry = entryOf(path);
+      return entry === undefined ? named(path) : t(entry.label);
+    },
+    (tab) => t(`settings.tabs.${tab}`),
+    t,
+    (path, value) => catalogValueLabel(entryOf(path), value, t)
   );
 }
 
