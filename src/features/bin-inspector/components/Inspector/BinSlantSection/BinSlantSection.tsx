@@ -10,7 +10,6 @@ import { Button, SegmentedControl, Stepper } from '@/design-system';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import type { SegmentedControlOption } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge';
 import { SLANT_MIN_DEG, useBinSlantSection } from './useBinSlantSection';
 
 const SIDES: readonly SlantSide[] = ['back', 'front', 'left', 'right'];
@@ -43,7 +42,6 @@ export function BinSlantSection({ bin, layout, variant }: BinSlantSectionProps) 
             className={`${isMobile ? 'text-sm' : 'text-xs'} flex items-center gap-1.5 px-2 text-content-tertiary`}
           >
             {t('binDesigner.slant.title')}
-            <ExperimentalBadge />
           </div>
           <p className={`${hint} text-content-disabled`}>
             {t('inspector.slant.fromDesign', {
@@ -56,7 +54,6 @@ export function BinSlantSection({ bin, layout, variant }: BinSlantSectionProps) 
         <FeatureToggle
           variant={variant}
           label={t('binDesigner.slant.title')}
-          badge={<ExperimentalBadge />}
           checked={state.placed !== undefined}
           disabled={state.heldBy !== null && state.placed === undefined}
           onChange={() => handlers.toggle(state.placed === undefined)}
