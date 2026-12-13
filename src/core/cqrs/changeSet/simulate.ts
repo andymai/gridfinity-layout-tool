@@ -21,7 +21,7 @@ import { updateBin } from '../v2/domain/bin/updateBin';
 import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
 import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
-import { setLowProfileBase } from '../v2/domain/layout/setLowProfileBase';
+import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { changeSetSchema } from './schema';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
