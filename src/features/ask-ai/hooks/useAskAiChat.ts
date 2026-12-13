@@ -20,6 +20,7 @@ import type { AskAiMode } from '../utils/askAiMode';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
+import { applyRenameCall, isRenameCall } from '../utils/renameCalls';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
@@ -101,6 +102,16 @@ export function useChatBridge(
             useAskAiDecisions
               .getState()
               .record(call.id, { outcome: 'applied', summary: call.title, tool: 'appearance' });
+          }
+          return result;
+        }
+        if (isRenameCall(call)) {
+          const result = await applyRenameCall(call, mutations);
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions
+              .getState()
+              .record(call.id, { outcome: 'applied', summary: call.title, tool: 'rename' });
           }
           return result;
         }

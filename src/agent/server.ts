@@ -106,6 +106,14 @@ export {
 } from './contract/appearanceChanges';
 export type { ProposeAppearanceChangesData } from './contract/appearanceChanges';
 export {
+  RENAME_ITEM,
+  RENAME_ITEM_DECLINED,
+  RENAME_ITEM_UNAVAILABLE,
+  formatRenameItem,
+  renameItemData,
+} from './contract/renameItem';
+export type { RenameItemData } from './contract/renameItem';
+export {
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,

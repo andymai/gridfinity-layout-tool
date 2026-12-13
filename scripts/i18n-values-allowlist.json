@@ -276,6 +276,7 @@
     "layers.rectangles",
     "layouts.announce.fallbackName",
     "layouts.announce.fallbackNameCapitalized",
+    "askAi.rename.layout",
     "layouts.import.placeholder",
     "layouts.layoutJson",
     "layouts.layouts",

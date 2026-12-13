@@ -52,7 +52,7 @@ export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiD
   const appearance = decision?.tool === 'appearance';
   const onTop = design
     ? ownerOnTop && toolMode === 'designer' && decision.created !== true
-    : appearance
+    : appearance || decision?.tool === 'rename'
       ? ownerOnTop
       : layoutOnTop;
   // In a shared live room a restore can drop the others' edits, which skip the

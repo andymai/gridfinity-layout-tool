@@ -323,6 +323,7 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'propose_baseplate_changes',
   'propose_design_changes',
   'propose_cutout_changes',
+  'rename_item',
 ]);
 
 /** What the reader did with a change set. Created: the set made a new design. */
@@ -350,7 +351,8 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       const { id } = block;
       if (block.type !== 'tool_use' || !CHANGE_TOOLS.has(block.name)) return [];
       if (typeof id !== 'string') return [];
-      const summary = isRecord(block.input) ? block.input.summary : undefined;
+      const input = isRecord(block.input) ? block.input : undefined;
+      const summary = block.name === 'rename_item' ? input?.name : input?.summary;
       const decided = decidedOf(results.find((result) => result.callId === id));
       return [
         {

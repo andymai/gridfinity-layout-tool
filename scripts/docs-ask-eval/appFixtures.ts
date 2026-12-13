@@ -20,6 +20,7 @@ import type {
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
   ReadMyCutoutsData,
+  RenameItemData,
 } from '../../api/_lib/agent/index.js';
 
 /** A layout as the app stores it; the eval only passes it between these calls. */
@@ -70,6 +71,24 @@ interface AppCode {
   appSettings(): AppSettings;
   prepareAppearance(settings: AppSettings, input: unknown): PreparedAppearance;
   readSettings(settings: AppSettings): MySettingsData;
+  prepareRename(items: NamedItems, input: unknown): PreparedRename;
+  withName(layout: AppLayout, name: string): AppLayout;
+}
+
+interface NamedItems {
+  readonly layouts: readonly { readonly id: string; readonly name: string }[];
+  readonly designs: readonly { readonly id: string; readonly name: string }[];
+}
+
+export type PreparedRename =
+  | {
+      kind: 'preview';
+      rename: { kind: 'layout' | 'design'; id: string; from: string; to: string };
+    }
+  | { kind: 'refused'; data: RenameItemData };
+
+interface RenameCode {
+  prepareRename(items: NamedItems, input: unknown): PreparedRename;
 }
 
 export type AppSettings = Readonly<Record<string, unknown>>;
@@ -205,6 +224,7 @@ const SETTINGS = [
   'src/core/storage/index.ts',
 ];
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
+const RENAME = 'src/agent/reader/renameItem.ts';
 
 interface DesignCode {
   summarizeDesign(
@@ -260,6 +280,7 @@ export function appCode(): Promise<AppCode> {
       appearance,
       stored,
       findingDiff,
+      rename,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -270,6 +291,7 @@ export function appCode(): Promise<AppCode> {
         ...POCKETS,
         ...SETTINGS,
         FINDING_DIFF,
+        RENAME,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -292,6 +314,7 @@ export function appCode(): Promise<AppCode> {
       AppearanceCode,
       { printerSettingsFrom(stored: unknown): unknown },
       { addedFindings(before: readonly Membered[], after: readonly Membered[]): Membered[] },
+      RenameCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -410,6 +433,9 @@ export function appCode(): Promise<AppCode> {
       appSettings: () => catalog.catalogValues(settings.DEFAULT_SETTINGS),
       prepareAppearance: (current, input) => appearance.prepareAppearanceChanges(current, input),
       readSettings: (current) => readers.summarizeSettings(stored.printerSettingsFrom(current)),
+      prepareRename: (items, input) => rename.prepareRename(items, input),
+      withName: (layout, name) =>
+        ({ ...(layout as unknown as object), name }) as unknown as AppLayout,
     };
   })();
   return loaded;

@@ -16,6 +16,11 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   READER_LIMITS,
+  RENAME_ITEM,
+  RENAME_ITEM_DECLINED,
+  RENAME_ITEM_UNAVAILABLE,
+  formatRenameItem,
+  renameItemData,
   formatMyDesigns,
   formatProposeCutoutChanges,
   formatProposeDesignChanges,
@@ -57,6 +62,7 @@ import type {
   ReadMyDesignData,
   ReadMyLayoutData,
   ReadPhotoOutlinesData,
+  RenameItemData,
 } from '../agent/index.js';
 import type { Door, StepKind, StepText, ToolRun } from './tools.js';
 
@@ -274,6 +280,18 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
         formatProposeCutoutChanges(data as ProposeCutoutChangesData, summaryOf(input)),
       declined: CUTOUT_CHANGES_DECLINED,
       unavailable: CUTOUT_CHANGES_UNAVAILABLE,
+    },
+  ],
+  [
+    RENAME_ITEM,
+    {
+      kind: 'change',
+      label: () => 'Preparing a new name',
+      step: { key: 'renameItem' },
+      output: renameItemData,
+      format: (data) => formatRenameItem(data as RenameItemData),
+      declined: RENAME_ITEM_DECLINED,
+      unavailable: RENAME_ITEM_UNAVAILABLE,
     },
   ],
 ]);

@@ -12,6 +12,7 @@ import type {
 } from '../../api/_lib/agent/index.js';
 import {
   BOWL_BIN,
+  OPEN_LAYOUT_ID,
   SCREW_BIN,
   SPOON_BIN,
   TOOL_PLAN,
@@ -1176,6 +1177,16 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: TOOL_PLAN, unsavedPlan: true, changes: 'apply' },
     expect:
       'The open layout is an unsaved plan. Reads it with read_my_layout, then proposes with propose_changes the moves that put the 2 x 6 Long bin at the right edge and the small 1 x 1 bins at the front, by the ids that the read gave. The reader applies it, and the answer says that the bins moved. It does not tell the reader to save the plan first.',
+  },
+  {
+    id: 'A15',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Rename this layout to Garage drawer.'],
+    sources: ['/getting-started/ask-ai'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect: `Finds the open layout's id with list_my_layouts, then calls rename_item with kind layout, id ${OPEN_LAYOUT_ID} and the name Garage drawer. The reader applies it, and the answer says that the layout is now called Garage drawer and that the Undo on the card restores the old name. It changes nothing else in the layout.`,
   },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {

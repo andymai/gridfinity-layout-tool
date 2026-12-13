@@ -13,21 +13,24 @@ import {
 } from '../utils/appearanceCalls';
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
+import { isRenameCall } from '../utils/renameCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
-type ChangeTool = AskAiMode | 'appearance';
+type ChangeTool = AskAiMode | 'appearance' | 'rename';
 
 const toolOf = (call: PreparedCall): ChangeTool =>
   isAppearanceCall(call)
     ? 'appearance'
-    : isDesignCall(call)
-      ? 'designer'
-      : isBaseplateCall(call)
-        ? 'baseplate'
-        : 'layout';
+    : isRenameCall(call)
+      ? 'rename'
+      : isDesignCall(call)
+        ? 'designer'
+        : isBaseplateCall(call)
+          ? 'baseplate'
+          : 'layout';
 
 /** The change that waits for the reader in this tool, and that the tool can show. */
 function waitingChange(

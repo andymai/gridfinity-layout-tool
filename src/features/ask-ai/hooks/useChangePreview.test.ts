@@ -73,6 +73,19 @@ describe('useChangePreview', () => {
     expect(late.preview).not.toHaveBeenCalled();
   });
 
+  it('shows no preview of a rename in any tool', () => {
+    const rename: PreparedCall = {
+      ...layoutChange,
+      id: 'toolu_r',
+      data: { tool: 'rename', input: {}, rename: null },
+    };
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      const tool = adapter();
+      renderHook(() => useChangePreview([exchange('asking', rename)], tool, mode));
+      expect(tool.preview).not.toHaveBeenCalled();
+    }
+  });
+
   it("shows nothing in another tool, and ends at once on Don't apply", () => {
     const other = adapter();
     renderHook(() => useChangePreview([exchange('asking')], other, 'layout'));

@@ -2,6 +2,7 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { Mutations } from '@/shared/contexts';
 import type { ChangeChecks, ChangeFinding, CheckFinding } from '@/agent/contract';
 import type { OpenDesign } from '@/agent/reader/designs';
+import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 
 /** The grid shift lives on the drawer, not in the params, so a plate carries both. */
@@ -99,3 +100,18 @@ export function registerChangeOwner(tool: string, owner: ChangeOwner): void {
 }
 
 export const changeOwnerOf = (tool: string): ChangeOwner | undefined => owners.get(tool);
+
+export interface DesignRenamer {
+  rename(id: string, name: string): Promise<Result<Unit, StorageError>>;
+  nameOf(id: string): string | null;
+  subscribe(listener: () => void): () => void;
+}
+
+let designRenamer: (() => Promise<DesignRenamer>) | null = null;
+
+export function registerDesignRenamer(load: (() => Promise<DesignRenamer>) | null): void {
+  designRenamer = load;
+}
+
+export const loadDesignRenamer = (): Promise<DesignRenamer | null> =>
+  designRenamer?.() ?? Promise.resolve(null);

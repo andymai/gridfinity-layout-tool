@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
-import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
@@ -194,6 +194,38 @@ describe('a change for a tool that is not on screen', () => {
       tool: 'appearance',
     });
     useSettingsStore.getState().resetSettingKeys(['theme']);
+  });
+
+  it('renames a layout from any tool, opens no tool, and keeps a decision with its own Undo', async () => {
+    const library = useLibraryStore.getState().library;
+    const desk = library.entries[0];
+    useLibraryStore.setState({
+      library: { ...library, entries: [{ ...desk, id: layoutId('desk'), name: 'Desk' }] },
+    });
+    const designer = { place: () => 'app/designer', openDesign: () => null };
+    const openTool = vi.fn(() => Promise.resolve(layoutAdapter));
+    renderHook(() => useChatBridge(designer, 'designer', openTool));
+    const [card] = await prepare([
+      {
+        id: 'toolu_name',
+        name: 'rename_item',
+        input: { kind: 'layout', id: 'desk', name: 'Garage drawer' },
+      },
+    ]);
+    expect(openTool).not.toHaveBeenCalled();
+    const result = await (held.bridge as ChatBridge).apply(card);
+    expect(result).toEqual({
+      outcome: 'applied',
+      kind: 'layout',
+      from: 'Desk',
+      to: 'Garage drawer',
+    });
+    expect(useLibraryStore.getState().library.entries[0].name).toBe('Garage drawer');
+    expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+    expect(useAskAiDecisions.getState().decisions.toolu_name).toMatchObject({
+      outcome: 'applied',
+      tool: 'rename',
+    });
   });
 
   it('shows the card that asks for the tool when the tool does not open', async () => {
