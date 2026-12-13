@@ -38,7 +38,6 @@ export interface FindingRow {
   readonly added: boolean;
 }
 
-/** Problems before warnings, each in the order that the checks gave. */
 export function findingRows(findings: readonly ChangeFinding[], t: TFunction): FindingRow[] {
   return findings
     .map((finding, i) => ({
