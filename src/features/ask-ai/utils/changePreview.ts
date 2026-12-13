@@ -66,6 +66,11 @@ export function opNames(
   const layers = new Map(layout.layers.map((layer, i) => [`id:${layer.id}`, i + 1]));
   const values = unitList(locale);
   const names = new Intl.ListFormat(locale, { type: 'conjunction' });
+  let shift = { x: layout.drawer.gridShiftX ?? 0, y: layout.drawer.gridShiftY ?? 0 };
+  const shifted = (op: Extract<ChangeOp, { op: 'setGridShift' }>) => ({
+    x: op.x ?? shift.x,
+    y: op.y ?? shift.y,
+  });
   const label = (target: Target): string => labels.get(keyOf(target))?.trim() ?? '';
   const items = (list: readonly string[]): string =>
     list.length === 0
@@ -91,6 +96,8 @@ export function opNames(
     category,
     items,
     inStash: (target: Target): boolean => 'id' in target && target.id === STAGING_ID,
+    /** The grid shift after the op, in mm, with an axis that it leaves out kept as it was. */
+    shifted,
     /** Each value that an update sets, in the reader's words. */
     updateValues(op: Extract<ChangeOp, { op: 'updateBin' }>): string[] {
       const key = keyOf(op.bin);
@@ -134,6 +141,8 @@ export function opNames(
         categories.set(`ref:${op.ref}`, op.name);
       } else if (op.op === 'addLayer') {
         layers.set(`ref:${op.ref}`, layers.size + 1);
+      } else if (op.op === 'setGridShift') {
+        shift = shifted(op);
       }
     },
   };
@@ -200,6 +209,10 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
       return t('askAi.change.addLayer');
     case 'setGridSize':
       return t('askAi.change.setGridSize', { width: n(op.width), depth: n(op.depth) });
+    case 'setGridShift': {
+      const { x, y } = on.shifted(op);
+      return t('askAi.change.setGridShift', { x: n(x), y: n(y) });
+    }
     default: {
       const _exhaustive: never = op;
       return String(_exhaustive);

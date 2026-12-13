@@ -4,8 +4,9 @@ import * as z from 'zod';
 import { CATEGORY_COLOR_PALETTE, STAGING_ID } from '@/core/constants';
 import { err, isErr, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { designId } from '@/core/types';
+import { designId, effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
+import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { linkedDesignFacts } from '@/shared/utils/placedSlant';
 import { hasDesignSize } from '@/shared/utils/placementTurn';
 import { canPlaceBin } from '@/shared/utils/validation';
@@ -53,6 +54,8 @@ export interface SimulatedChangeSet {
 }
 
 type RefKind = 'bin' | 'layer' | 'category';
+
+const round = (mm: number): number => Math.round(mm * 100) / 100;
 
 function describeError(error: unknown): string {
   if (error !== null && typeof error === 'object') {
@@ -226,7 +229,25 @@ export function simulateChangeSet(
     const toItems = (names: readonly string[] | undefined) =>
       names?.map((name, k) => ({ id: `item-${k + 1}`, name }));
 
-    let step: Result<{ layout: Layout; value: unknown; event: ChangeSetEvent }, string>;
+    type Step = Result<{ layout: Layout; value: unknown; event: ChangeSetEvent }, string>;
+
+    /** The names of the bins that this set placed and the drawer edit stashes, or null for none. */
+    const pushedOut = (drawerStep: Step): string | null => {
+      const pushed =
+        isOk(drawerStep) && drawerStep.value.event.type === 'drawer.updated'
+          ? drawerStep.value.event.payload.displacedBinIds.filter((id) => placed.has(id))
+          : [];
+      if (pushed.length === 0) return null;
+      return pushed
+        .map((id) => {
+          const label = current.bins.find((b) => b.id === id)?.label.trim();
+          const ref = [...refs].find(([, entry]) => entry.id === id)?.[0];
+          return label ? `"${label}"` : ref !== undefined ? `{ ref: "${ref}" }` : `"${id}"`;
+        })
+        .join(', ');
+    };
+
+    let step: Step;
     let added: { ref: string | undefined; kind: RefKind } | null = null;
     let moved: string | null = null;
 
@@ -349,18 +370,62 @@ export function simulateChangeSet(
             `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape first, or give a grid at least that size.`
           );
         }
-        const pushed =
-          isOk(step) && step.value.event.type === 'drawer.updated'
-            ? step.value.event.payload.displacedBinIds.filter((id) => placed.has(id))
-            : [];
-        if (pushed.length > 0) {
-          const names = pushed.map((id) => {
-            const label = current.bins.find((b) => b.id === id)?.label.trim();
-            const ref = [...refs].find(([, entry]) => entry.id === id)?.[0];
-            return label ? `"${label}"` : ref !== undefined ? `{ ref: "${ref}" }` : `"${id}"`;
-          });
+        const pushed = pushedOut(step);
+        if (pushed !== null) {
           return fail(
-            `The new grid leaves out ${names.join(', ')}, which an earlier op in this set placed or sized. Put setGridSize before the ops that place or size bins, so that each bin lands inside the new grid.`
+            `The new grid leaves out ${pushed}, which an earlier op in this set placed or sized. Put setGridSize before the ops that place or size bins, so that each bin lands inside the new grid.`
+          );
+        }
+        break;
+      }
+      case 'setGridShift': {
+        const { drawer, baseplateParams } = current;
+        if (drawer.outline === undefined) {
+          return fail(
+            'The grid shift needs a shaped drawer, and this drawer is a rectangle. Padding sets the margins of a rectangle drawer.'
+          );
+        }
+        if (baseplateParams?.syncWithLayout === false) {
+          return fail(
+            'The baseplate does not sync with the layout, so a grid shift has no effect on it. Ask the reader to turn on sync first.'
+          );
+        }
+        const limits = drawerFrameShiftLimits(
+          drawer,
+          baseplateParams,
+          current.gridUnitMm,
+          effectiveGridUnitMmY(current)
+        );
+        const past = (value: number | undefined, limit: number): boolean =>
+          value !== undefined && Math.abs(value) > limit;
+        if (past(op.x, limits.x) || past(op.y, limits.y)) {
+          return fail(
+            `This drawer takes a grid shift of at most ${round(limits.x)} mm in x and ${round(limits.y)} mm in y, either way.`
+          );
+        }
+        step = runStep(
+          updateDrawer,
+          {
+            ...(op.x !== undefined ? { gridShiftX: op.x } : {}),
+            ...(op.y !== undefined ? { gridShiftY: op.y } : {}),
+          },
+          current,
+          env
+        );
+        const landed = isOk(step) ? step.value.layout.drawer : null;
+        if (
+          landed !== null &&
+          ((op.x !== undefined && (landed.gridShiftX ?? 0) !== op.x) ||
+            (op.y !== undefined && (landed.gridShiftY ?? 0) !== op.y))
+        ) {
+          return fail(
+            `The drawer took a grid shift of ${round(landed.gridShiftX ?? 0)} x ${round(landed.gridShiftY ?? 0)} mm, not the one asked for.`
+          );
+        }
+        const pushed = pushedOut(step);
+        if (pushed !== null) {
+          return fail(
+            `The grid shift leaves out ${pushed}, which an earlier op in this set placed or sized. Put setGridShift before the ops that place or size bins, so that each bin lands inside the shifted grid.`
           );
         }
         break;
