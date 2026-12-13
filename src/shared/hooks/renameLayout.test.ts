@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultLayout } from '@/core/constants';
-import { createLayoutEntry } from '@/core/storage';
+import { createLayoutEntry, loadLayoutAsync } from '@/core/storage';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
@@ -11,7 +12,12 @@ import { expectOk, resetAllStores } from '@/test/testUtils';
 import { renameLibraryLayout } from './renameLayout';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
-  mlTracking: { trackSnapshot: vi.fn(), trackQuality: vi.fn(), trackSession: vi.fn() },
+  mlTracking: {
+    trackSnapshot: vi.fn(),
+    trackQuality: vi.fn(),
+    trackSession: vi.fn(),
+    recordAction: vi.fn(),
+  },
 }));
 
 function namedLayout(name: string): Layout {
@@ -69,6 +75,14 @@ describe('renameLibraryLayout', () => {
     expect(isOk(result)).toBe(true);
     expect(entryName(other)).toBe('Desk drawer');
     expect(setName).not.toHaveBeenCalled();
+  });
+
+  it('saves the new name in the stored document of a layout that is not open', async () => {
+    const [, other] = await seed('Workbench drawer', 'Desk');
+    expectOk(await renameLibraryLayout(other, 'Desk drawer', { setName: vi.fn() }));
+    expect((await loadLayoutAsync(other))?.name).toBe('Desk drawer');
+    const synced = await layoutAdapter.get(other);
+    expect(synced?.payload.name).toBe('Desk drawer');
   });
 
   it('fails for a layout that the library does not hold', async () => {

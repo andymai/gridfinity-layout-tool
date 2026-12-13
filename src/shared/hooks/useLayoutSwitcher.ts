@@ -310,9 +310,10 @@ export function useLayoutSwitcher() {
 
   const renameLayout = useCallback(
     (id: LayoutId, newName: string): void => {
+      const failed = (): void => addToast(t('toast.layoutRenameFailed'), 'error');
       void renameLibraryLayout(id, newName, mutations).then((result) => {
-        if (isErr(result)) addToast(t('toast.layoutRenameFailed'), 'error');
-      });
+        if (isErr(result)) failed();
+      }, failed);
     },
     [addToast, t, mutations]
   );

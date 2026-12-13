@@ -31,6 +31,7 @@ vi.mock('@/shared/analytics/useMLTracking', () => ({
     trackSnapshot: vi.fn(),
     trackQuality: vi.fn(),
     trackSession: vi.fn(),
+    recordAction: vi.fn(),
   },
 }));
 
