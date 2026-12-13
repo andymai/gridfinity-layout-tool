@@ -46,7 +46,8 @@ interface AppCode {
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
   withBaseplate(layout: AppLayout, params: unknown, shift?: GridShift): AppLayout;
-  withOutline(layout: AppLayout, outline: DrawerShape): AppLayout;
+  /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
+  withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
@@ -127,12 +128,6 @@ interface BaseplateCode {
     drawer?: unknown,
     shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number }
   ): PreparedBaseplate;
-}
-
-/** A drawer outline in mm from the grid's bottom-left, as the drawer shape editor stores it. */
-export interface DrawerShape {
-  readonly vertices: readonly { readonly x: number; readonly y: number }[];
-  readonly authoring: { readonly kind: 'pen' };
 }
 
 // Computed paths, so the type-check of this folder does not follow them.
@@ -288,9 +283,12 @@ export function appCode(): Promise<AppCode> {
             : { ...plain.drawer, gridShiftX: shift.x, gridShiftY: shift.y };
         return { ...plain, baseplateParams: params, drawer } as unknown as AppLayout;
       },
-      withOutline: (layout, outline) => {
+      withOutline: (layout, vertices) => {
         const plain = layout as unknown as Plain;
-        return { ...plain, drawer: { ...plain.drawer, outline } } as unknown as AppLayout;
+        return {
+          ...plain,
+          drawer: { ...plain.drawer, outline: { vertices } },
+        } as unknown as AppLayout;
       },
       checkLayout: (layout) => checks.checkLayout(layout),
       prepareDesign: (design, input) =>
@@ -341,17 +339,21 @@ export const WORKBENCH: PlanLayoutInput = {
   ],
 };
 
-/** The workbench drawer with its back right corner cut off at an angle. */
-export const CUT_CORNER: DrawerShape = {
-  vertices: [
-    { x: 0, y: 0 },
-    { x: 336, y: 0 },
-    { x: 336, y: 150 },
-    { x: 276, y: 210 },
-    { x: 0, y: 210 },
-  ],
-  authoring: { kind: 'pen' },
-};
+/** A corner of a drawer shape, in mm from the front-left corner. */
+export interface DrawerVertex {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The workbench drawer cut to an L: the free 2 x 2 at the back right is outside it. */
+export const WORKBENCH_L_SHAPE: readonly DrawerVertex[] = [
+  { x: 0, y: 0 },
+  { x: 336, y: 0 },
+  { x: 336, y: 126 },
+  { x: 252, y: 126 },
+  { x: 252, y: 210 },
+  { x: 0, y: 210 },
+];
 
 /** The open layout's id in the app, which a change set must name. */
 export const OPEN_LAYOUT_ID = 'workbench';

@@ -6338,6 +6338,7 @@
   "askAi.change.group.deleted_other": "{count} bins supprimés",
   "askAi.change.group.grid": "Grille redimensionnée",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis} : {value} mm",
   "askAi.plan.grid": "{width} × {depth} unités",
   "askAi.plan.empty": "tiroir vide",
   "askAi.plan.bins_one": "{count} bin",

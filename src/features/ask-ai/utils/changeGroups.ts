@@ -26,8 +26,11 @@ export type ChangeGroup =
   | { readonly kind: 'layer'; readonly count: number }
   | {
       readonly kind: 'grid';
-      readonly from: { readonly width: number; readonly depth: number };
-      readonly to: { readonly width: number; readonly depth: number };
+      /** The grid size before and after a resize; both absent when the set does not resize. */
+      readonly from?: { readonly width: number; readonly depth: number };
+      readonly to?: { readonly width: number; readonly depth: number };
+      /** The grid shift in mm after the set, when the set shifts the grid. */
+      readonly shift?: { readonly x: number; readonly y: number };
     }
   | {
       readonly kind: 'update';
@@ -90,6 +93,7 @@ export function changeGroups(
     'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
   let layers = 0;
   let grid: { width: number; depth: number } | null = null;
+  let shift: { x: number; y: number } | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
   const colorOf = (name: string): string | null =>
     after?.categories.find((category) => !known.has(category.id) && category.name === name)
@@ -134,6 +138,7 @@ export function changeGroups(
         grid = { width: op.width, depth: op.depth };
         break;
       case 'setGridShift':
+        shift = on.shifted(op);
         break;
       case 'moveBin': {
         const label = on.label(op.bin);
@@ -168,9 +173,9 @@ export function changeGroups(
     on.note(op);
   }
 
-  // A resize stashes the bins that no longer fit with no op of their own, so the layout after the set
-  // names them, by their last label. An earlier op on the same bin does not hide where it ends.
-  if (grid !== null && after !== null) {
+  // A resize or a shift stashes the bins that no longer fit with no op of their own, so the layout
+  // after the set names them, by their last label. An earlier op on the same bin does not hide where it ends.
+  if ((grid !== null || shift !== null) && after !== null) {
     const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
       const end = ends.get(bin.id);
@@ -180,11 +185,13 @@ export function changeGroups(
   }
 
   const groups: ChangeGroup[] = [];
-  if (grid !== null) {
+  if (grid !== null || shift !== null) {
     groups.push({
       kind: 'grid',
-      from: { width: layout.drawer.width, depth: layout.drawer.depth },
-      to: grid,
+      ...(grid !== null
+        ? { from: { width: layout.drawer.width, depth: layout.drawer.depth }, to: grid }
+        : {}),
+      ...(shift !== null ? { shift } : {}),
     });
   }
   for (const group of added.values()) {

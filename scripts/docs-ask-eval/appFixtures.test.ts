@@ -1,14 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { BOWL_BIN, CUT_CORNER, SPOON_BIN, WORKBENCH, appCode } from './appFixtures';
+import {
+  BOWL_BIN,
+  OPEN_LAYOUT_ID,
+  SPOON_BIN,
+  WORKBENCH,
+  WORKBENCH_L_SHAPE,
+  appCode,
+} from './appFixtures';
+import { GOLDEN } from './golden';
 
-describe('the shaped drawer fixture', () => {
-  it('reads a grid shift and takes one, as the baseplate page does', async () => {
+describe('the shaped workbench', () => {
+  it('opens with its shape in A10, reads a grid shift, and takes a 5 mm shift to the right', async () => {
+    const a10 = GOLDEN.find((golden) => golden.id === 'A10');
+    expect(a10?.reader?.shape).toBe(WORKBENCH_L_SHAPE);
     const code = await appCode();
     const built = code.buildPlanLayout(WORKBENCH);
-    if (!built.value) throw new Error('The workbench does not build');
-    const layout = code.withOutline(built.value.layout, CUT_CORNER);
-    const read = code.readBaseplate(layout).baseplate;
-    expect(read?.gridShift).toMatchObject({ gridShiftX: 0, gridShiftY: 0 });
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const layout = code.withOutline(built.value.layout, WORKBENCH_L_SHAPE);
+    expect(code.summarizeLayout(layout).gridShift).toMatchObject({ gridShiftX: 0, gridShiftY: 0 });
+    const prepared = code.prepareChanges(
+      { id: OPEN_LAYOUT_ID, layout },
+      {
+        summary: 'Move the grid',
+        ops: [{ op: 'setGridShift', x: 5 }],
+      }
+    );
+    expect(prepared.kind).toBe('preview');
+  });
+
+  it('opens with its shape in BP07, and takes a grid shift as the baseplate page does', async () => {
+    const bp07 = GOLDEN.find((golden) => golden.id === 'BP07');
+    expect(bp07?.reader?.shape).toBe(WORKBENCH_L_SHAPE);
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const layout = code.withOutline(built.value.layout, WORKBENCH_L_SHAPE);
+    expect(code.readBaseplate(layout).baseplate?.gridShift).toMatchObject({
+      gridShiftX: 0,
+      gridShiftY: 0,
+    });
     const prepared = code.prepareBaseplate(layout, {
       summary: 'Even gaps',
       set: [

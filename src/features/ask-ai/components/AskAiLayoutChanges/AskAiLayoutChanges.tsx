@@ -120,21 +120,47 @@ function GroupRow({
         </strong>
       );
       break;
-    case 'grid':
+    case 'grid': {
+      const { from, to, shift } = group;
       heading = (
         <>
-          <strong className="font-semibold text-content">{t('askAi.change.group.grid')}</strong>{' '}
-          <span className="font-mono text-xs text-content-secondary">
-            {t('askAi.change.group.gridSize', {
-              fromWidth: String(group.from.width),
-              fromDepth: String(group.from.depth),
-              width: String(group.to.width),
-              depth: String(group.to.depth),
-            })}
-          </span>
+          {from !== undefined && to !== undefined && (
+            <div>
+              <strong className="font-semibold text-content">{t('askAi.change.group.grid')}</strong>{' '}
+              <span className="font-mono text-xs text-content-secondary">
+                {t('askAi.change.group.gridSize', {
+                  fromWidth: String(from.width),
+                  fromDepth: String(from.depth),
+                  width: String(to.width),
+                  depth: String(to.depth),
+                })}
+              </span>
+            </div>
+          )}
+          {shift !== undefined && (
+            <>
+              <div>
+                <strong className="font-semibold text-content">
+                  {t('askAi.change.group.gridShift', {
+                    axis: t('drawerShape.gridAlignment.shiftX'),
+                    value: String(shift.x),
+                  })}
+                </strong>
+              </div>
+              <div>
+                <strong className="font-semibold text-content">
+                  {t('askAi.change.group.gridShift', {
+                    axis: t('drawerShape.gridAlignment.shiftY'),
+                    value: String(shift.y),
+                  })}
+                </strong>
+              </div>
+            </>
+          )}
         </>
       );
       break;
+    }
     case 'update':
       heading = (
         <strong className="font-semibold text-content">

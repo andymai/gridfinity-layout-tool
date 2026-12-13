@@ -6338,6 +6338,7 @@
   "askAi.change.group.deleted_other": "{count} bins slettet",
   "askAi.change.group.grid": "Rutenettstørrelse endret",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}: {value} mm",
   "askAi.plan.grid": "{width} × {depth} enheter",
   "askAi.plan.empty": "tom skuff",
   "askAi.plan.bins_one": "{count} bin",

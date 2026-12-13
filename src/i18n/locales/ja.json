@@ -6165,6 +6165,7 @@
   "askAi.change.group.deleted_other": "{count}個のビンを削除",
   "askAi.change.group.grid": "グリッドサイズを変更",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}：{value} mm",
   "askAi.plan.grid": "{width} × {depth} ユニット",
   "askAi.plan.empty": "空の引き出し",
   "askAi.plan.bins_other": "{count}個のビン",

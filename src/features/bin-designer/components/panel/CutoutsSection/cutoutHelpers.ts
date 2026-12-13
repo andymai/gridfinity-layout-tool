@@ -20,7 +20,7 @@ import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import { DEFAULT_TEXT_ELEMENT_SIZE, textElementFootprint } from '@/shared/utils/cutoutLabel';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { DEFAULT_KNIFE_PRESET } from './knifeSlotPresets';
-import { KNIFE_SLOT_DEFAULT_CHAMFER, knifeSlotDimensions } from '@/features/bin-designer/types';
+import { knifeSlotCutout, knifeSlotSize } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { translatePathPoints } from './pathGeometry';
 import { applyPathTransform, mapPathRings } from '@/features/bin-designer/utils/pathTransforms';
 import { boardPositionRange, clampToBoardAxis } from './geometryCore';
@@ -145,8 +145,8 @@ export function defaultPlaceSize(shape: CutoutShape): { width: number; depth: nu
     case 'trapezoid':
       return { width: DEFAULT_TRAPEZOID_WIDTH, depth: DEFAULT_TRAPEZOID_DEPTH };
     case 'knifeSlot': {
-      const dims = knifeSlotDimensions(DEFAULT_KNIFE_PRESET.knife);
-      return { width: dims.widthMm, depth: dims.depthMm };
+      const size = knifeSlotSize(DEFAULT_KNIFE_PRESET.knife);
+      return { width: size.width, depth: size.depth };
     }
     case 'text':
       return textElementFootprint(DEFAULT_TEXT_ELEMENT_LABEL, DEFAULT_TEXT_ELEMENT_SIZE);
@@ -317,6 +317,17 @@ export function createDefaultCutout(
   width: number,
   depth: number
 ): Cutout {
+  if (shape === 'knifeSlot') {
+    const slot = knifeSlotCutout({
+      id,
+      presetId: DEFAULT_KNIFE_PRESET.id,
+      handleSide: 'end',
+      x,
+      y,
+      quarterTurns: 0,
+    });
+    if (slot) return { ...slot, width, depth };
+  }
   const cutDepth = 5;
   return {
     id,
@@ -339,15 +350,6 @@ export function createDefaultCutout(
       ? {
           clearance: DEFAULT_CUTOUT_CLEARANCE,
           chamferWidth: defaultEntryChamfer(Math.min(width, depth), cutDepth),
-        }
-      : {}),
-    // Knife slots carry their knife's measurements (clearance is baked into
-    // the slot dims, so no `clearance` field) and a wide drop-in flare.
-    ...(shape === 'knifeSlot'
-      ? {
-          cutDepth: knifeSlotDimensions(DEFAULT_KNIFE_PRESET.knife).cutDepthMm,
-          knife: DEFAULT_KNIFE_PRESET.knife,
-          chamferWidth: KNIFE_SLOT_DEFAULT_CHAMFER,
         }
       : {}),
     // A text element is its caption: engraved on its own footprint at an

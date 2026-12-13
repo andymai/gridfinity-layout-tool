@@ -141,6 +141,19 @@ describe('the proposal tools', () => {
     }
   });
 
+  it('names setGridShift in propose_changes, with its unit, its sign and the shaped drawer that it needs', async () => {
+    const { tools } = await (await connect(['library:write'])).listTools();
+    const text = tools.find((tool) => tool.name === 'propose_changes')?.description ?? '';
+    for (const part of [
+      'setGridShift',
+      'only in a shaped drawer',
+      'in mm',
+      'a positive x moves the grid to the right and a positive y to the back',
+    ]) {
+      expect(text).toContain(part);
+    }
+  });
+
   it('sends nothing and lists nothing for a grant without library:write', async () => {
     const made = fakes();
     const client = await connect(['library:read', 'library:edit'], made);

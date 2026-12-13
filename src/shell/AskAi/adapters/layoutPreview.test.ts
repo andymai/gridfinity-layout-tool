@@ -9,7 +9,12 @@ import type { Bin, Layout } from '@/core/types';
 import { applyChange } from '@/features/ask-ai/utils/browserCalls';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import type { ProposedBins } from '@/features/grid-editor';
-import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import {
+  createShapedTestLayout,
+  createTestBin,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
 import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 
 const pliers = createTestBin({ id: binId('pliers'), label: 'Pliers' });
@@ -122,6 +127,18 @@ describe('the layout preview on the grid', () => {
 
     showLayoutPreview(call([{ op: 'setGridSize', width: 2, depth: 8 }]));
     expect(shown()).toEqual({ grid: { width: 2, depth: 8 }, bins: [], leaving: ['glue'] });
+  });
+
+  it('shows no ghost for a grid shift, and marks the bins that it stashes', () => {
+    const stays = createTestBin({ id: binId('stays'), x: gridUnits(1), label: 'Stays' });
+    open(createShapedTestLayout({ bins: [stays] }));
+    showLayoutPreview(call([{ op: 'setGridShift', x: 5 }]));
+    expect(shown()).toBeNull();
+
+    const edge = createTestBin({ id: binId('edge'), x: gridUnits(5), label: 'Edge' });
+    open(createShapedTestLayout({ bins: [stays, edge] }));
+    showLayoutPreview(call([{ op: 'setGridShift', x: 5 }]));
+    expect(shown()).toEqual({ bins: [], leaving: ['edge'] });
   });
 
   it('shows nothing for a set that changes no bin on the grid', () => {

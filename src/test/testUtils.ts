@@ -286,6 +286,32 @@ export function createTestLayout(overrides?: Partial<Layout>): Layout {
 }
 
 /**
+ * A 6 x 4 drawer shaped as an L, at a 42 mm pitch: the back right 2 x 2 cells
+ * are outside it. Its grid shift reaches 21 mm either way on each axis.
+ */
+export function createShapedTestLayout(overrides?: Partial<Layout>): Layout {
+  const U = 42;
+  return createTestLayout({
+    ...overrides,
+    drawer: {
+      width: gridUnits(6),
+      depth: gridUnits(4),
+      height: heightUnits(12),
+      outline: {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 6 * U, y: 0 },
+          { x: 6 * U, y: 2 * U },
+          { x: 4 * U, y: 2 * U },
+          { x: 4 * U, y: 4 * U },
+          { x: 0, y: 4 * U },
+        ],
+      },
+    },
+  });
+}
+
+/**
  * Create an isolated localStorage mock per test.
  * Returns the mock and a cleanup function to prevent cross-test pollution.
  *

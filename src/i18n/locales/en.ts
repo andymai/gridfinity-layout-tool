@@ -7740,6 +7740,7 @@ const en: Record<string, string> = {
   'askAi.change.group.deleted_other': '{count} bins deleted',
   'askAi.change.group.grid': 'Grid resized',
   'askAi.change.group.gridSize': '{fromWidth} × {fromDepth} → {width} × {depth}',
+  'askAi.change.group.gridShift': '{axis}: {value} mm',
   'askAi.plan.grid': '{width} × {depth} units',
   'askAi.plan.empty': 'empty drawer',
   'askAi.plan.bins_one': '{count} bin',

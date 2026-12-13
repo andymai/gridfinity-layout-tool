@@ -38,7 +38,12 @@ import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
-import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import {
+  createShapedTestLayout,
+  createTestBin,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { baseplateAdapter } from './baseplateAdapter';
 import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
@@ -304,6 +309,36 @@ const L_DRAWER: DrawerOutline = {
     { x: 0, y: 336 },
   ],
   authoring: { kind: 'pen' },
+};
+
+const setGridShift = { op: 'setGridShift', x: 5, y: -3 };
+
+const gridShiftSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (grid shift)`,
+  valid: [{ path: 'ops.0', value: setGridShift }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Shift the grid',
+      ops: [setGridShift],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [
+    { path: 'ops.0.x', signed: true },
+    { path: 'ops.0.y', signed: true },
+  ],
+  lists: [{ path: 'ops', item: setGridShift, indexed: false }],
+  objects: ['ops.0'],
+  scalars: ['ops.0.op', 'ops.0.x'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createShapedTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
 };
 
 const plate: StoredBaseplateParams = {
@@ -667,6 +702,7 @@ describe('label sizes on a label that is off', () => {
 });
 
 describeHostileProposals(layoutSubject);
+describeHostileProposals(gridShiftSubject);
 describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
