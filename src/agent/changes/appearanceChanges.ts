@@ -78,7 +78,8 @@ export function prepareAppearanceChanges(
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
-    if (current[path] === undefined) return refused(path, 'This device does not hold it.');
+    if (current[path] === undefined)
+      return refused(path, 'This device does not hold this setting.');
     const entry = catalogEntry(path);
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);

@@ -196,8 +196,7 @@ export type CatalogValues = {
 const SITE_PATH = /^stlSearchSites\.(.+)\.enabled$/;
 const siteIdOf = (path: string): string | null => SITE_PATH.exec(path)?.[1] ?? null;
 
-/** The `UserSettings` key that holds a catalog path. */
-export const settingKeyOf = (path: AppearanceSetting): keyof UserSettings =>
+const settingKeyOf = (path: AppearanceSetting): keyof UserSettings =>
   siteIdOf(path) === null ? (path as keyof UserSettings) : 'stlSearchSites';
 
 export const CATALOG_KEYS: readonly (keyof UserSettings)[] = [
