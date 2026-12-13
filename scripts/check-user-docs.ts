@@ -182,6 +182,27 @@ export function checkSidebar(files: readonly string[], links: readonly string[])
   return problems;
 }
 
+const DIAGRAM_TAG = /<Diagram\s[^>]*\bid="([^"]+)"/g;
+const DIAGRAMS_DIR = `${DOCS_DIR}/diagrams`;
+
+/** Each `<Diagram>` needs its drawing, and each drawing a page that shows it. */
+export function checkDiagrams(pages: readonly DocPage[], files: readonly string[]): string[] {
+  const used = new Set<string>();
+  const problems: string[] = [];
+  for (const page of pages) {
+    for (const [, id] of page.body.matchAll(DIAGRAM_TAG)) {
+      used.add(id);
+      if (!files.includes(`${id}.svg`))
+        problems.push(`${page.file}: <Diagram id="${id}"> has no ${DIAGRAMS_DIR}/${id}.svg`);
+    }
+  }
+  for (const file of files) {
+    if (!used.has(file.replace(/\.svg$/, '')))
+      problems.push(`${DIAGRAMS_DIR}/${file}: fills no <Diagram> on any page`);
+  }
+  return problems;
+}
+
 export function checkScreenshotIds(pages: readonly DocPage[]): string[] {
   const seen = new Map<string, string>();
   const problems: string[] = [];
@@ -468,6 +489,10 @@ export function collectProblems(pages: readonly DocPage[] = readDocPages()): str
       sidebarLinks()
     ),
     ...checkScreenshotIds(pages),
+    ...checkDiagrams(
+      pages,
+      fs.readdirSync(path.join(ROOT, DIAGRAMS_DIR)).filter((f) => f.endsWith('.svg'))
+    ),
     ...checkDocLinks([...pages, NAV_LINKS, APP_HELP_LINKS], exists),
     ...checkMedia(pages, readManifest(), mediaDirFiles()),
     ...checkFeatureCoverage(featureSlices(), pages, coverageAllowlist),

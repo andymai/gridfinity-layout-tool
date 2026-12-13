@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" width="400" height="420" font-size="13" aria-hidden="true" focusable="false">
+<defs><pattern id="lip-profile-bin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 L 0 6" stroke="currentColor" stroke-width="1" opacity="0.4"/></pattern><pattern id="lip-profile-plate" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M 0 0 L 0 4" stroke="currentColor" stroke-width="1" opacity="0.4"/></pattern></defs>
+<path d="M 104 384 L 104 64 L 180 140 L 180 212 L 208 240 L 208 288 L 152 344 L 152 384 Z" fill="url(#lip-profile-bin)"/>
+<path d="M 104 384 L 104 64 L 180 140 L 180 212 L 208 240 L 208 288 L 152 344 L 152 384" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 40 240 L 312 240" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" opacity="0.7"/>
+<text x="268" y="258" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Top of the wall</text>
+<text x="72" y="320" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Outside</text>
+<text x="268" y="320" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Inside</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 211 240 L 276 240"/><path d="M 183 212 L 276 212"/><path d="M 272 240 L 272 212"/><path d="M 268 244 L 276 236"/><path d="M 268 216 L 276 208"/></g>
+<text x="279" y="226" text-anchor="start" dominant-baseline="middle" fill="currentColor">0.7</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 183 212 L 276 212"/><path d="M 183 140 L 276 140"/><path d="M 272 212 L 272 140"/><path d="M 268 216 L 276 208"/><path d="M 268 144 L 276 136"/></g>
+<text x="279" y="176" text-anchor="start" dominant-baseline="middle" fill="currentColor">1.8</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 183 140 L 276 140"/><path d="M 107 64 L 276 64"/><path d="M 272 140 L 272 64"/><path d="M 268 144 L 276 136"/><path d="M 268 68 L 276 60"/></g>
+<text x="279" y="102" text-anchor="start" dominant-baseline="middle" fill="currentColor">1.9</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 211 240 L 326 240"/><path d="M 107 64 L 326 64"/><path d="M 322 240 L 322 64"/><path d="M 318 244 L 326 236"/><path d="M 318 68 L 326 60"/></g>
+<text x="329" y="152" text-anchor="start" dominant-baseline="middle" fill="currentColor">4.4 mm</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 104 61 L 104 42"/><path d="M 208 237 L 208 42"/><path d="M 104 46 L 208 46"/><path d="M 100 50 L 108 42"/><path d="M 204 50 L 212 42"/></g>
+<text x="156" y="35" text-anchor="middle" dominant-baseline="middle" fill="currentColor">2.6 mm</text>
+</svg>

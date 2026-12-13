@@ -404,6 +404,18 @@
   margin: 1.5rem 0;
 }
 
+.docs-diagram {
+  margin: 1.5rem 0;
+  color: var(--vp-c-text-1);
+  text-align: center;
+}
+
+.docs-diagram svg {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+
 .docs-figure-frame {
   position: relative;
   display: block;

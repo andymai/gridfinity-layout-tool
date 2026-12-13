@@ -18,6 +18,10 @@ sources:
 
 New to Gridfinity, or stuck on a word? Look it up here. This page explains the terms that you meet in the Gridfinity Layout Tool and in these docs, in alphabetical order. Each entry links to the page with the details.
 
+The drawing below names the parts of a bin, cut through the middle.
+
+<Diagram id="bin-section" alt="A section through a bin on a baseplate, with its parts named: the stacking lip, the wall, a divider, a compartment, the floor, the feet and the baseplate." />
+
 ## Numbers
 
 **3D preview**: the 3D view of a layout, a bin or a baseplate. In the layout editor, press <kbd>V</kbd> to show or hide it. See [Preview and export](../concepts/preview-and-export).

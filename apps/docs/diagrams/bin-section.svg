@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 270" width="740" height="270" font-size="13" aria-hidden="true" focusable="false">
+<defs><pattern id="bin-section-bin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 L 0 6" stroke="currentColor" stroke-width="1" opacity="0.4"/></pattern><pattern id="bin-section-plate" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M 0 0 L 0 4" stroke="currentColor" stroke-width="1" opacity="0.4"/></pattern></defs>
+<path d="M 206 179 L 202 175 L 202 166 L 191.25 155.25 L 191.25 52 L 200.75 61.5 L 200.75 70.5 L 204.25 74 L 204.25 80 L 197.25 87 L 197.25 144 L 397 144 L 397 74 L 403 74 L 403 144 L 602.75 144 L 602.75 87 L 595.75 80 L 595.75 74 L 599.25 70.5 L 599.25 61.5 L 608.75 52 L 608.75 155.25 L 598 166 L 598 175 L 594 179 L 416 179 L 412 175 L 412 166 L 401.25 155.25 L 398.75 155.25 L 388 166 L 388 175 L 384 179 Z" fill="url(#bin-section-bin)"/>
+<path d="M 206 179 L 202 175 L 202 166 L 191.25 155.25 L 191.25 52 L 200.75 61.5 L 200.75 70.5 L 204.25 74 L 204.25 80 L 197.25 87 L 197.25 144 L 397 144 L 397 74 L 403 74 L 403 144 L 602.75 144 L 602.75 87 L 595.75 80 L 595.75 74 L 599.25 70.5 L 599.25 61.5 L 608.75 52 L 608.75 155.25 L 598 166 L 598 175 L 594 179 L 416 179 L 412 175 L 412 166 L 401.25 155.25 L 398.75 155.25 L 388 166 L 388 175 L 384 179 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 175.75 179 L 179.25 175.5 L 179.25 166.5 L 190 155.75 L 190 155.75 L 200.75 166.5 L 200.75 175.5 L 204.25 179 Z" fill="url(#bin-section-plate)"/>
+<path d="M 175.75 179 L 179.25 175.5 L 179.25 166.5 L 190 155.75 L 190 155.75 L 200.75 166.5 L 200.75 175.5 L 204.25 179 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 385.75 179 L 389.25 175.5 L 389.25 166.5 L 400 155.75 L 400 155.75 L 410.75 166.5 L 410.75 175.5 L 414.25 179 Z" fill="url(#bin-section-plate)"/>
+<path d="M 385.75 179 L 389.25 175.5 L 389.25 166.5 L 400 155.75 L 400 155.75 L 410.75 166.5 L 410.75 175.5 L 414.25 179 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 595.75 179 L 599.25 175.5 L 599.25 166.5 L 610 155.75 L 610 155.75 L 620.75 166.5 L 620.75 175.5 L 624.25 179 Z" fill="url(#bin-section-plate)"/>
+<path d="M 595.75 179 L 599.25 175.5 L 599.25 166.5 L 610 155.75 L 610 155.75 L 620.75 166.5 L 620.75 175.5 L 624.25 179 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 170 179 L 630 179" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" opacity="0.7"/>
+<text x="295" y="109" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Compartment</text>
+<g stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 640 64 L 604.25 66"/><circle cx="604.25" cy="66" r="2" fill="currentColor" stroke="none"/></g>
+<text x="644" y="64" text-anchor="start" dominant-baseline="middle" fill="currentColor">Stacking lip</text>
+<g stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 640 114 L 605.75 114"/><circle cx="605.75" cy="114" r="2" fill="currentColor" stroke="none"/></g>
+<text x="644" y="114" text-anchor="start" dominant-baseline="middle" fill="currentColor">Wall</text>
+<g stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 640 146 L 540 149.63"/><circle cx="540" cy="149.63" r="2" fill="currentColor" stroke="none"/></g>
+<text x="644" y="146" text-anchor="start" dominant-baseline="middle" fill="currentColor">Floor</text>
+<g stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 640 166 L 520 166"/><circle cx="520" cy="166" r="2" fill="currentColor" stroke="none"/></g>
+<text x="644" y="166" text-anchor="start" dominant-baseline="middle" fill="currentColor">Foot</text>
+<g stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 640 197 L 617 173"/><circle cx="617" cy="173" r="2" fill="currentColor" stroke="none"/></g>
+<text x="644" y="197" text-anchor="start" dominant-baseline="middle" fill="currentColor">Baseplate</text>
+<g stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 442 36 L 400 89"/><circle cx="400" cy="89" r="2" fill="currentColor" stroke="none"/></g>
+<text x="446" y="36" text-anchor="start" dominant-baseline="middle" fill="currentColor">Divider</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 203 179 L 144 179"/><path d="M 188.25 74 L 144 74"/><path d="M 148 179 L 148 74"/><path d="M 144 183 L 152 175"/><path d="M 144 78 L 152 70"/></g>
+<text x="141" y="126.5" text-anchor="end" dominant-baseline="middle" fill="currentColor">21 mm = 3 × 7 mm</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 188.25 74 L 144 74"/><path d="M 188.25 52 L 144 52"/><path d="M 148 74 L 148 52"/><path d="M 144 78 L 152 70"/><path d="M 144 56 L 152 48"/></g>
+<text x="141" y="63" text-anchor="end" dominant-baseline="middle" fill="currentColor">lip 4.4 mm</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 400 158.75 L 400 209"/><path d="M 610 158.75 L 610 209"/><path d="M 400 205 L 610 205"/><path d="M 396 209 L 404 201"/><path d="M 606 209 L 614 201"/></g>
+<text x="505" y="216" text-anchor="middle" dominant-baseline="middle" fill="currentColor">42 mm grid unit</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 191.25 158.25 L 191.25 245"/><path d="M 608.75 158.25 L 608.75 245"/><path d="M 191.25 241 L 608.75 241"/><path d="M 187.25 245 L 195.25 237"/><path d="M 604.75 245 L 612.75 237"/></g>
+<text x="400" y="252" text-anchor="middle" dominant-baseline="middle" fill="currentColor">83.5 mm bin</text>
+</svg>
