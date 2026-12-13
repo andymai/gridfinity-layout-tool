@@ -17,7 +17,7 @@ const PLAN_HASH = '#plan=';
 
 export interface OpenPlan {
   readonly openPlan: (plan: PlanView) => Promise<boolean>;
-  /** Asks whether a new plan may replace an edited one. Render it wherever the hook runs. */
+  /** Must be rendered: over an edited plan, `openPlan` waits for this dialog's answer. */
   readonly replaceDialog: ReactNode;
 }
 
