@@ -44,13 +44,15 @@ export function AskAiSettingChanges({
   const t = useTranslation();
   // The settings can change while the card waits, so the rows follow them, as Apply does.
   const live = useLayoutStore((s) => s.layout.baseplateParams);
+  const drawer = useLayoutStore((s) => s.layout.drawer);
   const { now, groups } = useMemo(() => {
     void live;
+    void drawer;
     const current = currentBaseplateChange(call);
     const sent = (call.data as BaseplateCallData | null)?.changes ?? [];
     const changes = current?.kind === 'preview' ? current.changes : sent;
     return { now: current, groups: baseplateRows(changes, t) };
-  }, [call, live, t]);
+  }, [call, live, drawer, t]);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       <AskAiSettingGroups groups={groups} />

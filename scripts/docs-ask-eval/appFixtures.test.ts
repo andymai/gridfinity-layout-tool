@@ -27,6 +27,33 @@ describe('the shaped workbench', () => {
     );
     expect(prepared.kind).toBe('preview');
   });
+
+  it('opens with its shape in BP07, and takes a grid shift as the baseplate page does', async () => {
+    const bp07 = GOLDEN.find((golden) => golden.id === 'BP07');
+    expect(bp07?.reader?.shape).toBe(WORKBENCH_L_SHAPE);
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const layout = code.withOutline(built.value.layout, WORKBENCH_L_SHAPE);
+    expect(code.readBaseplate(layout).baseplate?.gridShift).toMatchObject({
+      gridShiftX: 0,
+      gridShiftY: 0,
+    });
+    const prepared = code.prepareBaseplate(layout, {
+      summary: 'Even gaps',
+      set: [
+        { path: 'gridShiftX', value: 3 },
+        { path: 'gridShiftY', value: -2 },
+      ],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.shift).toEqual({ x: 3, y: -2 });
+    const applied = code.withBaseplate(layout, prepared.params, prepared.shift);
+    expect(code.readBaseplate(applied).baseplate?.gridShift).toMatchObject({
+      gridShiftX: 3,
+      gridShiftY: -2,
+    });
+  });
 });
 
 describe('the pocket fixtures', () => {

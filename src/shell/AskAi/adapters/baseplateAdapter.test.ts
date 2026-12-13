@@ -2,17 +2,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
 import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { DrawerOutline } from '@/core/types';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import { baseplateAdapter, checkBaseplate, checkBaseplateMembers } from './baseplateAdapter';
 
+const L_SHAPE: DrawerOutline = {
+  vertices: [
+    { x: 0, y: 0 },
+    { x: 168, y: 0 },
+    { x: 168, y: 63 },
+    { x: 84, y: 63 },
+    { x: 84, y: 126 },
+    { x: 0, y: 126 },
+  ],
+  authoring: { kind: 'pen' },
+};
+
 beforeEach(() => {
   resetAllStores();
   useBaseplatePageStore.setState({
     tiling: null,
     previewParams: null,
+    previewGridShift: null,
     wasmStatus: 'unloaded',
     generation: { status: 'idle', mesh: null, epoch: 0 },
   });
@@ -173,5 +187,39 @@ describe('the baseplate adapter', () => {
     expect(useBaseplatePageStore.getState().previewParams).toMatchObject({ paddingLeft: 4 });
     baseplateAdapter.clearPreview?.();
     expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+  });
+
+  it('previews a grid shift with the plate settings, and ends both', () => {
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, drawer: { ...state.layout.drawer, outline: L_SHAPE } },
+    }));
+    baseplateAdapter.preview?.({
+      id: 'b',
+      kind: 'change',
+      title: 'Even gaps',
+      preview: null,
+      data: {
+        tool: 'baseplate',
+        input: {
+          summary: 'Even gaps',
+          set: [
+            { path: 'paddingLeft', value: 2 },
+            { path: 'gridShiftX', value: 4 },
+          ],
+        },
+        layoutId: 'desk',
+        changes: [],
+        params: null,
+      },
+      unavailable: false,
+    });
+    const page = useBaseplatePageStore.getState();
+    expect(page.previewParams).toMatchObject({ paddingLeft: 2 });
+    expect(page.previewGridShift).toEqual({ x: 4, y: 0 });
+    baseplateAdapter.clearPreview?.();
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      previewParams: null,
+      previewGridShift: null,
+    });
   });
 });

@@ -44,6 +44,31 @@ describe('baseplateRows', () => {
       'Corner radii › 0',
     ]);
   });
+
+  it("labels the grid shift with its steppers' labels, in the shape group", () => {
+    const groups = baseplateRows(
+      [
+        { path: 'gridShiftX', from: 0, to: -4 },
+        { path: 'gridShiftY', from: 2, to: 0 },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'shape',
+        label: en['askAi.setting.group.shape'],
+        rows: [
+          {
+            path: 'gridShiftX',
+            label: en['drawerShape.gridAlignment.shiftX'],
+            from: '0',
+            to: '-4',
+          },
+          { path: 'gridShiftY', label: en['drawerShape.gridAlignment.shiftY'], from: '2', to: '0' },
+        ],
+      },
+    ]);
+  });
 });
 
 describe('designRows', () => {

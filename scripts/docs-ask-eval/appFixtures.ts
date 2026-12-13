@@ -45,7 +45,7 @@ interface AppCode {
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
-  withBaseplate(layout: AppLayout, params: unknown): AppLayout;
+  withBaseplate(layout: AppLayout, params: unknown, shift?: GridShift): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
@@ -115,12 +115,19 @@ interface DesignRulesCode {
   }): DesignRules;
 }
 
+type GridShift = { readonly x: number; readonly y: number };
+
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown }
+  | { kind: 'preview'; params: unknown; shift?: GridShift }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
-  prepareBaseplateChanges(stored: unknown, input: unknown, drawer?: unknown): PreparedBaseplate;
+  prepareBaseplateChanges(
+    stored: unknown,
+    input: unknown,
+    drawer?: unknown,
+    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number }
+  ): PreparedBaseplate;
 }
 
 // Computed paths, so the type-check of this folder does not follow them.
@@ -226,7 +233,12 @@ export function appCode(): Promise<AppCode> {
       defaults: () => ({ ...defaults.DEFAULT_BIN_PARAMS }),
       t: english,
     });
-    type Plain = { baseplateParams?: unknown; drawer?: unknown };
+    type Plain = {
+      baseplateParams?: unknown;
+      drawer: Readonly<Record<string, unknown>>;
+      gridUnitMm: number;
+      gridUnitMmY?: number;
+    };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
     const open = (design: AppDesign) => ({
@@ -250,16 +262,29 @@ export function appCode(): Promise<AppCode> {
       }),
       prepareChanges: changes.prepareChanges,
       appliedChanges: changes.appliedChanges,
-      prepareBaseplate: (layout, input) =>
-        baseplate.prepareBaseplateChanges(
-          (layout as unknown as Plain).baseplateParams ?? DEFAULT_PLATE,
+      prepareBaseplate: (layout, input) => {
+        const plain = layout as unknown as Plain;
+        return baseplate.prepareBaseplateChanges(
+          plain.baseplateParams ?? DEFAULT_PLATE,
           input,
-          (layout as unknown as Plain).drawer
-        ),
-      withBaseplate: (layout, params) =>
-        ({ ...(layout as unknown as Plain), baseplateParams: params }) as unknown as AppLayout,
+          plain.drawer,
+          {
+            drawer: plain.drawer,
+            gridUnitMm: plain.gridUnitMm,
+            gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
+          }
+        );
+      },
+      withBaseplate: (layout, params, shift) => {
+        const plain = layout as unknown as Plain;
+        const drawer =
+          shift === undefined
+            ? plain.drawer
+            : { ...plain.drawer, gridShiftX: shift.x, gridShiftY: shift.y };
+        return { ...plain, baseplateParams: params, drawer } as unknown as AppLayout;
+      },
       withOutline: (layout, vertices) => {
-        const plain = layout as unknown as Plain & { drawer: object };
+        const plain = layout as unknown as Plain;
         return {
           ...plain,
           drawer: { ...plain.drawer, outline: { vertices } },
