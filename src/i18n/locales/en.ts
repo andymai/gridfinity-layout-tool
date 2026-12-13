@@ -3436,23 +3436,19 @@ const en: Record<string, string> = {
   'binDesigner.lightweightDisablesFlatFloor': 'Cannot combine lightweight floor with flat base',
   'binDesigner.lightweightDisablesScoop':
     'An interior lightweight floor has no solid floor for a scoop ramp',
-  'binDesigner.scoopDisablesLightweight':
-    'A finger scoop needs a solid floor: switch the mode to Underside to keep both',
+  'binDesigner.scoopDisablesLightweight': 'A finger scoop needs a solid floor',
   'binDesigner.lightweightDisablesInteriorFillet':
     'An interior lightweight floor has no solid floor for the fillet to round into',
-  'binDesigner.interiorFilletDisablesLightweight':
-    'An interior fillet needs a solid floor: switch the mode to Underside to keep both',
+  'binDesigner.interiorFilletDisablesLightweight': 'An interior fillet needs a solid floor',
   'binDesigner.lightweightDisablesCutouts':
     'Cutouts are not available with an interior lightweight floor',
-  'binDesigner.cutoutsDisableLightweight':
-    'Top cutouts need a solid floor: switch the mode to Underside to keep both',
+  'binDesigner.cutoutsDisableLightweight': 'Top cutouts need a solid floor',
   'binDesigner.lightweightDisablesInserts': 'Floor inserts would cut through a lightweight floor',
   'binDesigner.insertsDisableLightweight': 'Cannot combine floor inserts with a lightweight floor',
   'binDesigner.attachmentDisablesFlatFloor': 'Attachment holes require sockets',
   'binDesigner.lightweightDisablesFloorPattern':
     'An interior lightweight floor is already open: there is no slab to perforate',
-  'binDesigner.floorPatternDisablesLightweight':
-    'Drainage holes need a slab to perforate: switch the mode to Underside to keep both',
+  'binDesigner.floorPatternDisablesLightweight': 'Drainage holes need a slab to perforate',
   'binDesigner.tileDisablesLightweight':
     'A base-only bin is just the floor: switch the mode to Underside to lighten it',
   'binDesigner.spacerDisablesInterior': 'A spacer has no floor to hold interior features',
