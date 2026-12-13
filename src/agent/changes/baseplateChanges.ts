@@ -281,7 +281,6 @@ type LowProfileCheck =
     }
   | { readonly ok: false; readonly refusal: PreparedBaseplate };
 
-// The panel refuses only the switch on, since a plate that is already low lets the reader keep it.
 function checkLowProfile(
   params: StoredBaseplateParams,
   context: LowProfileContext | undefined,
