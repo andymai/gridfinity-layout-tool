@@ -43,6 +43,14 @@ describe('readEvents', () => {
     ]);
   });
 
+  // JSON.stringify leaves both separators raw, and a regex `.` stops at them.
+  it('keeps a line or paragraph separator inside a data line', async () => {
+    const text = 'Fach A\u2028Fach B\u2029Fach C';
+    expect(await all([`event: message\ndata: ${JSON.stringify({ text })}\n\n`])).toEqual([
+      { event: 'message', data: { text } },
+    ]);
+  });
+
   it('skips a block that is not JSON, and an unfinished last block', async () => {
     expect(
       await all(['event: text\ndata: oops\n\nevent: done\ndata: {}\n\nevent: text\ndata: {"a"'])

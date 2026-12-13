@@ -110,6 +110,7 @@ vi.mock('./_lib/docsAsk/source.js', () => ({
 
 function streamResponse() {
   const events: { event: string; data: Record<string, unknown> }[] = [];
+  const chunks: string[] = [];
   const res = {
     headersSent: false,
     writableEnded: false,
@@ -131,6 +132,7 @@ function streamResponse() {
       return res;
     },
     write(chunk: string) {
+      chunks.push(chunk);
       const [, event, data] = /^event: (\w+)\ndata: (.*)\n\n$/s.exec(chunk) ?? [];
       if (event && data) events.push({ event, data: JSON.parse(data) as Record<string, unknown> });
       return true;
@@ -143,7 +145,7 @@ function streamResponse() {
       return res;
     },
   };
-  return { res: res as unknown as VercelResponse, events, sent: res };
+  return { res: res as unknown as VercelResponse, events, chunks, sent: res };
 }
 
 async function post(body: Record<string, unknown>, headers: Record<string, string> = {}) {
@@ -230,6 +232,29 @@ describe('docs-ask streaming', () => {
     vi.stubEnv('TOKEN_SALT', 'salt');
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it('escapes line and paragraph separators, so each event stays on its data line', async () => {
+    const content = [{ type: 'text', text: 'Fach A\u2028Fach B\u2029Fach C' }];
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      options.send({ type: 'message', content } as never);
+      return Promise.resolve(result('Fach A'));
+    });
+    const { res, chunks } = streamResponse();
+    const mod = await import('./docs-ask.js');
+    await mod.default(
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: { ...questionFor('docs'), op: 'ask' },
+        on: vi.fn(),
+      } as unknown as VercelRequest,
+      res
+    );
+    const message = chunks.find((chunk) => chunk.startsWith('event: message\n'));
+    expect(message).not.toMatch(/[\u2028\u2029]/);
+    const data = /^data: (.*)$/m.exec(message ?? '')?.[1] ?? '';
+    expect(JSON.parse(data)).toMatchObject({ content });
+  });
 
   it('signs a turn over the messages that it streamed, and not a turn without an answer', async () => {
     const content = [{ type: 'text', text: 'Layers stack bins.' }];
