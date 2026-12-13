@@ -1088,6 +1088,144 @@ const basicsSnap: Shot = {
   },
 };
 
+/** A screwdriver as two shapes: a slot for the handle and a thin bar for the shaft. */
+const SCREWDRIVER_SHAPES: readonly CutoutSpec[] = [
+  { id: 'handle', shape: 'slot', x: 10, y: 30, width: 44, depth: 22 },
+  { id: 'shaft', shape: 'rectangle', x: 54, y: 37.5, width: 56, depth: 7 },
+];
+const SCREWDRIVER_GRIP: [number, number] = [32, 41];
+
+const libraryTab = (page: Page): Locator =>
+  page.getByRole('tab', { name: label('binDesigner.cutouts.library.tab'), exact: true }).first();
+
+const saveToLibrary = (page: Page): Locator =>
+  page
+    .getByRole('button', { name: label('binDesigner.cutouts.library.save'), exact: true })
+    .first();
+
+/**
+ * The window from the top of the board canvas down. With a selection, the
+ * header's toolbar hangs below the header line, so a frame from there cuts it.
+ */
+async function underHeader(s: DocsSession): Promise<Rect> {
+  const view = s.page.viewportSize() ?? DESKTOP;
+  const y = await s.page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('canvas')].map((c) => c.getBoundingClientRect());
+    return boxes.reduce((a, b) => (b.x < a.x ? b : a)).y;
+  });
+  return { x: 0, y, width: view.width, height: view.height - y };
+}
+
+/** Off camera: saves every shape on the board as one library item. */
+async function saveScrewdriver(s: DocsSession): Promise<void> {
+  await s.page.keyboard.press('ControlOrMeta+a');
+  await s.ui.warm(10);
+  const [x, y] = (await boardToScreen(s.page))(SCREWDRIVER_GRIP);
+  await s.page.mouse.click(x, y, { button: 'right' });
+  await s.until(saveToLibrary(s.page));
+  await saveToLibrary(s.page).click();
+  const dialog = s.page.getByRole('dialog').first();
+  await s.until(dialog);
+  await dialog.getByLabel(label('binDesigner.cutouts.library.name')).fill('Screwdriver');
+  await dialog.getByRole('button', { name: label('common.save'), exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await s.ui.warm(20);
+}
+
+const librarySave: Shot = {
+  id: 'cutouts-library-save',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    await openCutEditor(
+      s,
+      'Screwdriver tray',
+      { width: 3, depth: 2, height: 3 },
+      SCREWDRIVER_SHAPES
+    );
+    await s.page.keyboard.press('ControlOrMeta+a');
+    await s.ui.warm(10);
+    const toScreen = await boardToScreen(s.page);
+    const grip = toScreen(SCREWDRIVER_GRIP);
+    // The dialog opens over the middle of the window, so measure it before the take.
+    await s.page.mouse.click(...grip, { button: 'right' });
+    await s.until(saveToLibrary(s.page));
+    await saveToLibrary(s.page).click();
+    const dialog = s.page.getByRole('dialog').first();
+    await s.until(dialog);
+    const dialogBox = await s.box(dialog);
+    await s.page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    const frame = frameAround(
+      union(await boardBox(s), await dockBox(s), dialogBox),
+      12,
+      4 / 3,
+      await underHeader(s)
+    );
+    await s.ui.park(grip[0] + 60, grip[1] + 90);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.moveTo(...grip);
+      await s.page.mouse.click(...grip, { button: 'right' });
+      await s.ui.warm(8);
+      await s.ui.click(saveToLibrary(s.page));
+      await s.ui.warm(8);
+      const name = dialog.getByLabel(label('binDesigner.cutouts.library.name'));
+      await s.ui.click(name);
+      await s.page.keyboard.press('ControlOrMeta+a');
+      await s.type('Screwdriver');
+      await s.ui.hold(0.3);
+      await s.ui.click(dialog.getByRole('button', { name: label('common.save'), exact: true }));
+      await dialog.waitFor({ state: 'hidden' });
+      await s.ui.hold(0.3);
+      await s.ui.click(libraryTab(s.page));
+      await s.until(s.page.getByText('Screwdriver', { exact: true }).last());
+      s.poster();
+      await s.ui.hold(1.8);
+    });
+  },
+};
+
+const libraryPlace: Shot = {
+  id: 'cutouts-library-place',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    await openCutEditor(
+      s,
+      'Screwdriver tray',
+      { width: 3, depth: 2, height: 3 },
+      SCREWDRIVER_SHAPES
+    );
+    await saveScrewdriver(s);
+    await openCutEditor(s, 'Bench drawer', { width: 3, depth: 2, height: 3 }, [
+      { id: 'bits', shape: 'rectangle', x: 70, y: 10, width: 44, depth: 14 },
+    ]);
+    await libraryTab(s.page).click();
+    const row = s.page.getByRole('button', { name: /^Screwdriver/ }).first();
+    await s.until(row.locator('img').first());
+    await s.ui.warm(20);
+    const frame = frameAround(
+      union(await boardBox(s), await dockBox(s)),
+      12,
+      4 / 3,
+      await underHeader(s)
+    );
+    const start = await s.box(row);
+    const from: [number, number] = [start.x + 24, start.y + start.height / 2];
+    const to = (await boardToScreen(s.page))([60, 56]);
+    await s.ui.park(from[0] + 60, from[1] + 80);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.drag(from, to, 30, 0.9);
+      await s.ui.waitBuilt();
+      await s.ui.moveTo(to[0] + 40, to[1] + 120);
+      s.poster();
+      await s.ui.hold(1.8);
+    });
+  },
+};
+
 /** The dock and the 3D preview beside it, from just above `row`, with the bin zoomed in. */
 async function dockAndPreview(s: DocsSession, row: Rect, zoom: number): Promise<Rect> {
   const dock = await dockBox(s);
@@ -2613,6 +2751,8 @@ export const CUTOUTS: readonly Shot[] = [
   basicsCradle,
   basicsLabel,
   basicsSplit,
+  librarySave,
+  libraryPlace,
   arrangingAlign,
   arrangingRepeat,
   arrangingRepeatLabels,
