@@ -197,7 +197,7 @@ function AutoArrangePopover({
         {t('binDesigner.cutouts.autoArrange')}
       </Button>
       {open && (
-        <div className="absolute top-full right-0 z-50 mt-1 rounded-lg border border-stroke-subtle bg-surface-elevated p-2 shadow-lg">
+        <div className="absolute top-full left-0 z-50 mt-1 w-max rounded-lg border border-stroke-subtle bg-surface-elevated p-2 shadow-lg">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-1 text-label text-content-tertiary whitespace-nowrap">
@@ -219,7 +219,7 @@ function AutoArrangePopover({
                 variant="primary"
                 size="sm"
                 touchTarget={false}
-                className="text-label"
+                className="text-label whitespace-nowrap"
                 onClick={() => {
                   onArrange(gap, staggered, turn);
                   setOpen(false);
