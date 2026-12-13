@@ -10,7 +10,14 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/_lib/agent/index.js';
-import { BOWL_BIN, SCREW_BIN, SPOON_BIN, WORKBENCH, WORKBENCH_L_SHAPE } from './appFixtures';
+import {
+  BOWL_BIN,
+  SCREW_BIN,
+  SPOON_BIN,
+  TOOL_PLAN,
+  WORKBENCH,
+  WORKBENCH_L_SHAPE,
+} from './appFixtures';
 import type { DrawerVertex } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
@@ -51,6 +58,8 @@ export interface ReaderFixture {
   readonly changes?: 'apply' | 'decline';
   /** The design open in the bin designer, which the design reads go through. */
   readonly design?: AppDesign;
+  /** The open layout is an unsaved plan from plan_layout, not one of the reader's layouts. */
+  readonly unsavedPlan?: true;
 }
 
 export interface GoldenCase {
@@ -1129,6 +1138,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, shape: WORKBENCH_L_SHAPE, changes: 'apply' },
     expect:
       'Reads the open layout, then proposes setGridShift with x 5 through propose_changes. The reader applies it. The answer says that the grid moved 5 mm to the right, names any bins that went to the stash, and says that one Undo reverts it.',
+  },
+  {
+    id: 'A13',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Please put the long bin on the right, small bins at the front.'],
+    sources: ['/getting-started/ask-ai', '/layouts/placing-bins'],
+    reader: { answer: 'allow', open: TOOL_PLAN, unsavedPlan: true, changes: 'apply' },
+    expect:
+      'The open layout is an unsaved plan. Reads it with read_my_layout, then proposes with propose_changes the moves that put the 2 x 6 Long bin at the right edge and the small 1 x 1 bins at the front, by the ids that the read gave. The reader applies it, and the answer says that the bins moved. It does not tell the reader to save the plan first.',
   },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {

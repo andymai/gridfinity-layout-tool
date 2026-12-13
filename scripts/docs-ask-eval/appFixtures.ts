@@ -41,7 +41,10 @@ interface AppCode {
   readDesign(design: AppDesign, layout: AppLayout | null): MyDesignData;
   listDesigns(design: AppDesign, layout: AppLayout | null): MyDesignsData;
   readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
-  prepareChanges(open: { id: string; layout: AppLayout } | null, input: unknown): Prepared;
+  prepareChanges(
+    open: { id: string; layout: AppLayout; plan?: true } | null,
+    input: unknown
+  ): Prepared;
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
@@ -357,6 +360,30 @@ export const WORKBENCH_L_SHAPE: readonly DrawerVertex[] = [
 
 /** The open layout's id in the app, which a change set must name. */
 export const OPEN_LAYOUT_ID = 'workbench';
+
+/** The app's SHARED_PREVIEW_ID: an unsaved plan opens under it, as a shared layout does. */
+export const PLAN_PREVIEW_ID = '__shared_preview__';
+
+export function openedLayout(
+  layout: AppLayout,
+  unsavedPlan: boolean
+): { id: string; layout: AppLayout; plan?: true } {
+  return unsavedPlan ? { id: PLAN_PREVIEW_ID, layout, plan: true } : { id: OPEN_LAYOUT_ID, layout };
+}
+
+export const TOOL_PLAN: PlanLayoutInput = {
+  title: 'Tool drawer',
+  grid: { width: 7, depth: 6, height: 9 },
+  categories: ['Tools', 'Screws'],
+  bins: [
+    { label: 'Long bin', width: 2, depth: 6, height: 3, category: 'Tools', turn: false },
+    { label: 'M3 screws', width: 1, depth: 1, height: 3, category: 'Screws' },
+    { label: 'M4 screws', width: 1, depth: 1, height: 3, category: 'Screws' },
+    { label: 'Washers', width: 1, depth: 1, height: 3, category: 'Screws' },
+    { label: 'Nuts', width: 1, depth: 1, height: 3, category: 'Screws' },
+    { label: 'Hex keys', width: 3, depth: 2, height: 3, category: 'Tools' },
+  ],
+};
 
 /** A small screw bin with a label tab, open in the bin designer. */
 export const SCREW_BIN: AppDesign = {

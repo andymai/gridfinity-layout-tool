@@ -150,6 +150,8 @@ describe('propose_changes, the act on the reader layout', () => {
     expect(clientRun(change, input, { callId: 'c', status: 'unavailable' })?.content).toBe(
       CHANGES_UNAVAILABLE
     );
+    expect(CHANGES_UNAVAILABLE).toContain('shared layout');
+    expect(CHANGES_UNAVAILABLE).not.toMatch(/plan|save/i);
     expect(
       clientRun(change, input, { callId: 'c', status: 'shared', data: { outcome: 'done' } })
     ).toBeNull();

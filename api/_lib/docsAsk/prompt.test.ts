@@ -229,6 +229,14 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('says that propose_changes changes an unsaved plan in place, until Save', () => {
+    const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(rules).toContain(
+      'A plan from plan_layout becomes a new layout and leaves theirs as it is. Until the reader saves the plan, propose_changes changes the open plan in place.'
+    );
+    expect(rules).not.toContain('save it first');
+  });
+
   it('names each setting that the settings tool takes', () => {
     const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
     const missing = APPEARANCE_SETTINGS.filter(
