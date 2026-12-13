@@ -7,6 +7,8 @@ import type { ChangeChecks } from '@/agent/contract';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
+import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
+import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
@@ -246,6 +248,8 @@ export function AskAiLayoutChanges({
     return activeLayoutId === null ? null : { id: activeLayoutId, layout };
   }, [call.unavailable, data, activeLayoutId, layout]);
   const elsewhere = !call.unavailable && open === null;
+  const kinds = useLinkedDesignKinds();
+  const keptWhole = useLinkedDesignsKeptWhole();
   const { preview, checks } = useMemo((): {
     preview: ChangePreview;
     checks: ChangeChecks;
@@ -255,7 +259,8 @@ export function AskAiLayoutChanges({
     const checks: ChangeChecks =
       data?.check === undefined ? (data ?? {}) : runChangeCheck(data.check, preview.after, layout);
     return { preview, checks };
-  }, [open, layout, input, t, locale, designs, data]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- kinds and keptWhole only invalidate: the check reads the linked-design facts itself
+  }, [open, layout, input, t, locale, designs, data, kinds, keptWhole]);
   const findings = useMemo(() => findingRows(checks.findings ?? [], t), [checks, t]);
   const findingsId = useId();
   const groups = useMemo(() => {

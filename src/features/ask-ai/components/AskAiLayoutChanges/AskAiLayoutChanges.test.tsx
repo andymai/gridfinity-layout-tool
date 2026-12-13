@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import {
+  keptWholeDesigns,
+  registerKeptWholeDesigns,
+} from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { createShapedTestLayout, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { LayoutChangeCheck } from '../../adapter';
 import type { ChangeCallData } from '../../utils/browserCalls';
@@ -228,6 +232,41 @@ describe('AskAiLayoutChanges', () => {
       });
     });
     expect(rows()).toEqual(['Problem: Bins overlap · Added by this change']);
+  });
+
+  it('runs the checks again when a linked design changes', () => {
+    let keptWhole: ReadonlySet<ReturnType<typeof designId>> = new Set();
+    let changed = (): void => undefined;
+    registerKeptWholeDesigns({
+      read: () => keptWhole,
+      subscribe: (onChange) => {
+        changed = onChange;
+        return () => undefined;
+      },
+    });
+    try {
+      const check = vi.fn<LayoutChangeCheck>(() => ({
+        findings: keptWholeDesigns().has(designId('d'))
+          ? [{ code: 'binsOverBed', severity: 'problem', count: 1, added: true }]
+          : [],
+      }));
+      render(<AskAiLayoutChanges call={withData(addBin('desk'), { check })} previewing={false} />);
+      expect(
+        screen.getByText('The checks found nothing on the changed layout.')
+      ).toBeInTheDocument();
+      act(() => {
+        keptWhole = new Set([designId('d')]);
+        changed();
+      });
+      expect(rows()).toEqual(['Problem: Bins larger than the print bed · Added by this change']);
+      const calls = check.mock.calls.length;
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: null }));
+      });
+      expect(check.mock.calls.length).toBeGreaterThan(calls);
+    } finally {
+      registerKeptWholeDesigns(null);
+    }
   });
 
   it('shows the findings that the call brought when it has no checks to run again', () => {
