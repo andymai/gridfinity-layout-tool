@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PreparedCall } from '@/agent/client/session';
 import { proposeChangesInput } from '@/agent/contract';
+import type { ChangeChecks } from '@/agent/contract';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
@@ -10,9 +11,11 @@ import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
 import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
-import type { GridReach } from '../../utils/changePreview';
+import type { ChangePreview, GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
+import { runChangeCheck } from '../../utils/browserCalls';
 import type { ChangeCallData } from '../../utils/browserCalls';
+import { findingRows } from '../../utils/findingRows';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 import { AskAiGlyph } from '../AskAiGlyph';
 
@@ -237,21 +240,29 @@ export function AskAiLayoutChanges({
   const { activeLayoutId, layout } = useLayoutStore(
     useShallow((s) => ({ activeLayoutId: s.activeLayoutId, layout: s.layout }))
   );
-  const input = (call.data as ChangeCallData | null)?.input;
-  const designs = (call.data as ChangeCallData | null)?.designs;
+  const data = call.data as ChangeCallData | null;
+  const input = data?.input;
+  const designs = data?.designs;
   const elsewhere = !call.unavailable && activeLayoutId !== layoutOf(call);
-  // The layout can change while the card waits, so the preview follows it.
-  const preview = useMemo(
-    () =>
-      previewChanges(
-        activeLayoutId === null || elsewhere ? null : { id: activeLayoutId, layout },
-        input,
-        t,
-        locale,
-        designs
-      ),
-    [activeLayoutId, elsewhere, layout, input, t, locale, designs]
-  );
+  // The layout can change while the card waits, so the preview and its checks follow it.
+  const { preview, checks } = useMemo((): {
+    preview: ChangePreview;
+    checks: ChangeChecks;
+  } => {
+    const preview = previewChanges(
+      activeLayoutId === null || elsewhere ? null : { id: activeLayoutId, layout },
+      input,
+      t,
+      locale,
+      designs
+    );
+    if (preview.kind !== 'preview') return { preview, checks: {} };
+    const checks: ChangeChecks =
+      data?.check === undefined ? (data ?? {}) : runChangeCheck(data.check, preview.after, layout);
+    return { preview, checks };
+  }, [activeLayoutId, elsewhere, layout, input, t, locale, designs, data]);
+  const findings = useMemo(() => findingRows(checks.findings ?? [], t), [checks, t]);
+  const findingsId = useId();
   const groups = useMemo(() => {
     const parsed = proposeChangesInput.safeParse(input);
     if (!parsed.success || preview.kind !== 'preview') return [];
@@ -297,6 +308,31 @@ export function AskAiLayoutChanges({
               <GroupRow key={`${group.kind}-${i}`} group={group} t={t} list={list} />
             ))}
           </ul>
+        )}
+        {checks.checksFailed === true ? (
+          <p className="text-xs text-warning">{t('askAi.change.layoutChecksFailed')}</p>
+        ) : findings.length > 0 ? (
+          <div className="text-xs">
+            <div id={findingsId} className="mb-1 font-medium text-content">
+              {t('askAi.change.layoutFindingsTitle')}
+            </div>
+            <ul aria-labelledby={findingsId} className="space-y-0.5">
+              {findings.map((row) => (
+                <li key={row.key} className={row.problem ? 'text-error' : 'text-warning'}>
+                  {t(row.problem ? 'askAi.change.findingProblem' : 'askAi.change.findingWarning', {
+                    label: row.label,
+                  })}
+                  {row.added && (
+                    <span className="font-medium"> · {t('askAi.change.findingAdded')}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          checks.findings !== undefined && (
+            <p className="text-xs text-content-secondary">{t('askAi.change.layoutChecksClean')}</p>
+          )
         )}
         {previewing && onGrid !== null && onGrid.bins.length + onGrid.leaving.length > 0 && (
           <p className="text-xs text-content-tertiary">

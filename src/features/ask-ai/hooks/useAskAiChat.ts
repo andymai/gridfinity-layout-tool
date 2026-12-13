@@ -72,7 +72,8 @@ export function useChatBridge(
             const { earlier, exchanges } = chatSnapshot();
             return newestPhoto([...earlier, ...exchanges]);
           },
-          photoGone
+          photoGone,
+          tool?.checkChange?.bind(tool)
         );
       },
       apply: async (call: PreparedCall) => {

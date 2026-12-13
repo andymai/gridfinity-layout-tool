@@ -18,6 +18,7 @@ import {
   readPhotoOutlinesInput,
 } from '@/agent/contract';
 import type {
+  ChangeChecks,
   DesignReaderToolName,
   MyDesignsData,
   MyLayoutsData,
@@ -45,6 +46,7 @@ import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
 import { SHARED_PREVIEW_ID, isRealLayoutId } from '@/core/constants';
 import { designId } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { err, getUserMessage, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
@@ -52,6 +54,7 @@ import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import type { Mutations } from '@/shared/contexts';
 import type { TFunction } from '@/i18n';
+import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import type { DesignNames } from './changePreview';
 
@@ -150,11 +153,36 @@ function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown)
 }
 
 /** What a change call carries to the card: the model's own input, and the layout that it is for. */
-export interface ChangeCallData {
+export interface ChangeCallData extends ChangeChecks {
   readonly input: unknown;
   readonly layoutId: string | null;
   /** The name of each design that the set links a bin to, as the card shows it. */
   readonly designs?: DesignNames;
+  readonly check?: LayoutChangeCheck;
+}
+
+/** A throw in the checks reads as a failed run, never as a clean one. */
+export function runChangeCheck(
+  check: LayoutChangeCheck,
+  proposed: Layout,
+  live: Layout
+): ChangeChecks {
+  try {
+    return check(proposed, live);
+  } catch {
+    return { checksFailed: true };
+  }
+}
+
+async function loadChangeCheck(
+  load: (() => Promise<LayoutChangeCheck>) | undefined
+): Promise<{ readonly check?: LayoutChangeCheck; readonly checksFailed?: true }> {
+  if (load === undefined) return {};
+  try {
+    return { check: await load() };
+  } catch {
+    return { checksFailed: true };
+  }
 }
 
 /** The names of the designs that a set links bins to. A set with no link reads no design. */
@@ -250,7 +278,8 @@ async function prepareCall(
   openDesign: () => OpenDesign | null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
   photo: () => AskPhoto | null = () => null,
-  gone?: (photo: AskPhoto) => AbortSignal
+  gone?: (photo: AskPhoto) => AbortSignal,
+  checkChange?: () => Promise<LayoutChangeCheck>
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -269,7 +298,10 @@ async function prepareCall(
     }
   }
   if (call.name === PROPOSE_CHANGES) {
-    const designs = await linkedNames(call.input).catch(() => undefined);
+    const [designs, loaded] = await Promise.all([
+      linkedNames(call.input).catch(() => undefined),
+      loadChangeCheck(checkChange),
+    ]);
     const open = openLayout();
     const data: ChangeCallData = {
       input: call.input,
@@ -278,11 +310,15 @@ async function prepareCall(
     };
     const change = { ...unavailable, kind: 'change' as const, title: summaryOf(call.input), data };
     const prepared = prepareChanges(open, call.input);
-    if (prepared.kind === 'unavailable') return change;
+    if (prepared.kind === 'unavailable' || open === null) return change;
     // The app refused the set, so the reader has nothing to decide: it goes back at once.
     if (prepared.kind === 'refused')
       return { ...change, unavailable: false, settled: prepared.data };
-    return { ...change, unavailable: false };
+    const checks =
+      loaded.check === undefined
+        ? loaded
+        : { ...loaded, ...runChangeCheck(loaded.check, prepared.result.layout, open.layout) };
+    return { ...change, data: { ...data, ...checks }, unavailable: false };
   }
   if (call.name === READ_PHOTO_OUTLINES) {
     return (await preparePhotoRead(call, photo(), gone).catch(() => null)) ?? unavailable;
@@ -312,7 +348,8 @@ export function prepareCalls(
   openDesign: () => OpenDesign | null = () => null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
   photo?: () => AskPhoto | null,
-  gone?: (photo: AskPhoto) => AbortSignal
+  gone?: (photo: AskPhoto) => AbortSignal,
+  checkChange?: () => Promise<LayoutChangeCheck>
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -348,7 +385,7 @@ export function prepareCalls(
             unavailable: false,
             settled: several[call.name],
           })
-        : prepareCall(call, t, openDesign, prepareChange, photo, gone)
+        : prepareCall(call, t, openDesign, prepareChange, photo, gone, checkChange)
     )
   );
 }
@@ -407,12 +444,22 @@ export function applyChange(call: PreparedCall, mutations: Mutations): Promise<P
     return Promise.resolve({ outcome: 'refused', change: null, reason: OTHER_LAYOUT });
   }
   const prepared = prepareChanges(open, data?.input);
-  if (prepared.kind === 'unavailable') {
+  if (prepared.kind === 'unavailable' || open === null) {
     return Promise.reject(new Error('No layout of the reader is open.'));
   }
   if (prepared.kind === 'refused') return Promise.resolve(prepared.data);
   const result = mutations.applyChangeSet(prepared.changeSet);
-  if (isOk(result)) return Promise.resolve(appliedChanges(result.value.refs));
+  if (isOk(result)) {
+    const checks: ChangeChecks =
+      data?.check !== undefined
+        ? runChangeCheck(data.check, prepared.result.layout, open.layout)
+        : (data ?? {});
+    const applied = appliedChanges(result.value.refs);
+    if (checks.checksFailed === true) return Promise.resolve({ ...applied, checksFailed: true });
+    return Promise.resolve(
+      checks.findings === undefined ? applied : { ...applied, findings: [...checks.findings] }
+    );
+  }
   return Promise.resolve({
     outcome: 'refused',
     change: null,

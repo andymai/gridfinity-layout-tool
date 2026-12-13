@@ -56,6 +56,34 @@ describe('the shaped workbench', () => {
   });
 });
 
+describe('the overlapping workbench', () => {
+  it('opens A12 with two bins on one spot, and checks a fix of them as the panel does', async () => {
+    const a12 = GOLDEN.find((golden) => golden.id === 'A12');
+    const overlap = a12?.reader?.overlap;
+    if (overlap === undefined) throw new Error('A12 has no overlap');
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const clean = built.value.layout;
+    expect(code.checkLayout(clean)).toEqual([]);
+    const layout = code.withOverlap(clean, overlap);
+    expect(code.checkLayout(layout)).toEqual([
+      expect.objectContaining({
+        code: 'binsOverlap',
+        count: 2,
+        names: expect.arrayContaining([overlap.bin, overlap.onto]),
+      }),
+    ]);
+    expect(code.checkLayoutChange(layout, clean)).toEqual([
+      expect.objectContaining({ code: 'binsOverlap', added: true }),
+    ]);
+    expect(code.checkLayoutChange(layout, layout)).toEqual([
+      expect.objectContaining({ code: 'binsOverlap', added: false }),
+    ]);
+    expect(code.checkLayoutChange(clean, layout)).toEqual([]);
+  });
+});
+
 describe('the pocket fixtures', () => {
   it('reads the pockets of the open design as the panel does', async () => {
     const code = await appCode();

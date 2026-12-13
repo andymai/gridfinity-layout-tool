@@ -6,6 +6,7 @@
  * below.
  */
 import type {
+  ChangeFinding,
   CheckFinding,
   MyDesignData,
   MyDesignsData,
@@ -50,6 +51,10 @@ interface AppCode {
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
+  /** The checks of the layout after a change, with each finding that `before` lacks marked as added. */
+  checkLayoutChange(after: AppLayout, before: AppLayout): ChangeFinding[];
+  /** The layout with one bin moved onto the spot of another, which plan_layout never does. */
+  withOverlap(layout: AppLayout, overlap: BinOverlap): AppLayout;
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
   prepareDesign(design: AppDesign | null, input: unknown): PreparedDesign;
   /** The design's settings as the bin designer holds them. */
@@ -117,6 +122,21 @@ interface DesignRulesCode {
 
 type GridShift = { readonly x: number; readonly y: number };
 
+/** Two bins of a layout, by label: `bin` moves onto the spot of `onto`. */
+export interface BinOverlap {
+  readonly bin: string;
+  readonly onto: string;
+}
+
+interface Membered {
+  readonly finding: CheckFinding;
+}
+
+interface LayoutCheckCode {
+  checkLayout(layout: unknown): CheckFinding[];
+  checkLayoutMembers(layout: unknown): Membered[];
+}
+
 type PreparedBaseplate =
   | { kind: 'preview'; params: unknown; shift?: GridShift }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
@@ -150,6 +170,7 @@ const POCKETS = [
   'src/features/bin-designer/utils/binDimensions.ts',
   'src/shared/utils/cellMask.ts',
 ];
+const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 
 interface DesignCode {
   summarizeDesign(
@@ -200,10 +221,17 @@ export function appCode(): Promise<AppCode> {
       domain,
       board,
       mask,
+      findingDiff,
     ] = (await Promise.all(
-      [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES, ...POCKETS].map(
-        (file) => import(new URL(file, root).href)
-      )
+      [
+        ...SOURCES,
+        CHANGES,
+        ...DESIGNS,
+        ...BASEPLATE,
+        ...DESIGN_CHANGES,
+        ...POCKETS,
+        FINDING_DIFF,
+      ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
       Pick<AppCode, 'summarizeLayout'>,
@@ -212,7 +240,7 @@ export function appCode(): Promise<AppCode> {
       { DEFAULT_BIN_PARAMS: Record<string, unknown> },
       { migrateParams(params: unknown): unknown },
       BaseplateCode,
-      { checkLayout(layout: unknown): CheckFinding[] },
+      LayoutCheckCode,
       DesignChangeCode,
       DesignRulesCode,
       { default: Readonly<Record<string, string>> },
@@ -220,6 +248,7 @@ export function appCode(): Promise<AppCode> {
       PocketDomain,
       BoardCode,
       { isPartialMask(mask: unknown): boolean },
+      { addedFindings(before: readonly Membered[], after: readonly Membered[]): Membered[] },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -291,6 +320,21 @@ export function appCode(): Promise<AppCode> {
         } as unknown as AppLayout;
       },
       checkLayout: (layout) => checks.checkLayout(layout),
+      checkLayoutChange: (after, before) => {
+        const found = checks.checkLayoutMembers(after);
+        const added = new Set(findingDiff.addedFindings(checks.checkLayoutMembers(before), found));
+        return found.map((one) => ({ ...one.finding, added: added.has(one) }));
+      },
+      withOverlap: (layout, overlap) => {
+        type Placed = { label: string; x: number; y: number; layerId: string };
+        const plain = layout as unknown as { bins: readonly Placed[] };
+        const onto = plain.bins.find((bin) => bin.label === overlap.onto);
+        if (onto === undefined) throw new Error(`No bin ${overlap.onto} to overlap`);
+        const bins = plain.bins.map((bin) =>
+          bin.label === overlap.bin ? { ...bin, x: onto.x, y: onto.y, layerId: onto.layerId } : bin
+        );
+        return { ...plain, bins } as unknown as AppLayout;
+      },
       prepareDesign: (design, input) =>
         designChanges.prepareDesignChanges(
           design === null ? null : (params(design) as Settings),

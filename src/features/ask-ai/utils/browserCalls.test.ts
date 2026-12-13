@@ -3,14 +3,15 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, ok, storageNotFound } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
 import type { Exchange } from '@/agent/client/session';
-import type { ReadPhotoOutlinesData } from '@/agent/contract';
+import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
+import type { LayoutChangeCheck } from '../adapter';
 import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
 import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -197,6 +198,86 @@ describe('applyChange', () => {
         }),
     } as unknown as Mutations;
     expect(await applyChange(call, mutations)).toMatchObject({ outcome: 'refused', change: null });
+  });
+});
+
+describe('the checks of a layout change', () => {
+  const overlap: ChangeFinding = {
+    code: 'binsOverlap',
+    severity: 'problem',
+    count: 2,
+    names: ['M3', 'Pliers'],
+    added: true,
+  };
+  const binsOf = (layout: Layout): string[] => layout.bins.map((bin) => bin.label);
+  const prepareWith = async (check: LayoutChangeCheck | Promise<never>) => {
+    const [call] = await prepareCalls(
+      [{ id: 'c', name: 'propose_changes', input: addAt(3) }],
+      t,
+      () => null,
+      undefined,
+      undefined,
+      undefined,
+      () => (check instanceof Promise ? check : Promise.resolve(check))
+    );
+    if (!call) throw new Error('no call');
+    return call;
+  };
+  const applied = (refs: Record<string, string>) =>
+    ({ applyChangeSet: () => ok({ refs }) }) as unknown as Mutations;
+
+  it('runs the checks on the proposed layout against the live one, for the card', async () => {
+    const check = vi.fn<LayoutChangeCheck>(() => ({ findings: [overlap] }));
+    const call = await prepareWith(check);
+    expect(call.data).toMatchObject({ findings: [overlap] });
+    expect((call.data as ChangeCallData).check).toBe(check);
+    const [proposed, live] = check.mock.calls[0] ?? [];
+    expect(binsOf(proposed ?? base)).toEqual(['Pliers', '']);
+    expect(live).toBe(useLayoutStore.getState().layout);
+  });
+
+  it('puts the findings of the applied layout in the applied data', async () => {
+    const check = vi.fn<LayoutChangeCheck>(() => ({ findings: [] }));
+    const call = await prepareWith(check);
+    const live = useLayoutStore.getState().layout;
+    check.mockReturnValue({ findings: [overlap] });
+    expect(await applyChange(call, applied({ m3: 'bin-9' }))).toEqual({
+      outcome: 'applied',
+      added: { m3: 'bin-9' },
+      findings: [overlap],
+    });
+    const [proposed, before] = check.mock.calls.at(-1) ?? [];
+    expect(binsOf(proposed ?? base)).toEqual(['Pliers', '']);
+    expect(before).toBe(live);
+  });
+
+  it('marks the checks as failed when they throw or do not load, and never as clean', async () => {
+    const throwing = await prepareWith(() => {
+      throw new Error('registry');
+    });
+    expect(throwing.data).toMatchObject({ checksFailed: true });
+    expect(throwing.data).not.toHaveProperty('findings');
+    expect(await applyChange(throwing, applied({}))).toEqual({
+      outcome: 'applied',
+      added: {},
+      checksFailed: true,
+    });
+
+    const unloaded = await prepareWith(Promise.reject(new Error('chunk')));
+    expect(unloaded.data).toMatchObject({ checksFailed: true });
+    expect(unloaded.data).not.toHaveProperty('check');
+    expect(await applyChange(unloaded, applied({}))).toEqual({
+      outcome: 'applied',
+      added: {},
+      checksFailed: true,
+    });
+  });
+
+  it('sends no findings from a tool without checks', async () => {
+    const [call] = await prepareCalls([{ id: 'c', name: 'propose_changes', input: addAt(3) }], t);
+    if (!call) throw new Error('no call');
+    expect(call.data).not.toHaveProperty('findings');
+    expect(await applyChange(call, applied({}))).toEqual({ outcome: 'applied', added: {} });
   });
 });
 

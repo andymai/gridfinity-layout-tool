@@ -28,6 +28,7 @@ const layoutAdapter: AskAiAdapter = {
     const { checkLayoutOnScreen } = await import('./layoutCheck');
     return checkLayoutOnScreen(layout);
   },
+  checkChange: async () => (await import('./layoutCheck')).checkLayoutChange,
   preview: (call) => layoutPreview.call((module) => module.showLayoutPreview(call)),
   // Inside the call when the ghosts show: Apply writes the layout in its next line.
   clearPreview: () => layoutPreview.callIfStarted((module) => module.endLayoutPreview()),

@@ -1,7 +1,8 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { Mutations } from '@/shared/contexts';
-import type { CheckFinding } from '@/agent/contract';
+import type { ChangeChecks, CheckFinding } from '@/agent/contract';
 import type { OpenDesign } from '@/agent/reader/designs';
+import type { Layout } from '@/core/types';
 
 /** The tool on screen has nothing that its checks can run on, such as a tool rack or a shared layout. */
 export class CheckUnavailable extends Error {
@@ -23,6 +24,9 @@ export type AskAiSituation =
   | 'pockets'
   | 'split'
   | 'failed';
+
+/** The checks of a proposed layout, each finding that the live layout lacks marked as added. */
+export type LayoutChangeCheck = (proposed: Layout, live: Layout) => ChangeChecks;
 
 export interface SituationSource {
   readonly subscribe: (listener: () => void) => () => void;
@@ -50,6 +54,11 @@ export interface AskAiAdapter {
   clearPreview?(): void;
   /** The tool's own checks, for /check. */
   check?(): Promise<readonly CheckFinding[]>;
+  /**
+   * Loads the checks of a layout change, which run synchronously once loaded,
+   * so a card can run them again on each live edit.
+   */
+  checkChange?(): Promise<LayoutChangeCheck>;
   situation?: SituationSource;
   /** Prepares a change of the tool's own kind for its card, or null for a call it does not take. */
   prepareChange?(call: BrowserCall): Promise<PreparedCall | null>;
