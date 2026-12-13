@@ -155,7 +155,9 @@ export function mcpDoor(door: McpDoor) {
       const recorded = count <= EVENT_CEILING;
       const call = recorded ? toolCallIn(message, TOOL_NAMES) : null;
       const start = performance.now();
-      const sessionToken = recorded ? sessionTokenFor(message, req.headers) : null;
+      const sessionToken = recorded
+        ? sessionTokenFor(message, req.headers['mcp-session-id'])
+        : null;
       const serve = async () => {
         const response = await mcp.fetch(webRequest(req, door.path, sessionToken), {
           parsedBody: body,

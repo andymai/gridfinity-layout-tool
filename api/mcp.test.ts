@@ -118,7 +118,7 @@ function holdPostHogBatches(): SentEvent[] {
       batch: SentEvent[];
     };
     sent.push(...batch);
-    return new Response('{}', { status: 200 });
+    return new Response('{"results":{}}');
   });
   return sent;
 }
