@@ -160,6 +160,8 @@ function catalogValueLabel(
   t: TFunction
 ): string {
   if (entry?.kind === 'enum') {
+    const name = entry.valueNames?.[String(value)];
+    if (name !== undefined) return name;
     return t(entry.valueLabels?.[String(value)] ?? `${entry.label}.${String(value)}`);
   }
   if (entry?.kind === 'string' && entry.format === 'hexColor') {

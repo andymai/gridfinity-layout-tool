@@ -43,6 +43,7 @@ describe('catalogValue', () => {
 
 describe('prepareAppearanceChanges with values of the wrong kind', () => {
   const saved: AppearanceSettings = {
+    locale: 'auto',
     theme: 'dark',
     accentColor: 'amber',
     uiDensity: 'default',
@@ -64,6 +65,8 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     ['measureUnit', 25.4],
     ['highContrast', 'true'],
     ['highContrast', null],
+    ['locale', null],
+    ['locale', false],
   ])('refuses %s = %j and names the values it takes', (path, value) => {
     const prepared = prepareAppearanceChanges(saved, {
       summary: 'Change it',

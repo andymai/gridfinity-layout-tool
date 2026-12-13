@@ -8,6 +8,7 @@ import { isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
+import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { registerChangeOwner } from '../adapter';
 
@@ -80,6 +81,8 @@ export function showAppearancePreview(call: PreparedCall): void {
 }
 
 function write(values: AppearanceSettings): Result<void, StorageError> {
+  // First: setLocale stores the locale that it resolves, which would replace an `auto` written before it.
+  if (saved().locale !== values.locale) switchLiveLocale(values.locale);
   const current = saved();
   const updates = Object.fromEntries(
     APPEARANCE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
