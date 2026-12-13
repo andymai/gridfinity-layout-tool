@@ -14,7 +14,9 @@ import type {
   PlanLayoutInput,
   ProposeBaseplateChangesData,
   ProposeChangesData,
+  ProposeCutoutChangesData,
   ProposeDesignChangesData,
+  ReadMyCutoutsData,
 } from '../../api/_lib/agent/index.js';
 
 /** A layout as the app stores it; the eval only passes it between these calls. */
@@ -48,6 +50,39 @@ interface AppCode {
   checkLayout(layout: AppLayout): CheckFinding[];
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
   prepareDesign(design: AppDesign | null, input: unknown): PreparedDesign;
+  /** The design's settings as the bin designer holds them. */
+  designParams(design: AppDesign): Settings;
+  /** The open design's pockets, as read_my_cutouts reads them in the panel. */
+  readCutouts(design: AppDesign): ReadMyCutoutsData;
+  /** Pocket changes on settings, with the cutout editor's rules, as the MCP design_bin tool runs them. */
+  changePockets(settings: Settings, set: readonly unknown[]): PocketsResult;
+}
+
+type Applied = Extract<ProposeCutoutChangesData, { outcome: 'applied' }>;
+type Refused = Extract<ProposeCutoutChangesData, { outcome: 'refused' }>;
+
+export type PocketsResult =
+  | { ok: true; value: Omit<Applied, 'outcome'> & { params: Settings } }
+  | { ok: false; error: Omit<Refused, 'outcome'> };
+
+interface PocketCode {
+  readCutouts(open: {
+    id: string | null;
+    name: string;
+    params: unknown;
+    board: { width: number; depth: number; shaped: boolean; solid: boolean };
+  }): ReadMyCutoutsData;
+}
+
+interface PocketDomain {
+  changePockets(
+    settings: Settings,
+    set: readonly { readonly path: string; readonly value: unknown }[]
+  ): PocketsResult;
+}
+
+interface BoardCode {
+  cutoutInterior(params: unknown): { innerW: number; innerD: number };
 }
 
 export type PreparedDesign =
@@ -100,6 +135,12 @@ const DESIGNS = [
   'src/features/bin-designer/constants/defaults.ts',
   'src/features/bin-designer/constants/paramMigration.ts',
 ];
+const POCKETS = [
+  'src/agent/reader/cutouts.ts',
+  'src/features/bin-designer/domain.ts',
+  'src/features/bin-designer/utils/binDimensions.ts',
+  'src/shared/utils/cellMask.ts',
+];
 
 interface DesignCode {
   summarizeDesign(
@@ -146,8 +187,12 @@ export function appCode(): Promise<AppCode> {
       designChanges,
       shared,
       en,
+      cutouts,
+      domain,
+      board,
+      mask,
     ] = (await Promise.all(
-      [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES].map(
+      [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES, ...POCKETS].map(
         (file) => import(new URL(file, root).href)
       )
     )) as [
@@ -162,6 +207,10 @@ export function appCode(): Promise<AppCode> {
       DesignChangeCode,
       DesignRulesCode,
       { default: Readonly<Record<string, string>> },
+      PocketCode,
+      PocketDomain,
+      BoardCode,
+      { isPartialMask(mask: unknown): boolean },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -214,6 +263,27 @@ export function appCode(): Promise<AppCode> {
           input,
           rules
         ),
+      designParams: (design) => params(design) as Settings,
+      readCutouts: (design) => {
+        const settings = params(design) as { cellMask?: unknown; base: { solid: boolean } };
+        const { innerW, innerD } = board.cutoutInterior(settings);
+        return cutouts.readCutouts({
+          id: design.id,
+          name: design.name,
+          params: settings,
+          board: {
+            width: innerW,
+            depth: innerD,
+            shaped: mask.isPartialMask(settings.cellMask),
+            solid: settings.base.solid,
+          },
+        });
+      },
+      changePockets: (settings, set) =>
+        domain.changePockets(
+          settings,
+          set as readonly { readonly path: string; readonly value: unknown }[]
+        ),
     };
   })();
   return loaded;
@@ -243,4 +313,62 @@ export const SCREW_BIN: AppDesign = {
   id: 'screw-bin',
   name: 'Screw bin',
   settings: { width: 2, depth: 1, height: 6, label: { enabled: true } },
+};
+
+// changePockets refuses any change on a bin that is not solid.
+const SOLID = { style: 'solid', base: { solid: true } } as const;
+
+const pocket = (
+  fields: { id: string; shape: string; label: string } & Record<string, unknown>
+): Record<string, unknown> => ({
+  rotation: 0,
+  cornerRadius: 0,
+  groupId: null,
+  ...fields,
+});
+
+export const BOWL_BIN: AppDesign = {
+  id: 'bowl-bin',
+  name: 'Bowl bin',
+  settings: {
+    width: 2,
+    depth: 2,
+    height: 6,
+    ...SOLID,
+    cutouts: [
+      pocket({
+        id: 'bowl',
+        shape: 'circle',
+        label: 'Bowl',
+        x: 12,
+        y: 12,
+        width: 60,
+        depth: 60,
+        cutDepth: 20,
+      }),
+    ],
+  },
+};
+
+export const SPOON_BIN: AppDesign = {
+  id: 'spoon-bin',
+  name: 'Spoon bin',
+  settings: {
+    width: 4,
+    depth: 1,
+    height: 6,
+    ...SOLID,
+    cutouts: [
+      pocket({
+        id: 'spoon',
+        shape: 'slot',
+        label: 'Spoon',
+        x: 8,
+        y: 5,
+        width: 150,
+        depth: 28,
+        cutDepth: 12,
+      }),
+    ],
+  },
 };
