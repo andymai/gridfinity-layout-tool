@@ -19,7 +19,7 @@ import { SelectableCard } from '../../components/SelectableCard/SelectableCard';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
 import { START_IN_OPTIONS } from '@/core/store/settings.types';
-import { START_IN_LABELS } from '../../startInOptions';
+import { START_IN_LABELS } from '@/shared/schema/settingsCatalog';
 
 const MEASURE_UNIT_LABELS = {
   mm: 'settings.measureUnit.mm',

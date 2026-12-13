@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatProposeAppearanceChanges, proposeAppearanceChangesInput } from './appearanceChanges';
+import {
+  APPEARANCE_SETTINGS,
+  formatProposeAppearanceChanges,
+  proposeAppearanceChangesInput,
+} from './appearanceChanges';
 
 describe('formatProposeAppearanceChanges', () => {
   it('tells the model that the card Undo reverts an applied set', () => {
@@ -25,13 +29,10 @@ describe('formatProposeAppearanceChanges', () => {
 
 describe('proposeAppearanceChangesInput', () => {
   it('takes each setting once at most, in one list', () => {
-    const set = ['theme', 'accentColor', 'uiDensity', 'previewBackground', 'theme'].map((path) => ({
-      path,
-      value: 'x',
-    }));
+    const set = [...APPEARANCE_SETTINGS, 'theme'].map((path) => ({ path, value: 'x' }));
     expect(proposeAppearanceChangesInput.safeParse({ summary: 'a', set }).success).toBe(false);
     expect(
-      proposeAppearanceChangesInput.safeParse({ summary: 'a', set: set.slice(0, 4) }).success
+      proposeAppearanceChangesInput.safeParse({ summary: 'a', set: set.slice(0, -1) }).success
     ).toBe(true);
   });
 });

@@ -1,15 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
+import { DEFAULT_SETTINGS, START_IN_OPTIONS } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
+import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import {
   APPEARANCE_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
+  catalogEntry,
   isPreviewable,
 } from './appearanceChanges';
 import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
+
+const TABS = join(__dirname, '../../shell/Modals/SettingsModal/tabs');
 
 /**
  * Why a setting stays out of the catalog:
@@ -52,18 +58,12 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion
   stlSearchSites: 'pending',
   analyticsEnabled: 'consent',
   locale: 'pending',
-  measureUnit: 'pending',
   defaultCategories: 'pending',
   showBananaScale: 'noControl',
   showAssembledHeightBreakdown: 'noControl',
-  showUpdateSummaries: 'pending',
   showAskAi: 'askAi',
-  startIn: 'pending',
   printSettings: 'pending',
   splitMode: 'pending',
-  reduceMotion: 'pending',
-  highContrast: 'pending',
-  distinguishCategoriesByPattern: 'pending',
   baseplateFilamentColor: 'noControl',
   dismissedHints: 'noControl',
   savedColorPalettes: 'noControl',
@@ -108,7 +108,43 @@ describe('the settings catalog', () => {
   });
 
   it('holds the four appearance settings, previewable but for the density', () => {
-    expect(APPEARANCE_SETTINGS).toEqual(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
-    expect(APPEARANCE_SETTINGS.filter((path) => !isPreviewable(path))).toEqual(['uiDensity']);
+    const appearance = SETTINGS_CATALOG.filter((entry) => entry.tab === 'appearance');
+    expect(appearance.map((entry) => entry.path)).toEqual([
+      'theme',
+      'accentColor',
+      'uiDensity',
+      'previewBackground',
+    ]);
+    expect(appearance.filter((entry) => !isPreviewable(entry.path)).map((e) => e.path)).toEqual([
+      'uiDensity',
+    ]);
+  });
+
+  it('holds the General and Accessibility settings, each applied without a preview', () => {
+    const outside = SETTINGS_CATALOG.filter((entry) => entry.tab !== 'appearance');
+    expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
+      ['general', 'startIn'],
+      ['general', 'measureUnit'],
+      ['general', 'showUpdateSummaries'],
+      ['accessibility', 'reduceMotion'],
+      ['accessibility', 'highContrast'],
+      ['accessibility', 'distinguishCategoriesByPattern'],
+    ]);
+    expect(outside.filter((entry) => isPreviewable(entry.path))).toEqual([]);
+    expect(catalogEntry('measureUnit')).toMatchObject({ kind: 'enum', values: LENGTH_UNITS });
+    expect(catalogEntry('startIn')).toMatchObject({ kind: 'enum', values: START_IN_OPTIONS });
+  });
+
+  it.each([
+    ['general', 'GeneralTab/GeneralTab.tsx'],
+    ['accessibility', 'AccessibilityTab/AccessibilityTab.tsx'],
+  ])("labels each %s setting with the key of its own control's title", (tab, file) => {
+    const source = readFileSync(join(TABS, file), 'utf8');
+    const entries = SETTINGS_CATALOG.filter((entry) => entry.tab === tab);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(source).toContain(`title={t('${entry.label}')}`);
+      expect(source).toContain(`'${entry.path}'`);
+    }
   });
 });

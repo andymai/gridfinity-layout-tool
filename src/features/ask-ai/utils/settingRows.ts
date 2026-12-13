@@ -159,7 +159,9 @@ function catalogValueLabel(
   value: unknown,
   t: TFunction
 ): string {
-  if (entry?.kind === 'enum') return t(`${entry.label}.${String(value)}`);
+  if (entry?.kind === 'enum') {
+    return t(entry.valueLabels?.[String(value)] ?? `${entry.label}.${String(value)}`);
+  }
   if (entry?.kind === 'string' && entry.format === 'hexColor') {
     const preset = PREVIEW_BACKGROUND_PRESETS.find((candidate) => candidate.value === value);
     if (preset) return t(preset.nameKey);
