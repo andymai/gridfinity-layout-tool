@@ -1,8 +1,9 @@
 import { STAGING_ID } from '@/core/constants';
-import type { Layout } from '@/core/types';
+import type { Layout, StoredBaseplateParams } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { createFootprintCellSet } from '@/shared/utils/fill';
-import { drawerFrameOutline } from '@/shared/utils/outlineFrame';
+import { drawerFrameOutline, drawerGridShift } from '@/shared/utils/outlineFrame';
+import type { GridShiftData } from '../contract/gridShift';
 import { READER_LIMITS } from '../contract/reader';
 import type { MyLayoutData } from '../contract/reader';
 
@@ -53,6 +54,26 @@ function withinBudget(data: MyLayoutData): MyLayoutData {
   return fitted;
 }
 
+export function gridShiftOf(
+  layout: Layout,
+  baseplateParams: StoredBaseplateParams | undefined
+): { gridShift?: GridShiftData } {
+  const shift = drawerGridShift(
+    layout.drawer,
+    baseplateParams,
+    layout.gridUnitMm,
+    effectiveGridUnitMmY(layout)
+  );
+  if (shift === undefined) return {};
+  return {
+    gridShift: {
+      gridShiftX: shift.x,
+      gridShiftY: shift.y,
+      limitMm: { x: shift.limitX, y: shift.limitY },
+    },
+  };
+}
+
 export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutData {
   const layerOf = new Map(layout.layers.map((layer, i) => [layer.id, i + 1]));
   const categoryOf = new Map(layout.categories.map((category) => [category.id, category.name]));
@@ -87,6 +108,7 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
         layout.gridUnitMm,
         effectiveGridUnitMmY(layout)
       ) !== undefined,
+    ...gridShiftOf(layout, layout.baseplateParams),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     magnets: layout.baseplateParams?.magnetHoles ?? null,
     layers: layout.layers.map((layer) => ({
