@@ -332,8 +332,10 @@ describe('a long chat of compact turns', () => {
       CLIENT_TOOLS,
       'app'
     );
-    expect(requestTokens(corpus, tools, rebuilt)).toBeLessThan(
-      requestTokens(corpus, tools, fullMessages) * 0.7
+    // The system prompt and the tools are the same in both, and grow with each tool.
+    const fixed = requestTokens(corpus, tools, []);
+    expect(requestTokens(corpus, tools, rebuilt) - fixed).toBeLessThan(
+      (requestTokens(corpus, tools, fullMessages) - fixed) * 0.7
     );
   });
 

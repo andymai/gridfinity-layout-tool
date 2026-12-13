@@ -20,6 +20,12 @@ const saved: AppearanceSettings = {
   defaultGridUnitMm: 42,
   defaultPrintBedSize: 256,
   defaultPrintBedDepth: undefined,
+  'printSettings.currency': null,
+  'printSettings.filamentCostPerKg': null,
+  'printSettings.layerHeightMm': 0.2,
+  'printSettings.infillPercent': 15,
+  'printSettings.nozzleSizeMm': 0.4,
+  splitMode: 'equal',
   'stlSearchSites.printables.enabled': true,
   'stlSearchSites.makerworld.enabled': true,
   'stlSearchSites.thangs.enabled': false,
@@ -28,6 +34,130 @@ const saved: AppearanceSettings = {
 const input = (set: readonly { path: string; value: string | number | null }[]) => ({
   summary: 'Change it',
   set,
+});
+
+// A reader in Germany, whose region reads costs in euros.
+const GERMAN = ['de-DE'];
+
+describe('prepareAppearanceChanges on the print settings', () => {
+  it('takes a price with its currency, as both rows of the card', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([
+        { path: 'printSettings.currency', value: 'GBP' },
+        { path: 'printSettings.filamentCostPerKg', value: 22 },
+      ]),
+      GERMAN
+    );
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      changes: [
+        { path: 'printSettings.currency', from: null, to: 'GBP' },
+        { path: 'printSettings.filamentCostPerKg', from: null, to: 22 },
+      ],
+    });
+  });
+
+  it('gives a price alone the currency that the estimates show', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([{ path: 'printSettings.filamentCostPerKg', value: 30 }]),
+      GERMAN
+    );
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      changes: [
+        { path: 'printSettings.filamentCostPerKg', from: null, to: 30 },
+        { path: 'printSettings.currency', from: null, to: 'EUR' },
+      ],
+    });
+  });
+
+  it('sets a typed price to the typical one when the currency changes alone', () => {
+    const prepared = prepareAppearanceChanges(
+      { ...saved, 'printSettings.currency': 'EUR', 'printSettings.filamentCostPerKg': 25 },
+      input([{ path: 'printSettings.currency', value: 'JPY' }]),
+      GERMAN
+    );
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      changes: [
+        { path: 'printSettings.currency', from: 'EUR', to: 'JPY' },
+        { path: 'printSettings.filamentCostPerKg', from: 25, to: null },
+      ],
+    });
+  });
+
+  it('keeps a typed price when the currency named is the one it is in', () => {
+    const prepared = prepareAppearanceChanges(
+      { ...saved, 'printSettings.filamentCostPerKg': 25 },
+      input([{ path: 'printSettings.currency', value: 'EUR' }]),
+      GERMAN
+    );
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      changes: [{ path: 'printSettings.currency', from: null, to: 'EUR' }],
+    });
+  });
+
+  it('refuses a price with the currency of the region, which would read it elsewhere in another', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([
+        { path: 'printSettings.currency', value: null },
+        { path: 'printSettings.filamentCostPerKg', value: 22 },
+      ]),
+      GERMAN
+    );
+    expect(prepared).toMatchObject({
+      kind: 'refused',
+      data: { path: 'printSettings.filamentCostPerKg' },
+    });
+  });
+
+  it.each([
+    ['printSettings.layerHeightMm', 0.12],
+    ['printSettings.layerHeightMm', 0.32],
+    ['printSettings.infillPercent', 100],
+    ['printSettings.nozzleSizeMm', 0.6],
+    ['printSettings.filamentCostPerKg', 100_000_000],
+    ['printSettings.filamentCostPerKg', 0],
+  ])('takes %s = %j on the step, inside the bounds', (path, value) => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path, value }]), GERMAN);
+    expect(prepared.kind === 'preview' && prepared.next[path as keyof AppearanceSettings]).toBe(
+      value
+    );
+  });
+
+  it.each([
+    ['printSettings.layerHeightMm', 0.04, 'from 0.08 to 0.32'],
+    ['printSettings.layerHeightMm', 0.1, 'in steps of 0.04'],
+    ['printSettings.infillPercent', 101, 'from 5 to 100'],
+    ['printSettings.infillPercent', 12, 'in steps of 5'],
+    ['printSettings.nozzleSizeMm', 0.5, 'in steps of 0.2'],
+    ['printSettings.nozzleSizeMm', 1.2, 'from 0.2 to 1'],
+    ['printSettings.filamentCostPerKg', -1, 'from 0 to 100000000'],
+    ['printSettings.filamentCostPerKg', 22.5, 'in steps of 1'],
+    ['printSettings.currency', 'pounds', 'ISO 4217'],
+    ['splitMode', 'diagonal', 'equal, gridLines'],
+  ])('refuses %s = %j and names the values it takes', (path, value, takes) => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path, value }]), GERMAN);
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
+    if (prepared.kind === 'refused' && prepared.data.outcome === 'refused') {
+      expect(prepared.data.reason).toContain(takes);
+    }
+  });
+
+  it('takes the split mode', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([{ path: 'splitMode', value: 'gridLines' }])
+    );
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      changes: [{ path: 'splitMode', from: 'equal', to: 'gridLines' }],
+    });
+  });
 });
 
 describe('prepareAppearanceChanges', () => {

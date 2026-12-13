@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
+import { withPriceRules } from '@/shared/printSettings/priceChange';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { Stepper } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
@@ -85,23 +86,11 @@ export function PrintTab() {
   );
 
   const setPrintValue = (key: NumericPrintKey, value: number) => {
-    updateSetting('printSettings', {
-      ...printSettings,
-      [key]: value,
-      // A typed price keeps its currency, also on a device in another region.
-      ...(key === 'filamentCostPerKg' ? { currency: cost.currency } : {}),
-    });
+    updateSetting('printSettings', withPriceRules(printSettings, { [key]: value }, cost.currency));
   };
 
   const setCurrency = (currency: string | null) => {
-    // A typed price stays only with the currency it is in: "Match my region"
-    // would read it in another currency on a device elsewhere.
-    const keep = currency !== null && currency === cost.currency;
-    updateSetting('printSettings', {
-      ...printSettings,
-      currency,
-      ...(keep ? {} : { filamentCostPerKg: null }),
-    });
+    updateSetting('printSettings', withPriceRules(printSettings, { currency }, cost.currency));
   };
 
   return (
