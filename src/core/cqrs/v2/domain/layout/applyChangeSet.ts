@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { err, isErr, layoutInvalidOperation, ok } from '@/core/result';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
+import { isPlanPreview } from '@/core/store/sharedPreview';
 import { defineCommand } from '../../defineCommand';
 import {
   applyChangeSetEvents,
@@ -35,7 +36,7 @@ export const applyChangeSet = defineCommand({
     // The editor's id, not the library's: a shared preview keeps the library
     // pointing at the last saved layout.
     const active = useLayoutStore.getState().activeLayoutId;
-    if (active === SHARED_PREVIEW_ID) {
+    if (active === SHARED_PREVIEW_ID && !isPlanPreview(active)) {
       return err(
         layoutInvalidOperation('applyChangeSet', 'Save this shared layout to your layouts first.')
       );

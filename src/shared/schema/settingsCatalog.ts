@@ -1,5 +1,14 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
+import type { StartIn } from '@/core/store/settings.types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings/printSettings';
+import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
+
+export const START_IN_LABELS = {
+  last: 'settings.general.startIn.last',
+  layout: 'toolSwitcher.layout',
+  designer: 'toolSwitcher.binDesigner',
+  baseplate: 'toolSwitcher.baseplateGenerator',
+} as const satisfies Record<StartIn, string>;
 
 export const THEMES = ['dark', 'light', 'system'] as const;
 export const ACCENT_COLORS = ['amber', 'rose', 'fuchsia', 'emerald', 'sky', 'violet'] as const;
@@ -37,8 +46,8 @@ export type SettingsCatalogEntry =
   | (CatalogEntryBase & {
       readonly kind: 'enum';
       readonly values: readonly string[];
-      /** The i18n key that the values sit under, where it is not `label`. */
-      readonly valueLabels?: string;
+      /** The i18n key of each value, where its control does not keep it under `label`. */
+      readonly valueLabels?: Readonly<Record<string, string>>;
     })
   | (CatalogEntryBase & {
       readonly kind: 'number';
@@ -60,6 +69,34 @@ export type SettingsCatalogEntry =
     });
 
 export const SETTINGS_CATALOG = [
+  {
+    path: 'startIn',
+    kind: 'enum',
+    // START_IN_OPTIONS, which the agent server bundle may not import from the store.
+    values: ['last', 'layout', 'designer', 'baseplate'] satisfies readonly StartIn[],
+    valueLabels: START_IN_LABELS,
+    tab: 'general',
+    label: 'settings.general.startIn',
+    previewable: false,
+    about: 'the tool that the app opens at launch; last is where the reader left off',
+  },
+  {
+    path: 'measureUnit',
+    kind: 'enum',
+    values: LENGTH_UNITS,
+    tab: 'general',
+    label: 'settings.measureUnit',
+    previewable: false,
+    about: 'the unit of the sizes that the app shows',
+  },
+  {
+    path: 'showUpdateSummaries',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'settings.general.showUpdateSummaries',
+    previewable: false,
+    about: 'a short summary of what changed, after an app update',
+  },
   {
     path: 'theme',
     kind: 'enum',
@@ -100,6 +137,30 @@ export const SETTINGS_CATALOG = [
     about: 'behind the model in the bin designer and baseplate 3D previews',
   },
   {
+    path: 'reduceMotion',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.reduceMotion',
+    previewable: false,
+    about: 'fewer animations and transitions',
+  },
+  {
+    path: 'highContrast',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.highContrast',
+    previewable: false,
+    about: 'stronger borders, focus rings and text contrast',
+  },
+  {
+    path: 'distinguishCategoriesByPattern',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.categoryPatterns',
+    previewable: false,
+    about: 'a pattern on each category, so bins differ by more than color',
+  },
+  {
     path: 'printSettings.currency',
     kind: 'string',
     nullable: true,
@@ -109,8 +170,7 @@ export const SETTINGS_CATALOG = [
     tab: 'print',
     label: 'settings.currency',
     previewable: false,
-    about:
-      "of the print cost estimates; null follows the reader's region. A new currency without a price in the same change sets the price to the typical one in it",
+    about: "of the print cost estimates; null follows the reader's region",
   },
   {
     path: 'printSettings.filamentCostPerKg',
@@ -122,8 +182,7 @@ export const SETTINGS_CATALOG = [
     tab: 'print',
     label: 'settings.filamentCostPerKg',
     previewable: false,
-    about:
-      'the price of a kilogram of filament in the currency, or null for a typical price in it. A price goes with the currency of the same change, else the one that the estimates show',
+    about: 'per kilogram, in the currency; null for a typical price',
   },
   {
     path: 'printSettings.layerHeightMm',
@@ -134,7 +193,7 @@ export const SETTINGS_CATALOG = [
     tab: 'print',
     label: 'settings.printLayerHeight',
     previewable: false,
-    about: 'in mm, for print time estimates',
+    about: 'in mm',
   },
   {
     path: 'printSettings.infillPercent',
@@ -145,7 +204,7 @@ export const SETTINGS_CATALOG = [
     tab: 'print',
     label: 'settings.infillPercent',
     previewable: false,
-    about: 'in percent, for print time estimates',
+    about: 'in percent',
   },
   {
     path: 'printSettings.nozzleSizeMm',
@@ -156,7 +215,7 @@ export const SETTINGS_CATALOG = [
     tab: 'print',
     label: 'settings.nozzleSize',
     previewable: false,
-    about: 'in mm, for print estimates',
+    about: 'in mm',
   },
   {
     path: 'splitMode',
@@ -164,9 +223,9 @@ export const SETTINGS_CATALOG = [
     values: ['equal', 'gridLines'],
     tab: 'print',
     label: 'splitMode.label',
-    valueLabels: 'splitMode',
+    valueLabels: { equal: 'splitMode.equal', gridLines: 'splitMode.gridLines' },
     previewable: false,
-    about: 'how a bin larger than the print bed is cut: equal pieces, or along grid lines',
+    about: 'how a bin larger than the print bed is cut',
   },
 ] as const satisfies readonly SettingsCatalogEntry[];
 

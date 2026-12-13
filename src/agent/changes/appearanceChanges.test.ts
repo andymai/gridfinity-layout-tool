@@ -7,6 +7,12 @@ const saved: AppearanceSettings = {
   accentColor: 'amber',
   uiDensity: 'default',
   previewBackground: 'theme',
+  startIn: 'last',
+  measureUnit: 'mm',
+  showUpdateSummaries: true,
+  reduceMotion: false,
+  highContrast: false,
+  distinguishCategoriesByPattern: false,
   'printSettings.currency': null,
   'printSettings.filamentCostPerKg': null,
   'printSettings.layerHeightMm': 0.2,
@@ -211,8 +217,50 @@ describe('prepareAppearanceChanges', () => {
     expect(prepared).toMatchObject({ kind: 'refused', data: { path: null } });
   });
 
-  it('refuses a setting outside the appearance', () => {
+  it('prepares the measure unit', () => {
     const prepared = prepareAppearanceChanges(saved, input([{ path: 'measureUnit', value: 'in' }]));
-    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'measureUnit' } });
+    expect(prepared).toEqual({
+      kind: 'preview',
+      next: { ...saved, measureUnit: 'in' },
+      changes: [{ path: 'measureUnit', from: 'mm', to: 'in' }],
+    });
+  });
+
+  it('prepares the start tool and the accessibility switches', () => {
+    const prepared = prepareAppearanceChanges(saved, {
+      summary: 'Change it',
+      set: [
+        { path: 'startIn', value: 'designer' },
+        { path: 'showUpdateSummaries', value: false },
+        { path: 'reduceMotion', value: true },
+        { path: 'highContrast', value: true },
+        { path: 'distinguishCategoriesByPattern', value: true },
+      ],
+    });
+    expect(prepared.kind === 'preview' && prepared.changes.map((change) => change.path)).toEqual([
+      'startIn',
+      'showUpdateSummaries',
+      'reduceMotion',
+      'highContrast',
+      'distinguishCategoriesByPattern',
+    ]);
+  });
+
+  it.each([
+    ['measureUnit', 'ft', 'mm, cm, in'],
+    ['startIn', 'print', 'last, layout, designer, baseplate'],
+    ['reduceMotion', 'yes', 'true or false'],
+  ])('refuses %s = %j and names the values it takes', (path, value, choices) => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path, value }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
+    expect(prepared.kind === 'refused' && prepared.data.outcome === 'refused').toBe(true);
+    if (prepared.kind === 'refused' && prepared.data.outcome === 'refused') {
+      expect(prepared.data.reason).toContain(choices);
+    }
+  });
+
+  it('refuses a setting outside the catalog', () => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path: 'locale', value: 'de' }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'locale' } });
   });
 });

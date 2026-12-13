@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Layout } from '@/core/types';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
 
 /**
  * Shared Layout Preview Store
@@ -98,3 +99,14 @@ export const useSharedPreviewStore = create<SharedPreviewStore>((set) => ({
 
   clearSharedLayoutPreview: () => set({ sharedPreview: null }),
 }));
+
+/**
+ * The open preview is an unsaved Ask AI plan, not someone's shared layout.
+ * Every preview shares one layout id, so the id alone cannot tell them apart.
+ * Takes the editor's active layout id so this store never reads the layout store.
+ */
+export function isPlanPreview(activeLayoutId: string | null): boolean {
+  if (activeLayoutId !== SHARED_PREVIEW_ID) return false;
+  const preview = useSharedPreviewStore.getState().sharedPreview;
+  return preview?.source === 'plan' && preview.cloudShareId === null;
+}
