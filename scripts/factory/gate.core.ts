@@ -214,7 +214,6 @@ export interface GateInput {
   readonly mainFailing: readonly string[];
 }
 
-/** The PR's failed required checks, without those that fail on main too. */
 const ownFailures = (input: GateInput): readonly string[] =>
   input.ci.kind === 'failed'
     ? input.ci.failed.filter((name) => !input.mainFailing.includes(name))
