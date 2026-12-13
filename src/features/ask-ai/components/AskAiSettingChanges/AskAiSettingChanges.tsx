@@ -90,7 +90,7 @@ export function AskAiSettingChanges({
     return {
       now: current,
       groups: baseplateRows(changes, t),
-      eachBin: changes.some((change) => change.path === 'lowProfileBase'),
+      eachBin: changes.some((change) => change.path === 'lowProfileBase' && change.to === true),
     };
   }, [call, live, drawer, lowProfileBase, t]);
   return (
