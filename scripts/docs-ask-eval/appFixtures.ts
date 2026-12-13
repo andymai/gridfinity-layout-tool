@@ -315,6 +315,7 @@ export const SCREW_BIN: AppDesign = {
   settings: { width: 2, depth: 1, height: 6, label: { enabled: true } },
 };
 
+// changePockets refuses any change on a bin that is not solid.
 const SOLID = { style: 'solid', base: { solid: true } } as const;
 
 const pocket = (
@@ -326,7 +327,6 @@ const pocket = (
   ...fields,
 });
 
-/** A solid 2 x 2 bin with one round pocket, Bowl. */
 export const BOWL_BIN: AppDesign = {
   id: 'bowl-bin',
   name: 'Bowl bin',
@@ -350,7 +350,6 @@ export const BOWL_BIN: AppDesign = {
   },
 };
 
-/** A solid 4 x 1 bin with one long pocket, Spoon. */
 export const SPOON_BIN: AppDesign = {
   id: 'spoon-bin',
   name: 'Spoon bin',
