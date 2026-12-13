@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { isErr, isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
-import { INITIAL_SHARED_PREVIEW_STATE, useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useLibraryStore } from '@/core/store/library';
 import { useSettingsStore } from '@/core/store/settings';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
@@ -9,7 +9,12 @@ import type { LayoutId } from '@/core/types';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Layout } from '@/core/types';
-import { createTestLayout, resetHistoryStore, resetLayoutStore } from '@/test/testUtils';
+import {
+  createTestLayout,
+  resetAllStores,
+  resetHistoryStore,
+  resetLayoutStore,
+} from '@/test/testUtils';
 import { _resetUndoCaptureState } from '../../../middleware/undoCapture';
 import { commandBus } from '../../../bus/commandBus';
 import { eventBus } from '../../../bus/eventBus';
@@ -70,6 +75,7 @@ describe('layout.applyChangeSet through the bus', () => {
   const captured: DomainEvent[] = [];
 
   beforeEach(() => {
+    resetAllStores();
     resetLayoutStore();
     resetHistoryStore();
     _resetUndoCaptureState();
@@ -167,10 +173,6 @@ describe('layout.applyChangeSet through the bus', () => {
 
     beforeEach(() => {
       setActive(SHARED_PREVIEW_ID);
-    });
-
-    afterEach(() => {
-      useSharedPreviewStore.setState(INITIAL_SHARED_PREVIEW_STATE);
     });
 
     it('applies a set to an unsaved plan, and Undo restores it unsaved', () => {
