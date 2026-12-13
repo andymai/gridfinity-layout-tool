@@ -193,7 +193,6 @@ export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
   return entry;
 }
 
-/** The value at a catalog path, such as `printSettings.currency`, in the settings. */
 export function catalogSettingOf(settings: object, path: AppearanceSetting): unknown {
   let value: unknown = settings;
   for (const key of path.split('.')) {

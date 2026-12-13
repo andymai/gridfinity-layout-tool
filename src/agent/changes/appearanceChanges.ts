@@ -17,7 +17,6 @@ import type { SettingDiff } from './settingsPatch';
 
 export type CatalogScalar = string | number | boolean | null;
 
-/** The value of each catalog setting, by its catalog path. */
 export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar>>;
 
 export type PreparedAppearance =

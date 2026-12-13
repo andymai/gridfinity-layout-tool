@@ -81,7 +81,6 @@ export function showAppearancePreview(call: PreparedCall): void {
   );
 }
 
-/** The top-level settings that hold `values`, a nested one as a whole. */
 export function catalogUpdates(
   settings: UserSettings,
   values: Partial<AppearanceSettings>
