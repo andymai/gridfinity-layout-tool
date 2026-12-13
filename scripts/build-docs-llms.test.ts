@@ -4,6 +4,8 @@ import { sidebar } from '../apps/docs/.vitepress/navigation';
 import { drawerLink } from '../src/shared/plan/drawerPlan';
 import { APP_URL } from '../apps/docs/.vitepress/navigation';
 import { resolveUiLabel } from '../apps/docs/.vitepress/uiLabels';
+import { publicWhatsNew, utcDay } from '../apps/docs/.vitepress/whatsNew';
+import { WHATS_NEW_ENTRIES } from '../src/features/whats-new/entries';
 import {
   DOCS_URL,
   docsContext,
@@ -131,6 +133,20 @@ describe('pageMarkdown', () => {
     for (const tag of ['NewWidget', 'Step2', 'recipe-cards'])
       expect(() => convert(`# A\n\n<${tag} />`)).toThrow(`no Markdown form for <${tag}>`);
     expect(convert('# A\n\nPress <kbd>Ctrl</kbd>.')).toBe('# A\n\nPress <kbd>Ctrl</kbd>.\n');
+  });
+
+  it("lists the public What's new entries as text, and only points to them for Ask AI", () => {
+    const months = publicWhatsNew(WHATS_NEW_ENTRIES, utcDay());
+    const first = months[0]?.entries[0];
+    if (!first) throw new Error("no public What's new entry");
+    const out = convert('# A\n\n<WhatsNewList />', 'reference/whats-new.md');
+    expect(out).toContain(`## ${months[0]?.label}\n\n### ${first.title}\n\n*${first.date}`);
+    expect(out).not.toContain('<WhatsNewList');
+
+    const p = page('reference/whats-new.md', '# A\n\n<WhatsNewList />');
+    const ask = pageMarkdown(p, docsContext([p], media, 'ask'));
+    expect(ask).not.toContain(`### ${first.title}`);
+    expect(ask).toContain(`${DOCS_URL}/reference/whats-new`);
   });
 
   it('adds the title as a heading when the page has none', () => {

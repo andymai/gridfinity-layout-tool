@@ -144,6 +144,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Reference',
     items: [
+      { text: "What's new", link: '/reference/whats-new' },
       { text: 'Keyboard shortcuts', link: '/reference/shortcuts' },
       { text: 'Layout file format', link: '/reference/layout-file' },
       { text: 'Bin design file format', link: '/reference/design-file' },
