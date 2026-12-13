@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.579.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.578.0...gridfinity-layout-tool-v4.579.0) (2026-12-13)
+
+
+### Features
+
+* **designer:** play clips for the depth mode, lean, entry edge and cradle of a pocket ([#5899](https://github.com/andymai/gridfinity-layout-tool/issues/5899)) ([0c3d162](https://github.com/andymai/gridfinity-layout-tool/commit/0c3d162c2f3d93bc2ab61c0893c2738e09e3e6d2))
+* **designer:** say under the size when a bin is past the print bed, with a jump to Print fit ([#5906](https://github.com/andymai/gridfinity-layout-tool/issues/5906)) ([691f4bf](https://github.com/andymai/gridfinity-layout-tool/commit/691f4bf2cadd53b355b125cb48400ab15465895d))
+* **layout:** mark the half-unit lines on the grid in half-grid mode ([#5905](https://github.com/andymai/gridfinity-layout-tool/issues/5905)) ([7fad38c](https://github.com/andymai/gridfinity-layout-tool/commit/7fad38cf9bce07e37980484db458ccd016dd02b4))
+
+
+### Bug Fixes
+
+* **designer:** keep a floor over the seams between feet in a To floor cutout ([#5897](https://github.com/andymai/gridfinity-layout-tool/issues/5897)) ([8acb15a](https://github.com/andymai/gridfinity-layout-tool/commit/8acb15a0e15b424ceb7712247229ac0852b07aad))
+* **designer:** keep the cut editor's selection toolbar inside the pane ([#5903](https://github.com/andymai/gridfinity-layout-tool/issues/5903)) ([e0749d6](https://github.com/andymai/gridfinity-layout-tool/commit/e0749d6e9f14665a2dbc64c8be13c528f7c95561))
+* **designer:** state only the conflict in the Lightweight floor hints ([#5904](https://github.com/andymai/gridfinity-layout-tool/issues/5904)) ([3ce59cf](https://github.com/andymai/gridfinity-layout-tool/commit/3ce59cfea8b67b9f6005175576e1fcf910668b03))
+* **designer:** stop a fixed or leaning pocket above the seams between feet ([#5902](https://github.com/andymai/gridfinity-layout-tool/issues/5902)) ([7596725](https://github.com/andymai/gridfinity-layout-tool/commit/759672599de5961932c7f4c5fc7332669f6a8dde))
+
 ## [4.578.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.577.0...gridfinity-layout-tool-v4.578.0) (2026-12-12)
 
 
