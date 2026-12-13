@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useViewStore } from '@/core/store/view';
+import { ConfirmDialog } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
@@ -337,6 +338,37 @@ describe('AskAiMount', () => {
     fireEvent.keyDown(await screen.findByTestId('proposal-review'), { key: 'Enter' });
     expect(editor).toHaveBeenCalledTimes(1);
     window.removeEventListener('keydown', editor);
+  });
+
+  it('leaves Tab and Escape to a confirmation that the tablet overlay opens', async () => {
+    const onCancel = vi.fn();
+    const { rerender } = render(<AskAiMount variant="tablet" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('dialog', { name: 'Ask AI' });
+    rerender(
+      <>
+        <AskAiMount variant="tablet" mode="layout" />
+        <ConfirmDialog
+          isOpen
+          title="Replace the edited plan?"
+          message="Your edits are lost."
+          confirmText="Replace"
+          cancelText="Keep"
+          onConfirm={() => undefined}
+          onCancel={onCancel}
+        />
+      </>
+    );
+    const keep = screen.getByRole('button', { name: 'Keep' });
+    keep.focus();
+    const tab = createEvent.keyDown(keep, { key: 'Tab', shiftKey: true });
+    fireEvent(keep, tab);
+    expect(screen.getByRole('dialog', { name: 'Replace the edited plan?' })).toContainElement(
+      document.activeElement as HTMLElement
+    );
+    fireEvent.keyDown(keep, { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(useAskAiStore.getState().open).toBe(true);
   });
 
   it('opens the tool of a change as the tool switcher does, and gives its adapter once the tool settles', async () => {

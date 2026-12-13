@@ -222,6 +222,24 @@ describe('useOpenPlan', () => {
       expect(useSharedPreviewStore.getState().sharedPreview?.layout.name).toBe('Garage');
     });
 
+    it('asks before it replaces a renamed plan', async () => {
+      const hook = renderOpenPlan();
+      expect(await openOnce(hook)).toBe(true);
+      useLayoutStore.setState((state) => ({ layout: { ...state.layout, name: 'Bench' } }));
+
+      vi.mocked(importPlanLink).mockResolvedValue({ layout: garagePlan, errors: [], unlinked: 0 });
+      let kept: Promise<boolean> = Promise.resolve(true);
+      await act(async () => {
+        kept = hook().openPlan(plan);
+      });
+      expect(screen.getByRole('dialog', { name: 'Replace the edited plan?' })).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+      });
+      expect(await kept).toBe(false);
+      expect(useLayoutStore.getState().layout.name).toBe('Bench');
+    });
+
     it('replaces an unedited plan at once', async () => {
       const hook = renderOpenPlan();
       expect(await openOnce(hook)).toBe(true);

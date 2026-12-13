@@ -17,7 +17,6 @@ const PLAN_HASH = '#plan=';
 
 export interface OpenPlan {
   readonly openPlan: (plan: PlanView) => Promise<boolean>;
-  /** Must be rendered: over an edited plan, `openPlan` waits for this dialog's answer. */
   readonly replaceDialog: ReactNode;
 }
 
@@ -25,7 +24,10 @@ function openPlanEdited(): boolean {
   const { activeLayoutId, layout } = useLayoutStore.getState();
   if (!isPlanPreview(activeLayoutId)) return false;
   const opened = useSharedPreviewStore.getState().sharedPreview?.layout;
-  return opened !== undefined && layoutRevision(layout) !== layoutRevision(opened);
+  return (
+    opened !== undefined &&
+    (layout.name !== opened.name || layoutRevision(layout) !== layoutRevision(opened))
+  );
 }
 
 /**
@@ -43,8 +45,6 @@ export function useOpenPlan(): OpenPlan {
     null
   );
 
-  // A question that a newer one replaces, or that the unmount drops, keeps the plan.
-  // A promise settles once, so this is a no-op after the reader answered.
   useEffect(() => () => asking?.answer(false), [asking]);
 
   const confirmReplace = useCallback(
