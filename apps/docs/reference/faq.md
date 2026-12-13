@@ -46,6 +46,10 @@ Both are features that can still change. Labs features are still in development,
 
 Yes. A Docker image serves the app from your own computer or server. Sharing, sign-in and the community gallery need the hosted service, so they don't work in your copy. See [Self-hosting with Docker](./self-hosting).
 
+### Can I use the Layout Tool for commercial work?
+
+Yes. The files that you export are yours: you can print them, sell the prints, or sell the files. The app's code has the AGPL-3.0 license, which matters only when you run a changed copy of the app for other people. See [Self-hosting with Docker](./self-hosting). A design from the community gallery has the CC BY 4.0 license, so you credit its maker when you share or sell it. See [Community gallery](../sharing/community).
+
 ### Can I ask the docs a question in my own words?
 
 Yes. Ask AI answers from these docs and links the sections that it used. In a wide window, it sits in a column at the right of every page. In a narrow window, click **Ask AI** in the top bar. Answers can be wrong, so check the linked sections. [Your data and privacy](../introduction/your-data#ask-ai) explains what a question sends. A self-hosted copy has no Ask AI.
