@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { formatGridShift, gridShiftData } from './gridShift';
+import { formatLowProfileBase } from './lowProfileBase';
 
 /**
  * Reads that only the app door lists: the reader's bin designs and the
@@ -155,6 +156,7 @@ export const myBaseplateData = z
     /** The plate's outer size: the padded grid, or the drawer's shape where one sets it. */
     plateMm: z.object({ width: mm, depth: mm }).strict(),
     gridShift: gridShiftData.optional(),
+    lowProfileBase: z.literal(true).optional(),
     settings,
     cut: cutList,
   })
@@ -244,6 +246,7 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   }
   lines.push(`Plate footprint: ${size(plate.plateMm.width, plate.plateMm.depth)} mm.`);
   if (plate.gridShift) lines.push(formatGridShift(plate.gridShift));
+  if (plate.lowProfileBase) lines.push(formatLowProfileBase());
   lines.push(
     `Print bed: ${size(plate.printBedMm.width, plate.printBedMm.depth)} mm.`,
     'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.'
