@@ -389,8 +389,7 @@ async function baseplateResult(
 /**
  * A proposal, run on the case's open layout as the app panel runs it: a set
  * that the app refuses goes back at once, and one that previews goes back as
- * the reader answers it. An applied set becomes the open layout, and its
- * result carries the checks of that layout, as the panel's Apply sends them.
+ * the reader answers it. An applied set becomes the open layout.
  */
 async function proposalResult(
   fixture: ReaderFixture | undefined,

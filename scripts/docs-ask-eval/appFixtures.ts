@@ -51,9 +51,7 @@ interface AppCode {
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
-  /** The checks of the layout after a change, with each finding that `before` lacks marked as added. */
   checkLayoutChange(after: AppLayout, before: AppLayout): ChangeFinding[];
-  /** The layout with one bin moved onto the spot of another, which plan_layout never does. */
   withOverlap(layout: AppLayout, overlap: BinOverlap): AppLayout;
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
   prepareDesign(design: AppDesign | null, input: unknown): PreparedDesign;
