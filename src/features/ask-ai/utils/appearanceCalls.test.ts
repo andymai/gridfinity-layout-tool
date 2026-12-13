@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { createLayoutWithSettings } from '@/core/constants';
-import { useSettingsStore } from '@/core/store';
+import { DEFAULT_SETTINGS, onSettingsWrite, useSettingsStore } from '@/core/store';
+import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { DEFAULT_STL_SEARCH_SITES } from '@/core/store/settings.types';
 import { detectBrowserLocale, registerLiveLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
+import {
+  SYNCED_SETTINGS_STAMP_KEY,
+  __resetSyncedSettingsForTests,
+  onSyncedSettingsTouched,
+  syncedSettingsModifiedAt,
+} from '@/core/store/syncedSettings';
 import {
   isAppearancePreviewShown,
   setAppearancePreview,
@@ -20,7 +27,7 @@ import {
 
 const settings = () => useSettingsStore.getState().settings;
 
-const call = (set: readonly { path: string; value: string }[], id = 'c1') =>
+const call = (set: readonly { path: string; value: string | number }[], id = 'c1') =>
   prepareAppearanceCall({
     id,
     name: PROPOSE_APPEARANCE_CHANGES,
@@ -208,6 +215,91 @@ describe('appearance calls', () => {
       }
       expect(shown).toBe('de');
       expect(settings().locale).toBe('de');
+    });
+  });
+
+  describe('on the print settings', () => {
+    afterEach(() => {
+      useSettingsStore.getState().resetSettingKeys(['printSettings', 'splitMode']);
+    });
+
+    it('applies a price with its currency through the store, as a synced hand edit', () => {
+      useSettingsStore.getState().resetSettingKeys(['printSettings', 'splitMode']);
+      const touched = vi.fn();
+      const stopTouch = onSyncedSettingsTouched(touched);
+      const written = vi.fn();
+      const stopWrite = onSettingsWrite(written);
+      const card = call(
+        [
+          { path: 'printSettings.currency', value: 'GBP' },
+          { path: 'printSettings.filamentCostPerKg', value: 22 },
+          { path: 'splitMode', value: 'gridLines' },
+        ],
+        'p1'
+      );
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+      } finally {
+        stopTouch();
+        stopWrite();
+      }
+      expect(settings().printSettings).toEqual({
+        ...DEFAULT_SETTINGS.printSettings,
+        currency: 'GBP',
+        filamentCostPerKg: 22,
+      });
+      expect(settings().splitMode).toBe('gridLines');
+      expect(written).toHaveBeenCalledWith(['printSettings', 'splitMode']);
+      expect(touched).toHaveBeenCalledTimes(1);
+
+      changeOwnerOf('appearance')?.undo('p1');
+      expect(settings().printSettings).toEqual(DEFAULT_SETTINGS.printSettings);
+      expect(settings().splitMode).toBe('equal');
+    });
+
+    it('applies a currency alone with the typical price in it', () => {
+      useSettingsStore.getState().updateSetting('printSettings', {
+        ...DEFAULT_SETTINGS.printSettings,
+        currency: 'EUR',
+        filamentCostPerKg: 25,
+        infillPercent: 20,
+      });
+      const card = call([{ path: 'printSettings.currency', value: 'JPY' }], 'p2');
+      expect(card.data).toMatchObject({
+        changes: [
+          { path: 'printSettings.currency', from: 'EUR', to: 'JPY' },
+          { path: 'printSettings.filamentCostPerKg', from: 25, to: null },
+        ],
+      });
+      applyAppearanceCall(card);
+      expect(settings().printSettings).toMatchObject({
+        currency: 'JPY',
+        filamentCostPerKg: null,
+        infillPercent: 20,
+      });
+    });
+
+    it('keeps a print setting that another tab saved since the card', () => {
+      syncedSettingsModifiedAt();
+      const card = call([{ path: 'printSettings.infillPercent', value: 40 }], 'p3');
+      const otherTab = {
+        ...DEFAULT_SETTINGS,
+        printSettings: { ...DEFAULT_SETTINGS.printSettings, nozzleSizeMm: 0.6 },
+      };
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(otherTab));
+      localStorage.setItem(SYNCED_SETTINGS_STAMP_KEY, String(Date.now() + 1000));
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+        expect(settings().printSettings).toMatchObject({ infillPercent: 40, nozzleSizeMm: 0.6 });
+        changeOwnerOf('appearance')?.undo('p3');
+        expect(settings().printSettings).toMatchObject({
+          infillPercent: DEFAULT_SETTINGS.printSettings.infillPercent,
+          nozzleSizeMm: 0.6,
+        });
+      } finally {
+        localStorage.removeItem(SYNCED_SETTINGS_STAMP_KEY);
+        __resetSyncedSettingsForTests();
+      }
     });
   });
 

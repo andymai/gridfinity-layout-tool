@@ -10,8 +10,10 @@ import type { UserSettings } from '@/core/store/settings.types';
 import { SUPPORTED_LOCALES } from '@/i18n/types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
-import { CATALOG_KEYS } from '@/shared/schema/settingsCatalog';
+import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
+import { CATALOG_KEYS, catalogValues } from '@/shared/schema/settingsCatalog';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
+import { SPLIT_MODES } from '@/shared/utils/splitPositions';
 import {
   APPEARANCE_SETTINGS,
   SETTINGS_CATALOG,
@@ -44,10 +46,10 @@ type Exclusion = 'consent' | 'action' | 'askAi' | 'noControl' | 'pending';
  * Typed over every key that the catalog leaves out, so a new `UserSettings`
  * key fails the type check here until it is classified.
  */
-const EXCLUDED: Record<
-  Exclude<keyof UserSettings, AppearanceSetting | 'stlSearchSites'>,
-  Exclusion
-> = {
+type HeadOf<P extends string> = P extends `${infer Head}.${string}` ? Head : P;
+type CatalogHead = HeadOf<AppearanceSetting>;
+
+const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   defaultHeightUnitMm: 'action',
   defaultZoom: 'noControl',
   rememberPanelState: 'noControl',
@@ -67,8 +69,6 @@ const EXCLUDED: Record<
   showBananaScale: 'noControl',
   showAssembledHeightBreakdown: 'noControl',
   showAskAi: 'askAi',
-  printSettings: 'pending',
-  splitMode: 'pending',
   baseplateFilamentColor: 'noControl',
   dismissedHints: 'noControl',
   savedColorPalettes: 'noControl',
@@ -96,6 +96,67 @@ describe('the settings catalog', () => {
 
   it('never both holds a setting and leaves it out', () => {
     expect(CATALOG_KEYS.filter((key) => Object.hasOwn(EXCLUDED, key))).toEqual([]);
+  });
+
+  it('reads each catalog path from the settings, but for one that null clears', () => {
+    const values = catalogValues(DEFAULT_SETTINGS);
+    for (const path of APPEARANCE_SETTINGS) {
+      const entry = catalogEntry(path);
+      if (entry.kind === 'number' && entry.unset !== undefined) continue;
+      expect(values[path], path).not.toBeUndefined();
+    }
+  });
+
+  it('takes each print setting within the bounds and steps of the Print tab', () => {
+    const c = PRINT_SETTINGS_CONSTRAINTS;
+    const bounds = (path: AppearanceSetting) => {
+      const entry = catalogEntry(path);
+      return entry.kind === 'number'
+        ? { min: entry.min, max: entry.max, step: entry.step, nullable: entry.nullable ?? false }
+        : null;
+    };
+    expect(bounds('printSettings.filamentCostPerKg')).toEqual({
+      min: c.COST_MIN,
+      max: c.COST_MAX,
+      step: c.COST_STEP,
+      nullable: true,
+    });
+    expect(bounds('printSettings.layerHeightMm')).toEqual({
+      min: c.LAYER_HEIGHT_MIN,
+      max: c.LAYER_HEIGHT_MAX,
+      step: c.LAYER_HEIGHT_STEP,
+      nullable: false,
+    });
+    expect(bounds('printSettings.infillPercent')).toEqual({
+      min: c.INFILL_MIN,
+      max: c.INFILL_MAX,
+      step: c.INFILL_STEP,
+      nullable: false,
+    });
+    expect(bounds('printSettings.nozzleSizeMm')).toEqual({
+      min: c.NOZZLE_SIZE_MIN,
+      max: c.NOZZLE_SIZE_MAX,
+      step: c.NOZZLE_SIZE_STEP,
+      nullable: false,
+    });
+    expect(catalogEntry('splitMode')).toMatchObject({ kind: 'enum', values: SPLIT_MODES });
+    expect(catalogEntry('printSettings.currency')).toMatchObject({
+      kind: 'string',
+      nullable: true,
+      format: 'currency',
+    });
+  });
+
+  it('puts the print settings on the Print & material tab, under the labels of its controls', () => {
+    const print = SETTINGS_CATALOG.filter((entry) => entry.tab === 'print');
+    expect(Object.fromEntries(print.map((entry) => [entry.path, entry.label]))).toEqual({
+      'printSettings.currency': 'settings.currency',
+      'printSettings.filamentCostPerKg': 'settings.filamentCostPerKg',
+      'printSettings.layerHeightMm': 'settings.printLayerHeight',
+      'printSettings.infillPercent': 'settings.infillPercent',
+      'printSettings.nozzleSizeMm': 'settings.nozzleSize',
+      splitMode: 'splitMode.label',
+    });
   });
 
   it('holds each setting once', () => {
@@ -127,7 +188,7 @@ describe('the settings catalog', () => {
 
   it('holds the General and Accessibility settings, each applied without a preview', () => {
     const outside = SETTINGS_CATALOG.filter(
-      (entry) => entry.tab !== 'appearance' && entry.tab !== 'defaults'
+      (entry) => entry.tab !== 'appearance' && entry.tab !== 'defaults' && entry.tab !== 'print'
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
@@ -179,6 +240,11 @@ describe('the settings catalog', () => {
       expect(source).toContain(`title={t('${entry.label}')}`);
       expect(source).toContain(`'${entry.path}'`);
     }
+  });
+
+  it('shows no print setting before Apply', () => {
+    const print = SETTINGS_CATALOG.filter((entry) => entry.tab === 'print');
+    expect(print.filter((entry) => isPreviewable(entry.path))).toEqual([]);
   });
 
   it('holds the new-layout defaults with the bounds of the Defaults tab, none previewable', () => {
