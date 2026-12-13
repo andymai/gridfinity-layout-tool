@@ -86,7 +86,7 @@ const mcp = createMcpHandler(
   (ctx) =>
     attachSkills(serverFor(accountOf(ctx.authInfo)), (error) =>
       logger.error('MCP skills not served', { error: error.message })
-    ).then(trackServer),
+    ).then((server) => trackServer(server, TOOL_NAMES)),
   {
     responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
@@ -155,9 +155,8 @@ export function mcpDoor(door: McpDoor) {
       const recorded = count <= EVENT_CEILING;
       const call = recorded ? toolCallIn(message, TOOL_NAMES) : null;
       const start = performance.now();
-      const sessionToken = recorded
-        ? sessionTokenFor(message, req.headers['mcp-session-id'])
-        : null;
+      const sessionHeader = req.headers['mcp-session-id'];
+      const sessionToken = recorded ? sessionTokenFor(message, sessionHeader) : null;
       const serve = async () => {
         const response = await mcp.fetch(webRequest(req, door.path, sessionToken), {
           parsedBody: body,
@@ -165,7 +164,9 @@ export function mcpDoor(door: McpDoor) {
         });
         return { response, text: await response.text() };
       };
-      const { response, text } = recorded ? await withMcpAnalytics(serve) : await serve();
+      const { response, text } = recorded
+        ? await withMcpAnalytics(sessionToken ?? sessionHeader, serve)
+        : await serve();
       if (call) {
         captureServerEvent('mcp_tool_called', crypto.randomUUID(), {
           tool: call.tool,

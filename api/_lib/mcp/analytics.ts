@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { encodeSessionId, instrument, newSessionId, PostHog } from '@posthog/mcp';
-import type { McpAnalytics, MCPAnalyticsOptions } from '@posthog/mcp';
+import type { BeforeSendFn, McpAnalytics, MCPAnalyticsOptions } from '@posthog/mcp';
 import { waitUntil } from '@vercel/functions';
-import { record } from './telemetry.js';
+import { clientToken, record } from './telemetry.js';
 
 const POSTHOG_HOST = 'https://us.i.posthog.com';
 const SEND_TIMEOUT_MS = 5_000;
@@ -21,7 +21,12 @@ const OPTIONS: MCPAnalyticsOptions = {
   enableExceptionAutocapture: false,
 };
 
-const requestAnalytics = new AsyncLocalStorage<McpAnalytics[]>();
+interface RequestAnalytics {
+  readonly handles: McpAnalytics[];
+  readonly session: string | undefined;
+}
+
+const requestAnalytics = new AsyncLocalStorage<RequestAnalytics>();
 let client: PostHog | undefined;
 
 // instrument() labels every event of its client, so MCP events get a client
@@ -37,14 +42,40 @@ function analyticsClient(): PostHog | null {
   return client;
 }
 
-export function trackServer(server: McpServer): McpServer {
-  const handles = requestAnalytics.getStore();
+// A name that the server does not serve is caller input, so it goes out as
+// `unknown`, like the tool name in telemetry.ts. Only a read that worked names a
+// served resource. A User-Agent keeps its product token and drops the rest.
+function redact(knownTools: ReadonlySet<string>): BeforeSendFn {
+  return (event) => {
+    const properties = event.properties;
+    const tool = properties.$mcp_tool_name;
+    if (typeof tool === 'string' && !knownTools.has(tool)) {
+      properties.$mcp_tool_name = 'unknown';
+      properties.$mcp_resource_name = 'unknown';
+    }
+    if (event.event === '$mcp_resource_read' && properties.$mcp_is_error !== false) {
+      properties.$mcp_resource_name = 'unknown';
+    }
+    for (const key of ['$mcp_client_user_agent', '$mcp_vendor_client']) {
+      const value = properties[key];
+      if (typeof value === 'string') properties[key] = clientToken(value);
+    }
+    return event;
+  };
+}
+
+export function trackServer(server: McpServer, knownTools: ReadonlySet<string>): McpServer {
+  const request = requestAnalytics.getStore();
   const posthog = analyticsClient();
-  if (handles && posthog) {
-    handles.push(
+  if (request && posthog) {
+    request.handles.push(
       instrument(server, posthog, {
         ...OPTIONS,
         serverBuild: process.env.VERCEL_GIT_COMMIT_SHA || undefined,
+        // The connection's token outranks the chat ID that a 2025-era client can
+        // also send, so one connection stays one session.
+        sessionId: () => request.session,
+        beforeSend: redact(knownTools),
       })
     );
   }
@@ -53,13 +84,19 @@ export function trackServer(server: McpServer): McpServer {
 
 // @posthog/mcp queues its events after the server builds the response, so the
 // flush goes through each server's handle, which waits for them, not the client.
-export async function withMcpAnalytics<T>(serve: () => Promise<T>): Promise<T> {
-  const handles: McpAnalytics[] = [];
+export async function withMcpAnalytics<T>(
+  session: string | string[] | undefined,
+  serve: () => Promise<T>
+): Promise<T> {
+  const request: RequestAnalytics = {
+    handles: [],
+    session: typeof session === 'string' ? session : undefined,
+  };
   try {
-    return await requestAnalytics.run(handles, serve);
+    return await requestAnalytics.run(request, serve);
   } finally {
     try {
-      waitUntil(Promise.all(handles.map((handle) => handle.flush())));
+      waitUntil(Promise.all(request.handles.map((handle) => handle.flush())));
     } catch {
       // Analytics never fails the request it records.
     }
