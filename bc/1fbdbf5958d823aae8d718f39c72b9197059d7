@@ -1,0 +1,37 @@
+apps/docs/cutouts/basics.md
+  s_9f2edb2d0bf0ec::t_300ff513feec33 83-85,191
+apps/docs/recipes/hand-tool-pockets.md
+  s_9f2edb2d0bf0ec::t_fb2ca7ffba782e 66,70
+src/features/bin-designer/components/panel/CutoutsSection/ToolThicknessPrompt.test.tsx
+  s_9f2edb2d0bf0ec::t_3871d884ac3938 42-43,93,104,106
+src/features/bin-designer/components/panel/CutoutsSection/ToolThicknessPrompt.tsx
+  s_9f2edb2d0bf0ec::t_5c9c2089408e26 20,87
+src/features/bin-designer/utils/heightForCutDepth.test.ts
+  s_9f2edb2d0bf0ec::t_5f9fff0fe43493 5-6,8,10-11,16-17
+src/features/bin-designer/utils/heightForCutDepth.ts
+  s_9f2edb2d0bf0ec::t_698e7ada6d35e6 3,6,13
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_9f2edb2d0bf0ec::t_dc9b7ba980b540 3
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_9f2edb2d0bf0ec::t_166f096860d38a 2574-2576
+src/shared/generation/meshPersistence.ts
+  s_9f2edb2d0bf0ec::t_0074ca74225ab5 99-100,192
+src/shared/utils/cutoutDepth.ts
+  s_9f2edb2d0bf0ec::t_4f734f7e1698d8 106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc1fbdbf5958d823aae8d718f39c72b9197059d7",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
