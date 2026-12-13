@@ -17,7 +17,7 @@ Your task is in .factory/brief.md: a GitHub issue and its comments from trusted 
 13. Change files only with the Edit and Write tools, not with cat > or a heredoc. To undo your change to a file, use git restore <path>, and to delete a file, use git rm. The allow list denies cp, rm, sed, python3, and git checkout.
 14. After your last commit, read all of git diff main...HEAD as its reviewer, then commit each fix:
     - Run `git diff main...HEAD -- '*.ts' '*.tsx' '*.vue' | rg '^\+\s*(//|/\*|\*)'` to list each comment line that you added or changed. Delete each docstring and each comment in that list. When the line is part of an old comment, delete that whole comment. Keep only a tool directive, such as eslint-disable-next-line, @ts-expect-error, or @vitest-environment. Make no exception for a comment that seems useful: the reviewer flagged the comments that agents kept after a self-review with an exception.
-    - Run `git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg "^\+.* from '\.{1,2}/"` to list each relative import that you added under src. Change each one to the `@/` path alias, as CLAUDE.md requires.
+    - Run `git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg "^\+.*(from |import |import\()'\.{1,2}/"` to list each relative import that you added under src, also a side-effect import and a dynamic import. Change each one to the `@/` path alias, as CLAUDE.md requires.
     - Compare the diff with the rules in CLAUDE.md and with the checklist of each skill that you read.
     - Make sure that each test resets the state that it changes, and imports only public modules of other features. A test that changes a store calls resetAllStores() from @/test/testUtils in beforeEach.
 

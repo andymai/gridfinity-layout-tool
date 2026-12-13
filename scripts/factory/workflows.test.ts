@@ -175,7 +175,7 @@ describe('the worker prompt', () => {
   it('lists added relative imports under src with a command that a markdown formatter left intact', () => {
     const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
     expect(prompt).toContain(
-      "`git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg \"^\\+.* from '\\.{1,2}/\"`"
+      "`git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg \"^\\+.*(from |import |import\\()'\\.{1,2}/\"`"
     );
   });
 });
