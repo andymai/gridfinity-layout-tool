@@ -4,6 +4,7 @@
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { gunzipSync } from 'node:zlib';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.js';
@@ -86,7 +87,34 @@ beforeEach(() => {
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+interface SentEvent {
+  readonly event: string;
+  readonly properties: Record<string, unknown>;
+  readonly options?: Record<string, unknown>;
+}
+
+// posthog-node sends through the global fetch, so only its requests are held.
+function holdPostHogBatches(): SentEvent[] {
+  const sent: SentEvent[] = [];
+  const passThrough = globalThis.fetch;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const target = new URL(input instanceof Request ? input.url : String(input));
+    if (target.host !== 'us.i.posthog.com') return passThrough(input, init);
+    const raw = Buffer.from(await new Response(init?.body).arrayBuffer());
+    const gzipped = new Headers(init?.headers).get('content-encoding') === 'gzip';
+    const { batch } = JSON.parse((gzipped ? gunzipSync(raw) : raw).toString()) as {
+      batch: SentEvent[];
+    };
+    sent.push(...batch);
+    return new Response('{}', { status: 200 });
+  });
+  return sent;
+}
 
 async function connect(): Promise<Client> {
   const client = new Client(
@@ -326,6 +354,39 @@ describe('the MCP server', () => {
     });
     await client.close();
     expect(mocks.events).toEqual([]);
+  });
+
+  it('sends PostHog a $mcp_tool_call without payloads, and leaves tools and results as they are', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'b0a1d2e3f4');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', '');
+    const sent = holdPostHogBatches();
+    const listAndCall = async () => {
+      const client = await connect();
+      const { tools } = await client.listTools();
+      const fit = await client.callTool({
+        name: 'drawer_fit',
+        arguments: { widthMm: 300, depthMm: 200 },
+      });
+      await client.close();
+      return { tools, fit };
+    };
+    const untracked = await listAndCall();
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+    const tracked = await listAndCall();
+
+    expect(tracked).toEqual(untracked);
+    await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+    const call = sent.find((e) => e.event === '$mcp_tool_call');
+    expect(call?.properties).toMatchObject({
+      $mcp_tool_name: 'drawer_fit',
+      $mcp_is_error: false,
+      $mcp_server_name: 'gridfinity-layout-tool',
+      $mcp_server_build: 'b0a1d2e3f4',
+    });
+    expect(call?.options).toEqual({ process_person_profile: false });
+    expect(call?.properties).not.toHaveProperty('$mcp_parameters');
+    expect(call?.properties).not.toHaveProperty('$mcp_response');
   });
 
   it('refuses a batch, so one request is at most one tool call', async () => {
