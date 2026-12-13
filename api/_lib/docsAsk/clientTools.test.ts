@@ -5,6 +5,7 @@ import {
   UNAVAILABLE_CONTENT,
   clientRun,
   clientToolsFor,
+  photoScaleOf,
 } from './clientTools.js';
 import {
   CHANGES_DECLINED,
@@ -370,6 +371,60 @@ describe('the design and baseplate reads, for the app door only', () => {
       content:
         'The app could not trace the photo in this browser. Ask the reader for the sizes of the tool.',
     });
+  });
+
+  it('takes the scale facts of the last photo read of a turn from its validated result', () => {
+    const tool = {
+      id: 't1',
+      longPx: 400,
+      shortPx: 130,
+      longMm: 10_000,
+      shortMm: 3250,
+      box: [12, 40, 58, 62],
+      holes: 0,
+    };
+    const photo = {
+      widthPx: 1280,
+      heightPx: 960,
+      scale: { kind: 'card', box: [30, 40, 45, 50] },
+      tools: [tool],
+      found: 1,
+    };
+    const call = (id: string, name = 'read_photo_outlines') => [
+      { type: 'text', text: 'Reading the photo.' },
+      { type: 'tool_use', id, name, input: {} },
+    ];
+    const shared = (callId: string, data: unknown) => ({
+      callId,
+      status: 'shared' as const,
+      data,
+    });
+
+    expect(photoScaleOf([call('a')], [shared('a', { photo })])).toEqual({
+      kind: 'card',
+      box: [30, 40, 45, 50],
+      mmPerPx: 25,
+      capped: 1,
+      wrong: true,
+    });
+    expect(
+      photoScaleOf(
+        [call('a'), call('b')],
+        [
+          shared('a', { photo }),
+          shared('b', { photo: { ...photo, tools: [{ ...tool, longMm: 100, shortMm: 32.5 }] } }),
+        ]
+      )
+    ).toMatchObject({ mmPerPx: 0.25, capped: 0, wrong: false });
+    expect(photoScaleOf([call('a')], [shared('a', { photo: { ...photo, note: 'x' } })])).toBe(
+      undefined
+    );
+    expect(photoScaleOf([call('a')], [shared('a', { photo: null, missing: 'noPhoto' })])).toBe(
+      undefined
+    );
+    expect(photoScaleOf([call('a')], [{ callId: 'a', status: 'declined' }])).toBe(undefined);
+    expect(photoScaleOf([call('a', 'read_my_layout')], [shared('a', { photo })])).toBe(undefined);
+    expect(photoScaleOf([], [])).toBe(undefined);
   });
 
   it('refuses settings past their bounds', () => {

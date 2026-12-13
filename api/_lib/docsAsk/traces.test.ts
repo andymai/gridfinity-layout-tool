@@ -77,6 +77,24 @@ describe('Ask AI traces', () => {
     });
   });
 
+  it('records the scale facts of a turn that read a photo, and no field for a turn that did not', () => {
+    const photoScale = {
+      kind: 'card' as const,
+      box: [30, 40, 45, 50],
+      mmPerPx: 25,
+      capped: 1,
+      wrong: true,
+    };
+    sendAskTrace({ ...trace, door: 'app', photo: true, photoScale });
+    sendAskTrace(trace);
+    const [withRead, withoutRead] = bodies
+      .filter((body) => body.event === '$ai_trace')
+      .map((body) => body.properties);
+
+    expect(withRead?.docs_ask_photo_scale).toEqual(photoScale);
+    expect(withoutRead).not.toHaveProperty('docs_ask_photo_scale');
+  });
+
   it('puts the reason and the note of a thumbs down on the trace, and never as a second vote', () => {
     sendAskFeedback('chat-1', 'trace-1', -1, { reason: 'too_long', note: 'Too many steps.' });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_metric', '$ai_feedback']);

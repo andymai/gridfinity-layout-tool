@@ -20,6 +20,7 @@ export function summarizeBaseplate(layout: Layout): MyBaseplateData {
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     plateMm: { width: plateMm.widthMm, depth: plateMm.depthMm },
     ...gridShiftOf(layout, stored),
+    ...(layout.lowProfileBase === true ? { lowProfileBase: true as const } : {}),
     settings,
     cut,
   };
