@@ -1,0 +1,23 @@
+apps/docs/media/cutouts-library-save.json
+  s_9f2edb2d0bf0ec::t_0fe66cbdf5abf6 3-4
+scripts/docs-capture/shots/cutouts.ts
+  s_9f2edb2d0bf0ec::t_6e7717810edc11 511-600,1197-1199,1201,1203-1206,1238,1240,1259-1260,1286,1293,2852-2853
+apps/docs/media/cutouts-library-place.json
+  s_9f2edb2d0bf0ec::t_59e7adcc4b63ab 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05a1f22300146f98528c448dfa44b83ace6d7026",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
