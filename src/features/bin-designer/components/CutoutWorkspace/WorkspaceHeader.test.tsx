@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { WorkspaceHeader } from './WorkspaceHeader';
 
@@ -194,6 +194,17 @@ describe('WorkspaceHeader', () => {
     groupId,
     locked: false,
     hidden: false,
+  });
+
+  it('keeps Clear all beside the selected count, out of the selection toolbar', () => {
+    const loose = [member('c1', null), member('c2', null)];
+    render(<WorkspaceHeader {...defaultProps} cutouts={loose} selection={new Set(['c1', 'c2'])} />);
+    const toolbar = screen.getByRole('toolbar', {
+      name: 'binDesigner.cutoutEditor.multiSelectToolbar',
+    });
+    expect(within(toolbar).queryByText('binDesigner.cutouts.clearAll')).toBeNull();
+    fireEvent.click(screen.getByText('binDesigner.cutouts.clearAll'));
+    expect(screen.getByText('binDesigner.cutouts.clearAllConfirmTitle')).toBeInTheDocument();
   });
 
   it('offers Group for a loose multi-selection and Ungroup once grouped', () => {
