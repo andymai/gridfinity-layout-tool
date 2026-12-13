@@ -133,6 +133,8 @@ export function changeGroups(
       case 'setGridSize':
         grid = { width: op.width, depth: op.depth };
         break;
+      case 'setGridShift':
+        break;
       case 'moveBin': {
         const label = on.label(op.bin);
         if (on.inStash(op.layer)) {

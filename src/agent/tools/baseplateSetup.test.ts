@@ -238,6 +238,14 @@ describe('runBaseplateSetup', () => {
     expect(output.content).toContain(reason);
   });
 
+  it('refuses a grid shift, which needs an open layout, and does not drop it', async () => {
+    const output = await run({ drawer, set: [{ path: 'gridShiftX', value: 4 }] });
+    expect(output.isError).toBe(true);
+    expect(output.data).toBeUndefined();
+    expect(output.content).toContain('gridShiftX: ');
+    expect(output.content).toContain('needs the open layout');
+  });
+
   it('refuses a change that takes a stored setting away, which a link cannot hold', async () => {
     const output = await run({ drawer, set: [{ path: 'lightweight', value: null }] });
     expect(output.isError).toBe(true);

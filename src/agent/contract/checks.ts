@@ -60,11 +60,9 @@ export const checkFinding = z
   .strict();
 export type CheckFinding = z.infer<typeof checkFinding>;
 
-/** A finding of the checks on the state that a change left, and whether the change added it. */
 export const changeFinding = checkFinding.extend({ added: z.boolean() }).strict();
 export type ChangeFinding = z.infer<typeof changeFinding>;
 
-/** The fields that the applied data of each change tool takes. */
 export const changeChecks = {
   findings: z.array(changeFinding).max(CHECK_LIMITS.FINDINGS).optional(),
   /** The checks threw, so the applied state is unchecked. */

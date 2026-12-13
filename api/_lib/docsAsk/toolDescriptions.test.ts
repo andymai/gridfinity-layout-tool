@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  OWN_CALL_HEADS,
+  POCKET_HEADS,
+  POCKET_OPTIONS,
+  newPathPocket,
+  newPocket,
+} from '../agent/index.js';
+import { toolText, untypedProperties } from '../../../src/test/toolText';
+import type { ToolWithSchema } from '../../../src/test/toolText';
+import { toolDefinitions } from './tools.js';
+
+const corpus = { version: 'test', map: '', pages: {} };
+
+function appTool(name: string): ToolWithSchema {
+  const found = toolDefinitions(corpus, true, 'app').find(
+    (tool) => 'name' in tool && tool.name === name
+  );
+  if (found === undefined || !('input_schema' in found)) throw new Error(`no ${name}`);
+  return found;
+}
+
+const names = (text: string, word: string): boolean =>
+  new RegExp(`(?<![A-Za-z0-9_])${word}(?![A-Za-z0-9_])`).test(text);
+
+const unnamed = (text: string, words: readonly string[]): string[] =>
+  words.filter((word) => !names(text, word));
+
+// Each of these leaves its value open on purpose; its refine and the preparer check it.
+const OPEN_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
+  propose_cutout_changes: ['set.value'],
+  propose_design_changes: ['set.value', 'pockets.value'],
+};
+
+describe('the pocket tool text that the model reads', () => {
+  const cutout = toolText(appTool('propose_cutout_changes'));
+  const design = toolText(appTool('propose_design_changes'));
+
+  it('names each pocket option, with the list built from the constant', () => {
+    expect(unnamed(cutout, POCKET_OPTIONS)).toEqual([]);
+    expect(cutout).toContain(POCKET_OPTIONS.join(', '));
+  });
+
+  it('names each head that a pocket change path takes', () => {
+    expect(unnamed(cutout, POCKET_HEADS)).toEqual([]);
+    expect(cutout).toContain('"fingerAccess.<n>"');
+  });
+
+  it('names each property of a new pocket and a new path pocket', () => {
+    const properties = [...Object.keys(newPocket.shape), ...Object.keys(newPathPocket.shape)];
+    expect(properties).toEqual(expect.arrayContaining(['points', 'holes', 'd']));
+    expect(unnamed(cutout, properties)).toEqual([]);
+  });
+
+  it('gives a new pocket a key for each option', () => {
+    expect(POCKET_OPTIONS.filter((option) => !(option in newPocket.shape))).toEqual([]);
+    expect(POCKET_OPTIONS.filter((option) => !(option in newPathPocket.shape))).toEqual([]);
+  });
+
+  it('names each head that the design tool sends to its own call', () => {
+    expect(OWN_CALL_HEADS).toEqual([
+      'arrange',
+      'align',
+      'distribute',
+      'center',
+      'fit',
+      'applyFix',
+      'smooth',
+    ]);
+    expect(unnamed(design, OWN_CALL_HEADS)).toEqual([]);
+    // The tool's own description lists them too; the pockets field is where the model writes them.
+    const schema = appTool('propose_design_changes').input_schema as {
+      properties: { pockets: { description: string } };
+    };
+    expect(unnamed(schema.properties.pockets.description, OWN_CALL_HEADS)).toEqual([]);
+  });
+
+  it('skips a name that only a pattern or an enum holds', () => {
+    const tool: ToolWithSchema = {
+      description: 'Moves a pocket.',
+      input_schema: z.toJSONSchema(
+        z.object({ path: z.string().regex(/^scoop$/), kind: z.enum(['split']) })
+      ),
+    };
+    expect(names(toolText(tool), 'scoop')).toBe(false);
+    expect(names(toolText(tool), 'split')).toBe(false);
+    expect(names('clearanceMm', 'clearance')).toBe(false);
+  });
+
+  it.each(Object.entries(OPEN_PROPERTIES))(
+    'leaves open only the allowed properties of %s',
+    (name, allowed) => {
+      expect(untypedProperties(appTool(name).input_schema)).toEqual(allowed);
+    }
+  );
+});

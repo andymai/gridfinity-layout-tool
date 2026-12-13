@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
-import type { StoredBaseplateParams } from '@/core/types';
+import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
+import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { prepareBaseplateChanges } from './baseplateChanges';
+import type { DrawerShiftContext } from './baseplateChanges';
 
 const stored: StoredBaseplateParams = { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(2) };
 const run = (set: { path: string; value: unknown }[]) =>
@@ -109,6 +111,168 @@ describe('prepareBaseplateChanges', () => {
       { path: 'screwHoles', value: { headStyle: 'countersink', diameter: 3.4, enabled: true } },
     ]);
     expect(prepared.kind).toBe('preview');
+  });
+
+  describe('grid shift', () => {
+    // An L inside its 4 x 3 cells of 20 mm, so its shift reaches half a pitch: 10 mm.
+    const L: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 80, y: 0 },
+        { x: 80, y: 30 },
+        { x: 40, y: 30 },
+        { x: 40, y: 60 },
+        { x: 0, y: 60 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    // A point past the grid on the right: front and back padding push the point out faster than the plate grows.
+    const ARROW: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 80, y: 0 },
+        { x: 120, y: 30 },
+        { x: 80, y: 60 },
+        { x: 0, y: 60 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    const contextOf = (
+      outline: DrawerOutline | undefined,
+      shift: { gridShiftX?: number; gridShiftY?: number } = {}
+    ): DrawerShiftContext => ({
+      drawer: {
+        width: gridUnits(4),
+        depth: gridUnits(3),
+        ...(outline === undefined ? {} : { outline }),
+        ...(shift.gridShiftX === undefined ? {} : { gridShiftX: mm(shift.gridShiftX) }),
+        ...(shift.gridShiftY === undefined ? {} : { gridShiftY: mm(shift.gridShiftY) }),
+      },
+      gridUnitMm: 20,
+      gridUnitMmY: 20,
+    });
+    const shift = (
+      set: { path: string; value: unknown }[],
+      context?: DrawerShiftContext,
+      plate: StoredBaseplateParams = DEFAULT_BASEPLATE_PARAMS
+    ) => prepareBaseplateChanges(plate, { summary: 'Even margins', set }, undefined, context);
+
+    it('takes a shift in a shaped drawer, apart from the plate settings', () => {
+      const context = contextOf(L);
+      expect(drawerFrameShiftLimits(context.drawer, DEFAULT_BASEPLATE_PARAMS, 20, 20)).toEqual({
+        x: 10,
+        y: 10,
+      });
+      const prepared = shift([{ path: 'gridShiftX', value: 4 }], context);
+      expect(prepared).toEqual({
+        kind: 'preview',
+        params: DEFAULT_BASEPLATE_PARAMS,
+        changes: [{ path: 'gridShiftX', from: 0, to: 4 }],
+        shift: { x: 4, y: 0 },
+      });
+    });
+
+    it('keeps the current shift on the axis that the change leaves', () => {
+      const prepared = shift(
+        [{ path: 'gridShiftY', value: -10 }],
+        contextOf(L, { gridShiftX: 3, gridShiftY: 2 })
+      );
+      expect(prepared).toMatchObject({
+        kind: 'preview',
+        changes: [{ path: 'gridShiftY', from: 2, to: -10 }],
+        shift: { x: 3, y: -10 },
+      });
+    });
+
+    it('refuses a shift past the limit, and does not clamp it', () => {
+      expect(shift([{ path: 'gridShiftX', value: 10.5 }], contextOf(L))).toEqual({
+        kind: 'refused',
+        data: {
+          outcome: 'refused',
+          path: 'gridShiftX',
+          reason:
+            'gridShiftX can go from -10 to 10 mm with these settings, so 10.5 mm does not fit.',
+        },
+      });
+      expect(shift([{ path: 'gridShiftY', value: -11 }], contextOf(L))).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftY' },
+      });
+    });
+
+    it('checks the shift against the padding of the same change', () => {
+      const wide = contextOf(ARROW);
+      expect(drawerFrameShiftLimits(wide.drawer, DEFAULT_BASEPLATE_PARAMS, 20, 20).x).toBe(20);
+      expect(shift([{ path: 'gridShiftX', value: 25 }], wide)).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftX' },
+      });
+      const padded = shift(
+        [
+          { path: 'gridShiftX', value: 25 },
+          { path: 'paddingFront', value: 10 },
+          { path: 'paddingBack', value: 10 },
+        ],
+        wide
+      );
+      expect(padded).toMatchObject({
+        kind: 'preview',
+        params: { paddingFront: 10, paddingBack: 10 },
+        changes: [
+          { path: 'paddingFront', from: 0, to: 10 },
+          { path: 'paddingBack', from: 0, to: 10 },
+          { path: 'gridShiftX', from: 0, to: 25 },
+        ],
+        shift: { x: 25, y: 0 },
+      });
+    });
+
+    it('refuses a shift in a rectangle drawer, and says that padding sets its margins', () => {
+      expect(shift([{ path: 'gridShiftX', value: 4 }], contextOf(undefined))).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftX', reason: expect.stringContaining('padding sets the margins') },
+      });
+    });
+
+    it('refuses a shift on a plate that does not sync with the layout', () => {
+      expect(
+        shift([{ path: 'gridShiftX', value: 4 }], contextOf(L), {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          syncWithLayout: false,
+        })
+      ).toMatchObject({ kind: 'refused', data: { path: 'gridShiftX' } });
+      expect(
+        shift(
+          [
+            { path: 'syncWithLayout', value: false },
+            { path: 'gridShiftX', value: 4 },
+          ],
+          contextOf(L)
+        )
+      ).toMatchObject({ kind: 'refused', data: { path: 'gridShiftX' } });
+    });
+
+    it('refuses a shift without the open layout', () => {
+      expect(shift([{ path: 'gridShiftX', value: 4 }])).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftX', reason: expect.stringContaining('needs the open layout') },
+      });
+      expect(shift([{ path: 'gridShiftY', value: 4 }])).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftY', reason: expect.stringContaining('needs the open layout') },
+      });
+    });
+
+    it('refuses a shift that is not a number, or a path inside it', () => {
+      expect(shift([{ path: 'gridShiftX', value: '4' }], contextOf(L))).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftX' },
+      });
+      expect(shift([{ path: 'gridShiftX.mm', value: 4 }], contextOf(L))).toMatchObject({
+        kind: 'refused',
+        data: { path: 'gridShiftX.mm' },
+      });
+    });
   });
 
   it('takes nothing but the tool input, and names what does not fit it', () => {
