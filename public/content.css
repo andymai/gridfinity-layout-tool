@@ -262,7 +262,7 @@ body {
   margin-bottom: var(--space-xl);
 }
 
-.content-updated {
+.content-body .content-updated {
   margin-top: calc(-1 * var(--space-sm));
   margin-bottom: var(--space-lg);
   font-size: 0.875rem;
