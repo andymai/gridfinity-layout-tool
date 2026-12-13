@@ -167,7 +167,7 @@ Signed-in users can report a published design, whether or not they have publishe
 
 ## Data We Don't Collect
 
-- Payment information
+- Card or bank details
 - Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
