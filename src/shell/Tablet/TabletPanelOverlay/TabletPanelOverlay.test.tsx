@@ -81,4 +81,24 @@ describe('TabletPanelOverlay', () => {
     expect(onClose).toHaveBeenCalledOnce();
     window.removeEventListener('keydown', shortcut);
   });
+
+  it('leaves Escape to a modal dialog outside the panel, and still closes from its own dialog', () => {
+    const onClose = vi.fn();
+    const { getByRole } = render(
+      <>
+        <TabletPanelOverlay isOpen onClose={onClose} side="right">
+          <div role="dialog" aria-modal="true" aria-label="Ask AI">
+            <button type="button">Send</button>
+          </div>
+        </TabletPanelOverlay>
+        <div role="dialog" aria-modal="true" aria-label="Confirm">
+          <button type="button">Keep</button>
+        </div>
+      </>
+    );
+    fireEvent.keyDown(getByRole('button', { name: 'Keep' }), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(getByRole('button', { name: 'Send' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

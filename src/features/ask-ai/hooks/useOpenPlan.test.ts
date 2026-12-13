@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, ok, storageQuotaExceeded } from '@/core/result';
@@ -32,6 +34,39 @@ const plan: PlanView = {
 };
 const planLayout = createTestLayout({ name: 'Workbench' });
 const desk = createTestLayout({ name: 'Desk' });
+const garagePlan = createTestLayout({ name: 'Garage' });
+
+function renderOpenPlan(): () => ReturnType<typeof useOpenPlan> {
+  const latest: { current: ReturnType<typeof useOpenPlan> | null } = { current: null };
+  function Harness(): ReactNode {
+    const value = useOpenPlan();
+    latest.current = value;
+    return value.replaceDialog;
+  }
+  render(createElement(Harness));
+  return () => {
+    if (latest.current === null) throw new Error('useOpenPlan did not render');
+    return latest.current;
+  };
+}
+
+async function openOnce(
+  hook: () => ReturnType<typeof useOpenPlan>,
+  layout = planLayout
+): Promise<boolean> {
+  vi.mocked(importPlanLink).mockResolvedValue({ layout, errors: [], unlinked: 0 });
+  let opened = false;
+  await act(async () => {
+    opened = await hook().openPlan(plan);
+  });
+  return opened;
+}
+
+function editOpenPlan(): void {
+  useLayoutStore.setState((state) => ({
+    layout: { ...state.layout, drawer: { ...state.layout.drawer, width: 999 } },
+  }));
+}
 
 beforeEach(() => {
   resetAllStores();
@@ -75,7 +110,7 @@ describe('useOpenPlan', () => {
     const { result } = renderHook(() => useOpenPlan());
     let opened = false;
     await act(async () => {
-      opened = await result.current(plan);
+      opened = await result.current.openPlan(plan);
     });
     expect(opened).toBe(true);
     expect(saved).toEqual(['Desk']);
@@ -96,7 +131,7 @@ describe('useOpenPlan', () => {
     window.history.replaceState(null, '', '/l/Abc123def456');
     const { result } = renderHook(() => useOpenPlan());
     await act(async () => {
-      await result.current(plan);
+      await result.current.openPlan(plan);
     });
     expect(window.location.pathname).toBe('/');
     expect(useSharedPreviewStore.getState().sharedPreview).toMatchObject({ source: 'plan' });
@@ -109,7 +144,7 @@ describe('useOpenPlan', () => {
     window.history.replaceState(null, '', '/l/Abc123def456/desk');
     const { result } = renderHook(() => useOpenPlan());
     await act(async () => {
-      await result.current(plan);
+      await result.current.openPlan(plan);
     });
     expect(window.location.pathname).toBe('/l/Abc123def456/desk');
   });
@@ -117,14 +152,14 @@ describe('useOpenPlan', () => {
   it('says when some bins open as plain bins, and says nothing when all link', async () => {
     const { result } = renderHook(() => useOpenPlan());
     await act(async () => {
-      await result.current(plan);
+      await result.current.openPlan(plan);
     });
     const plainText = 'Some bins open as plain bins';
     const texts = () => useToastStore.getState().toasts.map((toast) => toast.message);
     expect(texts().some((text) => text.startsWith(plainText))).toBe(false);
     vi.mocked(importPlanLink).mockResolvedValue({ layout: planLayout, errors: [], unlinked: 2 });
     await act(async () => {
-      await result.current(plan);
+      await result.current.openPlan(plan);
     });
     expect(texts().some((text) => text.startsWith(plainText))).toBe(true);
   });
@@ -134,7 +169,7 @@ describe('useOpenPlan', () => {
     const { result } = renderHook(() => useOpenPlan());
     let opened = true;
     await act(async () => {
-      opened = await result.current(plan);
+      opened = await result.current.openPlan(plan);
     });
     expect(opened).toBe(false);
     expect(useLayoutStore.getState()).toMatchObject({
@@ -143,5 +178,82 @@ describe('useOpenPlan', () => {
     });
     expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
     expect(useAskAiPrefs.getState().openedPlanOnce).toBe(false);
+  });
+
+  describe('over an open plan', () => {
+    beforeEach(() => {
+      vi.mocked(saveLayoutWithMetadata).mockImplementation((_id, _layout, library) =>
+        Promise.resolve(ok({ library } as SaveResult))
+      );
+    });
+
+    it('asks before it replaces an edited plan: Keep cancels, Replace opens', async () => {
+      const hook = renderOpenPlan();
+      expect(await openOnce(hook)).toBe(true);
+      editOpenPlan();
+
+      vi.mocked(importPlanLink).mockResolvedValue({ layout: garagePlan, errors: [], unlinked: 0 });
+      let kept: Promise<boolean> = Promise.resolve(true);
+      await act(async () => {
+        kept = hook().openPlan(plan);
+      });
+      expect(screen.getByRole('dialog', { name: 'Replace the edited plan?' })).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+      });
+      expect(await kept).toBe(false);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(useLayoutStore.getState()).toMatchObject({
+        activeLayoutId: SHARED_PREVIEW_ID,
+        layout: { name: 'Workbench', drawer: { width: 999 } },
+      });
+      expect(useSharedPreviewStore.getState().sharedPreview?.layout.name).toBe('Workbench');
+
+      let replaced: Promise<boolean> = Promise.resolve(false);
+      await act(async () => {
+        replaced = hook().openPlan(plan);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+      });
+      expect(await replaced).toBe(true);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(useLayoutStore.getState().layout.name).toBe('Garage');
+      expect(useSharedPreviewStore.getState().sharedPreview?.layout.name).toBe('Garage');
+    });
+
+    it('asks before it replaces a renamed plan', async () => {
+      const hook = renderOpenPlan();
+      expect(await openOnce(hook)).toBe(true);
+      useLayoutStore.setState((state) => ({ layout: { ...state.layout, name: 'Bench' } }));
+
+      vi.mocked(importPlanLink).mockResolvedValue({ layout: garagePlan, errors: [], unlinked: 0 });
+      let kept: Promise<boolean> = Promise.resolve(true);
+      await act(async () => {
+        kept = hook().openPlan(plan);
+      });
+      expect(screen.getByRole('dialog', { name: 'Replace the edited plan?' })).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+      });
+      expect(await kept).toBe(false);
+      expect(useLayoutStore.getState().layout.name).toBe('Bench');
+    });
+
+    it('replaces an unedited plan at once', async () => {
+      const hook = renderOpenPlan();
+      expect(await openOnce(hook)).toBe(true);
+      expect(await openOnce(hook, garagePlan)).toBe(true);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(useLayoutStore.getState().layout.name).toBe('Garage');
+    });
+
+    it('opens at once when no plan is open', async () => {
+      const hook = renderOpenPlan();
+      editOpenPlan();
+      expect(await openOnce(hook)).toBe(true);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(useLayoutStore.getState().layout.name).toBe('Workbench');
+    });
   });
 });
