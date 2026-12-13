@@ -2807,6 +2807,13 @@ const en: Record<string, string> = {
     'A rest past the open end of the block holds up each knife handle.',
   'binDesigner.featureTip.slideTray':
     'A tray slides on rails inside the bin, so you can reach what is under it.',
+  'binDesigner.featureTip.cutoutCradle': 'A can or a bottle lies on its side and does not roll.',
+  'binDesigner.featureTip.cutoutDepth':
+    'Cut to a set depth, keep a set floor under the pocket, or cut through the bottom.',
+  'binDesigner.featureTip.cutoutEntryEdge':
+    'Bevel or round the top edge of the pocket, so parts drop in easily.',
+  'binDesigner.featureTip.cutoutLean':
+    'The floor slopes, so one end of a tool sits higher and is easy to grab.',
   'binDesigner.lid.text.useStackLipOnly': 'Use stacking lip only',
   'binDesigner.lid.text.disabledStackable': 'Not available with a full stack grid.',
   'binDesigner.lid.text.disabledPolygon': 'Not available for custom-shape bins.',

@@ -80,6 +80,16 @@ describe('CutoutDepthControl', () => {
     expect(screen.getByRole('spinbutton')).toHaveValue('5.35');
   });
 
+  it('plays a clip of the three modes from the dot beside them', () => {
+    renderControl([pocket()]);
+    fireEvent.click(screen.getByRole('button', { name: 'Watch a clip: Depth mode' }));
+    expect(
+      screen.getByText(
+        'Cut to a set depth, keep a set floor under the pocket, or cut through the bottom.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('says where a through cut opens', () => {
     renderControl([pocket({ depthMode: 'through', cutDepth: 16.25 })]);
     expect(screen.getByText('Opens out of the bottom of the bin.')).toBeInTheDocument();

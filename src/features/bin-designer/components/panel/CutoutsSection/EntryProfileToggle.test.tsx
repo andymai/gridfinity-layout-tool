@@ -8,6 +8,12 @@ const button = (shape: 'chamfer' | 'round') =>
   screen.getByRole('button', { name: `binDesigner.cutouts.entryProfile.${shape}` });
 
 describe('EntryProfileToggle', () => {
+  it('plays a clip of the two edge shapes from the dot beside them', () => {
+    render(<EntryProfileToggle value="chamfer" onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'featureTip.watch' }));
+    expect(screen.getByText('binDesigner.featureTip.cutoutEntryEdge')).toBeInTheDocument();
+  });
+
   it('marks the current shape and reports a new pick', () => {
     const onChange = vi.fn();
     render(<EntryProfileToggle value="chamfer" onChange={onChange} />);

@@ -40,6 +40,17 @@ function renderit(cutout: Cutout) {
 }
 
 describe('SingleCutoutInspector', () => {
+  it('explains the lean in the card of its clip', () => {
+    renderit(makeCutout({ shape: 'rectangle' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'featureTip.watch:{"feature":"binDesigner.cutouts.lean"}',
+      })
+    );
+    expect(screen.getByText('binDesigner.featureTip.cutoutLean')).toBeInTheDocument();
+    expect(screen.getByText('binDesigner.cutouts.leanDetail')).toBeInTheDocument();
+  });
+
   it('renders the core property sections', () => {
     renderit(makeCutout());
     expect(screen.getByText('binDesigner.cutouts.section.transform')).toBeInTheDocument();

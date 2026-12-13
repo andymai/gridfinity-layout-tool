@@ -92,6 +92,8 @@ interface Sweep {
   zoned?: boolean;
   /** Holds the lid this far above the bin; 0 closes it. */
   lid?: number;
+  /** Frames this part of the design at `to`, for a feature too small to read whole. */
+  part?: Part;
 }
 
 function sweepTip({
@@ -105,6 +107,7 @@ function sweepTip({
   camera = CLIP_CAMERA,
   zoned = false,
   lid,
+  part,
 }: Sweep): Tip {
   return {
     id,
@@ -113,7 +116,8 @@ function sweepTip({
       stage.setTint(zoned ? null : color);
       await stage.setParams(at(to));
       if (lid !== undefined) await stage.setLidOffset(lid);
-      const view = await stage.fit(camera, await stage.bounds());
+      const whole = await stage.bounds();
+      const view = await stage.fit(camera, part ? partOf(whole, part) : whole);
       const grow = ramp(30, from, to).map((v) => ({
         params: at(Math.round(v / step) * step),
         lid,
@@ -767,6 +771,81 @@ const lids: Tip = {
   },
 };
 
+// A pocket cuts nothing unless both flags make the body solid, and its colour
+// paints only on a bin with colour zones.
+const SOLID_BIN: ParamOverrides = {
+  ...BIN,
+  style: 'solid',
+  base: { solid: true },
+  featureColors: zones(CLOUD),
+};
+const POCKET_CLOSE_UP: Part = { x: [0.12, 0.88], y: [0.12, 0.88], z: [0, 1] };
+
+function pocketed(pocket: Record<string, unknown>): ParamOverrides {
+  return {
+    ...SOLID_BIN,
+    cutouts: [
+      {
+        id: 'pocket',
+        shape: 'rectangle',
+        x: 16,
+        y: 22,
+        width: 51,
+        depth: 39,
+        cutDepth: 4,
+        rotation: 0,
+        cornerRadius: 5,
+        label: '',
+        groupId: null,
+        color: AMBER,
+        ...pocket,
+      },
+    ],
+  };
+}
+
+const cutoutDepth = fadeTip({
+  id: 'cutoutDepth',
+  color: CLOUD,
+  zoned: true,
+  part: POCKET_CLOSE_UP,
+  states: [pocketed({}), pocketed({ depthMode: 'floor' }), pocketed({ depthMode: 'through' })],
+});
+
+const cutoutLean = sweepTip({
+  id: 'cutoutLean',
+  color: CLOUD,
+  zoned: true,
+  part: POCKET_CLOSE_UP,
+  // Shallow enough that the low edge at 30° stays in the fill, clear of the feet.
+  base: pocketed({ cutDepth: 12 }),
+  at: (leanDeg) => pocketed({ cutDepth: 12, leanDeg }),
+  from: 0,
+  to: 30,
+  step: 1,
+});
+
+const cutoutEntryEdge = fadeTip({
+  id: 'cutoutEntryEdge',
+  color: CLOUD,
+  zoned: true,
+  part: POCKET_CLOSE_UP,
+  states: [
+    pocketed({ cutDepth: 14 }),
+    pocketed({ cutDepth: 14, chamferWidth: 4 }),
+    pocketed({ cutDepth: 14, chamferWidth: 4, entryProfile: 'round' }),
+  ],
+});
+
+const CAN_TROUGH = { x: 0, y: 28.5, width: 83, depth: 26, cutDepth: 13 };
+
+const cutoutCradle = fadeTip({
+  id: 'cutoutCradle',
+  color: CLOUD,
+  zoned: true,
+  states: [pocketed(CAN_TROUGH), pocketed({ ...CAN_TROUGH, cradle: true })],
+});
+
 export const TIPS_3D: readonly Tip[] = [
   scoops,
   lids,
@@ -796,4 +875,8 @@ export const TIPS_3D: readonly Tip[] = [
   lipNotches,
   slideTray,
   knifeRest,
+  cutoutDepth,
+  cutoutLean,
+  cutoutEntryEdge,
+  cutoutCradle,
 ];

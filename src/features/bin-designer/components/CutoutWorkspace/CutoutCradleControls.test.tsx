@@ -26,6 +26,17 @@ function rect(overrides: Partial<Cutout> = {}): Cutout {
 }
 
 describe('CutoutCradleControls', () => {
+  it('explains the cradle in the card of its clip', () => {
+    render(<CutoutCradleControls cutout={rect()} maxCutDepth={20} onUpdate={vi.fn()} />);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'featureTip.watch {"feature":"binDesigner.cutouts.cradle"}',
+      })
+    );
+    expect(screen.getByText('binDesigner.featureTip.cutoutCradle')).toBeInTheDocument();
+    expect(screen.getByText('binDesigner.cutouts.cradleDetail')).toBeInTheDocument();
+  });
+
   it('turns a rectangle into a cradle and back', () => {
     const onUpdate = vi.fn();
     const { rerender } = render(
