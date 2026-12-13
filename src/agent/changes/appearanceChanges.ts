@@ -3,13 +3,15 @@ import type {
   AppearanceSetting,
   ProposeAppearanceChangesData,
   SettingsCatalogEntry,
+  SpaceMouseCatalogValues,
+  UserSettingsPath,
 } from '@/agent/contract';
 import type { UserSettings } from '@/core/store/settings.types';
 import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
-export type AppearanceSettings = Pick<UserSettings, AppearanceSetting>;
+export type AppearanceSettings = Pick<UserSettings, UserSettingsPath> & SpaceMouseCatalogValues;
 
 export type PreparedAppearance =
   | {

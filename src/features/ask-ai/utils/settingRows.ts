@@ -182,7 +182,8 @@ export function catalogRows(
     (change) => entryOf(change.path)?.tab ?? 'general',
     (path) => {
       const entry = entryOf(path);
-      return entry === undefined ? named(path) : t(entry.label);
+      if (entry === undefined) return named(path);
+      return [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ');
     },
     (tab) => t(`settings.tabs.${tab}`),
     t,

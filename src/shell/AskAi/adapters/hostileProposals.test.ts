@@ -1,20 +1,21 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
-  APPEARANCE_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   SETTINGS_CATALOG,
+  USER_SETTINGS_PATHS,
+  isSpaceMouseSetting,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
   proposeCutoutChangesData,
   proposeDesignChangesData,
 } from '@/agent/contract';
-import type { SettingsCatalogEntry } from '@/agent/contract';
+import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/contract';
 import type { UserSettings } from '@/core/store/settings.types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
@@ -39,6 +40,8 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
+import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import {
@@ -479,21 +482,36 @@ const appearanceSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
+    const resting = CATALOG.map((entry) => [entry.path, restingValue(entry)] as const);
     useSettingsStore
       .getState()
       .updateSettings(
         Object.fromEntries(
-          CATALOG.map((entry) => [entry.path, restingValue(entry)])
+          resting.filter(([path]) => !isSpaceMouseSetting(path))
         ) as Partial<UserSettings>
       );
+    writeSpaceMouseCatalog(
+      Object.fromEntries(
+        resting.filter(([path]) => isSpaceMouseSetting(path))
+      ) as Partial<SpaceMouseCatalogValues>
+    );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
-    stopAppearanceWatch = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+    const stopSettings = useSettingsStore.subscribe((state, before) => {
+      if (USER_SETTINGS_PATHS.some((key) => state.settings[key] !== before.settings[key])) {
         appearanceWrites += 1;
       }
     });
+    const stopSpaceMouse = useSpaceMouseStore.subscribe((state, before) => {
+      if (state.enabled !== before.enabled || state.settings !== before.settings) {
+        appearanceWrites += 1;
+      }
+    });
+    stopAppearanceWatch = () => {
+      stopSettings();
+      stopSpaceMouse();
+    };
   },
   run: (calls, beforeApply) =>
     panelRun(

@@ -6,6 +6,11 @@ import {
   setAppearancePreview,
   shownAppearance,
 } from '@/shared/hooks/appearancePreview';
+import {
+  DEFAULT_SETTINGS as SPACE_MOUSE_DEFAULTS,
+  SPACEMOUSE_SETTINGS_STORAGE_KEY,
+} from '@/shared/spacemouse/constants';
+import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { changeOwnerOf } from '../adapter';
 import {
   applyAppearanceCall,
@@ -130,5 +135,89 @@ describe('appearance calls', () => {
     useSettingsStore.getState().updateSetting('theme', 'light');
     expect(applyAppearanceCall(card)).toMatchObject({ outcome: 'refused', path: null });
     expect(changeOwnerOf('appearance')?.canUndo('c3')).toBe(false);
+  });
+});
+
+describe('SpaceMouse settings calls', () => {
+  const mouse = () => useSpaceMouseStore.getState();
+  const resetMouse = () => {
+    useSpaceMouseStore.setState({ enabled: true, settings: SPACE_MOUSE_DEFAULTS });
+    localStorage.removeItem(SPACEMOUSE_SETTINGS_STORAGE_KEY);
+  };
+  const mouseCall = (set: readonly { path: string; value: unknown }[], id: string) =>
+    prepareAppearanceCall({
+      id,
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: { summary: 'Calmer SpaceMouse', set },
+    });
+
+  beforeEach(resetMouse);
+
+  afterEach(() => {
+    setAppearancePreview(null);
+    resetMouse();
+    useSettingsStore.getState().resetSettingKeys(['measureUnit']);
+  });
+
+  it('lists a lower sensitivity on the card and shows no preview of it', () => {
+    const card = mouseCall([{ path: 'spaceMouse.sensitivity', value: 0.4 }], 'm1');
+    expect(card.settled).toBeUndefined();
+    expect(card.data).toMatchObject({
+      changes: [{ path: 'spaceMouse.sensitivity', from: 1, to: 0.4 }],
+    });
+    showAppearancePreview(card);
+    expect(isAppearancePreviewShown()).toBe(false);
+    expect(mouse().settings.sensitivity).toBe(1);
+  });
+
+  it('writes the SpaceMouse store at Apply, and the card Undo restores the old sensitivity', () => {
+    const card = mouseCall([{ path: 'spaceMouse.sensitivity', value: 0.4 }], 'm2');
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(mouse().settings.sensitivity).toBe(0.4);
+    const stored = JSON.parse(localStorage.getItem(SPACEMOUSE_SETTINGS_STORAGE_KEY) ?? '{}') as {
+      state?: { settings?: { sensitivity?: number } };
+    };
+    expect(stored.state?.settings?.sensitivity).toBe(0.4);
+
+    const owner = changeOwnerOf('appearance');
+    expect(owner?.canUndo('m2')).toBe(true);
+    owner?.undo('m2');
+    expect(mouse().settings).toEqual(SPACE_MOUSE_DEFAULTS);
+    expect(owner?.canUndo('m2')).toBe(false);
+  });
+
+  it('undoes the SpaceMouse and the app settings of one Apply in one step', () => {
+    const card = mouseCall(
+      [
+        { path: 'spaceMouse.enabled', value: false },
+        { path: 'spaceMouse.translateSpeed', value: 2.5 },
+        { path: 'spaceMouse.invert.orbitV', value: true },
+        { path: 'measureUnit', value: 'in' },
+      ],
+      'm3'
+    );
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(mouse().enabled).toBe(false);
+    expect(mouse().settings).toMatchObject({ translateSpeed: 2.5, invert: { orbitV: true } });
+    expect(useSettingsStore.getState().settings.measureUnit).toBe('in');
+
+    changeOwnerOf('appearance')?.undo('m3');
+    expect(mouse().enabled).toBe(true);
+    expect(mouse().settings).toEqual(SPACE_MOUSE_DEFAULTS);
+    expect(useSettingsStore.getState().settings.measureUnit).toBe('mm');
+  });
+
+  it('tells the card when a hand edit in the SpaceMouse store ends its Undo', () => {
+    applyAppearanceCall(mouseCall([{ path: 'spaceMouse.sensitivity', value: 2 }], 'm4'));
+    const owner = changeOwnerOf('appearance');
+    const listener = vi.fn();
+    const stop = owner?.subscribe(listener);
+    mouse().setRotateSpeed(0.5);
+    stop?.();
+
+    expect(listener).toHaveBeenCalled();
+    expect(owner?.canUndo('m4')).toBe(false);
+    owner?.undo('m4');
+    expect(mouse().settings).toMatchObject({ sensitivity: 2, rotateSpeed: 0.5 });
   });
 });

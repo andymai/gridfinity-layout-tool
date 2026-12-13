@@ -1,5 +1,6 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
 import type { StartIn } from '@/core/store/settings.types';
+import { SENSITIVITY_RANGE, SPEED_RANGE } from '@/shared/spacemouse/constants';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 
 export const START_IN_LABELS = {
@@ -35,6 +36,8 @@ interface CatalogEntryBase {
   readonly tab: SettingsCatalogTab;
   /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
   readonly label: string;
+  /** The i18n keys of the headings over the control, outermost first, where its label alone is vague. */
+  readonly within?: readonly string[];
   /** True when the app can show the setting before Apply. */
   readonly previewable: boolean;
   /** What the setting does, when its name does not say it, for the tool's description. */
@@ -94,6 +97,90 @@ export const SETTINGS_CATALOG = [
     label: 'settings.general.showUpdateSummaries',
     previewable: false,
     about: 'a short summary of what changed, after an app update',
+  },
+  {
+    path: 'spaceMouse.enabled',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'settings.spacemouseEnable',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'navigation of the 3D previews with a 3Dconnexion SpaceMouse',
+  },
+  {
+    path: 'spaceMouse.sensitivity',
+    kind: 'number',
+    ...SENSITIVITY_RANGE,
+    tab: 'general',
+    label: 'spacemouse.sensitivity',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'how far the view moves for a push of the puck, 1 by default',
+  },
+  {
+    path: 'spaceMouse.translateSpeed',
+    kind: 'number',
+    ...SPEED_RANGE,
+    tab: 'general',
+    label: 'spacemouse.speed.translate',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'the pan and zoom speed, 1 by default',
+  },
+  {
+    path: 'spaceMouse.rotateSpeed',
+    kind: 'number',
+    ...SPEED_RANGE,
+    tab: 'general',
+    label: 'spacemouse.speed.rotate',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'the orbit speed, 1 by default',
+  },
+  {
+    path: 'spaceMouse.invert.panX',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.panX',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the horizontal pan',
+  },
+  {
+    path: 'spaceMouse.invert.panY',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.panY',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the vertical pan',
+  },
+  {
+    path: 'spaceMouse.invert.zoom',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.zoom',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the zoom',
+  },
+  {
+    path: 'spaceMouse.invert.orbitH',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.orbitH',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the horizontal orbit',
+  },
+  {
+    path: 'spaceMouse.invert.orbitV',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.orbitV',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the vertical orbit',
   },
   {
     path: 'theme',
@@ -168,6 +255,25 @@ export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) a
   AppearanceSetting,
   ...AppearanceSetting[],
 ];
+
+/** The catalog's settings that live in the SpaceMouse store, not in `UserSettings`. */
+export const SPACE_MOUSE_PREFIX = 'spaceMouse.';
+type SpaceMouseEntries = Extract<CatalogEntries, { readonly path: `spaceMouse.${string}` }>;
+export type SpaceMouseSetting = SpaceMouseEntries['path'];
+export type UserSettingsPath = Exclude<AppearanceSetting, SpaceMouseSetting>;
+export type SpaceMouseCatalogValues = {
+  readonly [E in SpaceMouseEntries as E['path']]: E extends { readonly kind: 'number' }
+    ? number
+    : boolean;
+};
+
+export const isSpaceMouseSetting = (path: string): path is SpaceMouseSetting =>
+  path.startsWith(SPACE_MOUSE_PREFIX);
+
+export const USER_SETTINGS_PATHS = APPEARANCE_SETTINGS.filter(
+  (path): path is UserSettingsPath => !isSpaceMouseSetting(path)
+);
+export const SPACE_MOUSE_SETTINGS = APPEARANCE_SETTINGS.filter(isSpaceMouseSetting);
 
 const PREVIEWABLE: ReadonlySet<string> = new Set(
   SETTINGS_CATALOG.filter((entry: SettingsCatalogEntry) => entry.previewable).map(

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { APPEARANCE_SETTINGS } from '@/agent/contract';
+import { USER_SETTINGS_PATHS } from '@/agent/contract';
 import { onSettingsWrite, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
@@ -14,7 +14,7 @@ import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
-const APPEARANCE_KEYS: ReadonlySet<string> = new Set(APPEARANCE_SETTINGS);
+const APPEARANCE_KEYS: ReadonlySet<string> = new Set(USER_SETTINGS_PATHS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
 type ChangeTool = AskAiMode | 'appearance';
@@ -81,7 +81,7 @@ export function useChangePreview(
     showAppearancePreview(appearance);
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
     const stopMoves = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+      if (USER_SETTINGS_PATHS.some((key) => state.settings[key] !== before.settings[key])) {
         endAppearancePreview(appearance);
       }
     });
