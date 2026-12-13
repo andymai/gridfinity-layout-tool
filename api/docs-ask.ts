@@ -7,7 +7,7 @@ import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
 import { doorEffort, runAgent } from './_lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './_lib/docsAsk/agent.js';
 import { resting, roundBudget } from './_lib/docsAsk/budget.js';
-import { clientToolsFor, type ClientResult } from './_lib/docsAsk/clientTools.js';
+import { clientToolsFor, photoScaleOf, type ClientResult } from './_lib/docsAsk/clientTools.js';
 import { condenseChat, keptTurns } from './_lib/docsAsk/condense.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleFeedback } from './_lib/docsAsk/feedback.js';
@@ -31,7 +31,7 @@ import { claimNonce, nextTrace, pendingCheck, pendingSignature } from './_lib/do
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { noteOf, readPhoto, resumedPhoto } from './_lib/docsAsk/photo.js';
 import type { SentPhoto } from './_lib/docsAsk/photo.js';
-import { prepareChat, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
+import { prepareChat, sentCount, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
 import type { PreparedChat } from './_lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './_lib/docsAsk/prompt.js';
 import {
@@ -119,9 +119,6 @@ interface TurnRequest {
     readonly trace?: PendingTurn['trace'];
   };
 }
-
-const sentCount = (summary: ChatSummary | undefined, turns: readonly StoredTurn[]): number =>
-  turns.length + (summary ? 1 : 0);
 
 function prepare(
   door: Door,
@@ -291,6 +288,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     generations: progress.generations,
     chat: { sent: turn.sent, dropped },
     photo: turn.photo !== undefined,
+    photoScale: photoScaleOf(sent, turn.earlier.results),
     staff: turn.staff,
     earlier: turn.earlier.trace,
     waitsFor: error === null ? result?.pending?.calls.map((call) => call.name) : undefined,

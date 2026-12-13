@@ -106,6 +106,13 @@ const laterOps = [
     .describe(
       'Move the grid inside a shaped drawer, as its Grid shift steppers do. The bins that no longer fit go to the stash.'
     ),
+  z
+    .object({
+      op: z.literal('setLowProfileBase'),
+      enabled: z.boolean().describe('true for a low-profile base, false for the standard base.'),
+    })
+    .strict()
+    .describe('Turn the Low-profile base setting of the layout on or off.'),
 ] as const;
 
 export const changeOpSchema = z.discriminatedUnion('op', [

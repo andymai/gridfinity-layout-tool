@@ -140,6 +140,8 @@ export function changeGroups(
       case 'setGridShift':
         shift = on.shifted(op);
         break;
+      case 'setLowProfileBase':
+        break;
       case 'moveBin': {
         const label = on.label(op.bin);
         if (on.inStash(op.layer)) {

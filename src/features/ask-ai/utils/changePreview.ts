@@ -212,6 +212,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
       const { x, y } = on.shifted(op);
       return t('askAi.change.setGridShift', { x: n(x), y: n(y) });
     }
+    case 'setLowProfileBase':
+      return t('undo.lowProfileBaseChanged');
     default: {
       const _exhaustive: never = op;
       return String(_exhaustive);

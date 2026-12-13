@@ -35,6 +35,7 @@ import {
   formatReadMyLayout,
   formatReadPhotoOutlines,
   myDesignsData,
+  photoScaleFacts,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeCutoutChangesData,
@@ -56,6 +57,7 @@ import type {
   ProposeDesignChangesData,
   MyLayoutsData,
   MySettingsData,
+  PhotoScaleFacts,
   ProposeChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
@@ -341,6 +343,26 @@ export const SKIPPED_CONTENT =
   'The reader asked a new question instead of answering this request, so nothing was shared or applied. The new question can answer it, for example with a correction.';
 export const UNAVAILABLE_CONTENT =
   "The reader's browser could not read this data, for example in a private window. Answer without it.";
+
+const toolUseBlock = z.object({ type: z.literal('tool_use'), id: z.string(), name: z.string() });
+
+export function photoScaleOf(
+  messages: readonly unknown[],
+  results: readonly StoredResult[]
+): PhotoScaleFacts | undefined {
+  const reads = new Set(
+    messages.flatMap((content) =>
+      (Array.isArray(content) ? content : []).flatMap((block: unknown) => {
+        const parsed = toolUseBlock.safeParse(block);
+        return parsed.success && parsed.data.name === 'read_photo_outlines' ? [parsed.data.id] : [];
+      })
+    )
+  );
+  const last = results.findLast((result) => result.status === 'shared' && reads.has(result.callId));
+  if (last?.status !== 'shared') return undefined;
+  const parsed = readPhotoOutlinesData.safeParse(last.data);
+  return parsed.success ? (photoScaleFacts(parsed.data) ?? undefined) : undefined;
+}
 
 export function clientRun(tool: ClientTool, input: unknown, result: StoredResult): ToolRun | null {
   const label = tool.label(input);

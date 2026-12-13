@@ -21,6 +21,7 @@ import { updateBin } from '../v2/domain/bin/updateBin';
 import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
 import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
+import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { changeSetSchema } from './schema';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
@@ -35,7 +36,8 @@ export type ChangeSetEvent =
   | EventOf<typeof moveBinFromStaging>
   | EventOf<typeof addCategory>
   | EventOf<typeof addLayer>
-  | EventOf<typeof updateDrawer>;
+  | EventOf<typeof updateDrawer>
+  | EventOf<typeof setLowProfileBase>;
 
 export interface ChangeSetFailure {
   readonly opIndex: number;
@@ -159,6 +161,9 @@ export function applyChangeSetEvents(
         break;
       case 'drawer.updated':
         updateDrawer.apply(event, draft);
+        break;
+      case 'layout.lowProfileBaseSet':
+        setLowProfileBase.apply(event, draft);
         break;
       default: {
         const _exhaustive: never = event;
@@ -427,6 +432,11 @@ export function simulateChangeSet(
             `The grid shift leaves out ${pushed}, which an earlier op in this set placed or sized. Put setGridShift before the ops that place or size bins, so that each bin lands inside the shifted grid.`
           );
         }
+        break;
+      }
+      case 'setLowProfileBase': {
+        if ((current.lowProfileBase === true) === op.enabled) continue;
+        step = runStep(setLowProfileBase, { enabled: op.enabled }, current, env);
         break;
       }
       default: {
