@@ -1,0 +1,21 @@
+scripts/docs-capture/shots/cutouts.ts
+  s_9f2edb2d0bf0ec::t_c39473ec638c3d 1080-1084,1212
+scripts/feature-tips/ui.ts
+  s_9f2edb2d0bf0ec::t_04e4fde61a6c20 160,165,317,328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "195efe8a9cd45fee4d24e9fa528735045526dca8",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
