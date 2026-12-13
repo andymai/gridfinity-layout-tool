@@ -6264,6 +6264,7 @@
   "askAi.rename.design": "Design do Bin",
   "askAi.rename.from": "Nome antigo",
   "askAi.rename.to": "Nome novo",
+  "askAi.rename.undoFailed": "Não foi possível restaurar o nome antigo. Clique em Desfazer novamente.",
   "askAi.appearance.squareBed": "Igual à largura",
   "askAi.change.previewingLayout": "A grade mostra estas alterações até você escolher.",
   "askAi.change.previewingLayers": "A grade mostra estas alterações um layer por vez. Troque de layer para ver todas.",

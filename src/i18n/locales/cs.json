@@ -6433,6 +6433,7 @@
   "askAi.rename.design": "Návrh binu",
   "askAi.rename.from": "Starý název",
   "askAi.rename.to": "Nový název",
+  "askAi.rename.undoFailed": "Původní název se nepodařilo obnovit. Klikněte znovu na Zpět.",
   "askAi.appearance.squareBed": "Stejná jako šířka",
   "askAi.change.previewingLayout": "Mřížka ukazuje tyto změny, dokud nevybereš.",
   "askAi.change.previewingLayers": "Mřížka ukazuje tyto změny vždy po jedné vrstvě. Všechny uvidíš po přepnutí vrstev.",

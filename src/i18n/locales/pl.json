@@ -6598,6 +6598,7 @@
   "askAi.rename.design": "Projekt bina",
   "askAi.rename.from": "Stara nazwa",
   "askAi.rename.to": "Nowa nazwa",
+  "askAi.rename.undoFailed": "Nie udało się przywrócić starej nazwy. Kliknij ponownie Cofnij.",
   "askAi.appearance.squareBed": "Taka sama jak szerokość",
   "askAi.change.previewingLayout": "Siatka pokazuje te zmiany, dopóki nie wybierzesz.",
   "askAi.change.previewingLayers": "Siatka pokazuje te zmiany po jednej warstwie naraz. Przełączaj warstwy, aby zobaczyć wszystkie.",

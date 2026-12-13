@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RENAME_ITEM } from '@/agent/contract';
-import { OK } from '@/core/result';
+import { RENAME_ITEM, renameItemData } from '@/agent/contract';
+import { OK, err, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useToastStore } from '@/core/store/toast';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
@@ -163,6 +164,33 @@ describe('rename calls', () => {
     owner().undo(card.id);
     await vi.waitFor(() => expect(designNames.get('vice')).toBe('Vice Grips'));
     expect(owner().canUndo(card.id)).toBe(false);
+  });
+
+  it('renames a design whose old name is longer than the limit on new names', async () => {
+    const long = `Copy of ${'x'.repeat(100)}`;
+    designNames.set('copy', long);
+    const card = await call({ kind: 'design', id: 'copy', name: 'Vice Grips 5' });
+    const applied = await applyRenameCall(card, { setName });
+    expect(applied).toEqual({ outcome: 'applied', kind: 'design', from: long, to: 'Vice Grips 5' });
+    expect(renameItemData.safeParse(applied).success).toBe(true);
+  });
+
+  it('keeps the Undo and shows an error when the old name fails to save, so Undo can retry', async () => {
+    const card = await call({ kind: 'design', id: 'vice', name: 'Vice Grips 5' });
+    await applyRenameCall(card, { setName });
+    const rename = vi
+      .spyOn(renamer, 'rename')
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    owner().undo(card.id);
+    await vi.waitFor(() =>
+      expect(useToastStore.getState().toasts).toEqual([expect.objectContaining({ type: 'error' })])
+    );
+    expect(designNames.get('vice')).toBe('Vice Grips 5');
+    expect(owner().canUndo(card.id)).toBe(true);
+    owner().undo(card.id);
+    await vi.waitFor(() => expect(designNames.get('vice')).toBe('Vice Grips'));
+    expect(owner().canUndo(card.id)).toBe(false);
+    rename.mockRestore();
   });
 
   it('leaves the card unavailable when the device cannot list its designs', async () => {

@@ -6097,6 +6097,7 @@
   "askAi.rename.design": "ビンデザイン",
   "askAi.rename.from": "旧名",
   "askAi.rename.to": "新しい名前",
+  "askAi.rename.undoFailed": "以前の名前に戻せませんでした。もう一度「元に戻す」を押してください。",
   "askAi.appearance.squareBed": "幅と同じ",
   "askAi.change.previewingLayout": "選択するまで、グリッドにこれらの変更が表示されます。",
   "askAi.change.previewingLayers": "グリッドには、これらの変更がレイヤーごとに表示されます。すべてを見るにはレイヤーを切り替えてください。",

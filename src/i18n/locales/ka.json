@@ -6264,6 +6264,7 @@
   "askAi.rename.design": "ყუთის დიზაინი",
   "askAi.rename.from": "ძველი სახელი",
   "askAi.rename.to": "ახალი სახელი",
+  "askAi.rename.undoFailed": "ძველი სახელის აღდგენა ვერ მოხერხდა. კვლავ დააჭირეთ გაუქმებას.",
   "askAi.appearance.squareBed": "სიგანის ტოლი",
   "askAi.change.previewingLayout": "ბადე ამ ცვლილებებს აჩვენებს, სანამ არ აირჩევთ.",
   "askAi.change.previewingLayers": "ბადე ამ ცვლილებებს თითო ფენად აჩვენებს. ყველას სანახავად გადართეთ ფენები.",

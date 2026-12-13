@@ -13,7 +13,7 @@ export const renameItemData = z.discriminatedUnion('outcome', [
     .object({
       outcome: z.literal('applied'),
       kind: z.enum(['layout', 'design']),
-      from: z.string().max(RENAME_NAME_MAX.design),
+      from: z.string(),
       to: z.string().max(RENAME_NAME_MAX.design),
     })
     .strict(),

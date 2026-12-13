@@ -6,7 +6,9 @@ import { err, isOk, storageUnavailable } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLibraryStore } from '@/core/store';
+import { useToastStore } from '@/core/store/toast';
 import { layoutId } from '@/core/types';
+import { getStaticTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { renameLibraryLayout } from '@/shared/hooks/renameLayout';
@@ -79,6 +81,7 @@ function currentName(kind: RenameKind, id: string): string | null {
 }
 
 const steps = new Map<string, PlannedRename & { readonly mutations: NameWriter }>();
+const undoing = new Set<string>();
 
 export async function applyRenameCall(
   call: PreparedCall,
@@ -120,8 +123,18 @@ registerChangeOwner('rename', {
   },
   undo: (callId) => {
     const step = steps.get(callId);
-    if (step === undefined || currentName(step.kind, step.id) !== step.to) return;
-    steps.delete(callId);
-    void write(step.kind, step.id, step.from, step.mutations);
+    if (step === undefined || undoing.has(callId)) return;
+    if (currentName(step.kind, step.id) !== step.to) return;
+    undoing.add(callId);
+    void write(step.kind, step.id, step.from, step.mutations)
+      .catch((): Result<Unit, StorageError> => err(storageUnavailable('indexedDB')))
+      .then((written) => {
+        undoing.delete(callId);
+        if (isOk(written)) {
+          steps.delete(callId);
+          return;
+        }
+        useToastStore.getState().addToast(getStaticTranslation('askAi.rename.undoFailed'), 'error');
+      });
   },
 });

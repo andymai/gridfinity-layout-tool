@@ -6264,6 +6264,7 @@
   "askAi.rename.design": "Bin-Design",
   "askAi.rename.from": "Alter Name",
   "askAi.rename.to": "Neuer Name",
+  "askAi.rename.undoFailed": "Der alte Name konnte nicht wiederhergestellt werden. Klicke erneut auf Rückgängig.",
   "askAi.appearance.squareBed": "Wie die Breite",
   "askAi.change.previewingLayout": "Das Raster zeigt diese Änderungen, bis du dich entscheidest.",
   "askAi.change.previewingLayers": "Das Raster zeigt diese Änderungen Layer für Layer. Wechsle die Layer, um alle zu sehen.",

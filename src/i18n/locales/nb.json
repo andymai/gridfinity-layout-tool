@@ -6264,6 +6264,7 @@
   "askAi.rename.design": "Bin-design",
   "askAi.rename.from": "Gammelt navn",
   "askAi.rename.to": "Nytt navn",
+  "askAi.rename.undoFailed": "Kunne ikke gjenopprette det gamle navnet. Klikk Angre igjen.",
   "askAi.appearance.squareBed": "Samme som bredden",
   "askAi.change.previewingLayout": "Rutenettet viser disse endringene til du velger.",
   "askAi.change.previewingLayers": "Rutenettet viser disse endringene ett lag om gangen. Bytt lag for å se alle.",

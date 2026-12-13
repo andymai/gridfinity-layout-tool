@@ -6264,6 +6264,7 @@
   "askAi.rename.design": "Design del bin",
   "askAi.rename.from": "Nome precedente",
   "askAi.rename.to": "Nuovo nome",
+  "askAi.rename.undoFailed": "Impossibile ripristinare il vecchio nome. Premi di nuovo Annulla.",
   "askAi.appearance.squareBed": "Uguale alla larghezza",
   "askAi.change.previewingLayout": "La griglia mostra queste modifiche finché non scegli.",
   "askAi.change.previewingLayers": "La griglia mostra queste modifiche un livello alla volta. Cambia livello per vederle tutte.",

@@ -32,6 +32,25 @@ describe('rename_item in the app', () => {
     expect(text).toContain('The Undo on the card');
   });
 
+  it('takes an old name longer than the limit on new names', () => {
+    const from = `Copy of ${'x'.repeat(RENAME_NAME_MAX.design)}`;
+    const parsed = renameItemData.safeParse({
+      outcome: 'applied',
+      kind: 'design',
+      from,
+      to: 'Vice',
+    });
+    expect(parsed.success).toBe(true);
+    expect(
+      renameItemData.safeParse({
+        outcome: 'applied',
+        kind: 'design',
+        from: 'Vice',
+        to: 'x'.repeat(RENAME_NAME_MAX.design + 1),
+      }).success
+    ).toBe(false);
+  });
+
   it('quotes the reason of a refusal', () => {
     const text = formatRenameItem({ outcome: 'refused', reason: 'No layout has the id x.' });
     expect(text).toContain('"No layout has the id x."');
