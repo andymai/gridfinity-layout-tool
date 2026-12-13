@@ -124,7 +124,6 @@ export class Sheet {
     this.text((px0 + px1) / 2, atPx + side * 11, label, 'middle');
   }
 
-  /** A name at `atPx`, with a leader to the point it names. */
   label(atPx: Pt, target: Pt, name: string): void {
     const [tx, ty] = [this.x(target[0]), this.y(target[1])];
     const [lx, ly] = atPx;
@@ -135,14 +134,12 @@ export class Sheet {
     this.text(lx, ly, name, lx < tx ? 'end' : 'start');
   }
 
-  /** A heading over a group of dimensions, in pixels. */
   headline(atPx: Pt, name: string): void {
     this.parts.push(
       `<text x="${round(atPx[0])}" y="${round(atPx[1])}" text-anchor="middle" dominant-baseline="middle" font-weight="600" fill="currentColor">${name}</text>`
     );
   }
 
-  /** A name placed on the drawing, with no leader. */
   caption(at: Pt, name: string): void {
     this.text(this.x(at[0]), this.y(at[1]), name, 'middle');
   }

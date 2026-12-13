@@ -47,7 +47,6 @@ function lipFace(wall: number): Pt[] {
 const place = (profile: readonly Pt[], at: number, dir: 1 | -1, lift = 0): Pt[] =>
   profile.map(([x, z]) => [at + dir * x, z + lift]);
 
-/** The plate between two cells: both pocket walls, which meet at the cell edge. */
 const ridge = (at: number): Pt[] => [...place(POCKET, at, -1), ...place(POCKET, at, 1).reverse()];
 
 const WALL = DEFAULT_BIN_PARAMS.wallThickness;
