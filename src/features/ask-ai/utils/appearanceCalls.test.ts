@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { createDefaultLabsPreferences } from '@/core/labs';
+import type { FeatureId } from '@/core/labs';
+import { LABS_STORAGE_KEY, useLabsStore, useSettingsStore } from '@/core/store';
 import {
   isAppearancePreviewShown,
   setAppearancePreview,
@@ -15,6 +17,7 @@ import {
 } from './appearanceCalls';
 
 const settings = () => useSettingsStore.getState().settings;
+const enabled = (id: FeatureId): boolean => useLabsStore.getState().isFeatureEnabled(id);
 
 const call = (set: readonly { path: string; value: string }[], id = 'c1') =>
   prepareAppearanceCall({
@@ -35,6 +38,8 @@ describe('appearance calls', () => {
 
   afterEach(() => {
     setAppearancePreview(null);
+    useLabsStore.setState({ preferences: createDefaultLabsPreferences() });
+    localStorage.removeItem(LABS_STORAGE_KEY);
     useSettingsStore
       .getState()
       .resetSettingKeys(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
@@ -123,6 +128,63 @@ describe('appearance calls', () => {
     expect(owner?.canUndo('c2')).toBe(false);
     owner?.undo('c2');
     expect(settings()).toMatchObject({ theme: 'light', accentColor: 'rose' });
+  });
+
+  it('applies a Labs switch to the Labs store, and the card Undo turns it back', () => {
+    const card = prepareAppearanceCall({
+      id: 'labs1',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: {
+        summary: 'Turn on Places',
+        set: [
+          { path: 'labs.places', value: true },
+          { path: 'theme', value: 'light' },
+        ],
+      },
+    });
+    expect(card.settled).toBeUndefined();
+    showAppearancePreview(card);
+    expect(enabled('places')).toBe(false);
+
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(enabled('places')).toBe(true);
+    expect(settings().theme).toBe('light');
+
+    const owner = changeOwnerOf('appearance');
+    expect(owner?.canUndo('labs1')).toBe(true);
+    owner?.undo('labs1');
+    expect(enabled('places')).toBe(false);
+    expect(settings().theme).toBe('dark');
+    expect(owner?.canUndo('labs1')).toBe(false);
+  });
+
+  it('offers no Undo once the reader toggled the Labs switch by hand', () => {
+    const card = prepareAppearanceCall({
+      id: 'labs2',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: { summary: 'Turn on the tray', set: [{ path: 'labs.sliding_tray', value: true }] },
+    });
+    const listener = vi.fn();
+    const owner = changeOwnerOf('appearance');
+    const stop = owner?.subscribe(listener);
+    applyAppearanceCall(card);
+    useLabsStore.getState().toggleFeature('sliding_tray');
+    stop?.();
+
+    expect(listener).toHaveBeenCalled();
+    expect(owner?.canUndo('labs2')).toBe(false);
+    owner?.undo('labs2');
+    expect(enabled('sliding_tray')).toBe(false);
+  });
+
+  it('sends the 3D engine switch back refused, with no card', () => {
+    const card = prepareAppearanceCall({
+      id: 'labs3',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: { summary: 'New engine', set: [{ path: 'labs.brepkit_kernel', value: true }] },
+    });
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'labs.brepkit_kernel' });
+    expect(enabled('brepkit_kernel')).toBe(false);
   });
 
   it('refuses at Apply when the settings already hold the values', () => {

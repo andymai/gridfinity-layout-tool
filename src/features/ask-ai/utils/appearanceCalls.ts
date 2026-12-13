@@ -1,12 +1,14 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { APPEARANCE_SETTINGS } from '@/agent/contract';
+import { APPEARANCE_SETTINGS, LABS_SETTINGS, USER_SETTINGS, labsFeatureOf } from '@/agent/contract';
 import type { ProposeAppearanceChangesData } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
-import { isOk, ok } from '@/core/result';
+import type { LabsPreferences } from '@/core/labs';
+import { isErr, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
-import { useSettingsStore } from '@/core/store';
+import { useLabsStore, useSettingsStore } from '@/core/store';
+import { resolveFeatureEnabled } from '@/core/store/labs';
 import type { UserSettings } from '@/core/store/settings.types';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { registerChangeOwner } from '../adapter';
@@ -22,10 +24,17 @@ export interface AppearanceCallData {
 export const isAppearanceCall = (call: PreparedCall): boolean =>
   (call.data as { tool?: unknown } | null)?.tool === 'appearance';
 
-export const catalogSettings = (settings: UserSettings): AppearanceSettings =>
-  Object.fromEntries(APPEARANCE_SETTINGS.map((key) => [key, settings[key]])) as AppearanceSettings;
+export const catalogSettings = (
+  settings: UserSettings,
+  labs: LabsPreferences
+): AppearanceSettings =>
+  Object.fromEntries([
+    ...USER_SETTINGS.map((key) => [key, settings[key]]),
+    ...LABS_SETTINGS.map((path) => [path, resolveFeatureEnabled(labs, labsFeatureOf(path))]),
+  ]) as AppearanceSettings;
 
-const saved = (): AppearanceSettings => catalogSettings(useSettingsStore.getState().settings);
+const saved = (): AppearanceSettings =>
+  catalogSettings(useSettingsStore.getState().settings, useLabsStore.getState().preferences);
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -74,22 +83,27 @@ export function showAppearancePreview(call: PreparedCall): void {
   const moved = new Set(prepared.changes.map((change) => change.path));
   setAppearancePreview(
     Object.fromEntries(
-      APPEARANCE_SETTINGS.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
+      USER_SETTINGS.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
     )
   );
 }
 
 function write(values: AppearanceSettings): Result<void, StorageError> {
   const current = saved();
+  const results: Result<void, StorageError>[] = [];
   const updates = Object.fromEntries(
-    APPEARANCE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
-      key,
-      values[key],
-    ])
+    USER_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [key, values[key]])
   );
-  return Object.keys(updates).length > 0
-    ? useSettingsStore.getState().updateSettings(updates)
-    : ok(undefined);
+  if (Object.keys(updates).length > 0) {
+    results.push(useSettingsStore.getState().updateSettings(updates));
+  }
+  const labs = useLabsStore.getState();
+  for (const path of LABS_SETTINGS) {
+    if (current[path] === values[path]) continue;
+    const feature = labsFeatureOf(path);
+    results.push(values[path] ? labs.enableFeature(feature) : labs.disableFeature(feature));
+  }
+  return results.find(isErr) ?? ok(undefined);
 }
 
 // The settings before and after each applied card, in this page only: a reload clears its Undo.
@@ -116,11 +130,18 @@ export function applyAppearanceCall(call: PreparedCall): ProposeAppearanceChange
   const stored = write(prepared.next);
   steps.set(call.id, { from, to: prepared.next });
   // The store holds the new values even when the browser refuses to save them.
-  return isOk(stored) ? { outcome: 'applied' } : { outcome: 'applied', unsaved: true };
+  return isErr(stored) ? { outcome: 'applied', unsaved: true } : { outcome: 'applied' };
 }
 
 registerChangeOwner('appearance', {
-  subscribe: (listener) => useSettingsStore.subscribe(listener),
+  subscribe: (listener) => {
+    const stopSettings = useSettingsStore.subscribe(listener);
+    const stopLabs = useLabsStore.subscribe(listener);
+    return () => {
+      stopSettings();
+      stopLabs();
+    };
+  },
   build: () => null,
   buildError: () => null,
   // Only while the settings still hold what the card wrote: a later edit owns them then.

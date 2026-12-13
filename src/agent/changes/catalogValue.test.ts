@@ -53,6 +53,9 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     reduceMotion: false,
     highContrast: false,
     distinguishCategoriesByPattern: false,
+    'labs.show_generation_perf': false,
+    'labs.sliding_tray': false,
+    'labs.places': false,
   };
 
   it.each([

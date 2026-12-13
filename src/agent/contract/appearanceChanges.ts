@@ -16,19 +16,24 @@ export const PROPOSE_APPEARANCE_CHANGES = 'propose_appearance_changes';
 export {
   ACCENT_COLORS,
   APPEARANCE_SETTINGS,
+  LABS_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
   THEMES,
   UI_DENSITIES,
+  USER_SETTINGS,
   catalogEntry,
   catalogTakes,
   isPreviewable,
+  labsFeatureOf,
 } from '@/shared/schema/settingsCatalog';
 export type {
   AppearanceSetting,
+  LabsSetting,
   PreviewableSetting,
   SettingsCatalogEntry,
   SettingsCatalogTab,
+  UserSetting,
 } from '@/shared/schema/settingsCatalog';
 
 const orList = (items: readonly string[]): string =>
@@ -98,7 +103,7 @@ export type ProposeAppearanceChangesData = z.infer<typeof proposeAppearanceChang
 export const APPEARANCE_CHANGES_DECLINED =
   'The reader chose not to apply these appearance changes, so the settings did not change. Do not propose them again in this answer.';
 export const APPEARANCE_CHANGES_UNAVAILABLE =
-  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance or Accessibility tab.';
+  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility or Labs tab.';
 
 export function formatProposeAppearanceChanges(
   data: ProposeAppearanceChangesData,

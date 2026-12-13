@@ -135,7 +135,36 @@ describe('catalogRows', () => {
   });
 
   it('labels every catalog setting with a key that the locale holds', () => {
-    for (const entry of SETTINGS_CATALOG) expect(t(entry.label)).not.toBe(entry.label);
+    for (const entry of SETTINGS_CATALOG) {
+      if (entry.kind !== 'labsFeature') expect(t(entry.label)).not.toBe(entry.label);
+    }
+  });
+
+  it("shows each Labs switch under Labs, with its feature card's name", () => {
+    const groups = catalogRows(
+      [
+        { path: 'labs.places', from: false, to: true },
+        { path: 'labs.sliding_tray', from: true, to: false },
+        { path: 'labs.show_generation_perf', from: false, to: true },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'labs',
+        label: 'Labs',
+        rows: [
+          { path: 'labs.places', label: 'Find What Your Bins Hold', from: 'Off', to: 'On' },
+          { path: 'labs.sliding_tray', label: 'Sliding Tray', from: 'On', to: 'Off' },
+          {
+            path: 'labs.show_generation_perf',
+            label: 'Generation Performance Overlay',
+            from: 'Off',
+            to: 'On',
+          },
+        ],
+      },
+    ]);
   });
 
   it('words every value of each enum setting with a key that the locale holds', () => {

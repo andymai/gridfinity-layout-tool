@@ -1,4 +1,5 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
+import type { FeatureId } from '@/core/labs';
 import type { StartIn } from '@/core/store/settings.types';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 
@@ -33,29 +34,32 @@ export type SettingsCatalogTab = (typeof SETTINGS_TABS)[number];
 interface CatalogEntryBase {
   readonly path: string;
   readonly tab: SettingsCatalogTab;
-  /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
-  readonly label: string;
   /** True when the app can show the setting before Apply. */
   readonly previewable: boolean;
   /** What the setting does, when its name does not say it, for the tool's description. */
   readonly about?: string;
 }
 
+interface UserSettingEntry extends CatalogEntryBase {
+  /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
+  readonly label: string;
+}
+
 export type SettingsCatalogEntry =
-  | (CatalogEntryBase & {
+  | (UserSettingEntry & {
       readonly kind: 'enum';
       readonly values: readonly string[];
       /** The i18n key of each value, where its control does not keep it under `label`. */
       readonly valueLabels?: Readonly<Record<string, string>>;
     })
-  | (CatalogEntryBase & {
+  | (UserSettingEntry & {
       readonly kind: 'number';
       readonly min: number;
       readonly max: number;
       readonly step: number;
     })
-  | (CatalogEntryBase & { readonly kind: 'boolean' })
-  | (CatalogEntryBase & {
+  | (UserSettingEntry & { readonly kind: 'boolean' })
+  | (UserSettingEntry & {
       readonly kind: 'string';
       readonly nullable: boolean;
       /** Words that the setting takes as they are. */
@@ -64,7 +68,9 @@ export type SettingsCatalogEntry =
       readonly format: 'hexColor' | null;
       /** The values in words, for the tool's description and its refusals. */
       readonly takes: string;
-    });
+    })
+  /** A Labs switch: true or false, kept in the Labs store, under its feature card's name. */
+  | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId });
 
 export const SETTINGS_CATALOG = [
   {
@@ -158,16 +164,61 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'a pattern on each category, so bins differ by more than color',
   },
+  {
+    path: 'labs.show_generation_perf',
+    kind: 'labsFeature',
+    feature: 'show_generation_perf',
+    tab: 'labs',
+    previewable: false,
+    about: 'an overlay of generation timings in the bin designer',
+  },
+  {
+    path: 'labs.sliding_tray',
+    kind: 'labsFeature',
+    feature: 'sliding_tray',
+    tab: 'labs',
+    previewable: false,
+    about: 'a rail on a bin, with a tray that slides along it, in the bin designer',
+  },
+  {
+    path: 'labs.places',
+    kind: 'labsFeature',
+    feature: 'places',
+    tab: 'labs',
+    previewable: false,
+    about: 'what each bin holds, found in any layout from the command palette',
+  },
 ] as const satisfies readonly SettingsCatalogEntry[];
 
 type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
 export type AppearanceSetting = CatalogEntries['path'];
 export type PreviewableSetting = Extract<CatalogEntries, { readonly previewable: true }>['path'];
+export type LabsSetting = Extract<CatalogEntries, { readonly kind: 'labsFeature' }>['path'];
+/** The catalog settings that live in `UserSettings`. */
+export type UserSetting = Exclude<AppearanceSetting, LabsSetting>;
 
 export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
   AppearanceSetting,
   ...AppearanceSetting[],
 ];
+
+const isLabsEntry = (
+  entry: CatalogEntries
+): entry is Extract<CatalogEntries, { readonly kind: 'labsFeature' }> =>
+  entry.kind === 'labsFeature';
+
+export const LABS_SETTINGS: readonly LabsSetting[] = SETTINGS_CATALOG.filter(isLabsEntry).map(
+  (entry) => entry.path
+);
+export const USER_SETTINGS: readonly UserSetting[] = SETTINGS_CATALOG.flatMap((entry) =>
+  isLabsEntry(entry) ? [] : [entry.path]
+);
+
+export const labsFeatureOf = (path: LabsSetting): FeatureId => {
+  const entry = SETTINGS_CATALOG.filter(isLabsEntry).find((candidate) => candidate.path === path);
+  if (entry === undefined) throw new Error(`No Labs feature for ${path}`);
+  return entry.feature;
+};
 
 const PREVIEWABLE: ReadonlySet<string> = new Set(
   SETTINGS_CATALOG.filter((entry: SettingsCatalogEntry) => entry.previewable).map(
@@ -190,6 +241,7 @@ export function catalogTakes(entry: SettingsCatalogEntry): string {
     case 'number':
       return `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
     case 'boolean':
+    case 'labsFeature':
       return 'true or false';
     case 'string':
       return entry.nullable ? `${entry.takes}, or null` : entry.takes;

@@ -1,13 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
-  APPEARANCE_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   SETTINGS_CATALOG,
+  USER_SETTINGS,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
@@ -20,7 +20,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
+import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import {
@@ -440,6 +440,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'number':
       return entry.min;
     case 'boolean':
+    case 'labsFeature':
       return false;
     case 'string':
       return entry.nullable ? null : entry.values[0];
@@ -453,6 +454,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'number':
       return entry.max;
     case 'boolean':
+    case 'labsFeature':
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
@@ -483,17 +485,28 @@ const appearanceSubject: HostileSubject = {
       .getState()
       .updateSettings(
         Object.fromEntries(
-          CATALOG.map((entry) => [entry.path, restingValue(entry)])
+          CATALOG.flatMap((entry) =>
+            entry.kind === 'labsFeature' ? [] : [[entry.path, restingValue(entry)]]
+          )
         ) as Partial<UserSettings>
       );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
-    stopAppearanceWatch = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+    const stopSettings = useSettingsStore.subscribe((state, before) => {
+      if (USER_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
         appearanceWrites += 1;
       }
     });
+    const stopLabs = useLabsStore.subscribe((state, before) => {
+      if (state.preferences.enabledFeatures !== before.preferences.enabledFeatures) {
+        appearanceWrites += 1;
+      }
+    });
+    stopAppearanceWatch = () => {
+      stopSettings();
+      stopLabs();
+    };
   },
   run: (calls, beforeApply) =>
     panelRun(

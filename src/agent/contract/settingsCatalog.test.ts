@@ -1,19 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FEATURE_FLAGS } from '@/core/labs';
+import type { FeatureId } from '@/core/labs';
 import { DEFAULT_SETTINGS, START_IN_OPTIONS } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
+import { KERNEL_FEATURE_IDS } from '@/features/labs';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import {
   APPEARANCE_SETTINGS,
+  LABS_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
+  USER_SETTINGS,
   catalogEntry,
   isPreviewable,
+  labsFeatureOf,
 } from './appearanceChanges';
-import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
+import type { SettingsCatalogTab, UserSetting } from './appearanceChanges';
 
 const TABS = join(__dirname, '../../shell/Modals/SettingsModal/tabs');
 
@@ -33,7 +39,7 @@ type Exclusion = 'consent' | 'action' | 'askAi' | 'noControl' | 'pending';
  * Typed over every key that the catalog leaves out, so a new `UserSettings`
  * key fails the type check here until it is classified.
  */
-const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion> = {
+const EXCLUDED: Record<Exclude<keyof UserSettings, UserSetting>, Exclusion> = {
   defaultDrawerWidth: 'pending',
   defaultDrawerDepth: 'pending',
   defaultDrawerHeight: 'pending',
@@ -74,6 +80,21 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion
   exportFolderName: 'action',
 };
 
+type CatalogFeature = Extract<
+  (typeof SETTINGS_CATALOG)[number],
+  { readonly kind: 'labsFeature' }
+>['feature'];
+
+/**
+ * Typed over every Labs feature that the catalog leaves out, so a new entry
+ * in `FEATURE_FLAGS` fails the type check here until it is classified.
+ * - `reload`: the kernel switch takes effect only after a reload
+ *   (`EngineSelector`), which the card can neither preview nor undo.
+ */
+const LABS_EXCLUDED: Record<Exclude<FeatureId, CatalogFeature>, 'reload'> = {
+  brepkit_kernel: 'reload',
+};
+
 /** `UserSettings` keys that DEFAULT_SETTINGS leaves out, because they are optional. */
 const OPTIONAL_KEYS: readonly (keyof UserSettings)[] = ['defaultPrintBedDepth'];
 
@@ -83,10 +104,33 @@ const TAB_IDS_MATCH: [SettingsCatalogTab, SettingsTabId] extends [SettingsTabId,
 
 describe('the settings catalog', () => {
   it('classifies each setting: in the catalog, or left out with a reason', () => {
-    const known = new Set<string>([...APPEARANCE_SETTINGS, ...Object.keys(EXCLUDED)]);
+    const known = new Set<string>([...USER_SETTINGS, ...Object.keys(EXCLUDED)]);
     const keys = [...Object.keys(DEFAULT_SETTINGS), ...OPTIONAL_KEYS];
     expect(keys.filter((key) => !known.has(key))).toEqual([]);
     expect(Object.keys(EXCLUDED).filter((key) => !keys.includes(key))).toEqual([]);
+  });
+
+  it('classifies each Labs feature: in the catalog as labs.<id>, or left out with a reason', () => {
+    const ids: readonly string[] = FEATURE_FLAGS.map((flag) => flag.id);
+    const held = LABS_SETTINGS.map(labsFeatureOf);
+    const known = new Set<string>([...held, ...Object.keys(LABS_EXCLUDED)]);
+    expect(ids.filter((id) => !known.has(id))).toEqual([]);
+    expect([...known].filter((id) => !ids.includes(id))).toEqual([]);
+    expect(held.filter((id) => Object.hasOwn(LABS_EXCLUDED, id))).toEqual([]);
+    expect(LABS_SETTINGS.filter((path, i) => path !== `labs.${held[i]}`)).toEqual([]);
+    expect(LABS_SETTINGS).not.toContain('labs.brepkit_kernel');
+  });
+
+  it('holds the Labs switches on the Labs tab, applied without a preview', () => {
+    const labs = SETTINGS_CATALOG.filter((entry) => entry.tab === 'labs');
+    expect(labs.map((entry) => entry.path)).toEqual([
+      'labs.show_generation_perf',
+      'labs.sliding_tray',
+      'labs.places',
+    ]);
+    expect(labs.every((entry) => entry.kind === 'labsFeature' && !entry.previewable)).toBe(true);
+    const held = new Set<string>(LABS_SETTINGS.map(labsFeatureOf));
+    expect(KERNEL_FEATURE_IDS.filter((id) => held.has(id))).toEqual([]);
   });
 
   it('never both holds a setting and leaves it out', () => {
@@ -121,7 +165,9 @@ describe('the settings catalog', () => {
   });
 
   it('holds the General and Accessibility settings, each applied without a preview', () => {
-    const outside = SETTINGS_CATALOG.filter((entry) => entry.tab !== 'appearance');
+    const outside = SETTINGS_CATALOG.filter(
+      (entry) => entry.tab !== 'appearance' && entry.tab !== 'labs'
+    );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
       ['general', 'measureUnit'],
@@ -140,7 +186,9 @@ describe('the settings catalog', () => {
     ['accessibility', 'AccessibilityTab/AccessibilityTab.tsx'],
   ])("labels each %s setting with the key of its own control's title", (tab, file) => {
     const source = readFileSync(join(TABS, file), 'utf8');
-    const entries = SETTINGS_CATALOG.filter((entry) => entry.tab === tab);
+    const entries = SETTINGS_CATALOG.flatMap((entry) =>
+      entry.tab === tab && entry.kind !== 'labsFeature' ? [entry] : []
+    );
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
       expect(source).toContain(`title={t('${entry.label}')}`);

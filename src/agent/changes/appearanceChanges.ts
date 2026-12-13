@@ -1,15 +1,33 @@
 import { catalogEntry, catalogTakes, proposeAppearanceChangesInput } from '@/agent/contract';
 import type {
   AppearanceSetting,
+  LabsSetting,
   ProposeAppearanceChangesData,
   SettingsCatalogEntry,
+  UserSetting,
 } from '@/agent/contract';
 import type { UserSettings } from '@/core/store/settings.types';
 import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
-export type AppearanceSettings = Pick<UserSettings, AppearanceSetting>;
+/** The catalog's values: its `UserSettings` keys, and each Labs switch as on or off. */
+export type AppearanceSettings = Pick<UserSettings, UserSetting> & Record<LabsSetting, boolean>;
+
+const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {
+  'labs.brepkit_kernel':
+    'labs.brepkit_kernel switches the 3D engine, which takes effect only after a reload, so Ask AI cannot change it. The reader switches it in Settings, on the Labs tab, under 3D Engine.',
+};
+
+function keptOut(input: unknown): string | undefined {
+  const set = (input as { set?: unknown } | null)?.set;
+  if (!Array.isArray(set)) return undefined;
+  for (const change of set as readonly unknown[]) {
+    const path = (change as { path?: unknown } | null)?.path;
+    if (typeof path === 'string' && Object.hasOwn(KEPT_OUT_SETTINGS, path)) return path;
+  }
+  return undefined;
+}
 
 export type PreparedAppearance =
   | {
@@ -52,6 +70,7 @@ export function catalogValue(
         ? value
         : undefined;
     case 'boolean':
+    case 'labsFeature':
       return typeof value === 'boolean' ? value : undefined;
     case 'string': {
       if (value === null) return entry.nullable ? null : undefined;
@@ -68,6 +87,8 @@ export function prepareAppearanceChanges(
   current: AppearanceSettings,
   input: unknown
 ): PreparedAppearance {
+  const kept = keptOut(input);
+  if (kept !== undefined) return refused(kept, KEPT_OUT_SETTINGS[kept]);
   const parsed = proposeAppearanceChangesInput.safeParse(input);
   if (!parsed.success) {
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));

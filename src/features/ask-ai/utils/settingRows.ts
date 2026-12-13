@@ -2,6 +2,7 @@ import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import { sameSettings } from '@/agent/changes/settingsPatch';
 import { SETTINGS_CATALOG, SETTINGS_TABS } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
+import { featureText, getFeature } from '@/core/labs';
 import type { TFunction } from '@/i18n';
 import { PREVIEW_BACKGROUND_PRESETS } from '@/shared/utils/previewBackground';
 import {
@@ -182,7 +183,10 @@ export function catalogRows(
     (change) => entryOf(change.path)?.tab ?? 'general',
     (path) => {
       const entry = entryOf(path);
-      return entry === undefined ? named(path) : t(entry.label);
+      if (entry === undefined) return named(path);
+      if (entry.kind !== 'labsFeature') return t(entry.label);
+      const feature = getFeature(entry.feature);
+      return feature === undefined ? named(path) : featureText(feature, t).name;
     },
     (tab) => t(`settings.tabs.${tab}`),
     t,

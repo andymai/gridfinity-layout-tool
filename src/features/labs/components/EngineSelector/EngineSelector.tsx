@@ -1,10 +1,9 @@
 import { SegmentedControl } from '@/design-system';
 import { useLabsStore, useToastStore } from '@/core/store';
-import { getFeature, type FeatureFlag } from '@/core/labs';
+import { featureText, getFeature, type FeatureFlag } from '@/core/labs';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { useTranslation } from '@/i18n';
 import { EarlyAccessBadge } from '../EarlyAccessBadge';
-import { featureText } from '../FeatureCard/featureText';
 import { InfoIcon } from '../icons';
 import { BREPKIT_ID } from './kernelIds';
 

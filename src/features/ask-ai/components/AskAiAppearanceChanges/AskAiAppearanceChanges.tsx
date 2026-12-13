@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import type { PreparedCall } from '@/agent/client/session';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import { isPreviewable } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { useLabsStore, useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useAppearancePreviewShown } from '@/shared/hooks/appearancePreview';
 import { catalogSettings } from '../../utils/appearanceCalls';
@@ -26,7 +25,9 @@ export function AskAiAppearanceChanges({
   const t = useTranslation();
   const shown = useAppearancePreviewShown();
   // The settings can change while the card waits, so the rows follow them, as Apply does.
-  const live = useSettingsStore(useShallow((s) => catalogSettings(s.settings)));
+  const settings = useSettingsStore((s) => s.settings);
+  const labs = useLabsStore((s) => s.preferences);
+  const live = useMemo(() => catalogSettings(settings, labs), [settings, labs]);
   const data = call.data as AppearanceCallData | null;
   const now = useMemo(() => prepareAppearanceChanges(live, data?.input), [live, data]);
   const changes = now.kind === 'preview' ? now.changes : (data?.changes ?? []);

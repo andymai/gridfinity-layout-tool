@@ -9,7 +9,7 @@ import {
 } from '../agent/index.js';
 import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
 import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
-import { APPEARANCE_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
+import { APPEARANCE_SETTINGS, LABS_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
 import { BASEPLATE_PARAMS_KEYS } from '../../../src/shared/schema/layoutKeys';
 import { toolText, untypedProperties } from '../../../src/test/toolText';
 import type { ToolWithSchema } from '../../../src/test/toolText';
@@ -84,6 +84,13 @@ describe('the setting tool text that the model reads', () => {
     const { description } = appTool('propose_appearance_changes');
     expect(description).toContain("Change the reader's settings on this device.");
     expect(unnamed(description ?? '', APPEARANCE_SETTINGS)).toEqual([]);
+  });
+
+  it('names each Labs path, and keeps the 3D engine out because it needs a reload', () => {
+    const { description = '' } = appTool('propose_appearance_changes');
+    expect(LABS_SETTINGS.filter((path) => !description.includes(path))).toEqual([]);
+    expect(description).not.toContain('brepkit_kernel');
+    expect(description).toContain('The 3D engine switch is not one of them: it needs a reload');
   });
 });
 
