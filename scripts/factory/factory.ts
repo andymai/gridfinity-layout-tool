@@ -99,6 +99,7 @@ import {
   repo,
   runUrl,
   scheduleWake,
+  swapLabel,
   type PullDetail,
 } from './github.ts';
 
@@ -151,8 +152,7 @@ function reconcile(config: FactoryConfig): IssueSummary[] {
     if (awaitsApproval(issue)) {
       const approver = approvedBy(listReactions(issue.number), config);
       if (approver !== null) {
-        removeLabel(issue.number, LABEL.proposed);
-        addLabels(issue.number, [LABEL.queued]);
+        swapLabel(issue.number, LABEL.proposed, LABEL.queued);
         queued.push(issue);
         note(`Queued #${issue.number}: ${approver} approved it.`);
       }
@@ -178,9 +178,9 @@ function reconcile(config: FactoryConfig): IssueSummary[] {
       .at(-1);
     if (stoppedAt === undefined) continue;
     if (hasMaintainerReplyAfter(listComments(issue.number, stoppedAt), stoppedAt, config)) {
+      addLabels(issue.number, [LABEL.queued]);
       removeLabel(issue.number, LABEL.blocked);
       removeLabel(issue.number, LABEL.failed);
-      addLabels(issue.number, [LABEL.queued]);
       queued.push(issue);
       note(`Queued #${issue.number} again after a reply.`);
     }
@@ -234,8 +234,7 @@ function requeueAbandoned(
     for (const item of listIssues(config, label)) {
       const labeledAt = labeledTimes(item.number, label).at(-1) ?? item.createdAt;
       if (isStaleRunning(labeledAt, now, isHeld(item.number, held), config)) {
-        removeLabel(item.number, label);
-        addLabels(item.number, [requeue]);
+        swapLabel(item.number, label, requeue);
         note(`Queued #${item.number} again: it was marked ${label}, and no worker run was live.`);
       }
     }
@@ -362,17 +361,16 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
     const pr = fetchPull(item.number);
     const issue = parseFactoryBranch(pr.headRef);
     if (issue !== null && taken.has(issue)) continue;
-    removeLabel(pr.number, LABEL.fix);
     if (pr.state !== 'open' || issue === null || !isAgentPr(pr, repo(), config)) {
+      removeLabel(pr.number, LABEL.fix);
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
     }
-    addLabels(pr.number, [LABEL.fixing]);
+    swapLabel(pr.number, LABEL.fix, LABEL.fixing);
     try {
       startWorker(issue, pr);
     } catch (error) {
-      removeLabel(pr.number, LABEL.fixing);
-      addLabels(pr.number, [LABEL.fix]);
+      swapLabel(pr.number, LABEL.fixing, LABEL.fix);
       throw error;
     }
     note(`Started a fix round on PR #${pr.number}.`);
@@ -515,13 +513,11 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     }
 
     const issue = pick.next.number;
-    removeLabel(issue, LABEL.queued);
-    addLabels(issue, [LABEL.running]);
+    swapLabel(issue, LABEL.queued, LABEL.running);
     try {
       startWorker(issue);
     } catch (error) {
-      removeLabel(issue, LABEL.running);
-      addLabels(issue, [LABEL.queued]);
+      swapLabel(issue, LABEL.running, LABEL.queued);
       throw error;
     }
     note(`Started the worker on #${issue}.`);
@@ -838,13 +834,13 @@ function publishFix(issue: number, pr: number, dir: string, config: FactoryConfi
     outcome = { status: 'handoff', reason: 'The fix was ready, but the push failed.' };
   }
 
-  removeLabel(target.number, LABEL.fixing);
+  if (outcome.status === 'pushed') removeLabel(target.number, LABEL.fixing);
+  else swapLabel(target.number, LABEL.fixing, LABEL.handoff);
   const round = labeledTimes(target.number, LABEL.fixing).length;
   const details = notes === null ? '' : `\n\n${notes}`;
   if (outcome.status === 'pushed') {
     postComment(target.number, `Fix round ${round}: pushed ${outcome.sha.slice(0, 7)}.${details}`);
   } else {
-    addLabels(target.number, [LABEL.handoff]);
     postComment(
       target.number,
       `@${config.maintainers[0]} I am handing this PR to you after fix round ${round}. ${outcome.reason}${details}\n\nRun log: ${runUrl()}`
