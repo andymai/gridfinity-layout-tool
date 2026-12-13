@@ -12,7 +12,7 @@ import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
-import type { AskAiAdapter } from '../adapter';
+import type { AskAiAdapter, BaseplatePlate } from '../adapter';
 
 export type BaseplateCheck = NonNullable<AskAiAdapter['checkChange']>;
 
@@ -38,6 +38,11 @@ function ownLayout(): { id: string; layout: Layout } | null {
 const settingsOf = (layout: Layout): StoredBaseplateParams =>
   layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
 
+const plateOf = (layout: Layout): BaseplatePlate => ({
+  params: settingsOf(layout),
+  gridShift: { x: layout.drawer.gridShiftX ?? 0, y: layout.drawer.gridShiftY ?? 0 },
+});
+
 const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
   drawer: layout.drawer,
   gridUnitMm: layout.gridUnitMm,
@@ -50,8 +55,8 @@ const prepareOn = (layout: Layout, input: unknown) =>
 // An Apply that has written must still answer, so a throw reads as checks that did not run.
 function checksOf(
   check: BaseplateCheck | undefined,
-  after: StoredBaseplateParams,
-  before: StoredBaseplateParams
+  after: BaseplatePlate,
+  before: BaseplatePlate
 ): ReturnType<BaseplateCheck> | Record<string, never> {
   if (check === undefined) return {};
   try {
@@ -97,11 +102,13 @@ export function prepareBaseplateCall(call: BrowserCall, check?: BaseplateCheck):
   const prepared = prepareOn(open.layout, call.input);
   // The app refused the changes, so the reader has nothing to decide: they go back at once.
   if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
+  const live = plateOf(open.layout);
+  const proposed = { params: prepared.params, gridShift: prepared.shift ?? live.gridShift };
   const data: BaseplateCallData = {
     ...empty,
     changes: prepared.changes,
     params: prepared.params,
-    ...checksOf(check, prepared.params, settingsOf(open.layout)),
+    ...checksOf(check, proposed, live),
   };
   return { ...base, data, unavailable: false };
 }
@@ -210,6 +217,6 @@ export function applyBaseplateCall(
   }
   return Promise.resolve({
     outcome: 'applied',
-    ...checksOf(check, settingsOf(after), settingsOf(before)),
+    ...checksOf(check, plateOf(after), plateOf(before)),
   });
 }

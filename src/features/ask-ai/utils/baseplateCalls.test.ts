@@ -61,18 +61,18 @@ describe('baseplate calls', () => {
     const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), check);
     expect((prepared.data as BaseplateCallData).findings).toEqual([found]);
     expect(check).toHaveBeenLastCalledWith(
-      { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true },
-      DEFAULT_BASEPLATE_PARAMS
+      { params: { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true }, gridShift: { x: 0, y: 0 } },
+      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } }
     );
     const applied = vi.fn<BaseplateCheck>(() => ({ findings: [{ ...found, added: false }] }));
     const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), applied);
     expect(result).toEqual({ outcome: 'applied', findings: [{ ...found, added: false }] });
     expect(applied).toHaveBeenCalledTimes(1);
     expect(applied).toHaveBeenLastCalledWith(
-      useLayoutStore.getState().layout.baseplateParams,
-      DEFAULT_BASEPLATE_PARAMS
+      { params: useLayoutStore.getState().layout.baseplateParams, gridShift: { x: 0, y: 0 } },
+      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } }
     );
-    expect(applied.mock.calls[0]?.[0]).toMatchObject({ magnetHoles: true });
+    expect(applied.mock.calls[0]?.[0].params).toMatchObject({ magnetHoles: true });
   });
 
   it('says the checks failed when they throw, at the card and at Apply', async () => {
@@ -185,6 +185,21 @@ describe('baseplate calls', () => {
       useHistoryStore.getState().undo();
       expect(layout().baseplateParams?.paddingFront).toBe(0);
       expect(layout().drawer.gridShiftX).toBeUndefined();
+    });
+
+    it('checks the proposed grid shift at the card, and the applied one at Apply', async () => {
+      const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
+      const prepared = prepareBaseplateCall(call(SHIFTED), check);
+      const proposed = {
+        params: { ...DEFAULT_BASEPLATE_PARAMS, paddingFront: 10.5 },
+        gridShift: { x: -44, y: 0 },
+      };
+      const live = { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } };
+      expect(check).toHaveBeenLastCalledWith(proposed, live);
+      check.mockClear();
+      await applyBaseplateCall(prepared, recorded(), check);
+      expect(check).toHaveBeenCalledTimes(1);
+      expect(check).toHaveBeenLastCalledWith(proposed, live);
     });
 
     it('keeps on the grid each bin that the final frame keeps', async () => {
