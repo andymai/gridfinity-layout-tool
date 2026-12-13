@@ -1,0 +1,39 @@
+api/_lib/mcp/door.ts
+  s_82fbee2b0a2dac::t_facdb44b07669d 28,85-87,89-90
+api/_lib/mcp/telemetry.test.ts
+  s_82fbee2b0a2dac::t_1f868a94f0dc97 2,18
+apps/docs/introduction/your-data.md
+  s_82fbee2b0a2dac::t_00b270775c45c0 224
+apps/docs/reference/ai-assistants.md
+  s_82fbee2b0a2dac::t_00b270775c45c0 175
+api/_lib/mcp/testing/postHogBatches.ts
+  s_82fbee2b0a2dac::t_2214c063cd19d6 1-14,16-27
+  s_82fbee2b0a2dac::t_af53b3d62b399d 15
+api/mcp/account.test.ts
+  s_82fbee2b0a2dac::t_e95160506e00f8 15,114-117,173-189
+  s_82fbee2b0a2dac::t_c4adb132c20396 190-191
+api/_lib/mcp/analytics.ts
+  s_82fbee2b0a2dac::t_b0264e6662a961 46-47
+  s_82fbee2b0a2dac::t_c34c37310666d6 67-85,96
+api/mcp.test.ts
+  s_82fbee2b0a2dac::t_e95160506e00f8 13
+  s_82fbee2b0a2dac::t_2214c063cd19d6 22,351-354,372-374
+api/README.md
+  s_82fbee2b0a2dac::t_00b270775c45c0 116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1856e2a698c022c5da854f9462950de6f6a638b",
+  "prompts": {},
+  "sessions": {
+    "s_82fbee2b0a2dac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
