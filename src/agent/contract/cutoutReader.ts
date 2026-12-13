@@ -29,8 +29,6 @@ export const POCKET_SHAPES = [
   'text',
 ] as const;
 
-export const KNIFE_HANDLE_SIDES = ['start', 'end', 'enclosed'] as const;
-
 const knife = z
   .object({
     preset: z.string().max(64).nullable().describe('The preset id; null for a custom knife.'),
@@ -40,7 +38,7 @@ const knife = z
     handleWidthMm: mm.describe("The handle's width across the slot, in mm."),
     handleHeightMm: mm.describe("The handle's height, edge to spine, in mm."),
     handleSide: z
-      .enum(KNIFE_HANDLE_SIDES)
+      .enum(['start', 'end', 'enclosed'])
       .describe(
         'The end of the slot that opens for the handle, before any turn: start is -x, end is +x; enclosed opens neither.'
       ),
