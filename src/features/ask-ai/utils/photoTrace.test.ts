@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
+import {
+  PHOTO_OUTLINE_LIMITS,
+  formatReadPhotoOutlines,
+  readPhotoOutlinesData,
+} from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import { traceAll } from '@/shared/scanReview/scanFlow';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
@@ -412,6 +416,22 @@ describe('readPhotoOutlines', () => {
       const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 120 });
 
       expect(data.photo?.tools[0]).toMatchObject({ longPx: 400, longMm: 120, shortMm: 30 });
+    });
+
+    it('keeps the length that the reader gave when the surface measures over the largest pocket', async () => {
+      const surface = tool(1000, 500, box(0, 0, 1000, 500));
+      const small = tool(40, 12, box(600, 100, 60, 20));
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([surface, small], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't2', longMm: 100 });
+      const text = formatReadPhotoOutlines(data);
+
+      expect(data.photo?.tools[1]).toMatchObject({ longMm: 100, shortMm: 33.3 });
+      expect(text).not.toContain('That scale is wrong');
+      expect(text).toContain('- t2: 100 x 33.3 mm (60 x 20 px).');
+      expect(text).toContain('These sizes use the length that the reader gave');
     });
 
     it('fails with its reason for an id that the photo does not hold', async () => {

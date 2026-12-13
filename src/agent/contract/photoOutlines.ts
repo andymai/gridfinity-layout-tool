@@ -226,9 +226,14 @@ const SCALE_NAMES: Record<PhotoScale['kind'], string> = {
 
 type TracedPhoto = NonNullable<ReadPhotoOutlinesData['photo']>;
 
+const overPocket = (one: PhotoTool): boolean => (one.longMm ?? 0) > CUTOUT_CHANGE_LIMITS.SIZE_MM;
+
 export function photoScaleWrong(traced: TracedPhoto | null): boolean {
-  return traced?.tools.some((one) => (one.longMm ?? 0) > CUTOUT_CHANGE_LIMITS.SIZE_MM) ?? false;
+  if (traced === null || traced.scale?.kind === 'given') return false;
+  return traced.tools.some(overPocket);
 }
+
+const OVER_POCKET = ` With the length that the reader gave, it measures more than ${CUTOUT_CHANGE_LIMITS.SIZE_MM} mm, which no tool in a bin does, so it is no tool: size no pocket from it.`;
 
 function wrongScaleLine(found: PhotoScale, widthPx: number, heightPx: number): string {
   return `The app took the scale from ${SCALE_NAMES[found.kind]}${at(found)}. That scale is wrong: with it, an outline measures more than ${CUTOUT_CHANGE_LIMITS.SIZE_MM} mm, which no tool in a bin does, so the sizes here are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}.`;
@@ -258,8 +263,9 @@ export function photoScaleFacts(data: ReadPhotoOutlinesData): PhotoScaleFacts | 
 
 function toolLine(found: PhotoTool, wrong: boolean): string {
   const pixels = `${found.longPx} x ${found.shortPx} px`;
+  const over = !wrong && overPocket(found);
   const sides =
-    wrong || found.longMm === undefined || found.shortMm === undefined
+    wrong || over || found.longMm === undefined || found.shortMm === undefined
       ? pixels
       : `${tenth(found.longMm)} x ${tenth(found.shortMm)} mm (${pixels})`;
   const background = spans(found.box).every((side) => side >= WIDE_SPAN)
@@ -269,7 +275,7 @@ function toolLine(found: PhotoTool, wrong: boolean): string {
   const cut = found.cutAtSheet
     ? ' It runs past the edge of the paper, so the outline stops there and the size is too small.'
     : '';
-  return `- ${found.id}: ${sides}. In the photo: ${place(found.box)}.${background}${holes}${cut}`;
+  return `- ${found.id}: ${sides}. In the photo: ${place(found.box)}.${background}${over ? OVER_POCKET : ''}${holes}${cut}`;
 }
 
 type PocketScale = 'photo' | 'given' | 'none';

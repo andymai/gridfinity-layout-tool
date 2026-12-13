@@ -457,11 +457,12 @@ describe('a wrong scale, in a read', () => {
   });
 
   it('names each kind of scale when it is wrong', () => {
-    const lines = PHOTO_SCALES.map(
+    const found = PHOTO_SCALES.filter((kind) => kind !== 'given');
+    const lines = found.map(
       (kind) => formatReadPhotoOutlines(keyedRead({ kind }, [capped])).split('\n')[1]
     );
 
-    expect(new Set(lines).size).toBe(PHOTO_SCALES.length);
+    expect(new Set(lines).size).toBe(found.length);
     for (const line of lines) {
       expect(line).toMatch(/^The app took the scale from /);
       expect(line).toContain('That scale is wrong');
@@ -504,6 +505,49 @@ describe('a length that the reader gave, in a read', () => {
 
   it('records the kind of a given scale in the trace', () => {
     expect(photoScaleFacts(keyed)).toMatchObject({ kind: 'given', wrong: false });
+  });
+
+  describe('with an outline over the largest pocket, such as the surface', () => {
+    const surface: PhotoTool = {
+      id: 't1',
+      longPx: 1270,
+      shortPx: 950,
+      longMm: 1530,
+      shortMm: 1144.6,
+      box: [0, 0, 99, 99],
+      holes: 0,
+    };
+    const scraper: PhotoTool = { ...pliers, id: 't2', longPx: 83, longMm: 100, shortMm: 32.5 };
+    const read: ReadPhotoOutlinesData = {
+      photo: {
+        widthPx: 1280,
+        heightPx: 960,
+        key: '3f9a2c',
+        scale: { kind: 'given', tool: 't2', longMm: 100 },
+        tools: [surface, scraper],
+        found: 2,
+      },
+    };
+
+    it('keeps the scale that the reader gave', () => {
+      expect(photoScaleWrong(read.photo)).toBe(false);
+      expect(photoScaleFacts(read)).toMatchObject({ kind: 'given', wrong: false });
+    });
+
+    it('keeps the mm sizes of the other tools, and flags only that outline', () => {
+      const text = formatReadPhotoOutlines(read);
+      const lines = text.split('\n');
+
+      expect(text).not.toContain('That scale is wrong');
+      expect(lines[1]).toContain('The mm sizes use the length that the reader gave for t2');
+      expect(lines[3]).toBe(
+        '- t1: 1270 x 950 px. In the photo: left 0%, top 0%, right 99%, bottom 99%. It covers almost all of the photo, so it is probably the surface under the tools and not a tool. With the length that the reader gave, it measures more than 1000 mm, which no tool in a bin does, so it is no tool: size no pocket from it.'
+      );
+      expect(lines[4]).toBe(
+        '- t2: 100 x 32.5 mm (83 x 217 px). In the photo: left 12%, top 40%, right 58%, bottom 62%.'
+      );
+      expect(text).toContain('These sizes use the length that the reader gave');
+    });
   });
 
   it('gives the reason when the reader named an outline that the photo does not hold', () => {
