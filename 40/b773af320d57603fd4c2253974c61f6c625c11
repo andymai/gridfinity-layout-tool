@@ -1,0 +1,55 @@
+apps/docs/designer/size-and-shape.md
+  s_9f2edb2d0bf0ec::t_1fc56c47c97565 154-155
+src/features/bin-designer/components/panel/DimensionsSection/DimensionsSection.test.tsx
+  s_9f2edb2d0bf0ec::t_5ad0440775f960 1,7-12,22-50
+src/features/bin-designer/components/panel/DimensionsSection/DimensionsSection.tsx
+  s_9f2edb2d0bf0ec::t_e6d3756fa0edec 18-20,29,127-138
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_13a5911f11a0a9 5858
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_bc80c9745eabde 5714
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_78e491b24d7a99 3529-3530
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_8d7acee6e0ca52 5714
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_dd7fa9cdc41021 5714
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_a1857a781cfa1f 5714
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_c25975d0883721 5572
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_f95ce0e7251732 2821
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_70897d3eae718c 5572
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_63c3d4e96b4308 5714
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_f327224e89ddc6 5714
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_7d72d04cf9a961 5998
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_23c220873ef5fa 5714
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_a58c3fa9f22455 5714
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_422a3887a17f9a 5998
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_21448094a1f7f2 5572
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "40b773af320d57603fd4c2253974c61f6c625c11",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
