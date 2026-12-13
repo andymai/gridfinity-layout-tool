@@ -16,6 +16,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { Button, NumberField, SliderInput } from '@/design-system';
 import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
 import { useTranslation } from '@/i18n';
+import { FeatureTip } from '../../FeatureTip';
 import {
   cutoutDepthFrame,
   cutoutDepthMode,
@@ -38,6 +39,8 @@ export interface CutoutDepthControlProps {
   readonly modes?: readonly CutoutDepthMode[];
   /** Caption for the depth field, when it is not the pocket's own depth. */
   readonly label?: string;
+  /** Off in a list of tools and on a split's side B, where the dot would repeat. */
+  readonly withTip?: boolean;
 }
 
 function sharedNumber(values: readonly number[]): number | null {
@@ -54,6 +57,7 @@ export function CutoutDepthControl({
   variant = 'field',
   modes: offered = CUTOUT_DEPTH_MODES,
   label,
+  withTip = false,
 }: CutoutDepthControlProps) {
   const t = useTranslation();
   const params = useDesignerStore((s) => s.params);
@@ -107,28 +111,31 @@ export function CutoutDepthControl({
 
   return (
     <div className="col-span-2 space-y-1">
-      <div
-        role="group"
-        aria-label={t('binDesigner.cutouts.depthMode')}
-        className={SEGMENT_GROUP_CLASS}
-      >
-        {offered.map((opt) => {
-          const unavailable = opt === 'through' && blocked !== undefined && mode !== 'through';
-          return (
-            <Button
-              key={opt}
-              type="button"
-              variant="ghost"
-              disabled={disabled || unavailable}
-              title={unavailable ? t(`binDesigner.cutouts.throughBlocked.${blocked}`) : undefined}
-              onClick={() => pickMode(opt)}
-              aria-pressed={mode === opt}
-              className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(mode === opt)}`}
-            >
-              {t(`binDesigner.cutouts.depthMode.${opt}`)}
-            </Button>
-          );
-        })}
+      <div className="flex items-center gap-1.5">
+        <div
+          role="group"
+          aria-label={t('binDesigner.cutouts.depthMode')}
+          className={`flex-1 ${SEGMENT_GROUP_CLASS}`}
+        >
+          {offered.map((opt) => {
+            const unavailable = opt === 'through' && blocked !== undefined && mode !== 'through';
+            return (
+              <Button
+                key={opt}
+                type="button"
+                variant="ghost"
+                disabled={disabled || unavailable}
+                title={unavailable ? t(`binDesigner.cutouts.throughBlocked.${blocked}`) : undefined}
+                onClick={() => pickMode(opt)}
+                aria-pressed={mode === opt}
+                className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(mode === opt)}`}
+              >
+                {t(`binDesigner.cutouts.depthMode.${opt}`)}
+              </Button>
+            );
+          })}
+        </div>
+        {withTip && <FeatureTip tip="cutoutDepth" feature={t('binDesigner.cutouts.depthMode')} />}
       </div>
       {(mode === 'fixed' || mode === null) && depthField}
       {mode === 'floor' && (

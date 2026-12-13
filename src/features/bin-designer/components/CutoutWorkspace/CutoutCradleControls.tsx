@@ -8,6 +8,7 @@ import { isCradle } from '@/features/bin-designer/types';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { cradleArc } from '@/shared/utils/cutoutCradle';
 import { useTranslation } from '@/i18n';
+import { FeatureTip } from '../FeatureTip';
 
 export interface CutoutCradleControlsProps {
   /** The cutout with any live preview override merged, so the radius tracks a drag. */
@@ -32,7 +33,13 @@ export function CutoutCradleControls({
     <div className="space-y-1">
       <FeatureToggle
         label={t('binDesigner.cutouts.cradle')}
-        info={t('binDesigner.cutouts.cradleDetail')}
+        badge={
+          <FeatureTip
+            tip="cutoutCradle"
+            feature={t('binDesigner.cutouts.cradle')}
+            detail={t('binDesigner.cutouts.cradleDetail')}
+          />
+        }
         checked={on}
         onChange={() => onUpdate({ cradle: on ? undefined : true })}
         disabled={disabled}

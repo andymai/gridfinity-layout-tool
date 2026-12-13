@@ -17,6 +17,22 @@ import cutEditorDark from './clips/cutEditor.dark.mp4';
 import cutEditorDarkPoster from './clips/cutEditor.dark.webp';
 import cutEditorLight from './clips/cutEditor.light.mp4';
 import cutEditorLightPoster from './clips/cutEditor.light.webp';
+import cutoutCradleDark from './clips/cutoutCradle.dark.mp4';
+import cutoutCradleDarkPoster from './clips/cutoutCradle.dark.webp';
+import cutoutCradleLight from './clips/cutoutCradle.light.mp4';
+import cutoutCradleLightPoster from './clips/cutoutCradle.light.webp';
+import cutoutDepthDark from './clips/cutoutDepth.dark.mp4';
+import cutoutDepthDarkPoster from './clips/cutoutDepth.dark.webp';
+import cutoutDepthLight from './clips/cutoutDepth.light.mp4';
+import cutoutDepthLightPoster from './clips/cutoutDepth.light.webp';
+import cutoutEntryEdgeDark from './clips/cutoutEntryEdge.dark.mp4';
+import cutoutEntryEdgeDarkPoster from './clips/cutoutEntryEdge.dark.webp';
+import cutoutEntryEdgeLight from './clips/cutoutEntryEdge.light.mp4';
+import cutoutEntryEdgeLightPoster from './clips/cutoutEntryEdge.light.webp';
+import cutoutLeanDark from './clips/cutoutLean.dark.mp4';
+import cutoutLeanDarkPoster from './clips/cutoutLean.dark.webp';
+import cutoutLeanLight from './clips/cutoutLean.light.mp4';
+import cutoutLeanLightPoster from './clips/cutoutLean.light.webp';
 import detachableFeetDark from './clips/detachableFeet.dark.mp4';
 import detachableFeetDarkPoster from './clips/detachableFeet.dark.webp';
 import detachableFeetLight from './clips/detachableFeet.light.mp4';
@@ -141,6 +157,10 @@ export type FeatureTipId =
   | 'compartments'
   | 'scanToPocket'
   | 'cutEditor'
+  | 'cutoutCradle'
+  | 'cutoutDepth'
+  | 'cutoutEntryEdge'
+  | 'cutoutLean'
   | 'scoops'
   | 'labelTabs'
   | 'handles'
@@ -197,6 +217,34 @@ export const FEATURE_TIPS: Readonly<Record<FeatureTipId, FeatureTipEntry>> = {
     clips: {
       light: { video: cutEditorLight, poster: cutEditorLightPoster },
       dark: { video: cutEditorDark, poster: cutEditorDarkPoster },
+    },
+  },
+  cutoutCradle: {
+    captionKey: 'binDesigner.featureTip.cutoutCradle',
+    clips: {
+      light: { video: cutoutCradleLight, poster: cutoutCradleLightPoster },
+      dark: { video: cutoutCradleDark, poster: cutoutCradleDarkPoster },
+    },
+  },
+  cutoutDepth: {
+    captionKey: 'binDesigner.featureTip.cutoutDepth',
+    clips: {
+      light: { video: cutoutDepthLight, poster: cutoutDepthLightPoster },
+      dark: { video: cutoutDepthDark, poster: cutoutDepthDarkPoster },
+    },
+  },
+  cutoutEntryEdge: {
+    captionKey: 'binDesigner.featureTip.cutoutEntryEdge',
+    clips: {
+      light: { video: cutoutEntryEdgeLight, poster: cutoutEntryEdgeLightPoster },
+      dark: { video: cutoutEntryEdgeDark, poster: cutoutEntryEdgeDarkPoster },
+    },
+  },
+  cutoutLean: {
+    captionKey: 'binDesigner.featureTip.cutoutLean',
+    clips: {
+      light: { video: cutoutLeanLight, poster: cutoutLeanLightPoster },
+      dark: { video: cutoutLeanDark, poster: cutoutLeanDarkPoster },
     },
   },
   scoops: {

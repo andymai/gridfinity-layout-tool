@@ -44,6 +44,7 @@ import { CutoutOutlineSection } from '../OutlineCleanup/CutoutOutlineSection';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import { Collapsible, SliderInput, NumberField } from '@/design-system';
 import { LabelInfo } from '@/shared/components/InfoDot';
+import { FeatureTip } from '../FeatureTip';
 
 /**
  * Compact at-a-glance array summary, e.g. `6×3 · 18` (grid) or `⟳ 8` (radial).
@@ -228,6 +229,7 @@ export function SingleCutoutInspector({
                 </p>
               ) : (
                 <CutoutDepthControl
+                  withTip
                   cutouts={[live]}
                   maxCutDepth={maxCutDepth}
                   onUpdate={(updates) => {
@@ -301,9 +303,11 @@ export function SingleCutoutInspector({
                   unit="°"
                   disabled={disabled}
                   labelAddon={
-                    <LabelInfo label={t('binDesigner.cutouts.lean')}>
-                      {t('binDesigner.cutouts.leanDetail')}
-                    </LabelInfo>
+                    <FeatureTip
+                      tip="cutoutLean"
+                      feature={t('binDesigner.cutouts.lean')}
+                      detail={t('binDesigner.cutouts.leanDetail')}
+                    />
                   }
                 />
               )}
