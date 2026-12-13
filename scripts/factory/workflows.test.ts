@@ -164,6 +164,13 @@ describe('the worker prompt', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('lists added comment lines with a command that a markdown formatter left intact', () => {
+    const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
+    expect(prompt).toContain(
+      "`git diff main...HEAD -- '*.ts' '*.tsx' '*.vue' | rg '^\\+\\s*(//|/\\*|\\*)'`"
+    );
+  });
 });
 
 describe("the agent's allow list", () => {
