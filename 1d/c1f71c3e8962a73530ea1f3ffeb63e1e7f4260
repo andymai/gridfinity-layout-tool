@@ -1,0 +1,19 @@
+src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.tsx
+  s_9f2edb2d0bf0ec::t_b83dd9f62ad003 200,222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1dc1f71c3e8962a73530ea1f3ffeb63e1e7f4260",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
