@@ -33,6 +33,7 @@ sources:
   - api/_lib/docsAsk/title.ts
   - api/mcp.ts
   - api/_lib/mcp/telemetry.ts
+  - api/_lib/mcp/analytics.ts
 ---
 
 # Your data and privacy
@@ -220,7 +221,7 @@ An assistant that runs commands on your computer can send a photo file straight 
 
 You can also [connect an assistant to your account](../reference/ai-assistants#connect-your-account). Its tools then read and write the layouts and bin designs that sync to your account, with the access that you allowed. The server keeps a record of the assistant and its access, and deletes it when you end the access. It keeps each proposal from the assistant for 30 days. Before the assistant changes or deletes an item, the server keeps a copy of it for up to 30 days. It keeps 50 copies and 4 MB of copies at most for each account, and removes the oldest copies first.
 
-For each tool call, the server sends one event to PostHog: the tool name, the result, the time it took and the name of the assistant's software. The event holds no input. The server has no <Ui k="settings.helpImprove" /> switch to read, so these events don't depend on it.
+For each request from the assistant, such as a tool call or a list of the tools, the server sends usage events to PostHog. An event holds the tool name, whether the tool worked, the time it took, and the name and version of the assistant's software. It holds the names of the inputs, such as the drawer width, but not their values. The events hold no tool results, your account ID or your network address. A random ID can group the requests of one connection. The server has no <Ui k="settings.helpImprove" /> switch to read, so these events don't depend on it.
 
 ## Next steps
 
