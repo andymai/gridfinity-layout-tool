@@ -10,6 +10,7 @@ import type {
   MyDesignData,
   MyDesignsData,
   MyLayoutData,
+  MySettingsData,
   ReadMyBaseplateData,
   PlanLayoutInput,
   ProposeBaseplateChangesData,
@@ -62,6 +63,7 @@ interface AppCode {
   /** A fresh device's values: a case does not set its own. */
   appSettings(): AppSettings;
   prepareAppearance(settings: AppSettings, input: unknown): PreparedAppearance;
+  readSettings(settings: AppSettings): MySettingsData;
 }
 
 export type AppSettings = Readonly<Record<string, unknown>>;
@@ -176,6 +178,7 @@ const SETTINGS = [
   'src/core/store/settings.types.ts',
   'src/shared/schema/settingsCatalog.ts',
   'src/agent/changes/appearanceChanges.ts',
+  'src/core/storage/readOnly.ts',
 ];
 
 interface DesignCode {
@@ -230,6 +233,7 @@ export function appCode(): Promise<AppCode> {
       settings,
       catalog,
       appearance,
+      stored,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -242,7 +246,7 @@ export function appCode(): Promise<AppCode> {
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
-      Pick<AppCode, 'summarizeLayout'>,
+      Pick<AppCode, 'summarizeLayout'> & { summarizeSettings(settings: unknown): MySettingsData },
       Pick<AppCode, 'prepareChanges' | 'appliedChanges'>,
       DesignCode,
       { DEFAULT_BIN_PARAMS: Record<string, unknown> },
@@ -259,6 +263,7 @@ export function appCode(): Promise<AppCode> {
       SettingsCode,
       CatalogCode,
       AppearanceCode,
+      { printerSettingsFrom(stored: unknown): unknown },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -359,6 +364,7 @@ export function appCode(): Promise<AppCode> {
         ),
       appSettings: () => catalog.catalogValues(settings.DEFAULT_SETTINGS),
       prepareAppearance: (current, input) => appearance.prepareAppearanceChanges(current, input),
+      readSettings: (current) => readers.summarizeSettings(stored.printerSettingsFrom(current)),
     };
   })();
   return loaded;

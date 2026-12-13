@@ -228,6 +228,10 @@ async function readerResult(
   if (call.name === 'read_my_settings' && fixture.settings) {
     return { callId: id, status: 'shared', data: fixture.settings };
   }
+  if (call.name === 'read_my_settings' && app !== null) {
+    const data = (await appCode()).readSettings(app.settings);
+    return { callId: id, status: 'shared', data };
+  }
   if (call.name === 'read_my_layout' && app !== null) {
     const asked = (call.input as { layoutId?: unknown } | null)?.layoutId;
     const layout = (await appCode()).summarizeLayout(app.layout);

@@ -82,6 +82,21 @@ describe('the settings tool', () => {
     ).toMatchObject({ kind: 'refused', data: { outcome: 'refused', path: null } });
   });
 
+  it('reads the applied unit back, as read_my_settings does in the app', async () => {
+    const code = await appCode();
+    expect(code.readSettings(code.appSettings())).toMatchObject({
+      measureUnit: 'mm',
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+    });
+    const prepared = code.prepareAppearance(code.appSettings(), {
+      summary: 'Show sizes in inches',
+      set: [{ path: 'measureUnit', value: 'in' }],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(code.readSettings(prepared.next).measureUnit).toBe('in');
+  });
+
   it('refuses a unit that the app lacks', async () => {
     const code = await appCode();
     const prepared = code.prepareAppearance(code.appSettings(), {
