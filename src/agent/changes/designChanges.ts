@@ -113,6 +113,9 @@ function lockedReason(locked: string): string {
   if (CUTOUT_PATHS.includes(locked)) {
     return `${locked} belongs to the cutout editor, so this tool keeps it as it is.`;
   }
+  if (locked === 'base.lowProfile') {
+    return `${locked} follows the open layout's Low-profile base, and the designer puts the layout's value back. Set it on the layout instead: propose_changes with the op setLowProfileBase, or propose_baseplate_changes with the path lowProfileBase. It changes each bin of the layout.`;
+  }
   if (LAYOUT_PATHS.includes(locked)) {
     return `${locked} follows the open layout, and the designer puts the layout's value back. Ask the reader to change it in the layout's settings.`;
   }

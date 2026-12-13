@@ -32,6 +32,7 @@ export type ChangeGroup =
       /** The grid shift in mm after the set, when the set shifts the grid. */
       readonly shift?: { readonly x: number; readonly y: number };
     }
+  | { readonly kind: 'lowProfile'; readonly enabled: boolean }
   | {
       readonly kind: 'update';
       readonly count: number;
@@ -94,6 +95,7 @@ export function changeGroups(
   let layers = 0;
   let grid: { width: number; depth: number } | null = null;
   let shift: { x: number; y: number } | null = null;
+  let lowProfile: boolean | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
   const colorOf = (name: string): string | null =>
     after?.categories.find((category) => !known.has(category.id) && category.name === name)
@@ -141,6 +143,7 @@ export function changeGroups(
         shift = on.shifted(op);
         break;
       case 'setLowProfileBase':
+        lowProfile = op.enabled;
         break;
       case 'moveBin': {
         const label = on.label(op.bin);
@@ -195,6 +198,9 @@ export function changeGroups(
         : {}),
       ...(shift !== null ? { shift } : {}),
     });
+  }
+  if (lowProfile !== null && lowProfile !== (layout.lowProfileBase === true)) {
+    groups.push({ kind: 'lowProfile', enabled: lowProfile });
   }
   for (const group of added.values()) {
     const held = new Map<string, { names: string[]; holds: string }>();

@@ -352,4 +352,31 @@ describe('changeGroups', () => {
       });
     });
   });
+
+  describe('Low-profile base', () => {
+    const groupsOf = (on: Layout, ops: ChangeOp[]) =>
+      changeGroups({ summary: 'Low profile', ops }, on, null, english, 'en');
+
+    it('shows the value after the set, by its last op', () => {
+      expect(groupsOf(layout, [{ op: 'setLowProfileBase', enabled: true }])).toEqual([
+        { kind: 'lowProfile', enabled: true },
+      ]);
+      expect(
+        groupsOf({ ...layout, lowProfileBase: true }, [{ op: 'setLowProfileBase', enabled: false }])
+      ).toEqual([{ kind: 'lowProfile', enabled: false }]);
+      expect(
+        groupsOf(layout, [
+          { op: 'setLowProfileBase', enabled: false },
+          { op: 'setLowProfileBase', enabled: true },
+        ])
+      ).toEqual([{ kind: 'lowProfile', enabled: true }]);
+    });
+
+    it('shows no row for a set that leaves it as it is', () => {
+      expect(groupsOf(layout, [{ op: 'setLowProfileBase', enabled: false }])).toEqual([]);
+      expect(
+        groupsOf({ ...layout, lowProfileBase: true }, [{ op: 'setLowProfileBase', enabled: true }])
+      ).toEqual([]);
+    });
+  });
 });

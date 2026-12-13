@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { prepareChanges } from '@/agent/reader/changes';
+import { createTestLayout } from '@/test/testUtils';
+import { prepareBaseplateChanges } from './baseplateChanges';
 import { prepareDesignChanges } from './designChanges';
 import type { DesignRules } from './designChanges';
 
@@ -391,5 +395,43 @@ describe('prepareDesignChanges', () => {
         )
       ).toMatchObject({ kind: 'refused', data: { path: null } });
     }
+  });
+
+  it('refuses base.lowProfile with two calls that set it, and each of them prepares', () => {
+    const prepared = run([{ path: 'base.lowProfile', value: true }]);
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'base.lowProfile' } });
+    const reason =
+      prepared.kind === 'refused' && prepared.data.outcome === 'refused'
+        ? prepared.data.reason
+        : '';
+    for (const part of [
+      'setLowProfileBase',
+      'propose_changes',
+      'lowProfileBase',
+      'propose_baseplate_changes',
+    ]) {
+      expect(reason).toContain(part);
+    }
+
+    const layout = createTestLayout();
+    expect(
+      prepareChanges(
+        { id: 'desk', layout },
+        { summary: 'Low profile', ops: [{ op: 'setLowProfileBase', enabled: true }] }
+      )
+    ).toMatchObject({ kind: 'preview', result: { layout: { lowProfileBase: true } } });
+    expect(
+      prepareBaseplateChanges(
+        DEFAULT_BASEPLATE_PARAMS,
+        { summary: 'Low profile', set: [{ path: 'lowProfileBase', value: true }] },
+        undefined,
+        undefined,
+        {
+          lowProfileBase: layout.lowProfileBase,
+          snapClipFits: (params) =>
+            params.connectorNubs !== true || params.connectorStyle !== 'snapClip',
+        }
+      )
+    ).toMatchObject({ kind: 'preview', lowProfileBase: true });
   });
 });

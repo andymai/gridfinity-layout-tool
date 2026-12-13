@@ -304,6 +304,14 @@ describe('apply_changes', () => {
     }
   });
 
+  it('names setLowProfileBase as a layout setting that changes each bin', async () => {
+    const { tools } = await (await connect(['library:edit'])).listTools();
+    const text = tools.find((tool) => tool.name === 'apply_changes')?.description ?? '';
+    for (const part of ['setLowProfileBase', 'Low-profile base', 'each bin']) {
+      expect(text).toContain(part);
+    }
+  });
+
   it('writes the layout after the changes over the stored one, and names the kept copy', async () => {
     const made = fakes();
     const client = await connect(['library:edit'], made);

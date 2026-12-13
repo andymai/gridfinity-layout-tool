@@ -29,6 +29,10 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
     paths: ['M3 3h10v10H3zM3 8h10M8 3v10'],
     tone: 'bg-surface-elevated text-content-secondary',
   },
+  lowProfile: {
+    paths: ['M3 11h10M5 8h6'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
   move: {
     paths: ['M3 8h10M9.5 4.5L13 8l-3.5 3.5'],
     tone: 'bg-surface-elevated text-content-secondary',
@@ -163,6 +167,17 @@ function GroupRow({
       );
       break;
     }
+    case 'lowProfile':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('baseplate.lowProfileBase')}</strong>{' '}
+          <span className="text-content-secondary">
+            {t(group.enabled ? 'askAi.setting.on' : 'askAi.setting.off')}
+          </span>
+        </>
+      );
+      detail = group.enabled ? t('baseplate.lowProfileBaseDetail') : null;
+      break;
     case 'update':
       heading = (
         <strong className="font-semibold text-content">
