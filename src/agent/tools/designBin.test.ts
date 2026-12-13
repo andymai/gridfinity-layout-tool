@@ -638,6 +638,17 @@ describe('designBinInput', () => {
     expect(designBinInput.safeParse(extra).success).toBe(false);
     expect(designBinInput.safeParse({ name: 'A', set: [{ path: 'width' }] }).success).toBe(false);
   });
+
+  it('tells the model in pockets how to add a knife slot', () => {
+    const pockets = JSON.stringify(z.toJSONSchema(designBinInput.shape.pockets));
+    expect(pockets).toContain('shape knifeSlot');
+    expect(pockets).toContain('The preset sets its size and its depth');
+    expect(pockets).toContain(
+      'start exits through the left wall at rotation 0, the back at 90, the right at 180 and the front at 270'
+    );
+    expect(pockets).toContain('Place the open end at its exit wall');
+    expect(pockets).toContain('A knife slot needs a solid bin');
+  });
 });
 
 describe('readDesignFile', () => {

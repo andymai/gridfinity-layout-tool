@@ -8,6 +8,7 @@ import { isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { adoptSavedSyncedSettings, useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
+import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
@@ -94,7 +95,10 @@ function write(values: AppearanceSettings): Result<void, StorageError> {
     ])
   );
   const mouseSaved = Object.keys(mouse).length > 0 ? writeSpaceMouseCatalog(mouse) : ok(undefined);
+  // Taken before the switch, so the locale stays in the write whose save result Apply reports.
   const updates = catalogPatch(useSettingsStore.getState().settings, values);
+  // setLocale stores the locale that it resolves, which would replace an `auto` written before it.
+  if (updates.locale !== undefined) switchLiveLocale(updates.locale);
   const settingsSaved =
     Object.keys(updates).length > 0
       ? useSettingsStore.getState().updateSettings(updates)

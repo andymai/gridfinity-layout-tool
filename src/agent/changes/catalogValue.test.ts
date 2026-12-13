@@ -72,6 +72,7 @@ describe('catalogValue', () => {
 
 describe('prepareAppearanceChanges with values of the wrong kind', () => {
   const saved: AppearanceSettings = {
+    locale: 'auto',
     theme: 'dark',
     accentColor: 'amber',
     uiDensity: 'default',
@@ -112,6 +113,8 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     ['highContrast', null],
     ['spaceMouse.sensitivity', '2'],
     ['spaceMouse.enabled', 'on'],
+    ['locale', null],
+    ['locale', false],
     ['printSettings.currency', 826],
     ['printSettings.filamentCostPerKg', '22'],
     ['printSettings.layerHeightMm', null],

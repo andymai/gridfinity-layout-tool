@@ -162,7 +162,6 @@ export async function prepareCutoutCall(
     name: null,
     changes: prepared.changes,
     plan: null,
-    ...(prepared.thinMm === undefined ? {} : { thinMm: prepared.thinMm }),
     ...checks,
   };
   return { ...base, data, unavailable: false };

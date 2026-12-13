@@ -7,6 +7,7 @@ import {
   START_IN_OPTIONS,
 } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
+import { SUPPORTED_LOCALES } from '@/i18n/types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
@@ -74,7 +75,6 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   angledDividersEnabled: 'noControl',
   printViewSettings: 'noControl',
   analyticsEnabled: 'consent',
-  locale: 'pending',
   defaultCategories: 'pending',
   showBananaScale: 'noControl',
   showAssembledHeightBreakdown: 'noControl',
@@ -205,6 +205,7 @@ describe('the settings catalog', () => {
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
+      ['general', 'locale'],
       ['general', 'measureUnit'],
       ['general', 'showUpdateSummaries'],
       ['general', 'spaceMouse.enabled'],
@@ -226,6 +227,16 @@ describe('the settings catalog', () => {
     expect(outside.filter((entry) => isPreviewable(entry.path))).toEqual([]);
     expect(catalogEntry('measureUnit')).toMatchObject({ kind: 'enum', values: LENGTH_UNITS });
     expect(catalogEntry('startIn')).toMatchObject({ kind: 'enum', values: START_IN_OPTIONS });
+  });
+
+  it('takes each supported locale, or auto, for the language', () => {
+    expect(catalogEntry('locale')).toMatchObject({
+      kind: 'enum',
+      values: ['auto', ...SUPPORTED_LOCALES.map((info) => info.code)],
+      label: 'settings.language',
+      previewable: false,
+      valueNames: Object.fromEntries(SUPPORTED_LOCALES.map((info) => [info.code, info.nativeName])),
+    });
   });
 
   it('holds one switch for each STL search site, by its id, under the name that the tab shows', () => {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { isPreviewable } from '@/agent/contract';
 import { prepareAppearanceChanges } from './appearanceChanges';
 import type { AppearanceSettings } from './appearanceChanges';
 import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
 import { DEFAULT_SETTINGS as SPACE_MOUSE_DEFAULTS } from '@/shared/spacemouse/constants';
 
 const saved: AppearanceSettings = {
+  locale: 'auto',
   theme: 'dark',
   accentColor: 'amber',
   uiDensity: 'default',
@@ -263,6 +265,8 @@ describe('prepareAppearanceChanges', () => {
     ['measureUnit', 'ft', 'mm, cm, in'],
     ['startIn', 'print', 'last, layout, designer, baseplate'],
     ['reduceMotion', 'yes', 'true or false'],
+    ['locale', 'klingon', 'auto, en, de'],
+    ['locale', 'de-DE', 'pt-BR'],
   ])('refuses %s = %j and names the values it takes', (path, value, choices) => {
     const prepared = prepareAppearanceChanges(saved, input([{ path, value }]));
     expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
@@ -337,9 +341,26 @@ describe('prepareAppearanceChanges', () => {
     expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'spaceMouse.invert.roll' } });
   });
 
+  it.each([
+    ['de', 'auto'],
+    ['auto', 'fr'],
+    ['pt-BR', 'en'],
+  ] as const)('prepares the language %s from %s, with no preview', (to, from) => {
+    const prepared = prepareAppearanceChanges(
+      { ...saved, locale: from },
+      input([{ path: 'locale', value: to }])
+    );
+    expect(prepared).toEqual({
+      kind: 'preview',
+      next: { ...saved, locale: to },
+      changes: [{ path: 'locale', from, to }],
+    });
+    expect(isPreviewable('locale')).toBe(false);
+  });
+
   it('refuses a setting outside the catalog', () => {
-    const prepared = prepareAppearanceChanges(saved, input([{ path: 'locale', value: 'de' }]));
-    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'locale' } });
+    const prepared = prepareAppearanceChanges(saved, input([{ path: 'splitMode', value: 'off' }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'splitMode' } });
   });
 
   it('turns an STL search site off by its id', () => {

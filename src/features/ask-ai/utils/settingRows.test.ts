@@ -164,6 +164,22 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it('shows the language under General by the name that the General tab shows', () => {
+    expect(catalogRows([{ path: 'locale', from: 'auto', to: 'de' }], t)).toEqual([
+      {
+        group: 'general',
+        label: 'General',
+        rows: [
+          { path: 'locale', label: 'Language', from: 'Auto (browser default)', to: 'Deutsch' },
+        ],
+      },
+    ]);
+    expect(catalogRows([{ path: 'locale', from: 'ja', to: 'pt-BR' }], t)[0].rows[0]).toMatchObject({
+      from: '日本語',
+      to: 'Português (Brasil)',
+    });
+  });
+
   it('lists the print settings under Print & material, with the labels of the Print tab', () => {
     const groups = catalogRows(
       [

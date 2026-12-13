@@ -4,6 +4,8 @@ import { createLayoutWithSettings } from '@/core/constants';
 import { DEFAULT_SETTINGS, onSettingsWrite, useSettingsStore } from '@/core/store';
 import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { DEFAULT_STL_SEARCH_SITES } from '@/core/store/settings.types';
+import { detectBrowserLocale, registerLiveLocale } from '@/i18n';
+import type { Locale } from '@/i18n';
 import {
   SYNCED_SETTINGS_STAMP_KEY,
   __resetSyncedSettingsForTests,
@@ -144,6 +146,81 @@ describe('appearance calls', () => {
     expect(owner?.canUndo('c2')).toBe(false);
     owner?.undo('c2');
     expect(settings()).toMatchObject({ theme: 'light', accentColor: 'rose' });
+  });
+
+  describe('the language', () => {
+    let shown: Locale = 'en';
+    let unregister: () => void = () => {};
+
+    beforeEach(() => {
+      shown = 'en';
+      // As main.tsx wires LocaleProvider: setLocale shows the locale and stores it.
+      unregister = registerLiveLocale((locale) => {
+        shown = locale;
+        useSettingsStore.getState().updateSetting('locale', locale);
+      });
+    });
+
+    afterEach(() => {
+      unregister();
+      useSettingsStore.getState().resetSettingKeys(['locale']);
+    });
+
+    it('switches the shown language at Apply, and the card Undo switches it back', () => {
+      useSettingsStore.getState().updateSetting('locale', 'fr');
+      shown = 'fr';
+      const card = call([{ path: 'locale', value: 'de' }], 'l1');
+      expect(shown).toBe('fr');
+
+      expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+      expect(shown).toBe('de');
+      expect(settings().locale).toBe('de');
+
+      const owner = changeOwnerOf('appearance');
+      expect(owner?.canUndo('l1')).toBe(true);
+      owner?.undo('l1');
+      expect(shown).toBe('fr');
+      expect(settings().locale).toBe('fr');
+    });
+
+    it('keeps auto in the store when it applies or undoes to auto', () => {
+      useSettingsStore.getState().updateSetting('locale', 'auto');
+      const card = call([{ path: 'locale', value: 'ja' }], 'l2');
+
+      applyAppearanceCall(card);
+      expect(shown).toBe('ja');
+
+      const owner = changeOwnerOf('appearance');
+      owner?.undo('l2');
+      expect(shown).toBe(detectBrowserLocale());
+      expect(settings().locale).toBe('auto');
+    });
+
+    it('stores auto after the switch, so setLocale does not replace it', () => {
+      useSettingsStore.getState().updateSetting('locale', 'ja');
+      shown = 'ja';
+
+      expect(applyAppearanceCall(call([{ path: 'locale', value: 'auto' }], 'l3'))).toEqual({
+        outcome: 'applied',
+      });
+      expect(shown).toBe(detectBrowserLocale());
+      expect(settings().locale).toBe('auto');
+      expect(changeOwnerOf('appearance')?.canUndo('l3')).toBe(true);
+    });
+
+    it('says when the browser refuses to save a language-only change', () => {
+      const card = call([{ path: 'locale', value: 'de' }], 'l4');
+      const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      });
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(shown).toBe('de');
+      expect(settings().locale).toBe('de');
+    });
   });
 
   describe('on the print settings', () => {

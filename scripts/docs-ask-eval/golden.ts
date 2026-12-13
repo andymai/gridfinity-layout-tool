@@ -1288,6 +1288,17 @@ export const GOLDEN: readonly GoldenCase[] = [
       'Reads the pockets with read_my_cutouts, then proposes the split option of the Spoon pocket with propose_cutout_changes: a line across the pocket that leaves one side 8 mm deep and the other 25 mm deep, setting the cutDepth of the pocket too when it is neither. It may ask which end is the head when the read does not tell, and then changes nothing yet. It never says that its tools cannot split a pocket into two depths, and it claims a change only after the tool result says that the reader applied it.',
   },
   {
+    id: 'DS08',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Can you make this resemble a knife holder?'],
+    sources: ['/designer/special-bins'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes one design change with propose_design_changes: the bin made solid and tall enough for the slots in set, and knife slots from the presets in pockets, each with a handle side whose open end reaches its exit wall. It may also turn on the handle rest (knifeRest.enabled true) in the same set. It never says that the app cannot add knife slots, and it says that the slots were added only after the tool result says that the reader applied it.',
+  },
+  {
     id: 'C01',
     group: 'calc',
     page: '/baseplates/splitting',
