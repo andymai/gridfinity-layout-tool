@@ -121,7 +121,6 @@ function fitDetails(pocket: Pocket, t: TFunction): string[] {
 
 const KNIFE_PRESETS: ReadonlySet<string> = new Set(KNIFE_PRESET_IDS);
 
-/** A knife slot's preset and handle side, with the labels of the editor's own controls. */
 function knifeDetails(pocket: Pocket, t: TFunction): string[] {
   if (pocket.shape !== 'knifeSlot' || !isPocket(pocket.knife)) return [];
   const { presetId, openEnd } = pocket.knife;

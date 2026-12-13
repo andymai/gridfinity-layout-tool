@@ -33,7 +33,6 @@ export interface Grow {
   readonly topOffset: number;
 }
 
-/** Why `new.<n>` adds no pocket: a reason, or the bin that would hold it. */
 export type NewPocketRefusal = string | Grow;
 
 /** The editor's steps that place a new pocket. */

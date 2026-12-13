@@ -334,7 +334,6 @@ export const newPocket = z
   .strict();
 export type NewPocket = z.infer<typeof newPocket>;
 
-/** The ids of the cutout editor's knife presets, which a test pins to `KNIFE_SLOT_PRESETS`. */
 export const KNIFE_PRESET_IDS = [
   'chef8',
   'chefWood',
@@ -347,11 +346,7 @@ export const KNIFE_PRESET_IDS = [
 
 export const KNIFE_HANDLE_SIDES = ['start', 'end', 'enclosed'] as const;
 
-/**
- * A new knife slot, as `new.<n>` takes it with shape knifeSlot: the editor's
- * Knife slot tool with a preset, so the preset sets its size and its depth.
- * x and y place the lower-left corner of the unturned slot.
- */
+/** x and y place the lower-left corner of the unturned slot. */
 export const newKnifeSlot = z
   .object({
     shape: z.literal('knifeSlot'),
