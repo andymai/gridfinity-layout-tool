@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
-import { createTestLayout } from '@/test/testUtils';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import type { BaseplateCallData } from '../../utils/baseplateCalls';
 import { AskAiSettingChanges } from './AskAiSettingChanges';
+
+beforeEach(() => {
+  resetAllStores();
+});
 
 const call = (unavailable = false): PreparedCall => ({
   id: 'b',
@@ -64,6 +69,52 @@ describe('AskAiSettingChanges', () => {
     );
     expect(screen.queryByText('Magnet holes')).not.toBeInTheDocument();
     expect(screen.getByText('Left')).toBeInTheDocument();
+  });
+
+  it('lists the checks of the proposed plate, problems first, and marks what the change adds', () => {
+    const data = call().data as BaseplateCallData;
+    render(
+      <AskAiSettingChanges
+        call={{
+          ...call(),
+          data: {
+            ...data,
+            findings: [
+              { code: 'plateOverDrawer', severity: 'warning', mm: 3, added: false },
+              { code: 'pieceOverBed', severity: 'problem', count: 1, added: true },
+            ],
+          },
+        }}
+        previewing={false}
+      />
+    );
+    const list = screen.getByRole('list', { name: 'Checks of the changed plate' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Problem: Piece larger than the print bed');
+    expect(items[0]).toHaveTextContent('Added by this change');
+    expect(items[1]).toHaveTextContent('Warning: Plate larger than the drawer');
+    expect(items[1]).not.toHaveTextContent('Added by this change');
+  });
+
+  it('says when the checks found nothing, and when they did not run', () => {
+    const data = call().data as BaseplateCallData;
+    const { unmount } = render(
+      <AskAiSettingChanges call={{ ...call(), data: { ...data, findings: [] } }} previewing />
+    );
+    expect(screen.getByText('The checks found nothing on the changed plate.')).toBeInTheDocument();
+    unmount();
+    render(
+      <AskAiSettingChanges
+        call={{ ...call(), data: { ...data, checksFailed: true } }}
+        previewing={false}
+      />
+    );
+    expect(
+      screen.getByText(
+        'The checks did not run on the changed plate, so its problems are not known.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/found nothing/)).not.toBeInTheDocument();
   });
 
   it('says when the changes cannot apply here', () => {

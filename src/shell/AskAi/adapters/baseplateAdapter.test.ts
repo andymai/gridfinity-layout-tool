@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
 import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
-import type { DrawerOutline } from '@/core/types';
+import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import type { BaseplatePlate } from '@/features/ask-ai/adapter';
 import { baseplateAdapter, checkBaseplate, checkBaseplateMembers } from './baseplateAdapter';
 
 const L_SHAPE: DrawerOutline = {
@@ -20,6 +21,23 @@ const L_SHAPE: DrawerOutline = {
   ],
   authoring: { kind: 'pen' },
 };
+
+// The tip past the grid on the right gives the grid room to slide sideways.
+const ARROW: DrawerOutline = {
+  vertices: [
+    { x: 0, y: 0 },
+    { x: 168, y: 0 },
+    { x: 252, y: 63 },
+    { x: 168, y: 126 },
+    { x: 0, y: 126 },
+  ],
+  authoring: { kind: 'pen' },
+};
+
+const plate = (params: StoredBaseplateParams, x = 0): BaseplatePlate => ({
+  params,
+  gridShift: { x, y: 0 },
+});
 
 beforeEach(() => {
   resetAllStores();
@@ -103,6 +121,76 @@ describe('the baseplate adapter', () => {
     const [piece] = checkBaseplateMembers(proposed);
     expect(piece?.members).toEqual([{ id: piece?.finding.names?.[0] }]);
     expect(checkBaseplateMembers().map((one) => one.finding)).toEqual(live);
+  });
+
+  it('checks a change on the proposed and the live settings, and marks what it adds', () => {
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(100) },
+    }));
+    const live = DEFAULT_BASEPLATE_PARAMS;
+    const proposed = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(4)], rows: [gridUnits(3)] },
+    };
+    expect(baseplateAdapter.checkChange?.(plate(proposed), plate(live))).toEqual({
+      findings: [
+        { ...checkBaseplate(proposed)[0], added: true },
+        { code: 'plateOverDrawer', severity: 'problem', mm: 8, added: false },
+      ],
+    });
+    expect(baseplateAdapter.checkChange?.(plate(live), plate(proposed))).toEqual({
+      findings: [{ code: 'plateOverDrawer', severity: 'problem', mm: 8, added: false }],
+    });
+  });
+
+  it('marks a piece past the bed as added only when the live settings lack it', () => {
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(100) },
+    }));
+    const halves = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(2), gridUnits(2)], rows: [gridUnits(3)] },
+    };
+    const thirds = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(1), gridUnits(1), gridUnits(2)], rows: [gridUnits(3)] },
+    };
+    expect(checkBaseplate(halves)[0]).toMatchObject({ code: 'pieceOverBed', count: 2 });
+    const overDrawer = { code: 'plateOverDrawer', added: false };
+    expect(baseplateAdapter.checkChange?.(plate(halves), plate(halves))).toMatchObject({
+      findings: [{ code: 'pieceOverBed', added: false }, overDrawer],
+    });
+    expect(baseplateAdapter.checkChange?.(plate(thirds), plate(halves))).toMatchObject({
+      findings: [{ code: 'pieceOverBed', count: 3, added: true }, overDrawer],
+    });
+  });
+
+  it('checks each side of a change on its own grid shift', () => {
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        printBedSize: mm(110),
+        printBedDepth: mm(300),
+        drawer: {
+          ...state.layout.drawer,
+          measuredMm: undefined,
+          outline: ARROW,
+          gridShiftX: mm(-20),
+        },
+      },
+    }));
+    const halves = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(2), gridUnits(2)], rows: [gridUnits(3)] },
+    };
+    const live = plate(halves, -20);
+    const centred = plate(halves, 0);
+    expect(baseplateAdapter.checkChange?.(centred, live)).toMatchObject({
+      findings: [{ code: 'pieceOverBed', count: 2, added: true }],
+    });
+    expect(baseplateAdapter.checkChange?.(live, centred)).toMatchObject({
+      findings: [{ code: 'pieceOverBed', count: 1, added: false }],
+    });
   });
 
   it('has nothing to check without a layout of the reader', async () => {
