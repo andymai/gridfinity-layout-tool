@@ -1,6 +1,6 @@
 import type { AskPhoto } from '@/agent/client/session';
 import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
-import type { PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '@/agent/contract';
+import type { KnownLength, PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '@/agent/contract';
 import type { TracedOutline } from '@/agent/reader/cutoutNew';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { isOk } from '@/core/result';
@@ -37,6 +37,7 @@ const MIN_SIDE_PX = 8;
 
 const FAILED: ReadPhotoOutlinesData = { photo: null, missing: 'failed' };
 const NO_TOOL: ReadPhotoOutlinesData = { photo: null, missing: 'noTool' };
+const UNKNOWN_TOOL: ReadPhotoOutlinesData = { photo: null, missing: 'unknownTool' };
 
 const percent = (value: number, of: number): number =>
   Math.min(100, Math.max(0, Math.round((value / of) * 1000) / 10));
@@ -210,10 +211,32 @@ interface Reading {
 // The model can read the outlines again in a later round, and the trace is slow.
 const traces = new WeakMap<AskPhoto, Reading>();
 
+function scaledBy(data: ReadPhotoOutlinesData, known: KnownLength): ReadPhotoOutlinesData {
+  const traced = data.photo;
+  if (traced === null) return data;
+  const named = traced.tools.find((one) => one.id === known.tool && one.longPx > 0);
+  if (named === undefined) return UNKNOWN_TOOL;
+  const mmPerPx = known.longMm / named.longPx;
+  const scaled = readPhotoOutlinesData.safeParse({
+    ...data,
+    photo: {
+      ...traced,
+      scale: { kind: 'given', tool: known.tool, longMm: known.longMm },
+      tools: traced.tools.map((one) => ({
+        ...one,
+        longMm: withinMm(one.longPx * mmPerPx),
+        shortMm: withinMm(one.shortPx * mmPerPx),
+      })),
+    },
+  });
+  return scaled.success ? scaled.data : FAILED;
+}
+
 /** `gone` fires when the photo leaves the chat, and the photo then stays off the GPU server. */
 export async function readPhotoOutlines(
   photo: AskPhoto | null,
-  gone?: AbortSignal
+  gone?: AbortSignal,
+  known?: KnownLength
 ): Promise<ReadPhotoOutlinesData> {
   if (photo === null) return { photo: null, missing: 'noPhoto' };
   const { answer } = useServerTrace.getState();
@@ -236,7 +259,7 @@ export async function readPhotoOutlines(
   const { data, outlines } = await reading.traced;
   // Each read keeps the outlines again, so a pocket can name them when newer photos pushed them out.
   if (data.photo?.key !== undefined) keepPhotoOutlines(data.photo.key, outlines);
-  return data;
+  return known === undefined ? data : scaledBy(data, known);
 }
 
 /**

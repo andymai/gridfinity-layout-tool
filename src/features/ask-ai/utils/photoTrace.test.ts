@@ -370,6 +370,51 @@ describe('readPhotoOutlines', () => {
     expect(photoOutlinesRevision()).toBe(before);
   });
 
+  describe('with a length that the reader gave', () => {
+    const two = scene([tool(160, 52), tool(40, 12, box(600, 100, 100, 30))]);
+
+    it('scales each tool by the mm per px of the named outline', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 200 });
+
+      expect(data.photo?.scale).toEqual({ kind: 'given', tool: 't1', longMm: 200 });
+      expect(data.photo?.tools.map(({ id, longMm, shortMm }) => [id, longMm, shortMm])).toEqual([
+        ['t1', 200, 50],
+        ['t2', 50, 15],
+      ]);
+      expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
+    });
+
+    it('scales a photo with no scale of its own', async () => {
+      vi.mocked(traceAll).mockResolvedValue(
+        ok({ scene: scene([tool(400, 100)], null), canRefine: false })
+      );
+
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't1', longMm: 120 });
+
+      expect(data.photo?.tools[0]).toMatchObject({ longPx: 400, longMm: 120, shortMm: 30 });
+    });
+
+    it('fails with its reason for an id that the photo does not hold', async () => {
+      const data = await readPhotoOutlines(photo(), undefined, { tool: 't7', longMm: 200 });
+
+      expect(data).toEqual({ photo: null, missing: 'unknownTool' });
+    });
+
+    it('keeps no scale, so a later read without it gives the scale of the photo', async () => {
+      vi.mocked(traceAll).mockResolvedValue(ok({ scene: two, canRefine: false }));
+      const sent = photo();
+
+      await readPhotoOutlines(sent, undefined, { tool: 't2', longMm: 30 });
+      const later = await readPhotoOutlines(sent);
+
+      expect(later.photo?.scale?.kind).toBe('paper');
+      expect(later.photo?.tools[0]).toMatchObject({ longMm: 160, shortMm: 52 });
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('with the GPU server', () => {
     const sharp = scene([tool(158, 50), tool(40, 12, box(600, 100, 100, 30))]);
 
