@@ -421,6 +421,29 @@ export function drawerFrameShiftLimits(
     : { x: frame.shiftLimitX, y: frame.shiftLimitY };
 }
 
+/**
+ * The manual grid shift as the frame applies it, with its limits, in mm.
+ * `undefined` whenever `GridAlignmentControls` hides: no shape, or a plate
+ * apart from its layout, where the shift does nothing.
+ */
+export function drawerGridShift(
+  drawer: FrameDrawer,
+  baseplateParams: StoredBaseplateParams | undefined,
+  gridUnitMm: number,
+  gridUnitMmY: number = gridUnitMm
+):
+  | { readonly x: number; readonly y: number; readonly limitX: number; readonly limitY: number }
+  | undefined {
+  if (frameFor(drawer, baseplateParams, gridUnitMm, gridUnitMmY) === undefined) return undefined;
+  const limits = drawerFrameShiftLimits(drawer, baseplateParams, gridUnitMm, gridUnitMmY);
+  return {
+    x: clamp(drawer.gridShiftX ?? 0, -limits.x, limits.x),
+    y: clamp(drawer.gridShiftY ?? 0, -limits.y, limits.y),
+    limitX: limits.x,
+    limitY: limits.y,
+  };
+}
+
 /** Resolved frame for a synced custom shape, memoized per outline + inputs.
  * `undefined` when there is no shared frame to speak of. */
 function frameFor(

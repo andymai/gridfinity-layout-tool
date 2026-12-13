@@ -4,6 +4,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { plateFootprint } from '@/shared/utils/outlineFrame';
 import type { MyBaseplateData } from '../contract/designReader';
 import { clip, settingsOf } from './designSummary';
+import { gridShiftOf } from './layoutSummary';
 
 export function summarizeBaseplate(layout: Layout): MyBaseplateData {
   const measured = layout.drawer.measuredMm;
@@ -18,6 +19,7 @@ export function summarizeBaseplate(layout: Layout): MyBaseplateData {
     ...(measured ? { drawerMm: { width: measured.width, depth: measured.depth } } : {}),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     plateMm: { width: plateMm.widthMm, depth: plateMm.depthMm },
+    ...gridShiftOf(layout, stored),
     settings,
     cut,
   };
