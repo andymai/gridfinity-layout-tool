@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSettingsStore } from '@/core/store/settings';
@@ -7,6 +7,7 @@ import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import type { Cutout } from '@/features/bin-designer/types';
+import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
 import { resetAllStores } from '@/test/testUtils';
 import {
   applyCutoutCall,
@@ -15,6 +16,18 @@ import {
   previewCutoutCall,
 } from './cutoutChanges';
 import { designOwner } from './designerChanges';
+
+const checks = vi.hoisted(() => ({ fail: false }));
+vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
+  const real = await importOriginal<typeof BinDesignChecks>();
+  return {
+    ...real,
+    checkBinDesignMembers: (...args: Parameters<typeof real.checkBinDesignMembers>) => {
+      if (checks.fail) throw new Error('check failed');
+      return real.checkBinDesignMembers(...args);
+    },
+  };
+});
 
 let seq = 0;
 const call = (set: { path: string; value: unknown }[]): BrowserCall => ({
@@ -33,6 +46,7 @@ const cutouts = (): Cutout[] => useDesignerStore.getState().params.cutouts;
 const added = { shape: 'rectangle', x: 30, y: 2, width: 10, depth: 8 };
 
 beforeEach(async () => {
+  checks.fail = false;
   resetAllStores();
   useHistoryStore.getState().clear();
   closeDesignerDb();
@@ -97,7 +111,13 @@ describe('pocket changes on the open design', () => {
     expect(newId).toBeDefined();
     expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
 
-    expect(applyCutoutCall(card)).toEqual({ outcome: 'applied', added: 1, changed: 1, removed: 0 });
+    expect(await applyCutoutCall(card)).toEqual({
+      outcome: 'applied',
+      added: 1,
+      changed: 1,
+      removed: 0,
+      findings: [],
+    });
     // The card can show again before the answer comes; it previews nothing new.
     previewCutoutCall(card);
     expect(useGhostPockets.getState().ghosts).toBeNull();
@@ -127,7 +147,7 @@ describe('pocket changes on the open design', () => {
     const card = await prepared(call([{ path: 'p1.x', value: 6 }]));
     useDesignerStore.getState().updateCutout('p1', { width: 15 });
     const before = useDesignerStore.getState().params;
-    expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused', path: null });
+    expect(await applyCutoutCall(card)).toMatchObject({ outcome: 'refused', path: null });
     expect(useDesignerStore.getState().params).toBe(before);
   });
 
@@ -140,13 +160,51 @@ describe('pocket changes on the open design', () => {
     useDesignerStore.getState().setParams({ base: { ...params.base, solid: true } });
     const card = await prepared(call([{ path: 'p1.x', value: 6 }]));
     useDesignerStore.getState().setParams({ base: { ...params.base, solid: false } });
-    expect(applyCutoutCall(card)).toMatchObject({
+    expect(await applyCutoutCall(card)).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('not a solid bin'),
     });
     useDesignerStore.getState().setParams({ base: { ...params.base, solid: true } });
     useDesignerStore.setState({ currentDesignId: 'd2' });
-    expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
+    expect(await applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
+  });
+});
+
+describe('the checks of a pocket change', () => {
+  const thin = { shape: 'rectangle' as const, x: 22.5, y: 2, width: 10, depth: 10 };
+
+  it('checks the proposed design, and marks what the live design lacks', async () => {
+    const card = await prepared(call([{ path: 'new.1', value: thin }]));
+    expect((card.data as DesignCallData).findings).toEqual([
+      expect.objectContaining({ code: 'pocketThinWall', added: true }),
+    ]);
+    expect(await applyCutoutCall(card)).toMatchObject({
+      outcome: 'applied',
+      findings: [expect.objectContaining({ code: 'pocketThinWall', added: true })],
+    });
+  });
+
+  it('does not mark a finding that the live design has already', async () => {
+    const [p1] = cutouts();
+    if (p1 === undefined) throw new Error('no pocket');
+    useDesignerStore.getState().setParams({ cutouts: [p1, { ...p1, ...thin, id: 'p2' }] });
+    const card = await prepared(call([{ path: 'p1.label', value: 'Bits' }]));
+    expect((card.data as DesignCallData).findings).toEqual([
+      expect.objectContaining({ code: 'pocketThinWall', added: false }),
+    ]);
+    expect(await applyCutoutCall(card)).toMatchObject({
+      findings: [expect.objectContaining({ code: 'pocketThinWall', added: false })],
+    });
+  });
+
+  it('gives checksFailed, never an empty list, when the checks throw', async () => {
+    checks.fail = true;
+    const card = await prepared(call([{ path: 'new.1', value: thin }]));
+    expect(card.data).toMatchObject({ checksFailed: true });
+    expect(card.data).not.toHaveProperty('findings');
+    const applied = await applyCutoutCall(card);
+    expect(applied).toMatchObject({ outcome: 'applied', checksFailed: true });
+    expect(applied).not.toHaveProperty('findings');
   });
 });
 
@@ -159,7 +217,7 @@ describe('a fit that moves nothing', () => {
     const steps = useDesignerStore.getState().history.past.length;
     expect(packed.data).not.toBeNull();
     expect(packed.settled).toBeUndefined();
-    const result = applyCutoutCall(packed);
+    const result = await applyCutoutCall(packed);
     expect(result).toMatchObject({ outcome: 'applied', added: 0, changed: 0, removed: 0 });
     expect(result).toHaveProperty('room');
     expect(useDesignerStore.getState().params).toBe(before);
@@ -171,7 +229,7 @@ describe('a fit that moves nothing', () => {
     const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
     previewCutoutCall(packed);
     expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
-    applyCutoutCall(packed);
+    await applyCutoutCall(packed);
     expect(useDesignPreviewStore.getState().session?.phase).not.toBe('open');
     expect(useGhostPockets.getState().ghosts).toBeNull();
   });
@@ -180,7 +238,7 @@ describe('a fit that moves nothing', () => {
     useDesignerStore.getState().setParams({ width: 4, depth: 4 });
     const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
     useDesignerStore.getState().updateCutout('p1', { width: 40 });
-    expect(applyCutoutCall(packed)).toMatchObject({
+    expect(await applyCutoutCall(packed)).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('changed since the card'),
     });
