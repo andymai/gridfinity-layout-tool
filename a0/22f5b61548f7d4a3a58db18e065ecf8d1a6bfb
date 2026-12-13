@@ -1,0 +1,29 @@
+api/mcp.test.ts
+  s_82fbee2b0a2dac::t_14bb9cc8f6e064 459,471
+  s_82fbee2b0a2dac::t_2deeaa9f342e78 446,462
+  s_82fbee2b0a2dac::t_90d03fa4b62873 97-101,130,135,404,430-445,447-458,460-461,463-470,472
+  s_82fbee2b0a2dac::t_43a5dfcb34e75f 140,142,387,398-399
+  s_82fbee2b0a2dac::t_cd9eefb8ab157c 473
+api/_lib/mcp/analytics.ts
+  s_82fbee2b0a2dac::t_faeba8c16534d3 4,6,24-29,45-68,70-71,75-78,87-94,96,99
+api/_lib/mcp/door.ts
+  s_82fbee2b0a2dac::t_faeba8c16534d3 89,158-159,167-169
+apps/docs/introduction/your-data.md
+  s_82fbee2b0a2dac::t_19771799aed24d 224-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a022f5b61548f7d4a3a58db18e065ecf8d1a6bfb",
+  "prompts": {},
+  "sessions": {
+    "s_82fbee2b0a2dac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
