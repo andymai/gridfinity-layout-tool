@@ -6256,6 +6256,8 @@
   "askAi.appearance.previewing": "Appen visar de här ändringarna tills du väljer.",
   "askAi.appearance.backgroundWhere": "Bakgrunden visas bakom 3D-förhandsvisningen i Fack och Bottenplatta.",
   "askAi.appearance.densityAtApply": "UI-densiteten ändras när du tillämpar ändringarna.",
+  "askAi.appearance.newLayoutsOnly": "Nya layouter börjar med dessa standardvärden. Den öppna layouten förblir som den är.",
+  "askAi.appearance.squareBed": "Samma som bredden",
   "askAi.change.previewingLayout": "Rutnätet visar de här ändringarna tills du väljer.",
   "askAi.change.previewingLayers": "Rutnätet visar de här ändringarna ett lager i taget. Byt lager för att se alla.",
   "askAi.change.previewingNewLayer": "Rutnätet visar ändringarna ett lager i taget. Ett nytt lager visas först när du har tillämpat ändringen.",

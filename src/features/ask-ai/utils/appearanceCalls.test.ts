@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
+import { createLayoutWithSettings } from '@/core/constants';
 import { useSettingsStore } from '@/core/store';
 import { DEFAULT_STL_SEARCH_SITES } from '@/core/store/settings.types';
 import {
@@ -38,7 +39,14 @@ describe('appearance calls', () => {
     setAppearancePreview(null);
     useSettingsStore
       .getState()
-      .resetSettingKeys(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
+      .resetSettingKeys([
+        'theme',
+        'accentColor',
+        'uiDensity',
+        'previewBackground',
+        'defaultPrintBedSize',
+        'defaultPrintBedDepth',
+      ]);
   });
 
   it('prepares a card that lists the settings that move', () => {
@@ -124,6 +132,35 @@ describe('appearance calls', () => {
     expect(owner?.canUndo('c2')).toBe(false);
     owner?.undo('c2');
     expect(settings()).toMatchObject({ theme: 'light', accentColor: 'rose' });
+  });
+
+  it('applies a 300 x 300 mm default print bed, which the next new layout takes', () => {
+    useSettingsStore
+      .getState()
+      .updateSettings({ defaultPrintBedSize: 256, defaultPrintBedDepth: 220 });
+    const card = prepareAppearanceCall({
+      id: 'c5',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: {
+        summary: 'A 300 mm square bed for new layouts',
+        set: [
+          { path: 'defaultPrintBedSize', value: 300 },
+          { path: 'defaultPrintBedDepth', value: null },
+        ],
+      },
+    });
+    const openLayout = createLayoutWithSettings(settings());
+
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(settings().defaultPrintBedSize).toBe(300);
+    expect(settings().defaultPrintBedDepth).toBeUndefined();
+    const next = createLayoutWithSettings(settings());
+    expect(next.printBedSize).toBe(300);
+    expect(next.printBedDepth).toBeUndefined();
+    expect(openLayout).toMatchObject({ printBedSize: 256, printBedDepth: 220 });
+
+    changeOwnerOf('appearance')?.undo('c5');
+    expect(settings()).toMatchObject({ defaultPrintBedSize: 256, defaultPrintBedDepth: 220 });
   });
 
   it('refuses at Apply when the settings already hold the values', () => {
