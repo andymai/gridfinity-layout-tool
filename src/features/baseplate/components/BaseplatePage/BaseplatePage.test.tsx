@@ -8,6 +8,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import type { DrawerOutline } from '@/core/types';
 
 // Mock i18n
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -20,9 +21,17 @@ interface Screen {
   isTablet: boolean;
   viewportWidth?: number;
 }
-const mocks = vi.hoisted((): { responsive: Screen } => ({
-  responsive: { isDesktop: true, isLandscape: false, isMobile: false, isTablet: false },
-}));
+const mocks = vi.hoisted(
+  (): {
+    responsive: Screen;
+    drawerOutline: DrawerOutline | undefined;
+    previewOutline: { current: DrawerOutline | undefined };
+  } => ({
+    responsive: { isDesktop: true, isLandscape: false, isMobile: false, isTablet: false },
+    drawerOutline: undefined,
+    previewOutline: { current: undefined },
+  })
+);
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => mocks.responsive,
 }));
@@ -31,7 +40,7 @@ vi.mock('@/core/store/layout', () => ({
   useLayoutStore: (selector: (state: unknown) => unknown) => {
     const state = {
       layout: {
-        drawer: { width: 4, depth: 6 },
+        drawer: { width: 4, depth: 6, outline: mocks.drawerOutline },
         gridUnitMm: 42,
         printBedSize: 256,
         baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS },
@@ -77,7 +86,10 @@ vi.mock('../BaseplatePanel/BaseplatePanel', () => ({
 }));
 
 vi.mock('../BaseplatePreview/BaseplatePreview', () => ({
-  BaseplatePreview: () => <div data-testid="preview">Preview</div>,
+  BaseplatePreview: ({ outline }: { outline?: DrawerOutline }) => {
+    mocks.previewOutline.current = outline;
+    return <div data-testid="preview">Preview</div>;
+  },
 }));
 
 vi.mock('@/shared/hooks/useBaseplateRouting', () => ({
@@ -270,6 +282,39 @@ describe('BaseplatePage', () => {
     const switcher = screen.getByTestId('tool-switcher');
     expect(switcher).toHaveAttribute('data-compact', 'false');
     expect(switcher).toHaveAttribute('data-icon-only', 'true');
+  });
+
+  it('draws the plate outline on a previewed grid shift, and back on the live one after', () => {
+    const U = 42;
+    mocks.drawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 4 * U, y: 0 },
+        { x: 4 * U, y: 3 * U },
+        { x: 2 * U, y: 3 * U },
+        { x: 2 * U, y: 6 * U },
+        { x: 0, y: 6 * U },
+      ],
+    };
+    onTestFinished(() => {
+      mocks.drawerOutline = undefined;
+      useBaseplatePageStore.getState().clearPreview();
+    });
+
+    render(<BaseplatePage />);
+    const live = mocks.previewOutline.current;
+    expect(live).toBeDefined();
+
+    act(() => useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 }));
+    const shown = mocks.previewOutline.current;
+    expect(shown?.vertices).toHaveLength(live?.vertices.length ?? -1);
+    const dx = (shown?.vertices ?? []).map((v, i) => v.x - (live?.vertices[i]?.x ?? NaN));
+    const dy = (shown?.vertices ?? []).map((v, i) => v.y - (live?.vertices[i]?.y ?? NaN));
+    for (const d of dx) expect(Math.abs(d)).toBeCloseTo(3, 9);
+    for (const d of dy) expect(d).toBeCloseTo(0, 9);
+
+    act(() => useBaseplatePageStore.getState().clearPreview());
+    expect(mocks.previewOutline.current).toEqual(live);
   });
 
   it('gives the build-plate loads their own sentence in the split banner', () => {

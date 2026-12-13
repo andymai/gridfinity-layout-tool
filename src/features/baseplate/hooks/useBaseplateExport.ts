@@ -21,7 +21,7 @@ import { trackToolConverted } from '@/shared/analytics/posthog';
 import { getErrorMessage } from '@/shared/utils/errors';
 import { useTranslation } from '@/i18n';
 import type { ExportFileFormat } from '@/shared/types/bin';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
 import { buildBaseplateExportPieces } from '../utils/buildBaseplateExportPieces';
 import { baseplateDownload } from '../utils/layoutBaseplateExport';
 import { useBaseplatePlannerBridge } from './useBaseplatePlannerBridge';
@@ -94,7 +94,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
   const overBedPieceCount = tiling?.bedOverages.length ?? 0;
   const engineReady = useEngineReady();
   // A preview shows settings the reader has not applied, so nothing exports from it.
-  const previewShowing = useBaseplatePageStore((s) => s.previewParams !== null);
+  const previewShowing = useBaseplatePageStore(isPreviewShowing);
   const canExport =
     (hasSingleMesh || hasSplitMeshes) && engineReady && overBedPieceCount === 0 && !previewShowing;
 

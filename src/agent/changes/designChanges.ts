@@ -69,7 +69,6 @@ const PANEL_PATHS = [
   'compartments.compartmentColors',
   'compartments.compartmentColorScopes',
 ];
-/** Each path that the design change tool refuses, also below it. */
 export const REFUSED_DESIGN_PATHS: readonly string[] = [...LOCKED_PATHS, ...PANEL_PATHS];
 const KEYS: ReadonlySet<string> = new Set(BIN_PARAMS_KEYS as readonly string[]);
 
