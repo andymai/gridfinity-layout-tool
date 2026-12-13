@@ -48,6 +48,14 @@ describe('the setting tool text that the model reads', () => {
     expect(baseplate).toContain(BASEPLATE_KEYS.join(', '));
   });
 
+  it('names the grid shift keys, their sign, and the shaped drawer they need', () => {
+    const baseplate = toolText(appTool('propose_baseplate_changes'));
+    expect(unnamed(baseplate, ['gridShiftX', 'gridShiftY'])).toEqual([]);
+    expect(baseplate).toContain('a positive gridShiftX moves it to the right');
+    expect(baseplate).toContain('a positive gridShiftY to the back');
+    expect(baseplate).toContain('need a drawer with a custom shape');
+  });
+
   it('points the design set at read_my_design', () => {
     const schema = appTool('propose_design_changes').input_schema as {
       properties: { set: { items: { properties: Record<string, { description: string }> } } };

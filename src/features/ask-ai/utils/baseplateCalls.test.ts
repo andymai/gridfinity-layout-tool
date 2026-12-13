@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
-import { layoutId } from '@/core/types';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { DrawerOutline } from '@/core/types';
+import type { Mutations } from '@/shared/contexts';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { applyBaseplateCall, prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCallData } from './baseplateCalls';
 
@@ -52,6 +56,142 @@ describe('baseplate calls', () => {
     useLayoutStore.setState({ activeLayoutId: null });
     expect(prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]))).toMatchObject({
       unavailable: true,
+    });
+  });
+
+  describe('in a shaped drawer', () => {
+    // The tip past the grid on the right lets the grid slide left, further with front padding.
+    const ARROW: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 168, y: 0 },
+        { x: 252, y: 63 },
+        { x: 168, y: 126 },
+        { x: 0, y: 126 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    const bin = (x: number, y: number) =>
+      createTestBin({ id: binId(`b${x}${y}`), x: gridUnits(x), y: gridUnits(y) });
+    const BINS = [bin(0, 0), bin(1, 1), bin(2, 0), bin(2, 2)];
+    const SHIFTED = [
+      { path: 'paddingFront', value: 10.5 },
+      { path: 'gridShiftX', value: -44 },
+    ];
+
+    const writes: string[] = [];
+    const recorded = (): Mutations => {
+      const mutations = createCqrsMutations(commandBus);
+      return {
+        ...mutations,
+        setBaseplateParams: (params) => {
+          writes.push('params');
+          mutations.setBaseplateParams(params);
+        },
+        updateDrawer: (updates) => {
+          writes.push('drawer');
+          mutations.updateDrawer(updates);
+        },
+      };
+    };
+
+    beforeEach(() => {
+      writes.length = 0;
+      useHistoryStore.getState().clear();
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          drawer: {
+            width: gridUnits(4),
+            depth: gridUnits(3),
+            height: heightUnits(12),
+            outline: ARROW,
+          },
+          baseplateParams: DEFAULT_BASEPLATE_PARAMS,
+          bins: BINS,
+        }),
+      });
+    });
+
+    const layout = () => useLayoutStore.getState().layout;
+    const staged = () =>
+      layout()
+        .bins.filter((b) => b.layerId === STAGING_ID)
+        .map((b) => b.id);
+
+    it('writes the params and then the shift, as one undo step that Undo reverts', async () => {
+      const prepared = prepareBaseplateCall(call(SHIFTED));
+      expect((prepared.data as BaseplateCallData).changes).toEqual([
+        { path: 'paddingFront', from: 0, to: 10.5 },
+        { path: 'gridShiftX', from: 0, to: -44 },
+      ]);
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      expect(writes).toEqual(['params', 'drawer']);
+      expect(layout().baseplateParams?.paddingFront).toBe(10.5);
+      expect(layout().drawer.gridShiftX).toBe(-44);
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+      useHistoryStore.getState().undo();
+      expect(layout().baseplateParams?.paddingFront).toBe(0);
+      expect(layout().drawer.gridShiftX).toBeUndefined();
+    });
+
+    it('keeps on the grid each bin that the final frame keeps', async () => {
+      const params = { ...DEFAULT_BASEPLATE_PARAMS, paddingFront: mm(10.5) };
+      const { drawer, gridUnitMm } = layout();
+      // The params write alone, on the old shift, stashes bins that the new shift keeps.
+      expect(computeDisplacedBins(BINS, drawer, params, gridUnitMm)).toEqual([
+        binId('b20'),
+        binId('b22'),
+      ]);
+      await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), recorded());
+      const final = layout();
+      const expected = computeDisplacedBins(
+        BINS,
+        final.drawer,
+        final.baseplateParams,
+        final.gridUnitMm
+      );
+      expect(staged()).toEqual(expected);
+      expect(layout().bins.filter((b) => !expected.includes(b.id))).toEqual(
+        BINS.filter((b) => !expected.includes(b.id))
+      );
+    });
+
+    it('skips a write that changes nothing', async () => {
+      await applyBaseplateCall(
+        prepareBaseplateCall(call([{ path: 'gridShiftX', value: -4 }])),
+        recorded()
+      );
+      expect(writes).toEqual(['drawer']);
+      writes.length = 0;
+      await applyBaseplateCall(
+        prepareBaseplateCall(
+          call([
+            { path: 'magnetHoles', value: true },
+            { path: 'gridShiftX', value: -4 },
+          ])
+        ),
+        recorded()
+      );
+      expect(writes).toEqual(['params']);
+      writes.length = 0;
+      const steps = useHistoryStore.getState().past.length;
+      expect(
+        await applyBaseplateCall(
+          prepareBaseplateCall(call([{ path: 'gridShiftX', value: -4 }])),
+          recorded()
+        )
+      ).toMatchObject({ outcome: 'refused' });
+      expect(writes).toEqual([]);
+      expect(useHistoryStore.getState().past).toHaveLength(steps);
+    });
+
+    it('undoes the params when the drawer does not take the shift', async () => {
+      const dropped = { ...recorded(), updateDrawer: () => undefined };
+      const result = await applyBaseplateCall(prepareBaseplateCall(call(SHIFTED)), dropped);
+      expect(result).toMatchObject({ outcome: 'refused', path: null });
+      expect(layout().baseplateParams?.paddingFront).toBe(0);
+      expect(staged()).toEqual([]);
+      expect(useHistoryStore.getState().past).toHaveLength(0);
     });
   });
 

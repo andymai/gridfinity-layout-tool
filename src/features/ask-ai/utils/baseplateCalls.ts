@@ -1,10 +1,15 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
 import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
-import type { SettingDiff } from '@/agent/changes/baseplateChanges';
+import type { DrawerShiftContext, SettingDiff } from '@/agent/changes/baseplateChanges';
+import { sameSettings } from '@/agent/changes/settingsPatch';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { isRealLayoutId } from '@/core/constants';
+import { STAGING_ID, isRealLayoutId } from '@/core/constants';
+import { batch } from '@/core/cqrs';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { useLayoutStore } from '@/core/store';
+import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 
@@ -29,6 +34,15 @@ function ownLayout(): { id: string; layout: Layout } | null {
 
 const settingsOf = (layout: Layout): StoredBaseplateParams =>
   layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+
+const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
+  drawer: layout.drawer,
+  gridUnitMm: layout.gridUnitMm,
+  gridUnitMmY: effectiveGridUnitMmY(layout),
+});
+
+const prepareOn = (layout: Layout, input: unknown) =>
+  prepareBaseplateChanges(settingsOf(layout), input, layout.drawer, shiftContextOf(layout));
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -63,7 +77,7 @@ export function prepareBaseplateCall(call: BrowserCall): PreparedCall {
     data: empty,
   };
   if (open === null) return { ...base, unavailable: true };
-  const prepared = prepareBaseplateChanges(settingsOf(open.layout), call.input, open.layout.drawer);
+  const prepared = prepareOn(open.layout, call.input);
   // The app refused the changes, so the reader has nothing to decide: they go back at once.
   if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
   const data: BaseplateCallData = { ...empty, changes: prepared.changes, params: prepared.params };
@@ -81,13 +95,59 @@ export function currentBaseplateChange(call: PreparedCall) {
   const data = call.data as BaseplateCallData | null;
   const open = ownLayout();
   if (data === null || open === null || open.id !== data.layoutId) return null;
-  return prepareBaseplateChanges(settingsOf(open.layout), data.input, open.layout.drawer);
+  return prepareOn(open.layout, data.input);
+}
+
+type DrawerUpdate = Parameters<Mutations['updateDrawer']>[0];
+type GridShift = { readonly x: number; readonly y: number };
+
+// drawer.update clamps to a limit that prepare checked with a 1e-9 slack.
+const SHIFT_SLACK_MM = 1e-6;
+
+function shiftUpdate(layout: Layout, shift: GridShift | undefined): DrawerUpdate | null {
+  if (shift === undefined) return null;
+  const { gridShiftX = 0, gridShiftY = 0 } = layout.drawer;
+  const update: DrawerUpdate = {
+    ...(shift.x === gridShiftX ? {} : { gridShiftX: mm(shift.x) }),
+    ...(shift.y === gridShiftY ? {} : { gridShiftY: mm(shift.y) }),
+  };
+  return Object.keys(update).length === 0 ? null : update;
+}
+
+const shiftStored = (layout: Layout, shift: GridShift): boolean =>
+  Math.abs((layout.drawer.gridShiftX ?? 0) - shift.x) <= SHIFT_SLACK_MM &&
+  Math.abs((layout.drawer.gridShiftY ?? 0) - shift.y) <= SHIFT_SLACK_MM;
+
+/**
+ * The params write stashes bins by the new padding on the old shift, which
+ * can drop a bin that the new shift keeps. Puts such bins back where they were.
+ */
+function restoreKeptBins(before: Layout, mutations: Mutations): boolean {
+  const after = useLayoutStore.getState().layout;
+  const displaced = new Set(
+    computeDisplacedBins(
+      before.bins,
+      after.drawer,
+      after.baseplateParams,
+      after.gridUnitMm,
+      effectiveGridUnitMmY(after)
+    )
+  );
+  const placed = new Map(
+    before.bins.filter((bin) => bin.layerId !== STAGING_ID).map((bin) => [bin.id, bin])
+  );
+  return after.bins.every((bin) => {
+    const was = placed.get(bin.id);
+    if (bin.layerId !== STAGING_ID || was === undefined || displaced.has(bin.id)) return true;
+    return mutations.moveBinFromStaging(bin.id, was.layerId, was.x, was.y).ok;
+  });
 }
 
 /**
- * Applies baseplate changes that the reader approved, as one layout command
- * and one Undo step. The changes run again on the settings as they are now,
- * so an edit since the card showed cannot slip past the checks.
+ * Applies baseplate changes that the reader approved, as one Undo step. The
+ * changes run again on the settings as they are now, so an edit since the
+ * card showed cannot slip past the checks. The params go first, so the shift
+ * clamp of drawer.update sees the new padding.
  */
 export function applyBaseplateCall(
   call: PreparedCall,
@@ -97,12 +157,33 @@ export function applyBaseplateCall(
   const open = ownLayout();
   if (open === null) return Promise.reject(new Error('No layout of the reader is open.'));
   if (open.id !== data.layoutId) return Promise.resolve(refusal(OTHER_LAYOUT));
-  const prepared = prepareBaseplateChanges(settingsOf(open.layout), data.input, open.layout.drawer);
+  const prepared = prepareOn(open.layout, data.input);
   if (prepared.kind === 'refused') return Promise.resolve(prepared.data);
-  const before = useLayoutStore.getState().layout;
-  mutations.setBaseplateParams(prepared.params);
-  if (useLayoutStore.getState().layout === before) {
+  const before = open.layout;
+  const writeParams = !sameSettings(before.baseplateParams, prepared.params);
+  const shift = shiftUpdate(before, prepared.shift);
+  if (!writeParams && shift === null) {
+    return Promise.resolve(refusal('The settings already have these values. Nothing changed.'));
+  }
+  const topStep = useHistoryStore.getState().past.at(-1);
+  const landed = batch(() => {
+    if (writeParams) mutations.setBaseplateParams(prepared.params);
+    if (shift === null) return true;
+    mutations.updateDrawer(shift);
+    return restoreKeptBins(before, mutations);
+  });
+  const after = useLayoutStore.getState().layout;
+  if (after === before) {
     return Promise.resolve(refusal('The app did not take the changes. Nothing changed.'));
+  }
+  if (!landed || (prepared.shift !== undefined && !shiftStored(after, prepared.shift))) {
+    const history = useHistoryStore.getState();
+    if (history.past.at(-1) !== topStep) history.undo();
+    return Promise.resolve(
+      refusal(
+        'The app did not take the grid shift as given, so it undid the change. Nothing changed.'
+      )
+    );
   }
   return Promise.resolve({ outcome: 'applied' });
 }

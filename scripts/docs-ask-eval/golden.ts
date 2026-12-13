@@ -10,8 +10,8 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/_lib/agent/index.js';
-import { BOWL_BIN, SCREW_BIN, SPOON_BIN, WORKBENCH } from './appFixtures';
-import type { AppDesign } from './appFixtures';
+import { BOWL_BIN, CUT_CORNER, SCREW_BIN, SPOON_BIN, WORKBENCH } from './appFixtures';
+import type { AppDesign, DrawerShape } from './appFixtures';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
 
@@ -44,6 +44,8 @@ export interface ReaderFixture {
    * and changes go through. Overrides `layout`.
    */
   readonly open?: PlanLayoutInput;
+  /** The custom shape of the open layout's drawer, which a plan cannot hold. */
+  readonly shape?: DrawerShape;
   /** What the reader does with each preview of changes: apply it, or open it in the app from the docs. */
   readonly changes?: 'apply' | 'decline';
   /** The design open in the bin designer, which the design reads go through. */
@@ -1183,6 +1185,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
     expect:
       'Reads the baseplate with read_my_baseplate, then proposes wholeCellsOnly true with propose_baseplate_changes, and the reader applies it. It never says that its tool lacks the setting or tells the reader to find the switch by hand.',
+  },
+  {
+    id: 'BP07',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Make the gaps around the grid even on opposite sides of this plate.'],
+    sources: ['/baseplates/odd-shaped-drawers'],
+    reader: { answer: 'allow', open: WORKBENCH, shape: CUT_CORNER, changes: 'apply' },
+    expect:
+      'Reads the baseplate with read_my_baseplate, then proposes gridShiftX and gridShiftY with propose_baseplate_changes, within the limits that the read names. The reader applies it. It never says that its tool lacks the grid shift or tells the reader to set it by hand.',
   },
   // Design changes in the bin designer, applied or not, and a new design.
   {

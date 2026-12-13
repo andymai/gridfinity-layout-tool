@@ -73,7 +73,7 @@ export const baseplateAdapter: AskAiAdapter = {
     if (!isBaseplateCall(call)) return;
     // On the settings as they are now, and only on the card's own layout, as Apply runs it.
     const prepared = currentBaseplateChange(call);
-    if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params);
+    if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params, prepared.shift ?? null);
   },
   clearPreview: () => setBaseplatePreview(null),
   check: () => {

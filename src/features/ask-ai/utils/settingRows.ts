@@ -54,6 +54,14 @@ const GROUP_OF: Readonly<Record<string, SettingGroup>> = {
   cornerRadii: 'shape',
   fractionalEdgeX: 'shape',
   fractionalEdgeY: 'shape',
+  gridShiftX: 'shape',
+  gridShiftY: 'shape',
+};
+
+// The drawer's settings that a baseplate change carries, under the labels of their own steppers.
+const DRAWER_LABELS: Readonly<Partial<Record<string, string>>> = {
+  gridShiftX: 'drawerShape.gridAlignment.shiftX',
+  gridShiftY: 'drawerShape.gridAlignment.shiftY',
 };
 
 export interface SettingRow {
@@ -97,6 +105,8 @@ function pathLabel(head: string, rest: readonly string[]): string {
 /** The panel's own label for a setting where it has one, or its key in plain words. */
 export function settingLabel(path: string, t: TFunction): string {
   const [key, ...rest] = path.split('.');
+  const drawer = DRAWER_LABELS[key];
+  if (drawer !== undefined) return pathLabel(t(drawer), rest);
   const own = `baseplate.${key}`;
   const label = t(own);
   return pathLabel(label === own ? named(key) : label, rest);

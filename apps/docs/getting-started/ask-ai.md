@@ -66,7 +66,7 @@ Answers can be wrong. Check each change before you apply it, and check each size
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Layout editor       | Plan a drawer from its size. Add, move, resize, rename and delete bins. Set what a bin holds. Put bins in the stash. Add categories and layers. Link bins to a design. Resize the grid. |
 | Bin designer        | Change the settings of the open design, or start a new design. Add, change, arrange and remove pockets. Add a tool set. Cut a pocket for a tool in a photo.                             |
-| Baseplate generator | Change the baseplate settings of the open layout.                                                                                                                                       |
+| Baseplate generator | Change the baseplate settings of the open layout. Shift the grid inside a drawer with a custom shape, such as for even gaps on opposite sides.                                          |
 | Any tool            | Change the theme, the accent color, the UI density and the background behind the 3D preview.                                                                                            |
 
 You can ask from any tool. When a change is for another tool, the app opens that tool and shows the change there: the layout editor for a layout change, the baseplate generator for a baseplate change, and the bin designer for a new design. An appearance change opens no tool. For a change to a design that you have already, open the design in the bin designer first.

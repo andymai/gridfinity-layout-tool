@@ -18,15 +18,18 @@ import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
-import { binId, gridUnits, layoutId, mm } from '@/core/types';
-import type { Layout, StoredBaseplateParams } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
   showAppearancePreview,
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
-import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import {
+  isPreviewShowing,
+  useBaseplatePageStore,
+} from '@/features/baseplate/store/baseplatePageStore';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
@@ -291,6 +294,18 @@ const layoutSubject: HostileSubject = {
   previews: () => counts.previews + (useProposedBins.getState().proposal ? 1 : 0),
 };
 
+const L_DRAWER: DrawerOutline = {
+  vertices: [
+    { x: 0, y: 0 },
+    { x: 420, y: 0 },
+    { x: 420, y: 168 },
+    { x: 210, y: 168 },
+    { x: 210, y: 336 },
+    { x: 0, y: 336 },
+  ],
+  authoring: { kind: 'pen' },
+};
+
 const plate: StoredBaseplateParams = {
   ...DEFAULT_BASEPLATE_PARAMS,
   paddingAnchor: 'c',
@@ -309,6 +324,7 @@ const baseplateSubject: HostileSubject = {
       value: { enabled: true, diameter: 4, headStyle: 'counterbore', screwsPerPiece: 2 },
     },
     { path: 'splitOverride', value: { cols: [4, 6], rows: [3, 5] } },
+    { path: 'gridShiftX', value: 4 },
   ],
   input: settingsInput({}),
   named: settingNamed,
@@ -333,8 +349,18 @@ const baseplateSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     useHistoryStore.getState().clear();
-    useBaseplatePageStore.setState({ previewParams: null });
-    openLayout(createTestLayout({ baseplateParams: plate }));
+    useBaseplatePageStore.setState({ previewParams: null, previewGridShift: null });
+    openLayout(
+      createTestLayout({
+        baseplateParams: plate,
+        drawer: {
+          width: gridUnits(10),
+          depth: gridUnits(8),
+          height: heightUnits(12),
+          outline: L_DRAWER,
+        },
+      })
+    );
     resetCounts();
   },
   run: (calls, beforeApply) =>
@@ -348,7 +374,7 @@ const baseplateSubject: HostileSubject = {
     ),
   retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
   writes: () => counts.writes,
-  previews: () => counts.previews + (useBaseplatePageStore.getState().previewParams ? 1 : 0),
+  previews: () => counts.previews + (isPreviewShowing(useBaseplatePageStore.getState()) ? 1 : 0),
 };
 
 let appearanceWrites = 0;
