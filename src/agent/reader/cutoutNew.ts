@@ -138,7 +138,7 @@ function addKnifeSlot(
   const given = PRESET_FIELDS.filter((field) => Object.hasOwn(value as object, field));
   if (given.length > 0)
     return err(
-      `A knife slot takes its ${given.join(', ')} from its preset. Leave them out, or choose another preset.`
+      `A knife slot takes width, depth and cutDepth from its preset. Leave out ${given.join(' and ')}, or choose another preset.`
     );
   const slot = newKnifeSlot.safeParse(value);
   if (!slot.success)

@@ -1810,10 +1810,10 @@ describe('a new knife slot', () => {
 
   it('refuses the sizes that the preset sets', () => {
     expect(reasonOf({ ...slot, width: 60 })).toBe(
-      'A knife slot takes its width from its preset. Leave them out, or choose another preset.'
+      'A knife slot takes width, depth and cutDepth from its preset. Leave out width, or choose another preset.'
     );
     expect(reasonOf({ ...slot, depth: 3, cutDepth: 20 })).toBe(
-      'A knife slot takes its depth, cutDepth from its preset. Leave them out, or choose another preset.'
+      'A knife slot takes width, depth and cutDepth from its preset. Leave out depth and cutDepth, or choose another preset.'
     );
   });
 
