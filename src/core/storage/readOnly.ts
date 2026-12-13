@@ -169,8 +169,10 @@ const positive = (value: unknown, fallback: number): number =>
 /** The printer and unit settings, with the app's defaults where a field is missing. */
 export function readPrinterSettings(): Result<PrinterSettings, StorageUnavailableError> {
   const read = readLocal(SETTINGS_STORAGE_KEY);
-  if (!isOk(read)) return read;
-  const stored = read.value;
+  return isOk(read) ? ok(printerSettingsFrom(read.value)) : read;
+}
+
+export function printerSettingsFrom(stored: unknown): PrinterSettings {
   const saved = (typeof stored === 'object' && stored !== null ? stored : {}) as Record<
     string,
     unknown
@@ -181,7 +183,7 @@ export function readPrinterSettings(): Result<PrinterSettings, StorageUnavailabl
       : {}
   ) as Record<string, unknown>;
   const bedWidth = positive(saved.defaultPrintBedSize, DEFAULT_SETTINGS.defaultPrintBedSize);
-  return ok({
+  return {
     measureUnit: isLengthUnit(saved.measureUnit) ? saved.measureUnit : DEFAULT_SETTINGS.measureUnit,
     printBedMm: { width: bedWidth, depth: positive(saved.defaultPrintBedDepth, bedWidth) },
     gridUnitMm: positive(saved.defaultGridUnitMm, DEFAULT_SETTINGS.defaultGridUnitMm),
@@ -198,5 +200,5 @@ export function readPrinterSettings(): Result<PrinterSettings, StorageUnavailabl
           : null,
       currency: isCurrencyCode(print.currency) ? print.currency : null,
     },
-  });
+  };
 }

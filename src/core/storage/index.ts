@@ -164,5 +164,5 @@ export {
 } from './libraryFolders';
 
 // Reads for pages outside the app, such as the docs. They never write.
-export { readLayout, readLibraryIndex, readPrinterSettings } from './readOnly';
+export { printerSettingsFrom, readLayout, readLibraryIndex, readPrinterSettings } from './readOnly';
 export type { PrinterSettings } from './readOnly';
