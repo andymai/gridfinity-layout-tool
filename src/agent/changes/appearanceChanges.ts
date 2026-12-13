@@ -11,7 +11,6 @@ import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
-/** The catalog's values: its `UserSettings` keys, and each Labs switch as on or off. */
 export type AppearanceSettings = Pick<UserSettings, UserSetting> & Record<LabsSetting, boolean>;
 
 const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {

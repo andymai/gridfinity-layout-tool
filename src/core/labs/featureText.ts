@@ -1,4 +1,4 @@
-import type { FeatureFlag } from '@/core/labs';
+import type { FeatureFlag } from './types';
 
 export function featureText(
   feature: FeatureFlag,

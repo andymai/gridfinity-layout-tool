@@ -69,7 +69,7 @@ export type SettingsCatalogEntry =
       /** The values in words, for the tool's description and its refusals. */
       readonly takes: string;
     })
-  /** A Labs switch: true or false, kept in the Labs store, under its feature card's name. */
+  /** Kept in the Labs store, not `UserSettings`, and labelled with its feature card's name. */
   | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId });
 
 export const SETTINGS_CATALOG = [
@@ -194,7 +194,6 @@ type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
 export type AppearanceSetting = CatalogEntries['path'];
 export type PreviewableSetting = Extract<CatalogEntries, { readonly previewable: true }>['path'];
 export type LabsSetting = Extract<CatalogEntries, { readonly kind: 'labsFeature' }>['path'];
-/** The catalog settings that live in `UserSettings`. */
 export type UserSetting = Exclude<AppearanceSetting, LabsSetting>;
 
 export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
