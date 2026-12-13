@@ -91,7 +91,15 @@ export {
   formatChangeFindings,
   formatCheckFinding,
 } from './checks';
-export type { ChangeChecks, ChangeFinding, CheckCode, CheckFinding, CheckMode } from './checks';
+export type {
+  ChangeChecks,
+  ChangeFinding,
+  CheckCode,
+  CheckFinding,
+  CheckMode,
+  FindingMember,
+  MemberedFinding,
+} from './checks';
 export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,

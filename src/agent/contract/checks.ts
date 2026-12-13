@@ -60,6 +60,21 @@ export const checkFinding = z
   .strict();
 export type CheckFinding = z.infer<typeof checkFinding>;
 
+/**
+ * One bin, pocket or piece in a finding. `mm` is its own margin, where
+ * smaller is worse: a reach or a missed depth is negative.
+ */
+export interface FindingMember {
+  readonly id: string;
+  readonly mm?: number;
+}
+
+/** A finding with all of its members, which the browser keeps to compare two runs. */
+export interface MemberedFinding {
+  readonly finding: CheckFinding;
+  readonly members: readonly FindingMember[];
+}
+
 export const changeFinding = checkFinding.extend({ added: z.boolean() }).strict();
 export type ChangeFinding = z.infer<typeof changeFinding>;
 

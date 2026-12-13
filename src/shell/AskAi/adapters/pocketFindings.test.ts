@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { addedFindings } from '@/agent/changes/findingDiff';
 import { checkFinding } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { useDesignerStore } from '@/features/bin-designer';
@@ -9,7 +10,7 @@ import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
-import { pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
+import { pocketFindingMembers, pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
 
 type Settings = Record<string, unknown>;
 
@@ -123,6 +124,64 @@ describe('pocketFindings', () => {
     expect(findings.map((finding) => finding.code)).not.toContain('pocketsTooClose');
     expect(findings.map((finding) => finding.code)).not.toContain('pocketNearWall');
     for (const found of findings) expect(checkFinding.safeParse(found).success).toBe(true);
+  });
+
+  it('keeps each pocket id with its own margin, a reach as negative', () => {
+    const live = design([
+      pocket('a', 10, 10, { label: 'Pliers' }),
+      pocket('b', 28, 10),
+      pocket('c', 80, 0.5, { chamferWidth: 2 }),
+    ]);
+    const params: BinParams = {
+      ...live,
+      cutoutConfig: {
+        ...live.cutoutConfig,
+        spacing: { keepApart: true, gapMm: 1, measureFrom: 'feature' },
+      },
+    };
+    const membered = pocketFindingMembers(params);
+    expect(membered.map((one) => one.finding)).toEqual(pocketFindings(params));
+    expect(membered).toContainEqual(
+      expect.objectContaining({
+        members: [
+          { id: 'a', mm: expect.closeTo(-2, 9) },
+          { id: 'b', mm: expect.closeTo(-2, 9) },
+        ],
+      })
+    );
+    expect(membered).toContainEqual(
+      expect.objectContaining({ members: [{ id: 'c', mm: expect.closeTo(-1.5, 9) }] })
+    );
+  });
+
+  describe('compared by addedFindings', () => {
+    const apart = (bx: number): BinParams => {
+      const live = design([pocket('a', 10, 10), pocket('b', bx, 10)]);
+      return {
+        ...live,
+        cutoutConfig: {
+          ...live.cutoutConfig,
+          spacing: { keepApart: true, gapMm: 5, measureFrom: 'hole' },
+        },
+      };
+    };
+
+    it('marks a gap that shrinks within the hundredths shown', () => {
+      const before = pocketFindingMembers(apart(33.003));
+      const after = pocketFindingMembers(apart(33.001));
+      expect(after.map((one) => one.finding)).toEqual(before.map((one) => one.finding));
+      expect(addedFindings(before, after).map((one) => one.finding.code)).toEqual([
+        'pocketsTooClose',
+      ]);
+    });
+
+    it('does not mark float noise that tips the shown gap across a half-hundredth', () => {
+      const before = pocketFindingMembers(apart(33.0050000001));
+      const after = pocketFindingMembers(apart(33.0049999999));
+      expect(before[0]?.finding.mm).toBe(3.01);
+      expect(after[0]?.finding.mm).toBe(3);
+      expect(addedFindings(before, after)).toEqual([]);
+    });
   });
 
   it('gives the deepest overlap of several as the worst', () => {

@@ -1,4 +1,4 @@
-import type { CheckFinding } from '@/agent/contract';
+import type { CheckFinding, MemberedFinding } from '@/agent/contract';
 import { isOk } from '@/core/result';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
@@ -41,4 +41,16 @@ export function checkDesignOnBed(
     findings.push({ code: 'needsSplit', severity: 'warning', mm: bedWidthMm });
   }
   return findings;
+}
+
+/** {@link checkDesignOnBed} for a comparison of two runs, which keys each finding by its code and `key`. */
+export function checkDesignOnBedMembers(
+  params: BinParams,
+  bedWidthMm: number,
+  bedDepthMm: number
+): MemberedFinding[] {
+  return checkDesignOnBed(params, bedWidthMm, bedDepthMm).map((finding) => ({
+    finding,
+    members: [],
+  }));
 }

@@ -6,7 +6,7 @@ import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageS
 import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
-import { baseplateAdapter, checkBaseplate } from './baseplateAdapter';
+import { baseplateAdapter, checkBaseplate, checkBaseplateMembers } from './baseplateAdapter';
 
 beforeEach(() => {
   resetAllStores();
@@ -73,6 +73,22 @@ describe('the baseplate adapter', () => {
     const findings = checkBaseplate();
     expect(findings[0]).toMatchObject({ code: 'pieceOverBed', severity: 'problem', count: 1 });
     expect(findings[1]).toEqual({ code: 'plateOverDrawer', severity: 'problem', mm: 8 });
+  });
+
+  it('checks proposed settings when given, and keeps the label of each piece', () => {
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(100) },
+    }));
+    const proposed = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(4)], rows: [gridUnits(3)] },
+    };
+    const live = checkBaseplate();
+    expect(live.map((finding) => finding.code)).not.toContain('pieceOverBed');
+    expect(checkBaseplate(proposed)[0]).toMatchObject({ code: 'pieceOverBed', count: 1 });
+    const [piece] = checkBaseplateMembers(proposed);
+    expect(piece?.members).toEqual([{ id: piece?.finding.names?.[0] }]);
+    expect(checkBaseplateMembers().map((one) => one.finding)).toEqual(live);
   });
 
   it('has nothing to check without a layout of the reader', async () => {
