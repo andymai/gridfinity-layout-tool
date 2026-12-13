@@ -6,7 +6,7 @@ import { capFromEnv, countToday } from '../dailyCount.js';
 import { appOrigin } from '../docsAsk/origin.js';
 import { logger } from '../logger.js';
 import { accountInstructions } from './accountInstructions.js';
-import { trackServer, withMcpAnalytics } from './analytics.js';
+import { sessionTokenFor, trackServer, withMcpAnalytics } from './analytics.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { mcpCallsKey } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
@@ -95,12 +95,13 @@ const mcp = createMcpHandler(
 
 // Vercel parsed the body already, and the SDK takes it as `parsedBody`, so the
 // web request carries the headers only.
-function webRequest(req: VercelRequest, path: string): Request {
+function webRequest(req: VercelRequest, path: string, sessionToken: string | null): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
     if (value === undefined || name === 'content-length') continue;
     headers.set(name, Array.isArray(value) ? value.join(', ') : value);
   }
+  if (sessionToken) headers.set('mcp-session-id', sessionToken);
   return new Request(`${appOrigin()}${path}`, { method: 'POST', headers });
 }
 
@@ -154,8 +155,9 @@ export function mcpDoor(door: McpDoor) {
       const recorded = count <= EVENT_CEILING;
       const call = recorded ? toolCallIn(message, TOOL_NAMES) : null;
       const start = performance.now();
+      const sessionToken = recorded ? sessionTokenFor(message, req.headers) : null;
       const serve = async () => {
-        const response = await mcp.fetch(webRequest(req, door.path), {
+        const response = await mcp.fetch(webRequest(req, door.path, sessionToken), {
           parsedBody: body,
           ...(authInfo ? { authInfo } : {}),
         });
@@ -173,6 +175,7 @@ export function mcpDoor(door: McpDoor) {
       }
       res.statusCode = response.status;
       response.headers.forEach((value, name) => res.setHeader(name, value));
+      if (sessionToken) res.setHeader('mcp-session-id', sessionToken);
       res.end(text);
       return undefined;
     } catch (error) {

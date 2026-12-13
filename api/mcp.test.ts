@@ -92,8 +92,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+interface ToolClient {
+  listTools(): Promise<{ tools: unknown[] }>;
+  callTool(call: { name: string; arguments: Record<string, unknown> }): Promise<unknown>;
+  close(): Promise<void>;
+}
+
 interface SentEvent {
   readonly event: string;
+  readonly session_id?: string;
   readonly properties: Record<string, unknown>;
   readonly options?: Record<string, unknown>;
 }
@@ -346,48 +353,73 @@ describe('the MCP server', () => {
   });
 
   it('sends no events past the daily event ceiling', async () => {
-    mocks.count = 2_000;
-    const client = await connect();
-    await client.callTool({
-      name: 'drawer_fit',
-      arguments: { widthMm: 300, depthMm: 200 },
-    });
-    await client.close();
-    expect(mocks.events).toEqual([]);
-  });
-
-  it('sends PostHog a $mcp_tool_call without payloads, and leaves tools and results as they are', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'b0a1d2e3f4');
-    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', '');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
     const sent = holdPostHogBatches();
-    const listAndCall = async () => {
+    const callFit = async () => {
       const client = await connect();
-      const { tools } = await client.listTools();
-      const fit = await client.callTool({
+      await client.callTool({
         name: 'drawer_fit',
         arguments: { widthMm: 300, depthMm: 200 },
       });
       await client.close();
-      return { tools, fit };
     };
-    const untracked = await listAndCall();
-    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
-    const tracked = await listAndCall();
-
-    expect(tracked).toEqual(untracked);
+    mocks.count = 2_000;
+    await callFit();
+    expect(mocks.events).toEqual([]);
+    // A call under the ceiling flushes after the one above, so its event is the only one.
+    mocks.count = 0;
+    await callFit();
     await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
-    const call = sent.find((e) => e.event === '$mcp_tool_call');
-    expect(call?.properties).toMatchObject({
-      $mcp_tool_name: 'drawer_fit',
-      $mcp_is_error: false,
-      $mcp_server_name: 'gridfinity-layout-tool',
-      $mcp_server_build: 'b0a1d2e3f4',
-    });
-    expect(call?.options).toEqual({ process_person_profile: false });
-    expect(call?.properties).not.toHaveProperty('$mcp_parameters');
-    expect(call?.properties).not.toHaveProperty('$mcp_response');
+    expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
   });
+
+  it.each([
+    // 2026-07-28 has no protocol session, so its list and its call are two.
+    { era: '2026-07-28', open: connect, clientName: 'test-client', sessions: 2 },
+    { era: '2025-11-25', open: connectLegacy, clientName: 'legacy-client', sessions: 1 },
+  ] satisfies {
+    era: string;
+    open: () => Promise<ToolClient>;
+    clientName: string;
+    sessions: number;
+  }[])(
+    'sends PostHog each tool call on $era without payloads, and leaves tools and results as they are',
+    async ({ open, clientName, sessions }) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'b0a1d2e3f4');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', '');
+      const sent = holdPostHogBatches();
+      const listAndCall = async () => {
+        const client = await open();
+        const { tools } = await client.listTools();
+        const fit = await client.callTool({
+          name: 'drawer_fit',
+          arguments: { widthMm: 300, depthMm: 200 },
+        });
+        await client.close();
+        return { tools, fit };
+      };
+      const untracked = await listAndCall();
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const tracked = await listAndCall();
+
+      expect(tracked).toEqual(untracked);
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      const call = sent.find((e) => e.event === '$mcp_tool_call');
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'drawer_fit',
+        $mcp_is_error: false,
+        $mcp_client_name: clientName,
+        $mcp_server_name: 'gridfinity-layout-tool',
+        $mcp_server_build: 'b0a1d2e3f4',
+      });
+      expect(call?.options).toEqual({ process_person_profile: false });
+      expect(call?.properties).not.toHaveProperty('$mcp_parameters');
+      expect(call?.properties).not.toHaveProperty('$mcp_response');
+      expect(new Set(sent.map((e) => e.session_id)).size).toBe(sessions);
+    }
+  );
 
   it('refuses a batch, so one request is at most one tool call', async () => {
     const toolCall = (id: number) => ({
