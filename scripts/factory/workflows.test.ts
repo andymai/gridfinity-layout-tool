@@ -171,6 +171,13 @@ describe('the worker prompt', () => {
       "`git diff main...HEAD -- '*.ts' '*.tsx' '*.vue' | rg '^\\+\\s*(//|/\\*|\\*)'`"
     );
   });
+
+  it('lists added relative imports under src with a command that a markdown formatter left intact', () => {
+    const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
+    expect(prompt).toContain(
+      "`git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg \"^\\+.*(from |import |import\\()'\\.{1,2}/\"`"
+    );
+  });
 });
 
 describe("the agent's allow list", () => {
