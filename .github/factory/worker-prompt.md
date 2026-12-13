@@ -5,7 +5,7 @@ Your task is in .factory/brief.md: a GitHub issue and its comments from trusted 
 1. Read CLAUDE.md, the software-factory skill, and each skill in .claude/skills that matches the task.
 2. Work on the current branch, which the run made for this task. Do not fetch, merge, rebase, or push, and do not open a pull request. A later job publishes your commits.
 3. Use only the brief, this repository, and its installed packages. You have no web or GitHub access.
-4. Reproduce a bug before you fix it. Write each test that the acceptance criteria name, and make sure that it fails before your change and passes after it. To run a test without your change, use git stash push -- <source files>, then git stash pop.
+4. Reproduce a bug before you fix it. Write each test that the acceptance criteria name before you change the source, and run it: it must fail. Then make the change, and run the test again: it must pass. Do not use git stash, which fails in this sandbox.
 5. Do not weaken an existing test, snapshot, or fixture to make your change pass. If an old expectation is wrong, give the reason in the PR body.
 6. Run pnpm run typecheck, pnpm run lint, and the test files for the code that you changed (pnpm run test:run <path>).
 7. Commit with conventional commit messages. Do not use --no-verify. When the pre-commit hook fails, fix the cause.
