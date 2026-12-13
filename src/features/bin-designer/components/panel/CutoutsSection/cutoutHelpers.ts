@@ -326,7 +326,6 @@ export function createDefaultCutout(
       y,
       quarterTurns: 0,
     });
-    // A drawn knife slot keeps the box the user drew.
     if (slot) return { ...slot, width, depth };
   }
   const cutDepth = 5;
