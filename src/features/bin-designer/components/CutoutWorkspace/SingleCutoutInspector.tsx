@@ -229,6 +229,7 @@ export function SingleCutoutInspector({
                 </p>
               ) : (
                 <CutoutDepthControl
+                  withTip
                   cutouts={[live]}
                   maxCutDepth={maxCutDepth}
                   onUpdate={(updates) => {

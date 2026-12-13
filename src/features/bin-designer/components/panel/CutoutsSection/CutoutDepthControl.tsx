@@ -39,6 +39,8 @@ export interface CutoutDepthControlProps {
   readonly modes?: readonly CutoutDepthMode[];
   /** Caption for the depth field, when it is not the pocket's own depth. */
   readonly label?: string;
+  /** Off in a list of tools and on a split's side B, where the dot would repeat. */
+  readonly withTip?: boolean;
 }
 
 function sharedNumber(values: readonly number[]): number | null {
@@ -55,6 +57,7 @@ export function CutoutDepthControl({
   variant = 'field',
   modes: offered = CUTOUT_DEPTH_MODES,
   label,
+  withTip = false,
 }: CutoutDepthControlProps) {
   const t = useTranslation();
   const params = useDesignerStore((s) => s.params);
@@ -132,7 +135,7 @@ export function CutoutDepthControl({
             );
           })}
         </div>
-        <FeatureTip tip="cutoutDepth" feature={t('binDesigner.cutouts.depthMode')} />
+        {withTip && <FeatureTip tip="cutoutDepth" feature={t('binDesigner.cutouts.depthMode')} />}
       </div>
       {(mode === 'fixed' || mode === null) && depthField}
       {mode === 'floor' && (

@@ -522,6 +522,7 @@ export function InspectorContent({
             {!throughOnly && (
               <>
                 <CutoutDepthControl
+                  withTip
                   cutouts={selectedCutouts.map((c) => ({ ...c, ...preview.get(c.id) }))}
                   maxCutDepth={maxCutDepth}
                   onUpdate={(updates) => onUpdateBatch?.(updates)}

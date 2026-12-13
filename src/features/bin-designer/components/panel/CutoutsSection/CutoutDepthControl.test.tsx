@@ -81,13 +81,26 @@ describe('CutoutDepthControl', () => {
   });
 
   it('plays a clip of the three modes from the dot beside them', () => {
-    renderControl([pocket()]);
+    render(
+      <CutoutDepthControl
+        withTip
+        cutouts={[pocket()]}
+        maxCutDepth={16.25}
+        onUpdate={vi.fn()}
+        disabled={false}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Watch a clip: Depth mode' }));
     expect(
       screen.getByText(
         'Cut to a set depth, keep a set floor under the pocket, or cut through the bottom.'
       )
     ).toBeInTheDocument();
+  });
+
+  it('leaves the dot out where it would repeat', () => {
+    renderControl([pocket()]);
+    expect(screen.queryByRole('button', { name: 'Watch a clip: Depth mode' })).toBeNull();
   });
 
   it('says where a through cut opens', () => {

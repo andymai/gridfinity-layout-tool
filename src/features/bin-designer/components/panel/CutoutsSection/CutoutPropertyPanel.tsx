@@ -115,6 +115,7 @@ export function CutoutPropertyPanel({
             </>
           )}
           <CutoutDepthControl
+            withTip
             variant="slider"
             cutouts={[cutout]}
             maxCutDepth={maxCutDepth}
