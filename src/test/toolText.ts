@@ -1,4 +1,3 @@
-/** A tool as the model receives it: its description and its input JSON schema. */
 export interface ToolWithSchema {
   readonly description?: string;
   readonly input_schema: unknown;
@@ -20,17 +19,12 @@ function descriptions(node: unknown, out: string[]): void {
   }
 }
 
-/** The text that the model reads for one tool: its description and each description in its input schema. */
 export function toolText(tool: ToolWithSchema): string {
   const out: string[] = tool.description === undefined ? [] : [tool.description];
   descriptions(tool.input_schema, out);
   return out.join('\n');
 }
 
-/**
- * The dotted path of each property in a JSON schema whose schema names no
- * type, enum, anyOf or properties, so the schema leaves its value open.
- */
 export function untypedProperties(schema: unknown, at = ''): string[] {
   if (Array.isArray(schema)) return schema.flatMap((item) => untypedProperties(item, at));
   if (typeof schema !== 'object' || schema === null) return [];
