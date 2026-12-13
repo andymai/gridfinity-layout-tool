@@ -7,13 +7,14 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   SETTINGS_CATALOG,
+  isSpaceMouseSetting,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
   proposeCutoutChangesData,
   proposeDesignChangesData,
 } from '@/agent/contract';
-import type { SettingsCatalogEntry } from '@/agent/contract';
+import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/contract';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -38,7 +39,9 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import { catalogPatch } from '@/shared/schema/settingsCatalog';
+import { USER_SETTINGS_PATHS, catalogPatch } from '@/shared/schema/settingsCatalog';
+import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
+import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import {
@@ -490,21 +493,28 @@ const appearanceSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
+    const resting = CATALOG.map((entry) => [entry.path, restingValue(entry)] as const);
     const settings = useSettingsStore.getState();
-    settings.updateSettings(
-      catalogPatch(
-        settings.settings,
-        Object.fromEntries(CATALOG.map((entry) => [entry.path, restingValue(entry)]))
-      )
+    settings.updateSettings(catalogPatch(settings.settings, Object.fromEntries(resting)));
+    writeSpaceMouseCatalog(
+      Object.fromEntries(
+        resting.filter(([path]) => isSpaceMouseSetting(path))
+      ) as Partial<SpaceMouseCatalogValues>
     );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
     const stopSettings = useSettingsStore.subscribe((state, before) => {
+      const spaceMouse = readSpaceMouseCatalog();
       const labs = useLabsStore.getState().preferences;
-      const now = catalogSettings(state.settings, labs);
-      const was = catalogSettings(before.settings, labs);
-      if (SETTINGS_CATALOG.some(({ path }) => now[path] !== was[path])) appearanceWrites += 1;
+      const now = catalogSettings(state.settings, spaceMouse, labs);
+      const was = catalogSettings(before.settings, spaceMouse, labs);
+      if (USER_SETTINGS_PATHS.some((path) => now[path] !== was[path])) appearanceWrites += 1;
+    });
+    const stopSpaceMouse = useSpaceMouseStore.subscribe((state, before) => {
+      if (state.enabled !== before.enabled || state.settings !== before.settings) {
+        appearanceWrites += 1;
+      }
     });
     const stopLabs = useLabsStore.subscribe((state, before) => {
       if (state.preferences.enabledFeatures !== before.preferences.enabledFeatures) {
@@ -513,6 +523,7 @@ const appearanceSubject: HostileSubject = {
     });
     stopAppearanceWatch = () => {
       stopSettings();
+      stopSpaceMouse();
       stopLabs();
     };
   },

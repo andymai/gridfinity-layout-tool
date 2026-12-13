@@ -19,13 +19,15 @@ export {
   LABS_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
+  SPACE_MOUSE_SETTINGS,
   THEMES,
   UI_DENSITIES,
-  USER_SETTINGS,
+  USER_SETTINGS_PATHS,
   catalogEntry,
   catalogTakes,
   isLayoutDefault,
   isPreviewable,
+  isSpaceMouseSetting,
   labsFeatureOf,
 } from '@/shared/schema/settingsCatalog';
 export type {
@@ -35,7 +37,9 @@ export type {
   PreviewableSetting,
   SettingsCatalogEntry,
   SettingsCatalogTab,
-  UserSetting,
+  SpaceMouseCatalogValues,
+  SpaceMouseSetting,
+  UserSettingsPath,
 } from '@/shared/schema/settingsCatalog';
 
 const orList = (items: readonly string[]): string =>

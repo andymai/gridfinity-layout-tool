@@ -1,6 +1,16 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { APPEARANCE_SETTINGS, LABS_SETTINGS, USER_SETTINGS, labsFeatureOf } from '@/agent/contract';
-import type { LabsSetting, ProposeAppearanceChangesData } from '@/agent/contract';
+import {
+  APPEARANCE_SETTINGS,
+  LABS_SETTINGS,
+  SPACE_MOUSE_SETTINGS,
+  USER_SETTINGS_PATHS,
+  labsFeatureOf,
+} from '@/agent/contract';
+import type {
+  LabsSetting,
+  ProposeAppearanceChangesData,
+  SpaceMouseCatalogValues,
+} from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
@@ -13,6 +23,8 @@ import type { UserSettings } from '@/core/store/settings.types';
 import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
+import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
+import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { registerChangeOwner } from '../adapter';
 
 /** What an appearance change carries to the card and to Apply. */
@@ -28,16 +40,21 @@ export const isAppearanceCall = (call: PreparedCall): boolean =>
 
 export const catalogSettings = (
   settings: UserSettings,
+  spaceMouse: SpaceMouseCatalogValues,
   labs: LabsPreferences
 ): AppearanceSettings => ({
-  ...catalogValues(settings),
+  ...catalogValues(settings, spaceMouse),
   ...(Object.fromEntries(
     LABS_SETTINGS.map((path) => [path, resolveFeatureEnabled(labs, labsFeatureOf(path))])
   ) as Record<LabsSetting, boolean>),
 });
 
 const saved = (): AppearanceSettings =>
-  catalogSettings(useSettingsStore.getState().settings, useLabsStore.getState().preferences);
+  catalogSettings(
+    useSettingsStore.getState().settings,
+    readSpaceMouseCatalog(),
+    useLabsStore.getState().preferences
+  );
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -86,7 +103,7 @@ export function showAppearancePreview(call: PreparedCall): void {
   const moved = new Set(prepared.changes.map((change) => change.path));
   setAppearancePreview(
     Object.fromEntries(
-      USER_SETTINGS.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
+      USER_SETTINGS_PATHS.filter((key) => moved.has(key)).map((key) => [key, prepared.next[key]])
     )
   );
 }
@@ -94,6 +111,13 @@ export function showAppearancePreview(call: PreparedCall): void {
 function write(values: AppearanceSettings): Result<void, StorageError> {
   const current = saved();
   const results: Result<void, StorageError>[] = [];
+  const mouse = Object.fromEntries(
+    SPACE_MOUSE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
+      key,
+      values[key],
+    ])
+  );
+  if (Object.keys(mouse).length > 0) results.push(writeSpaceMouseCatalog(mouse));
   // Taken before the switch, so the locale stays in the write whose save result Apply reports.
   const updates = catalogPatch(useSettingsStore.getState().settings, values);
   // setLocale stores the locale that it resolves, which would replace an `auto` written before it.
@@ -143,9 +167,11 @@ export function applyAppearanceCall(call: PreparedCall): ProposeAppearanceChange
 registerChangeOwner('appearance', {
   subscribe: (listener) => {
     const stopSettings = useSettingsStore.subscribe(listener);
+    const stopSpaceMouse = useSpaceMouseStore.subscribe(listener);
     const stopLabs = useLabsStore.subscribe(listener);
     return () => {
       stopSettings();
+      stopSpaceMouse();
       stopLabs();
     };
   },

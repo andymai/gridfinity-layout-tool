@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SettingsCatalogEntry } from '@/agent/contract';
+import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
+import { DEFAULT_SETTINGS as SPACE_MOUSE_DEFAULTS } from '@/shared/spacemouse/constants';
 import { catalogValue, prepareAppearanceChanges } from './appearanceChanges';
 import type { AppearanceSettings } from './appearanceChanges';
 
@@ -100,6 +102,7 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     'labs.show_generation_perf': false,
     'labs.sliding_tray': false,
     'labs.places': false,
+    ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
   };
 
   it.each([
@@ -111,6 +114,8 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     ['measureUnit', 25.4],
     ['highContrast', 'true'],
     ['highContrast', null],
+    ['spaceMouse.sensitivity', '2'],
+    ['spaceMouse.enabled', 'on'],
     ['locale', null],
     ['locale', false],
     ['printSettings.currency', 826],

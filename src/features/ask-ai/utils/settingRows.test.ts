@@ -114,6 +114,36 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it('shows the SpaceMouse settings under General, by the labels of their controls', () => {
+    const groups = catalogRows(
+      [
+        { path: 'spaceMouse.sensitivity', from: 1, to: 0.5 },
+        { path: 'spaceMouse.invert.zoom', from: false, to: true },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'general',
+        label: 'General',
+        rows: [
+          {
+            path: 'spaceMouse.sensitivity',
+            label: 'SpaceMouse › Sensitivity',
+            from: '1',
+            to: '0.5',
+          },
+          {
+            path: 'spaceMouse.invert.zoom',
+            label: 'SpaceMouse › Invert axes › Zoom',
+            from: 'Off',
+            to: 'On',
+          },
+        ],
+      },
+    ]);
+  });
+
   it('shows the measure unit and the start tool under General, with their own words', () => {
     const groups = catalogRows(
       [
