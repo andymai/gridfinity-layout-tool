@@ -3526,6 +3526,8 @@ const en: Record<string, string> = {
   'binDesigner.units.summary': '{grid}mm grid · {height}mm height',
   'binDesigner.printFit.keptWhole':
     'Larger than your {width} × {depth} mm print bed. It exports in one piece.',
+  'binDesigner.printFit.splits':
+    'Larger than your {width} × {depth} mm print bed. It prints in pieces.',
   'binDesigner.printFit.fitsDiagonally':
     'Fits your {width} × {depth} mm print bed laid diagonally. Turn it in your slicer.',
   'binDesigner.printFit.slantTooLarge':

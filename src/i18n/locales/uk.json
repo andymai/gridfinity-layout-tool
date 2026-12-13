@@ -5995,6 +5995,7 @@
   "binDesigner.panel.viewAsRail": "Компактні розділи",
   "common.more": "Більше",
   "binDesigner.printFit.keptWhole": "Більший за ваш стіл друку {width} × {depth} мм. Експортується цілим.",
+  "binDesigner.printFit.splits": "Більший за ваш стіл друку {width} × {depth} мм. Друкується частинами.",
   "binDesigner.printFit.fitsDiagonally": "Вміщується на ваш стіл друку {width} × {depth} мм по діагоналі. Поверніть його в слайсері.",
   "binDesigner.printFit.slantTooLarge": "Цей нахилений бін завеликий для вашого столу друку {width} × {depth} мм.",
   "binDesigner.slant.title": "Скіс",

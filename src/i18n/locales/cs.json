@@ -5855,6 +5855,7 @@
   "binDesigner.panel.viewAsRail": "Kompaktní sekce",
   "common.more": "Více",
   "binDesigner.printFit.keptWhole": "Větší než vaše tisková podložka {width} × {depth} mm. Exportuje se vcelku.",
+  "binDesigner.printFit.splits": "Větší než vaše tisková podložka {width} × {depth} mm. Tiskne se po dílech.",
   "binDesigner.printFit.fitsDiagonally": "Vejde se na vaši tiskovou podložku {width} × {depth} mm položený úhlopříčně. Otočte ho ve sliceru.",
   "binDesigner.printFit.slantTooLarge": "Tento šikmý bin se nevejde na vaši tiskovou podložku {width} × {depth} mm.",
   "binDesigner.slant.title": "Sklon",

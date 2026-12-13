@@ -5711,6 +5711,7 @@
   "binDesigner.panel.viewAsRail": "Kompakte Abschnitte",
   "common.more": "Mehr",
   "binDesigner.printFit.keptWhole": "Größer als dein {width} × {depth} mm Druckbett. Wird am Stück exportiert.",
+  "binDesigner.printFit.splits": "Größer als dein {width} × {depth} mm Druckbett. Wird in Teilen gedruckt.",
   "binDesigner.printFit.fitsDiagonally": "Passt diagonal gelegt auf dein {width} × {depth} mm Druckbett. Dreh es im Slicer.",
   "binDesigner.printFit.slantTooLarge": "Dieser schräge Bin ist zu groß für dein {width} × {depth} mm Druckbett.",
   "binDesigner.slant.title": "Schräglage",

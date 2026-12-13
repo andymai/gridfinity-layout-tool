@@ -2818,6 +2818,7 @@
   "binDesigner.panel.viewAsScroll": "ერთიანი გადახვევა",
   "binDesigner.panel.viewAsRail": "კომპაქტური სექციები",
   "binDesigner.printFit.keptWhole": "თქვენს {width} × {depth} mm საბეჭდ მაგიდას აღემატება. ერთ ნაწილად ექსპორტდება.",
+  "binDesigner.printFit.splits": "თქვენს {width} × {depth} mm საბეჭდ მაგიდას აღემატება. ნაწილებად იბეჭდება.",
   "binDesigner.printFit.fitsDiagonally": "ეტევა თქვენს {width} × {depth} mm საბეჭდ მაგიდაზე დიაგონალურად. შემოაბრუნეთ სლაისერში.",
   "binDesigner.printFit.slantTooLarge": "ეს დახრილი ყუთი ძალიან დიდია თქვენი {width} × {depth} mm საბეჭდი მაგიდისთვის.",
   "binDesigner.slant.title": "დახრილობა",
