@@ -21,6 +21,8 @@ export type PreparedChanges =
 export interface OpenLayout {
   readonly id: string;
   readonly layout: Layout;
+  /** An unsaved Ask AI plan, which shares its id with every shared layout. */
+  readonly plan?: true;
 }
 
 function refused(change: number | null, reason: string): PreparedChanges {
@@ -29,11 +31,13 @@ function refused(change: number | null, reason: string): PreparedChanges {
 
 /**
  * Builds the change set for the open layout, with its id and revision, and
- * runs it with the same checks as a real edit. A shared preview is not the
- * reader's own layout, so it takes no changes.
+ * runs it with the same checks as a real edit. A shared layout is not the
+ * reader's own, so it takes no changes; an unsaved plan changes in place.
  */
 export function prepareChanges(open: OpenLayout | null, input: unknown): PreparedChanges {
-  if (open === null || open.id === SHARED_PREVIEW_ID) return { kind: 'unavailable' };
+  if (open === null || (open.id === SHARED_PREVIEW_ID && open.plan !== true)) {
+    return { kind: 'unavailable' };
+  }
   const parsed = proposeChangesInput.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues.at(0);

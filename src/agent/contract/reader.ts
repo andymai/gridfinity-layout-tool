@@ -143,6 +143,7 @@ export const readMyLayoutData = z
     layout: myLayoutData.nullable(),
     /** The layout is a plan or a shared layout on screen, not one of the reader's own. */
     preview: z.literal(true).optional(),
+    plan: z.literal(true).optional(),
   })
   .strict();
 export type ReadMyLayoutData = z.infer<typeof readMyLayoutData>;
@@ -232,13 +233,15 @@ const PREVIEW_FRAME =
 const PREVIEW_NOTE =
   'The preview takes no changes. Give a new plan with plan_layout, or ask the reader to save it to their layouts first, with the button on the preview banner.';
 
+const PLAN_NOTE =
+  'It is an unsaved plan: propose_changes changes it in place, and it stays unsaved until the reader keeps it with the Save button on its banner.';
+
 export function formatReadMyLayout(data: ReadMyLayoutData): string {
   if (data.layout === null) {
     return `${FRAME}\nThe reader has no layout with that id. Use an id from list_my_layouts.`;
   }
-  return data.preview
-    ? `${formatMyLayout(data.layout, PREVIEW_FRAME)}\n${PREVIEW_NOTE}`
-    : formatMyLayout(data.layout);
+  if (!data.preview) return formatMyLayout(data.layout);
+  return `${formatMyLayout(data.layout, PREVIEW_FRAME)}\n${data.plan ? PLAN_NOTE : PREVIEW_NOTE}`;
 }
 
 export function formatMySettings(data: MySettingsData): string {

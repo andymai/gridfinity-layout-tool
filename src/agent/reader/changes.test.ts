@@ -101,6 +101,16 @@ describe('prepareChanges', () => {
     });
   });
 
+  it('prepares a set on an unsaved plan, under the preview id', () => {
+    const prepared = prepareChanges(
+      { id: SHARED_PREVIEW_ID, layout, plan: true },
+      { summary: 'Add', ops: [addBin(3)] }
+    );
+    if (prepared.kind !== 'preview') throw new Error(prepared.kind);
+    expect(prepared.changeSet.layoutId).toBe(SHARED_PREVIEW_ID);
+    expect(prepared.result.layout.bins).toHaveLength(2);
+  });
+
   it('reports the ids that an applied set added', () => {
     const data = appliedChanges({ new: 'bin-9' });
     expect(data).toEqual({ outcome: 'applied', added: { new: 'bin-9' } });
