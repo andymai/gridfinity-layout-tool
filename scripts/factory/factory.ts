@@ -51,6 +51,7 @@ import {
 import {
   ACTIONS_APP_ID,
   GATE_CHECK,
+  REQUIRED_CHECKS,
   buildFixBrief,
   greptileSummary,
   isAgentPr,
@@ -78,6 +79,7 @@ import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
+  behindBy,
   closeIssue,
   env,
   fetchDetail,
@@ -91,6 +93,7 @@ import {
   listComments,
   listIssues,
   listPulls,
+  mainFailingChecks,
   note,
   parseJson,
   postComment,
@@ -595,7 +598,13 @@ async function writeFixBrief(
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
   }
 
-  const mergingMain = !(await mergesCleanly(pr));
+  const mainSha = git(['rev-parse', 'HEAD']).trim();
+  // A rerun builds the old merge with main, so only a merge brings in main's fix for a check.
+  const merge = !(await mergesCleanly(pr))
+    ? 'conflict'
+    : behindBy(mainSha, target.headSha) > 0
+      ? 'clean'
+      : 'none';
 
   const conversation = listComments(pr);
   const inline = ghLines<ReviewComment>(
@@ -620,18 +629,19 @@ async function writeFixBrief(
       pr,
       round: labeledTimes(pr, LABEL.fixing).length,
       maxRounds: config.fixRounds,
-      mainSha: git(['rev-parse', 'HEAD']).trim(),
+      mainSha,
       headSha: target.headSha,
       greptileSummary: greptileSummary(conversation, target.headSha),
       findings: reviewFindings(inline, target.headSha),
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
       taskBrief: buildBrief(detail, config),
-      mergingMain,
+      merge,
+      mainFailing: mainFailingChecks(REQUIRED_CHECKS),
     })
   );
   // The work job merges main before the agent starts, so the merge never runs PR code.
-  if (mergingMain && process.env.GITHUB_OUTPUT) {
+  if (merge !== 'none' && process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, 'merge_main=true\n');
   }
   note(`Wrote the fix brief for PR #${pr}.`);

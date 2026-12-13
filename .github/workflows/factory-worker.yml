@@ -135,8 +135,8 @@ jobs:
       # it could start a process that reads the agent's token in a later step.
       # The packages and en.json above come from main, and the switch runs no
       # git hooks, since core.hooksPath points into the work tree.
-      # A PR that conflicts with main gets main merged in here, with the
-      # conflicts left for the agent.
+      # A PR that conflicts with main or is behind it gets main merged in here,
+      # with the merge and any conflicts left for the agent.
       - name: Start the work branch
         id: start
         env:
