@@ -1,10 +1,26 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import {
+  keptWholeDesigns,
+  registerKeptWholeDesigns,
+} from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { createShapedTestLayout, createTestLayout, resetAllStores } from '@/test/testUtils';
+import type { LayoutChangeCheck } from '../../adapter';
+import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiLayoutChanges } from './AskAiLayoutChanges';
+
+const withData = (call: PreparedCall, extra: Partial<ChangeCallData>): PreparedCall => ({
+  ...call,
+  data: { ...(call.data as ChangeCallData), ...extra },
+});
+
+const rows = (): (string | null)[] =>
+  within(screen.getByRole('list', { name: 'Checks of the changed layout' }))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent);
 
 const addBin = (layoutIdValue: string): PreparedCall => ({
   id: 'c',
@@ -165,6 +181,135 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.getByText('Grid shift Y: 0 mm')).toBeInTheDocument();
     expect(screen.getByText('1 bin to the stash')).toBeInTheDocument();
     expect(screen.getByText('Glue')).toBeInTheDocument();
+  });
+
+  it('lists the findings of the proposed layout, problems first, and marks the added ones', () => {
+    const check = vi.fn<LayoutChangeCheck>(() => ({
+      findings: [
+        { code: 'binsInStash', severity: 'warning', count: 1, added: false },
+        { code: 'binsOverlap', severity: 'problem', count: 2, added: true },
+      ],
+    }));
+    render(<AskAiLayoutChanges call={withData(addBin('desk'), { check })} previewing={false} />);
+    expect(rows()).toEqual([
+      'Problem: Bins overlap · Added by this change',
+      'Warning: Bins in the stash',
+    ]);
+    const [proposed, live] = check.mock.calls.at(-1) ?? [];
+    expect(proposed?.bins.map((bin) => bin.label)).toEqual(['M3']);
+    expect(live).toBe(useLayoutStore.getState().layout);
+  });
+
+  it('runs the checks again on each live edit', () => {
+    const check = vi.fn<LayoutChangeCheck>((proposed) => ({
+      findings:
+        proposed.bins.length > 1
+          ? [{ code: 'binsOverlap', severity: 'problem', count: 2, added: true }]
+          : [],
+    }));
+    render(<AskAiLayoutChanges call={withData(addBin('desk'), { check })} previewing={false} />);
+    expect(screen.getByText('The checks found nothing on the changed layout.')).toBeInTheDocument();
+    const layout = useLayoutStore.getState().layout;
+    act(() => {
+      useLayoutStore.setState({
+        layout: {
+          ...layout,
+          bins: [
+            {
+              id: binId('old'),
+              layerId: layout.layers[0].id,
+              x: gridUnits(4),
+              y: gridUnits(4),
+              width: gridUnits(1),
+              depth: gridUnits(1),
+              height: heightUnits(3),
+              category: layout.categories[0].id,
+              label: 'Old',
+              notes: '',
+            },
+          ],
+        },
+      });
+    });
+    expect(rows()).toEqual(['Problem: Bins overlap · Added by this change']);
+  });
+
+  it('runs the checks again when a linked design changes', () => {
+    let keptWhole: ReadonlySet<ReturnType<typeof designId>> = new Set();
+    let changed = (): void => undefined;
+    registerKeptWholeDesigns({
+      read: () => keptWhole,
+      subscribe: (onChange) => {
+        changed = onChange;
+        return () => undefined;
+      },
+    });
+    try {
+      const check = vi.fn<LayoutChangeCheck>(() => ({
+        findings: keptWholeDesigns().has(designId('d'))
+          ? [{ code: 'binsOverBed', severity: 'problem', count: 1, added: true }]
+          : [],
+      }));
+      render(<AskAiLayoutChanges call={withData(addBin('desk'), { check })} previewing={false} />);
+      expect(
+        screen.getByText('The checks found nothing on the changed layout.')
+      ).toBeInTheDocument();
+      act(() => {
+        keptWhole = new Set([designId('d')]);
+        changed();
+      });
+      expect(rows()).toEqual(['Problem: Bins larger than the print bed · Added by this change']);
+      const calls = check.mock.calls.length;
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: null }));
+      });
+      expect(check.mock.calls.length).toBeGreaterThan(calls);
+    } finally {
+      registerKeptWholeDesigns(null);
+    }
+  });
+
+  it('shows the findings that the call brought when it has no checks to run again', () => {
+    render(
+      <AskAiLayoutChanges
+        call={withData(addBin('desk'), {
+          findings: [{ code: 'binsOverBed', severity: 'problem', count: 1, added: true }],
+        })}
+        previewing={false}
+      />
+    );
+    expect(rows()).toEqual(['Problem: Bins larger than the print bed · Added by this change']);
+  });
+
+  it('says that the checks did not run when they failed, over any list', () => {
+    const { rerender } = render(
+      <AskAiLayoutChanges
+        call={withData(addBin('desk'), {
+          checksFailed: true,
+          findings: [{ code: 'binsOverlap', severity: 'problem', count: 2, added: true }],
+        })}
+        previewing={false}
+      />
+    );
+    const failed = 'The checks did not run on the changed layout, so its problems are not known.';
+    expect(screen.getByText(failed)).toBeInTheDocument();
+    expect(screen.queryByText(/Bins overlap/)).toBeNull();
+    rerender(
+      <AskAiLayoutChanges
+        call={withData(addBin('desk'), {
+          check: () => {
+            throw new Error('registry');
+          },
+        })}
+        previewing={false}
+      />
+    );
+    expect(screen.getByText(failed)).toBeInTheDocument();
+  });
+
+  it('says nothing about checks for a call without them', () => {
+    render(<AskAiLayoutChanges call={addBin('desk')} previewing={false} />);
+    expect(screen.queryByText(/The checks/)).toBeNull();
   });
 
   it('says so when another layout is open', () => {

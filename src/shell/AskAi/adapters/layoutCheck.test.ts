@@ -10,6 +10,7 @@ import { useBinBedFit } from '@/features/grid-editor/components/Grid/Bin/useBinB
 // The shell composition root feeds the registry's split switches to the layout.
 import '@/shell/registrations/LinkedRiseRegistration';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { adapterOf } from './index';
 import { checkLayoutOnScreen } from './layoutCheck';
 
 const design = (id: string, extra: object = {}): DesignId => {
@@ -95,5 +96,40 @@ describe('checkLayoutOnScreen', () => {
     expect(named('binsOverBed')).toEqual(fits('keptWhole'));
     expect(named('binsSplitForBed')).toEqual(fits('split'));
     expect(findings.map((found) => found.code)).toEqual(['binsOverBed', 'binsSplitForBed']);
+  });
+});
+
+describe('the layout adapter checks a change', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetCustomBinsCache();
+    resetAllStores();
+  });
+
+  const drawer = { width: gridUnits(20), depth: gridUnits(8), height: heightUnits(12) };
+
+  it('runs the checks of the proposed layout, and marks what the live one lacks as added', async () => {
+    const big = placed('Big', 0, 7);
+    const live = createTestLayout({ drawer, printBedSize: mm(256), bins: [big] });
+    const proposed = { ...live, bins: [big, placed('Over', 1, 2), placed('Wide', 8, 7)] };
+
+    const check = await adapterOf('layout').loadLayoutCheck?.();
+    if (check === undefined) throw new Error('no change check');
+    expect(check(proposed, live)).toEqual({
+      findings: [
+        expect.objectContaining({ code: 'binsOverlap', names: ['Big', 'Over'], added: true }),
+        expect.objectContaining({ code: 'binsSplitForBed', names: ['Big', 'Wide'], added: true }),
+      ],
+    });
+    expect(check(live, live)).toEqual({
+      findings: [expect.objectContaining({ code: 'binsSplitForBed', added: false })],
+    });
+  });
+
+  it('gives an empty list for a clean layout, so the card can say that the checks found nothing', async () => {
+    const live = createTestLayout({ drawer, printBedSize: mm(256), bins: [placed('Small', 0, 2)] });
+    const check = await adapterOf('layout').loadLayoutCheck?.();
+    if (check === undefined) throw new Error('no change check');
+    expect(check(live, live)).toEqual({ findings: [] });
   });
 });

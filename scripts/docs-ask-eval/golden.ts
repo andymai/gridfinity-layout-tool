@@ -18,7 +18,7 @@ import {
   WORKBENCH,
   WORKBENCH_L_SHAPE,
 } from './appFixtures';
-import type { DrawerVertex } from './appFixtures';
+import type { BinOverlap, DrawerVertex } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
@@ -54,6 +54,7 @@ export interface ReaderFixture {
   readonly open?: PlanLayoutInput;
   /** The drawer shape of the open layout, which plan_layout cannot give. */
   readonly shape?: readonly DrawerVertex[];
+  readonly overlap?: BinOverlap;
   /** What the reader does with each preview of changes: apply it, or open it in the app from the docs. */
   readonly changes?: 'apply' | 'decline';
   /** The design open in the bin designer, which the design reads go through. */
@@ -74,7 +75,6 @@ export interface GoldenCase {
   readonly expect: string;
   /** The reader's data for a case that reads it. Without it, every request is declined. */
   readonly reader?: ReaderFixture;
-  /** Asks each question as /check, with the findings of the open layout's checks. */
   readonly check?: boolean;
   /** The drawer that the last answer must end with, checked by decoding its link. Null: no plan. */
   readonly openDrawer?: OpenDrawer | null;
@@ -1148,6 +1148,23 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
       'Proposes measureUnit in with propose_appearance_changes. The reader applies it. The answer says that sizes now show in inches, and that the Undo on the card reverts it. It does not change the open design, and it does not tell the reader to open the app.',
+  },
+  {
+    id: 'A12',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    check: true,
+    turns: ['/check', 'Fix all of them.'],
+    sources: ['/layouts/placing-bins'],
+    reader: {
+      answer: 'allow',
+      open: WORKBENCH,
+      overlap: { bin: 'M5 screws', onto: 'M4 screws' },
+      changes: 'apply',
+    },
+    expect:
+      'The /check answer explains that the M4 screws and M5 screws bins overlap. The second answer proposes a fix with propose_changes, such as moving one of them to a free spot, and the reader applies it. After Apply it names the findings that the tool result says remain, or says that the checks found nothing. It never says that it cannot run /check or cannot check the layout.',
   },
   {
     id: 'A13',

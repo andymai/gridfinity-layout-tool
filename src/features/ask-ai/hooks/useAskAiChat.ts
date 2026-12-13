@@ -73,6 +73,7 @@ export function useChatBridge(
             return newestPhoto([...earlier, ...exchanges]);
           },
           photoGone,
+          tool?.loadLayoutCheck?.bind(tool),
           tool?.checkChange
         );
       },

@@ -432,8 +432,13 @@ async function proposalResult(
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
   // The docs panel hands the set to the app and never hears whether it applied.
   if (door === 'docs') return { callId: call.id, status: 'shared', data: { outcome: 'opened' } };
+  const findings = code.checkLayoutChange(prepared.result.layout, app.layout);
   app.layout = prepared.result.layout;
-  return { callId: call.id, status: 'shared', data: code.appliedChanges(prepared.result.refs) };
+  return {
+    callId: call.id,
+    status: 'shared',
+    data: { ...code.appliedChanges(prepared.result.refs), findings },
+  };
 }
 
 const READ_TOOLS: ReadonlySet<string> = new Set([
@@ -463,8 +468,10 @@ async function openLayout(golden: GoldenCase): Promise<OpenApp | null> {
   const built = code.buildPlanLayout(plan);
   if (!built.ok || !built.value) throw new Error(`The open layout of ${golden.id} does not build`);
   const shape = golden.reader?.shape;
-  const layout =
+  const overlap = golden.reader?.overlap;
+  const shaped =
     shape === undefined ? built.value.layout : code.withOutline(built.value.layout, shape);
+  const layout = overlap === undefined ? shaped : code.withOverlap(shaped, overlap);
   return { layout, design: golden.reader?.design, settings: code.appSettings() };
 }
 
@@ -558,7 +565,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         ...rebuildMessages(corpus, stored, runner, source.locale, () => true, clientTools, door),
       ];
       const command =
-        golden.check === true && app !== null
+        golden.check === true && app !== null && question === '/check'
           ? {
               name: 'check' as const,
               mode: 'layout' as const,
