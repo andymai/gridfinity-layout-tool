@@ -44,6 +44,7 @@ export function catalogValue(
       return entry.values.includes(word) ? word : undefined;
     }
     case 'number':
+      if (value === null) return entry.unset === undefined ? undefined : null;
       return typeof value === 'number' &&
         Number.isFinite(value) &&
         value >= entry.min &&
@@ -73,17 +74,18 @@ export function prepareAppearanceChanges(
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
     return refused(path, reason);
   }
-  const next: Record<AppearanceSetting, unknown> = { ...current };
+  const next: Partial<Record<AppearanceSetting, unknown>> = { ...current };
   const seen = new Set<AppearanceSetting>();
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
-    if (current[path] === undefined)
-      return refused(path, 'This device does not hold this setting.');
     const entry = catalogEntry(path);
+    if (current[path] === undefined && !(entry.kind === 'number' && entry.unset !== undefined))
+      return refused(path, 'This device does not hold this setting.');
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);
-    next[path] = stored;
+    // A cleared number is a missing key in the store, as the Defaults tab leaves it.
+    next[path] = stored === null && entry.kind === 'number' ? undefined : stored;
   }
   const changes = [...seen]
     .map((path) => ({ path, from: current[path], to: next[path] }))

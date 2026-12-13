@@ -58,6 +58,7 @@ export {
   USER_SETTINGS_PATHS,
   catalogEntry,
   catalogTakes,
+  isLayoutDefault,
   isPreviewable,
   isSpaceMouseSetting,
   formatProposeAppearanceChanges,

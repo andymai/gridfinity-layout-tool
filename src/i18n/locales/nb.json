@@ -6256,6 +6256,8 @@
   "askAi.appearance.previewing": "Appen viser disse endringene til du velger.",
   "askAi.appearance.backgroundWhere": "Bakgrunnen vises bak 3D-forhåndsvisningen i Bokser og Bunnplate.",
   "askAi.appearance.densityAtApply": "Grensesnitttettheten endres når du tar i bruk endringene.",
+  "askAi.appearance.newLayoutsOnly": "Nye oppsett starter med disse standardverdiene. Det åpne oppsettet forblir som det er.",
+  "askAi.appearance.squareBed": "Samme som bredden",
   "askAi.change.previewingLayout": "Rutenettet viser disse endringene til du velger.",
   "askAi.change.previewingLayers": "Rutenettet viser disse endringene ett lag om gangen. Bytt lag for å se alle.",
   "askAi.change.previewingNewLayer": "Rutenettet viser endringene ett lag om gangen. Et nytt lag vises først etter at du har brukt endringen.",

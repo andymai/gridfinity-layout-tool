@@ -15,13 +15,23 @@ const saved: AppearanceSettings = {
   reduceMotion: false,
   highContrast: false,
   distinguishCategoriesByPattern: false,
+  defaultDrawerWidth: 10,
+  defaultDrawerDepth: 8,
+  defaultDrawerHeight: 12,
+  defaultLayerHeight: 3,
+  defaultGridUnitMm: 42,
+  defaultPrintBedSize: 256,
+  defaultPrintBedDepth: undefined,
   'stlSearchSites.printables.enabled': true,
   'stlSearchSites.makerworld.enabled': true,
   'stlSearchSites.thangs.enabled': false,
   ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
 };
 
-const input = (set: readonly { path: string; value: string }[]) => ({ summary: 'Change it', set });
+const input = (set: readonly { path: string; value: string | number | null }[]) => ({
+  summary: 'Change it',
+  set,
+});
 
 describe('prepareAppearanceChanges', () => {
   it('lists each setting that moves, with its old and new value', () => {
@@ -234,5 +244,61 @@ describe('prepareAppearanceChanges', () => {
       kind: 'refused',
       data: { path: 'stlSearchSites.thangs.enabled' },
     });
+  });
+});
+
+describe('prepareAppearanceChanges on the new-layout defaults', () => {
+  it('sets a 300 x 300 mm print bed', () => {
+    const prepared = prepareAppearanceChanges(
+      { ...saved, defaultPrintBedDepth: 220 },
+      input([
+        { path: 'defaultPrintBedSize', value: 300 },
+        { path: 'defaultPrintBedDepth', value: null },
+      ])
+    );
+    expect(prepared).toEqual({
+      kind: 'preview',
+      next: { ...saved, defaultPrintBedSize: 300, defaultPrintBedDepth: undefined },
+      changes: [
+        { path: 'defaultPrintBedSize', from: 256, to: 300 },
+        { path: 'defaultPrintBedDepth', from: 220, to: undefined },
+      ],
+    });
+  });
+
+  it('takes each bound itself and a half grid unit', () => {
+    const prepared = prepareAppearanceChanges(
+      saved,
+      input([
+        { path: 'defaultDrawerWidth', value: 0.5 },
+        { path: 'defaultDrawerDepth', value: 50 },
+        { path: 'defaultDrawerHeight', value: 1 },
+        { path: 'defaultLayerHeight', value: 2 },
+        { path: 'defaultGridUnitMm', value: 60 },
+        { path: 'defaultPrintBedSize', value: 42 },
+        { path: 'defaultPrintBedDepth', value: 3000 },
+      ])
+    );
+    expect(prepared.kind).toBe('preview');
+  });
+
+  it.each([
+    ['defaultDrawerWidth', 0, '0.5 to 50'],
+    ['defaultDrawerWidth', 50.5, '0.5 to 50'],
+    ['defaultDrawerDepth', 4.25, 'steps of 0.5'],
+    ['defaultDrawerHeight', 0, '1 to 50'],
+    ['defaultDrawerHeight', 51, '1 to 50'],
+    ['defaultLayerHeight', 1, '2 to 50'],
+    ['defaultGridUnitMm', 19, '20 to 60'],
+    ['defaultGridUnitMm', 61, '20 to 60'],
+    ['defaultPrintBedSize', 41, '42 to 3000'],
+    ['defaultPrintBedSize', 3001, '42 to 3000'],
+    ['defaultPrintBedSize', null, '42 to 3000'],
+    ['defaultPrintBedDepth', 5000, '42 to 3000, in steps of 1, or null'],
+  ])('refuses %s = %j without clamping it', (path, value, takes) => {
+    const prepared = prepareAppearanceChanges(saved, input([{ path, value }]));
+    expect(prepared).toMatchObject({ kind: 'refused', data: { outcome: 'refused', path } });
+    if (prepared.kind !== 'refused' || prepared.data.outcome !== 'refused') return;
+    expect(prepared.data.reason).toContain(takes);
   });
 });
