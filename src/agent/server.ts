@@ -129,8 +129,13 @@ export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './cont
 export {
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
+  OWN_CALL_HEADS,
+  POCKET_HEADS,
+  POCKET_OPTIONS,
   PROPOSE_CUTOUT_CHANGES,
   formatProposeCutoutChanges,
+  newPathPocket,
+  newPocket,
   proposeCutoutChangesData,
   proposeCutoutChangesInput,
 } from './contract/cutoutChanges';

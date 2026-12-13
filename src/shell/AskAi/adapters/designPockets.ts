@@ -1,3 +1,4 @@
+import { OWN_CALL_HEADS } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
@@ -10,7 +11,7 @@ import { cutoutRules } from './cutoutRules';
 import { stablePocketIds } from './pocketIds';
 
 /** The ops that keep their own call: their room, cost and order rules are the pocket tool's. */
-const OWN_CALL = /^(arrange|align|distribute|center|fit|applyFix|smooth)\./;
+const OWN_CALL = new RegExp(`^(${OWN_CALL_HEADS.join('|')})\\.`);
 
 const refusal = (path: string | null, reason: string): ProposeDesignChangesData => ({
   outcome: 'refused',
