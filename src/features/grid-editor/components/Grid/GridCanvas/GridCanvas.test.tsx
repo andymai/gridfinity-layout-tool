@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { createDefaultLayout } from '@/core/constants';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
@@ -667,6 +668,39 @@ describe('GridCanvas', () => {
       // The same press on the grid itself does start one, so the check above means something.
       fireEvent.pointerDown(grid, press);
       expect(mockStartDraw).toHaveBeenCalled();
+    });
+  });
+
+  describe('Half-grid mode', () => {
+    const marked = (container: HTMLElement): HTMLElement[] => [
+      ...container.querySelectorAll<HTMLElement>('[style*="grid-line-half"]'),
+    ];
+
+    it('draws no half lines on the whole-unit grid', () => {
+      const { container } = renderGridCanvas();
+      expect(marked(container)).toHaveLength(0);
+    });
+
+    it('marks the middle of every whole cell in half-grid mode', () => {
+      useHalfGridModeStore.setState({ halfGridMode: true });
+      const { container } = renderGridCanvas();
+      const { width, depth } = defaultLayout.drawer;
+      expect(marked(container)).toHaveLength(width * depth);
+    });
+
+    it('marks only the whole axis of a half-unit edge cell', () => {
+      useHalfGridModeStore.setState({ halfGridMode: true });
+      useLayoutStore.setState({
+        layout: {
+          ...defaultLayout,
+          drawer: { ...defaultLayout.drawer, width: gridUnits(2.5), depth: gridUnits(2) },
+        },
+      });
+      const { container } = renderGridCanvas();
+      const cells = marked(container);
+      expect(cells).toHaveLength(2 * 2 + 2);
+      const edge = cells.filter((c) => c.style.backgroundRepeat === 'repeat-x');
+      expect(edge).toHaveLength(2);
     });
   });
 
