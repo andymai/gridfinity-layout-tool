@@ -1,0 +1,27 @@
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.tsx
+  s_9f2edb2d0bf0ec::t_7556b627bdceda 525
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_9f2edb2d0bf0ec::t_9dfbf54174191f 232
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_9f2edb2d0bf0ec::t_d4e40b6f082c74 84-92,101-105
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.tsx
+  s_9f2edb2d0bf0ec::t_f1f9215fab5aa5 42-43,60,138
+src/features/bin-designer/components/panel/CutoutsSection/CutoutPropertyPanel.tsx
+  s_9f2edb2d0bf0ec::t_3a55adb664b321 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d509fbd46b0dcea689156ce7a0bbc9b7e607ce95",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
