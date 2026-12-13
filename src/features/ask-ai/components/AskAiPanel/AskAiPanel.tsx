@@ -83,7 +83,7 @@ export function AskAiPanel({
   const canRate = useSettingsStore((state) => state.settings.analyticsEnabled);
   const chat = useAskAiChat();
   useChangePreview(chat.exchanges, adapter, mode);
-  const openPlan = useOpenPlan();
+  const { openPlan, replaceDialog: replacePlanDialog } = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const { resting, rest } = useRest(chat.resting, chat.rest);
   // Read when the reader asks: a designer section can change with no render of the panel.
@@ -553,6 +553,7 @@ export function AskAiPanel({
           />
         )}
       </footer>
+      {replacePlanDialog}
     </section>
   );
 }
