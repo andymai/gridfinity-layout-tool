@@ -9,6 +9,15 @@ import { CUTOUT_CHANGE_LIMITS, OWN_CALL_HEADS, cutoutChange } from './cutoutChan
  */
 export const PROPOSE_DESIGN_CHANGES = 'propose_design_changes';
 
+const designSetting = settingChange.extend({
+  path: settingChange.shape.path.describe(
+    'The setting, as read_my_design names it: a key such as height, or a dotted path into an object such as walls.left.depth.'
+  ),
+  value: settingChange.shape.value.describe(
+    'The new value, in the units that read_my_design names. null removes an optional setting, so it goes back to its default.'
+  ),
+});
+
 /** The most settings that one call changes. The design_bin tool shares it. */
 export const MAX_SETTING_CHANGES = 40;
 
@@ -35,7 +44,7 @@ export const proposeDesignChangesInput = z
       .optional()
       .describe('The name of a new design. Only with target new.'),
     set: z
-      .array(settingChange)
+      .array(designSetting)
       .min(1)
       .max(MAX_SETTING_CHANGES)
       .describe('The settings to change, in order. A later change sees the earlier ones.'),

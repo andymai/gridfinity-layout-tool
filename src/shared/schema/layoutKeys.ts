@@ -23,6 +23,7 @@ import type {
   StoredBaseplateParams,
 } from '@/core/types';
 import type { Assert, KeysMatch } from './assert';
+import { BASEPLATE_PARAMS_KEYS } from './baseplateKeys';
 
 // Layout document
 
@@ -127,46 +128,7 @@ export type _MeasuredDrawerKeys = Assert<
 
 // Baseplate parameters, carried inside the layout document
 
-export const BASEPLATE_PARAMS_KEYS = [
-  'magnetHoles',
-  'magnetDiameter',
-  'magnetDepth',
-  'magnetCrushRibs',
-  'magnetChamfer',
-  'magnetPopOutHoles',
-  'paddingLeft',
-  'paddingRight',
-  'paddingFront',
-  'paddingBack',
-  'paddingAnchor',
-  'overTile',
-  'overTileHalfGrid',
-  'overTileHalfGridSolidLeftover',
-  'wholeCellsOnly',
-  'connectorNubs',
-  'lightweight',
-  'ecoPlate',
-  'solidFloor',
-  'solidFloorThickness',
-  'syncWithLayout',
-  'baseplateWidth',
-  'baseplateDepth',
-  'invertDovetails',
-  'preferIdenticalPieces',
-  'connectorStyle',
-  'connectorSlotsAllEdges',
-  'connectorFitOffset',
-  'cornerRadius',
-  'cornerRadii',
-  'fractionalEdgeX',
-  'fractionalEdgeY',
-  'detachMargins',
-  'detachMarginConnector',
-  'stackPrint',
-  'splitOverride',
-  'screwHoles',
-  'mountMagnets',
-] as const;
+export { BASEPLATE_PARAMS_KEYS };
 export type _BaseplateParamsKeys = Assert<
   KeysMatch<keyof StoredBaseplateParams, (typeof BASEPLATE_PARAMS_KEYS)[number]>
 >;

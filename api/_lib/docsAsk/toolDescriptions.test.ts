@@ -7,6 +7,10 @@ import {
   newPathPocket,
   newPocket,
 } from '../agent/index.js';
+import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
+import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
+import { APPEARANCE_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
+import { BASEPLATE_PARAMS_KEYS } from '../../../src/shared/schema/layoutKeys';
 import { toolText, untypedProperties } from '../../../src/test/toolText';
 import type { ToolWithSchema } from '../../../src/test/toolText';
 import { toolDefinitions } from './tools.js';
@@ -32,6 +36,42 @@ const OPEN_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   propose_cutout_changes: ['set.value'],
   propose_design_changes: ['set.value', 'pockets.value'],
 };
+
+describe('the setting tool text that the model reads', () => {
+  it('keeps one list of baseplate keys for the preparer and the layout schema', () => {
+    expect([...BASEPLATE_KEYS]).toEqual([...BASEPLATE_PARAMS_KEYS]);
+  });
+
+  it('names each baseplate key, with the list built from the constant', () => {
+    const baseplate = toolText(appTool('propose_baseplate_changes'));
+    expect(unnamed(baseplate, BASEPLATE_KEYS)).toEqual([]);
+    expect(baseplate).toContain(BASEPLATE_KEYS.join(', '));
+  });
+
+  it('points the design set at read_my_design', () => {
+    const schema = appTool('propose_design_changes').input_schema as {
+      properties: { set: { items: { properties: Record<string, { description: string }> } } };
+    };
+    const { path, value } = schema.properties.set.items.properties;
+    for (const text of [path.description, value.description]) {
+      expect(names(text, 'read_my_design')).toBe(true);
+      expect(names(text, 'read_my_baseplate')).toBe(false);
+    }
+  });
+
+  it('names each design path that the tool refuses', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(REFUSED_DESIGN_PATHS).toEqual(expect.arrayContaining(['cutouts', 'cellMask']));
+    expect(REFUSED_DESIGN_PATHS.filter((path) => !design.includes(path))).toEqual([]);
+    expect(design).toContain(REFUSED_DESIGN_PATHS.join(', '));
+  });
+
+  it('names each appearance setting', () => {
+    expect(unnamed(toolText(appTool('propose_appearance_changes')), APPEARANCE_SETTINGS)).toEqual(
+      []
+    );
+  });
+});
 
 describe('the pocket tool text that the model reads', () => {
   const cutout = toolText(appTool('propose_cutout_changes'));
