@@ -18,9 +18,14 @@ import {
   SETTINGS_CATALOG,
   SETTINGS_TABS,
   catalogEntry,
+  isLayoutDefault,
   isPreviewable,
 } from './appearanceChanges';
-import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
+import type {
+  AppearanceSetting,
+  SettingsCatalogEntry,
+  SettingsCatalogTab,
+} from './appearanceChanges';
 
 const TABS = join(__dirname, '../../shell/Modals/SettingsModal/tabs');
 
@@ -44,13 +49,6 @@ type HeadOf<P extends string> = P extends `${infer Head}.${string}` ? Head : P;
 type CatalogHead = HeadOf<AppearanceSetting>;
 
 const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
-  defaultDrawerWidth: 'pending',
-  defaultDrawerDepth: 'pending',
-  defaultDrawerHeight: 'pending',
-  defaultLayerHeight: 'pending',
-  defaultPrintBedSize: 'pending',
-  defaultPrintBedDepth: 'pending',
-  defaultGridUnitMm: 'pending',
   defaultHeightUnitMm: 'action',
   defaultZoom: 'noControl',
   rememberPanelState: 'noControl',
@@ -100,9 +98,11 @@ describe('the settings catalog', () => {
     expect(CATALOG_KEYS.filter((key) => Object.hasOwn(EXCLUDED, key))).toEqual([]);
   });
 
-  it('reads each catalog path from the settings', () => {
+  it('reads each catalog path from the settings, but for one that null clears', () => {
     const values = catalogValues(DEFAULT_SETTINGS);
     for (const path of APPEARANCE_SETTINGS) {
+      const entry = catalogEntry(path);
+      if (entry.kind === 'number' && entry.unset !== undefined) continue;
       expect(values[path], path).not.toBeUndefined();
     }
   });
@@ -188,7 +188,7 @@ describe('the settings catalog', () => {
 
   it('holds the General and Accessibility settings, each applied without a preview', () => {
     const outside = SETTINGS_CATALOG.filter(
-      (entry) => entry.tab !== 'appearance' && entry.tab !== 'print'
+      (entry) => entry.tab !== 'appearance' && entry.tab !== 'defaults' && entry.tab !== 'print'
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
@@ -234,5 +234,51 @@ describe('the settings catalog', () => {
   it('shows no print setting before Apply', () => {
     const print = SETTINGS_CATALOG.filter((entry) => entry.tab === 'print');
     expect(print.filter((entry) => isPreviewable(entry.path))).toEqual([]);
+  });
+
+  it('holds the new-layout defaults with the bounds of the Defaults tab, none previewable', () => {
+    const defaults = SETTINGS_CATALOG.filter((entry) => entry.tab === 'defaults');
+    expect(
+      defaults.map((entry) => [entry.path, entry.kind === 'number' && [entry.min, entry.max]])
+    ).toEqual([
+      ['defaultDrawerWidth', [0.5, 50]],
+      ['defaultDrawerDepth', [0.5, 50]],
+      ['defaultDrawerHeight', [1, 50]],
+      ['defaultLayerHeight', [2, 50]],
+      ['defaultGridUnitMm', [20, 60]],
+      ['defaultPrintBedSize', [42, 3000]],
+      ['defaultPrintBedDepth', [42, 3000]],
+    ]);
+    for (const entry of defaults) {
+      expect(isPreviewable(entry.path)).toBe(false);
+      expect(isLayoutDefault(entry.path)).toBe(true);
+    }
+    expect(isLayoutDefault('theme')).toBe(false);
+  });
+
+  it('lets null clear only the print bed depth, which makes the bed square', () => {
+    expect(
+      SETTINGS_CATALOG.filter(
+        (entry: SettingsCatalogEntry) => entry.kind === 'number' && entry.unset !== undefined
+      ).map((entry) => entry.path)
+    ).toEqual(['defaultPrintBedDepth']);
+  });
+
+  it('labels each default with the key of its own control on the Defaults tab', () => {
+    const labels = Object.fromEntries(
+      SETTINGS_CATALOG.filter((entry) => entry.tab === 'defaults').map((entry) => [
+        entry.path,
+        entry.label,
+      ])
+    );
+    expect(labels).toEqual({
+      defaultDrawerWidth: 'common.width',
+      defaultDrawerDepth: 'common.depth',
+      defaultDrawerHeight: 'common.height',
+      defaultLayerHeight: 'settings.defaultLayerHeight',
+      defaultGridUnitMm: 'settings.defaultGridUnit',
+      defaultPrintBedSize: 'printBedInput.widthAriaLabel',
+      defaultPrintBedDepth: 'printBedInput.depthAriaLabel',
+    });
   });
 });

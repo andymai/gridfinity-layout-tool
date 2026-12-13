@@ -76,7 +76,8 @@ export function catalogValue(
       return entry.values.includes(word) ? word : undefined;
     }
     case 'number':
-      if (value === null) return entry.nullable === true ? null : undefined;
+      if (value === null)
+        return entry.nullable === true || entry.unset !== undefined ? null : undefined;
       return typeof value === 'number' &&
         Number.isFinite(value) &&
         value >= entry.min &&
@@ -125,12 +126,14 @@ export function prepareAppearanceChanges(
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
-    if (current[path] === undefined)
-      return refused(path, 'This device does not hold this setting.');
     const entry = catalogEntry(path);
+    if (current[path] === undefined && !(entry.kind === 'number' && entry.unset !== undefined))
+      return refused(path, 'This device does not hold this setting.');
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);
-    next[path] = stored;
+    // A cleared number is a missing key in the store, as the Defaults tab leaves it.
+    next[path] =
+      stored === null && entry.kind === 'number' && entry.unset !== undefined ? undefined : stored;
   }
   if (seen.has(PRICE) || seen.has(CURRENCY)) {
     const proposed = priceOf(next);

@@ -471,7 +471,13 @@ const appearanceSubject: HostileSubject = {
   at: pathOf,
   numbers: CATALOG.flatMap((entry) =>
     entry.kind === 'number'
-      ? [{ path: entry.path, step: entry.step, optional: entry.nullable === true }]
+      ? [
+          {
+            path: entry.path,
+            step: entry.step,
+            optional: entry.nullable === true || entry.unset !== undefined,
+          },
+        ]
       : []
   ),
   lists: [],

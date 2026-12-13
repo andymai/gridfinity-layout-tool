@@ -6256,6 +6256,8 @@
   "askAi.appearance.previewing": "De app toont deze wijzigingen totdat je kiest.",
   "askAi.appearance.backgroundWhere": "De achtergrond staat achter de 3D-voorvertoning in Bakken en Basisplaat.",
   "askAi.appearance.densityAtApply": "De UI-dichtheid verandert wanneer je de wijzigingen toepast.",
+  "askAi.appearance.newLayoutsOnly": "Nieuwe indelingen beginnen met deze standaardwaarden. De geopende indeling blijft zoals ze is.",
+  "askAi.appearance.squareBed": "Gelijk aan de breedte",
   "askAi.change.previewingLayout": "Het raster toont deze wijzigingen totdat je kiest.",
   "askAi.change.previewingLayers": "Het raster toont deze wijzigingen één layer tegelijk. Wissel van layer om ze allemaal te zien.",
   "askAi.change.previewingNewLayer": "Het raster toont de wijzigingen één layer tegelijk. Een nieuwe layer toont het pas nadat je de wijziging hebt toegepast.",

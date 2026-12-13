@@ -11,6 +11,7 @@ describe('formatProposeAppearanceChanges', () => {
     const text = formatProposeAppearanceChanges({ outcome: 'applied' }, 'Use a light theme');
     expect(text).toContain('"Use a light theme"');
     expect(text).toContain('The Undo on the card');
+    expect(text).toContain('the open layout stays as it is');
   });
 
   it('tells the model to warn the reader when the browser refused the save', () => {
