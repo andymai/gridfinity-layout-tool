@@ -47,6 +47,11 @@ function seamPocket(overrides: Partial<Cutout>): Cutout {
   return pocket({ x: 30.55, y: 30.55, depthMode: 'floor', ...overrides });
 }
 
+/** A fixed pocket over the same point, asking for more than the fill holds. */
+function deepSeamPocket(overrides: Partial<Cutout>): Cutout {
+  return pocket({ x: 30.55, y: 30.55, cutDepth: 30, ...overrides });
+}
+
 function assertBridgesSeams(result: MeshData): void {
   for (const [x, y] of [
     [0, 0],
@@ -183,6 +188,24 @@ export const cutoutDepthModes = [
   }),
   defineScenario('cutoutDepthModes', 'floored pocket bridges the seams at a floor on the feet', {
     params: { style: 'solid', base: SOCKETED, height: 4, cutouts: [seamPocket({ floorMm: 4.75 })] },
+    forExport: true,
+    assert: 'structural',
+    customAssert: assertBridgesSeams,
+  }),
+  defineScenario('cutoutDepthModes', 'fixed pocket deeper than the fill bridges the seams', {
+    params: { style: 'solid', base: SOCKETED, height: 4, cutouts: [deepSeamPocket({})] },
+    forExport: true,
+    assert: 'structural',
+    customAssert: assertBridgesSeams,
+  }),
+  // 30mm wide, so the 6mm the lean carries the floor sideways keeps every probe under it.
+  defineScenario('cutoutDepthModes', 'leaning pocket clipped by the fill bridges the seams', {
+    params: {
+      style: 'solid',
+      base: SOCKETED,
+      height: 4,
+      cutouts: [deepSeamPocket({ x: 25.55, y: 25.55, width: 30, depth: 30, leanDeg: 15 })],
+    },
     forExport: true,
     assert: 'structural',
     customAssert: assertBridgesSeams,

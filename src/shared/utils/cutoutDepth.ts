@@ -91,9 +91,23 @@ export function cutoutDepthFrame(params: BinParams): CutoutDepthFrame {
   };
 }
 
+/**
+ * How far above the bottom of the fill every pocket stops, unless it is cut
+ * through. The feet of neighbouring cells stand apart up to their tops, so a
+ * pocket flush with them opens a slit over every seam: the thinnest floor
+ * bridges them.
+ */
+export function pocketFloorMm(frame: Pick<CutoutDepthFrame, 'baseMm'>): number {
+  return frame.baseMm > 0 ? MIN_CUTOUT_FLOOR_MM : 0;
+}
+
+/** Deepest a pocket that is not cut through can go, measured from the fill surface. */
+export function maxPocketDepthMm(params: BinParams): number {
+  const fill = binDimensions(params).wallHeight - params.cutoutConfig.topOffset;
+  return Math.max(0, fill - pocketFloorMm({ baseMm: solidBaseMm(params) }));
+}
+
 export function cutoutFloorRange(frame: CutoutDepthFrame): CutoutFloorRange {
-  // The feet of neighbouring cells stand apart up to their tops, so a floor
-  // flush with them opens a slit over every seam: the thinnest floor bridges them.
   const min = frame.baseMm + MIN_CUTOUT_FLOOR_MM;
   const max = Math.min(
     MAX_CUTOUT_FLOOR_MM,
@@ -186,7 +200,7 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
 /** Floor left under the lowest point of `cutout`, measured like {@link Cutout.floorMm}. */
 export function floorUnderCutout(cutout: DepthCutout, frame: CutoutDepthFrame): number {
   const { cos, sweep } = leanTerms(cutout);
-  const drop = Math.min(frame.fillDepthMm, cutout.cutDepth * cos + sweep);
+  const drop = Math.min(frame.fillDepthMm - pocketFloorMm(frame), cutout.cutDepth * cos + sweep);
   return round2(frame.baseMm + frame.fillDepthMm - drop);
 }
 
