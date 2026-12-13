@@ -5711,6 +5711,7 @@
   "binDesigner.panel.viewAsRail": "Sezioni compatte",
   "common.more": "Altro",
   "binDesigner.printFit.keptWhole": "Più grande del tuo piano di stampa da {width} × {depth} mm. Si esporta in un pezzo.",
+  "binDesigner.printFit.splits": "Più grande del tuo piano di stampa da {width} × {depth} mm. Si stampa in più pezzi.",
   "binDesigner.printFit.fitsDiagonally": "Entra nel tuo piano di stampa da {width} × {depth} mm in diagonale. Ruotalo nello slicer.",
   "binDesigner.printFit.slantTooLarge": "Questo bin inclinato è troppo grande per il tuo piano di stampa da {width} × {depth} mm.",
   "binDesigner.slant.title": "Obliquo",

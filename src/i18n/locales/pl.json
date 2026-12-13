@@ -5995,6 +5995,7 @@
   "binDesigner.panel.viewAsRail": "Kompaktowe sekcje",
   "common.more": "Więcej",
   "binDesigner.printFit.keptWhole": "Większy niż stół {width} × {depth} mm. Eksportuje się w jednym kawałku.",
+  "binDesigner.printFit.splits": "Większy niż stół {width} × {depth} mm. Drukuje się w częściach.",
   "binDesigner.printFit.fitsDiagonally": "Mieści się na stole {width} × {depth} mm po przekątnej. Obróć go w slicerze.",
   "binDesigner.printFit.slantTooLarge": "Ten pochylony bin jest za duży na stół {width} × {depth} mm.",
   "binDesigner.slant.title": "Skos",

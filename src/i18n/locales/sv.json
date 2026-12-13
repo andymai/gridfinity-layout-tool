@@ -5711,6 +5711,7 @@
   "binDesigner.panel.viewAsRail": "Kompakta sektioner",
   "common.more": "Mer",
   "binDesigner.printFit.keptWhole": "Större än din skrivarbädd på {width} × {depth} mm. Den exporteras i ett stycke.",
+  "binDesigner.printFit.splits": "Större än din skrivarbädd på {width} × {depth} mm. Den skrivs ut i delar.",
   "binDesigner.printFit.fitsDiagonally": "Får plats på din skrivarbädd på {width} × {depth} mm diagonalt. Vrid det i slicern.",
   "binDesigner.printFit.slantTooLarge": "Den här lutande binen är för stor för din skrivarbädd på {width} × {depth} mm.",
   "binDesigner.slant.title": "Snedställning",

@@ -15,7 +15,9 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 import { AssembledHeightBreakdown } from '../AssembledHeightBreakdown';
-import { FieldLabel, Hint, LabelInfo, SubHeader } from '../shared';
+import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
+import { useSplitOptionsSection } from '../SplitOptionsSection/useSplitOptionsSection';
+import { DependencyHint, FieldLabel, Hint, LabelInfo, SubHeader } from '../shared';
 import { useDimensionsSection } from './useDimensionsSection';
 import { UnitsFold } from './UnitsFold';
 
@@ -24,6 +26,7 @@ export function DimensionsSection() {
   const { state, handlers, t } = useDimensionsSection();
   const { isMobile } = useResponsive();
   const stepperSize = isMobile ? 'lg' : 'md';
+  const { needsSplit, keptWhole, printBedSize } = useSplitOptionsSection();
 
   return (
     <div className="space-y-3">
@@ -119,6 +122,18 @@ export function DimensionsSection() {
             </span>
           </div>
         </div>
+      )}
+
+      {/* Print fit sits at the end of the page, so a bin past the bed says so where its size is set. */}
+      {(needsSplit || keptWhole) && (
+        <DependencyHint
+          reason={t(needsSplit ? 'binDesigner.printFit.splits' : 'binDesigner.printFit.keptWhole', {
+            width: printBedSize.width,
+            depth: printBedSize.depth,
+          })}
+          actionLabel={t('binDesigner.printFit.heading')}
+          onAction={() => jumpToDesignerControl('bd-print-fit')}
+        />
       )}
 
       <AssembledHeightBreakdown />

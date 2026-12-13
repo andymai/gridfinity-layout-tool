@@ -1,15 +1,50 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DimensionsSection } from './DimensionsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { useSettingsStore } from '@/core/store';
+import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
+
+vi.mock('@/features/bin-designer/settingsManifest', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  jumpToDesignerControl: vi.fn(),
+}));
 
 describe('DimensionsSection', () => {
   beforeEach(() => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS },
       ui: { ...DEFAULT_UI_STATE },
+    });
+  });
+
+  describe('a bin past the print bed', () => {
+    const big = (): void => {
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width: 7, depth: 7 },
+        ui: { ...DEFAULT_UI_STATE },
+      });
+    };
+
+    it('says nothing about the bed when the bin fits', () => {
+      render(<DimensionsSection />);
+      expect(screen.queryByRole('button', { name: 'Print fit' })).not.toBeInTheDocument();
+    });
+
+    it('says that it prints in pieces, and jumps to Print fit', () => {
+      big();
+      render(<DimensionsSection />);
+      expect(screen.getByText(/print bed\. It prints in pieces\./)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Print fit' }));
+      expect(jumpToDesignerControl).toHaveBeenCalledWith('bd-print-fit');
+    });
+
+    it('says that it exports whole when the split is off', () => {
+      big();
+      useDesignerStore.setState((state) => ({ params: { ...state.params, splitToFitBed: false } }));
+      render(<DimensionsSection />);
+      expect(screen.getByText(/It exports in one piece\./)).toBeInTheDocument();
     });
   });
 

@@ -5711,6 +5711,7 @@
   "binDesigner.panel.viewAsRail": "Sections compactes",
   "common.more": "Plus",
   "binDesigner.printFit.keptWhole": "Plus grand que votre plateau de {width} × {depth} mm. Il est exporté d'un seul tenant.",
+  "binDesigner.printFit.splits": "Plus grand que votre plateau de {width} × {depth} mm. Il s'imprime en plusieurs pièces.",
   "binDesigner.printFit.fitsDiagonally": "Tient sur votre plateau de {width} × {depth} mm en diagonale. Tournez-le dans votre trancheur.",
   "binDesigner.printFit.slantTooLarge": "Ce bin incliné est trop grand pour votre plateau de {width} × {depth} mm.",
   "binDesigner.slant.title": "Penché",

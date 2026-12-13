@@ -5711,6 +5711,7 @@
   "binDesigner.panel.viewAsRail": "Compacte secties",
   "common.more": "Meer",
   "binDesigner.printFit.keptWhole": "Groter dan je printbed van {width} × {depth} mm. Hij wordt in één stuk geëxporteerd.",
+  "binDesigner.printFit.splits": "Groter dan je printbed van {width} × {depth} mm. Hij wordt in delen geprint.",
   "binDesigner.printFit.fitsDiagonally": "Past diagonaal op je printbed van {width} × {depth} mm. Draai hem in je slicer.",
   "binDesigner.printFit.slantTooLarge": "Deze schuine bin is te groot voor je printbed van {width} × {depth} mm.",
   "binDesigner.slant.title": "Schuinstand",
