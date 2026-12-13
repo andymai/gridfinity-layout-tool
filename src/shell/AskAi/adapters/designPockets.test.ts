@@ -105,6 +105,7 @@ describe('a design change with pockets', () => {
       resized: 0,
       unlinked: 0,
       pockets: { added: 1, changed: 0, removed: 0 },
+      findings: [],
     });
     expect(params()).toMatchObject({ style: 'solid', base: { solid: true } });
     // The pocket takes the id that the card and its ghost showed.
@@ -206,6 +207,7 @@ describe('a design change with pockets', () => {
       resized: 0,
       unlinked: 0,
       pockets: { added: 1, changed: 0, removed: 0 },
+      findings: [],
     });
     expect(formatProposeDesignChanges(result, 'Tape tray')).toContain('added 1');
   });
@@ -323,5 +325,52 @@ describe('a design change with pockets', () => {
     expect(useGhostPockets.getState().ghosts).not.toBeNull();
     clearDesignCallPreview();
     expect(useGhostPockets.getState().ghosts).toBeNull();
+  });
+});
+
+describe('the checks of a design change with pockets', () => {
+  const near = { shape: 'rectangle' as const, x: 12.5, y: 2, width: 10, depth: 10, cutDepth: 5 };
+  const far = { shape: 'rectangle', x: 40, y: 40, width: 10, depth: 10, cutDepth: 5 };
+  const thin = (added: boolean) => expect.objectContaining({ code: 'pocketThinWall', added });
+
+  beforeEach(() => {
+    useDesignerStore.getState().setParams({
+      style: 'solid',
+      base: { ...params().base, solid: true },
+      cutouts: [hand],
+    });
+  });
+
+  it('marks the thin plastic that a new pocket makes, and keeps it in the applied data', async () => {
+    const card = await prepared(
+      call([{ path: 'height', value: 7 }], [{ path: 'new.1', value: near }])
+    );
+    expect((card.data as DesignCallData).findings).toEqual([thin(true)]);
+    expect(await apply(card)).toMatchObject({ outcome: 'applied', findings: [thin(true)] });
+  });
+
+  it('marks none of the findings that the live design has already', async () => {
+    useDesignerStore.getState().setParams({ cutouts: [hand, { ...hand, ...near, id: 'b' }] });
+    const card = await prepared(
+      call([{ path: 'height', value: 7 }], [{ path: 'new.1', value: far }])
+    );
+    expect((card.data as DesignCallData).findings).toEqual([thin(false)]);
+    expect(await apply(card)).toMatchObject({ findings: [thin(false)] });
+  });
+
+  it('marks each finding of a new design as added', async () => {
+    useDesignerStore.getState().setParams({ cutouts: [hand, { ...hand, ...near, id: 'b' }] });
+    const card = await prepared(
+      call(
+        [{ path: 'style', value: 'solid' }],
+        [
+          { path: 'new.1', value: { ...near, x: 2 } },
+          { path: 'new.2', value: near },
+        ],
+        { target: 'new', name: 'Thin tray' }
+      )
+    );
+    expect((card.data as DesignCallData).findings).toEqual([thin(true)]);
+    expect(await apply(card)).toMatchObject({ created: true, findings: [thin(true)] });
   });
 });

@@ -7,7 +7,8 @@ import { formatProposeDesignChanges } from '@/agent/contract';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
-import { binId, designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
+import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
 import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
@@ -18,6 +19,17 @@ import { applyDesignCall, designOwner, prepareDesignCall } from './designerChang
 import type * as CollabMode from '@/shared/hooks/useCollabMode';
 import { timeBudget } from '@/test/timeBudget';
 
+const checks = vi.hoisted(() => ({ fail: false }));
+vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
+  const real = await importOriginal<typeof BinDesignChecks>();
+  return {
+    ...real,
+    checkBinDesignMembers: (...args: Parameters<typeof real.checkBinDesignMembers>) => {
+      if (checks.fail) throw new Error('check failed');
+      return real.checkBinDesignMembers(...args);
+    },
+  };
+});
 const collab = vi.hoisted(() => ({ isCollaborative: false }));
 const gate = vi.hoisted(() => ({ saved: true }));
 vi.mock('@/features/bin-designer/hooks/designSaveGate', () => ({
@@ -58,6 +70,7 @@ const linked = (id: string, x: number) =>
   createTestBin({ id: binId(id), x: gridUnits(x), linkedDesignId: designId('d1') });
 
 beforeEach(async () => {
+  checks.fail = false;
   collab.isCollaborative = false;
   gate.saved = true;
   resetAllStores();
@@ -171,7 +184,13 @@ describe('applyDesignCall', () => {
       ])
     );
     const result = await applyDesignCall(card, createCqrsMutations(commandBus));
-    expect(result).toEqual({ outcome: 'applied', created: false, resized: 1, unlinked: 0 });
+    expect(result).toEqual({
+      outcome: 'applied',
+      created: false,
+      resized: 1,
+      unlinked: 0,
+      findings: [],
+    });
     expect(useDesignerStore.getState().params).toMatchObject({ width: 2, height: 6 });
     expect(useDesignerStore.getState().history.past).toHaveLength(1);
     expect(useHistoryStore.getState().past).toHaveLength(1);
@@ -234,10 +253,68 @@ describe('applyDesignCall', () => {
       designId: opened,
       resized: 0,
       unlinked: 0,
+      findings: [],
     });
     expect(formatProposeDesignChanges(made, 'Spice tray')).toContain(
       `with the id ${JSON.stringify(opened)}`
     );
+  });
+});
+
+describe('the checks of a design change', () => {
+  const smallBed = (): void =>
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(180), printBedDepth: mm(180) },
+    }));
+  const split = (added: boolean) => expect.objectContaining({ code: 'needsSplit', added });
+
+  it('checks the proposed design on the open layout bed, and marks what the live design lacks', async () => {
+    smallBed();
+    const card = await prepared(
+      call([
+        { path: 'width', value: 5 },
+        { path: 'depth', value: 5 },
+      ])
+    );
+    expect((card.data as DesignCallData).findings).toEqual([split(true)]);
+    const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(applied).toMatchObject({ outcome: 'applied', findings: [split(true)] });
+  });
+
+  it('does not mark a finding that the live design has already', async () => {
+    smallBed();
+    useDesignerStore.getState().setParams({ width: 5, depth: 5 });
+    const card = await prepared(call([{ path: 'height', value: 6 }]));
+    expect((card.data as DesignCallData).findings).toEqual([split(false)]);
+    const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(applied).toMatchObject({ findings: [split(false)] });
+  });
+
+  it('marks each finding of a new design as added', async () => {
+    smallBed();
+    useDesignerStore.getState().setParams({ width: 5, depth: 5 });
+    const card = await prepared(
+      call(
+        [
+          { path: 'width', value: 5 },
+          { path: 'depth', value: 5 },
+        ],
+        { target: 'new', name: 'Big tray' }
+      )
+    );
+    expect((card.data as DesignCallData).findings).toEqual([split(true)]);
+    const made = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(made).toMatchObject({ created: true, findings: [split(true)] });
+  });
+
+  it('gives checksFailed, never an empty list, when the checks throw', async () => {
+    checks.fail = true;
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect(card.data).toMatchObject({ checksFailed: true });
+    expect(card.data).not.toHaveProperty('findings');
+    const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(applied).toMatchObject({ outcome: 'applied', checksFailed: true });
+    expect(applied).not.toHaveProperty('findings');
   });
 });
 

@@ -18,7 +18,16 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
 import { cutoutRules } from './cutoutRules';
-import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
+import {
+  identityOf,
+  openBin,
+  sameDesign,
+  sameParams,
+  summaryOf,
+  undos,
+  variantsOf,
+} from './designCallShared';
+import { changeChecksOf } from './designCheck';
 import { DESIGN_RULES } from './designerChanges';
 import { stablePocketIds } from './pocketIds';
 
@@ -132,6 +141,17 @@ export async function prepareCutoutCall(
   if (prepared.kind === 'refused') return settled(base, prepared.data);
   // A fit can find a smaller bin for pockets that already sit where it packs them.
   if (prepared.rows.length === 0 && prepared.room === undefined) return settled(base, SAME);
+  const checks = await changeChecksOf(
+    prepared.params as unknown as BinParams,
+    (open?.params ?? null) as BinParams | null
+  );
+  if (identityOf(useDesignerStore.getState()) !== identityOf(state) || !sameParams(open)) {
+    if (attempt < 2) return prepareCutoutCall(call, attempt + 1);
+    return settled(
+      base,
+      refusal(null, 'The open design kept changing while the app read it. Nothing changed.')
+    );
+  }
   const data: DesignCallData = {
     tool: 'design',
     pockets: true,
@@ -143,6 +163,7 @@ export async function prepareCutoutCall(
     changes: prepared.changes,
     plan: null,
     ...(prepared.thinMm === undefined ? {} : { thinMm: prepared.thinMm }),
+    ...checks,
   };
   return { ...base, data, unavailable: false };
 }
@@ -188,7 +209,7 @@ const sameRows = (
   prepared: Extract<PreparedCutouts, { kind: 'preview' }>
 ): boolean => sameSettings(data.changes, prepared.changes);
 
-export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
+export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutoutChangesData> {
   const data = call.data as DesignCallData;
   const open = openBin();
   if (open === null || !sameDesign(open, data)) {
@@ -206,7 +227,15 @@ export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
   if (prepared.rows.length === 0) {
     // Nothing to write, so no transaction and no undo step: only the smaller bin to name.
     clearCutoutCallPreview();
-    return { outcome: 'applied', added: 0, changed: 0, removed: 0, room: prepared.room };
+    const live = useDesignerStore.getState().params;
+    return {
+      outcome: 'applied',
+      added: 0,
+      changed: 0,
+      removed: 0,
+      room: prepared.room,
+      ...(await changeChecksOf(live, live)),
+    };
   }
   const before = useDesignerStore.getState().params;
   const write = (): void => {
@@ -225,11 +254,13 @@ export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
   undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
   const count = (kind: PocketRow['kind']): number =>
     prepared.rows.filter((r) => r.kind === kind).length;
+  const checks = await changeChecksOf(useDesignerStore.getState().params, before);
   return {
     outcome: 'applied',
     added: count('add'),
     changed: count('change'),
     removed: count('remove'),
     ...(prepared.room ? { room: prepared.room } : {}),
+    ...checks,
   };
 }
