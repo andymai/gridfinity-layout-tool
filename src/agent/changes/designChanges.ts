@@ -69,6 +69,7 @@ const PANEL_PATHS = [
   'compartments.compartmentColors',
   'compartments.compartmentColorScopes',
 ];
+export const REFUSED_DESIGN_PATHS: readonly string[] = [...LOCKED_PATHS, ...PANEL_PATHS];
 const KEYS: ReadonlySet<string> = new Set(BIN_PARAMS_KEYS as readonly string[]);
 
 // Compartment cells hold one entry per cell of at most a 16 x 16 grid.

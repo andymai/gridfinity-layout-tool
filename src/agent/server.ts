@@ -63,6 +63,9 @@ export { formatFolderPath, listMyFoldersInput, myFoldersData } from './contract/
 export type { FolderRef } from './contract/folders';
 export type { StoredDesign } from './changes/storedDesigns';
 export { readStoredBaseplate } from './changes/storedBaseplate';
+// The same list as BASEPLATE_KEYS, from a module that keeps the change engine out of the bundle.
+export { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/baseplateKeys';
+export { REFUSED_DESIGN_PATHS } from './changes/designChanges';
 export type {
   MyLayoutData,
   MyLayoutsData,
@@ -115,8 +118,8 @@ export type {
   ProposeBaseplateChangesInput,
   SettingChange,
 } from './contract/baseplateChanges';
-export { checkRules } from './contract/checks';
-export type { CheckFinding } from './contract/checks';
+export { CHECK_LIMITS, changeFinding, checkRules, formatChangeFindings } from './contract/checks';
+export type { ChangeFinding, CheckFinding } from './contract/checks';
 export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
@@ -129,8 +132,13 @@ export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './cont
 export {
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
+  OWN_CALL_HEADS,
+  POCKET_HEADS,
+  POCKET_OPTIONS,
   PROPOSE_CUTOUT_CHANGES,
   formatProposeCutoutChanges,
+  newPathPocket,
+  newPocket,
   proposeCutoutChangesData,
   proposeCutoutChangesInput,
 } from './contract/cutoutChanges';

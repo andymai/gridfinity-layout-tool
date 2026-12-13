@@ -50,8 +50,11 @@ export {
   APPEARANCE_CHANGES_UNAVAILABLE,
   APPEARANCE_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
+  SETTINGS_CATALOG,
   THEMES,
   UI_DENSITIES,
+  catalogEntry,
+  catalogTakes,
   formatProposeAppearanceChanges,
   proposeAppearanceChangesData,
   proposeAppearanceChangesInput,
@@ -59,6 +62,8 @@ export {
 export type {
   AppearanceChange,
   AppearanceSetting,
+  SettingsCatalogEntry,
+  SettingsCatalogTab,
   ProposeAppearanceChangesData,
   ProposeAppearanceChangesInput,
 } from './appearanceChanges';
@@ -79,11 +84,22 @@ export {
   CHECK_CODES,
   CHECK_LIMITS,
   CHECK_MODES,
+  changeChecks,
+  changeFinding,
   checkFinding,
   checkRules,
+  formatChangeFindings,
   formatCheckFinding,
 } from './checks';
-export type { CheckCode, CheckFinding, CheckMode, FindingMember, MemberedFinding } from './checks';
+export type {
+  ChangeChecks,
+  ChangeFinding,
+  CheckCode,
+  CheckFinding,
+  CheckMode,
+  FindingMember,
+  MemberedFinding,
+} from './checks';
 export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
@@ -141,7 +157,9 @@ export {
   CUTOUT_CHANGES_UNAVAILABLE,
   ARRANGE_OPS,
   CUTOUT_CHANGE_LIMITS,
+  OWN_CALL_HEADS,
   POCKET_FIELDS,
+  POCKET_HEADS,
   POCKET_OPTIONS,
   pocketOpenSides,
   pocketRepeat,

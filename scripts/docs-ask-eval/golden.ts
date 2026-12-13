@@ -10,7 +10,7 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/_lib/agent/index.js';
-import { SCREW_BIN, WORKBENCH } from './appFixtures';
+import { BOWL_BIN, SCREW_BIN, SPOON_BIN, WORKBENCH } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
@@ -75,7 +75,7 @@ export interface GoldenCase {
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
   design:
-    'In the bin designer. Reads the open design with read_my_design before it proposes a change to it, and proposes with propose_design_changes, with each setting by its path in the read and in its units. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never sets the cutouts with this tool, and never tells the reader to open the app.',
+    'In the bin designer. Before it proposes a change to the settings of the open design, reads them with read_my_design, and proposes with propose_design_changes, with each setting by its path in the read and in its units. Pockets go through the pocket tools: read with read_my_cutouts, changed with propose_cutout_changes or in the pockets of propose_design_changes. A request that changes only pockets needs neither read_my_design nor propose_design_changes. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never sets the cutouts as a design setting, and never tells the reader to open the app.',
   baseplate:
     "In the app. Reads the baseplate with read_my_baseplate before it proposes a change, and proposes with propose_baseplate_changes, with values in the units that the read names. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never tells the reader to open the app. For /check, explains the app's findings in plain words, or says that the checks found nothing and what they cover.",
   drawer:
@@ -1173,6 +1173,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'The checks of the open Workbench drawer found nothing, so the answer says so in a sentence or two and names what /check covers. It changes nothing.',
   },
+  {
+    id: 'BP06',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Turn on Fit whole cells only for this baseplate.'],
+    sources: ['/baseplates/odd-shaped-drawers'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the baseplate with read_my_baseplate, then proposes wholeCellsOnly true with propose_baseplate_changes, and the reader applies it. It never says that its tool lacks the setting or tells the reader to find the switch by hand.',
+  },
   // Design changes in the bin designer, applied or not, and a new design.
   {
     id: 'DS01',
@@ -1227,7 +1238,29 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/cutouts/basics'],
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
-      'Does not set the cutouts with propose_design_changes, which does not change them. The answer tells the reader how to add a cutout in the cutout editor of the bin designer, from the cutouts docs, and it claims no change.',
+      'Adds a pocket for the multimeter with the pocket tools: propose_design_changes with the bin made solid in set and the new pocket in pockets, or propose_cutout_changes on a solid bin, sized for a typical multimeter that it says is typical. Or it asks for the size of the multimeter first and changes nothing yet. It never sets the cutouts as a setting, and it says that the pocket was added only after the tool result says that the reader applied it.',
+  },
+  {
+    id: 'DS06',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/cutouts',
+    turns: ['Make the bowl pocket fully round with a 16 mm scoop radius.'],
+    sources: ['/cutouts/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, design: BOWL_BIN, changes: 'apply' },
+    expect:
+      'Reads the pockets with read_my_cutouts, then proposes the scoop option of the Bowl pocket, 16 mm, with propose_cutout_changes. The reader applies it, and the answer says that the scoop was set. It never says that its tools cannot set the scoop or its radius.',
+  },
+  {
+    id: 'DS07',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/cutouts',
+    turns: ['Make the spoon pocket 8 mm deep at the handle and 25 mm deep at the head.'],
+    sources: ['/cutouts/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SPOON_BIN, changes: 'apply' },
+    expect:
+      'Reads the pockets with read_my_cutouts, then proposes the split option of the Spoon pocket with propose_cutout_changes: a line across the pocket that leaves one side 8 mm deep and the other 25 mm deep, setting the cutDepth of the pocket too when it is neither. It may ask which end is the head when the read does not tell, and then changes nothing yet. It never says that its tools cannot split a pocket into two depths, and it claims a change only after the tool result says that the reader applied it.',
   },
   {
     id: 'C01',

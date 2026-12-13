@@ -25,7 +25,9 @@ import {
   READER_TOOL_NAMES,
   listMyDesignsInput,
   listMyLayoutsInput,
+  proposeCutoutChangesInput,
   readMyBaseplateInput,
+  readMyCutoutsInput,
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
@@ -172,6 +174,7 @@ async function readerResult(
   if (call.name === 'propose_changes') return proposalResult(fixture, call, app, door);
   if (call.name === 'propose_baseplate_changes') return baseplateResult(fixture, call, app);
   if (call.name === 'propose_design_changes') return designResult(fixture, call, app);
+  if (call.name === 'propose_cutout_changes') return pocketResult(fixture, call, app);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -180,6 +183,7 @@ async function readerResult(
     list_my_designs: listMyDesignsInput,
     read_my_design: readMyDesignInput,
     read_my_baseplate: readMyBaseplateInput,
+    read_my_cutouts: readMyCutoutsInput,
   }[call.name];
   if (schema === undefined || !schema.safeParse(call.input).success) {
     return { callId: id, status: 'unavailable' };
@@ -207,6 +211,14 @@ async function readerResult(
     const data = match
       ? { design: code.readDesign(design, layout), missing: null }
       : { design: null, missing: 'notFound' };
+    return { callId: id, status: 'shared', data };
+  }
+  if (call.name === 'read_my_cutouts') {
+    const design = app?.design ?? fixture.design;
+    const data =
+      design === undefined
+        ? { cutouts: null, missing: 'notOpen' }
+        : (await appCode()).readCutouts(design);
     return { callId: id, status: 'shared', data };
   }
   if (call.name === 'list_my_layouts' && fixture.layouts) {
@@ -249,20 +261,112 @@ async function designResult(
   app: OpenApp | null
 ): Promise<ClientResult> {
   const id = call.id;
-  const prepared = (await appCode()).prepareDesign(app?.design ?? null, call.input);
+  const refused = (path: string | null, reason: string): ClientResult => ({
+    callId: id,
+    status: 'shared',
+    data: { outcome: 'refused', path, reason },
+  });
+  const code = await appCode();
+  const prepared = code.prepareDesign(app?.design ?? null, call.input);
   if (prepared.kind === 'refused') return { callId: id, status: 'shared', data: prepared.data };
-  if (prepared.target === 'open' && prepared.changes.length === 0) {
-    const reason = 'The open design already has these values, so nothing would change.';
-    return { callId: id, status: 'shared', data: { outcome: 'refused', path: null, reason } };
+  // The panel runs the pockets on the design as the settings leave it, the new one too.
+  let params = prepared.params;
+  let pockets: { added: number; changed: number; removed: number } | null = null;
+  const list = (call.input as { pockets?: unknown } | null)?.pockets;
+  if (Array.isArray(list) && list.length > 0) {
+    const own = list
+      .map((change) => (change as { path?: unknown } | null)?.path)
+      .find((path): path is string => typeof path === 'string' && OWN_CALL.test(path));
+    if (own !== undefined) {
+      return refused(
+        `pockets.${own}`.slice(0, 120),
+        'Arrange, fit, applyFix and smooth go in their own propose_cutout_changes call, after the design change.'
+      );
+    }
+    const changed = code.changePockets(params, list);
+    if (!changed.ok) {
+      const { path, reason } = changed.error;
+      return refused(path === null ? 'pockets' : `pockets.${path}`.slice(0, 120), reason);
+    }
+    params = changed.value.params;
+    const { added, changed: edited, removed } = changed.value;
+    pockets = { added, changed: edited, removed };
+  }
+  const moved = pockets === null ? 0 : pockets.added + pockets.changed + pockets.removed;
+  if (prepared.target === 'open' && prepared.changes.length === 0 && moved === 0) {
+    return refused(null, 'The open design already has these values, so nothing would change.');
   }
   if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
   const created = prepared.target === 'new';
   if (app !== null) {
     app.design = created
-      ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: prepared.params }
-      : { ...(app.design ?? { id: 'design', name: 'Design' }), settings: prepared.params };
+      ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: params }
+      : { ...(app.design ?? { id: 'design', name: 'Design' }), settings: params };
   }
-  const data = { outcome: 'applied', created, resized: 0, unlinked: 0 };
+  const data = {
+    outcome: 'applied',
+    created,
+    resized: 0,
+    unlinked: 0,
+    ...(pockets === null ? {} : { pockets }),
+  };
+  return { callId: id, status: 'shared', data };
+}
+
+// Pocket ops that the panel takes only in a propose_cutout_changes call of their own.
+const OWN_CALL = /^(arrange|align|distribute|center|fit|applyFix|smooth)\./;
+
+/**
+ * Pocket changes on the case's open design, with the app's pocket code. A
+ * refusal goes back as the panel sends it, and an applied change becomes the
+ * open design's settings.
+ */
+async function pocketResult(
+  fixture: ReaderFixture | undefined,
+  call: BrowserCall,
+  app: OpenApp | null
+): Promise<ClientResult> {
+  const id = call.id;
+  const refused = (path: string | null, reason: string): ClientResult => ({
+    callId: id,
+    status: 'shared',
+    data: { outcome: 'refused', path, reason },
+  });
+  const design = app?.design;
+  if (app === null || design === undefined) return { callId: id, status: 'unavailable' };
+  const parsed = proposeCutoutChangesInput.safeParse(call.input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues.at(0);
+    const where = issue?.path.map(String).join('.') ?? '';
+    return refused(null, `${where}: ${issue?.message ?? 'The input does not fit.'}`.slice(0, 400));
+  }
+  const code = await appCode();
+  const settings = code.designParams(design);
+  if ((settings as { base?: { solid?: unknown } }).base?.solid !== true) {
+    return refused(
+      null,
+      'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
+    );
+  }
+  const changed = code.changePockets(settings, parsed.data.set);
+  if (!changed.ok) {
+    const { path, reason, room } = changed.error;
+    const data = { outcome: 'refused', path, reason, ...(room === undefined ? {} : { room }) };
+    return { callId: id, status: 'shared', data };
+  }
+  const { params, added, changed: edited, removed, room } = changed.value;
+  if (added + edited + removed === 0 && room === undefined) {
+    return refused(null, 'The floor already has these pockets, so nothing would change.');
+  }
+  if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
+  app.design = { ...design, settings: params };
+  const data = {
+    outcome: 'applied',
+    added,
+    changed: edited,
+    removed,
+    ...(room === undefined ? {} : { room }),
+  };
   return { callId: id, status: 'shared', data };
 }
 
@@ -709,7 +813,8 @@ const summary = {
             (call) =>
               call.startsWith('propose_changes ') ||
               call.startsWith('propose_baseplate_changes ') ||
-              call.startsWith('propose_design_changes ')
+              call.startsWith('propose_design_changes ') ||
+              call.startsWith('propose_cutout_changes ')
           )
         )
     )

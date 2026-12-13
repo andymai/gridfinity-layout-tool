@@ -95,6 +95,17 @@ const laterOps = [
     .describe(
       'Resize the grid of the drawer, as its Grid size controls do. The bins that no longer fit go to the stash.'
     ),
+  z
+    .object({
+      op: z.literal('setGridShift'),
+      x: z.number().optional().describe('Grid shift to the right, in mm.'),
+      y: z.number().optional().describe('Grid shift to the back, in mm.'),
+    })
+    .strict()
+    .refine((op) => op.x !== undefined || op.y !== undefined, 'Give x, y or both.')
+    .describe(
+      'Move the grid inside a shaped drawer, as its Grid shift steppers do. The bins that no longer fit go to the stash.'
+    ),
 ] as const;
 
 export const changeOpSchema = z.discriminatedUnion('op', [

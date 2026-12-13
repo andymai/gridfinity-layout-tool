@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { changeChecks, formatChangeFindings } from './checks';
 import { isBoundedJson } from './designReader';
 
 /**
@@ -53,7 +54,7 @@ export type ProposeBaseplateChangesInput = z.infer<typeof proposeBaseplateChange
 
 /** What the browser sends back for baseplate changes that the reader saw. */
 export const proposeBaseplateChangesData = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('applied') }).strict(),
+  z.object({ outcome: z.literal('applied'), ...changeChecks }).strict(),
   z
     .object({
       outcome: z.literal('refused'),
@@ -78,5 +79,5 @@ export function formatProposeBaseplateChanges(
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_baseplate_changes again, or tell the reader what stops them.`;
   }
-  return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.`;
+  return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${formatChangeFindings(data)}`;
 }

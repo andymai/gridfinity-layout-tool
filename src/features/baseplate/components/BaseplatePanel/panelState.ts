@@ -14,7 +14,7 @@ import { batch, batchFrom, captureUndoStart, commandBus, createCommand } from '@
 import type { UndoStart } from '@/core/cqrs';
 import { isErr } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
-import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { isPreviewShowing, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams, DrawerOutline, FractionalEdge, Layout } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
@@ -39,8 +39,8 @@ function noteEdit(): void {
 
 // A hand edit ends a preview of proposed settings, so the plate shows the edit.
 function endPreview(): void {
-  if (useBaseplatePageStore.getState().previewParams !== null) {
-    useBaseplatePageStore.getState().setPreviewParams(null);
+  if (isPreviewShowing(useBaseplatePageStore.getState())) {
+    useBaseplatePageStore.getState().clearPreview();
   }
 }
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { settingChange } from './baseplateChanges';
-import { CUTOUT_CHANGE_LIMITS, cutoutChange } from './cutoutChanges';
+import { changeChecks, formatChangeFindings } from './checks';
+import { CUTOUT_CHANGE_LIMITS, OWN_CALL_HEADS, cutoutChange } from './cutoutChanges';
 
 /**
  * A browser act of the app door: the model proposes new settings for the bin
@@ -8,6 +9,15 @@ import { CUTOUT_CHANGE_LIMITS, cutoutChange } from './cutoutChanges';
  * them, and the reader applies them as one designer edit.
  */
 export const PROPOSE_DESIGN_CHANGES = 'propose_design_changes';
+
+const designSetting = settingChange.extend({
+  path: settingChange.shape.path.describe(
+    'The setting, as read_my_design names it: a key such as height, or a dotted path into an object such as walls.left.depth.'
+  ),
+  value: settingChange.shape.value.describe(
+    'The new value, in the units that read_my_design names. null removes an optional setting, so it goes back to its default.'
+  ),
+});
 
 /** The most settings that one call changes. The design_bin tool shares it. */
 export const MAX_SETTING_CHANGES = 40;
@@ -35,7 +45,7 @@ export const proposeDesignChangesInput = z
       .optional()
       .describe('The name of a new design. Only with target new.'),
     set: z
-      .array(settingChange)
+      .array(designSetting)
       .min(1)
       .max(MAX_SETTING_CHANGES)
       .describe('The settings to change, in order. A later change sees the earlier ones.'),
@@ -45,7 +55,7 @@ export const proposeDesignChangesInput = z
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .optional()
       .describe(
-        'Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. Arrange, fit, applyFix and smooth ops go in their own propose_cutout_changes call.'
+        `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call.`
       ),
   })
   .strict();
@@ -67,6 +77,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       unlinked: count,
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
+      ...changeChecks,
     })
     .strict(),
   z
@@ -97,13 +108,14 @@ export function formatProposeDesignChanges(
     data.pockets === undefined
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
+  const findings = formatChangeFindings(data);
   if (data.created) {
     const id = data.designId === undefined ? '' : `, with the id ${JSON.stringify(data.designId)}`;
-    return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}`;
+    return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}${findings}`;
   }
   const linked =
     data.resized + data.unlinked === 0
       ? ''
       : ` In the open layout, ${data.resized} linked bins resized to match${data.unlinked > 0 ? ` and ${data.unlinked} could not and were unlinked` : ''}.`;
-  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}`;
+  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}${findings}`;
 }

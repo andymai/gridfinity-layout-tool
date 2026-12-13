@@ -9,6 +9,7 @@ import {
 import {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
+  CHECK_LIMITS,
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
 } from '../agent/index.js';
@@ -152,6 +153,50 @@ describe('propose_changes, the act on the reader layout', () => {
     expect(
       clientRun(change, input, { callId: 'c', status: 'shared', data: { outcome: 'done' } })
     ).toBeNull();
+  });
+
+  it('words the findings of the checks on the applied layout, with the added ones marked', () => {
+    if (!change) throw new Error('no propose_changes');
+    const findings = [
+      { code: 'binsOverlap', severity: 'problem', count: 2, names: ['M3 screws'], added: true },
+      { code: 'binsInStash', severity: 'warning', count: 1, added: false },
+    ];
+    const run = clientRun(change, input, {
+      callId: 'c',
+      status: 'shared',
+      data: { outcome: 'applied', added: {}, findings },
+    });
+    expect(run?.content).toContain(
+      '- Problem: 2 bins overlap another bin on the same layer: "M3 screws". [added by this change]'
+    );
+    expect(run?.content).toContain('- Warning: 1 bin waits in the stash, off the grid.\n');
+    const failed = clientRun(change, input, {
+      callId: 'c',
+      status: 'shared',
+      data: { outcome: 'applied', added: {}, checksFailed: true },
+    });
+    expect(failed?.content).toContain("The app's checks did not run");
+  });
+
+  it('takes a full list of findings within the 32 KiB cap', () => {
+    if (!change) throw new Error('no propose_changes');
+    const finding = {
+      code: 'binsOverlap',
+      severity: 'problem',
+      count: 100_000,
+      mm: 100_000,
+      names: Array.from({ length: CHECK_LIMITS.NAMES }, () => 'x'.repeat(48)),
+      key: 'k'.repeat(64),
+      added: true,
+    };
+    const data = {
+      outcome: 'applied',
+      added: {},
+      findings: Array.from({ length: CHECK_LIMITS.FINDINGS }, () => finding),
+    };
+    expect(Buffer.byteLength(JSON.stringify(data))).toBeLessThan(32 * 1024);
+    const run = clientRun(change, input, { callId: 'c', status: 'shared', data });
+    expect(run?.content.match(/\[added by this change\]/g)).toHaveLength(CHECK_LIMITS.FINDINGS);
   });
 });
 

@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
+import type { UserSettings } from '@/core/store/settings.types';
+import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
+import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
+import { APPEARANCE_SETTINGS, SETTINGS_CATALOG } from './appearanceChanges';
+import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
+
+/**
+ * Why a setting stays out of the catalog:
+ * - `consent`: analytics, the server photo trace answer, product emails, and
+ *   the export URL and its headers.
+ * - `action`: a value that only an action in the dialog sets.
+ * - `askAi`: Ask AI's own settings.
+ * - `noControl`: no control in the Settings dialog sets it.
+ * - `pending`: the dialog has a control for it, and a later task adds it to
+ *   the catalog.
+ */
+type Exclusion = 'consent' | 'action' | 'askAi' | 'noControl' | 'pending';
+
+/**
+ * Typed over every key that the catalog leaves out, so a new `UserSettings`
+ * key fails the type check here until it is classified.
+ */
+const EXCLUDED: Record<Exclude<keyof UserSettings, AppearanceSetting>, Exclusion> = {
+  defaultDrawerWidth: 'pending',
+  defaultDrawerDepth: 'pending',
+  defaultDrawerHeight: 'pending',
+  defaultLayerHeight: 'pending',
+  defaultPrintBedSize: 'pending',
+  defaultPrintBedDepth: 'pending',
+  defaultGridUnitMm: 'pending',
+  defaultHeightUnitMm: 'action',
+  defaultZoom: 'noControl',
+  rememberPanelState: 'noControl',
+  lastLeftPanelCollapsed: 'noControl',
+  lastRightPanelCollapsed: 'noControl',
+  lastStashCollapsed: 'noControl',
+  stashMaxHeight: 'noControl',
+  layoutManagerViewMode: 'noControl',
+  designListViewMode: 'noControl',
+  wallCutoutsLinked: 'noControl',
+  handlesLinked: 'noControl',
+  accentBandUnit: 'noControl',
+  angledDividersEnabled: 'noControl',
+  printViewSettings: 'noControl',
+  stlSearchSites: 'pending',
+  analyticsEnabled: 'consent',
+  locale: 'pending',
+  measureUnit: 'pending',
+  defaultCategories: 'pending',
+  showBananaScale: 'noControl',
+  showAssembledHeightBreakdown: 'noControl',
+  showUpdateSummaries: 'pending',
+  showAskAi: 'askAi',
+  startIn: 'pending',
+  printSettings: 'pending',
+  splitMode: 'pending',
+  reduceMotion: 'pending',
+  highContrast: 'pending',
+  distinguishCategoriesByPattern: 'pending',
+  baseplateFilamentColor: 'noControl',
+  dismissedHints: 'noControl',
+  savedColorPalettes: 'noControl',
+  exportUrlEnabled: 'consent',
+  exportUrl: 'consent',
+  exportUrlHeaderName: 'consent',
+  exportUrlHeaderValue: 'consent',
+  exportFolderName: 'action',
+};
+
+/** `UserSettings` keys that DEFAULT_SETTINGS leaves out, because they are optional. */
+const OPTIONAL_KEYS: readonly (keyof UserSettings)[] = ['defaultPrintBedDepth'];
+
+const TAB_IDS_MATCH: [SettingsCatalogTab, SettingsTabId] extends [SettingsTabId, SettingsCatalogTab]
+  ? true
+  : false = true;
+
+describe('the settings catalog', () => {
+  it('classifies each setting: in the catalog, or left out with a reason', () => {
+    const known = new Set<string>([...APPEARANCE_SETTINGS, ...Object.keys(EXCLUDED)]);
+    const keys = [...Object.keys(DEFAULT_SETTINGS), ...OPTIONAL_KEYS];
+    expect(keys.filter((key) => !known.has(key))).toEqual([]);
+    expect(Object.keys(EXCLUDED).filter((key) => !keys.includes(key))).toEqual([]);
+  });
+
+  it('never both holds a setting and leaves it out', () => {
+    expect(APPEARANCE_SETTINGS.filter((path) => Object.hasOwn(EXCLUDED, path))).toEqual([]);
+  });
+
+  it('holds each setting once', () => {
+    expect(new Set(APPEARANCE_SETTINGS).size).toBe(SETTINGS_CATALOG.length);
+  });
+
+  it('names a tab of the Settings dialog for each setting', () => {
+    expect(TAB_IDS_MATCH).toBe(true);
+    const tabs = new Set<string>(TAB_DEFINITIONS.map((tab) => tab.id));
+    for (const entry of SETTINGS_CATALOG) expect(tabs.has(entry.tab)).toBe(true);
+  });
+
+  it('holds the four appearance settings, each one previewable', () => {
+    expect(APPEARANCE_SETTINGS).toEqual(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
+    expect(SETTINGS_CATALOG.every((entry) => entry.previewable)).toBe(true);
+  });
+});

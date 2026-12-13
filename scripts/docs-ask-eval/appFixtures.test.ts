@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { BOWL_BIN, SPOON_BIN, appCode } from './appFixtures';
+
+describe('the pocket fixtures', () => {
+  it('reads the pockets of the open design as the panel does', async () => {
+    const code = await appCode();
+    expect(code.readCutouts(BOWL_BIN).cutouts?.pockets).toEqual([
+      expect.objectContaining({ id: 'bowl', shape: 'circle', label: 'Bowl', uncut: null }),
+    ]);
+    expect(code.readCutouts(SPOON_BIN).cutouts?.pockets).toEqual([
+      expect.objectContaining({ id: 'spoon', label: 'Spoon', uncut: null, splitDepth: null }),
+    ]);
+  });
+
+  it('sets the scoop of the Bowl pocket with the app pocket code', async () => {
+    const code = await appCode();
+    const changed = code.changePockets(code.designParams(BOWL_BIN), [
+      { path: 'bowl.scoop', value: 16 },
+    ]);
+    if (!changed.ok) throw new Error(changed.error.reason);
+    expect(changed.value).toMatchObject({ added: 0, changed: 1, removed: 0 });
+    const after = code.readCutouts({ ...BOWL_BIN, settings: changed.value.params });
+    expect(after.cutouts?.pockets[0]?.scoop).toBe(16);
+  });
+
+  it('splits the Spoon pocket into two depths with the app pocket code', async () => {
+    const code = await appCode();
+    const changed = code.changePockets(code.designParams(SPOON_BIN), [
+      { path: 'spoon.split', value: { a: [50, -1], b: [50, 30], cutDepth: 25 } },
+    ]);
+    if (!changed.ok) throw new Error(changed.error.reason);
+    const after = code.readCutouts({ ...SPOON_BIN, settings: changed.value.params });
+    expect(after.cutouts?.pockets[0]?.splitDepth).not.toBeNull();
+  });
+
+  it('refuses a change that the cutout editor refuses', async () => {
+    const code = await appCode();
+    const changed = code.changePockets(code.designParams(BOWL_BIN), [
+      { path: 'bowl.width', value: 500 },
+    ]);
+    expect(changed.ok).toBe(false);
+  });
+});
