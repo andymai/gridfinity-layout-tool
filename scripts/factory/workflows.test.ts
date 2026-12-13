@@ -172,21 +172,27 @@ describe("the agent's allow list", () => {
     .find((step) => step.name === 'Run the agent');
   const rules =
     /--allowedTools "([^"]+)"/.exec(agent?.with?.claude_args ?? '')?.[1].split(',') ?? [];
-  const commands = rules.flatMap((rule) => /^Bash\((.+):\*\)$/.exec(rule)?.[1] ?? []);
+  const BASH_RULE = /^Bash\((.+):\*\)$/;
+  const commands = rules.flatMap((rule) => BASH_RULE.exec(rule)?.[1] ?? []);
+  const tool = (command: string): string => command.split(' ')[0] ?? '';
+
+  it('holds only workspace edits and command prefixes', () => {
+    expect(commands.length).toBeGreaterThan(0);
+    expect(rules.filter((rule) => rule !== 'Edit(./**)' && !BASH_RULE.test(rule))).toEqual([]);
+  });
 
   it('keeps git local', () => {
-    const git = commands.filter((command) => command.startsWith('git ')).map((c) => c.slice(4));
+    const git = commands.filter((command) => tool(command) === 'git');
     expect(git.sort()).toEqual(
-      ['add', 'commit', 'diff', 'log', 'mv', 'restore', 'rm', 'show', 'stash', 'status'].sort()
+      ['add', 'commit', 'diff', 'log', 'mv', 'restore', 'rm', 'show', 'stash', 'status']
+        .map((subcommand) => `git ${subcommand}`)
+        .sort()
     );
   });
 
   it('allows no network tool, shell, or interpreter', () => {
-    expect(commands.length).toBeGreaterThan(0);
-    const tool = (command: string): string => command.split(' ')[0] ?? '';
     for (const banned of ['gh', 'curl', 'wget', 'bash', 'sh', 'node', 'python3', 'env', 'npx']) {
       expect(commands.map(tool)).not.toContain(banned);
     }
-    expect(rules.filter((rule) => rule.startsWith('Edit('))).toEqual(['Edit(./**)']);
   });
 });
