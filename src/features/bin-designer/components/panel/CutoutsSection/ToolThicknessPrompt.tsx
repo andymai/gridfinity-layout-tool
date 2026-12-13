@@ -17,7 +17,7 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { cn } from '@/design-system/cn';
-import { cutoutDepthFrame, hasDepthModes } from '@/shared/utils/cutoutDepth';
+import { hasDepthModes, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 
 const PLACEMENT = {
   panel: 'rounded-lg border border-stroke-subtle bg-surface-secondary p-3',
@@ -84,7 +84,7 @@ export function ToolThicknessPrompt({
   const proud = proudText.trim() === '' ? 0 : parseMm(proudText);
   const depth = Math.round((thickness - proud) * 100) / 100;
   const valid = thickness > 0 && proud >= 0 && depth >= MIN_PROMPT_DEPTH_MM;
-  const maxDepth = cutoutDepthFrame(params).fillDepthMm;
+  const maxDepth = maxPocketDepthMm(params);
   const tooDeep = valid && depth > maxDepth + 1e-6;
   const raiseTo = tooDeep ? heightForCutDepth(params, depth) : null;
 

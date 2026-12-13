@@ -39,7 +39,8 @@ function answer(thickness: string, proud?: string): void {
   }
 }
 
-// The default bin: 3u on a 4.75mm socket, 16.25mm of fill.
+// The default bin: 3u on a 4.75mm socket, 16.25mm of fill. A pocket stops 0.6mm
+// above the feet, so it has room for 15.65mm.
 describe('ToolThicknessPrompt', () => {
   beforeEach(() => {
     useDesignerStore.setState(useDesignerStore.getInitialState());
@@ -89,7 +90,7 @@ describe('ToolThicknessPrompt', () => {
     seed(['a']);
     render(<ToolThicknessPrompt />);
     answer('20');
-    expect(screen.getByRole('alert')).toHaveTextContent('This bin has room for 16.3mm.');
+    expect(screen.getByRole('alert')).toHaveTextContent('This bin has room for 15.7mm.');
     expect(screen.getByRole('button', { name: 'Set depth' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Make the bin 4u tall' }));
     expect(useDesignerStore.getState().params.height).toBe(4);
@@ -100,9 +101,9 @@ describe('ToolThicknessPrompt', () => {
   it('lets a too-thick tool through once it is set to stick out', () => {
     seed(['a']);
     render(<ToolThicknessPrompt />);
-    answer('20', '4');
+    answer('20', '5');
     fireEvent.click(screen.getByRole('button', { name: 'Set depth' }));
-    expect(depthOf('a')).toBe(16);
+    expect(depthOf('a')).toBe(15);
   });
 
   it('answers every queued tool at once by default', () => {

@@ -80,7 +80,9 @@ A new cutout is 5 mm deep. Rectangles, circles, polygons, slots, trapezoids and 
 | <Ui k="binDesigner.cutouts.depthMode.floor" />   | Keeps a set <Ui k="binDesigner.cutouts.floorMm" /> of plastic under the cutout, measured from the bottom of the bin. The cutout gets deeper when you make the bin taller. |
 | <Ui k="binDesigner.cutouts.depthMode.through" /> | Opens the cutout out of the bottom of the bin.                                                                                                                            |
 
-A standard base counts toward the floor, so a <Ui k="binDesigner.cutouts.depthMode.floor" /> cutout never cuts into the base. <Ui k="binDesigner.cutouts.depthMode.through" /> isn't available in these cases:
+A standard base counts toward the floor, so a <Ui k="binDesigner.cutouts.depthMode.floor" /> cutout never cuts into the base. On a standard base, a cutout stops at least 0.6 mm above the feet. This thin floor closes the gaps between the feet. This rule does not apply to a <Ui k="binDesigner.cutouts.depthMode.through" /> cutout or an imported model.
+
+<Ui k="binDesigner.cutouts.depthMode.through" /> isn't available in these cases:
 
 - The cutout is in a group.
 - The cutout has a lean.
@@ -186,7 +188,7 @@ A through cut opens out of the bottom of the bin, and some bins close that openi
 
 Select the cutout and read the line under <Ui k="binDesigner.cutouts.cutDepth" />. It gives the depth that the bin has room for. Lower the depth or the lean, move the cutout away from the edge, or make the bin taller.
 
-A cutout can't go deeper than the plastic under the top surface. A lean also moves the floor of the cutout sideways, so it can meet a wall first. See [Cutouts that are too deep](./print-checks#cutouts-that-are-too-deep).
+A cutout can't go deeper than the plastic under the top surface. On a standard base, it also keeps 0.6 mm of plastic over the feet. A lean also moves the floor of the cutout sideways, so it can meet a wall first. See [Cutouts that are too deep](./print-checks#cutouts-that-are-too-deep).
 
 ## Next steps
 

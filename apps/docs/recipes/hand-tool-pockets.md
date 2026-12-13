@@ -63,11 +63,11 @@ The bin designer now asks how thick the tools are. Measure the thickest part of 
 
 <Screenshot id="recipes-hand-tool-pockets-thickness" alt="The tool thickness prompt over the cutout board, with a thickness of 18 mm and 3 mm that sticks out." spec="Cutout editor of a 4 x 3 x 3u Custom cutouts bin, right after a phone scan of three tools. The thickness prompt for 3 tools shows, with Same thickness for all turned on, Thickness 18 and Sticks out 3 typed. Crop to the prompt and the board around it." />
 
-Say the pliers are 18 mm thick. Type 18 in <Ui k="binDesigner.cutouts.depthPrompt.thickness" />. A 3u bin has room for 16.25 mm: 21 mm of bin, less 4.75 mm of feet. So the prompt warns you and offers to make the bin 4u tall. You have two good choices:
+Say the pliers are 18 mm thick. Type 18 in <Ui k="binDesigner.cutouts.depthPrompt.thickness" />. A 3u bin has room for 15.65 mm: 21 mm of bin, less 4.75 mm of feet and a 0.6 mm floor over them. So the prompt warns you and offers to make the bin 4u tall. You have two good choices:
 
 | Choice                                                                  | Result                                                                    |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Make the bin 4u tall                                                    | The tool sits flush. A 4u bin has room for 23.25 mm.                      |
+| Make the bin 4u tall                                                    | The tool sits flush. A 4u bin has room for 22.65 mm.                      |
 | Type 3 in <Ui k="binDesigner.cutouts.depthPrompt.proud" />, and keep 3u | The pocket is 15 mm deep, and the tool stands 3 mm proud for a good grip. |
 
 Then click <Ui k="binDesigner.cutouts.depthPrompt.apply" />. To give each tool its own depth, turn off the switch that sets the same thickness for all.

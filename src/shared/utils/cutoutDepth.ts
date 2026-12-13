@@ -103,8 +103,8 @@ export function pocketFloorMm(frame: Pick<CutoutDepthFrame, 'baseMm'>): number {
 
 /** Deepest a pocket that is not cut through can go, measured from the fill surface. */
 export function maxPocketDepthMm(params: BinParams): number {
-  const fill = binDimensions(params).wallHeight - params.cutoutConfig.topOffset;
-  return Math.max(0, fill - pocketFloorMm({ baseMm: solidBaseMm(params) }));
+  const frame = cutoutDepthFrame(params);
+  return Math.max(0, frame.fillDepthMm - pocketFloorMm(frame));
 }
 
 export function cutoutFloorRange(frame: CutoutDepthFrame): CutoutFloorRange {

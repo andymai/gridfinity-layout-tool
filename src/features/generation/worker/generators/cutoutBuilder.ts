@@ -2571,10 +2571,9 @@ function buildCutoutLabel(
   const mode = cutoutLabelMode(style.mode);
   const labelAt = (surfaceZ: number): CutoutLabelShape | null => {
     const onRecessFloor = surfaceZ < solidSurfaceZ;
-    // A recess consuming the full fill depth leaves no floor to engrave into or
-    // lay flat text on — the interior clip stops at z=0 to protect the base, so
-    // skip the label.
-    if ((mode === 'engrave' || mode === 'flat') && surfaceZ <= 0) return null;
+    // A recess down to the pocket floor leaves only the plastic that protects
+    // the base, which engraved or flat text would cut through: skip the label.
+    if ((mode === 'engrave' || mode === 'flat') && surfaceZ <= pocketFloorZ + 1e-6) return null;
 
     return withScope((scope: DisposalScope): CutoutLabelShape | null => {
       const result = buildTextSolid(scope, {
