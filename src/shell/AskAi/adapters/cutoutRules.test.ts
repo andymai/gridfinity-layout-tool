@@ -9,7 +9,18 @@ import { createDefaultCutout } from '@/features/bin-designer/components/panel/Cu
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { MAX_TRAPEZOID_TAPER } from '@/features/bin-designer/types';
 import type { Cutout } from '@/features/bin-designer/types';
-import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES, type SmoothOp } from '@/agent/contract';
+import {
+  CUTOUT_CHANGE_LIMITS,
+  KNIFE_HANDLE_SIDES,
+  KNIFE_PRESET_IDS,
+  PROPOSE_CUTOUT_CHANGES,
+  type SmoothOp,
+} from '@/agent/contract';
+import { KNIFE_SLOT_PRESETS } from '@/features/bin-designer/components/panel/CutoutsSection/knifeSlotPresets';
+import {
+  KNIFE_SLOT_HANDLE_SIDES,
+  knifeSlotCutout,
+} from '@/features/bin-designer/utils/knifeSlotCutout';
 import { resetAllStores } from '@/test/testUtils';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
@@ -120,6 +131,66 @@ describe('cutoutRules', () => {
     // A taper on any other shape stays out of the stored pocket.
     const round = rules.add(params(), { ...chisel, shape: 'circle', taper: 0.4 }, 'r');
     expect((round.cutouts as Cutout[]).find((c) => c.id === 'r')).not.toHaveProperty('taper');
+  });
+
+  it('names the knife presets of the editor', () => {
+    expect(KNIFE_PRESET_IDS).toEqual(KNIFE_SLOT_PRESETS.map((preset) => preset.id));
+    expect(KNIFE_HANDLE_SIDES).toEqual(KNIFE_SLOT_HANDLE_SIDES);
+  });
+
+  it('adds a knife slot as the editor makes it from its preset', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const santoku = {
+      shape: 'knifeSlot',
+      preset: 'santoku7',
+      x: 40,
+      y: 2,
+      rotation: 90,
+      handleSide: 'start',
+      label: 'Santoku',
+    } as const;
+    const added = rules.add(params(), santoku, 'k');
+    const slot = knifeSlotCutout({
+      id: 'k',
+      presetId: 'santoku7',
+      handleSide: 'start',
+      x: 40,
+      y: 2,
+      quarterTurns: 1,
+    });
+    if (slot === undefined) throw new Error('no santoku7 preset');
+    useDesignerStore.getState().addCutout({ ...slot, label: 'Santoku' });
+    expect(added.cutouts).toEqual(params().cutouts);
+
+    const enclosed = rules.add(params(), { ...santoku, handleSide: 'enclosed' }, 'q');
+    const knife = (enclosed.cutouts as Cutout[]).find((c) => c.id === 'q')?.knife;
+    expect(knife).toMatchObject({ presetId: 'santoku7' });
+    expect(knife).not.toHaveProperty('openEnd');
+  });
+
+  it('refuses a knife slot deeper than the fill with the height whose fill holds it', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const set = [
+      {
+        path: 'new.1',
+        value: { shape: 'knifeSlot', preset: 'paring', x: 5, y: 5, handleSide: 'end' },
+      },
+    ];
+    const wide = DESIGN_RULES.write(params(), { width: 3 }, ['width']);
+    const refused = prepareCutoutChanges(wide, { summary: 'Paring', set }, rules);
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused')
+      throw new Error(JSON.stringify(refused));
+    const height = refused.data.room?.find((change) => change.path === 'height')?.value;
+    if (height === undefined) throw new Error(JSON.stringify(refused));
+    expect(height).toBeGreaterThan(Number(wide.height));
+    const taller = DESIGN_RULES.write(wide, { height }, ['height']);
+    const grown = prepareCutoutChanges(taller, { summary: 'Paring', set }, rules);
+    if (grown.kind !== 'preview') throw new Error(JSON.stringify(grown));
+    const shorter = DESIGN_RULES.write(wide, { height: height - 1 }, ['height']);
+    expect(prepareCutoutChanges(shorter, { summary: 'Paring', set }, rules)).toMatchObject({
+      kind: 'refused',
+      data: { room: [{ path: 'height', value: height }] },
+    });
   });
 
   it('refuses a caption that a longer label recentres past the floor corner', () => {

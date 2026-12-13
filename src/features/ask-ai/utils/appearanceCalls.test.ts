@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
+import { DEFAULT_STL_SEARCH_SITES } from '@/core/store/settings.types';
 import { detectBrowserLocale, registerLiveLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
 import {
@@ -186,6 +187,20 @@ describe('appearance calls', () => {
       expect(settings().locale).toBe('auto');
       expect(changeOwnerOf('appearance')?.canUndo('l3')).toBe(true);
     });
+
+    it('says when the browser refuses to save a language-only change', () => {
+      const card = call([{ path: 'locale', value: 'de' }], 'l4');
+      const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      });
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(shown).toBe('de');
+      expect(settings().locale).toBe('de');
+    });
   });
 
   it('refuses at Apply when the settings already hold the values', () => {
@@ -193,5 +208,46 @@ describe('appearance calls', () => {
     useSettingsStore.getState().updateSetting('theme', 'light');
     expect(applyAppearanceCall(card)).toMatchObject({ outcome: 'refused', path: null });
     expect(changeOwnerOf('appearance')?.canUndo('c3')).toBe(false);
+  });
+});
+
+describe('STL search site calls', () => {
+  const enabledById = (): Record<string, boolean> =>
+    Object.fromEntries(settings().stlSearchSites.map((site) => [site.id, site.enabled]));
+
+  beforeEach(() => {
+    // Another order than the defaults, so a write by index would hit the wrong site.
+    useSettingsStore
+      .getState()
+      .updateSetting('stlSearchSites', [...DEFAULT_STL_SEARCH_SITES].reverse());
+  });
+
+  afterEach(() => {
+    useSettingsStore.getState().resetSettingKeys(['stlSearchSites']);
+  });
+
+  it('turns Thangs on by its id at Apply, and the card Undo turns it off again', () => {
+    const card = prepareAppearanceCall({
+      id: 's1',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: {
+        summary: 'Search Thangs too',
+        set: [{ path: 'stlSearchSites.thangs.enabled', value: true }],
+      },
+    });
+    expect(card.data).toMatchObject({
+      changes: [{ path: 'stlSearchSites.thangs.enabled', from: false, to: true }],
+    });
+
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(enabledById()).toEqual({ thangs: true, makerworld: true, printables: true });
+    expect(settings().stlSearchSites.map((site) => site.id)).toEqual([
+      'thangs',
+      'makerworld',
+      'printables',
+    ]);
+
+    changeOwnerOf('appearance')?.undo('s1');
+    expect(enabledById()).toEqual({ thangs: false, makerworld: true, printables: true });
   });
 });

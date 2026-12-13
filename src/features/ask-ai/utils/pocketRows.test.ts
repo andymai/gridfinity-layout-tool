@@ -49,6 +49,34 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it('names the preset and the handle side of an added knife slot with the editor labels', () => {
+    const santoku = {
+      ...pocket,
+      shape: 'knifeSlot',
+      width: 196,
+      depth: 3,
+      cutDepth: 48,
+      rotation: 90,
+      knife: { presetId: 'santoku7', bladeLengthMm: 180, openEnd: 'start' },
+    };
+    const custom = { ...santoku, knife: { bladeLengthMm: 150 } };
+    const rows = pocketRows(
+      [
+        { path: 'cutouts.k1', from: null, to: { ...santoku, label: 'Santoku' } },
+        { path: 'cutouts.k2', from: null, to: custom },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.text)).toEqual([
+      'Add a Knife slot “Santoku”, 196 × 3 mm at x 2, y 20',
+      'Add a Knife slot, 196 × 3 mm at x 2, y 20',
+    ]);
+    expect(rows.map((row) => row.details)).toEqual([
+      ['Preset: Santoku 7"', 'Handle side: Start', 'Cut depth: 48 mm', 'Rotation: 90°'],
+      ['Handle side: Enclosed', 'Cut depth: 48 mm', 'Rotation: 90°'],
+    ]);
+  });
+
   it("names what the editor's own write changes beside the fields: depth mode, group and the rest", () => {
     const grouped = { ...pocket, groupId: 'g', groupOp: 'subtract', depthMode: 'through' };
     const [row] = pocketRows(

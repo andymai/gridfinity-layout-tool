@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
 import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { registerChangeOwner } from '../adapter';
 
 /** What an appearance change carries to the card and to Apply. */
@@ -24,7 +25,7 @@ export const isAppearanceCall = (call: PreparedCall): boolean =>
   (call.data as { tool?: unknown } | null)?.tool === 'appearance';
 
 export const catalogSettings = (settings: UserSettings): AppearanceSettings =>
-  Object.fromEntries(APPEARANCE_SETTINGS.map((key) => [key, settings[key]])) as AppearanceSettings;
+  catalogValues(settings);
 
 const saved = (): AppearanceSettings => catalogSettings(useSettingsStore.getState().settings);
 
@@ -81,15 +82,10 @@ export function showAppearancePreview(call: PreparedCall): void {
 }
 
 function write(values: AppearanceSettings): Result<void, StorageError> {
-  // First: setLocale stores the locale that it resolves, which would replace an `auto` written before it.
-  if (saved().locale !== values.locale) switchLiveLocale(values.locale);
-  const current = saved();
-  const updates = Object.fromEntries(
-    APPEARANCE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
-      key,
-      values[key],
-    ])
-  );
+  // Taken before the switch, so the locale stays in the write whose save result Apply reports.
+  const updates = catalogPatch(useSettingsStore.getState().settings, values);
+  // setLocale stores the locale that it resolves, which would replace an `auto` written before it.
+  if (Object.hasOwn(updates, 'locale')) switchLiveLocale(values.locale);
   return Object.keys(updates).length > 0
     ? useSettingsStore.getState().updateSettings(updates)
     : ok(undefined);
