@@ -6,7 +6,8 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import { buildFullParams } from '../utils/buildFullParams';
 import { layoutGenerationInput } from '../utils/layoutGenerationInput';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
+import { setBaseplatePreview, useBaseplatePageStore } from '../store/baseplatePageStore';
 import { storedGenerationInput } from './storedGenerationInput';
 
 describe('storedGenerationInput', () => {
@@ -74,6 +75,32 @@ describe('storedGenerationInput', () => {
       )
     );
     expect(input.params.ecoPlate).toBe(true);
+  });
+
+  it('builds on a previewed low-profile base, and on the live one after the preview ends', () => {
+    const live = storedGenerationInput();
+    expect(live.params.lowProfileBase).toBeUndefined();
+
+    setBaseplatePreview(null, null, true);
+    const shown = storedGenerationInput();
+    expect(shown.params.lowProfileBase).toBe(true);
+    expect(baseplateTotalHeight(live.params) - baseplateTotalHeight(shown.params)).toBeCloseTo(
+      1.1,
+      9
+    );
+    expect(useLayoutStore.getState().layout.lowProfileBase).toBeUndefined();
+    expect(storedGenerationInput(DEFAULT_BASEPLATE_PARAMS)).toEqual(live);
+
+    useBaseplatePageStore.getState().clearPreview();
+    expect(storedGenerationInput()).toEqual(live);
+  });
+
+  it('builds a previewed full-height base on a low-profile layout', () => {
+    useLayoutStore.setState((state) => ({ layout: { ...state.layout, lowProfileBase: true } }));
+    setBaseplatePreview(null, null, false);
+    expect(storedGenerationInput().params.lowProfileBase).toBeUndefined();
+    useBaseplatePageStore.getState().clearPreview();
+    expect(storedGenerationInput().params.lowProfileBase).toBe(true);
   });
 
   it('builds on a previewed grid shift while the live drawer keeps its own', () => {

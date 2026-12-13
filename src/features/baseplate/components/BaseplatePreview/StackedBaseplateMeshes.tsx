@@ -15,6 +15,7 @@ import { STACK_PRINT_DEFAULT_COPIES, effectiveGridUnitMmY } from '@/core/types';
 import { MESH_MATERIAL_PROPS, EDGE_MATERIAL_PROPS } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { useShownLowProfileBase } from '../../hooks/useShownLowProfileBase';
 import { buildFullParams } from '../../utils/buildFullParams';
 import { pieceToBaseplateParams, bodyParamsForDetach } from '../../utils/splitPlanner';
 import {
@@ -78,7 +79,6 @@ export function StackedBaseplateMeshes({
     gridShiftX,
     gridShiftY,
     baseplateParams,
-    lowProfileBase,
   } = useLayoutStore(
     useShallow((s) => ({
       drawerWidth: s.layout.drawer.width,
@@ -93,9 +93,9 @@ export function StackedBaseplateMeshes({
       gridShiftX: s.layout.drawer.gridShiftX ?? 0,
       gridShiftY: s.layout.drawer.gridShiftY ?? 0,
       baseplateParams: s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-      lowProfileBase: s.layout.lowProfileBase,
     }))
   );
+  const lowProfileBase = useShownLowProfileBase();
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
