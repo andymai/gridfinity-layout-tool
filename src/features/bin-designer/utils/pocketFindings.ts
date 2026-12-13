@@ -23,6 +23,8 @@ interface Found {
   readonly ids: readonly string[];
   /** Plastic left or the gap; a reach under the lip, into a neighbour or past the wall line; the depth a short cut misses. In mm. */
   readonly mm: number | null;
+  /** The unrounded reading, negated where a larger one is worse, so that two runs compare finer than the hundredths shown. */
+  readonly margin: number | null;
   /** A problem rather than a warning: the cuts meet, a cut breaks through the wall, or a pocket sits past the floor. */
   readonly through: boolean;
 }
@@ -56,6 +58,7 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
     code: CODES[issue.kind],
     ids: issue.ids,
     mm: issue.mm,
+    margin: GROWS_WORSE.has(CODES[issue.kind]) ? -issue.mm : issue.mm,
     through: issue.mm <= 0 && (issue.kind === 'merge' || issue.kind === 'wall'),
   }));
   // The gap is the reader's own rule, so a pair inside it is a warning, never a problem.
@@ -71,7 +74,7 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
         : wall
           ? 'pocketNearWall'
           : 'pocketsTooClose';
-    found.push({ code, ids: issue.ids, mm: Math.abs(gap), through: false });
+    found.push({ code, ids: issue.ids, mm: Math.abs(gap), margin: issue.mm, through: false });
   }
   // The checks read a model's pocket from its outline, which a ref keeps in its mesh file.
   for (const c of params.cutouts) {
@@ -80,11 +83,17 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
     // An inline model can be kept with no outline: that gives the checks nothing either.
     const rings = meshAssetOutlines(asset);
     if (rings === undefined || !rings.some((ring) => ring.length >= 3)) {
-      found.push({ code: 'pocketsUnchecked', ids: [c.id], mm: null, through: false });
+      found.push({
+        code: 'pocketsUnchecked',
+        ids: [c.id],
+        mm: null,
+        margin: null,
+        through: false,
+      });
     }
   }
   for (const id of offFloorIds(params)) {
-    found.push({ code: 'pocketOffFloor', ids: [id], mm: null, through: true });
+    found.push({ code: 'pocketOffFloor', ids: [id], mm: null, margin: null, through: true });
   }
   const { innerW, innerD } = cutoutInterior(params);
   const fill = maxPocketDepthMm(params);
@@ -92,10 +101,12 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
     if (c.hidden === true || isThroughCut(c, params)) continue;
     const short = cutoutDepthShortfall(c, innerW, innerD, fill);
     if (short) {
+      const missed = short.requested - short.achievable;
       found.push({
         code: 'pocketCutShort',
         ids: [c.id],
-        mm: short.requested - short.achievable,
+        mm: missed,
+        margin: -missed,
         through: false,
       });
     }
@@ -122,16 +133,13 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
         ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
         names,
       },
-      members: ids.map((id) => memberOf(code, id, of)),
+      members: ids.map((id) => memberOf(id, of)),
     };
   });
 }
 
-/** A pocket's worst margin in a code, negated where a larger mm is worse. */
-function memberOf(code: CheckCode, id: string, of: readonly Found[]): FindingMember {
-  const margins = of.flatMap((f) =>
-    f.mm === null || !f.ids.includes(id) ? [] : [GROWS_WORSE.has(code) ? -f.mm : f.mm]
-  );
+function memberOf(id: string, of: readonly Found[]): FindingMember {
+  const margins = of.flatMap((f) => (f.margin === null || !f.ids.includes(id) ? [] : [f.margin]));
   return margins.length === 0 ? { id } : { id, mm: Math.min(...margins) };
 }
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { addedFindings } from '@/agent/changes/findingDiff';
 import { checkFinding } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { useDesignerStore } from '@/features/bin-designer';
@@ -143,12 +144,44 @@ describe('pocketFindings', () => {
     expect(membered).toContainEqual(
       expect.objectContaining({
         members: [
-          { id: 'a', mm: -2 },
-          { id: 'b', mm: -2 },
+          { id: 'a', mm: expect.closeTo(-2, 9) },
+          { id: 'b', mm: expect.closeTo(-2, 9) },
         ],
       })
     );
-    expect(membered).toContainEqual(expect.objectContaining({ members: [{ id: 'c', mm: -1.5 }] }));
+    expect(membered).toContainEqual(
+      expect.objectContaining({ members: [{ id: 'c', mm: expect.closeTo(-1.5, 9) }] })
+    );
+  });
+
+  describe('compared by addedFindings', () => {
+    const apart = (bx: number): BinParams => {
+      const live = design([pocket('a', 10, 10), pocket('b', bx, 10)]);
+      return {
+        ...live,
+        cutoutConfig: {
+          ...live.cutoutConfig,
+          spacing: { keepApart: true, gapMm: 5, measureFrom: 'hole' },
+        },
+      };
+    };
+
+    it('marks a gap that shrinks within the hundredths shown', () => {
+      const before = pocketFindingMembers(apart(33.003));
+      const after = pocketFindingMembers(apart(33.001));
+      expect(after.map((one) => one.finding)).toEqual(before.map((one) => one.finding));
+      expect(addedFindings(before, after).map((one) => one.finding.code)).toEqual([
+        'pocketsTooClose',
+      ]);
+    });
+
+    it('does not mark float noise that tips the shown gap across a half-hundredth', () => {
+      const before = pocketFindingMembers(apart(33.0050000001));
+      const after = pocketFindingMembers(apart(33.0049999999));
+      expect(before[0]?.finding.mm).toBe(3.01);
+      expect(after[0]?.finding.mm).toBe(3);
+      expect(addedFindings(before, after)).toEqual([]);
+    });
   });
 
   it('gives the deepest overlap of several as the worst', () => {
