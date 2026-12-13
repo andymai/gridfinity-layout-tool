@@ -164,6 +164,9 @@ function catalogValueLabel(
     if (name !== undefined) return name;
     return t(entry.valueLabels?.[String(value)] ?? `${entry.label}.${String(value)}`);
   }
+  if (entry?.kind === 'number' && entry.unset !== undefined && value === undefined) {
+    return t(entry.unset.label);
+  }
   if (entry?.kind === 'string' && entry.format === 'hexColor') {
     const preset = PREVIEW_BACKGROUND_PRESETS.find((candidate) => candidate.value === value);
     if (preset) return t(preset.nameKey);

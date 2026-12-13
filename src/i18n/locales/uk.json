@@ -6590,6 +6590,8 @@
   "askAi.appearance.previewing": "Застосунок показує ці зміни, доки ви не виберете.",
   "askAi.appearance.backgroundWhere": "Тло видно за 3D-переглядом у Біни та Базова плита.",
   "askAi.appearance.densityAtApply": "Щільність інтерфейсу зміниться, коли ви застосуєте зміни.",
+  "askAi.appearance.newLayoutsOnly": "Нові макети починаються з цих типових значень. Відкритий макет лишається як є.",
+  "askAi.appearance.squareBed": "Як ширина",
   "askAi.change.previewingLayout": "Сітка показує ці зміни, доки ви не виберете.",
   "askAi.change.previewingLayers": "Сітка показує ці зміни по одному шару за раз. Перемикайте шари, щоб побачити всі.",
   "askAi.change.previewingNewLayer": "Сітка показує зміни по одному шару за раз. Новий шар вона покаже лише після застосування зміни.",

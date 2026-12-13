@@ -7652,6 +7652,9 @@ const en: Record<string, string> = {
   'askAi.appearance.backgroundWhere':
     'The background shows behind the 3D preview in Bins and Baseplate.',
   'askAi.appearance.densityAtApply': 'The UI density changes when you apply.',
+  'askAi.appearance.newLayoutsOnly':
+    'New layouts start from these defaults. The open layout stays as it is.',
+  'askAi.appearance.squareBed': 'Same as width',
   'askAi.change.previewingLayout': 'The grid shows these changes until you choose.',
   'askAi.change.previewingLayers':
     'The grid shows these changes one layer at a time. Switch layers to see them all.',

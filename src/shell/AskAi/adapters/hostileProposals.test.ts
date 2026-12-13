@@ -468,7 +468,9 @@ const appearanceSubject: HostileSubject = {
   named: settingNamed,
   at: pathOf,
   numbers: CATALOG.flatMap((entry) =>
-    entry.kind === 'number' ? [{ path: entry.path, step: entry.step }] : []
+    entry.kind === 'number'
+      ? [{ path: entry.path, step: entry.step, optional: entry.unset !== undefined }]
+      : []
   ),
   lists: [],
   objects: [],

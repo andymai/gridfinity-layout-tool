@@ -146,8 +146,8 @@ describe('useChangePreview', () => {
       renderHook(() =>
         useChangePreview([exchange('asking', lighter('toolu_o'))], adapter(), 'layout')
       );
-      const { defaultDrawerWidth } = useSettingsStore.getState().settings;
-      useSettingsStore.getState().updateSetting('defaultDrawerWidth', defaultDrawerWidth);
+      const { defaultHeightUnitMm } = useSettingsStore.getState().settings;
+      useSettingsStore.getState().updateSetting('defaultHeightUnitMm', defaultHeightUnitMm);
       expect(shownAppearance('theme')).toBe('light');
     });
 

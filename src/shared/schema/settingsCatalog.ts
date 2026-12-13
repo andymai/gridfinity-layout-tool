@@ -2,6 +2,7 @@
 import type { StartIn, UserSettings } from '@/core/store/settings.types';
 import type { Locale } from '@/i18n/types';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
+import { LAYOUT_DEFAULT_BOUNDS } from './layoutDefaultBounds';
 
 // SUPPORTED_LOCALES, in its order, which the agent server bundle may not import from i18n.
 const LOCALE_NAMES = {
@@ -78,6 +79,13 @@ export type SettingsCatalogEntry =
       readonly min: number;
       readonly max: number;
       readonly step: number;
+      /** Present when null clears the setting, so the store holds no value for it. */
+      readonly unset?: {
+        /** The i18n key that the card shows for the cleared setting. */
+        readonly label: string;
+        /** What null means, for the tool's description. */
+        readonly means: string;
+      };
     })
   | (CatalogEntryBase & { readonly kind: 'boolean' })
   | (CatalogEntryBase & {
@@ -206,6 +214,70 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'a pattern on each category, so bins differ by more than color',
   },
+  {
+    path: 'defaultDrawerWidth',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultDrawerWidth,
+    tab: 'defaults',
+    label: 'common.width',
+    previewable: false,
+    about: 'drawer width of a new layout, in grid units',
+  },
+  {
+    path: 'defaultDrawerDepth',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultDrawerDepth,
+    tab: 'defaults',
+    label: 'common.depth',
+    previewable: false,
+    about: 'drawer depth of a new layout, in grid units',
+  },
+  {
+    path: 'defaultDrawerHeight',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultDrawerHeight,
+    tab: 'defaults',
+    label: 'common.height',
+    previewable: false,
+    about: 'drawer height of a new layout, in height units',
+  },
+  {
+    path: 'defaultLayerHeight',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultLayerHeight,
+    tab: 'defaults',
+    label: 'settings.defaultLayerHeight',
+    previewable: false,
+    about: 'height of the first layer of a new layout, in height units',
+  },
+  {
+    path: 'defaultGridUnitMm',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultGridUnitMm,
+    tab: 'defaults',
+    label: 'settings.defaultGridUnit',
+    previewable: false,
+    about: 'grid unit of a new layout, in mm',
+  },
+  {
+    path: 'defaultPrintBedSize',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultPrintBedSize,
+    tab: 'defaults',
+    label: 'printBedInput.widthAriaLabel',
+    previewable: false,
+    about: 'print bed width of a new layout, in mm',
+  },
+  {
+    path: 'defaultPrintBedDepth',
+    kind: 'number',
+    ...LAYOUT_DEFAULT_BOUNDS.defaultPrintBedDepth,
+    unset: { label: 'askAi.appearance.squareBed', means: 'a square bed, as deep as it is wide' },
+    tab: 'defaults',
+    label: 'printBedInput.depthAriaLabel',
+    previewable: false,
+    about: 'print bed depth of a new layout, in mm',
+  },
   stlSearchSite('printables', 'Printables'),
   stlSearchSite('makerworld', 'MakerWorld'),
   stlSearchSite('thangs', 'Thangs'),
@@ -283,6 +355,12 @@ const PREVIEWABLE: ReadonlySet<string> = new Set(
 
 export const isPreviewable = (path: string): path is PreviewableSetting => PREVIEWABLE.has(path);
 
+/** A setting that only a new layout starts from, so a change leaves the open layout as it is. */
+export const isLayoutDefault = (path: string): boolean =>
+  SETTINGS_CATALOG.some(
+    (entry: SettingsCatalogEntry) => entry.path === path && entry.tab === 'defaults'
+  );
+
 export function catalogEntry(path: AppearanceSetting): SettingsCatalogEntry {
   const entry = SETTINGS_CATALOG.find((candidate) => candidate.path === path);
   if (entry === undefined) throw new Error(`No catalog entry for ${path}`);
@@ -293,8 +371,10 @@ export function catalogTakes(entry: SettingsCatalogEntry): string {
   switch (entry.kind) {
     case 'enum':
       return entry.values.join(', ');
-    case 'number':
-      return `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
+    case 'number': {
+      const range = `a number from ${entry.min} to ${entry.max}, in steps of ${entry.step}`;
+      return entry.unset === undefined ? range : `${range}, or null for ${entry.unset.means}`;
+    }
     case 'boolean':
       return 'true or false';
     case 'string':
