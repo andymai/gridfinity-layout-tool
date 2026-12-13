@@ -158,6 +158,20 @@ export function ciState(checks: readonly CheckRun[], required: readonly string[]
   };
 }
 
+export interface MainJob {
+  readonly name: string;
+  readonly conclusion: string | null;
+}
+
+/** A cancelled or skipped job on main says nothing about main's code. */
+export function failedOnMain(jobs: readonly MainJob[], required: readonly string[]): string[] {
+  return required.filter((name) =>
+    jobs.some(
+      (j) => j.name === name && (j.conclusion === 'failure' || j.conclusion === 'timed_out')
+    )
+  );
+}
+
 export interface GateCheck {
   /** null while the gate waits. */
   readonly conclusion: 'success' | 'failure' | null;
@@ -193,7 +207,20 @@ export interface GateInput {
   readonly conflictRoundsUsed: number;
   readonly maxFixRounds: number;
   readonly maxConflictRounds: number;
+  /**
+   * Required checks that failed in main's latest finished CI run. A PR's checks
+   * run on its merge with main, so they fail with main, and no fix round can help.
+   */
+  readonly mainFailing: readonly string[];
 }
+
+const ownFailures = (input: GateInput): readonly string[] =>
+  input.ci.kind === 'failed'
+    ? input.ci.failed.filter((name) => !input.mainFailing.includes(name))
+    : [];
+
+const heldForMain = (input: GateInput): boolean =>
+  input.ci.kind === 'failed' && ownFailures(input).length === 0;
 
 const MERGE_ROUND_PREFIX = '<!-- factory-gate:merge-main';
 const MERGE_ROUND_BASE = /<!-- factory-gate:merge-main base=([0-9a-f]{40}) -->/;
@@ -308,6 +335,7 @@ export function nextWakeMin(input: GateInput, action: GateAction): number | null
     ...(input.ci.kind === 'pending'
       ? [Math.min(input.waitedMin + RERUN_WAKE_MIN, CHECKS_STALL_MIN)]
       : []),
+    ...(heldForMain(input) ? [input.waitedMin + RERUN_WAKE_MIN] : []),
   ].filter((m) => m > input.waitedMin);
   return marks.length === 0 ? null : Math.min(...marks);
 }
@@ -327,10 +355,10 @@ export function nextAction(input: GateInput): GateAction {
       : { kind: 'fix', conflict: true, reason: `${sha} conflicts with main.` };
   }
 
+  const own = ownFailures(input);
   // A rerun costs minutes; a fix round costs a commit and a new review.
-  if (ci.kind === 'failed' && ci.retryable.length > 0 && greptile !== 'rejected') {
-    return { kind: 'rerun', checks: ci.retryable };
-  }
+  const retry = ci.kind === 'failed' ? ci.retryable.filter((name) => own.includes(name)) : [];
+  if (retry.length > 0 && greptile !== 'rejected') return { kind: 'rerun', checks: retry };
   if (greptile === 'none') {
     if (waitedMin >= HANDOFF_AFTER_MIN) {
       return {
@@ -340,7 +368,7 @@ export function nextAction(input: GateInput): GateAction {
     }
     if (waitedMin >= NUDGE_AFTER_MIN && !input.nudged) return { kind: 'nudge' };
     // Wait for the review, so that one fix round covers the review and the checks.
-    if (ci.kind !== 'failed' || waitedMin < NUDGE_AFTER_MIN) return NONE;
+    if (own.length === 0 || waitedMin < NUDGE_AFTER_MIN) return NONE;
   }
   if (ci.kind === 'pending') {
     return waitedMin >= CHECKS_STALL_MIN
@@ -350,11 +378,11 @@ export function nextAction(input: GateInput): GateAction {
         }
       : NONE;
   }
-  if (greptile !== 'rejected' && ci.kind === 'passed') return NONE;
+  if (greptile !== 'rejected' && own.length === 0) return NONE;
 
   const reasons = [
     ...(greptile === 'rejected' ? [`Greptile scored ${sha} below 5/5`] : []),
-    ...(ci.kind === 'failed' ? [`${ci.failed.join(', ')} failed`] : []),
+    ...(own.length > 0 ? [`${own.join(', ')} failed`] : []),
   ].join(', and ');
   if (input.fixRoundsUsed >= input.maxFixRounds) {
     return {
@@ -387,7 +415,9 @@ export interface FixBriefInput {
   readonly failedJobs: readonly FailedJob[];
   readonly maintainerComments: readonly { readonly author: string; readonly body: string }[];
   readonly taskBrief: string;
-  readonly mergingMain: boolean;
+  /** The run merges main before the agent starts: with conflicts, or cleanly when the PR is behind main. */
+  readonly merge: 'none' | 'clean' | 'conflict';
+  readonly mainFailing: readonly string[];
 }
 
 const MAX_TEXT = 2000;
@@ -435,15 +465,26 @@ export function tailOfLog(log: string): string {
 
 export function buildFixBrief(input: FixBriefInput): string {
   const sha = input.headSha.slice(0, 7);
-  const parts = input.mergingMain
-    ? [
-        `# Fix round for PR #${input.pr}: merge main`,
-        `This branch is the factory's open PR for the task below, and it conflicts with main. The run started \`git merge ${input.mainSha}\`, and the merge waits for you. Resolve each conflict marker so that both the PR's change and main's change hold, then run the checks, \`git add\` the files, and \`git commit\` to finish the merge. Do not abort the merge. \`git diff ${input.mainSha}\` shows what the PR changes on main.`,
-      ]
-    : [
-        `# Fix round ${input.round} of ${input.maxRounds} for PR #${input.pr}`,
-        `This branch is the factory's open PR for the task below. Fix what the review and the checks found on commit ${sha}, and commit on this branch. \`git diff ${input.mainSha}...HEAD\` shows the whole PR.`,
-      ];
+  const parts =
+    input.merge === 'conflict'
+      ? [
+          `# Fix round for PR #${input.pr}: merge main`,
+          `This branch is the factory's open PR for the task below, and it conflicts with main. The run started \`git merge ${input.mainSha}\`, and the merge waits for you. Resolve each conflict marker so that both the PR's change and main's change hold, then run the checks, \`git add\` the files, and \`git commit\` to finish the merge. Do not abort the merge. \`git diff ${input.mainSha}\` shows what the PR changes on main.`,
+        ]
+      : [
+          `# Fix round ${input.round} of ${input.maxRounds} for PR #${input.pr}`,
+          `This branch is the factory's open PR for the task below. Fix what the review and the checks found on commit ${sha}, and commit on this branch. \`git diff ${input.mainSha}...HEAD\` shows the whole PR.`,
+        ];
+  if (input.merge === 'clean') {
+    parts.push(
+      `The run merged main (\`git merge ${input.mainSha}\`) into this branch with no conflicts, and the merge waits for you. Run \`git commit --no-edit\` to finish it before you change anything. The checks below ran before this merge, so a failure that main's newer commits fix needs no change from you.`
+    );
+  }
+  if (input.mainFailing.length > 0) {
+    parts.push(
+      `${input.mainFailing.join(', ')} also failed on main. A fix on main will clear that failure, so do not change this PR for it.`
+    );
+  }
   parts.push(
     'When a finding is wrong, leave the code as it is and give the reason in .factory/pr-body.md.',
     'The installed packages and src/i18n/locales/en.json come from main. After a change to en.ts, run `pnpm run build:en-locale`. If the PR changes the dependencies, report failed: a fix round cannot install packages.'

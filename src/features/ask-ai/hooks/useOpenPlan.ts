@@ -1,16 +1,34 @@
-import { useCallback } from 'react';
+import { createElement, useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { layoutRevision } from '@/core/cqrs';
 import { isErr } from '@/core/result';
-import { leaveOpenLayout } from '@/core/store';
+import { leaveOpenLayout, useLayoutStore } from '@/core/store';
 import { clearCloudShareFromURL } from '@/core/storage';
-import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
+import { ConfirmDialog } from '@/design-system';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 
 const PLAN_HASH = '#plan=';
+
+export interface OpenPlan {
+  readonly openPlan: (plan: PlanView) => Promise<boolean>;
+  readonly replaceDialog: ReactNode;
+}
+
+function openPlanEdited(): boolean {
+  const { activeLayoutId, layout } = useLayoutStore.getState();
+  if (!isPlanPreview(activeLayoutId)) return false;
+  const opened = useSharedPreviewStore.getState().sharedPreview?.layout;
+  return (
+    opened !== undefined &&
+    (layout.name !== opened.name || layoutRevision(layout) !== layoutRevision(opened))
+  );
+}
 
 /**
  * Opens a plan in the editor as a shared preview, as its `#plan=` link does
@@ -18,12 +36,28 @@ const PLAN_HASH = '#plan=';
  * The open layout saves first: the preview clears Undo, and to leave the
  * preview loads the stored copy.
  */
-export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
+export function useOpenPlan(): OpenPlan {
   const t = useTranslation();
   const { activateLayout } = useLayoutActivation();
   const setSharedLayoutPreview = useSharedPreviewStore((s) => s.setSharedLayoutPreview);
   const addToast = useToastStore((s) => s.addToast);
-  return useCallback(
+  const [asking, setAsking] = useState<{ readonly answer: (replace: boolean) => void } | null>(
+    null
+  );
+
+  useEffect(() => () => asking?.answer(false), [asking]);
+
+  const confirmReplace = useCallback(
+    (): Promise<boolean> => new Promise<boolean>((answer) => setAsking({ answer })),
+    []
+  );
+
+  const settle = (replace: boolean): void => {
+    asking?.answer(replace);
+    setAsking(null);
+  };
+
+  const openPlan = useCallback(
     async (plan: PlanView) => {
       const at = plan.link.indexOf(PLAN_HASH);
       if (at < 0) return false;
@@ -33,6 +67,7 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
         addToast(t('askAi.plan.failed'), 'error');
         return false;
       }
+      if (openPlanEdited() && !(await confirmReplace())) return false;
       const left = await leaveOpenLayout(() => {
         // The importer loads a cloud share from its /l/{id} address again
         // when the app remounts it, which would replace the plan.
@@ -57,6 +92,19 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
       useAskAiPrefs.getState().markPlanOpened();
       return true;
     },
-    [activateLayout, setSharedLayoutPreview, addToast, t]
+    [activateLayout, setSharedLayoutPreview, addToast, t, confirmReplace]
   );
+
+  const replaceDialog = createElement(ConfirmDialog, {
+    isOpen: asking !== null,
+    title: t('askAi.plan.replace.title'),
+    message: t('askAi.plan.replace.message'),
+    confirmText: t('askAi.plan.replace.confirm'),
+    cancelText: t('askAi.plan.replace.keep'),
+    destructive: true,
+    onConfirm: () => settle(true),
+    onCancel: () => settle(false),
+  });
+
+  return { openPlan, replaceDialog };
 }
