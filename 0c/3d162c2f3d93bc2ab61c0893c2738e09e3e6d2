@@ -1,0 +1,76 @@
+scripts/feature-tips/tips3d.ts
+  s_9f2edb2d0bf0ec::t_397d88f8c3412a 95-96,110,119-120,774-848,878-881
+src/features/bin-designer/components/CutoutWorkspace/CutoutCradleControls.test.tsx
+  s_9f2edb2d0bf0ec::t_ef234dead6b7cc 29-39
+src/features/bin-designer/components/CutoutWorkspace/CutoutCradleControls.tsx
+  s_9f2edb2d0bf0ec::t_89c9de10a33333 11,36-42
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.test.tsx
+  s_9f2edb2d0bf0ec::t_60f9f50da1e5e0 43-53
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_9f2edb2d0bf0ec::t_a036099b56ddc9 47,306-310
+  s_9f2edb2d0bf0ec::t_9dfbf54174191f 232
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_9f2edb2d0bf0ec::t_ca8d564cf8ea69 83,93-100
+  s_9f2edb2d0bf0ec::t_d4e40b6f082c74 84-92,101-105
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.tsx
+  s_9f2edb2d0bf0ec::t_71145361e4be02 19,114-137
+  s_9f2edb2d0bf0ec::t_f1f9215fab5aa5 42-43,60,138
+src/features/bin-designer/components/panel/CutoutsSection/EntryProfileToggle.test.tsx
+  s_9f2edb2d0bf0ec::t_fcef7bdace9618 11-16
+src/features/bin-designer/components/panel/CutoutsSection/EntryProfileToggle.tsx
+  s_9f2edb2d0bf0ec::t_7db6f38ab1752a 6,18-41
+src/features/bin-designer/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_2f8aea497eb388 20-35,160-163,222-249
+src/i18n/locales/cs.json
+  s_9f2edb2d0bf0ec::t_cc919f38a23b78 1943-1946
+src/i18n/locales/de.json
+  s_9f2edb2d0bf0ec::t_0d40dc084d68c6 1911-1914
+src/i18n/locales/en.ts
+  s_9f2edb2d0bf0ec::t_71607ceaa2c42f 2810-2816
+src/i18n/locales/es.json
+  s_9f2edb2d0bf0ec::t_87e38e94692e4d 1911-1914
+src/i18n/locales/fr.json
+  s_9f2edb2d0bf0ec::t_979f3c466257a0 1911-1914
+src/i18n/locales/it.json
+  s_9f2edb2d0bf0ec::t_bd973aa7da21de 1911-1914
+src/i18n/locales/ja.json
+  s_9f2edb2d0bf0ec::t_c5f16d5ef44d60 1879-1882
+src/i18n/locales/ka.json
+  s_9f2edb2d0bf0ec::t_78e6fd48f710e9 2231-2234
+src/i18n/locales/ko.json
+  s_9f2edb2d0bf0ec::t_560692ef0da663 1879-1882
+src/i18n/locales/nb.json
+  s_9f2edb2d0bf0ec::t_d9c92700a643dd 1911-1914
+src/i18n/locales/nl.json
+  s_9f2edb2d0bf0ec::t_a0a9c7b685fd7f 1911-1914
+src/i18n/locales/pl.json
+  s_9f2edb2d0bf0ec::t_87128eec39746f 1975-1978
+src/i18n/locales/pt-BR.json
+  s_9f2edb2d0bf0ec::t_8f315d9a0d236b 1911-1914
+src/i18n/locales/sv.json
+  s_9f2edb2d0bf0ec::t_d905b04c10bd44 1911-1914
+src/i18n/locales/uk.json
+  s_9f2edb2d0bf0ec::t_3ee4fe8a828bbe 1975-1978
+src/i18n/locales/zh-CN.json
+  s_9f2edb2d0bf0ec::t_379c0dd72a18e7 1879-1882
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.tsx
+  s_9f2edb2d0bf0ec::t_7556b627bdceda 525
+src/features/bin-designer/components/panel/CutoutsSection/CutoutPropertyPanel.tsx
+  s_9f2edb2d0bf0ec::t_3a55adb664b321 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0c3d162c2f3d93bc2ab61c0893c2738e09e3e6d2",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
