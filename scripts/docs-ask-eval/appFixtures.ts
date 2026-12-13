@@ -46,6 +46,8 @@ interface AppCode {
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
   withBaseplate(layout: AppLayout, params: unknown): AppLayout;
+  /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
+  withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
@@ -256,6 +258,13 @@ export function appCode(): Promise<AppCode> {
         ),
       withBaseplate: (layout, params) =>
         ({ ...(layout as unknown as Plain), baseplateParams: params }) as unknown as AppLayout,
+      withOutline: (layout, vertices) => {
+        const plain = layout as unknown as Plain & { drawer: object };
+        return {
+          ...plain,
+          drawer: { ...plain.drawer, outline: { vertices } },
+        } as unknown as AppLayout;
+      },
       checkLayout: (layout) => checks.checkLayout(layout),
       prepareDesign: (design, input) =>
         designChanges.prepareDesignChanges(
@@ -304,6 +313,22 @@ export const WORKBENCH: PlanLayoutInput = {
     { label: 'Zip ties', width: 2, depth: 2, height: 3, category: 'Supplies' },
   ],
 };
+
+/** A corner of a drawer shape, in mm from the front-left corner. */
+export interface DrawerVertex {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The workbench drawer cut to an L: the free 2 x 2 at the back right is outside it. */
+export const WORKBENCH_L_SHAPE: readonly DrawerVertex[] = [
+  { x: 0, y: 0 },
+  { x: 336, y: 0 },
+  { x: 336, y: 126 },
+  { x: 252, y: 126 },
+  { x: 252, y: 210 },
+  { x: 0, y: 210 },
+];
 
 /** The open layout's id in the app, which a change set must name. */
 export const OPEN_LAYOUT_ID = 'workbench';

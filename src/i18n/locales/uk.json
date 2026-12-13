@@ -6684,6 +6684,7 @@
   "askAi.change.group.deleted_other": "{count} бінів видалено",
   "askAi.change.group.grid": "Розмір сітки змінено",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}: {value} мм",
   "askAi.plan.grid": "{width} × {depth} одиниць",
   "askAi.plan.empty": "порожня шухляда",
   "askAi.plan.bins_one": "{count} бін",

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import en from '@/i18n/locales/en';
-import { createTestLayout } from '@/test/testUtils';
+import { createShapedTestLayout, createTestLayout } from '@/test/testUtils';
 import { isOk } from '@/core/result';
 import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
 import type { ChangeOp } from '@/core/cqrs/changeSet';
@@ -307,5 +307,49 @@ describe('changeGroups', () => {
     expect(groups.filter((group) => group.kind === 'stash')).toEqual([
       { kind: 'stash', count: 2, names: ['Tape'] },
     ]);
+  });
+
+  describe('a grid shift', () => {
+    const shaped = createShapedTestLayout({
+      bins: [bin('a', 0, 'Pliers'), { ...bin('b', 5, 'Glue'), x: gridUnits(5) }],
+    });
+    const groupsOf = (ops: ChangeOp[]) => {
+      const simulated = simulateChangeSet(shaped, {
+        v: 1,
+        layoutId: 'layout-1',
+        baseRev: layoutRevision(shaped),
+        summary: 'Shift',
+        ops,
+      });
+      if (!isOk(simulated)) throw new Error(JSON.stringify(simulated.error));
+      return changeGroups({ summary: 'Shift', ops }, shaped, simulated.value.layout, english, 'en');
+    };
+
+    it('shows the X and Y shift after the set, and the bins that it sends to the stash', () => {
+      expect(groupsOf([{ op: 'setGridShift', x: 5 }])).toEqual([
+        { kind: 'grid', shift: { x: 5, y: 0 } },
+        { kind: 'stash', count: 1, names: ['Glue'] },
+      ]);
+    });
+
+    it('takes the last shift of each axis, and shows a resize and a shift in one group', () => {
+      expect(
+        groupsOf([
+          { op: 'setGridShift', x: -3 },
+          { op: 'setGridShift', y: 2 },
+        ])[0]
+      ).toEqual({ kind: 'grid', shift: { x: -3, y: 2 } });
+      expect(
+        groupsOf([
+          { op: 'setGridSize', width: 7, depth: 4 },
+          { op: 'setGridShift', y: 2 },
+        ])[0]
+      ).toEqual({
+        kind: 'grid',
+        from: { width: 6, depth: 4 },
+        to: { width: 7, depth: 4 },
+        shift: { x: 0, y: 2 },
+      });
+    });
   });
 });

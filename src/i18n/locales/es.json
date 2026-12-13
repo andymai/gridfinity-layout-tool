@@ -6338,6 +6338,7 @@
   "askAi.change.group.deleted_other": "{count} bins eliminados",
   "askAi.change.group.grid": "Tamaño de cuadrícula cambiado",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}: {value} mm",
   "askAi.plan.grid": "{width} × {depth} unidades",
   "askAi.plan.empty": "cajón vacío",
   "askAi.plan.bins_one": "{count} bin",

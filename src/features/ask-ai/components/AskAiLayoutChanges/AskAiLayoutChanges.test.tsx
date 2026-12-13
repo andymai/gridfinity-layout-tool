@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createShapedTestLayout, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiLayoutChanges } from './AskAiLayoutChanges';
 
 const addBin = (layoutIdValue: string): PreparedCall => ({
@@ -129,6 +129,42 @@ describe('AskAiLayoutChanges', () => {
     };
     render(<AskAiLayoutChanges call={onlyLayer} previewing />);
     expect(screen.queryByText(/The grid shows/)).toBeNull();
+  });
+
+  it('shows a set that only shifts the grid: the shift on each axis, and the bins it stashes', () => {
+    const layout = createShapedTestLayout();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        bins: [
+          {
+            id: binId('glue'),
+            layerId: layout.layers[0].id,
+            x: gridUnits(5),
+            y: gridUnits(0),
+            width: gridUnits(1),
+            depth: gridUnits(1),
+            height: heightUnits(3),
+            category: layout.categories[0].id,
+            label: 'Glue',
+            notes: '',
+          },
+        ],
+      },
+    });
+    const call = addBin('desk');
+    const shift = {
+      ...call,
+      data: {
+        input: { summary: 'Shift the grid', ops: [{ op: 'setGridShift', x: 5 }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={shift} previewing />);
+    expect(screen.getByText('Grid shift X: 5 mm')).toBeInTheDocument();
+    expect(screen.getByText('Grid shift Y: 0 mm')).toBeInTheDocument();
+    expect(screen.getByText('1 bin to the stash')).toBeInTheDocument();
+    expect(screen.getByText('Glue')).toBeInTheDocument();
   });
 
   it('says so when another layout is open', () => {

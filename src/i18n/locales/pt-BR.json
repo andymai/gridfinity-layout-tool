@@ -6338,6 +6338,7 @@
   "askAi.change.group.deleted_other": "{count} bins excluídos",
   "askAi.change.group.grid": "Grade redimensionada",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}: {value} mm",
   "askAi.plan.grid": "{width} × {depth} unidades",
   "askAi.plan.empty": "gaveta vazia",
   "askAi.plan.bins_one": "{count} bin",

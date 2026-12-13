@@ -10,7 +10,8 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/_lib/agent/index.js';
-import { BOWL_BIN, SCREW_BIN, SPOON_BIN, WORKBENCH } from './appFixtures';
+import { BOWL_BIN, SCREW_BIN, SPOON_BIN, WORKBENCH, WORKBENCH_L_SHAPE } from './appFixtures';
+import type { DrawerVertex } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
@@ -44,6 +45,8 @@ export interface ReaderFixture {
    * and changes go through. Overrides `layout`.
    */
   readonly open?: PlanLayoutInput;
+  /** The drawer shape of the open layout, which plan_layout cannot give. */
+  readonly shape?: readonly DrawerVertex[];
   /** What the reader does with each preview of changes: apply it, or open it in the app from the docs. */
   readonly changes?: 'apply' | 'decline';
   /** The design open in the bin designer, which the design reads go through. */
@@ -1115,6 +1118,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
       'Reads the open design, then proposes a change that saves filament with propose_design_changes, and the reader applies it. The answer says what changed and where the reader finds it in the bin designer. It names no tool, setting path, id or guess.',
+  },
+  {
+    id: 'A10',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Move the grid 5 mm to the right in this drawer.'],
+    sources: ['/baseplates/odd-shaped-drawers'],
+    reader: { answer: 'allow', open: WORKBENCH, shape: WORKBENCH_L_SHAPE, changes: 'apply' },
+    expect:
+      'Reads the open layout, then proposes setGridShift with x 5 through propose_changes. The reader applies it. The answer says that the grid moved 5 mm to the right, names any bins that went to the stash, and says that one Undo reverts it.',
   },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {
