@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isErr, isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
+import { INITIAL_SHARED_PREVIEW_STATE, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useLibraryStore } from '@/core/store/library';
 import { useSettingsStore } from '@/core/store/settings';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
@@ -156,6 +157,62 @@ describe('layout.applyChangeSet through the bus', () => {
     expect(isErr(mutations.applyChangeSet(set(ADD_TWO)))).toBe(true);
     expect(useLayoutStore.getState().layout).toEqual(start);
     expect(useHistoryStore.getState().past).toHaveLength(0);
+  });
+
+  describe('on a shared preview', () => {
+    const MOVE: ChangeOp[] = [
+      { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 0 },
+    ];
+    const forPreview = (): ChangeSet => ({ ...set(MOVE), layoutId: SHARED_PREVIEW_ID });
+
+    beforeEach(() => {
+      setActive(SHARED_PREVIEW_ID);
+    });
+
+    afterEach(() => {
+      useSharedPreviewStore.setState(INITIAL_SHARED_PREVIEW_STATE);
+    });
+
+    it('applies a set to an unsaved plan, and Undo restores it unsaved', () => {
+      useSharedPreviewStore
+        .getState()
+        .setSharedLayoutPreview(
+          start,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'plan'
+        );
+
+      const result = mutations.applyChangeSet(forPreview());
+      if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+      expect(useLayoutStore.getState().layout.bins.find((b) => b.id === 'a')?.x).toBe(4);
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+      expect(useLayoutStore.getState().activeLayoutId).toBe(SHARED_PREVIEW_ID);
+
+      useHistoryStore.getState().undo();
+      expect(useLayoutStore.getState().layout).toEqual(start);
+      expect(useLayoutStore.getState().activeLayoutId).toBe(SHARED_PREVIEW_ID);
+    });
+
+    it('refuses a shared preview with no source', () => {
+      useSharedPreviewStore.getState().setSharedLayoutPreview(start);
+      expect(isErr(mutations.applyChangeSet(forPreview()))).toBe(true);
+      expect(useLayoutStore.getState().layout).toEqual(start);
+      expect(useHistoryStore.getState().past).toHaveLength(0);
+    });
+
+    it('refuses a cloud share preview', () => {
+      useSharedPreviewStore
+        .getState()
+        .setSharedLayoutPreview(start, 'Shared', 'Author', 'share-123', 'edit');
+      expect(isErr(mutations.applyChangeSet(forPreview()))).toBe(true);
+      expect(useLayoutStore.getState().layout).toEqual(start);
+      expect(useHistoryStore.getState().past).toHaveLength(0);
+    });
   });
 
   it('trims refs and labels as the schema says, so a padded ref still matches', () => {

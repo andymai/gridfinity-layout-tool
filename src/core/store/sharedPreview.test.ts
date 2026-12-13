@@ -1,6 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useSharedPreviewStore, INITIAL_SHARED_PREVIEW_STATE } from './sharedPreview';
-import { createTestLayout } from '@/test/testUtils';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import {
+  useSharedPreviewStore,
+  INITIAL_SHARED_PREVIEW_STATE,
+  isPlanPreview,
+} from './sharedPreview';
+import { useLayoutStore } from './layout';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import type { LayoutId } from '@/core/types';
+import { createTestLayout, resetLayoutStore } from '@/test/testUtils';
 
 describe('sharedPreviewStore', () => {
   beforeEach(() => {
@@ -77,6 +84,56 @@ describe('sharedPreviewStore', () => {
       const layout = createTestLayout({ name: 'My Layout' });
       useSharedPreviewStore.getState().setSharedLayoutPreview(layout);
       expect(useSharedPreviewStore.getState().sharedPreview?.originalName).toBe('My Layout');
+    });
+  });
+
+  describe('isPlanPreview', () => {
+    const openPlan = (cloudShareId?: string): void => {
+      useSharedPreviewStore
+        .getState()
+        .setSharedLayoutPreview(
+          createTestLayout(),
+          undefined,
+          undefined,
+          cloudShareId,
+          undefined,
+          undefined,
+          undefined,
+          'plan'
+        );
+    };
+
+    beforeEach(() => {
+      useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID });
+    });
+
+    afterEach(() => {
+      resetLayoutStore();
+    });
+
+    it('is true for an unsaved plan open as the preview', () => {
+      openPlan();
+      expect(isPlanPreview()).toBe(true);
+    });
+
+    it('is false while another layout is active', () => {
+      openPlan();
+      useLayoutStore.setState({ activeLayoutId: 'layout-1' as LayoutId });
+      expect(isPlanPreview()).toBe(false);
+    });
+
+    it('is false for a shared preview with no source', () => {
+      useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout());
+      expect(isPlanPreview()).toBe(false);
+    });
+
+    it('is false for a plan that carries a cloud share id', () => {
+      openPlan('share-123');
+      expect(isPlanPreview()).toBe(false);
+    });
+
+    it('is false with no preview', () => {
+      expect(isPlanPreview()).toBe(false);
     });
   });
 
