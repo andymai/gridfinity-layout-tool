@@ -177,6 +177,41 @@ describe('prepareDesignChanges', () => {
     ).toMatchObject({ kind: 'refused', data: { reason: 'A new design needs a name.' } });
   });
 
+  it('copies the open design, with its pockets, and not the defaults', () => {
+    const copy = (set: { path: string; value: unknown }[], name?: string) =>
+      prepareDesignChanges(
+        open,
+        { summary: 'Copy', target: 'copy', ...(name === undefined ? {} : { name }), set },
+        rules
+      );
+    expect(copy([{ path: 'width', value: 6 }], 'Wide')).toMatchObject({
+      kind: 'preview',
+      target: 'copy',
+      name: 'Wide',
+      params: { ...open, width: 6 },
+      changes: [{ path: 'width', from: 2, to: 6 }],
+    });
+    expect(copy([], 'Same')).toMatchObject({ kind: 'preview', params: open, changes: [] });
+    expect(copy([{ path: 'cutouts', value: [] }], 'No pockets')).toMatchObject({
+      kind: 'refused',
+      data: { path: 'cutouts' },
+    });
+    expect(copy([{ path: 'width', value: 6 }])).toMatchObject({ kind: 'refused' });
+    expect(
+      prepareDesignChanges(
+        null,
+        { summary: 'Copy', target: 'copy', name: 'Wide', set: [{ path: 'width', value: 6 }] },
+        rules
+      )
+    ).toMatchObject({ kind: 'refused' });
+  });
+
+  it('needs a change in set to change a design or make a new one', () => {
+    const noChange = { kind: 'refused', data: { reason: expect.stringMatching(/^set: /) } };
+    expect(run([])).toMatchObject(noChange);
+    expect(run([], 'new')).toMatchObject(noChange);
+  });
+
   it('needs an open design to change one', () => {
     expect(
       prepareDesignChanges(

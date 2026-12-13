@@ -82,6 +82,11 @@ export function AskAiDesignChanges({
           {t('askAi.change.newDesign', { name: data.name ?? '' })}
         </p>
       )}
+      {data?.target === 'copy' && (
+        <p className="text-xs font-medium text-content">
+          {t('askAi.change.copyDesign', { name: data.name ?? '', source: data.source ?? '' })}
+        </p>
+      )}
       <AskAiSettingGroups groups={groups} />
       {pocketLines.length > 0 && (
         <ul className="space-y-1 text-xs">
