@@ -6108,6 +6108,7 @@
   "askAi.change.building": "ビンデザイナーがプレビューを作成しています。",
   "askAi.change.buildFailed": "プレビューを作成できませんでした: {reason}",
   "askAi.change.newDesign": "新しいデザイン:「{name}」",
+  "askAi.change.copyDesign": "「{source}」のコピー:「{name}」",
   "askAi.change.previewingPockets": "ビンデザイナーに変更が表示され、カットアウトエディターでポケットがゴーストとして示されます。",
   "askAi.change.findingsTitle": "変更後のデザインのチェック",
   "askAi.change.findingProblem": "問題: {label}",

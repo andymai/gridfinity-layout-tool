@@ -80,4 +80,22 @@ describe('useEndPreviewOnRestore', () => {
     expect(useBaseplatePageStore.getState().previewParams).toBeNull();
     expect(useBaseplatePageStore.getState().previewGridShift).toBeNull();
   });
+
+  it('keeps a low-profile preview through the Apply that writes it, and ends it on an Undo', () => {
+    renderHook(() => useEndPreviewOnRestore());
+    useBaseplatePageStore.getState().setPreview(null, null, true);
+    useLayoutStore.setState((state) => ({ layout: { ...state.layout, lowProfileBase: true } }));
+    expect(useBaseplatePageStore.getState().previewLowProfile).toBe(true);
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, lowProfileBase: undefined },
+    }));
+    expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
+  });
+
+  it('ends a settings preview when the live low-profile base moves elsewhere', () => {
+    renderHook(() => useEndPreviewOnRestore());
+    useBaseplatePageStore.getState().setPreview(proposed, null);
+    useLayoutStore.setState((state) => ({ layout: { ...state.layout, lowProfileBase: true } }));
+    expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+  });
 });

@@ -18,7 +18,8 @@ export function layoutGenerationInput(
   layout: Layout,
   stored: StoredBaseplateParams,
   nozzleSizeMm?: number,
-  gridShift: { readonly x: number; readonly y: number } | null = null
+  gridShift: { readonly x: number; readonly y: number } | null = null,
+  lowProfileBase: boolean | null = null
 ): StoredGenerationInput {
   const bedWidthMm = layout.printBedSize;
   const bedDepthMm = layout.printBedDepth ?? layout.printBedSize;
@@ -35,7 +36,7 @@ export function layoutGenerationInput(
     effectiveGridUnitMmY(layout),
     gridShift?.x ?? layout.drawer.gridShiftX ?? 0,
     gridShift?.y ?? layout.drawer.gridShiftY ?? 0,
-    layout.lowProfileBase,
+    lowProfileBase ?? layout.lowProfileBase,
     { widthMm: bedWidthMm, depthMm: bedDepthMm }
   );
   return { params, bedWidthMm, bedDepthMm };

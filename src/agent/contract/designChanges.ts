@@ -38,9 +38,9 @@ export const proposeDesignChangesInput = z
         'One short sentence that says what the changes do, in the language of the reply. The panel shows it.'
       ),
     target: z
-      .enum(['open', 'new'])
+      .enum(['open', 'new', 'copy'])
       .describe(
-        'open: change the design open in the bin designer. new: make a new design from the designer defaults with these settings.'
+        'open: change the design open in the bin designer. new: make a new design from the designer defaults with these settings. copy: make a new design from the open design, with each of its settings and pockets, then apply set and pockets to the copy. The open design does not change.'
       ),
     name: z
       .string()
@@ -48,12 +48,13 @@ export const proposeDesignChangesInput = z
       .min(1)
       .max(64)
       .optional()
-      .describe('The name of a new design. Only with target new.'),
+      .describe('The name of a new design or a copy. Needed with target new and copy.'),
     set: z
       .array(designSetting)
-      .min(1)
       .max(MAX_SETTING_CHANGES)
-      .describe('The settings to change, in order. A later change sees the earlier ones.'),
+      .describe(
+        'The settings to change, in order. A later change sees the earlier ones. Empty only with target copy, for a copy as it is.'
+      ),
     pockets: z
       .array(cutoutChange)
       .min(1)
@@ -63,7 +64,19 @@ export const proposeDesignChangesInput = z
         `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call. ${KNIFE_SLOT_TEXT}`
       ),
   })
-  .strict();
+  .strict()
+  .superRefine((input, ctx) => {
+    if (input.target === 'copy' && input.name === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['name'], message: 'A copy needs a name.' });
+    }
+    if (input.target !== 'copy' && input.set.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['set'],
+        message: 'Give at least one change, or use target copy for a copy as it is.',
+      });
+    }
+  });
 export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput>;
 
 const count = z.number().int().min(0).max(100_000);
@@ -75,6 +88,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       outcome: z.literal('applied'),
       /** A new design was made and opened. */
       created: z.boolean(),
+      copy: z.literal(true).optional(),
       /** The id of that new design, which a layout change can link bins to. */
       designId: z.string().max(64).optional(),
       /** Placed bins of the open layout that the change resized, and those it unlinked. */
@@ -116,6 +130,9 @@ export function formatProposeDesignChanges(
   const findings = formatChangeFindings(data);
   if (data.created) {
     const id = data.designId === undefined ? '' : `, with the id ${JSON.stringify(data.designId)}`;
+    if (data.copy === true) {
+      return `The reader made a copy of the open design, with the id ${JSON.stringify(data.designId ?? '')} (${JSON.stringify(summary)}), and the bin designer opened the copy. The original design did not change, and its linked bins stay linked to it.${pockets}${findings}`;
+    }
     return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}${findings}`;
   }
   const linked =

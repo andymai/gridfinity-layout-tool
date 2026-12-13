@@ -6108,6 +6108,7 @@
   "askAi.change.building": "收纳盒设计器正在生成预览。",
   "askAi.change.buildFailed": "预览未能生成：{reason}",
   "askAi.change.newDesign": "新设计：“{name}”",
+  "askAi.change.copyDesign": "副本“{name}”，复制自“{source}”",
   "askAi.change.previewingPockets": "收纳盒设计器会显示修改，切口编辑器会把凹槽标为虚影。",
   "askAi.change.findingsTitle": "修改后设计的检查",
   "askAi.change.findingProblem": "问题：{label}",

@@ -18,13 +18,13 @@ import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
-import type { Bin, Layout } from '@/core/types';
+import type { Bin } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
 import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
-import { saveDesign, useDesignerStore } from '@/features/bin-designer';
-import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
+import { useDesignerStore } from '@/features/bin-designer';
+import { createDesign } from './designCreate';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 // The controller, not designPreviewApi: a second importer moves the API into the startup chunk.
 import {
@@ -44,18 +44,16 @@ import {
   registrySplitFields,
   upsertRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
-import { STAGING_ID } from '@/core/constants';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
-import { resizeOrder, supportBreaks } from '@/features/design-linking/domain/resizeSupport';
+import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
 import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
+import { factsOf, placementPlan, sizeOf } from './designPlacement';
+import type { Size } from './designPlacement';
 import { getEnglishTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
-import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
-import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
-import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
 import { sameSettings } from '@/agent/changes/settingsPatch';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
@@ -87,57 +85,6 @@ const refusal = (path: string | null, reason: string): ProposeDesignChangesData 
 });
 
 const SAME = refusal(null, 'The open design already has these values, so nothing would change.');
-
-/** What the placed bins of a design read from it, as the design would be after the change. */
-function factsOf(settings: Settings): LinkedSlantFacts {
-  const params = settings as unknown as BinParams;
-  return {
-    ...registrySlantFields(params).slant,
-    width: params.width,
-    depth: params.depth,
-    height: params.height,
-    flatBase: registryHeightFields(params).socketless === true,
-    fractionalEdgeX: params.fractionalEdgeX,
-    fractionalEdgeY: params.fractionalEdgeY,
-  };
-}
-
-const sizeOf = (params: Settings) => ({
-  width: Number(params.width),
-  depth: Number(params.depth),
-  height: Number(params.height),
-});
-
-type Size = ReturnType<typeof sizeOf>;
-
-/**
- * Resizes the bins one by one on a copy of the layout, in the order that the
- * resize runs, with the placement checks of `bin.update`: the drawer, its
- * height, the bins stacked on top and the blocked areas. A bin that does not
- * fit unlinks, as the sync dialog does.
- */
-function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout) {
-  const update = createBinSyncUpdate(size);
-  let bins = layout.bins;
-  const resize: Bin[] = [];
-  const unlink: Bin[] = [];
-  for (const bin of resizeOrder(syncable, size, layout)) {
-    // A resize drops an explicit overhang, as bin.update does.
-    const { overhang: _dropped, ...moved } = { ...bin, ...update };
-    const rect = { x: moved.x, y: moved.y, width: moved.width, depth: moved.depth };
-    const fits =
-      bin.layerId === STAGING_ID ||
-      canPlaceBin({ ...rect, height: moved.height }, bin.layerId, { ...layout, bins }, bin.id)
-        .valid;
-    if (!fits) {
-      unlink.push(bin);
-      continue;
-    }
-    resize.push(bin);
-    bins = bins.map((other) => (other.id === bin.id ? moved : other));
-  }
-  return { resize, unlink, layout: { ...layout, bins } };
-}
 
 /**
  * What a change does to the placed bins that link to the design: those that
@@ -184,8 +131,10 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
  * bins link to its own variants, which a save of it rewrites. A variant whose
  * parent is gone is an ordinary design, as the designer's variant lock has it.
  */
-const targetOf = (input: unknown): 'open' | 'new' =>
-  (input as { target?: unknown } | null)?.target === 'new' ? 'new' : 'open';
+function targetOf(input: unknown): DesignCallData['target'] {
+  const target = (input as { target?: unknown } | null)?.target;
+  return target === 'new' || target === 'copy' ? target : 'open';
+}
 
 /** The change prepared on the open design; its pockets, if any, run on the design after it. */
 function prepareNow(
@@ -234,7 +183,8 @@ export async function prepareDesignCall(
   };
   const target = targetOf(call.input);
   const state = useDesignerStore.getState();
-  if (target === 'open' && state.itemKind !== 'bin') {
+  const live = target !== 'new';
+  if (live && state.itemKind !== 'bin') {
     return {
       ...base,
       data: null,
@@ -245,7 +195,7 @@ export async function prepareDesignCall(
       ),
     };
   }
-  const variants = target === 'open' ? await variantsOf(state.currentDesignId) : null;
+  const variants = live ? await variantsOf(state.currentDesignId) : null;
   // The reader can open another design while the variant read runs.
   if (identityOf(useDesignerStore.getState()) !== identityOf(state)) {
     if (attempt < 2) return prepareDesignCall(call, attempt + 1);
@@ -266,7 +216,9 @@ export async function prepareDesignCall(
       unavailable: false,
       settled: refusal(
         null,
-        'The open design is a variant of another design, which sets its settings. Change the parent design instead.'
+        target === 'copy'
+          ? 'The open design is a variant of another design, which sets its settings. Open the parent design in Bins and copy it instead.'
+          : 'The open design is a variant of another design, which sets its settings. Change the parent design instead.'
       ),
     };
   }
@@ -277,17 +229,17 @@ export async function prepareDesignCall(
   if (nothingMoves(prepared, pockets) && target === 'open') {
     return { ...base, data: null, unavailable: false, settled: SAME };
   }
-  const designId = target === 'open' ? (open?.id ?? null) : null;
+  const designId = live ? (open?.id ?? null) : null;
   const plan =
     target === 'open' && open
       ? linkedPlan(designId, open.params, prepared.params, variants?.variantBins ?? 0).plan
       : null;
   const checks = await changeChecksOf(
     prepared.params as unknown as BinParams,
-    target === 'open' ? ((open?.params ?? null) as BinParams | null) : null
+    live ? ((open?.params ?? null) as BinParams | null) : null
   );
   if (
-    target === 'open' &&
+    live &&
     (identityOf(useDesignerStore.getState()) !== identityOf(state) || !sameParams(open))
   ) {
     if (attempt < 2) return prepareDesignCall(call, attempt + 1);
@@ -306,8 +258,9 @@ export async function prepareDesignCall(
     input: call.input,
     target,
     designId,
-    session: target === 'open' ? (open?.session ?? null) : null,
+    session: live ? (open?.session ?? null) : null,
     name: prepared.name,
+    ...(target === 'copy' ? { source: state.designName } : {}),
     changes: prepared.changes,
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     plan,
@@ -350,7 +303,7 @@ export function previewDesignCall(call: PreparedCall): void {
   if (Pockets.pocketsOf(data.input) !== null && undos.has(call.id)) return;
   const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind !== 'preview') return;
-  if (data.target === 'open' && !sameDesign(open, data)) return;
+  if (data.target !== 'new' && !sameDesign(open, data)) return;
   startDesignPreview(prepared.params as unknown as BinParams);
   // A new design shows whole in its preview; the open one marks its pocket changes as ghosts.
   if (pockets && data.target === 'open') Pockets.showPocketGhosts(pockets.rows);
@@ -385,33 +338,6 @@ function resizeLinked(
   return { resized, unlinked };
 }
 
-async function createDesign(name: string, params: Settings): Promise<ProposeDesignChangesData> {
-  // The open design shows the new one as a preview; the new design opens in its place.
-  clearDesignCallPreview();
-  if (!(await settleDesignSaves())) {
-    return refusal(
-      null,
-      'The edits to the open design did not save, so the app made no new design. Nothing changed.'
-    );
-  }
-  const saved = await saveDesign({
-    name,
-    params: params as unknown as BinParams,
-    thumbnail: null,
-    exportFileNameConfig: null,
-  });
-  if (!isOk(saved)) return refusal(null, 'The app could not save the new design.');
-  window.history.pushState({ designId: saved.value.id }, '', buildDesignerUrl(saved.value.id));
-  dispatchSyntheticPopstate();
-  return {
-    outcome: 'applied',
-    created: true,
-    designId: saved.value.id,
-    resized: 0,
-    unlinked: 0,
-  };
-}
-
 /**
  * Applies a design change that the reader approved. The changes run again on
  * the design as it is now; the designer writes them in one transaction, so
@@ -432,15 +358,22 @@ export async function applyDesignCall(
     );
   }
   const counts = pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {};
-  if (data.target === 'new') {
-    const made = await createDesign(prepared.name ?? 'Untitled', prepared.params);
+  const copy = data.target === 'copy';
+  if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
+    return refusal(null, 'Nothing changed: the reader opened another design before applying.');
+  }
+  if (data.target !== 'open' || open === null) {
+    clearDesignCallPreview();
+    const made = await createDesign(
+      prepared.name ?? 'Untitled',
+      prepared.params,
+      copy ? data : null
+    );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;
-    const checks = await changeChecksOf(prepared.params as unknown as BinParams, null);
-    return { ...made, ...counts, ...checks };
-  }
-  if (open === null || !sameDesign(open, data)) {
-    return refusal(null, 'Nothing changed: the reader opened another design before applying.');
+    const from = copy ? ((open?.params ?? null) as BinParams | null) : null;
+    const checks = await changeChecksOf(prepared.params as unknown as BinParams, from);
+    return { ...made, ...(copy ? { copy: true as const } : {}), ...counts, ...checks };
   }
   if (nothingMoves(prepared, pockets)) return SAME;
   const planned = linkedPlan(open.id, open.params, prepared.params, data.plan?.variantBins ?? 0);

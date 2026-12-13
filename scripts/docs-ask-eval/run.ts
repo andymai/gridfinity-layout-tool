@@ -320,7 +320,8 @@ async function designResult(
     return refused(null, 'The open design already has these values, so nothing would change.');
   }
   if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
-  const created = prepared.target === 'new';
+  const created = prepared.target !== 'open';
+  const copy = prepared.target === 'copy';
   if (app !== null) {
     app.design = created
       ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: params }
@@ -329,6 +330,7 @@ async function designResult(
   const data = {
     outcome: 'applied',
     created,
+    ...(copy ? { copy: true, designId: 'new-design' } : {}),
     resized: 0,
     unlinked: 0,
     ...(pockets === null ? {} : { pockets }),

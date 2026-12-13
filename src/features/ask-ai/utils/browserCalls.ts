@@ -257,7 +257,9 @@ function toolOfChange(call: BrowserCall): AskAiMode | null {
   if (call.name === PROPOSE_CHANGES) return 'layout';
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return 'baseplate';
   const target = (call.input as { target?: unknown } | null)?.target;
-  return call.name === PROPOSE_DESIGN_CHANGES && target === 'new' ? 'designer' : null;
+  return call.name === PROPOSE_DESIGN_CHANGES && (target === 'new' || target === 'copy')
+    ? 'designer'
+    : null;
 }
 
 const CHANGES: ReadonlySet<string> = new Set([

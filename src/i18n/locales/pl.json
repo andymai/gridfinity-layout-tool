@@ -6609,6 +6609,7 @@
   "askAi.change.building": "Projektant binów buduje podgląd.",
   "askAi.change.buildFailed": "Podgląd się nie zbudował: {reason}",
   "askAi.change.newDesign": "Nowy projekt: „{name}”",
+  "askAi.change.copyDesign": "Kopia „{name}” projektu „{source}”",
   "askAi.change.previewingPockets": "Projektant pojemników pokazuje zmianę, a edytor wycięć oznacza gniazda jako duchy.",
   "askAi.change.findingsTitle": "Kontrole zmienionego projektu",
   "askAi.change.findingProblem": "Problem: {label}",

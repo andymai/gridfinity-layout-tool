@@ -6275,6 +6275,7 @@
   "askAi.change.building": "ყუთების დიზაინერი გადახედვას ქმნის.",
   "askAi.change.buildFailed": "გადახედვა ვერ შეიქმნა: {reason}",
   "askAi.change.newDesign": "ახალი დიზაინი: „{name}“",
+  "askAi.change.copyDesign": "„{source}“-ის ასლი: „{name}“",
   "askAi.change.previewingPockets": "ურნის დიზაინერი აჩვენებს ცვლილებას, ხოლო ამოჭრის რედაქტორი ჯიბეებს მოჩვენებებად მონიშნავს.",
   "askAi.change.findingsTitle": "შეცვლილი დიზაინის შემოწმებები",
   "askAi.change.findingProblem": "პრობლემა: {label}",

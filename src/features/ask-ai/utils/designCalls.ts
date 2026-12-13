@@ -23,12 +23,13 @@ export interface DesignCallData extends ChangeChecks {
   readonly pockets?: boolean;
   /** The model's own input, which Apply runs again on the design as it is then. */
   readonly input: unknown;
-  readonly target: 'open' | 'new';
+  readonly target: 'open' | 'new' | 'copy';
   /** The open design that the change is for; null for a new design. */
   readonly designId: string | null;
   /** The designer's session of that design, which tells two unsaved designs apart. */
   readonly session?: number | null;
   readonly name: string | null;
+  readonly source?: string;
   readonly changes: readonly SettingDiff[];
   /** A design change's own pocket changes, run on the design after its settings. */
   readonly pocketChanges?: readonly SettingDiff[];

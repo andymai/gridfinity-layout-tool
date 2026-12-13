@@ -6444,6 +6444,7 @@
   "askAi.change.building": "Návrhář binů sestavuje náhled.",
   "askAi.change.buildFailed": "Náhled se nesestavil: {reason}",
   "askAi.change.newDesign": "Nový návrh: „{name}“",
+  "askAi.change.copyDesign": "Kopie „{name}“ návrhu „{source}“",
   "askAi.change.previewingPockets": "Návrhář přihrádek ukazuje změnu a editor výřezů označí kapsy jako průhledné.",
   "askAi.change.findingsTitle": "Kontroly změněného návrhu",
   "askAi.change.findingProblem": "Problém: {label}",

@@ -36,8 +36,10 @@ export function useEndPreviewOnRestore(): void {
         const shiftBefore = liveShift(before.layout);
         const paramsMoved = now !== before.layout.baseplateParams;
         const shiftMoved = shift.x !== shiftBefore.x || shift.y !== shiftBefore.y;
-        if (!paramsMoved && !shiftMoved) return;
-        const { previewParams, previewGridShift } = page;
+        const lowProfile = state.layout.lowProfileBase === true;
+        const lowProfileMoved = lowProfile !== (before.layout.lowProfileBase === true);
+        if (!paramsMoved && !shiftMoved && !lowProfileMoved) return;
+        const { previewParams, previewGridShift, previewLowProfile } = page;
         const paramsKept =
           !paramsMoved ||
           (previewParams !== null &&
@@ -47,7 +49,8 @@ export function useEndPreviewOnRestore(): void {
           (previewGridShift !== null &&
             shift.x === previewGridShift.x &&
             shift.y === previewGridShift.y);
-        if (paramsKept && shiftKept) return;
+        const lowProfileKept = !lowProfileMoved || previewLowProfile === lowProfile;
+        if (paramsKept && shiftKept && lowProfileKept) return;
         page.clearPreview();
       }),
     []
