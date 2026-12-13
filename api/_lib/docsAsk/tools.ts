@@ -190,7 +190,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   {
     name: 'propose_appearance_changes',
     description:
-      "Change how the app looks on the reader's device: the theme (dark, light or system), the accent color of buttons and other controls, the UI density, and the preview background, which is the color behind the model in the bin designer and baseplate 3D previews. The preview background takes theme, which follows the theme, or any hex color. The app shows the theme, the accent and the background while the card waits, and the density at Apply. The reader applies the card from any tool, and its own Undo reverts it. Saved and shared images keep the theme background. Use it only when the reader asks you to change how the app looks.",
+      "Change the reader's settings on this device. General: startIn, the tool that the app opens at launch; measureUnit, the unit of the sizes that the app shows (mm, cm or in); showUpdateSummaries. Appearance: the theme (dark, light or system), the accentColor of buttons and other controls, the uiDensity, and the previewBackground, which is the color behind the model in the bin designer and baseplate 3D previews. The preview background takes theme, which follows the theme, or any hex color. Accessibility: reduceMotion, highContrast and distinguishCategoriesByPattern. The app shows the theme, the accent and the background while the card waits, and the other settings at Apply. The reader applies the card from any tool, and its own Undo reverts it. Saved and shared images keep the theme background. Use it only when the reader asks you to change one of these settings.",
     input_schema: inputSchema(proposeAppearanceChangesInput),
   },
 ];
