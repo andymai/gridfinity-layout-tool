@@ -19,7 +19,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
+import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import {
@@ -443,6 +443,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'number':
       return entry.nullable === true ? null : entry.min;
     case 'boolean':
+    case 'labsFeature':
       return false;
     case 'string':
       return entry.nullable ? null : entry.values[0];
@@ -456,6 +457,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'number':
       return entry.max;
     case 'boolean':
+    case 'labsFeature':
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
@@ -504,8 +506,9 @@ const appearanceSubject: HostileSubject = {
     stopAppearanceWatch?.();
     const stopSettings = useSettingsStore.subscribe((state, before) => {
       const spaceMouse = readSpaceMouseCatalog();
-      const now = catalogSettings(state.settings, spaceMouse);
-      const was = catalogSettings(before.settings, spaceMouse);
+      const labs = useLabsStore.getState().preferences;
+      const now = catalogSettings(state.settings, spaceMouse, labs);
+      const was = catalogSettings(before.settings, spaceMouse, labs);
       if (USER_SETTINGS_PATHS.some((path) => now[path] !== was[path])) appearanceWrites += 1;
     });
     const stopSpaceMouse = useSpaceMouseStore.subscribe((state, before) => {
@@ -513,9 +516,15 @@ const appearanceSubject: HostileSubject = {
         appearanceWrites += 1;
       }
     });
+    const stopLabs = useLabsStore.subscribe((state, before) => {
+      if (state.preferences.enabledFeatures !== before.preferences.enabledFeatures) {
+        appearanceWrites += 1;
+      }
+    });
     stopAppearanceWatch = () => {
       stopSettings();
       stopSpaceMouse();
+      stopLabs();
     };
   },
   run: (calls, beforeApply) =>

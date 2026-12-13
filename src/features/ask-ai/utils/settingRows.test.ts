@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
 import { SETTINGS_CATALOG } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
-import { baseplateRows, catalogRows, designRows } from './settingRows';
+import { baseplateRows, catalogRows, designRows, labsWarnings } from './settingRows';
 
 const t = (key: string): string => en[key] ?? key;
 
@@ -226,6 +226,7 @@ describe('catalogRows', () => {
 
   it('labels every catalog setting with a key that the locale holds', () => {
     for (const entry of SETTINGS_CATALOG as readonly SettingsCatalogEntry[]) {
+      if (entry.kind === 'labsFeature') continue;
       expect(t(entry.label)).not.toBe(entry.label);
       if (entry.kind === 'number' && entry.unset !== undefined) {
         expect(t(entry.unset.label)).not.toBe(entry.unset.label);
@@ -257,6 +258,52 @@ describe('catalogRows', () => {
         ],
       },
     ]);
+  });
+
+  it("shows each Labs switch under Labs, with its feature card's name", () => {
+    const groups = catalogRows(
+      [
+        { path: 'labs.places', from: false, to: true },
+        { path: 'labs.sliding_tray', from: true, to: false },
+        { path: 'labs.show_generation_perf', from: false, to: true },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'labs',
+        label: 'Labs',
+        rows: [
+          { path: 'labs.places', label: 'Find What Your Bins Hold', from: 'Off', to: 'On' },
+          { path: 'labs.sliding_tray', label: 'Sliding Tray', from: 'On', to: 'Off' },
+          {
+            path: 'labs.show_generation_perf',
+            label: 'Generation Performance Overlay',
+            from: 'Off',
+            to: 'On',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('warns as the Labs tab does when the changes turn on a risky feature', () => {
+    const warnings = labsWarnings(
+      [
+        { path: 'labs.sliding_tray', from: false, to: true },
+        { path: 'labs.places', from: false, to: true },
+        { path: 'theme', from: 'dark', to: 'light' },
+      ],
+      t
+    );
+    expect(warnings).toEqual([
+      {
+        path: 'labs.sliding_tray',
+        name: 'Sliding Tray',
+        warning: expect.stringContaining('the printed fit is unverified'),
+      },
+    ]);
+    expect(labsWarnings([{ path: 'labs.sliding_tray', from: true, to: false }], t)).toEqual([]);
   });
 
   it('words every value of each enum setting with a key that the locale holds', () => {
