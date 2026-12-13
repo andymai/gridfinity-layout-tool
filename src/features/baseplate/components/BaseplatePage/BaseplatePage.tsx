@@ -203,8 +203,6 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     () => buildWithShift(gridShiftX, gridShiftY),
     [buildWithShift, gridShiftX, gridShiftY]
   );
-  // The view draws the plate on screen, so its measurement lines follow a
-  // previewed shift; the file name and export plan stay on the live one.
   const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
   const shownLowProfileBase = useShownLowProfileBase();
   const viewParams = useMemo(
