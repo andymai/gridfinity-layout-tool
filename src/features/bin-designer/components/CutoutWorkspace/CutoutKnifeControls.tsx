@@ -15,12 +15,9 @@ import type {
   KnifeSlotOpenEnd,
   KnifeSpec,
 } from '@/features/bin-designer/types';
-import {
-  DEFAULT_KNIFE_SPEC,
-  knifeSlotAxis,
-  knifeSlotDimensions,
-} from '@/features/bin-designer/types';
+import { DEFAULT_KNIFE_SPEC, knifeSlotAxis } from '@/features/bin-designer/types';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { knifeSlotSize, withKnifeHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { useTranslation } from '@/i18n';
 import { Button, NumberField } from '@/design-system';
 import { cn } from '@/design-system/cn';
@@ -106,16 +103,16 @@ export function CutoutKnifeControls({
    * would ship a slot quietly shorter than the blade it was sized for.
    */
   const applySpec = (next: KnifeSpec): void => {
-    const dims = knifeSlotDimensions(next);
+    const size = knifeSlotSize(next);
     onUpdate({
       ...resizeKeepingCenter(
         cutout,
-        dims.widthMm,
-        dims.depthMm,
-        Math.max(binWidth, dims.widthMm),
-        Math.max(binDepth, dims.depthMm)
+        size.width,
+        size.depth,
+        Math.max(binWidth, size.width),
+        Math.max(binDepth, size.depth)
       ),
-      cutDepth: dims.cutDepthMm,
+      cutDepth: size.cutDepth,
       knife: next,
     });
   };
@@ -128,8 +125,7 @@ export function CutoutKnifeControls({
   };
 
   const setOpenEnd = (openEnd: KnifeSlotOpenEnd | null): void => {
-    const { openEnd: _current, ...rest } = knife;
-    onUpdate({ knife: openEnd === null ? rest : { ...rest, openEnd } });
+    onUpdate({ knife: withKnifeHandleSide(knife, openEnd ?? 'enclosed') });
   };
 
   // The blade lies along local X, so a quarter turn swings it between the bin's

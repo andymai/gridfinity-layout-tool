@@ -182,10 +182,31 @@ function rectangleGaps(
  * right → front → left → back as rotation steps through 0/90/180/270;
  * 'start' is the opposite end.
  */
-function knifeExitSide(rotation: number, openEnd: 'start' | 'end'): LidCompatibilitySide {
-  const steps = ((Math.round(rotation / 90) % 4) + 4) % 4;
-  const dirs: readonly LidCompatibilitySide[] = ['right', 'front', 'left', 'back'];
-  return dirs[openEnd === 'end' ? steps : (steps + 2) % 4];
+export function knifeExitSide(rotation: number, openEnd: 'start' | 'end'): LidCompatibilitySide {
+  const steps = quarterTurnSteps(rotation);
+  return KNIFE_EXIT_DIRS[openEnd === 'end' ? steps : (steps + 2) % 4];
+}
+
+const KNIFE_EXIT_DIRS: readonly LidCompatibilitySide[] = ['right', 'front', 'left', 'back'];
+
+function quarterTurnSteps(rotation: number): number {
+  return ((Math.round(rotation / 90) % 4) + 4) % 4;
+}
+
+/**
+ * Inverse of {@link knifeExitSide}: the handle side whose open end exits
+ * through `side` at `rotation`. `undefined` when the slot runs parallel to
+ * that wall, so neither end reaches it.
+ */
+export function knifeOpenEndForExit(
+  side: LidCompatibilitySide,
+  rotation: number
+): 'start' | 'end' | undefined {
+  const steps = quarterTurnSteps(rotation);
+  const index = KNIFE_EXIT_DIRS.indexOf(side);
+  if (index === steps) return 'end';
+  if (index === (steps + 2) % 4) return 'start';
+  return undefined;
 }
 
 /** One knife-slot breach through a perimeter wall. */
