@@ -165,3 +165,28 @@ describe('the worker prompt', () => {
     }
   });
 });
+
+describe("the agent's allow list", () => {
+  const agent = Object.values(workflow('factory-worker.yml').jobs)
+    .flatMap((job) => job.steps ?? [])
+    .find((step) => step.name === 'Run the agent');
+  const rules =
+    /--allowedTools "([^"]+)"/.exec(agent?.with?.claude_args ?? '')?.[1].split(',') ?? [];
+  const commands = rules.flatMap((rule) => /^Bash\((.+):\*\)$/.exec(rule)?.[1] ?? []);
+
+  it('keeps git local', () => {
+    const git = commands.filter((command) => command.startsWith('git ')).map((c) => c.slice(4));
+    expect(git.sort()).toEqual(
+      ['add', 'commit', 'diff', 'log', 'mv', 'restore', 'rm', 'show', 'stash', 'status'].sort()
+    );
+  });
+
+  it('allows no network tool, shell, or interpreter', () => {
+    expect(commands.length).toBeGreaterThan(0);
+    const tool = (command: string): string => command.split(' ')[0] ?? '';
+    for (const banned of ['gh', 'curl', 'wget', 'bash', 'sh', 'node', 'python3', 'env', 'npx']) {
+      expect(commands.map(tool)).not.toContain(banned);
+    }
+    expect(rules.filter((rule) => rule.startsWith('Edit('))).toEqual(['Edit(./**)']);
+  });
+});
