@@ -73,6 +73,9 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     'printSettings.infillPercent': 15,
     'printSettings.nozzleSizeMm': 0.4,
     splitMode: 'equal',
+    'stlSearchSites.printables.enabled': true,
+    'stlSearchSites.makerworld.enabled': true,
+    'stlSearchSites.thangs.enabled': false,
   };
 
   it.each([

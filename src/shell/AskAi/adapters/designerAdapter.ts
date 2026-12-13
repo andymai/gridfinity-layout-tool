@@ -1,13 +1,9 @@
-import type { CheckFinding } from '@/agent/contract';
 import { BREAKPOINTS } from '@/core/constants';
-import { useLayoutStore } from '@/core/store';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import type { BinParams } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
-import { checkDesignOnBed } from '@/features/bin-designer/utils/designChecks';
 import {
   designerStartupOver,
   onDesignerStartupEnd,
@@ -15,8 +11,7 @@ import {
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
-import { pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
-import { holdPocketOutlines } from './pocketFindings';
+import type * as DesignCheck from './designCheck';
 import type * as DesignerChanges from './designerChanges';
 
 // The design changes load with the first one, so Bins loads without them.
@@ -26,6 +21,7 @@ const loadChanges = async (): Promise<typeof DesignerChanges> =>
 let cutouts: typeof CutoutChanges | null = null;
 const loadCutouts = async (): Promise<typeof CutoutChanges> =>
   (cutouts ??= await import('./cutoutChanges'));
+const loadCheck = (): Promise<typeof DesignCheck> => import('./designCheck');
 
 const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.pockets === true;
 
@@ -33,16 +29,6 @@ const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.p
 export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
 // A clear that comes before the code loads cancels the preview that waits for it.
 let previewToken = 0;
-
-/** The designer's checks of the open bin, on the bed of the open layout, as the designer's own split uses it. */
-export function checkDesign(params: BinParams): CheckFinding[] {
-  const { layout } = useLayoutStore.getState();
-  return checkDesignOnBed(
-    params,
-    layout.printBedSize,
-    layout.printBedDepth ?? layout.printBedSize
-  ).slice(0, 30);
-}
 
 /** The part of the bin designer on screen, as the page value that the server words. */
 export function designerPlace(
@@ -133,15 +119,12 @@ export const designerAdapter: AskAiAdapter = {
   check: async () => {
     const first = useDesignerStore.getState();
     if (first.itemKind !== 'bin') throw new CheckUnavailable();
-    const release = await holdPocketOutlines(first.params);
-    try {
-      // The design as it is once the outlines load.
+    const { checkDesignFindings } = await loadCheck();
+    return checkDesignFindings(first.params, () => {
       const state = useDesignerStore.getState();
       if (state.itemKind !== 'bin') throw new CheckUnavailable();
-      return [...checkDesign(state.params), ...pocketFindings(state.params)].slice(0, 30);
-    } finally {
-      release();
-    }
+      return state.params;
+    });
   },
   openDesign: () => {
     const state = useDesignerStore.getState();

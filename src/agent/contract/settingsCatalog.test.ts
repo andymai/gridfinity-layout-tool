@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, START_IN_OPTIONS } from '@/core/store/settings.types';
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_STL_SEARCH_SITES,
+  START_IN_OPTIONS,
+} from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
+import { CATALOG_KEYS, catalogValues } from '@/shared/schema/settingsCatalog';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { SPLIT_MODES } from '@/shared/utils/splitPositions';
 import {
@@ -13,12 +18,10 @@ import {
   SETTINGS_CATALOG,
   SETTINGS_TABS,
   catalogEntry,
-  catalogSettingOf,
   isPreviewable,
 } from './appearanceChanges';
 import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
 
-const HEADS = [...new Set(APPEARANCE_SETTINGS.map((path) => path.split('.')[0]))];
 const TABS = join(__dirname, '../../shell/Modals/SettingsModal/tabs');
 
 /**
@@ -62,7 +65,6 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   accentBandUnit: 'noControl',
   angledDividersEnabled: 'noControl',
   printViewSettings: 'noControl',
-  stlSearchSites: 'pending',
   analyticsEnabled: 'consent',
   locale: 'pending',
   defaultCategories: 'pending',
@@ -88,19 +90,20 @@ const TAB_IDS_MATCH: [SettingsCatalogTab, SettingsTabId] extends [SettingsTabId,
 
 describe('the settings catalog', () => {
   it('classifies each setting: in the catalog, or left out with a reason', () => {
-    const known = new Set<string>([...HEADS, ...Object.keys(EXCLUDED)]);
+    const known = new Set<string>([...CATALOG_KEYS, ...Object.keys(EXCLUDED)]);
     const keys = [...Object.keys(DEFAULT_SETTINGS), ...OPTIONAL_KEYS];
     expect(keys.filter((key) => !known.has(key))).toEqual([]);
     expect(Object.keys(EXCLUDED).filter((key) => !keys.includes(key))).toEqual([]);
   });
 
   it('never both holds a setting and leaves it out', () => {
-    expect(HEADS.filter((head) => Object.hasOwn(EXCLUDED, head))).toEqual([]);
+    expect(CATALOG_KEYS.filter((key) => Object.hasOwn(EXCLUDED, key))).toEqual([]);
   });
 
   it('reads each catalog path from the settings', () => {
+    const values = catalogValues(DEFAULT_SETTINGS);
     for (const path of APPEARANCE_SETTINGS) {
-      expect(catalogSettingOf(DEFAULT_SETTINGS, path), path).not.toBeUndefined();
+      expect(values[path], path).not.toBeUndefined();
     }
   });
 
@@ -185,7 +188,7 @@ describe('the settings catalog', () => {
 
   it('holds the General and Accessibility settings, each applied without a preview', () => {
     const outside = SETTINGS_CATALOG.filter(
-      (entry) => entry.tab === 'general' || entry.tab === 'accessibility'
+      (entry) => entry.tab !== 'appearance' && entry.tab !== 'print'
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
@@ -194,10 +197,25 @@ describe('the settings catalog', () => {
       ['accessibility', 'reduceMotion'],
       ['accessibility', 'highContrast'],
       ['accessibility', 'distinguishCategoriesByPattern'],
+      ['integrations', 'stlSearchSites.printables.enabled'],
+      ['integrations', 'stlSearchSites.makerworld.enabled'],
+      ['integrations', 'stlSearchSites.thangs.enabled'],
     ]);
     expect(outside.filter((entry) => isPreviewable(entry.path))).toEqual([]);
     expect(catalogEntry('measureUnit')).toMatchObject({ kind: 'enum', values: LENGTH_UNITS });
     expect(catalogEntry('startIn')).toMatchObject({ kind: 'enum', values: START_IN_OPTIONS });
+  });
+
+  it('holds one switch for each STL search site, by its id, under the name that the tab shows', () => {
+    const sites = SETTINGS_CATALOG.filter((entry) => entry.tab === 'integrations');
+    expect(sites.map((entry) => [entry.path, entry.kind, entry.previewable, entry.name])).toEqual(
+      DEFAULT_STL_SEARCH_SITES.map((site) => [
+        `stlSearchSites.${site.id}.enabled`,
+        'boolean',
+        false,
+        site.name,
+      ])
+    );
   });
 
   it.each([

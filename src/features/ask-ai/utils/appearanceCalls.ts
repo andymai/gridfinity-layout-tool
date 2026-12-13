@@ -1,5 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { APPEARANCE_SETTINGS, catalogSettingOf } from '@/agent/contract';
+import { APPEARANCE_SETTINGS } from '@/agent/contract';
 import type { ProposeAppearanceChangesData } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
@@ -9,6 +9,7 @@ import type { Result, StorageError } from '@/core/result';
 import { adoptSavedSyncedSettings, useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { registerChangeOwner } from '../adapter';
 
 /** What an appearance change carries to the card and to Apply. */
@@ -23,9 +24,7 @@ export const isAppearanceCall = (call: PreparedCall): boolean =>
   (call.data as { tool?: unknown } | null)?.tool === 'appearance';
 
 export const catalogSettings = (settings: UserSettings): AppearanceSettings =>
-  Object.fromEntries(
-    APPEARANCE_SETTINGS.map((key) => [key, catalogSettingOf(settings, key)])
-  ) as AppearanceSettings;
+  catalogValues(settings);
 
 const saved = (): AppearanceSettings => catalogSettings(useSettingsStore.getState().settings);
 
@@ -81,33 +80,10 @@ export function showAppearancePreview(call: PreparedCall): void {
   );
 }
 
-export function catalogUpdates(
-  settings: UserSettings,
-  values: Partial<AppearanceSettings>
-): Partial<UserSettings> {
-  const updates: Record<string, unknown> = {};
-  for (const path of APPEARANCE_SETTINGS) {
-    if (!Object.hasOwn(values, path)) continue;
-    const [head, leaf] = path.split('.') as [keyof UserSettings, string | undefined];
-    updates[head] =
-      leaf === undefined
-        ? values[path]
-        : { ...((updates[head] ?? settings[head]) as object), [leaf]: values[path] };
-  }
-  return updates;
-}
-
 function write(values: AppearanceSettings): Result<void, StorageError> {
-  const current = saved();
-  const moved = Object.fromEntries(
-    APPEARANCE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
-      key,
-      values[key],
-    ])
-  );
-  const { settings, updateSettings } = useSettingsStore.getState();
-  return Object.keys(moved).length > 0
-    ? updateSettings(catalogUpdates(settings, moved))
+  const updates = catalogPatch(useSettingsStore.getState().settings, values);
+  return Object.keys(updates).length > 0
+    ? useSettingsStore.getState().updateSettings(updates)
     : ok(undefined);
 }
 

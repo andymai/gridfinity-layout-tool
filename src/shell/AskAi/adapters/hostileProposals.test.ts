@@ -1,7 +1,6 @@
-import { beforeAll, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
-  APPEARANCE_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
@@ -25,7 +24,6 @@ import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types'
 import {
   applyAppearanceCall,
   catalogSettings,
-  catalogUpdates,
   showAppearancePreview,
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
@@ -40,6 +38,7 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { catalogPatch } from '@/shared/schema/settingsCatalog';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import {
@@ -56,8 +55,19 @@ import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutC
 import { pocketPath } from '@/agent/changes/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
+import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
 
-const counts = vi.hoisted(() => ({ writes: 0, previews: 0 }));
+const counts = vi.hoisted(() => ({ writes: 0, previews: 0, checksFail: false }));
+vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
+  const real = await importOriginal<typeof BinDesignChecks>();
+  return {
+    ...real,
+    checkBinDesignMembers: (...args: Parameters<typeof real.checkBinDesignMembers>) => {
+      if (counts.checksFail) throw new Error('check failed');
+      return real.checkBinDesignMembers(...args);
+    },
+  };
+});
 // The preview builds in a worker; the count is what matters here.
 vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) => ({
   ...(await importOriginal<typeof DesignPreview>()),
@@ -472,10 +482,10 @@ const appearanceSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
-    const { settings, updateSettings } = useSettingsStore.getState();
-    updateSettings(
-      catalogUpdates(
-        settings,
+    const settings = useSettingsStore.getState();
+    settings.updateSettings(
+      catalogPatch(
+        settings.settings,
         Object.fromEntries(CATALOG.map((entry) => [entry.path, restingValue(entry)]))
       )
     );
@@ -485,7 +495,7 @@ const appearanceSubject: HostileSubject = {
     stopAppearanceWatch = useSettingsStore.subscribe((state, before) => {
       const now = catalogSettings(state.settings);
       const was = catalogSettings(before.settings);
-      if (APPEARANCE_SETTINGS.some((key) => now[key] !== was[key])) appearanceWrites += 1;
+      if (SETTINGS_CATALOG.some(({ path }) => now[path] !== was[path])) appearanceWrites += 1;
     });
   },
   run: (calls, beforeApply) =>
@@ -649,6 +659,10 @@ const cutoutSubject: HostileSubject = {
       path: 'new.2',
       value: { shape: 'trapezoid', x: 20, y: 20, width: 12, depth: 16, taper: 0.4 },
     },
+    {
+      path: 'new.3',
+      value: { shape: 'knifeSlot', preset: 'paring', x: 5, y: 120, handleSide: 'end' },
+    },
     { path: 'p2', value: null },
     {
       path: 'toolSet.1',
@@ -670,7 +684,16 @@ const cutoutSubject: HostileSubject = {
     { path: 'p1.cutDepth' },
   ],
   lists: [],
-  objects: ['new.1', 'toolSet.1', 'arrange.1', 'center.1', 'fit.1', 'applyFix.1', 'smooth.1'],
+  objects: [
+    'new.1',
+    'new.3',
+    'toolSet.1',
+    'arrange.1',
+    'center.1',
+    'fit.1',
+    'applyFix.1',
+    'smooth.1',
+  ],
   scalars: ['p1.x', 'p1.label'],
   texts: ['p1.label'],
   input: settingsInput({}),
@@ -682,7 +705,7 @@ const cutoutSubject: HostileSubject = {
       {
         prepareChange: prepareCutoutCall,
         preview: previewCutoutCall,
-        apply: (card) => Promise.resolve(applyCutoutCall(card)),
+        apply: applyCutoutCall,
       },
       beforeApply
     ),
@@ -732,6 +755,27 @@ describe('label sizes on a label that is off', () => {
     await openDesign();
     const [on] = await designSubject.run([{ name: PROPOSE_DESIGN_CHANGES, input }]);
     expect(on.settled).toMatchObject({ outcome: 'refused' });
+  });
+});
+
+describe('a design check that throws', () => {
+  afterEach(() => {
+    counts.checksFail = false;
+  });
+
+  it.each([
+    ['the open design', designSubject, [{ path: 'height', value: 7 }]],
+    ['a new design', newDesignSubject, [{ path: 'height', value: 7 }]],
+    ['pockets', cutoutSubject, [{ path: 'p1.x', value: 12 }]],
+    ['a design with pockets', designPocketsSubject, [{ path: 'p1.x', value: 12 }]],
+  ] as const)('gives checksFailed, never an empty list, for %s', async (_name, subject, edits) => {
+    await subject.reset();
+    counts.checksFail = true;
+    const [run] = await subject.run([{ name: subject.tool, input: subject.input(edits) }]);
+    expect(run.settled).toBeNull();
+    expect(run.applied).toMatchObject({ outcome: 'applied', checksFailed: true });
+    expect(run.applied).not.toHaveProperty('findings');
+    expect(subject.output.safeParse(run.applied).success).toBe(true);
   });
 });
 

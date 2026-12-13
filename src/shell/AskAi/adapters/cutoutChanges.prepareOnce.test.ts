@@ -59,7 +59,7 @@ describe('one preparation for the card, the preview and Apply', () => {
   it('prepares the call once while the design stays as it was', async () => {
     const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
     previewCutoutCall(card);
-    expect(applyCutoutCall(card)).toMatchObject({ outcome: 'applied', changed: 1 });
+    expect(await applyCutoutCall(card)).toMatchObject({ outcome: 'applied', changed: 1 });
     expect(prepareCutoutChanges).toHaveBeenCalledTimes(1);
   });
 
@@ -94,14 +94,14 @@ describe('one preparation for the card, the preview and Apply', () => {
   ])('prepares again when %s that the rules read changes', async (_name, change) => {
     const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
     change();
-    applyCutoutCall(card);
+    await applyCutoutCall(card);
     expect(prepareCutoutChanges).toHaveBeenCalledTimes(2);
   });
 
   it('prepares again on the live design after an edit, and refuses what changed', async () => {
     const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
     useDesignerStore.getState().updateCutout('p1', { y: 6 });
-    expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
+    expect(await applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
     expect(prepareCutoutChanges).toHaveBeenCalledTimes(2);
   });
 });

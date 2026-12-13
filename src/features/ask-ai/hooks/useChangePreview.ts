@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { APPEARANCE_SETTINGS, catalogSettingOf } from '@/agent/contract';
 import { onSettingsWrite, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { APPEARANCE_SETTINGS, CATALOG_KEYS, catalogValues } from '@/shared/schema/settingsCatalog';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
@@ -14,9 +14,7 @@ import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
-const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
-  APPEARANCE_SETTINGS.map((path) => path.split('.')[0])
-);
+const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
 type ChangeTool = AskAiMode | 'appearance';
@@ -83,11 +81,10 @@ export function useChangePreview(
     showAppearancePreview(appearance);
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
     const stopMoves = useSettingsStore.subscribe((state, before) => {
-      if (
-        APPEARANCE_SETTINGS.some(
-          (key) => catalogSettingOf(state.settings, key) !== catalogSettingOf(before.settings, key)
-        )
-      ) {
+      if (state.settings === before.settings) return;
+      const now = catalogValues(state.settings);
+      const was = catalogValues(before.settings);
+      if (APPEARANCE_SETTINGS.some((key) => now[key] !== was[key])) {
         endAppearancePreview(appearance);
       }
     });

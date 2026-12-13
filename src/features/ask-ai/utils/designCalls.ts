@@ -1,5 +1,6 @@
 import type { PreparedCall } from '@/agent/client/session';
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
+import type { ChangeChecks } from '@/agent/contract';
 
 /** What a design change does to the placed bins that link to the design. */
 export interface DesignPlan {
@@ -12,8 +13,11 @@ export interface DesignPlan {
   readonly collab: boolean;
 }
 
-/** What a design change carries to the card and to Apply. */
-export interface DesignCallData {
+/**
+ * What a design change carries to the card and to Apply. Its findings are the
+ * checks of the proposed design, each marked when the live design lacks it.
+ */
+export interface DesignCallData extends ChangeChecks {
   readonly tool: 'design';
   /** Pocket changes on the open design's floor, which the board shows as ghost pockets. */
   readonly pockets?: boolean;

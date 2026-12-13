@@ -14,7 +14,6 @@ import { readCutouts } from '@/agent/reader/cutouts';
 import type { TracedOutline } from '@/agent/changes/pocketOutline';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
-import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
@@ -24,11 +23,10 @@ import { cutoutInterior } from './utils/binDimensions';
 import { binDrawingSvg } from './utils/binDrawing';
 import type { BinDrawing } from './utils/binDrawing';
 import { cutoutRules } from './utils/cutoutRules';
-import { checkDesignOnBed } from './utils/designChecks';
+import { checkBinDesignMembers, pocketCopies } from './utils/binDesignChecks';
 import { designRules } from './utils/designRules';
 import { colorSafeFormat } from './utils/multiColorDesign';
 import { linkedParams } from './utils/linkedParams';
-import { pocketFindings } from './utils/pocketFindings';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
@@ -350,36 +348,9 @@ export function checkBinDesign(
   bedWidthMm: number,
   bedDepthMm: number
 ): CheckFinding[] {
-  const params = settings as unknown as BinParams;
-  return [
-    ...checkDesignOnBed(params, bedWidthMm, bedDepthMm),
-    ...(pocketCopies(params) > CHECK_LIMITS.POCKET_COPIES
-      ? [{ code: 'pocketsTooMany' as const, severity: 'warning' as const }]
-      : pocketFindings(params)),
-  ];
-}
-
-// A link is input from anyone, and the pair check grows with the square of the copies.
-/** An upper bound of the copies that the pocket checks place: a group repeats each member. */
-function pocketCopies(params: BinParams): number {
-  if (!params.base.solid) return 0;
-  const groups = new Map<string, { members: number; repeat: number }>();
-  let copies = 0;
-  for (const cutout of params.cutouts) {
-    if (cutout.hidden === true) continue;
-    const repeat = cutout.array ? arrayInstanceCount(cutout.array) : 1;
-    if (cutout.groupId === null) {
-      copies += repeat;
-      continue;
-    }
-    const group = groups.get(cutout.groupId) ?? { members: 0, repeat: 1 };
-    groups.set(cutout.groupId, {
-      members: group.members + 1,
-      repeat: Math.max(group.repeat, repeat),
-    });
-  }
-  for (const group of groups.values()) copies += group.members * group.repeat;
-  return copies;
+  return checkBinDesignMembers(settings as unknown as BinParams, bedWidthMm, bedDepthMm).map(
+    (one) => one.finding
+  );
 }
 
 /**

@@ -17,7 +17,8 @@ import type { SettingDiff } from './settingsPatch';
 
 export type CatalogScalar = string | number | boolean | null;
 
-export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar>>;
+/** Undefined where this device lacks the setting, such as a site that its STL search list lacks. */
+export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar | undefined>>;
 
 export type PreparedAppearance =
   | {
@@ -119,11 +120,13 @@ export function prepareAppearanceChanges(
     const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
     return refused(path, reason);
   }
-  const next: Record<AppearanceSetting, CatalogScalar> = { ...current };
+  const next: Record<AppearanceSetting, CatalogScalar | undefined> = { ...current };
   const seen = new Set<AppearanceSetting>();
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
+    if (current[path] === undefined)
+      return refused(path, 'This device does not hold this setting.');
     const entry = catalogEntry(path);
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);

@@ -45,6 +45,10 @@ export const summaryOf = (input: unknown): string => {
 export const identityOf = (state: ReturnType<typeof useDesignerStore.getState>): string =>
   `${state.currentDesignId ?? ''}:${state.itemKind}:${state.designSession}`;
 
+/** No edit reached the open design since `open` was read. */
+export const sameParams = (open: ReturnType<typeof openBin>): boolean =>
+  (openBin()?.params ?? null) === (open?.params ?? null);
+
 /** The open design is the one that the card was for: its id, and its session for an unsaved one. */
 export const sameDesign = (open: ReturnType<typeof openBin>, data: DesignCallData): boolean =>
   open !== null && open.id === data.designId && open.session === data.session;
