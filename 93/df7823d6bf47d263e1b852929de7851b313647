@@ -1,0 +1,31 @@
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_9f2edb2d0bf0ec::t_6b50a85dc8b01c 26,37,157-159,162
+src/features/bin-designer/components/PhoneToolList/PhoneToolList.tsx
+  s_9f2edb2d0bf0ec::t_8bd1271155eed3 14,38
+src/features/bin-designer/utils/pocketFindings.ts
+  s_9f2edb2d0bf0ec::t_f4a111ebfe029e 8-9,85
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_9f2edb2d0bf0ec::t_635bf12b3c771b 119-124,1738,1898-1899,1927-1935,1937,1971-1972,2049,2153,2209,2248-2249,2262-2263,2289-2297,2540-2541,2616-2617
+src/features/generation/worker/generators/scenarios/cutoutDepthModes.ts
+  s_9f2edb2d0bf0ec::t_c7d0475d94aafb 50-54,195-212
+src/shared/utils/cutoutDepth.test.ts
+  s_9f2edb2d0bf0ec::t_443c2f07255c0b 13-14,121-139
+src/shared/utils/cutoutDepth.ts
+  s_9f2edb2d0bf0ec::t_aa02c619fc546e 94-109,203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "93df7823d6bf47d263e1b852929de7851b313647",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
