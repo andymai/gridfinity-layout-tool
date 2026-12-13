@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
 import {
   BOWL_BIN,
   OPEN_LAYOUT_ID,
+  PLAN_PREVIEW_ID,
   SCREW_BIN,
   SPOON_BIN,
+  TOOL_PLAN,
   WORKBENCH,
   WORKBENCH_L_SHAPE,
   appCode,
+  openedLayout,
 } from './appFixtures';
 import { GOLDEN } from './golden';
 
@@ -54,6 +58,27 @@ describe('the shaped workbench', () => {
       gridShiftX: 3,
       gridShiftY: -2,
     });
+  });
+});
+
+describe('the unsaved plan', () => {
+  it('opens in A13 as a plan, which takes changes in place, under the shared preview id', async () => {
+    const a13 = GOLDEN.find((golden) => golden.id === 'A13');
+    expect(a13?.reader).toMatchObject({ open: TOOL_PLAN, unsavedPlan: true, changes: 'apply' });
+    expect(PLAN_PREVIEW_ID).toBe(SHARED_PREVIEW_ID);
+    const code = await appCode();
+    const built = code.buildPlanLayout(TOOL_PLAN);
+    if (!built.ok || !built.value) throw new Error('the tool plan does not build');
+    const { layout } = built.value;
+    const long = code.summarizeLayout(layout).bins.find((bin) => bin.label === 'Long bin');
+    expect(long).toMatchObject({ width: 2, depth: 6 });
+    const input = { summary: 'Add a layer', ops: [{ op: 'addLayer', ref: 'top' }] };
+    const plan = openedLayout(layout, true);
+    expect(plan).toMatchObject({ id: SHARED_PREVIEW_ID, plan: true });
+    expect(code.prepareChanges(plan, input).kind).toBe('preview');
+    const { plan: _, ...shared } = plan;
+    expect(code.prepareChanges(shared, input).kind).toBe('unavailable');
+    expect(openedLayout(layout, false).id).toBe(OPEN_LAYOUT_ID);
   });
 });
 

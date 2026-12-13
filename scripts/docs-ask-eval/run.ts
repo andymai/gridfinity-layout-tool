@@ -52,7 +52,7 @@ import { roundReserveUsd } from '../../api/_lib/docsAsk/spend.js';
 import { transcriptOf, writeSummary } from '../../api/_lib/docsAsk/summary.js';
 import { createToolRunner, toolDefinitions } from '../../api/_lib/docsAsk/tools.js';
 import type { ToolRunner } from '../../api/_lib/docsAsk/tools.js';
-import { OPEN_LAYOUT_ID, appCode } from './appFixtures';
+import { OPEN_LAYOUT_ID, appCode, openedLayout } from './appFixtures';
 import type { AppDesign, AppLayout, AppSettings } from './appFixtures';
 import { checkAnswer, checkPlans, chipLabels } from './checks';
 import type { AnswerChecks } from './checks';
@@ -235,6 +235,10 @@ async function readerResult(
   if (call.name === 'read_my_layout' && app !== null) {
     const asked = (call.input as { layoutId?: unknown } | null)?.layoutId;
     const layout = (await appCode()).summarizeLayout(app.layout);
+    if (fixture.unsavedPlan === true) {
+      const data = asked === undefined ? { layout, preview: true, plan: true } : { layout: null };
+      return { callId: id, status: 'shared', data };
+    }
     return {
       callId: id,
       status: 'shared',
@@ -418,7 +422,10 @@ async function proposalResult(
 ): Promise<ClientResult> {
   if (app === null) return { callId: call.id, status: 'unavailable' };
   const code = await appCode();
-  const prepared = code.prepareChanges({ id: OPEN_LAYOUT_ID, layout: app.layout }, call.input);
+  const prepared = code.prepareChanges(
+    openedLayout(app.layout, fixture?.unsavedPlan === true),
+    call.input
+  );
   if (prepared.kind === 'unavailable') return { callId: call.id, status: 'unavailable' };
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };

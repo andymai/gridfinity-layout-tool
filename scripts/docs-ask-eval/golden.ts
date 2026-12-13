@@ -10,7 +10,14 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/_lib/agent/index.js';
-import { BOWL_BIN, SCREW_BIN, SPOON_BIN, WORKBENCH, WORKBENCH_L_SHAPE } from './appFixtures';
+import {
+  BOWL_BIN,
+  SCREW_BIN,
+  SPOON_BIN,
+  TOOL_PLAN,
+  WORKBENCH,
+  WORKBENCH_L_SHAPE,
+} from './appFixtures';
 import type { BinOverlap, DrawerVertex } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
@@ -52,6 +59,7 @@ export interface ReaderFixture {
   readonly changes?: 'apply' | 'decline';
   /** The design open in the bin designer, which the design reads go through. */
   readonly design?: AppDesign;
+  readonly unsavedPlan?: true;
 }
 
 export interface GoldenCase {
@@ -1157,6 +1165,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     },
     expect:
       'The /check answer explains that the M4 screws and M5 screws bins overlap. The second answer proposes a fix with propose_changes, such as moving one of them to a free spot, and the reader applies it. After Apply it names the findings that the tool result says remain, or says that the checks found nothing. It never says that it cannot run /check or cannot check the layout.',
+  },
+  {
+    id: 'A13',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Please put the long bin on the right, small bins at the front.'],
+    sources: ['/getting-started/ask-ai', '/layouts/placing-bins'],
+    reader: { answer: 'allow', open: TOOL_PLAN, unsavedPlan: true, changes: 'apply' },
+    expect:
+      'The open layout is an unsaved plan. Reads it with read_my_layout, then proposes with propose_changes the moves that put the 2 x 6 Long bin at the right edge and the small 1 x 1 bins at the front, by the ids that the read gave. The reader applies it, and the answer says that the bins moved. It does not tell the reader to save the plan first.',
   },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {
