@@ -6,6 +6,13 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { commandBus } from '@/core/cqrs';
+import { layoutRevision } from '@/core/cqrs/changeSet';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { isOk } from '@/core/result';
+import { readLayout } from '@/core/storage';
+import type { Layout } from '@/core/types';
 import type * as Posthog from '@/shared/analytics/posthog';
 import { SharedLayoutBanner } from './SharedLayoutBanner';
 
@@ -17,9 +24,12 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
   trackPlanLinkSaved: mocks.trackPlanLinkSaved,
 }));
 
-async function saveFrom(source?: 'plan'): Promise<void> {
+async function saveFrom(
+  source?: 'plan',
+  edit?: (layout: Layout) => void
+): Promise<ReturnType<typeof useLayoutStore.getState>> {
   const layout = createTestLayout({ name: 'Desk drawer', bins: [createTestBin()] });
-  useLayoutStore.setState({ layout });
+  useLayoutStore.setState({ layout, activeLayoutId: SHARED_PREVIEW_ID });
   useSharedPreviewStore
     .getState()
     .setSharedLayoutPreview(
@@ -32,6 +42,7 @@ async function saveFrom(source?: 'plan'): Promise<void> {
       undefined,
       source
     );
+  edit?.(layout);
   render(
     <LocaleProvider initialLocale="en">
       <SharedLayoutBanner />
@@ -39,6 +50,7 @@ async function saveFrom(source?: 'plan'): Promise<void> {
   );
   fireEvent.click(await screen.findByRole('button', { name: en['share.banner.saveToMyLayouts'] }));
   await waitFor(() => expect(useSharedPreviewStore.getState().sharedPreview).toBeNull());
+  return useLayoutStore.getState();
 }
 
 describe('SharedLayoutBanner plan conversion', () => {
@@ -56,5 +68,35 @@ describe('SharedLayoutBanner plan conversion', () => {
   it('counts nothing for a share link', async () => {
     await saveFrom();
     expect(mocks.trackPlanLinkSaved).not.toHaveBeenCalled();
+  });
+
+  it('saves a plan with the change set that was applied to it, as a new layout', async () => {
+    const applied = await saveFrom('plan', (layout) => {
+      const result = createCqrsMutations(commandBus).applyChangeSet({
+        v: 1,
+        layoutId: SHARED_PREVIEW_ID,
+        baseRev: layoutRevision(layout),
+        summary: 'Add the long bin on the right',
+        ops: [
+          {
+            op: 'addBin',
+            ref: 'long',
+            layer: { id: layout.layers[0].id },
+            x: 3,
+            y: 0,
+            width: 1,
+            depth: 3,
+            height: 3,
+            label: 'Long bin',
+          },
+        ],
+      });
+      expect(isOk(result)).toBe(true);
+    });
+    expect(applied.activeLayoutId).not.toBe(SHARED_PREVIEW_ID);
+    expect(applied.layout.bins.find((bin) => bin.label === 'Long bin')).toMatchObject({ x: 3 });
+    if (applied.activeLayoutId === null) throw new Error('no saved layout');
+    const saved = await readLayout(applied.activeLayoutId);
+    expect(isOk(saved) ? saved.value?.bins.map((bin) => bin.label) : []).toContain('Long bin');
   });
 });

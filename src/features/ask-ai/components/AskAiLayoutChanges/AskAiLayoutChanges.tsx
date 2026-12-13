@@ -12,12 +12,10 @@ import type { ChangeGroup } from '../../utils/changeGroups';
 import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
 import type { GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
+import { cardLayout } from '../../utils/browserCalls';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 import { AskAiGlyph } from '../AskAiGlyph';
-
-const layoutOf = (call: PreparedCall): string | null =>
-  (call.data as ChangeCallData | null)?.layoutId ?? null;
 
 const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }> = {
   add: { paths: ['M8 3v10M3 8h10'], tone: 'bg-success-muted text-success' },
@@ -237,20 +235,19 @@ export function AskAiLayoutChanges({
   const { activeLayoutId, layout } = useLayoutStore(
     useShallow((s) => ({ activeLayoutId: s.activeLayoutId, layout: s.layout }))
   );
-  const input = (call.data as ChangeCallData | null)?.input;
-  const designs = (call.data as ChangeCallData | null)?.designs;
-  const elsewhere = !call.unavailable && activeLayoutId !== layoutOf(call);
+  const data = call.data as ChangeCallData | null;
+  const input = data?.input;
+  const designs = data?.designs;
+  // cardLayout reads the stores, so the layout and its id are here to run it again on each change.
+  const open = useMemo(() => {
+    if (!call.unavailable) return cardLayout(data);
+    return activeLayoutId === null ? null : { id: activeLayoutId, layout };
+  }, [call.unavailable, data, activeLayoutId, layout]);
+  const elsewhere = !call.unavailable && open === null;
   // The layout can change while the card waits, so the preview follows it.
   const preview = useMemo(
-    () =>
-      previewChanges(
-        activeLayoutId === null || elsewhere ? null : { id: activeLayoutId, layout },
-        input,
-        t,
-        locale,
-        designs
-      ),
-    [activeLayoutId, elsewhere, layout, input, t, locale, designs]
+    () => previewChanges(open, input, t, locale, designs),
+    [open, input, t, locale, designs]
   );
   const groups = useMemo(() => {
     const parsed = proposeChangesInput.safeParse(input);

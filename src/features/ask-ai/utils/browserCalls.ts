@@ -50,6 +50,8 @@ import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { Mutations } from '@/shared/contexts';
 import type { TFunction } from '@/i18n';
 import type { AskAiMode } from './askAiMode';
@@ -58,7 +60,23 @@ import type { DesignNames } from './changePreview';
 /** The layout that the editor shows, which a change set must name. */
 export function openLayout(): OpenLayout | null {
   const { activeLayoutId, layout } = useLayoutStore.getState();
-  return activeLayoutId === null ? null : { id: activeLayoutId, layout };
+  if (activeLayoutId === null) return null;
+  return isPlanPreview(activeLayoutId)
+    ? { id: activeLayoutId, layout, plan: true }
+    : { id: activeLayoutId, layout };
+}
+
+// Every plan and shared layout shares one id, so the plan as it opened tells them apart.
+function openPlan(): string | null {
+  if (!isPlanPreview(useLayoutStore.getState().activeLayoutId)) return null;
+  const plan = useSharedPreviewStore.getState().sharedPreview?.layout;
+  return plan === undefined ? null : layoutRevision(plan);
+}
+
+export function cardLayout(data: ChangeCallData | null): OpenLayout | null {
+  const open = openLayout();
+  if (open === null || data === null || open.id !== data.layoutId) return null;
+  return (data.plan ?? null) === openPlan() ? open : null;
 }
 
 // The app's own stores, so a read sees an edit that autosave has not stored yet.
@@ -78,6 +96,7 @@ const source: ReaderSource = {
     const { activeLayoutId, layout } = useLayoutStore.getState();
     return activeLayoutId === SHARED_PREVIEW_ID ? layout : null;
   },
+  plan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
 };
 
 const isReaderTool = (name: string): name is ReaderToolName =>
@@ -153,6 +172,7 @@ function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown)
 export interface ChangeCallData {
   readonly input: unknown;
   readonly layoutId: string | null;
+  readonly plan?: string;
   /** The name of each design that the set links a bin to, as the card shows it. */
   readonly designs?: DesignNames;
 }
@@ -271,9 +291,11 @@ async function prepareCall(
   if (call.name === PROPOSE_CHANGES) {
     const designs = await linkedNames(call.input).catch(() => undefined);
     const open = openLayout();
+    const plan = openPlan();
     const data: ChangeCallData = {
       input: call.input,
       layoutId: open?.id ?? null,
+      ...(plan === null ? {} : { plan }),
       ...(designs === undefined ? {} : { designs }),
     };
     const change = { ...unavailable, kind: 'change' as const, title: summaryOf(call.input), data };
@@ -403,7 +425,7 @@ const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
 export function applyChange(call: PreparedCall, mutations: Mutations): Promise<ProposeChangesData> {
   const data = call.data as ChangeCallData | null;
   const open = openLayout();
-  if (open !== null && data !== null && open.id !== data.layoutId) {
+  if (open !== null && data !== null && cardLayout(data) === null) {
     return Promise.resolve({ outcome: 'refused', change: null, reason: OTHER_LAYOUT });
   }
   const prepared = prepareChanges(open, data?.input);
