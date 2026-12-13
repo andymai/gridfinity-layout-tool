@@ -36,11 +36,6 @@ export async function checkDesignFindings(
   return found.slice(0, CHECK_LIMITS.FINDINGS).map((one) => one.finding);
 }
 
-/**
- * The findings of `after`, each marked when it is not on `before`. A design
- * with no `before`, such as a new one, adds each of its findings. A check
- * that throws gives `checksFailed`, so it never reads as a clean run.
- */
 export async function changeChecksOf(
   after: BinParams,
   before: BinParams | null
