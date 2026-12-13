@@ -8,7 +8,18 @@ import { afterEach, describe, expect, it } from 'vitest';
 interface Workflow {
   'run-name'?: string;
   concurrency?: { group?: string };
-  jobs: Record<string, { steps?: { name?: string; run?: string; env?: Record<string, string> }[] }>;
+  jobs: Record<
+    string,
+    {
+      steps?: {
+        name?: string;
+        id?: string;
+        run?: string;
+        env?: Record<string, string>;
+        with?: Record<string, string>;
+      }[];
+    }
+  >;
 }
 
 const WORKFLOWS = join(import.meta.dirname, '../../.github/workflows');
@@ -114,5 +125,43 @@ describe('the worker step that installs subprocess isolation', () => {
     const { status, output } = runStep({ update: true, install: true, tools });
     expect(status).not.toBe(0);
     expect(output).toContain('bubblewrap or socat is not installed');
+  });
+});
+
+describe('the worker prompt', () => {
+  const ROOT = join(import.meta.dirname, '../..');
+  const steps = Object.values(workflow('factory-worker.yml').jobs).flatMap(
+    (job) => job.steps ?? []
+  );
+  const index = (name: string): number => steps.findIndex((step) => step.name === name);
+  const read = steps[index('Read the worker prompt')];
+
+  it('comes from the prompt file, read before a fix round switches to the PR branch', () => {
+    expect(read?.id).toBe('prompt');
+    expect(index('Read the worker prompt')).toBeLessThan(index('Start the work branch'));
+    expect(steps.find((step) => step.name === 'Run the agent')?.with?.prompt).toBe(
+      '${{ steps.prompt.outputs.text }}'
+    );
+  });
+
+  it('writes the whole file as one step output', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-prompt-'));
+    try {
+      const output = join(dir, 'output');
+      writeFileSync(output, '');
+      const result = spawnSync('/bin/bash', ['-e', '-c', read?.run ?? 'exit 1'], {
+        cwd: ROOT,
+        env: { PATH: process.env.PATH, GITHUB_OUTPUT: output },
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+      const [, , text] = /^text<<(\w+)\n([\s\S]*)\n\1\n$/.exec(readFileSync(output, 'utf8')) ?? [];
+      expect(text).toBe(
+        readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8').replace(/\n$/, '')
+      );
+      expect(text).toContain('You are daiku-kun');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
