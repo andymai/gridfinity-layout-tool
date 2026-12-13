@@ -1062,7 +1062,6 @@ const basicsSnap: Shot = {
   storage: CUT_EDITOR_STORAGE,
   async take(s) {
     const row = { y: 20.5, width: 24, depth: 40 };
-    // Equal spaces either side of 48 mm, between the two fixed pockets.
     const from = 60;
     const to = 48;
     await openCutEditor(s, 'Driver rack', { width: 3, depth: 2, height: 3 }, [
@@ -1078,8 +1077,11 @@ const basicsSnap: Shot = {
     await s.ui.park(grab[0] + 50, grab[1] + 60);
     await s.take(frame, async () => {
       await s.ui.hold(0.4);
-      await s.ui.drag(grab, drop, 26, 1.6);
-      s.poster();
+      await s.ui.drag(grab, drop, 26, async () => {
+        await s.ui.hold(0.4);
+        s.poster();
+        await s.ui.hold(1.2);
+      });
       await s.ui.moveTo(...toScreen([to + row.width + 6, row.y - 9]));
       await s.ui.hold(1.2);
     });
@@ -1207,7 +1209,7 @@ const basicsCradle: Shot = {
   kind: 'clip',
   storage: CUT_EDITOR_STORAGE,
   async take(s) {
-    // 56 mm wide and 16 mm deep: the 32.5 mm radius that the section names.
+    // The example in basics.md, so the radius line reads what the text says.
     const can = { x: 12.5, y: 1, width: 56, depth: 79 };
     await openCutEditor(s, 'Can rack', { width: 2, depth: 2, height: 4 }, [
       { id: 'can', shape: 'rectangle', ...can, cutDepth: 16 },
