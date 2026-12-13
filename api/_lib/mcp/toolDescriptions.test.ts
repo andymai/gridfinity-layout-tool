@@ -18,7 +18,7 @@ import {
   CUTOUT_SAVE_TOOL_NAMES,
   registerAccountWriteTools,
 } from './accountWriteTools.js';
-import { ACCOUNT_EDIT_TOOL_NAMES } from './editTools.js';
+import { ACCOUNT_EDIT_TOOL_NAMES, registerEditTools } from './editTools.js';
 import { PHOTO_SCAN_TOOL_NAMES } from './photoScans.js';
 import type { ProposalStore } from './proposalStore.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTools.js';
@@ -72,12 +72,13 @@ function accountServer(): McpServer {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
   const account = {
     userId: 'u1',
-    scopes: ['library:read', 'library:write'],
+    scopes: ['library:read', 'library:write', 'library:edit'],
     client: 'Desk Helper',
   };
   registerAccountTools(server, account, source);
   registerAccountWriteTools(server, account, store, 'https://example.test');
   registerProposalTools(server, account, source, proposals);
+  registerEditTools(server, account, store, source);
   return server;
 }
 
@@ -147,6 +148,12 @@ describe('the text of the account MCP tools', () => {
   let tools: ListedTool[];
   beforeAll(async () => {
     tools = await listed(accountServer());
+  });
+
+  it('lists the edit tools', () => {
+    expect(tools.map((one) => one.name)).toEqual(
+      expect.arrayContaining([...ACCOUNT_EDIT_TOOL_NAMES])
+    );
   });
 
   it('names no tool that the server does not list', () => {
