@@ -1178,7 +1178,6 @@ const basicsSnap: Shot = {
   },
 };
 
-/** A screwdriver as two shapes: a slot for the handle and a thin bar for the shaft. */
 const SCREWDRIVER_SHAPES: readonly CutoutSpec[] = [
   { id: 'handle', shape: 'slot', x: 10, y: 30, width: 44, depth: 22 },
   { id: 'shaft', shape: 'rectangle', x: 54, y: 37.5, width: 56, depth: 7 },
@@ -1206,7 +1205,6 @@ async function editorFrame(s: DocsSession): Promise<Rect> {
   return { x: 0, y: top, width: (height * 4) / 3, height };
 }
 
-/** Off camera: saves every shape on the board as one library item. */
 async function saveScrewdriver(s: DocsSession): Promise<void> {
   await s.page.keyboard.press('ControlOrMeta+a');
   await s.ui.warm(10);
