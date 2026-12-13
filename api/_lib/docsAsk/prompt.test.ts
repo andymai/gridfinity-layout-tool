@@ -251,6 +251,18 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('words the checks that an applied change carries, and never says that it cannot run them', () => {
+    const app = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain(
+      'name the problems that the change added, marked as added, and then the problems that remain'
+    );
+    expect(app).toContain('When it says that the checks did not run, say so.');
+    expect(app).toContain('Never say that you cannot run the checks');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain(
+      'Never say that you cannot run the checks'
+    );
+  });
+
   it('keeps app answers short and on the whole chat, and designs around the item', () => {
     const app = contextMessage(corpus, 'app/designer', 'en', 'app');
     expect(app).toContain('at most three short lines');

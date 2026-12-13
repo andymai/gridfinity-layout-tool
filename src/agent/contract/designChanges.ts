@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { settingChange } from './baseplateChanges';
+import { changeChecks, formatChangeFindings } from './checks';
 import { CUTOUT_CHANGE_LIMITS, OWN_CALL_HEADS, cutoutChange } from './cutoutChanges';
 
 /**
@@ -67,6 +68,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       unlinked: count,
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
+      ...changeChecks,
     })
     .strict(),
   z
@@ -97,13 +99,14 @@ export function formatProposeDesignChanges(
     data.pockets === undefined
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
+  const findings = formatChangeFindings(data);
   if (data.created) {
     const id = data.designId === undefined ? '' : `, with the id ${JSON.stringify(data.designId)}`;
-    return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}`;
+    return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}${findings}`;
   }
   const linked =
     data.resized + data.unlinked === 0
       ? ''
       : ` In the open layout, ${data.resized} linked bins resized to match${data.unlinked > 0 ? ` and ${data.unlinked} could not and were unlinked` : ''}.`;
-  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}`;
+  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}${findings}`;
 }

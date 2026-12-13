@@ -115,8 +115,8 @@ export type {
   ProposeBaseplateChangesInput,
   SettingChange,
 } from './contract/baseplateChanges';
-export { checkRules } from './contract/checks';
-export type { CheckFinding } from './contract/checks';
+export { CHECK_LIMITS, changeFinding, checkRules, formatChangeFindings } from './contract/checks';
+export type { ChangeFinding, CheckFinding } from './contract/checks';
 export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,

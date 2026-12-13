@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHANGE_SET_LIMITS, changeOpSchema } from '@/core/cqrs/changeSet/schema';
+import { changeChecks, formatChangeFindings } from './checks';
 
 /**
  * A browser act: the model proposes edits to the reader's open layout, the
@@ -38,6 +39,7 @@ export const proposeChangesData = z.discriminatedUnion('outcome', [
       outcome: z.literal('applied'),
       /** The id of each entity that an op with a `ref` added. */
       added: z.record(z.string().max(CHANGE_SET_LIMITS.REF_MAX_LENGTH), id),
+      ...changeChecks,
     })
     .strict(),
   /** The docs panel opened the changes in the app, where the reader decides. */
@@ -71,5 +73,5 @@ export function formatProposeChanges(data: ProposeChangesData, summary: string):
     added.length > 0
       ? ` New ids: ${added.map(([ref, value]) => `${ref} = ${JSON.stringify(value)}`).join(', ')}.`
       : '';
-  return `The reader applied the changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${ids}`;
+  return `The reader applied the changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.${ids}${formatChangeFindings(data)}`;
 }

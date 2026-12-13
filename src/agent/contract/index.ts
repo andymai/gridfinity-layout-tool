@@ -84,11 +84,14 @@ export {
   CHECK_CODES,
   CHECK_LIMITS,
   CHECK_MODES,
+  changeChecks,
+  changeFinding,
   checkFinding,
   checkRules,
+  formatChangeFindings,
   formatCheckFinding,
 } from './checks';
-export type { CheckCode, CheckFinding, CheckMode } from './checks';
+export type { ChangeChecks, ChangeFinding, CheckCode, CheckFinding, CheckMode } from './checks';
 export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
