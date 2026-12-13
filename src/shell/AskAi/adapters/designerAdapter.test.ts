@@ -4,7 +4,8 @@ import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
-import { checkDesign, designerAdapter, designerPlace } from './designerAdapter';
+import { designerAdapter, designerPlace } from './designerAdapter';
+import { checkDesignFindings } from './designCheck';
 
 type Place = Parameters<typeof designerPlace>[0];
 const state = (ui: Partial<Place['ui']>, style: Place['params']['style'] = 'standard'): Place => {
@@ -30,11 +31,15 @@ vi.mock('@/features/bin-designer/utils/designerStartup', () => ({
   },
 }));
 
+// resetAllStores leaves the designer store as the test before left it.
+const firstParams = useDesignerStore.getState().params;
+
 beforeEach(() => {
   controller.started = 0;
   startup.ended.clear();
   startup.over = false;
   resetAllStores();
+  useDesignerStore.setState({ params: firstParams });
 });
 
 describe('designerPlace', () => {
@@ -121,6 +126,35 @@ describe('the designer check', () => {
     const findings = await designerAdapter.check?.();
     expect(findings).toContainEqual(expect.objectContaining({ code: 'pocketThinWall' }));
   });
+
+  it('checks no pocket past the copies that the MCP server checks, as it does', async () => {
+    useDesignerStore.setState({ itemKind: 'bin' });
+    const params = useDesignerStore.getState().params;
+    const cutouts = Array.from({ length: 401 }, (_, i) => ({
+      id: `p${i}`,
+      shape: 'rectangle' as const,
+      x: 5 + (i % 20) * 2,
+      y: 5 + Math.floor(i / 20) * 2,
+      width: 1,
+      depth: 1,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    }));
+    useDesignerStore.getState().setParams({
+      width: 2,
+      depth: 2,
+      style: 'solid',
+      base: { ...params.base, solid: true },
+      cutouts,
+    });
+    const findings = await designerAdapter.check?.();
+    expect(findings?.filter((f) => f.code.startsWith('pocket'))).toEqual([
+      { code: 'pocketsTooMany', severity: 'warning' },
+    ]);
+  });
 });
 
 describe('the designer situation', () => {
@@ -182,31 +216,31 @@ describe('the designer situation', () => {
   });
 });
 
-describe('checkDesign', () => {
-  it('finds nothing in the default bin, and a split for a bin past the print bed', () => {
+describe('checkDesignFindings', () => {
+  it('finds nothing in the default bin, and a split for a bin past the print bed', async () => {
     const params = useDesignerStore.getState().params;
-    expect(checkDesign(params)).toEqual([]);
-    expect(checkDesign({ ...params, width: 16, depth: 16 })).toContainEqual(
+    expect(await checkDesignFindings(params)).toEqual([]);
+    expect(await checkDesignFindings({ ...params, width: 16, depth: 16 })).toContainEqual(
       expect.objectContaining({ code: 'needsSplit', severity: 'warning' })
     );
   });
 
-  it('checks the bed of the open layout, and a part that prints whole past it', () => {
+  it('checks the bed of the open layout, and a part that prints whole past it', async () => {
     const params = useDesignerStore.getState().params;
     useLayoutStore.setState((state) => ({
       layout: { ...state.layout, printBedSize: mm(180), printBedDepth: mm(180) },
     }));
-    expect(checkDesign({ ...params, width: 5, depth: 5 })).toContainEqual(
+    expect(await checkDesignFindings({ ...params, width: 5, depth: 5 })).toContainEqual(
       expect.objectContaining({ code: 'needsSplit', mm: 180 })
     );
-    expect(checkDesign({ ...params, width: 8, depth: 8, splitToFitBed: false })).toContainEqual(
-      expect.objectContaining({ code: 'partOverBed', severity: 'problem' })
-    );
+    expect(
+      await checkDesignFindings({ ...params, width: 8, depth: 8, splitToFitBed: false })
+    ).toContainEqual(expect.objectContaining({ code: 'partOverBed', severity: 'problem' }));
   });
 
-  it('names the setting that is out of range', () => {
+  it('names the setting that is out of range', async () => {
     const params = useDesignerStore.getState().params;
-    expect(checkDesign({ ...params, width: 60 })).toContainEqual(
+    expect(await checkDesignFindings({ ...params, width: 60 })).toContainEqual(
       expect.objectContaining({ code: 'sizeOutOfRange', key: 'width' })
     );
   });

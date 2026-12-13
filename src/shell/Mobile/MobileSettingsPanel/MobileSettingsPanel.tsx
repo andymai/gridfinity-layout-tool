@@ -24,7 +24,7 @@ import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { LENGTH_DECIMALS, fromMm, toMm } from '@/shared/utils/lengthUnit';
 import { Button, Select, Stepper } from '@/design-system';
 import { START_IN_OPTIONS } from '@/core/store/settings.types';
-import { START_IN_LABELS } from '@/shell/Modals/SettingsModal/startInOptions';
+import { START_IN_LABELS } from '@/shared/schema/settingsCatalog';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { UserDock } from '@/shared/components/UserDock';
 import { AppVersionButton } from '@/shared/components/AppVersionButton';

@@ -99,7 +99,7 @@ export type ProposeAppearanceChangesData = z.infer<typeof proposeAppearanceChang
 export const APPEARANCE_CHANGES_DECLINED =
   'The reader chose not to apply these appearance changes, so the settings did not change. Do not propose them again in this answer.';
 export const APPEARANCE_CHANGES_UNAVAILABLE =
-  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the Appearance tab, or on the Defaults tab for what a new layout starts from.';
+  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance or Accessibility tab, or on the Defaults tab for what a new layout starts from.';
 
 export function formatProposeAppearanceChanges(
   data: ProposeAppearanceChangesData,

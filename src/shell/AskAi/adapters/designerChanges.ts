@@ -2,7 +2,16 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
-import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
+import {
+  identityOf,
+  openBin,
+  sameDesign,
+  sameParams,
+  summaryOf,
+  undos,
+  variantsOf,
+} from './designCallShared';
+import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
 import { batch } from '@/core/cqrs';
@@ -273,6 +282,25 @@ export async function prepareDesignCall(
     target === 'open' && open
       ? linkedPlan(designId, open.params, prepared.params, variants?.variantBins ?? 0).plan
       : null;
+  const checks = await changeChecksOf(
+    prepared.params as unknown as BinParams,
+    target === 'open' ? ((open?.params ?? null) as BinParams | null) : null
+  );
+  if (
+    target === 'open' &&
+    (identityOf(useDesignerStore.getState()) !== identityOf(state) || !sameParams(open))
+  ) {
+    if (attempt < 2) return prepareDesignCall(call, attempt + 1);
+    return {
+      ...base,
+      data: null,
+      unavailable: false,
+      settled: refusal(
+        null,
+        'The open design kept changing while the app read it. Nothing changed.'
+      ),
+    };
+  }
   const data: DesignCallData = {
     tool: 'design',
     input: call.input,
@@ -283,6 +311,7 @@ export async function prepareDesignCall(
     changes: prepared.changes,
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     plan,
+    ...checks,
   };
   return { ...base, data, unavailable: false };
 }
@@ -406,7 +435,9 @@ export async function applyDesignCall(
   if (data.target === 'new') {
     const made = await createDesign(prepared.name ?? 'Untitled', prepared.params);
     Pockets.forgetPocketIds(call.id);
-    return made.outcome === 'applied' ? { ...made, ...counts } : made;
+    if (made.outcome !== 'applied') return made;
+    const checks = await changeChecksOf(prepared.params as unknown as BinParams, null);
+    return { ...made, ...counts, ...checks };
   }
   if (open === null || !sameDesign(open, data)) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
@@ -462,7 +493,8 @@ export async function applyDesignCall(
         ? (useHistoryStore.getState().past.at(-1)?.layout ?? null)
         : null,
   });
-  return { outcome: 'applied', created: false, ...moved, ...counts };
+  const checks = await changeChecksOf(useDesignerStore.getState().params, before);
+  return { outcome: 'applied', created: false, ...moved, ...counts, ...checks };
 }
 
 const BUILD: Readonly<Record<string, ChangeBuild>> = {

@@ -1,4 +1,4 @@
-import { beforeAll, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
   APPEARANCE_SETTINGS,
@@ -55,8 +55,19 @@ import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutC
 import { pocketPath } from '@/agent/changes/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
+import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignChecks';
 
-const counts = vi.hoisted(() => ({ writes: 0, previews: 0 }));
+const counts = vi.hoisted(() => ({ writes: 0, previews: 0, checksFail: false }));
+vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
+  const real = await importOriginal<typeof BinDesignChecks>();
+  return {
+    ...real,
+    checkBinDesignMembers: (...args: Parameters<typeof real.checkBinDesignMembers>) => {
+      if (counts.checksFail) throw new Error('check failed');
+      return real.checkBinDesignMembers(...args);
+    },
+  };
+});
 // The preview builds in a worker; the count is what matters here.
 vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) => ({
   ...(await importOriginal<typeof DesignPreview>()),
@@ -680,7 +691,7 @@ const cutoutSubject: HostileSubject = {
       {
         prepareChange: prepareCutoutCall,
         preview: previewCutoutCall,
-        apply: (card) => Promise.resolve(applyCutoutCall(card)),
+        apply: applyCutoutCall,
       },
       beforeApply
     ),
@@ -730,6 +741,27 @@ describe('label sizes on a label that is off', () => {
     await openDesign();
     const [on] = await designSubject.run([{ name: PROPOSE_DESIGN_CHANGES, input }]);
     expect(on.settled).toMatchObject({ outcome: 'refused' });
+  });
+});
+
+describe('a design check that throws', () => {
+  afterEach(() => {
+    counts.checksFail = false;
+  });
+
+  it.each([
+    ['the open design', designSubject, [{ path: 'height', value: 7 }]],
+    ['a new design', newDesignSubject, [{ path: 'height', value: 7 }]],
+    ['pockets', cutoutSubject, [{ path: 'p1.x', value: 12 }]],
+    ['a design with pockets', designPocketsSubject, [{ path: 'p1.x', value: 12 }]],
+  ] as const)('gives checksFailed, never an empty list, for %s', async (_name, subject, edits) => {
+    await subject.reset();
+    counts.checksFail = true;
+    const [run] = await subject.run([{ name: subject.tool, input: subject.input(edits) }]);
+    expect(run.settled).toBeNull();
+    expect(run.applied).toMatchObject({ outcome: 'applied', checksFailed: true });
+    expect(run.applied).not.toHaveProperty('findings');
+    expect(subject.output.safeParse(run.applied).success).toBe(true);
   });
 });
 

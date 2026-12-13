@@ -1,6 +1,14 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
-
+import type { StartIn } from '@/core/store/settings.types';
+import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { LAYOUT_DEFAULT_BOUNDS } from './layoutDefaultBounds';
+
+export const START_IN_LABELS = {
+  last: 'settings.general.startIn.last',
+  layout: 'toolSwitcher.layout',
+  designer: 'toolSwitcher.binDesigner',
+  baseplate: 'toolSwitcher.baseplateGenerator',
+} as const satisfies Record<StartIn, string>;
 
 export const THEMES = ['dark', 'light', 'system'] as const;
 export const ACCENT_COLORS = ['amber', 'rose', 'fuchsia', 'emerald', 'sky', 'violet'] as const;
@@ -35,7 +43,12 @@ interface CatalogEntryBase {
 }
 
 export type SettingsCatalogEntry =
-  | (CatalogEntryBase & { readonly kind: 'enum'; readonly values: readonly string[] })
+  | (CatalogEntryBase & {
+      readonly kind: 'enum';
+      readonly values: readonly string[];
+      /** The i18n key of each value, where its control does not keep it under `label`. */
+      readonly valueLabels?: Readonly<Record<string, string>>;
+    })
   | (CatalogEntryBase & {
       readonly kind: 'number';
       readonly min: number;
@@ -62,6 +75,34 @@ export type SettingsCatalogEntry =
     });
 
 export const SETTINGS_CATALOG = [
+  {
+    path: 'startIn',
+    kind: 'enum',
+    // START_IN_OPTIONS, which the agent server bundle may not import from the store.
+    values: ['last', 'layout', 'designer', 'baseplate'] satisfies readonly StartIn[],
+    valueLabels: START_IN_LABELS,
+    tab: 'general',
+    label: 'settings.general.startIn',
+    previewable: false,
+    about: 'the tool that the app opens at launch; last is where the reader left off',
+  },
+  {
+    path: 'measureUnit',
+    kind: 'enum',
+    values: LENGTH_UNITS,
+    tab: 'general',
+    label: 'settings.measureUnit',
+    previewable: false,
+    about: 'the unit of the sizes that the app shows',
+  },
+  {
+    path: 'showUpdateSummaries',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'settings.general.showUpdateSummaries',
+    previewable: false,
+    about: 'a short summary of what changed, after an app update',
+  },
   {
     path: 'theme',
     kind: 'enum',
@@ -100,6 +141,30 @@ export const SETTINGS_CATALOG = [
     label: 'settings.previewBackground',
     previewable: true,
     about: 'behind the model in the bin designer and baseplate 3D previews',
+  },
+  {
+    path: 'reduceMotion',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.reduceMotion',
+    previewable: false,
+    about: 'fewer animations and transitions',
+  },
+  {
+    path: 'highContrast',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.highContrast',
+    previewable: false,
+    about: 'stronger borders, focus rings and text contrast',
+  },
+  {
+    path: 'distinguishCategoriesByPattern',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.categoryPatterns',
+    previewable: false,
+    about: 'a pattern on each category, so bins differ by more than color',
   },
   {
     path: 'defaultDrawerWidth',

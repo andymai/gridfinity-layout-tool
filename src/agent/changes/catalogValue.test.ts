@@ -60,6 +60,12 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     accentColor: 'amber',
     uiDensity: 'default',
     previewBackground: 'theme',
+    startIn: 'last',
+    measureUnit: 'mm',
+    showUpdateSummaries: true,
+    reduceMotion: false,
+    highContrast: false,
+    distinguishCategoriesByPattern: false,
     defaultDrawerWidth: 10,
     defaultDrawerDepth: 8,
     defaultDrawerHeight: 12,
@@ -74,6 +80,9 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     ['uiDensity', null],
     ['previewBackground', null],
     ['previewBackground', 0x3d5a80],
+    ['measureUnit', 25.4],
+    ['highContrast', 'true'],
+    ['highContrast', null],
   ])('refuses %s = %j and names the values it takes', (path, value) => {
     const prepared = prepareAppearanceChanges(saved, {
       summary: 'Change it',

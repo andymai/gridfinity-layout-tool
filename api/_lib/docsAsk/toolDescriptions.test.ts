@@ -79,6 +79,12 @@ describe('the setting tool text that the model reads', () => {
       []
     );
   });
+
+  it("says in its description that it changes the reader's settings on this device, by key", () => {
+    const { description } = appTool('propose_appearance_changes');
+    expect(description).toContain("Change the reader's settings on this device.");
+    expect(unnamed(description ?? '', APPEARANCE_SETTINGS)).toEqual([]);
+  });
 });
 
 describe('the pocket tool text that the model reads', () => {

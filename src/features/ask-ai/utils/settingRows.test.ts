@@ -114,6 +114,26 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it('shows the measure unit and the start tool under General, with their own words', () => {
+    const groups = catalogRows(
+      [
+        { path: 'measureUnit', from: 'mm', to: 'in' },
+        { path: 'startIn', from: 'last', to: 'designer' },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'general',
+        label: 'General',
+        rows: [
+          { path: 'measureUnit', label: 'Measure in', from: 'Millimeters', to: 'Inches' },
+          { path: 'startIn', label: 'Start in', from: 'Where I left off', to: 'Bins' },
+        ],
+      },
+    ]);
+  });
+
   it('labels every catalog setting with a key that the locale holds', () => {
     for (const entry of SETTINGS_CATALOG as readonly SettingsCatalogEntry[]) {
       expect(t(entry.label)).not.toBe(entry.label);
@@ -147,6 +167,17 @@ describe('catalogRows', () => {
         ],
       },
     ]);
+  });
+
+  it('words every value of each enum setting with a key that the locale holds', () => {
+    for (const entry of SETTINGS_CATALOG) {
+      if (entry.kind !== 'enum') continue;
+      for (const value of entry.values) {
+        const [row] = catalogRows([{ path: entry.path, from: value, to: value }], t)[0].rows;
+        expect(row.to).not.toContain(entry.label);
+        expect(row.to).not.toBe(value);
+      }
+    }
   });
 });
 

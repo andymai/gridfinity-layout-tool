@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { APPEARANCE_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
 import type { AskCorpus } from './corpus.js';
 import { DISCUSSIONS_URL, SYSTEM_PROMPT, contextMessage } from './prompt.js';
 
@@ -218,11 +219,22 @@ describe('contextMessage on the app door', () => {
       'propose_baseplate_changes'
     );
     expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
-      'call propose_appearance_changes; the reader applies it from any tool'
+      "To change the reader's settings on this device, call propose_appearance_changes"
+    );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
+      'The reader applies it from any tool.'
     );
     expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain(
       'propose_appearance_changes'
     );
+  });
+
+  it('names each setting that the settings tool takes', () => {
+    const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
+    const missing = APPEARANCE_SETTINGS.filter(
+      (key) => !new RegExp(`(?<![A-Za-z0-9_])${key}(?![A-Za-z0-9_])`).test(rules)
+    );
+    expect(missing).toEqual([]);
   });
 
   it('guides /arrange to one arrangement through the pocket tool, and the shrink to the design tool', () => {
