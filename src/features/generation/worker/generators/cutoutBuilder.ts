@@ -116,7 +116,12 @@ import {
   MIN_LOFTED_CHAMFER,
 } from '@/shared/utils/cutoutFit';
 import { planNestedOpenings } from '@/shared/utils/nestedCutoutOpenings';
-import { cutterDepth, isThroughCut } from '@/shared/utils/cutoutDepth';
+import {
+  cutoutDepthFrame,
+  cutterDepth,
+  isThroughCut,
+  pocketFloorMm,
+} from '@/shared/utils/cutoutDepth';
 import { effectiveSplit, onSideB, shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { buildSplitTool, splitSidePrism } from './cutoutSplitTool';
 import type { FloorTrim, NestedOpening, SunkMouth } from '@/shared/utils/nestedCutoutOpenings';
@@ -1730,6 +1735,7 @@ export function buildCutoutCuts(
   // Guard: if solidSurfaceZ is non-positive, there's no valid cutting surface
   // (the solid fill is at or below floor level). Skip all cutouts.
   if (solidSurfaceZ <= 0) return { cutTools: [], fuseTools: [] };
+  const pocketFloorZ = pocketFloorMm(cutoutDepthFrame(params));
 
   const rawShapes: Shape3D[] = [];
   // A through cut is one tool from the fill top to below the underside, built
@@ -1889,7 +1895,8 @@ export function buildCutoutCuts(
         innerW,
         innerD,
         floor,
-        master.array
+        master.array,
+        pocketFloorZ
       );
       if (!textShape) continue;
       // Label text is its own color zone — tag it TEXT so an engraved label
@@ -1917,9 +1924,17 @@ export function buildCutoutCuts(
   // so a box spanning the fill height contains them. Embossed text rises ABOVE
   // the top, so its clip box must be tall enough to keep the raised geometry —
   // an interior-height box would shear it off.
-  const cutTools = clipToInterior(rawShapes, innerW, innerD, solidSurfaceZ, rawTags, interiorTaper);
+  const cutTools = clipToInterior(
+    rawShapes,
+    innerW,
+    innerD,
+    solidSurfaceZ,
+    rawTags,
+    interiorTaper,
+    pocketFloorZ
+  );
   if (!interiorTaper) {
-    const frame = { innerW, innerD, solidSurfaceZ, wallHeight, originX, originY };
+    const frame = { innerW, innerD, solidSurfaceZ, pocketFloorZ, wallHeight, originX, originY };
     cutTools.push(...buildKnifeBreachChannels(params, frame, cavityTag));
     cutTools.push(...buildOpenSideChannels(params, frame, cavityTag, emptyGroupOwners));
   }
@@ -1953,6 +1968,8 @@ interface BreachFrame {
   readonly innerW: number;
   readonly innerD: number;
   readonly solidSurfaceZ: number;
+  /** Where the pocket the channel leaves stops: see {@link pocketFloorMm}. */
+  readonly pocketFloorZ: number;
   readonly wallHeight: number;
   readonly originX: number;
   readonly originY: number;
@@ -2029,7 +2046,7 @@ function buildOpenSideChannels(
     const owner = byId.get(ch.ownerId);
     // A mesh imprint's channel is cut with the imprint, in the mesh domain.
     if (!owner || owner.shape === 'mesh') continue;
-    const effectiveDepth = Math.min(ch.cutDepth, frame.solidSurfaceZ);
+    const effectiveDepth = Math.min(ch.cutDepth, frame.solidSurfaceZ - frame.pocketFloorZ);
     if (effectiveDepth <= 0) continue;
     const height = ch.tunnel ? effectiveDepth : breachHeight(params, frame, effectiveDepth);
     if (ch.cradle) {
@@ -2133,6 +2150,7 @@ export function buildLipBreachChannels(
     innerW,
     innerD,
     solidSurfaceZ,
+    pocketFloorZ: pocketFloorMm(cutoutDepthFrame(params)),
     wallHeight,
     originX: -innerW / 2,
     originY: -innerD / 2,
@@ -2188,7 +2206,7 @@ function buildKnifeBreachChannels(
     const instances = master.array ? expandCutoutArray(master) : [master];
     for (const cutout of instances) {
       if (cutout.rotation % 90 !== 0) continue;
-      const effectiveDepth = Math.min(cutout.cutDepth, solidSurfaceZ);
+      const effectiveDepth = Math.min(cutout.cutDepth, solidSurfaceZ - frame.pocketFloorZ);
       if (effectiveDepth <= 0) continue;
       const r = slotCornerRadius(cutout.width, cutout.depth);
       const reach = innerW + innerD + KNIFE_BREACH_REACH_MARGIN;
@@ -2227,8 +2245,8 @@ function tagKeepingText(shape: Shape3D, tag: number): void {
 }
 
 /**
- * Intersect each shape with an interior box of the given height (bottom at
- * z=0), consuming the inputs. Tools that fail to clip are dropped rather than
+ * Intersect each shape with an interior box from `floorZ` up to `boxHeight`,
+ * consuming the inputs. Tools that fail to clip are dropped rather than
  * poisoning the whole set.
  *
  * `tags` (aligned 1:1 with `shapes`) is stamped onto each clipped result via
@@ -2241,9 +2259,15 @@ function clipToInterior(
   innerD: number,
   boxHeight: number,
   tags?: readonly number[],
-  taper?: InteriorTaper
+  taper?: InteriorTaper,
+  floorZ = 0
 ): Shape3D[] {
   if (shapes.length === 0) return [];
+  // A fill thinner than the floor every pocket keeps has no room for one.
+  if (boxHeight - floorZ <= 1e-6) {
+    for (const s of shapes) s.delete();
+    return [];
+  }
   let clipBoundary: Shape3D;
   try {
     // A tapered bin's wall narrows toward the floor, so the prism below is the
@@ -2267,7 +2291,15 @@ function clipToInterior(
           0,
           0
         )
-      : box(innerW, innerD, boxHeight, { at: [0, 0, boxHeight / 2] });
+      : box(innerW, innerD, boxHeight - floorZ, { at: [0, 0, (boxHeight + floorZ) / 2] });
+    if (taper && floorZ > 0) {
+      const span = Math.max(taper.outerW, taper.outerD) * 2;
+      const below = box(span, span, floorZ + 1, { at: [0, 0, (floorZ - 1) / 2] });
+      const trimmed = unwrap(cut(clipBoundary, below));
+      clipBoundary.delete();
+      below.delete();
+      clipBoundary = trimmed;
+    }
   } catch (e) {
     for (const s of shapes) s.delete();
     throw e;
@@ -2510,7 +2542,8 @@ function buildCutoutLabel(
   innerW: number,
   innerD: number,
   floor: LabelFloor,
-  repeat: CutoutArrayConfig | undefined
+  repeat: CutoutArrayConfig | undefined,
+  pocketFloorZ: number
 ): CutoutLabelShape | null {
   // A text element's caption centers on its own box regardless of stray
   // anchor/offset fields in a hand-authored file — the editor offers neither.
@@ -2543,10 +2576,9 @@ function buildCutoutLabel(
   const mode = cutoutLabelMode(style.mode);
   const labelAt = (surfaceZ: number): CutoutLabelShape | null => {
     const onRecessFloor = surfaceZ < solidSurfaceZ;
-    // A recess consuming the full fill depth leaves no floor to engrave into or
-    // lay flat text on — the interior clip stops at z=0 to protect the base, so
-    // skip the label.
-    if ((mode === 'engrave' || mode === 'flat') && surfaceZ <= 0) return null;
+    // A recess down to the pocket floor leaves only the plastic that protects
+    // the base, which engraved or flat text would cut through: skip the label.
+    if ((mode === 'engrave' || mode === 'flat') && surfaceZ <= pocketFloorZ + 1e-6) return null;
 
     return withScope((scope: DisposalScope): CutoutLabelShape | null => {
       const result = buildTextSolid(scope, {
@@ -2585,7 +2617,8 @@ function buildCutoutLabel(
     });
   };
 
-  const floorZ = (depth: number): number => solidSurfaceZ - Math.min(depth, solidSurfaceZ);
+  const floorZ = (depth: number): number =>
+    solidSurfaceZ - Math.min(depth, Math.max(0, solidSurfaceZ - pocketFloorZ));
   const recess = floor === 'recess' && overCavity;
   const split = recess ? effectiveSplit(cutout) : null;
   if (!split) return labelAt(recess ? floorZ(cutout.cutDepth) : solidSurfaceZ);

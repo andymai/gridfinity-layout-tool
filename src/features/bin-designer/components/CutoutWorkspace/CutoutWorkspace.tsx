@@ -23,11 +23,7 @@ import {
 } from '@/features/bin-designer/store';
 import { unitTag } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { MAX_LID_CUTOUTS, type Cutout } from '@/features/bin-designer/types';
-import {
-  binDimensions,
-  cutoutInterior,
-  cutoutTaperBand,
-} from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior, cutoutTaperBand } from '@/features/bin-designer/utils/binDimensions';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { useCutoutInteraction } from '../panel/CutoutsSection/useCutoutInteraction';
 import { useSpacingRule } from '../panel/CutoutsSection/useSpacingRule';
@@ -38,7 +34,7 @@ import {
 } from '../panel/CutoutsSection/offBoardCutouts';
 import { computeGrowToFit } from '../panel/CutoutsSection/growBinToFit';
 import { cutoutDepthShortfall } from '../panel/CutoutsSection/cutoutDepthShortfall';
-import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { CutoutCanvas3D } from '../panel/CutoutsSection/renderer';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { CutoutShapeToolbar } from '../panel/CutoutsSection/CutoutShapeToolbar';
@@ -158,15 +154,12 @@ export function CutoutWorkspace() {
     () => (isLid ? params.lid.cutouts : params.cutouts) ?? [],
     [isLid, params.lid.cutouts, params.cutouts]
   );
+  // The depth ceiling and the shortfall warning measure from the fill surface,
+  // not the wall top. A lid host bores its plate through.
+  const maxCutDepth = lidHost?.thickness ?? maxPocketDepthMm(params);
   // Cutouts live on the interior floor, which grows outward with overhang — use
   // the overhang-expanded interior so cutouts can be placed/centered over that
-  // extra floor and land where the generator puts them. wallHeight is
-  // unaffected (overhang is outward-only).
-  const { wallHeight } = binDimensions(params);
-  // The worker cuts from the solid FILL surface, which the global top offset
-  // lowers below the rim — the depth ceiling and the shortfall warning both
-  // measure from there, not the wall top. A lid host bores its plate through.
-  const maxCutDepth = lidHost?.thickness ?? Math.max(0, wallHeight - params.cutoutConfig.topOffset);
+  // extra floor and land where the generator puts them.
   const interior = cutoutInterior(params);
   // The lid's board is its mating-cavity window, which is neither the bin's
   // interior nor the lid's outer plate. A null window means a gate refused the
@@ -233,11 +226,11 @@ export function CutoutWorkspace() {
     if (isLid) return 0;
     let count = 0;
     for (const c of cutouts) {
-      if (c.hidden === true) continue;
+      if (c.hidden === true || isThroughCut(c, params)) continue;
       if (cutoutDepthShortfall(c, binWidth, binDepth, maxCutDepth)) count++;
     }
     return count;
-  }, [isLid, cutouts, binWidth, binDepth, maxCutDepth]);
+  }, [isLid, cutouts, params, binWidth, binDepth, maxCutDepth]);
 
   const t = useTranslation();
   const { triggerImport: triggerSvgImport } = useSvgImport();

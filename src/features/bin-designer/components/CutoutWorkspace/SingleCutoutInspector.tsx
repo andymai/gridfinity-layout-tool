@@ -117,9 +117,8 @@ export function SingleCutoutInspector({
   // has to read the same box — a center taken from the stored x/width while an
   // override is live would re-anchor on a position the user cannot see.
   const live = { ...cutout, ...preview.get(cutout.id) };
-  const depthShortfall = throughOnly
-    ? null
-    : cutoutDepthShortfall(live, binWidth, binDepth, maxCutDepth);
+  const depthShortfall =
+    throughOnly || throughCut ? null : cutoutDepthShortfall(live, binWidth, binDepth, maxCutDepth);
   // A cradle's arc is its floor: no corner radius, lean or scoop applies.
   const cradle = isCradle(cutout);
   return (

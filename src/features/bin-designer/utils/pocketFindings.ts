@@ -5,7 +5,8 @@ import { checkSpacing } from '../components/panel/CutoutsSection/cutoutSpacing';
 import { binBoard, offFloorIds } from '../components/panel/CutoutsSection/packIntoBin';
 import { checkPockets, type PrintIssueKind } from '../components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '../types';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { cutoutInterior } from './binDimensions';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 
 const CODES: Readonly<Record<PrintIssueKind, CheckCode>> = {
@@ -81,9 +82,9 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
     found.push({ code: 'pocketOffFloor', ids: [id], mm: null, through: true });
   }
   const { innerW, innerD } = cutoutInterior(params);
-  const fill = Math.max(0, binDimensions(params).wallHeight - params.cutoutConfig.topOffset);
+  const fill = maxPocketDepthMm(params);
   for (const c of params.cutouts) {
-    if (c.hidden === true) continue;
+    if (c.hidden === true || isThroughCut(c, params)) continue;
     const short = cutoutDepthShortfall(c, innerW, innerD, fill);
     if (short) {
       found.push({

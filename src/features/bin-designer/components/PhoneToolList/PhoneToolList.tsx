@@ -11,7 +11,7 @@ import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/core/store/toast';
 import type { Cutout } from '@/features/bin-designer/types';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { CutoutDepthControl } from '../panel/CutoutsSection/CutoutDepthControl';
 import { offFloorIds, packIntoBin } from '../panel/CutoutsSection/packIntoBin';
 import { derivedLabel } from '../panel/CutoutsSection/shapeListModel';
@@ -35,7 +35,7 @@ export function PhoneToolList() {
   if (target !== 'bin' || params.cutouts.length === 0) return null;
 
   // Measured from the fill surface, as the editor's inspector does.
-  const maxCutDepth = Math.max(0, binDimensions(params).wallHeight - params.cutoutConfig.topOffset);
+  const maxCutDepth = maxPocketDepthMm(params);
 
   // One undo step: the change, then every tool packed again keeping the angle
   // it has, so packing never undoes a turn. Growing can't reshape a custom

@@ -10,6 +10,8 @@ import {
   cutoutFloorRange,
   floorUnderCutout,
   isThroughCut,
+  maxPocketDepthMm,
+  pocketFloorMm,
   resolveCutoutDepth,
   splitSideB,
   throughBlockedReason,
@@ -113,6 +115,25 @@ describe('cutoutFloorRange', () => {
 
   it('never offers a floor a design cannot store', () => {
     expect(cutoutFloorRange({ fillDepthMm: 395, baseMm: 4.75, solidTopMm: 399.75 }).max).toBe(350);
+  });
+});
+
+describe('pocketFloorMm', () => {
+  it('keeps a pocket off the feet of a socketed bin', () => {
+    expect(pocketFloorMm(SOCKETED)).toBe(0.6);
+    expect(maxPocketDepthMm(bin())).toBeCloseTo(SOCKETED.fillDepthMm - 0.6, 6);
+  });
+
+  it('lets a pocket reach the body floor of a flat bin', () => {
+    expect(pocketFloorMm(FLAT)).toBe(0);
+    expect(maxPocketDepthMm(bin({ base: { ...SOLID, style: 'flat' } }))).toBe(FLAT.fillDepthMm);
+  });
+
+  it('reads the floor a fixed pocket deeper than the fill leaves', () => {
+    const deep = pocket({ cutDepth: 40 });
+    expect(floorUnderCutout(deep, SOCKETED)).toBe(5.35);
+    expect(floorUnderCutout(deep, FLAT)).toBe(0);
+    expect(floorUnderCutout({ ...deep, leanDeg: 30 }, SOCKETED)).toBe(5.35);
   });
 });
 
