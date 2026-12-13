@@ -1,0 +1,21 @@
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
+  s_9f2edb2d0bf0ec::t_387086ec8352b8 9,674-706
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_9f2edb2d0bf0ec::t_07bc6d8097ec12 5,35-43,86,212,236,257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "40569a1dc9085c7565d61bd54bfee20ccd04862d",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
