@@ -14,6 +14,15 @@ const gridSize = z
   .refine(halfStep, 'Use whole or half grid units.');
 const unit = z.enum(['mm', 'cm', 'in']);
 
+const plateSetting = settingChange.extend({
+  path: settingChange.shape.path.describe(
+    'The setting, as the result lists it and BaseplateParams in the layout JSON Schema names it: a key such as paddingLeft, or a dotted path into an object such as screwHoles.diameter.'
+  ),
+  value: settingChange.shape.value.describe(
+    'The new value, in the units that the schema names. null removes an optional setting, so it goes back to its default.'
+  ),
+});
+
 export const baseplateSetupInput = z
   .object({
     name: z
@@ -43,7 +52,7 @@ export const baseplateSetupInput = z
         `The print bed, from ${CONSTRAINTS.PRINT_BED_MM_MIN} to ${CONSTRAINTS.PRINT_BED_MM_MAX} mm on each side. Without a depth, the bed is square. ${CONSTRAINTS.PRINT_BED_MM_DEFAULT} mm square when not given.`
       ),
     set: z
-      .array(settingChange)
+      .array(plateSetting)
       .max(BASEPLATE_SETUP_MAX_SETTINGS)
       .default([])
       .describe(
