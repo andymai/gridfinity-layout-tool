@@ -6267,6 +6267,7 @@
   "askAi.change.building": "El diseñador de bins está generando la vista previa.",
   "askAi.change.buildFailed": "La vista previa no se generó: {reason}",
   "askAi.change.newDesign": "Diseño nuevo: «{name}»",
+  "askAi.change.copyDesign": "Copia «{name}» de «{source}»",
   "askAi.change.previewingPockets": "El diseñador de cajas muestra el cambio, y el editor de recortes marca los huecos como fantasmas.",
   "askAi.change.findingsTitle": "Comprobaciones del diseño modificado",
   "askAi.change.findingProblem": "Problema: {label}",

@@ -6267,6 +6267,7 @@
   "askAi.change.building": "O designer de bins está gerando a prévia.",
   "askAi.change.buildFailed": "A prévia não foi gerada: {reason}",
   "askAi.change.newDesign": "Novo design: “{name}”",
+  "askAi.change.copyDesign": "Cópia “{name}” de “{source}”",
   "askAi.change.previewingPockets": "O designer de caixas mostra a mudança, e o editor de recortes marca os encaixes como fantasmas.",
   "askAi.change.findingsTitle": "Verificações do design alterado",
   "askAi.change.findingProblem": "Problema: {label}",
