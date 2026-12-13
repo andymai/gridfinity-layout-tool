@@ -38,6 +38,7 @@ import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/cha
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
 import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
+import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import type { DesignCallData } from './designCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
@@ -250,7 +251,8 @@ async function prepareCall(
   openDesign: () => OpenDesign | null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
   photo: () => AskPhoto | null = () => null,
-  gone?: (photo: AskPhoto) => AbortSignal
+  gone?: (photo: AskPhoto) => AbortSignal,
+  checkBaseplate?: BaseplateCheck
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -259,7 +261,7 @@ async function prepareCall(
     data: null,
     unavailable: true,
   };
-  if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call);
+  if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
@@ -312,7 +314,8 @@ export function prepareCalls(
   openDesign: () => OpenDesign | null = () => null,
   prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
   photo?: () => AskPhoto | null,
-  gone?: (photo: AskPhoto) => AbortSignal
+  gone?: (photo: AskPhoto) => AbortSignal,
+  checkBaseplate?: BaseplateCheck
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -348,7 +351,7 @@ export function prepareCalls(
             unavailable: false,
             settled: several[call.name],
           })
-        : prepareCall(call, t, openDesign, prepareChange, photo, gone)
+        : prepareCall(call, t, openDesign, prepareChange, photo, gone, checkBaseplate)
     )
   );
 }

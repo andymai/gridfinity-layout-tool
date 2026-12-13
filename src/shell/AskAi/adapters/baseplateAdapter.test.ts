@@ -105,6 +105,48 @@ describe('the baseplate adapter', () => {
     expect(checkBaseplateMembers().map((one) => one.finding)).toEqual(live);
   });
 
+  it('checks a change on the proposed and the live settings, and marks what it adds', () => {
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(100) },
+    }));
+    const live = DEFAULT_BASEPLATE_PARAMS;
+    const proposed = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(4)], rows: [gridUnits(3)] },
+    };
+    expect(baseplateAdapter.checkChange?.(proposed, live)).toEqual({
+      findings: [
+        { ...checkBaseplate(proposed)[0], added: true },
+        { code: 'plateOverDrawer', severity: 'problem', mm: 8, added: false },
+      ],
+    });
+    expect(baseplateAdapter.checkChange?.(live, proposed)).toEqual({
+      findings: [{ code: 'plateOverDrawer', severity: 'problem', mm: 8, added: false }],
+    });
+  });
+
+  it('marks a piece past the bed as added only when the live settings lack it', () => {
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(100) },
+    }));
+    const halves = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(2), gridUnits(2)], rows: [gridUnits(3)] },
+    };
+    const thirds = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      splitOverride: { cols: [gridUnits(1), gridUnits(1), gridUnits(2)], rows: [gridUnits(3)] },
+    };
+    expect(checkBaseplate(halves)[0]).toMatchObject({ code: 'pieceOverBed', count: 2 });
+    const plate = { code: 'plateOverDrawer', added: false };
+    expect(baseplateAdapter.checkChange?.(halves, halves)).toMatchObject({
+      findings: [{ code: 'pieceOverBed', added: false }, plate],
+    });
+    expect(baseplateAdapter.checkChange?.(thirds, halves)).toMatchObject({
+      findings: [{ code: 'pieceOverBed', count: 3, added: true }, plate],
+    });
+  });
+
   it('has nothing to check without a layout of the reader', async () => {
     useLayoutStore.setState({ activeLayoutId: null });
     await expect(baseplateAdapter.check?.()).rejects.toBeInstanceOf(CheckUnavailable);

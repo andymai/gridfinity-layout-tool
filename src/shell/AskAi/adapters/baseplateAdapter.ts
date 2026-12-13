@@ -1,3 +1,5 @@
+import { addedFindings } from '@/agent/changes/findingDiff';
+import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
 import type { Layout } from '@/core/types';
 import { summarizeBaseplate } from '@/agent/reader/designs';
@@ -87,6 +89,15 @@ export const baseplateAdapter: AskAiAdapter = {
     if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params, prepared.shift ?? null);
   },
   clearPreview: () => setBaseplatePreview(null),
+  checkChange: (after, before) => {
+    const found = checkBaseplateMembers(after);
+    const added = new Set(addedFindings(checkBaseplateMembers(before), found));
+    return {
+      findings: found
+        .slice(0, CHECK_LIMITS.FINDINGS)
+        .map((one) => ({ ...one.finding, added: added.has(one) })),
+    };
+  },
   check: () => {
     const { activeLayoutId } = useLayoutStore.getState();
     if (!isRealLayoutId(activeLayoutId)) return Promise.reject(new CheckUnavailable());

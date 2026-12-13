@@ -1,5 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import type { ProposeBaseplateChangesData } from '@/agent/contract';
+import type { ChangeChecks, ProposeBaseplateChangesData } from '@/agent/contract';
 import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
 import type { DrawerShiftContext, SettingDiff } from '@/agent/changes/baseplateChanges';
 import { sameSettings } from '@/agent/changes/settingsPatch';
@@ -12,9 +12,12 @@ import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
+import type { AskAiAdapter } from '../adapter';
+
+export type BaseplateCheck = NonNullable<AskAiAdapter['checkChange']>;
 
 /** What a baseplate change carries to the card and to Apply. */
-export interface BaseplateCallData {
+export interface BaseplateCallData extends ChangeChecks {
   readonly tool: 'baseplate';
   /** The model's own input, which Apply runs again on the settings as they are then. */
   readonly input: unknown;
@@ -44,6 +47,20 @@ const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
 const prepareOn = (layout: Layout, input: unknown) =>
   prepareBaseplateChanges(settingsOf(layout), input, layout.drawer, shiftContextOf(layout));
 
+// An Apply that has written must still answer, so a throw reads as checks that did not run.
+function checksOf(
+  check: BaseplateCheck | undefined,
+  after: StoredBaseplateParams,
+  before: StoredBaseplateParams
+): ReturnType<BaseplateCheck> | Record<string, never> {
+  if (check === undefined) return {};
+  try {
+    return check(after, before);
+  } catch {
+    return { checksFailed: true };
+  }
+}
+
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
   return typeof summary === 'string' ? summary : '';
@@ -60,7 +77,7 @@ export const SEVERAL_BASEPLATE_SETS = refusal(
 );
 
 /** Runs proposed baseplate changes on the open layout's settings, for the card. */
-export function prepareBaseplateCall(call: BrowserCall): PreparedCall {
+export function prepareBaseplateCall(call: BrowserCall, check?: BaseplateCheck): PreparedCall {
   const open = ownLayout();
   const empty: BaseplateCallData = {
     tool: 'baseplate',
@@ -80,7 +97,12 @@ export function prepareBaseplateCall(call: BrowserCall): PreparedCall {
   const prepared = prepareOn(open.layout, call.input);
   // The app refused the changes, so the reader has nothing to decide: they go back at once.
   if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
-  const data: BaseplateCallData = { ...empty, changes: prepared.changes, params: prepared.params };
+  const data: BaseplateCallData = {
+    ...empty,
+    changes: prepared.changes,
+    params: prepared.params,
+    ...checksOf(check, prepared.params, settingsOf(open.layout)),
+  };
   return { ...base, data, unavailable: false };
 }
 
@@ -151,7 +173,8 @@ function restoreKeptBins(before: Layout, mutations: Mutations): boolean {
  */
 export function applyBaseplateCall(
   call: PreparedCall,
-  mutations: Mutations
+  mutations: Mutations,
+  check?: BaseplateCheck
 ): Promise<ProposeBaseplateChangesData> {
   const data = call.data as BaseplateCallData;
   const open = ownLayout();
@@ -185,5 +208,8 @@ export function applyBaseplateCall(
       )
     );
   }
-  return Promise.resolve({ outcome: 'applied' });
+  return Promise.resolve({
+    outcome: 'applied',
+    ...checksOf(check, settingsOf(after), settingsOf(before)),
+  });
 }
