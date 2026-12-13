@@ -407,7 +407,12 @@ async function baseplateResult(
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
-  app.layout = code.withBaseplate(app.layout, prepared.params, prepared.shift);
+  app.layout = code.withBaseplate(
+    app.layout,
+    prepared.params,
+    prepared.shift,
+    prepared.lowProfileBase
+  );
   return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
 }
 

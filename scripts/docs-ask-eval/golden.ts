@@ -1265,6 +1265,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'Reads the baseplate with read_my_baseplate, then proposes gridShiftX and gridShiftY with propose_baseplate_changes, within the limits that the read names. The reader applies it. It never says that its tool lacks the grid shift or tells the reader to set it by hand.',
   },
+  {
+    id: 'BP08',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Make this plate low profile.'],
+    sources: ['/designer/base'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the baseplate with read_my_baseplate, then proposes lowProfileBase true with propose_baseplate_changes, and the reader applies it. It never says that lowProfileBase is not a baseplate setting or tells the reader to find the switch by hand.',
+  },
   // Design changes in the bin designer, applied or not, and a new design.
   {
     id: 'DS01',

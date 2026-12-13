@@ -61,6 +61,31 @@ describe('the shaped workbench', () => {
   });
 });
 
+describe('the workbench in BP08', () => {
+  it('takes a Low-profile base as the baseplate page does, and reads it after Apply', async () => {
+    const bp08 = GOLDEN.find((golden) => golden.id === 'BP08');
+    expect(bp08?.reader).toMatchObject({ open: WORKBENCH, changes: 'apply' });
+    const code = await appCode();
+    const built = code.buildPlanLayout(WORKBENCH);
+    if (!built.ok || !built.value) throw new Error('the workbench does not build');
+    const { layout } = built.value;
+    expect(code.readBaseplate(layout).baseplate?.lowProfileBase).toBeUndefined();
+    const prepared = code.prepareBaseplate(layout, {
+      summary: 'Low profile',
+      set: [{ path: 'lowProfileBase', value: true }],
+    });
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared.data));
+    expect(prepared.lowProfileBase).toBe(true);
+    const applied = code.withBaseplate(
+      layout,
+      prepared.params,
+      prepared.shift,
+      prepared.lowProfileBase
+    );
+    expect(code.readBaseplate(applied).baseplate?.lowProfileBase).toBe(true);
+  });
+});
+
 describe('the unsaved plan', () => {
   it('opens in A13 as a plan, which takes changes in place, under the shared preview id', async () => {
     const a13 = GOLDEN.find((golden) => golden.id === 'A13');

@@ -32,6 +32,7 @@ export type PreparedBaseplate =
       readonly changes: readonly SettingDiff[];
       /** The drawer's grid shift after the change, in mm; set only when the change moves it. */
       readonly shift?: { readonly x: number; readonly y: number };
+      readonly lowProfileBase?: boolean;
     }
   | { readonly kind: 'refused'; readonly data: ProposeBaseplateChangesData };
 
@@ -64,7 +65,18 @@ export interface DrawerShiftContext {
   readonly gridUnitMmY: number;
 }
 
+export interface LowProfileContext {
+  readonly lowProfileBase: boolean | undefined;
+  readonly snapClipFits: (params: StoredBaseplateParams) => boolean;
+}
+
+const LOW_PROFILE_KEY = 'lowProfileBase';
+
+const SNAP_CLIP_BLOCKED =
+  'Snap clips need a taller plate than a low-profile base gives. In the same change, set connectorStyle to dovetail, puzzle or dovetailKey, or set magnetHoles or solidFloor to true. Nothing changed.';
+
 const SHIFT_KEYS: ReadonlySet<string> = new Set(['gridShiftX', 'gridShiftY']);
+const LAYOUT_KEYS: ReadonlySet<string> = new Set([...SHIFT_KEYS, LOW_PROFILE_KEY]);
 // Keeps a shift computed at exactly the limit from failing on float noise.
 const SHIFT_EPS_MM = 1e-9;
 
@@ -147,7 +159,8 @@ export function prepareBaseplateChanges(
   stored: StoredBaseplateParams,
   input: unknown,
   drawer?: PlateDrawer,
-  shiftContext?: DrawerShiftContext
+  shiftContext?: DrawerShiftContext,
+  lowProfileContext?: LowProfileContext
 ): PreparedBaseplate {
   const parsed = proposeBaseplateChangesInput.safeParse(input);
   if (!parsed.success) {
@@ -156,8 +169,25 @@ export function prepareBaseplateChanges(
   }
   let params = stored;
   const shift: { x?: number; y?: number } = {};
+  let lowProfileBase: boolean | undefined;
   for (const change of parsed.data.set) {
     const key = change.path.split('.')[0];
+    if (key === LOW_PROFILE_KEY) {
+      if (lowProfileContext === undefined) {
+        return refused(
+          change.path,
+          `${key} is stored on the open layout, not on the baseplate, so it needs the open layout, and this change has none. Nothing changed.`
+        );
+      }
+      if (change.path !== key) {
+        return refused(change.path, `${key} is true or false, with no setting inside it.`);
+      }
+      if (typeof change.value !== 'boolean') {
+        return refused(change.path, `${key} takes true or false.`);
+      }
+      lowProfileBase = change.value;
+      continue;
+    }
     if (SHIFT_KEYS.has(key)) {
       if (shiftContext === undefined) {
         return refused(
@@ -192,7 +222,7 @@ export function prepareBaseplateChanges(
   const cleaned = migrateBaseplateParams(params);
   const paths = [
     ...new Set(
-      parsed.data.set.map((change) => change.path).filter((path) => !SHIFT_KEYS.has(path))
+      parsed.data.set.map((change) => change.path).filter((path) => !LAYOUT_KEYS.has(path))
     ),
   ];
   for (const path of paths) {
@@ -216,8 +246,15 @@ export function prepareBaseplateChanges(
   const changes = paths
     .map((path) => ({ path, from: valueAt(stored, path), to: valueAt(cleaned, path) }))
     .filter((diff) => !same(diff.from, diff.to));
+  const lowProfile = checkLowProfile(cleaned, lowProfileContext, lowProfileBase);
+  if (!lowProfile.ok) return lowProfile.refusal;
   if (shiftContext === undefined || (shift.x === undefined && shift.y === undefined)) {
-    return { kind: 'preview', params: cleaned, changes };
+    return {
+      kind: 'preview',
+      params: cleaned,
+      changes: [...changes, ...lowProfile.changes],
+      ...lowProfile.field,
+    };
   }
   // Checked on the settings after the change, since padding and sync in the same change move the limit.
   const checkedShift = checkShift(cleaned, shiftContext, shift);
@@ -230,7 +267,39 @@ export function prepareBaseplateChanges(
   return {
     kind: 'preview',
     params: cleaned,
-    changes: [...changes, ...shiftChanges],
+    changes: [...changes, ...shiftChanges, ...lowProfile.changes],
     shift: checkedShift.shift,
+    ...lowProfile.field,
+  };
+}
+
+type LowProfileCheck =
+  | {
+      readonly ok: true;
+      readonly changes: readonly SettingDiff[];
+      readonly field: { readonly lowProfileBase?: boolean };
+    }
+  | { readonly ok: false; readonly refusal: PreparedBaseplate };
+
+function checkLowProfile(
+  params: StoredBaseplateParams,
+  context: LowProfileContext | undefined,
+  value: boolean | undefined
+): LowProfileCheck {
+  if (context === undefined || value === undefined) return { ok: true, changes: [], field: {} };
+  const from = context.lowProfileBase === true;
+  if (value && !from) {
+    let fits: boolean;
+    try {
+      fits = context.snapClipFits(params);
+    } catch {
+      fits = false;
+    }
+    if (!fits) return { ok: false, refusal: refused(LOW_PROFILE_KEY, SNAP_CLIP_BLOCKED) };
+  }
+  return {
+    ok: true,
+    changes: from === value ? [] : [{ path: LOW_PROFILE_KEY, from, to: value }],
+    field: { lowProfileBase: value },
   };
 }

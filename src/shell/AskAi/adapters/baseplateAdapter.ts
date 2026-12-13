@@ -9,8 +9,13 @@ import { useLayoutStore } from '@/core/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation, BaseplatePlate } from '@/features/ask-ai/adapter';
-import { currentBaseplateChange, isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
+import {
+  currentBaseplateChange,
+  isBaseplateCall,
+  registerLowProfileRule,
+} from '@/features/ask-ai/utils/baseplateCalls';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { lowProfileConnectorsFit } from '@/features/baseplate/utils/lowProfileFit';
 import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import {
   setBaseplatePreview,
@@ -105,7 +110,9 @@ export const baseplateAdapter: AskAiAdapter = {
     if (!isBaseplateCall(call)) return;
     // On the settings as they are now, and only on the card's own layout, as Apply runs it.
     const prepared = currentBaseplateChange(call);
-    if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params, prepared.shift ?? null);
+    if (prepared?.kind === 'preview') {
+      setBaseplatePreview(prepared.params, prepared.shift ?? null, prepared.lowProfileBase ?? null);
+    }
   },
   clearPreview: () => setBaseplatePreview(null),
   checkChange: (after, before) => {
@@ -125,3 +132,12 @@ export const baseplateAdapter: AskAiAdapter = {
     return Promise.resolve(checkBaseplate());
   },
 };
+
+const lowProfileFits = (layout: Layout, params: StoredBaseplateParams): boolean =>
+  lowProfileConnectorsFit(
+    layout,
+    params,
+    useSettingsStore.getState().settings.printSettings.nozzleSizeMm
+  );
+
+registerLowProfileRule(lowProfileFits);

@@ -57,6 +57,15 @@ describe('the setting tool text that the model reads', () => {
     expect(baseplate).toContain('need a drawer with a custom shape');
   });
 
+  it('names lowProfileBase as a layout field that changes each bin, with the snap clip rule', () => {
+    const baseplate = toolText(appTool('propose_baseplate_changes'));
+    expect(unnamed(baseplate, ['lowProfileBase'])).toEqual([]);
+    expect(baseplate).toContain('lowProfileBase is on the layout');
+    expect(baseplate).toContain('changes each bin');
+    expect(baseplate).toContain('snap clips');
+    expect(baseplate).toContain('magnetHoles or solidFloor');
+  });
+
   it('points the design set at read_my_design', () => {
     const schema = appTool('propose_design_changes').input_schema as {
       properties: { set: { items: { properties: Record<string, { description: string }> } } };
