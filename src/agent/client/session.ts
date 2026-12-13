@@ -134,9 +134,10 @@ export function createSession(host: SessionHost): Session {
 
   // The server could not verify the chat, so it starts a new chain. The
   // answers so far stay readable behind the divider.
-  function restart(): void {
+  function restart(dropped: number): void {
     moveEarlier(state, Infinity);
     keep(restarted(chat()));
+    host.dropped?.(dropped);
   }
   // A function, so a check after an await reads the controller as it is then.
   const busy = (): boolean => controller !== null;
@@ -178,11 +179,13 @@ export function createSession(host: SessionHost): Session {
       if (started !== generation || chat() !== before) return 'ended';
       noteRest(state, body);
       if (response.status === 409 && (body as { code?: unknown } | null)?.code === 'UNVERIFIED') {
-        restart();
+        restart(before.turns.length + (before.summary ? 1 : 0));
         return 'ended';
       }
       const next = response.ok ? condensedOf(body) : null;
       if (next === null) return state.resting ? 'ended' : 'failed';
+      const lost = (body as { dropped?: unknown }).dropped;
+      if (typeof lost === 'number' && lost > 0) host.dropped?.(lost);
       moveEarlier(state, before.turns.length - next.turns.length);
       keep(condensed(before, next));
       return 'done';
@@ -248,7 +251,7 @@ export function createSession(host: SessionHost): Session {
       if (event === 'start') {
         current.traceId = typeof payload.traceId === 'string' ? payload.traceId : null;
         if (typeof payload.dropped === 'number' && payload.dropped > 0) {
-          restart();
+          restart(payload.dropped);
           current.notice = 'earlierDropped';
         }
       } else if (event === 'step') {

@@ -95,6 +95,8 @@ interface TurnRequest {
   readonly photo?: SentPhoto;
   /** The chat before this turn, as the server verified and rebuilt it. */
   readonly chat: Chat;
+  /** The summary and turns that the panel sent, before the server verified them. */
+  readonly sent: number;
   readonly messages: Messages;
   /** The request's size as the handler counted it, a floor for each round's check. */
   readonly floor: number;
@@ -110,6 +112,9 @@ interface TurnRequest {
     readonly trace?: PendingTurn['trace'];
   };
 }
+
+const sentCount = (summary: ChatSummary | undefined, turns: readonly StoredTurn[]): number =>
+  turns.length + (summary ? 1 : 0);
 
 function prepare(
   door: Door,
@@ -277,6 +282,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
+    chat: { sent: turn.sent, dropped },
     photo: turn.photo !== undefined,
     staff: turn.staff,
     earlier: turn.earlier.trace,
@@ -335,6 +341,7 @@ async function handleAsk(
     ...(command === undefined ? {} : { command }),
     ...(photo === undefined ? {} : { photo }),
     chat,
+    sent: sentCount(summary, turns),
     messages: [...chat.history, ...asked],
     floor,
     giveBack,
@@ -412,6 +419,7 @@ async function handleResume(
     ...(pending.command === undefined ? {} : { command: pending.command }),
     ...(photo === undefined ? {} : { photo }),
     chat,
+    sent: sentCount(summary, turns),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.
     floor: Math.max(

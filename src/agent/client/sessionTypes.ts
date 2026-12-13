@@ -168,6 +168,8 @@ export interface SessionHost {
   readonly storage: () => Pick<Storage, 'getItem' | 'setItem'> | null;
   /** Called with a chat each time it changes, for a host that keeps a history. A chat that only opens did not change. */
   readonly kept?: (conversation: Conversation) => void;
+  /** Called with the count of the summary and turns that the server could not verify, which the chat loses. */
+  readonly dropped?: (count: number) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
   /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
   readonly prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;

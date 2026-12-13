@@ -12,6 +12,7 @@ import type { Rest } from '@/agent/client/sessionTypes';
 import type { FeedbackDetail } from '@/agent/contract';
 
 import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
@@ -156,6 +157,7 @@ export function chatSession(): Session {
     storageKey: CHAT_KEY,
     storage: sessionStore,
     kept: (conversation) => void keep(conversation),
+    dropped: trackAskAiHistoryDropped,
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
     prepareCalls: (calls) =>
       bridge ? bridge.prepareCalls(calls) : Promise.resolve(calls.map(unavailable)),

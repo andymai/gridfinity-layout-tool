@@ -49,6 +49,8 @@ export interface AskTrace {
   readonly earlier?: EarlierRequests;
   /** The names of the browser calls that this request ended to wait for. */
   readonly waitsFor?: readonly string[];
+  /** The summary and turns that this request carried, and how many of them did not verify. */
+  readonly chat: { readonly sent: number; readonly dropped: number };
 }
 
 export interface EarlierRequests {
@@ -153,10 +155,16 @@ export function sendAskTrace(trace: AskTrace): void {
   }
   // No generation of this request follows a round that waits for the browser or that ends the turn early.
   const unread = toolMessages(trace.generations.at(-1));
+  // A question's first request sees a dropped turn, and it ends with a span when it waits for the browser.
+  const chat = {
+    docs_ask_turns_sent: trace.chat.sent,
+    docs_ask_turns_dropped: trace.chat.dropped,
+  };
   if (trace.waitsFor !== undefined) {
     // A latency on the span would stop PostHog from summing the generations' latency.
     send('$ai_span', trace.sessionId, {
       ...shared,
+      ...chat,
       $ai_parent_id: trace.traceId,
       $ai_span_id: randomUUID(),
       $ai_span_name: 'browser-wait',
@@ -169,6 +177,7 @@ export function sendAskTrace(trace: AskTrace): void {
   const costUsd = trace.generations.reduce((sum, g) => sum + g.costUsd, 0);
   send('$ai_trace', trace.sessionId, {
     ...shared,
+    ...chat,
     $ai_span_name: 'docs-ask',
     $ai_input_state: { question: trace.question, page: trace.page, locale: trace.locale },
     $ai_output_state: {

@@ -1089,6 +1089,8 @@ describe('the chat size', () => {
   });
 
   it('starts a new chain when the server could not use the earlier messages, and says so', async () => {
+    const lost: number[] = [];
+    session = start({ dropped: (count) => void lost.push(count) });
     await chat(['A?', 'B?']);
     fetchMock.mockResolvedValueOnce(
       sse([
@@ -1107,6 +1109,7 @@ describe('the chat size', () => {
     expect(state.exchanges.map((e) => e.question)).toEqual(['C?']);
     expect(state.exchanges[0]).toMatchObject({ notice: 'earlierDropped', status: 'done' });
     expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
+    expect(lost).toEqual([2]);
     fetchMock.mockResolvedValueOnce(sized(4_000, 'D?'));
     await session.ask('D?', '/');
     expect(
@@ -1138,7 +1141,23 @@ describe('the chat size', () => {
     ]);
   });
 
+  it('reports the turns that a compaction could not verify', async () => {
+    const lost: number[] = [];
+    session = start({ dropped: (count) => void lost.push(count) });
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    const condensed = (await condensedChat(['E?']).json()) as Record<string, unknown>;
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ ...condensed, dropped: 2 }), {
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    expect(await session.compact()).toBe('done');
+    expect(lost).toEqual([2]);
+  });
+
   it('starts a new chain when the server cannot verify the chat that it would condense', async () => {
+    const lost: number[] = [];
+    session = start({ dropped: (count) => void lost.push(count) });
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(
       new Response('{"code":"UNVERIFIED"}', {
@@ -1149,6 +1168,7 @@ describe('the chat size', () => {
     expect(await session.compact()).toBe('ended');
     expect(state.exchanges).toEqual([]);
     expect(state.earlier).toHaveLength(5);
+    expect(lost).toEqual([5]);
     expect(session.canCompact()).toBe(false);
   });
 

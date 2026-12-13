@@ -146,6 +146,11 @@ export function trackAskAiOpened(way: AskAiWay, tool: 'layout' | 'designer' | 'b
   trackEvent('ask_ai_opened', { way, tool });
 }
 
+/** The panel lost the summary and turns that the server could not verify, and the chat starts again. */
+export function trackAskAiHistoryDropped(dropped: number): void {
+  trackEvent('ask_ai_history_dropped', { dropped });
+}
+
 // HELP MODAL TRACKING
 
 /**
