@@ -31,6 +31,8 @@ When the same tool goes in many bins, trace it one time and save it. The cutout 
 
 The item keeps the size, depth, fit, label and STL imprint of each shape. Saving does not change your bin.
 
+<Screenshot id="cutouts-library-save" alt="The two shapes of a screwdriver are selected. A right-click opens the menu, and Save to library opens a window. The name changes to Screwdriver, and Save adds the item to the Library tab." spec="Cut editor, 3x2 bin, a slot and a thin rectangle that make a screwdriver, both selected. Right-click, click Save to library, type Screwdriver, click Save, then open the Library tab." />
+
 ## Place a saved item
 
 1. Open the <Ui k="binDesigner.cutouts.library.tab" /> tab in the cutout editor.
@@ -38,6 +40,8 @@ The item keeps the size, depth, fit, label and STL imprint of each shape. Saving
 3. Release the item where you want it. To stop, release it off the board, or press <kbd>Esc</kbd>.
 
 You can also click an item instead. Its outline then follows the pointer until you click the board. On a touch screen, tap the item, then tap the board.
+
+<Screenshot id="cutouts-library-place" alt="The Screwdriver item moves from the Library tab onto a second bin. Its outline shows where it goes, and it lands as two selected shapes." spec="Cut editor, a second 3x2 bin with one rectangle, and the Library tab open with a Screwdriver item. Drag the item onto the board, hold, then release." />
 
 The item lands as new shapes, and they are selected. If you edit them, the item does not change. If you edit the item later, bins that hold it do not change. While snap is on, the corner of the item snaps to the grid.
 

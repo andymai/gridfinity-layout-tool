@@ -508,6 +508,96 @@ const phoneScanSheet: Shot = {
   },
 };
 
+/** A screwdriver station from its template: a riser with a bore bank on it. */
+async function openStation(
+  s: DocsSession,
+  pick: (parts: readonly { id: string; type: string }[]) => readonly string[]
+): Promise<void> {
+  await s.open('/designer', designerReady);
+  await s.page.evaluate(async () => {
+    const { useDesignerStore } = (await import(
+      '/src/features/bin-designer/store/designer.ts' satisfies string
+    )) as {
+      useDesignerStore: {
+        getState(): { newDesign(kind: string): void; updateEnvelope(patch: object): void };
+      };
+    };
+    useDesignerStore.getState().newDesign('assembly');
+    useDesignerStore.getState().updateEnvelope({ width: 3, depth: 2 });
+  });
+  await s.ui.warm(20);
+  await s.page.waitForTimeout(1000);
+  await s.ui.preClick(
+    s.page
+      .getByRole('button', { name: label('workshop.template.screwdriverStation'), exact: true })
+      .first()
+  );
+  const children = await s.page.evaluate(async () => {
+    const { useDesignerStore } = (await import(
+      '/src/features/bin-designer/store/designer.ts' satisfies string
+    )) as {
+      useDesignerStore: {
+        getState(): {
+          setDesignName(name: string): void;
+          structure: { parts: unknown[] } | null;
+        };
+      };
+    };
+    const st = useDesignerStore.getState();
+    st.setDesignName('Driver stand');
+    type Node = { id: string; type: string; children?: Node[] };
+    const found: { id: string; type: string }[] = [];
+    const walk = (node: Node): void => {
+      found.push({ id: node.id, type: node.type });
+      for (const child of node.children ?? []) walk(child);
+    };
+    for (const root of (st.structure?.parts ?? []) as Node[]) walk(root);
+    return found;
+  });
+  const ids = pick(children);
+  await s.page.evaluate(async (selected) => {
+    const { useDesignerStore } = (await import(
+      '/src/features/bin-designer/store/designer.ts' satisfies string
+    )) as {
+      useDesignerStore: {
+        getState(): { setSelectedAssemblyPartIds(ids: readonly string[]): void };
+      };
+    };
+    useDesignerStore.getState().setSelectedAssemblyPartIds(selected);
+  }, ids);
+  await s.ui.waitBuilt();
+  await s.page.waitForTimeout(2000);
+  await s.ui.warm(40);
+  await s.dismissToasts();
+}
+
+const workshopSelect: Shot = {
+  id: 'cutouts-workshop-select',
+  kind: 'still',
+  async take(s) {
+    await openStation(s, (parts) => {
+      if (parts.length < 2) throw new Error('the template built fewer than two parts');
+      return parts.map((p) => p.id);
+    });
+    const canvas = await s.box(s.page.locator('canvas').first());
+    await s.still(canvas);
+  },
+};
+
+const workshopTransform: Shot = {
+  id: 'cutouts-workshop-transform',
+  kind: 'still',
+  async take(s) {
+    await openStation(s, (parts) => {
+      const bank = parts.find((p) => p.type === 'boreBank');
+      if (!bank) throw new Error('the template built no bore bank');
+      return [bank.id];
+    });
+    const canvas = await s.box(s.page.locator('canvas').first());
+    await s.still(canvas);
+  },
+};
+
 const workshopBuild: Shot = {
   id: 'cutouts-workshop-build',
   kind: 'still',
@@ -1084,6 +1174,125 @@ const basicsSnap: Shot = {
       });
       await s.ui.moveTo(...toScreen([to + row.width + 6, row.y - 9]));
       await s.ui.hold(1.2);
+    });
+  },
+};
+
+const SCREWDRIVER_SHAPES: readonly CutoutSpec[] = [
+  { id: 'handle', shape: 'slot', x: 10, y: 30, width: 44, depth: 22 },
+  { id: 'shaft', shape: 'rectangle', x: 54, y: 37.5, width: 56, depth: 7 },
+];
+const SCREWDRIVER_GRIP: [number, number] = [32, 41];
+
+const libraryTab = (page: Page): Locator =>
+  page.getByRole('tab', { name: label('binDesigner.cutouts.library.tab'), exact: true }).first();
+
+const saveToLibrary = (page: Page): Locator =>
+  page
+    .getByRole('button', { name: label('binDesigner.cutouts.library.save'), exact: true })
+    .first();
+
+/**
+ * The left 4:3 of the cut editor, header included. With a selection the
+ * header wraps to two rows and the editor shifts down, so no tighter frame
+ * holds still across a take.
+ */
+async function editorFrame(s: DocsSession): Promise<Rect> {
+  const view = s.page.viewportSize() ?? DESKTOP;
+  const { y } = await s.box(doneButton(s.page));
+  const top = y - 8;
+  const height = view.height - top;
+  return { x: 0, y: top, width: (height * 4) / 3, height };
+}
+
+async function saveScrewdriver(s: DocsSession): Promise<void> {
+  await s.page.keyboard.press('ControlOrMeta+a');
+  await s.ui.warm(10);
+  const [x, y] = (await boardToScreen(s.page))(SCREWDRIVER_GRIP);
+  await s.page.mouse.click(x, y, { button: 'right' });
+  await s.until(saveToLibrary(s.page));
+  await saveToLibrary(s.page).click();
+  const dialog = s.page.getByRole('dialog').first();
+  await s.until(dialog);
+  await dialog.getByLabel(label('binDesigner.cutouts.library.name')).fill('Screwdriver');
+  await dialog.getByRole('button', { name: label('common.save'), exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await s.ui.warm(20);
+}
+
+const librarySave: Shot = {
+  id: 'cutouts-library-save',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    await openCutEditor(
+      s,
+      'Screwdriver tray',
+      { width: 3, depth: 2, height: 3 },
+      SCREWDRIVER_SHAPES
+    );
+    await s.page.keyboard.press('ControlOrMeta+a');
+    await s.ui.warm(10);
+    const grip = (await boardToScreen(s.page))(SCREWDRIVER_GRIP);
+    const dialog = s.page.getByRole('dialog').first();
+    const frame = await editorFrame(s);
+    await s.ui.park(grip[0] + 60, grip[1] + 90);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.moveTo(...grip);
+      await s.page.mouse.click(...grip, { button: 'right' });
+      await s.ui.warm(8);
+      await s.ui.click(saveToLibrary(s.page));
+      await s.ui.warm(8);
+      const name = dialog.getByLabel(label('binDesigner.cutouts.library.name'));
+      await s.ui.click(name);
+      await s.page.keyboard.press('ControlOrMeta+a');
+      await s.type('Screwdriver');
+      await s.ui.hold(0.3);
+      await s.ui.click(dialog.getByRole('button', { name: label('common.save'), exact: true }));
+      await dialog.waitFor({ state: 'hidden' });
+      await s.ui.hold(0.3);
+      await s.ui.click(libraryTab(s.page));
+      await s.until(s.page.getByText('Screwdriver', { exact: true }).last());
+      // The confirmation toast sits across the right edge of the frame.
+      await s.dismissToasts();
+      s.poster();
+      await s.ui.hold(1.8);
+    });
+  },
+};
+
+const libraryPlace: Shot = {
+  id: 'cutouts-library-place',
+  kind: 'clip',
+  storage: CUT_EDITOR_STORAGE,
+  async take(s) {
+    await openCutEditor(
+      s,
+      'Screwdriver tray',
+      { width: 3, depth: 2, height: 3 },
+      SCREWDRIVER_SHAPES
+    );
+    await saveScrewdriver(s);
+    await openCutEditor(s, 'Bench drawer', { width: 3, depth: 2, height: 3 }, [
+      { id: 'bits', shape: 'rectangle', x: 70, y: 10, width: 44, depth: 14 },
+    ]);
+    await libraryTab(s.page).click();
+    const row = s.page.getByRole('button', { name: /^Screwdriver/ }).first();
+    await s.until(row.locator('img').first());
+    await s.ui.warm(20);
+    const frame = await editorFrame(s);
+    const start = await s.box(row);
+    const from: [number, number] = [start.x + 24, start.y + start.height / 2];
+    const to = (await boardToScreen(s.page))([60, 56]);
+    await s.ui.park(from[0] + 60, from[1] + 80);
+    await s.take(frame, async () => {
+      await s.ui.hold(0.4);
+      await s.ui.drag(from, to, 30, () => s.ui.hold(0.9));
+      await s.ui.waitBuilt();
+      await s.ui.moveTo(to[0] + 40, to[1] + 120);
+      s.poster();
+      await s.ui.hold(1.8);
     });
   },
 };
@@ -2613,6 +2822,8 @@ export const CUTOUTS: readonly Shot[] = [
   basicsCradle,
   basicsLabel,
   basicsSplit,
+  librarySave,
+  libraryPlace,
   arrangingAlign,
   arrangingRepeat,
   arrangingRepeatLabels,
@@ -2636,6 +2847,8 @@ export const CUTOUTS: readonly Shot[] = [
   printChecksFinger,
   workshopStart,
   workshopPlace,
+  workshopSelect,
+  workshopTransform,
   workshopBuild,
   workshopShadowBoard,
 ];

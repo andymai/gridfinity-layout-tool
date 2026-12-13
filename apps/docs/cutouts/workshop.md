@@ -81,6 +81,8 @@ With two or more parts selected, a toolbar opens at the top of the 3D view:
 - <Ui k="workshop.selection.distributeX" /> and <Ui k="workshop.selection.distributeY" /> space them evenly.
 - <Ui k="workshop.menu.duplicate" />, <Ui k="workshop.menu.delete" /> and <Ui k="workshop.selection.clear" /> work on the whole selection.
 
+<Screenshot id="cutouts-workshop-select" alt="The riser and the bore bank of a screwdriver station are both selected. A toolbar at the top of the 3D view reads 2 selected, and one ring goes around both parts." spec="Workshop, Screwdriver station template on a 3x2 base. Select the riser and the bore bank." />
+
 Right-click a part for <Ui k="workshop.menu.duplicate" />, <Ui k="workshop.menu.rotate90" />, <Ui k="workshop.menu.mirror" /> and <Ui k="workshop.menu.delete" />.
 
 ## Move, turn and resize parts
@@ -88,6 +90,8 @@ Right-click a part for <Ui k="workshop.menu.duplicate" />, <Ui k="workshop.menu.
 - Drag a part to move it. Drop it over another part to put it on top of that part.
 - Drag the ring around the selection to turn it. Several parts turn together around their center.
 - Drag a handle on one selected part to change its size in that direction. For an exact value, click the number beside a handle and type it.
+
+<Screenshot id="cutouts-workshop-transform" alt="The bore bank of a screwdriver station is selected. A ring around it turns it, and three handles marked 30 mm, 22 mm and 98 mm change its size." spec="Workshop, Screwdriver station template on a 3x2 base. Select the bore bank." />
 
 To move several parts, drag one of the selected parts, and the others come along. Resize handles show only when you select one part. Each drag is one step for undo, so one undo takes back a wrong move.
 
