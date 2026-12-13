@@ -16,6 +16,8 @@ import path from 'node:path';
 import { APP_URL, sidebar } from '../apps/docs/.vitepress/navigation';
 import { drawerLink } from '../src/shared/plan/drawerPlan';
 import { UI_TAG, resolveUiLabel } from '../apps/docs/.vitepress/uiLabels';
+import { KIND_LABELS, publicWhatsNew, utcDay } from '../apps/docs/.vitepress/whatsNew';
+import { WHATS_NEW_ENTRIES } from '../src/features/whats-new/entries';
 import {
   DOC_LINK,
   headingList,
@@ -89,7 +91,7 @@ function pageEntry(link: string, ctx: DocsContext, url: (link: string) => string
 const SCREENSHOT_TAG = /<Screenshot\s[^>]*\/>/g;
 const PLAN_DRAWER_TAG = /<PlanDrawerButton\s[^>]*\/>/g;
 const DIAGRAM_TAG = /<Diagram\s[^>]*\/>/g;
-const BLOCK_COMPONENT = /^\s*<(RecipeCards|DrawerCalculator)\s*\/>\s*$/;
+const BLOCK_COMPONENT = /^\s*<(RecipeCards|DrawerCalculator|WhatsNewList)\s*\/>\s*$/;
 // PascalCase, or kebab-case: an HTML tag such as <kbd> never has a hyphen.
 const ANY_COMPONENT = /<([A-Z][\w-]*|[a-z][a-z0-9]*-[\w-]*)/;
 const ATTRIBUTE = /\b([a-z]+)="([^"]*)"/g;
@@ -175,6 +177,22 @@ function planDrawerText(tag: string, where: string): string {
   return `[Plan this drawer in the app](${drawerLink(APP_URL, size, name ? { name } : {})})`;
 }
 
+function whatsNewText(self: string, ctx: DocsContext): string[] {
+  if (ctx.flavor === 'ask')
+    return [`*The list of changes is on the [web page](${pageUrl(self)}).*`];
+  return publicWhatsNew(WHATS_NEW_ENTRIES, utcDay()).flatMap((month) => [
+    `## ${month.label}`,
+    '',
+    ...month.entries.flatMap((entry) => [
+      `### ${entry.title}`,
+      '',
+      `*${[entry.date, ...(entry.kind ? [KIND_LABELS[entry.kind]] : [])].join(' · ')}*`,
+      '',
+      ...(entry.body ? [escapeMarkdown(entry.body), ''] : []),
+    ]),
+  ]);
+}
+
 function blockComponent(name: string, self: string, ctx: DocsContext): string[] {
   if (name === 'RecipeCards') {
     const recipes = sidebar.find((group) => group.text === 'Recipes')?.items ?? [];
@@ -182,6 +200,7 @@ function blockComponent(name: string, self: string, ctx: DocsContext): string[] 
       .filter((link) => link !== self)
       .map((link) => pageEntry(link, ctx, pageUrl));
   }
+  if (name === 'WhatsNewList') return whatsNewText(self, ctx);
   return [
     `*The web page has a [drawer calculator](${pageUrl(self)}) here: type the inside width, ` +
       'depth and height of a drawer to see the grid that fits and how tall the bins can be.*',
