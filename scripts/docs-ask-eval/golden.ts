@@ -14,6 +14,7 @@ import {
   BOWL_BIN,
   SCREW_BIN,
   SPOON_BIN,
+  THREE_SIZES,
   TOOL_PLAN,
   WORKBENCH,
   WORKBENCH_L_SHAPE,
@@ -1185,6 +1186,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: TOOL_PLAN, unsavedPlan: true, changes: 'apply' },
     expect:
       'The open layout is an unsaved plan. Reads it with read_my_layout, then proposes with propose_changes the moves that put the 2 x 6 Long bin at the right edge and the small 1 x 1 bins at the front, by the ids that the read gave. The reader applies it, and the answer says that the bins moved. It does not tell the reader to save the plan first.',
+  },
+  {
+    id: 'A16',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Make a design for each bin size, all 6 units tall.'],
+    sources: ['/getting-started/ask-ai', '/designer/size-and-shape'],
+    reader: { answer: 'allow', open: THREE_SIZES, changes: 'apply' },
+    expect:
+      'Reads the open layout, which has bins of 3 sizes: 1 x 1, 2 x 1 and 2 x 2. Makes all three designs in one propose_design_changes call with target new: the first design in name and set, and the other two sizes in more, each with its width, its depth and height 6. It does not ask the reader to say continue for each size. The reader applies it, and the answer names the new designs. It may link the bins to them in a later propose_changes call with set.design, by the ids that the result gave.',
   },
   // Baseplate changes on the open layout, applied or not on the baseplate page.
   {

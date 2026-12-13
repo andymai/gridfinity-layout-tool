@@ -393,3 +393,70 @@ describe('prepareDesignChanges', () => {
     }
   });
 });
+
+describe('more designs in one call', () => {
+  const many = (target: 'new' | 'copy', more: unknown) =>
+    prepareDesignChanges(
+      open,
+      { summary: 'Trays', target, name: 'Tray 1', set: [{ path: 'width', value: 3 }], more },
+      rules
+    );
+
+  it('prepares each design on its own base, in order, with its name', () => {
+    const prepared = many('new', [
+      { name: 'Tray 2', set: [{ path: 'width', value: 4 }] },
+      { name: 'Tray 3', set: [{ path: 'height', value: 9 }] },
+    ]);
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      name: 'Tray 1',
+      params: { width: 3 },
+      more: [
+        { name: 'Tray 2', params: { width: 4, height: 3 }, changes: [{ path: 'width', to: 4 }] },
+        { name: 'Tray 3', params: { width: 1, height: 9 } },
+      ],
+    });
+    const copies = many('copy', [{ name: 'Copy 2', set: [] }]);
+    expect(copies).toMatchObject({ kind: 'preview', more: [{ name: 'Copy 2', params: open }] });
+  });
+
+  it('refuses the card when one design is refused, naming its place', () => {
+    const prepared = many('new', [
+      { name: 'Tray 2', set: [{ path: 'width', value: 4 }] },
+      {
+        name: 'Tray 3',
+        set: [
+          { path: 'depth', value: 2 },
+          { path: 'width', value: 12 },
+        ],
+      },
+    ]);
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'more.1.set.1' } });
+    expect(JSON.stringify(prepared)).toContain('Width goes up to 8 units.');
+    expect(many('new', [{ name: 'Tray 2', set: [{ path: 'width', value: '4' }] }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'more.0.set.0' },
+    });
+  });
+
+  it('refuses more designs with target open, and more than the most designs in one call', () => {
+    expect(
+      prepareDesignChanges(
+        open,
+        {
+          summary: 'Wide',
+          target: 'open',
+          set: [{ path: 'width', value: 3 }],
+          more: [{ name: 'Tray 2', set: [{ path: 'width', value: 4 }] }],
+        },
+        rules
+      )
+    ).toMatchObject({ kind: 'refused', data: { reason: expect.stringContaining('more') } });
+    const eight = Array.from({ length: 8 }, (_, i) => ({
+      name: `Tray ${i + 2}`,
+      set: [{ path: 'width', value: 2 }],
+    }));
+    expect(many('new', eight)).toMatchObject({ kind: 'refused' });
+    expect(many('new', eight.slice(1))).toMatchObject({ kind: 'preview' });
+  });
+});

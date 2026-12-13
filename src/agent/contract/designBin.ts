@@ -5,7 +5,7 @@ import {
   DESIGN_HASH_PREFIX,
   DESIGN_LINK_MAX_CHARS,
 } from '@/shared/plan/designLink';
-import { settingChange } from './baseplateChanges';
+import { MAX_SETTING_CHANGES, settingChange } from './baseplateChanges';
 import { checkFinding } from './checks';
 import {
   CUTOUT_CHANGE_LIMITS,
@@ -16,7 +16,6 @@ import {
 } from './cutoutChanges';
 import { newToolSet } from './cutoutChanges';
 import { myCutoutsData } from './cutoutReader';
-import { MAX_SETTING_CHANGES } from './designChanges';
 
 const designSetting = settingChange.extend({
   path: settingChange.shape.path.describe(

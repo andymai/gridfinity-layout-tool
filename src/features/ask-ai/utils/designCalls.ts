@@ -34,6 +34,7 @@ export interface DesignCallData extends ChangeChecks {
   /** A design change's own pocket changes, run on the design after its settings. */
   readonly pocketChanges?: readonly SettingDiff[];
   readonly plan: DesignPlan | null;
+  readonly more?: readonly { readonly name: string; readonly changes: readonly SettingDiff[] }[];
 }
 
 export const isDesignCall = (call: PreparedCall): boolean =>
