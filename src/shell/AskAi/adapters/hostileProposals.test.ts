@@ -615,6 +615,10 @@ const cutoutSubject: HostileSubject = {
       path: 'new.2',
       value: { shape: 'trapezoid', x: 20, y: 20, width: 12, depth: 16, taper: 0.4 },
     },
+    {
+      path: 'new.3',
+      value: { shape: 'knifeSlot', preset: 'paring', x: 5, y: 120, handleSide: 'end' },
+    },
     { path: 'p2', value: null },
     {
       path: 'toolSet.1',
@@ -636,7 +640,16 @@ const cutoutSubject: HostileSubject = {
     { path: 'p1.cutDepth' },
   ],
   lists: [],
-  objects: ['new.1', 'toolSet.1', 'arrange.1', 'center.1', 'fit.1', 'applyFix.1', 'smooth.1'],
+  objects: [
+    'new.1',
+    'new.3',
+    'toolSet.1',
+    'arrange.1',
+    'center.1',
+    'fit.1',
+    'applyFix.1',
+    'smooth.1',
+  ],
   scalars: ['p1.x', 'p1.label'],
   texts: ['p1.label'],
   input: settingsInput({}),

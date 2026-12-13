@@ -23,6 +23,8 @@ type Pocket = {
 
 const list = (params: Settings): Pocket[] => params.cutouts as Pocket[];
 
+const KNIFE_DEPTHS: Readonly<Record<string, number>> = { santoku7: 48, chef8: 500 };
+
 // An editor that stacks a new pocket on top, merges updates, and refuses a pocket past x 100.
 const rules: CutoutRules = {
   design: {
@@ -34,9 +36,32 @@ const rules: CutoutRules = {
     limits: () => null,
     shape: () => null,
   },
+  // A santoku slot cuts 48 mm deep and a chef's knife slot 500 mm; every other slot 10 mm.
   add: (params, pocket, id) => ({
     ...params,
-    cutouts: [...list(params), { ...pocket, id, zIndex: list(params).length }],
+    cutouts: [
+      ...list(params),
+      {
+        ...pocket,
+        id,
+        zIndex: list(params).length,
+        ...(pocket.shape === 'knifeSlot'
+          ? {
+              cutDepth: KNIFE_DEPTHS[pocket.preset] ?? 10,
+              width: 60,
+              rotation: pocket.rotation ?? 0,
+            }
+          : {}),
+      },
+    ],
+  }),
+  // A bin 9 units tall holds a fill up to 100 mm deep, and no bin a deeper one.
+  heightFor: (_params, cutMm) => ({
+    kind: 'grow',
+    size: null,
+    height: cutMm > 100 ? null : 9,
+    fillHeld: true,
+    topOffset: 2,
   }),
   // An editor that puts a finger cut 30 mm above a rectangle.
   fingerAccess: (params, id, ids) => {
@@ -1756,5 +1781,83 @@ describe('a pocket with the outline of a photo trace', () => {
     expect(refusal({ trace: 'AAAAAA.t1' })).toContain('trace');
     expect(refusal({ trace: 'aaaaaa.t1', lengthMm: 1 })).toContain('lengthMm');
     expect(cut).toEqual([]);
+  });
+});
+
+describe('a new knife slot', () => {
+  const slot = { shape: 'knifeSlot', preset: 'utility', x: 5, y: 20, handleSide: 'start' };
+  const reasonOf = (value: unknown): unknown => {
+    const prepared = run([{ path: 'new.1', value }]);
+    return prepared.kind === 'refused' && prepared.data.outcome === 'refused'
+      ? prepared.data.reason
+      : null;
+  };
+
+  it('prepares a slot from a preset and a handle side, with its turn and its label', () => {
+    const prepared = run([{ path: 'new.1', value: { ...slot, rotation: 90, label: 'Utility' } }]);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.rows.map((r) => [r.kind, r.id])).toEqual([['add', 'n1']]);
+    expect(list(prepared.params).at(-1)).toMatchObject({
+      id: 'n1',
+      shape: 'knifeSlot',
+      preset: 'utility',
+      handleSide: 'start',
+      rotation: 90,
+      label: 'Utility',
+      cutDepth: 10,
+    });
+  });
+
+  it('refuses the sizes that the preset sets', () => {
+    expect(reasonOf({ ...slot, width: 60 })).toBe(
+      'A knife slot takes its width from its preset. Leave them out, or choose another preset.'
+    );
+    expect(reasonOf({ ...slot, depth: 3, cutDepth: 20 })).toBe(
+      'A knife slot takes its depth, cutDepth from its preset. Leave them out, or choose another preset.'
+    );
+  });
+
+  it('refuses a preset, a handle side or a turn that the editor does not take, and an option', () => {
+    expect(reasonOf({ ...slot, preset: 'cleaver' })).toMatch(/^preset: /);
+    expect(reasonOf({ ...slot, handleSide: 'front' })).toMatch(/^handleSide: /);
+    expect(reasonOf({ ...slot, rotation: 45 })).toMatch(/^rotation: /);
+    expect(reasonOf({ ...slot, clearance: 0.5 })).toContain('clearance');
+    const { handleSide: _side, ...sideless } = slot;
+    expect(reasonOf(sideless)).toMatch(/^handleSide: /);
+  });
+
+  it('refuses a slot deeper than the fill, with the height that holds it', () => {
+    expect(run([{ path: 'new.1', value: { ...slot, preset: 'santoku7' } }])).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'new.1',
+        reason:
+          'The knife slot needs a bin 9 height units tall, and this tool does not resize the bin. This fill keeps its height from the floor, so the room also keeps cutoutConfig.topOffset, the fill top 2 mm under the rim: the fill then deepens with the bin.',
+        room: [
+          { path: 'height', value: 9 },
+          { path: 'cutoutConfig.topOffset', value: 2 },
+        ],
+      },
+    });
+    expect(reasonOf({ ...slot, preset: 'chef8' })).toBe(
+      'The chef8 slot cuts 500 mm deep, and no bin height that the designer allows has a fill that deep. Choose a smaller knife.'
+    );
+  });
+
+  it('refuses a slot past the floor, with the bin size that holds it', () => {
+    expect(run([{ path: 'new.1', value: { ...slot, x: 75 } }])).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'new.1',
+        reason:
+          'These changes put "new.1" past the floor. The bin needs 2 x 3 grid units, and this tool does not resize the bin.',
+        room: [
+          { path: 'width', value: 2 },
+          { path: 'depth', value: 3 },
+        ],
+      },
+    });
   });
 });

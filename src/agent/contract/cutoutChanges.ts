@@ -334,6 +334,37 @@ export const newPocket = z
   .strict();
 export type NewPocket = z.infer<typeof newPocket>;
 
+/** The ids of the cutout editor's knife presets, which a test pins to `KNIFE_SLOT_PRESETS`. */
+export const KNIFE_PRESET_IDS = [
+  'chef8',
+  'chefWood',
+  'santoku7',
+  'bread9',
+  'utility',
+  'paring',
+  'steak',
+] as const;
+
+export const KNIFE_HANDLE_SIDES = ['start', 'end', 'enclosed'] as const;
+
+/**
+ * A new knife slot, as `new.<n>` takes it with shape knifeSlot: the editor's
+ * Knife slot tool with a preset, so the preset sets its size and its depth.
+ * x and y place the lower-left corner of the unturned slot.
+ */
+export const newKnifeSlot = z
+  .object({
+    shape: z.literal('knifeSlot'),
+    preset: z.enum(KNIFE_PRESET_IDS),
+    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+    handleSide: z.enum(KNIFE_HANDLE_SIDES),
+    label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
+  })
+  .strict();
+export type NewKnifeSlot = z.infer<typeof newKnifeSlot>;
+
 const outlinePoint = z.tuple([
   z.number().min(-CUTOUT_CHANGE_LIMITS.POSITION_MM).max(CUTOUT_CHANGE_LIMITS.POSITION_MM),
   z.number().min(-CUTOUT_CHANGE_LIMITS.POSITION_MM).max(CUTOUT_CHANGE_LIMITS.POSITION_MM),
