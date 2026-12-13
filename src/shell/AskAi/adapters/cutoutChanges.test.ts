@@ -79,12 +79,20 @@ beforeEach(async () => {
 });
 
 describe('pocket changes on the open design', () => {
-  it('gives the card the thinnest plastic of a small arrange gap, at the nozzle of the print settings', async () => {
+  it('lists the thin plastic of a small arrange gap as an added finding, at the nozzle of the print settings', async () => {
     const [p1] = cutouts();
     if (p1 === undefined) throw new Error('no pocket');
     useDesignerStore.getState().setParams({ cutouts: [p1, { ...p1, id: 'p2', x: 40 }] });
     const pack = () => prepared(call([{ path: 'arrange.1', value: { gap: 1 } }]));
-    expect((await pack()).data).toMatchObject({ thinMm: expect.closeTo(1, 6) });
+    const data = (await pack()).data as DesignCallData;
+    expect(data).not.toHaveProperty('thinMm');
+    expect(data.findings).toContainEqual(
+      expect.objectContaining({
+        code: 'pocketThinWall',
+        mm: expect.closeTo(1, 6),
+        added: true,
+      })
+    );
     const { printSettings } = useSettingsStore.getState().settings;
     useSettingsStore
       .getState()

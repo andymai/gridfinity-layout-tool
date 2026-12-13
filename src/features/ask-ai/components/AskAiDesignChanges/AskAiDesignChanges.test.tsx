@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { registerChangeOwner } from '../../adapter';
 import type { ChangeBuild } from '../../adapter';
@@ -144,25 +144,57 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
   });
 
-  it('flags the thin plastic that a small arrange gap leaves, and only then', () => {
-    const { rerender } = render(
+  it('lists the findings of the proposed design, problems first, and marks the added ones', () => {
+    render(
       <AskAiDesignChanges
-        call={call({ pockets: true, plan: null, changes: [], thinMm: 0.8 })}
+        call={call({
+          pockets: true,
+          plan: null,
+          changes: [],
+          findings: [
+            { code: 'pocketUnderLip', severity: 'warning', count: 1, mm: 2, added: false },
+            { code: 'pocketThinWall', severity: 'problem', count: 2, mm: 0.8, added: true },
+            { code: 'pocketThinFloor', severity: 'problem', count: 1, mm: 0.6, added: false },
+          ],
+        })}
+        previewing={false}
+      />
+    );
+    const rows = within(screen.getByRole('list', { name: 'Checks of the changed design' }))
+      .getAllByRole('listitem')
+      .map((row) => row.textContent);
+    expect(rows).toEqual([
+      'Problem: Thin wall · Added by this change',
+      'Problem: Thin floor',
+      'Warning: Pocket under the lip',
+    ]);
+  });
+
+  it('says that the checks did not run when they failed, over any list', () => {
+    render(
+      <AskAiDesignChanges
+        call={call({
+          checksFailed: true,
+          findings: [{ code: 'binTooTall', severity: 'problem', added: true }],
+        })}
         previewing={false}
       />
     );
     expect(
       screen.getByText(
-        'The gap leaves only 0.8 mm of plastic at its thinnest. 1.2 mm or more prints well.'
+        'The checks did not run on the changed design, so its problems are not known.'
       )
     ).toBeInTheDocument();
-    rerender(
-      <AskAiDesignChanges
-        call={call({ pockets: true, plan: null, changes: [] })}
-        previewing={false}
-      />
+    expect(screen.queryByText(/Taller than the drawer/)).not.toBeInTheDocument();
+  });
+
+  it('says that the checks found nothing on an empty list, and nothing without checks', () => {
+    const { rerender } = render(
+      <AskAiDesignChanges call={call({ findings: [] })} previewing={false} />
     );
-    expect(screen.queryByText(/at its thinnest/)).not.toBeInTheDocument();
+    expect(screen.getByText('The checks found nothing on the changed design.')).toBeInTheDocument();
+    rerender(<AskAiDesignChanges call={call()} previewing={false} />);
+    expect(screen.queryByText(/The checks/)).not.toBeInTheDocument();
   });
 
   it('lists the settings and the pockets of one design change on one card', () => {

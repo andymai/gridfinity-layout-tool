@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useId, useMemo, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
-import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import { useTranslation } from '@/i18n';
 import { changeOwnerOf } from '../../adapter';
 import type { DesignCallData } from '../../utils/designCalls';
+import { findingRows } from '../../utils/findingRows';
 import { designRows } from '../../utils/settingRows';
 import { pocketRows } from '../../utils/pocketRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
@@ -13,7 +13,8 @@ const noop = (): void => undefined;
 /**
  * A proposed design change on its card: the settings that move, grouped by
  * the designer page that holds them, what happens to the placed bins that
- * link to the design, and how the preview in the bin designer builds.
+ * link to the design, what the checks find on the proposed design, and how
+ * the preview in the bin designer builds.
  */
 export function AskAiDesignChanges({
   call,
@@ -45,6 +46,8 @@ export function AskAiDesignChanges({
     () => pocketRows((pockets ? data.changes : data?.pocketChanges) ?? [], t),
     [data, pockets, t]
   );
+  const findings = useMemo(() => findingRows(data?.findings ?? [], t), [data, t]);
+  const findingsId = useId();
   // An open design marks the pockets of its change as ghosts; a new one shows whole.
   const ghosts = pockets || (data?.target === 'open' && pocketLines.length > 0);
   const plan = data?.plan ?? null;
@@ -96,13 +99,30 @@ export function AskAiDesignChanges({
           ))}
         </ul>
       )}
-      {data?.thinMm !== undefined && (
-        <p className="text-xs text-warning">
-          {t('askAi.change.thinGap', {
-            mm: data.thinMm.toFixed(1),
-            min: CUTOUT_CHANGE_LIMITS.WALL_MIN_MM,
-          })}
-        </p>
+      {data?.checksFailed === true ? (
+        <p className="text-xs text-warning">{t('askAi.change.checksFailed')}</p>
+      ) : findings.length > 0 ? (
+        <div className="text-xs">
+          <div id={findingsId} className="mb-1 font-medium text-content">
+            {t('askAi.change.findingsTitle')}
+          </div>
+          <ul aria-labelledby={findingsId} className="space-y-0.5">
+            {findings.map((row) => (
+              <li key={row.key} className={row.problem ? 'text-error' : 'text-warning'}>
+                {t(row.problem ? 'askAi.change.findingProblem' : 'askAi.change.findingWarning', {
+                  label: row.label,
+                })}
+                {row.added && (
+                  <span className="font-medium"> · {t('askAi.change.findingAdded')}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        data?.findings !== undefined && (
+          <p className="text-xs text-content-secondary">{t('askAi.change.checksClean')}</p>
+        )
       )}
       {planRows.length > 0 && (
         <div className="text-xs">
