@@ -1,0 +1,29 @@
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_9f2edb2d0bf0ec::t_b9cecdd3407c08 37,229,233
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_9f2edb2d0bf0ec::t_fd180137ac3d28 120-121
+src/features/bin-designer/utils/pocketFindings.ts
+  s_9f2edb2d0bf0ec::t_f97f8cc164d8a8 8,87
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_9f2edb2d0bf0ec::t_99f9bb917b6f19 2266-2270,2621
+src/features/generation/worker/generators/scenarios/cutoutDepthModes.ts
+  s_9f2edb2d0bf0ec::t_b73d3bd1cbb06a 3,56-61,220-235
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_9f2edb2d0bf0ec::t_6fb594feb211a1 184-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "43bb328ad499a0929ab65c2fbcb38aebfa228d50",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
