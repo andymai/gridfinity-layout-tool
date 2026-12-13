@@ -24,6 +24,7 @@ import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
+  catalogSettings,
   showAppearancePreview,
 } from '@/features/ask-ai/utils/appearanceCalls';
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
@@ -38,8 +39,8 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import { CATALOG_KEYS, catalogPatch } from '@/shared/schema/settingsCatalog';
-import { writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
+import { USER_SETTINGS_PATHS, catalogPatch } from '@/shared/schema/settingsCatalog';
+import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
@@ -440,7 +441,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
     case 'enum':
       return entry.values[0];
     case 'number':
-      return entry.min;
+      return entry.nullable === true ? null : entry.min;
     case 'boolean':
       return false;
     case 'string':
@@ -458,6 +459,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
+      if (entry.format === 'currency') return 'GBP';
       return entry.nullable ? entry.values[0] : entry.values[entry.values.length - 1];
   }
 }
@@ -472,7 +474,13 @@ const appearanceSubject: HostileSubject = {
   at: pathOf,
   numbers: CATALOG.flatMap((entry) =>
     entry.kind === 'number'
-      ? [{ path: entry.path, step: entry.step, optional: entry.unset !== undefined }]
+      ? [
+          {
+            path: entry.path,
+            step: entry.step,
+            optional: entry.nullable === true || entry.unset !== undefined,
+          },
+        ]
       : []
   ),
   lists: [],
@@ -495,9 +503,10 @@ const appearanceSubject: HostileSubject = {
     appearanceWrites = 0;
     stopAppearanceWatch?.();
     const stopSettings = useSettingsStore.subscribe((state, before) => {
-      if (CATALOG_KEYS.some((key) => state.settings[key] !== before.settings[key])) {
-        appearanceWrites += 1;
-      }
+      const spaceMouse = readSpaceMouseCatalog();
+      const now = catalogSettings(state.settings, spaceMouse);
+      const was = catalogSettings(before.settings, spaceMouse);
+      if (USER_SETTINGS_PATHS.some((path) => now[path] !== was[path])) appearanceWrites += 1;
     });
     const stopSpaceMouse = useSpaceMouseStore.subscribe((state, before) => {
       if (state.enabled !== before.enabled || state.settings !== before.settings) {

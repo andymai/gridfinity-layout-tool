@@ -184,7 +184,7 @@ describe("the agent's allow list", () => {
   it('keeps git local', () => {
     const git = commands.filter((command) => tool(command) === 'git');
     expect(git.sort()).toEqual(
-      ['add', 'commit', 'diff', 'log', 'mv', 'restore', 'rm', 'show', 'stash', 'status']
+      ['add', 'commit', 'diff', 'log', 'mv', 'restore', 'rm', 'show', 'status']
         .map((subcommand) => `git ${subcommand}`)
         .sort()
     );
