@@ -1,8 +1,29 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
 import type { StartIn, UserSettings } from '@/core/store/settings.types';
+import type { Locale } from '@/i18n/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings/printSettings';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { LAYOUT_DEFAULT_BOUNDS } from './layoutDefaultBounds';
+
+// SUPPORTED_LOCALES, in its order, which the agent server bundle may not import from i18n.
+const LOCALE_NAMES = {
+  en: 'English',
+  de: 'Deutsch',
+  nl: 'Nederlands',
+  es: 'Español',
+  'pt-BR': 'Português (Brasil)',
+  fr: 'Français',
+  it: 'Italiano',
+  nb: 'Norsk bokmål',
+  uk: 'Українська',
+  sv: 'Svenska',
+  ja: '日本語',
+  pl: 'Polski',
+  'zh-CN': '简体中文',
+  cs: 'Čeština',
+  ko: '한국어',
+  ka: 'ქართული',
+} as const satisfies Record<Locale, string>;
 
 export const START_IN_LABELS = {
   last: 'settings.general.startIn.last',
@@ -51,6 +72,8 @@ export type SettingsCatalogEntry =
       readonly values: readonly string[];
       /** The i18n key of each value, where its control does not keep it under `label`. */
       readonly valueLabels?: Readonly<Record<string, string>>;
+      /** Names that the card shows as they are, in no locale, as a language's own name. */
+      readonly valueNames?: Readonly<Record<string, string>>;
     })
   | (CatalogEntryBase & {
       readonly kind: 'number';
@@ -102,6 +125,17 @@ export const SETTINGS_CATALOG = [
     label: 'settings.general.startIn',
     previewable: false,
     about: 'the tool that the app opens at launch; last is where the reader left off',
+  },
+  {
+    path: 'locale',
+    kind: 'enum',
+    values: ['auto', ...Object.keys(LOCALE_NAMES)],
+    valueLabels: { auto: 'settings.autoDetect' },
+    valueNames: LOCALE_NAMES,
+    tab: 'general',
+    label: 'settings.language',
+    previewable: false,
+    about: "the language of the app; auto follows the browser's language",
   },
   {
     path: 'measureUnit',

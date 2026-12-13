@@ -97,6 +97,7 @@ vi.mock('@/i18n', async () => {
   const en = (await import('@/i18n/locales/en')).default;
   const { lookupPlural, pluralCount } = await import('@/i18n/plural');
   const { interpolate } = await import('@/i18n/interpolate');
+  const { registerLiveLocale, switchLiveLocale } = await import('@/i18n/liveLocale');
 
   const t = (key: string, vars?: TranslationVars) => {
     const count = pluralCount(vars?.count);
@@ -148,5 +149,7 @@ vi.mock('@/i18n', async () => {
     SUPPORTED_LOCALES: [{ code: 'en', nativeName: 'English', englishName: 'English' }],
     isLocale: (value: string) => value === 'en',
     detectBrowserLocale: () => 'en',
+    registerLiveLocale,
+    switchLiveLocale,
   };
 });
