@@ -20,6 +20,7 @@ const trace: AskTrace = {
   error: null,
   photo: false,
   staff: false,
+  chat: { sent: 0, dropped: 0 },
   generations: [
     {
       spanId: 'msg_1',
@@ -234,6 +235,28 @@ describe('Ask AI traces', () => {
     expect(span).not.toHaveProperty('$ai_latency');
     expect(JSON.stringify(span)).not.toContain('share-key-1');
     expect(bodies[0]?.properties.docs_ask_door).toBe('app');
+  });
+
+  it('counts the turns that a request sent and the ones that did not verify', () => {
+    sendAskTrace({ ...trace, chat: { sent: 3, dropped: 2 } });
+    sendAskTrace({
+      ...trace,
+      door: 'app',
+      chat: { sent: 1, dropped: 1 },
+      waitsFor: ['read_my_layout'],
+    });
+    const [, finished, , waiting] = bodies;
+    expect(finished?.event).toBe('$ai_trace');
+    expect(finished?.properties).toMatchObject({
+      docs_ask_turns_sent: 3,
+      docs_ask_turns_dropped: 2,
+    });
+    expect(waiting?.event).toBe('$ai_span');
+    expect(waiting?.properties).toMatchObject({
+      docs_ask_turns_sent: 1,
+      docs_ask_turns_dropped: 1,
+    });
+    expect(bodies[0]?.properties).not.toHaveProperty('docs_ask_turns_dropped');
   });
 
   it('adds the totals and the lists of the earlier requests to the trace', () => {
