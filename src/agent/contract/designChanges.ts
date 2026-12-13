@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { settingChange } from './baseplateChanges';
+import { MAX_SETTING_CHANGES, settingChange } from './baseplateChanges';
 import { changeChecks, formatChangeFindings } from './checks';
 import {
   CUTOUT_CHANGE_LIMITS,
@@ -7,6 +7,9 @@ import {
   OWN_CALL_HEADS,
   cutoutChange,
 } from './cutoutChanges';
+import { DESIGN_BINS_MAX } from './designBins';
+
+export { MAX_SETTING_CHANGES };
 
 /**
  * A browser act of the app door: the model proposes new settings for the bin
@@ -24,8 +27,19 @@ const designSetting = settingChange.extend({
   ),
 });
 
-/** The most settings that one call changes. The design_bin tool shares it. */
-export const MAX_SETTING_CHANGES = 40;
+const designName = z.string().trim().min(1).max(64);
+
+const moreDesign = z
+  .object({
+    name: designName.describe('The name of this design.'),
+    set: z
+      .array(designSetting)
+      .max(MAX_SETTING_CHANGES)
+      .describe(
+        'The settings of this design, in order, on the same base as the first design: the designer defaults with target new, the open design with target copy. Empty only with target copy.'
+      ),
+  })
+  .strict();
 
 export const proposeDesignChangesInput = z
   .object({
@@ -42,11 +56,7 @@ export const proposeDesignChangesInput = z
       .describe(
         'open: change the design open in the bin designer. new: make a new design from the designer defaults with these settings. copy: make a new design from the open design, with each of its settings and pockets, then apply set and pockets to the copy. The open design does not change.'
       ),
-    name: z
-      .string()
-      .trim()
-      .min(1)
-      .max(64)
+    name: designName
       .optional()
       .describe('The name of a new design or a copy. Needed with target new and copy.'),
     set: z
@@ -61,7 +71,15 @@ export const proposeDesignChangesInput = z
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .optional()
       .describe(
-        `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call. ${KNIFE_SLOT_TEXT}`
+        `Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. The ${OWN_CALL_HEADS.join(', ')} ops go in their own propose_cutout_changes call. With more, the pockets go on the first design only. ${KNIFE_SLOT_TEXT}`
+      ),
+    more: z
+      .array(moreDesign)
+      .min(1)
+      .max(DESIGN_BINS_MAX - 1)
+      .optional()
+      .describe(
+        `More designs to make in the same card, only with target new or copy, so one call makes up to ${DESIGN_BINS_MAX} designs, such as a design for each bin size. Each has its own name and set. Apply saves them in order and opens the first.`
       ),
   })
   .strict()
@@ -76,6 +94,24 @@ export const proposeDesignChangesInput = z
         message: 'Give at least one change, or use target copy for a copy as it is.',
       });
     }
+    if (input.more === undefined) return;
+    if (input.target === 'open') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['more'],
+        message: 'more makes new designs, so it goes only with target new or copy.',
+      });
+      return;
+    }
+    input.more.forEach((design, index) => {
+      if (input.target === 'new' && design.set.length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['more', index, 'set'],
+          message: 'Give at least one change for each new design.',
+        });
+      }
+    });
   });
 export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput>;
 
@@ -91,6 +127,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       copy: z.literal(true).optional(),
       /** The id of that new design, which a layout change can link bins to. */
       designId: z.string().max(64).optional(),
+      designIds: z.array(z.string().max(64)).max(DESIGN_BINS_MAX).optional(),
       /** Placed bins of the open layout that the change resized, and those it unlinked. */
       resized: count,
       unlinked: count,
@@ -105,6 +142,10 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       /** The setting that the app refused, or null for the changes as a whole. */
       path: z.string().max(120).nullable(),
       reason: z.string().max(400),
+      made: z
+        .array(z.object({ name: z.string().max(64), designId: z.string().max(64) }).strict())
+        .max(DESIGN_BINS_MAX)
+        .optional(),
     })
     .strict(),
 ]);
@@ -121,6 +162,16 @@ export function formatProposeDesignChanges(
 ): string {
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
+    const made = data.made ?? [];
+    if (made.length > 0) {
+      const list = made
+        .map(
+          (design) =>
+            `${JSON.stringify(design.name)} with the id ${JSON.stringify(design.designId)}`
+        )
+        .join(', ');
+      return `The app stopped at ${where}: ${JSON.stringify(data.reason)}. It saved these designs, which the library now holds: ${list}. Any other design of the call was not made. To make those, call propose_design_changes again with them only, or tell the reader what stops them.`;
+    }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_design_changes again, or tell the reader what stops them.`;
   }
   const pockets =
@@ -128,6 +179,13 @@ export function formatProposeDesignChanges(
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
   const findings = formatChangeFindings(data);
+  if (data.created && data.designIds !== undefined && data.designIds.length > 1) {
+    const ids = data.designIds
+      .map((id, index) => `design ${index + 1}: ${JSON.stringify(id)}`)
+      .join(', ');
+    const what = data.copy === true ? 'copies of the open design' : 'new designs';
+    return `The reader made ${data.designIds.length} ${what} (${JSON.stringify(summary)}), and the bin designer opened the first. Their ids, in the order of the call (the first design, then each design of more): ${ids}. To link placed bins to them, call propose_changes with set.design on each bin.${pockets}${findings}`;
+  }
   if (data.created) {
     const id = data.designId === undefined ? '' : `, with the id ${JSON.stringify(data.designId)}`;
     if (data.copy === true) {

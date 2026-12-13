@@ -1,7 +1,11 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { ChangeChecks, ProposeBaseplateChangesData } from '@/agent/contract';
 import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
-import type { DrawerShiftContext, SettingDiff } from '@/agent/changes/baseplateChanges';
+import type {
+  DrawerShiftContext,
+  LowProfileContext,
+  SettingDiff,
+} from '@/agent/changes/baseplateChanges';
 import { sameSettings } from '@/agent/changes/settingsPatch';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
@@ -49,8 +53,30 @@ const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
   gridUnitMmY: effectiveGridUnitMmY(layout),
 });
 
+export type LowProfileRule = (layout: Layout, params: StoredBaseplateParams) => boolean;
+
+const noSnapClip: LowProfileRule = (_layout, params) =>
+  params.connectorNubs !== true || params.connectorStyle !== 'snapClip';
+
+let lowProfileRule: LowProfileRule = noSnapClip;
+
+export function registerLowProfileRule(rule: LowProfileRule | null): void {
+  lowProfileRule = rule ?? noSnapClip;
+}
+
+const lowProfileContextOf = (layout: Layout): LowProfileContext => ({
+  lowProfileBase: layout.lowProfileBase,
+  snapClipFits: (params) => lowProfileRule(layout, params),
+});
+
 const prepareOn = (layout: Layout, input: unknown) =>
-  prepareBaseplateChanges(settingsOf(layout), input, layout.drawer, shiftContextOf(layout));
+  prepareBaseplateChanges(
+    settingsOf(layout),
+    input,
+    layout.drawer,
+    shiftContextOf(layout),
+    lowProfileContextOf(layout)
+  );
 
 // An Apply that has written must still answer, so a throw reads as checks that did not run.
 function checksOf(
@@ -192,15 +218,24 @@ export function applyBaseplateCall(
   const before = open.layout;
   const writeParams = !sameSettings(before.baseplateParams, prepared.params);
   const shift = shiftUpdate(before, prepared.shift);
-  if (!writeParams && shift === null) {
+  const lowProfile =
+    prepared.lowProfileBase === undefined ||
+    prepared.lowProfileBase === (before.lowProfileBase === true)
+      ? null
+      : prepared.lowProfileBase;
+  if (!writeParams && shift === null && lowProfile === null) {
     return Promise.resolve(refusal('The settings already have these values. Nothing changed.'));
   }
   const topStep = useHistoryStore.getState().past.at(-1);
   const landed = batch(() => {
     if (writeParams) mutations.setBaseplateParams(prepared.params);
-    if (shift === null) return true;
-    mutations.updateDrawer(shift);
-    return restoreKeptBins(before, mutations);
+    let kept = true;
+    if (shift !== null) {
+      mutations.updateDrawer(shift);
+      kept = restoreKeptBins(before, mutations);
+    }
+    if (lowProfile !== null) mutations.setLowProfileBase(lowProfile);
+    return kept;
   });
   const after = useLayoutStore.getState().layout;
   if (after === before) {

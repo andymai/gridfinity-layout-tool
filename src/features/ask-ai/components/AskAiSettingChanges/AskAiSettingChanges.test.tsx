@@ -117,6 +117,61 @@ describe('AskAiSettingChanges', () => {
     expect(screen.queryByText(/found nothing/)).not.toBeInTheDocument();
   });
 
+  it('lists the Low-profile base under its panel label, with what it does to each bin', () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ baseplateParams: DEFAULT_BASEPLATE_PARAMS }),
+      activeLayoutId: layoutId('desk'),
+    });
+    const set = [{ path: 'lowProfileBase', value: true }];
+    render(
+      <AskAiSettingChanges
+        call={{
+          ...call(),
+          data: {
+            tool: 'baseplate',
+            input: { summary: 'Low', set },
+            layoutId: 'desk',
+            changes: [{ path: 'lowProfileBase', from: false, to: true }],
+            params: {},
+          },
+        }}
+        previewing={false}
+      />
+    );
+    expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+    expect(screen.getByText(/Bins get 1.1mm more room inside/)).toBeInTheDocument();
+  });
+
+  it('does not promise more room when it turns the Low-profile base off', () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ baseplateParams: DEFAULT_BASEPLATE_PARAMS, lowProfileBase: true }),
+      activeLayoutId: layoutId('desk'),
+    });
+    const set = [{ path: 'lowProfileBase', value: false }];
+    render(
+      <AskAiSettingChanges
+        call={{
+          ...call(),
+          data: {
+            tool: 'baseplate',
+            input: { summary: 'Standard', set },
+            layoutId: 'desk',
+            changes: [{ path: 'lowProfileBase', from: true, to: false }],
+            params: {},
+          },
+        }}
+        previewing={false}
+      />
+    );
+    expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+    expect(screen.queryByText(/Bins get 1.1mm more room inside/)).not.toBeInTheDocument();
+  });
+
+  it('says nothing about bins for a change that leaves the Low-profile base', () => {
+    render(<AskAiSettingChanges call={call()} previewing={false} />);
+    expect(screen.queryByText(/Bins get 1.1mm more room inside/)).not.toBeInTheDocument();
+  });
+
   it('says when the changes cannot apply here', () => {
     render(<AskAiSettingChanges call={call(true)} previewing={false} />);
     expect(screen.queryByText(/shows these changes/)).not.toBeInTheDocument();

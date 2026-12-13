@@ -42,8 +42,12 @@ interface AppCode {
   buildPlanLayout(input: PlanLayoutInput): { ok: boolean; value?: { layout: AppLayout } };
   summarizeLayout(layout: AppLayout): MyLayoutData;
   /** The design's read, open in the bin designer, as the panel sends it. */
-  readDesign(design: AppDesign, layout: AppLayout | null): MyDesignData;
-  listDesigns(design: AppDesign, layout: AppLayout | null): MyDesignsData;
+  readDesign(design: AppDesign, layout: AppLayout | null, open?: boolean): MyDesignData;
+  listDesigns(
+    design: AppDesign,
+    layout: AppLayout | null,
+    others?: readonly AppDesign[]
+  ): MyDesignsData;
   readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
   prepareChanges(
     open: { id: string; layout: AppLayout; plan?: true } | null,
@@ -52,7 +56,12 @@ interface AppCode {
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
-  withBaseplate(layout: AppLayout, params: unknown, shift?: GridShift): AppLayout;
+  withBaseplate(
+    layout: AppLayout,
+    params: unknown,
+    shift?: GridShift,
+    lowProfileBase?: boolean
+  ): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
@@ -143,6 +152,7 @@ export type PreparedDesign =
       name: string | null;
       params: Record<string, unknown>;
       changes: readonly unknown[];
+      more?: readonly { name: string; params: Record<string, unknown> }[];
     }
   | { kind: 'refused'; data: ProposeDesignChangesData };
 
@@ -185,7 +195,7 @@ interface LayoutCheckCode {
 }
 
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown; shift?: GridShift }
+  | { kind: 'preview'; params: unknown; shift?: GridShift; lowProfileBase?: boolean }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
@@ -193,7 +203,11 @@ interface BaseplateCode {
     stored: unknown,
     input: unknown,
     drawer?: unknown,
-    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number }
+    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number },
+    lowProfileContext?: {
+      lowProfileBase: boolean | undefined;
+      snapClipFits: (params: unknown) => boolean;
+    }
   ): PreparedBaseplate;
 }
 
@@ -225,6 +239,8 @@ const SETTINGS = [
 ];
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 const RENAME = 'src/agent/reader/renameItem.ts';
+const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
+const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
   summarizeDesign(
@@ -281,6 +297,7 @@ export function appCode(): Promise<AppCode> {
       stored,
       findingDiff,
       rename,
+      plateDomain,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -292,6 +309,7 @@ export function appCode(): Promise<AppCode> {
         ...SETTINGS,
         FINDING_DIFF,
         RENAME,
+        BASEPLATE_DOMAIN,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -315,6 +333,9 @@ export function appCode(): Promise<AppCode> {
       { printerSettingsFrom(stored: unknown): unknown },
       { addedFindings(before: readonly Membered[], after: readonly Membered[]): Membered[] },
       RenameCode,
+      {
+        lowProfileConnectorsFit(layout: unknown, params: unknown, nozzleSizeMm: number): boolean;
+      },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -333,6 +354,7 @@ export function appCode(): Promise<AppCode> {
       drawer: Readonly<Record<string, unknown>>;
       gridUnitMm: number;
       gridUnitMmY?: number;
+      lowProfileBase?: boolean;
     };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
@@ -344,11 +366,16 @@ export function appCode(): Promise<AppCode> {
     return {
       buildPlanLayout: plan.buildPlanLayout,
       summarizeLayout: readers.summarizeLayout,
-      readDesign: (design, layout) =>
-        designs.summarizeDesign(open(design), { open: true, modified: MODIFIED, layout }),
-      listDesigns: (design, layout) =>
+      readDesign: (design, layout, isOpen = true) =>
+        designs.summarizeDesign(open(design), { open: isOpen, modified: MODIFIED, layout }),
+      listDesigns: (design, layout, others = []) =>
         designs.summarizeDesigns(
-          [{ id: design.id, name: design.name, updatedAt: MODIFIED, params: params(design) }],
+          [design, ...others].map((saved) => ({
+            id: saved.id,
+            name: saved.name,
+            updatedAt: MODIFIED,
+            params: params(saved),
+          })),
           open(design),
           layout
         ),
@@ -367,16 +394,24 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
+          },
+          {
+            lowProfileBase: plain.lowProfileBase,
+            snapClipFits: (proposed) =>
+              plateDomain.lowProfileConnectorsFit(plain, proposed, EVAL_NOZZLE_MM),
           }
         );
       },
-      withBaseplate: (layout, params, shift) => {
+      withBaseplate: (layout, params, shift, lowProfileBase) => {
         const plain = layout as unknown as Plain;
         const drawer =
           shift === undefined
             ? plain.drawer
             : { ...plain.drawer, gridShiftX: shift.x, gridShiftY: shift.y };
-        return { ...plain, baseplateParams: params, drawer } as unknown as AppLayout;
+        const next: Plain = { ...plain, baseplateParams: params, drawer };
+        if (lowProfileBase === true) next.lowProfileBase = true;
+        if (lowProfileBase === false) delete next.lowProfileBase;
+        return next as unknown as AppLayout;
       },
       withOutline: (layout, vertices) => {
         const plain = layout as unknown as Plain;
@@ -496,6 +531,34 @@ export const TOOL_PLAN: PlanLayoutInput = {
     { label: 'Washers', width: 1, depth: 1, height: 3, category: 'Screws' },
     { label: 'Nuts', width: 1, depth: 1, height: 3, category: 'Screws' },
     { label: 'Hex keys', width: 3, depth: 2, height: 3, category: 'Tools' },
+  ],
+};
+
+export function createdDesigns(
+  name: string | null,
+  settings: Readonly<Record<string, unknown>>,
+  more: readonly { name: string; params: Record<string, unknown> }[] = []
+): [AppDesign, ...AppDesign[]] {
+  return [
+    { id: 'new-design', name: name ?? 'Untitled', settings },
+    ...more.map((design, index) => ({
+      id: `new-design-${index + 2}`,
+      name: design.name,
+      settings: design.params,
+    })),
+  ];
+}
+
+export const THREE_SIZES: PlanLayoutInput = {
+  title: 'Craft drawer',
+  grid: { width: 6, depth: 4, height: 9 },
+  categories: ['Craft'],
+  bins: [
+    { label: 'Beads', width: 1, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Buttons', width: 1, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Thread', width: 2, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Ribbon', width: 2, depth: 1, height: 3, category: 'Craft' },
+    { label: 'Scissors', width: 2, depth: 2, height: 3, category: 'Craft' },
   ],
 };
 

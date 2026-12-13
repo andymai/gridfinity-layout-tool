@@ -310,4 +310,52 @@ describe('the baseplate adapter', () => {
       previewGridShift: null,
     });
   });
+
+  const lowProfileCall = (set: { path: string; value: unknown }[]) => ({
+    id: 'b',
+    kind: 'change' as const,
+    title: 'Low',
+    preview: null,
+    data: {
+      tool: 'baseplate',
+      input: { summary: 'Low', set },
+      layoutId: 'desk',
+      changes: [],
+      params: null,
+    },
+    unavailable: false,
+  });
+
+  it('previews a Low-profile base with the plate settings, and ends both', () => {
+    baseplateAdapter.preview?.(
+      lowProfileCall([
+        { path: 'magnetHoles', value: true },
+        { path: 'lowProfileBase', value: true },
+      ])
+    );
+    const page = useBaseplatePageStore.getState();
+    expect(page.previewParams).toMatchObject({ magnetHoles: true });
+    expect(page.previewLowProfile).toBe(true);
+    baseplateAdapter.clearPreview?.();
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      previewParams: null,
+      previewLowProfile: null,
+    });
+  });
+
+  it('shows no Low-profile base under snap clips that a low plate cannot hold', () => {
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          magnetHoles: false,
+          connectorNubs: true,
+          connectorStyle: 'snapClip',
+        },
+      },
+    }));
+    baseplateAdapter.preview?.(lowProfileCall([{ path: 'lowProfileBase', value: true }]));
+    expect(useBaseplatePageStore.getState().previewLowProfile).toBeNull();
+  });
 });

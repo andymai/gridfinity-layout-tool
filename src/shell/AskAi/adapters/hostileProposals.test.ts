@@ -111,6 +111,10 @@ function countedMutations(): Mutations {
       counts.writes += 1;
       return real.setBaseplateParams(...args);
     },
+    setLowProfileBase: (...args) => {
+      counts.writes += 1;
+      return real.setLowProfileBase(...args);
+    },
     updateBin: (...args) => {
       counts.writes += 1;
       return real.updateBin(...args);
@@ -380,6 +384,7 @@ const baseplateSubject: HostileSubject = {
     },
     { path: 'splitOverride', value: { cols: [4, 6], rows: [3, 5] } },
     { path: 'gridShiftX', value: 4 },
+    { path: 'lowProfileBase', value: true },
   ],
   input: settingsInput({}),
   named: settingNamed,
@@ -404,7 +409,11 @@ const baseplateSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     useHistoryStore.getState().clear();
-    useBaseplatePageStore.setState({ previewParams: null, previewGridShift: null });
+    useBaseplatePageStore.setState({
+      previewParams: null,
+      previewGridShift: null,
+      previewLowProfile: null,
+    });
     openLayout(
       createTestLayout({
         baseplateParams: plate,
@@ -659,6 +668,20 @@ const newDesignSubject: HostileSubject = {
   retarget: undefined,
 };
 
+const moreDesignsSubject: HostileSubject = {
+  ...newDesignSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (more designs)`,
+  named: () => 'more.0.set.0',
+  input: (edits, extra = {}) => ({
+    summary: 'Change it',
+    target: 'new',
+    name: 'Spice tray',
+    set: [{ path: 'height', value: 6 }],
+    more: [{ name: 'Spice tray 2', set: edits }],
+    ...extra,
+  }),
+};
+
 const copySubject: HostileSubject = {
   ...designSubject,
   name: `${PROPOSE_DESIGN_CHANGES} (copy)`,
@@ -893,6 +916,7 @@ describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(newDesignSubject);
+describeHostileProposals(moreDesignsSubject);
 describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
 describeHostileProposals(designPocketsSubject);

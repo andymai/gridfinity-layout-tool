@@ -33,6 +33,8 @@ export const settingChange = z
   .strict();
 export type SettingChange = z.infer<typeof settingChange>;
 
+export const MAX_SETTING_CHANGES = 40;
+
 export const proposeBaseplateChangesInput = z
   .object({
     summary: z
