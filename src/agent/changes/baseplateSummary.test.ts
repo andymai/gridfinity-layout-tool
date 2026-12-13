@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { DrawerOutline, Layout } from '@/core/types';
 import { gridUnits, mm } from '@/core/types';
+import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { createTestLayout } from '@/test/testUtils';
 import { formatReadMyBaseplate, myBaseplateData } from '../contract/designReader';
@@ -75,5 +76,25 @@ describe('summarizeBaseplate grid shift', () => {
     });
     expect(plate).not.toHaveProperty('gridShift');
     expect(formatReadMyBaseplate({ baseplate: plate })).not.toContain('gridShift');
+  });
+});
+
+describe('summarizeBaseplate low-profile base', () => {
+  it('reports a low-profile base and what it does', () => {
+    const plate = myBaseplateData.parse(
+      summarizeBaseplate(createTestLayout({ lowProfileBase: true }))
+    );
+    expect(plate.lowProfileBase).toBe(true);
+    const text = formatReadMyBaseplate({ baseplate: plate });
+    expect(text).toContain(
+      `Low-profile base: on. The baseplate is ${LOW_PROFILE_BAND_CUT_MM} mm lower, and each bin gains ${LOW_PROFILE_BAND_CUT_MM} mm of room inside at the same height.`
+    );
+    expect(text).toContain('Standard bins still fit');
+  });
+
+  it('says nothing of a low-profile base when it is off', () => {
+    const plate = summarizeBaseplate(createTestLayout());
+    expect(plate).not.toHaveProperty('lowProfileBase');
+    expect(formatReadMyBaseplate({ baseplate: plate })).not.toContain('Low-profile');
   });
 });
