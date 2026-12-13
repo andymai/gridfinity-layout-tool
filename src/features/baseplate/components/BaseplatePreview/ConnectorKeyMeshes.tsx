@@ -24,7 +24,7 @@ import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
 import { buildFullParams } from '../../utils/buildFullParams';
 import { computeSeamJunctions } from '../../utils/connectorKeys';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
-import { useShownLowProfileBase } from '../../hooks/useShownLowProfileBase';
+import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
 import {
   PUZZLE_NECK_HALF,
   PUZZLE_NECK_PROTRUSION,

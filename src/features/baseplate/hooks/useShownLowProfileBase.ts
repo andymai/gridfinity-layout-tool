@@ -1,5 +1,5 @@
 import { useLayoutStore } from '@/core/store/layout';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 
 export function useShownLowProfileBase(): boolean | undefined {
   const preview = useBaseplatePageStore((s) => s.previewLowProfile);

@@ -15,7 +15,7 @@ import { STACK_PRINT_DEFAULT_COPIES, effectiveGridUnitMmY } from '@/core/types';
 import { MESH_MATERIAL_PROPS, EDGE_MATERIAL_PROPS } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import { useShownLowProfileBase } from '../../hooks/useShownLowProfileBase';
+import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
 import { buildFullParams } from '../../utils/buildFullParams';
 import { pieceToBaseplateParams, bodyParamsForDetach } from '../../utils/splitPlanner';
 import {

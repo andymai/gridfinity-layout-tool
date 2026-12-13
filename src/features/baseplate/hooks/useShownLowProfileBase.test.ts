@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
 import { resetAllStores } from '@/test/testUtils';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { useShownLowProfileBase } from './useShownLowProfileBase';
+import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
 
 beforeEach(() => {
   resetAllStores();

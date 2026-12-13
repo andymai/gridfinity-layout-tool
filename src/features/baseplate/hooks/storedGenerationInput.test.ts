@@ -7,7 +7,10 @@ import { gridUnits, mm } from '@/core/types';
 import { buildFullParams } from '../utils/buildFullParams';
 import { layoutGenerationInput } from '../utils/layoutGenerationInput';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { setBaseplatePreview, useBaseplatePageStore } from '../store/baseplatePageStore';
+import {
+  setBaseplatePreview,
+  useBaseplatePageStore,
+} from '@/features/baseplate/store/baseplatePageStore';
 import { storedGenerationInput } from './storedGenerationInput';
 
 describe('storedGenerationInput', () => {
