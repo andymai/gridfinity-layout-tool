@@ -45,24 +45,53 @@ const SUPPORTED_LOCALES = [
   'cs',
   'ko',
 ] as const;
-type Locale = (typeof SUPPORTED_LOCALES)[number];
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
 const DEFAULT_LOCALE: Locale = 'en';
 
-const LOCALE_LABELS: Record<Locale, { lang: string; openTool: string; siteName: string }> = {
-  en: { lang: 'en', openTool: 'Open Tool', siteName: 'Gridfinity Layout Tool' },
-  de: { lang: 'de', openTool: 'Tool öffnen', siteName: 'Gridfinity Layout Tool' },
-  fr: { lang: 'fr', openTool: 'Ouvrir l’outil', siteName: 'Gridfinity Layout Tool' },
-  es: { lang: 'es', openTool: 'Abrir herramienta', siteName: 'Gridfinity Layout Tool' },
-  'pt-BR': { lang: 'pt-BR', openTool: 'Abrir ferramenta', siteName: 'Gridfinity Layout Tool' },
-  nl: { lang: 'nl', openTool: 'Tool openen', siteName: 'Gridfinity Layout Tool' },
-  sv: { lang: 'sv', openTool: 'Öppna verktyget', siteName: 'Gridfinity Layout Tool' },
-  nb: { lang: 'nb', openTool: 'Åpne verktøy', siteName: 'Gridfinity Layout Tool' },
-  uk: { lang: 'uk', openTool: 'Відкрити інструмент', siteName: 'Gridfinity Layout Tool' },
-  pl: { lang: 'pl', openTool: 'Otwórz narzędzie', siteName: 'Gridfinity Layout Tool' },
-  'zh-CN': { lang: 'zh-CN', openTool: '打开工具', siteName: 'Gridfinity Layout Tool' },
-  cs: { lang: 'cs', openTool: 'Otevřít nástroj', siteName: 'Gridfinity Layout Tool' },
-  ko: { lang: 'ko', openTool: '도구 열기', siteName: 'Gridfinity Layout Tool' },
+const SITE_NAME = 'Gridfinity Layout Tool';
+
+const LOCALE_LABELS: Record<
+  Locale,
+  { lang: string; openTool: string; siteName: string; updated: string }
+> = {
+  en: { lang: 'en', openTool: 'Open Tool', siteName: SITE_NAME, updated: 'Updated' },
+  de: { lang: 'de', openTool: 'Tool öffnen', siteName: SITE_NAME, updated: 'Aktualisiert' },
+  fr: { lang: 'fr', openTool: 'Ouvrir l’outil', siteName: SITE_NAME, updated: 'Mis à jour le' },
+  es: { lang: 'es', openTool: 'Abrir herramienta', siteName: SITE_NAME, updated: 'Actualizado' },
+  'pt-BR': {
+    lang: 'pt-BR',
+    openTool: 'Abrir ferramenta',
+    siteName: SITE_NAME,
+    updated: 'Atualizado em',
+  },
+  nl: { lang: 'nl', openTool: 'Tool openen', siteName: SITE_NAME, updated: 'Bijgewerkt' },
+  sv: { lang: 'sv', openTool: 'Öppna verktyget', siteName: SITE_NAME, updated: 'Uppdaterad' },
+  nb: { lang: 'nb', openTool: 'Åpne verktøy', siteName: SITE_NAME, updated: 'Oppdatert' },
+  uk: { lang: 'uk', openTool: 'Відкрити інструмент', siteName: SITE_NAME, updated: 'Оновлено' },
+  pl: { lang: 'pl', openTool: 'Otwórz narzędzie', siteName: SITE_NAME, updated: 'Zaktualizowano' },
+  'zh-CN': { lang: 'zh-CN', openTool: '打开工具', siteName: SITE_NAME, updated: '更新于' },
+  cs: { lang: 'cs', openTool: 'Otevřít nástroj', siteName: SITE_NAME, updated: 'Aktualizováno' },
+  ko: { lang: 'ko', openTool: '도구 열기', siteName: SITE_NAME, updated: '업데이트' },
 };
+
+export function renderUpdatedDate(isoDate: string | undefined, locale: Locale): string {
+  if (isoDate === undefined) return '';
+  const labels = LOCALE_LABELS[locale];
+  const formatted = new Intl.DateTimeFormat(labels.lang, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+  return `<p class="content-updated">${escapeHtml(labels.updated)} <time datetime="${escapeHtml(isoDate)}">${escapeHtml(formatted)}</time></p>`;
+}
+
+export function insertAfterFirstH1(html: string, snippet: string): string {
+  if (snippet === '') return html;
+  const closeTag = '</h1>';
+  const index = html.indexOf(closeTag);
+  if (index === -1) return `${snippet}${html}`;
+  const end = index + closeTag.length;
+  return `${html.slice(0, end)}${snippet}${html.slice(end)}`;
+}
 
 const FAQ_HEADING: Record<Locale, string> = {
   en: 'Frequently Asked Questions',
@@ -547,6 +576,7 @@ function generateHtml(
                 })),
               }
             : {}),
+          ...(dateModified ? { dateModified } : {}),
           author: {
             '@type': 'Person',
             name: 'Andy Aragon',
@@ -754,7 +784,7 @@ ${languageSwitcherHtml}    <a href="${escapeHtml(navCta?.href ?? homeUrl)}" clas
 
   <!-- Main Content -->
   <main id="main-content" class="content-page content-body">
-${breadcrumbsHtml}${content}${faqsHtml}
+${insertAfterFirstH1(`${breadcrumbsHtml}${content}`, renderUpdatedDate(dateModified, locale))}${faqsHtml}
   </main>
 
   <!-- Footer -->
@@ -1195,4 +1225,4 @@ function build(): void {
   console.log(`\n✓ Built ${entries.length} content page(s) across ${localesBySlug.size} slug(s)`);
 }
 
-build();
+if (process.argv[1]?.endsWith('build-content.ts')) build();
