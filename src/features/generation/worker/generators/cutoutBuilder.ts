@@ -2263,6 +2263,11 @@ function clipToInterior(
   floorZ = 0
 ): Shape3D[] {
   if (shapes.length === 0) return [];
+  // A fill thinner than the floor every pocket keeps has no room for one.
+  if (boxHeight - floorZ <= 1e-6) {
+    for (const s of shapes) s.delete();
+    return [];
+  }
   let clipBoundary: Shape3D;
   try {
     // A tapered bin's wall narrows toward the floor, so the prism below is the
@@ -2613,7 +2618,7 @@ function buildCutoutLabel(
   };
 
   const floorZ = (depth: number): number =>
-    solidSurfaceZ - Math.min(depth, solidSurfaceZ - pocketFloorZ);
+    solidSurfaceZ - Math.min(depth, Math.max(0, solidSurfaceZ - pocketFloorZ));
   const recess = floor === 'recess' && overCavity;
   const split = recess ? effectiveSplit(cutout) : null;
   if (!split) return labelAt(recess ? floorZ(cutout.cutDepth) : solidSurfaceZ);

@@ -181,6 +181,21 @@ describe('pocketFindings', () => {
     expect(JSON.stringify(findings)).not.toContain('gone');
   });
 
+  it('finds no shortfall on a cut through a socketed base', () => {
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      cellMask: undefined,
+      width: 3,
+      depth: 2,
+      height: 6,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true, stackingLip: false },
+      cutouts: [pocket('through', 60, 10, { depthMode: 'through' })],
+    } as never);
+    const findings = pocketFindings(useDesignerStore.getState().params);
+    expect(findings).not.toContainEqual(expect.objectContaining({ code: 'pocketCutShort' }));
+  });
+
   // The fixes that the editor's check list offers, each with a pocket that needs it.
   const fixable: [string, string, () => Cutout][] = [
     ['pocketThinFloor', 'floor', () => pocket('a', 10, 10, { cutDepth: fill() - 0.5 })],

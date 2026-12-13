@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { binDimensions } from '@/shared/types/bin';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
@@ -51,6 +52,12 @@ function seamPocket(overrides: Partial<Cutout>): Cutout {
 function deepSeamPocket(overrides: Partial<Cutout>): Cutout {
   return pocket({ x: 30.55, y: 30.55, cutDepth: 30, ...overrides });
 }
+
+/** The least fill the designer offers: thinner than the floor every pocket keeps. */
+const THINNEST_FILL_MM = 0.5;
+const THIN_FILL_TOP_OFFSET =
+  binDimensions({ ...DEFAULT_BIN_PARAMS, style: 'solid', base: SOCKETED, height: 4 }).wallHeight -
+  THINNEST_FILL_MM;
 
 function assertBridgesSeams(result: MeshData): void {
   for (const [x, y] of [
@@ -209,6 +216,22 @@ export const cutoutDepthModes = [
     forExport: true,
     assert: 'structural',
     customAssert: assertBridgesSeams,
+  }),
+  defineScenario('cutoutDepthModes', 'pocket in a fill thinner than the floor cuts nothing', {
+    params: {
+      style: 'solid',
+      base: SOCKETED,
+      height: 4,
+      cutoutConfig: { topOffset: THIN_FILL_TOP_OFFSET },
+      cutouts: [pocket({})],
+    },
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      const { x, y } = pocketColumn(result, params);
+      const beside = columnCrossings(result, x + POCKET.width, y).at(-1) ?? 0;
+      expect(columnCrossings(result, x, y).at(-1)).toBeCloseTo(beside, 2);
+    },
   }),
   defineScenario('cutoutDepthModes', 'floored pocket keeps its floor above the underside', {
     params: {

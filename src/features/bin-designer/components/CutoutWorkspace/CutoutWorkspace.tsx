@@ -34,7 +34,7 @@ import {
 } from '../panel/CutoutsSection/offBoardCutouts';
 import { computeGrowToFit } from '../panel/CutoutsSection/growBinToFit';
 import { cutoutDepthShortfall } from '../panel/CutoutsSection/cutoutDepthShortfall';
-import { cutoutDepthFrame, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { CutoutCanvas3D } from '../panel/CutoutsSection/renderer';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { CutoutShapeToolbar } from '../panel/CutoutsSection/CutoutShapeToolbar';
@@ -226,11 +226,11 @@ export function CutoutWorkspace() {
     if (isLid) return 0;
     let count = 0;
     for (const c of cutouts) {
-      if (c.hidden === true) continue;
+      if (c.hidden === true || isThroughCut(c, params)) continue;
       if (cutoutDepthShortfall(c, binWidth, binDepth, maxCutDepth)) count++;
     }
     return count;
-  }, [isLid, cutouts, binWidth, binDepth, maxCutDepth]);
+  }, [isLid, cutouts, params, binWidth, binDepth, maxCutDepth]);
 
   const t = useTranslation();
   const { triggerImport: triggerSvgImport } = useSvgImport();
