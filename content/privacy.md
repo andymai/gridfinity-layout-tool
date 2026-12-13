@@ -16,6 +16,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - We collect **anonymous analytics** to improve the app (you can opt out)
 - When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
+- When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
 - **Sign-in is optional.** If you sign in to sync across devices, we collect your name and email from Google or GitHub
@@ -63,6 +64,10 @@ The docs use the same anonymous PostHog ID as the app, which is stored in your b
 ### Server Error Logs
 
 Our server sends its warning and error logs to [PostHog Logs](https://posthog.com/docs/logs). A log holds the error message and details such as a status code or a design ID. It doesn't hold your account ID, your name or your email address. PostHog keeps these logs for 14 days. The analytics setting doesn't turn them off, because the server can't see that setting. The self-hosted Docker image has no server, so it sends no logs.
+
+### Ko-fi Payments
+
+When someone supports the project on [Ko-fi](https://ko-fi.com), our server sends PostHog the amount, the currency and whether it was a subscription payment. It sends no name, email address or message with it. The analytics setting doesn't affect this, because the payment notice comes from Ko-fi, not from your browser.
 
 ### Layout Data
 
@@ -162,7 +167,7 @@ Signed-in users can report a published design, whether or not they have publishe
 
 ## Data We Don't Collect
 
-- Payment information
+- Card or bank details
 - Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites

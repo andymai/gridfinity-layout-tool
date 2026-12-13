@@ -18,6 +18,11 @@ const mocks = vi.hoisted(() => ({
   hget: vi.fn(),
   donorCompareAndSet: vi.fn(),
   hincrby: vi.fn(),
+  captureServerEvent: vi.fn(),
+}));
+
+vi.mock('./_lib/serverEvents.js', () => ({
+  captureServerEvent: mocks.captureServerEvent,
 }));
 
 /** The `supporters:donors` hash, so a repeat payment can read what an earlier one wrote. */
@@ -316,6 +321,79 @@ describe('kofi-webhook', () => {
     );
     expect(mocks.hincrby).toHaveBeenCalledWith('supporters:totals', 'EUR', 300);
     expect(donors.size).toBe(0);
+  });
+
+  describe('the kofi_payment_received event', () => {
+    it('sends one event with only the amount, currency and subscription flags', async () => {
+      await handle(
+        payload({
+          amount: '5.00',
+          currency: 'usd',
+          message: 'thanks!',
+          timestamp: '2026-07-01T13:04:30Z',
+        })
+      );
+      expect(mocks.captureServerEvent).toHaveBeenCalledTimes(1);
+      const [event, distinctId, properties] = mocks.captureServerEvent.mock.calls[0] as [
+        string,
+        string,
+        Record<string, unknown>,
+      ];
+      expect(event).toBe('kofi_payment_received');
+      expect(distinctId).toBe('kofi-webhook');
+      expect(Object.keys(properties).sort()).toEqual([
+        'amount_minor',
+        'currency',
+        'is_first_subscription_payment',
+        'is_subscription_payment',
+      ]);
+      expect(properties).toEqual({
+        amount_minor: 500,
+        currency: 'USD',
+        is_subscription_payment: false,
+        is_first_subscription_payment: null,
+      });
+    });
+
+    it('sends one event for a renewal', async () => {
+      await handle(
+        payload({
+          is_subscription_payment: true,
+          is_first_subscription_payment: false,
+          amount: '3.00',
+          currency: 'EUR',
+        })
+      );
+      expect(mocks.captureServerEvent).toHaveBeenCalledTimes(1);
+      expect(mocks.captureServerEvent).toHaveBeenCalledWith(
+        'kofi_payment_received',
+        'kofi-webhook',
+        {
+          amount_minor: 300,
+          currency: 'EUR',
+          is_subscription_payment: true,
+          is_first_subscription_payment: false,
+        }
+      );
+    });
+
+    it('sends no event for a duplicate delivery', async () => {
+      mocks.set.mockResolvedValue(null);
+      await handle(payload({ amount: '5.00', currency: 'USD' }));
+      expect(mocks.captureServerEvent).not.toHaveBeenCalled();
+    });
+
+    it('sends no event for an invalid verification token', async () => {
+      await handle(payload({ verification_token: 'wrong', amount: '5.00', currency: 'USD' }));
+      expect(mocks.captureServerEvent).not.toHaveBeenCalled();
+    });
+
+    it('sends no event when Redis is unreachable', async () => {
+      mocks.checkRateLimit.mockResolvedValue({ allowed: false, remaining: 0, resetAt: 0 });
+      mocks.ping.mockRejectedValue(new Error('ECONNREFUSED'));
+      await handle(payload({ amount: '5.00', currency: 'USD' }));
+      expect(mocks.captureServerEvent).not.toHaveBeenCalled();
+    });
   });
 
   it.each([
