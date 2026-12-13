@@ -3,6 +3,7 @@ import type { Redis } from 'ioredis';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
 import { logger } from './_lib/logger.js';
+import { captureServerEvent } from './_lib/serverEvents.js';
 import {
   rateLimited,
   serviceUnavailable,
@@ -151,6 +152,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (amountMinor !== null && amountMinor > 0 && currency) {
       await redis.hincrby(supportersTotalsKey(), currency, amountMinor);
     }
+    captureServerEvent('kofi_payment_received', 'kofi-webhook', {
+      amount_minor: amountMinor,
+      currency,
+      is_subscription_payment: payload.is_subscription_payment === true,
+      is_first_subscription_payment:
+        typeof payload.is_first_subscription_payment === 'boolean'
+          ? payload.is_first_subscription_payment
+          : null,
+    });
 
     // Subscription renewals are the same person as the first payment. Skipping
     // them keeps one bin per supporter even if the email is missing (below).
