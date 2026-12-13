@@ -38,6 +38,7 @@ import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
+import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
 import { BaseplateMenuItems, BaseplateSelector } from '../BaseplateSelector';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { generateBaseplateFileName, toNamingParams } from '../../utils/fileNaming';
@@ -168,7 +169,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
   const buildWithShift = useCallback(
-    (shiftX: number, shiftY: number) =>
+    (shiftX: number, shiftY: number, lowProfile: boolean | undefined = lowProfileBase) =>
       buildFullParams(
         baseplateParams,
         drawerWidth,
@@ -182,7 +183,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         gridUnitMmY,
         shiftX,
         shiftY,
-        lowProfileBase
+        lowProfile
       ),
     [
       baseplateParams,
@@ -202,16 +203,28 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     () => buildWithShift(gridShiftX, gridShiftY),
     [buildWithShift, gridShiftX, gridShiftY]
   );
-  // The view draws the plate on screen, so its measurement lines follow a
-  // previewed shift; the file name and export plan stay on the live one.
   const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
-  const viewOutline = useMemo(
+  const shownLowProfileBase = useShownLowProfileBase();
+  const viewParams = useMemo(
     () =>
-      previewGridShift === null
-        ? fullParams.outline
-        : buildWithShift(previewGridShift.x, previewGridShift.y).outline,
-    [buildWithShift, fullParams, previewGridShift]
+      previewGridShift === null && shownLowProfileBase === lowProfileBase
+        ? fullParams
+        : buildWithShift(
+            previewGridShift?.x ?? gridShiftX,
+            previewGridShift?.y ?? gridShiftY,
+            shownLowProfileBase
+          ),
+    [
+      buildWithShift,
+      fullParams,
+      previewGridShift,
+      shownLowProfileBase,
+      lowProfileBase,
+      gridShiftX,
+      gridShiftY,
+    ]
   );
+  const viewOutline = viewParams.outline;
 
   const fileName = useMemo(
     () => generateBaseplateFileName(toNamingParams(fullParams), activeFormat, exportFileNameConfig),
@@ -229,14 +242,14 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     if (!stackEnabled || !tiling) return [];
     const cap = stackHeightCap(
       maxPrintHeightMm,
-      stackedPlateHeightMm(fullParams.lowProfileBase),
+      stackedPlateHeightMm(viewParams.lowProfileBase),
       stackGapMm
     );
-    return planStackPrint(tiling, fullParams, stackCopies, cap, stackMixedSizes);
+    return planStackPrint(tiling, viewParams, stackCopies, cap, stackMixedSizes);
   }, [
     stackEnabled,
     tiling,
-    fullParams,
+    viewParams,
     maxPrintHeightMm,
     stackGapMm,
     stackCopies,

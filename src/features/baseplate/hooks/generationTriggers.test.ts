@@ -48,4 +48,17 @@ describe('selectGenerationTriggers', () => {
     expect(useLayoutStore.getState().layout.drawer.gridShiftX ?? 0).toBe(0);
     expect(selectGenerationTriggers(useLayoutStore.getState(), null, null)).toEqual(live);
   });
+
+  it('takes a previewed low-profile base over the layout one', () => {
+    const live = selectGenerationTriggers(useLayoutStore.getState());
+    expect(live.lowProfileBase).toBe(false);
+    const on = selectGenerationTriggers(useLayoutStore.getState(), null, null, true);
+    expect(on.lowProfileBase).toBe(true);
+    expect(selectGenerationTriggers(useLayoutStore.getState(), null, null, null)).toEqual(live);
+
+    const state = useLayoutStore.getState();
+    useLayoutStore.setState({ layout: { ...state.layout, lowProfileBase: true } });
+    const off = selectGenerationTriggers(useLayoutStore.getState(), null, null, false);
+    expect(off.lowProfileBase).toBe(false);
+  });
 });

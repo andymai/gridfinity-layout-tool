@@ -92,8 +92,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+interface ToolClient {
+  listTools(): Promise<{ tools: unknown[] }>;
+  callTool(call: {
+    name: string;
+    arguments: Record<string, unknown>;
+    _meta?: Record<string, unknown>;
+  }): Promise<unknown>;
+  close(): Promise<void>;
+}
+
 interface SentEvent {
   readonly event: string;
+  readonly session_id?: string;
   readonly properties: Record<string, unknown>;
   readonly options?: Record<string, unknown>;
 }
@@ -111,24 +122,24 @@ function holdPostHogBatches(): SentEvent[] {
       batch: SentEvent[];
     };
     sent.push(...batch);
-    return new Response('{}', { status: 200 });
+    return new Response('{"results":{}}');
   });
   return sent;
 }
 
-async function connect(): Promise<Client> {
+async function connect(headers?: Record<string, string>): Promise<Client> {
   const client = new Client(
     { name: 'test-client', version: '1.0.0' },
     { versionNegotiation: { mode: 'auto' } }
   );
-  await client.connect(new StreamableHTTPClientTransport(url));
+  await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers } }));
   return client;
 }
 
 // The v1 SDK client: it opens with `initialize` and speaks 2025-11-25.
-async function connectLegacy(): Promise<LegacyClient> {
+async function connectLegacy(headers?: Record<string, string>): Promise<LegacyClient> {
   const client = new LegacyClient({ name: 'legacy-client', version: '1.0.0' });
-  await client.connect(new LegacyTransport(url));
+  await client.connect(new LegacyTransport(url, { requestInit: { headers } }));
   return client;
 }
 
@@ -346,47 +357,118 @@ describe('the MCP server', () => {
   });
 
   it('sends no events past the daily event ceiling', async () => {
-    mocks.count = 2_000;
-    const client = await connect();
-    await client.callTool({
-      name: 'drawer_fit',
-      arguments: { widthMm: 300, depthMm: 200 },
-    });
-    await client.close();
-    expect(mocks.events).toEqual([]);
-  });
-
-  it('sends PostHog a $mcp_tool_call without payloads, and leaves tools and results as they are', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'b0a1d2e3f4');
-    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', '');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
     const sent = holdPostHogBatches();
-    const listAndCall = async () => {
+    const callFit = async () => {
       const client = await connect();
-      const { tools } = await client.listTools();
-      const fit = await client.callTool({
+      await client.callTool({
         name: 'drawer_fit',
         arguments: { widthMm: 300, depthMm: 200 },
       });
       await client.close();
-      return { tools, fit };
     };
-    const untracked = await listAndCall();
-    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
-    const tracked = await listAndCall();
-
-    expect(tracked).toEqual(untracked);
+    mocks.count = 2_000;
+    await callFit();
+    expect(mocks.events).toEqual([]);
+    // A call under the ceiling flushes after the one above, so its event is the only one.
+    mocks.count = 0;
+    await callFit();
     await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
-    const call = sent.find((e) => e.event === '$mcp_tool_call');
-    expect(call?.properties).toMatchObject({
-      $mcp_tool_name: 'drawer_fit',
-      $mcp_is_error: false,
-      $mcp_server_name: 'gridfinity-layout-tool',
-      $mcp_server_build: 'b0a1d2e3f4',
+    expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
+  });
+
+  it.each([
+    // 2026-07-28 has no protocol session, so its list and its call are two.
+    { era: '2026-07-28', open: connect, clientName: 'test-client', sessions: 2 },
+    { era: '2025-11-25', open: connectLegacy, clientName: 'legacy-client', sessions: 1 },
+  ] satisfies {
+    era: string;
+    open: (headers: Record<string, string>) => Promise<ToolClient>;
+    clientName: string;
+    sessions: number;
+  }[])(
+    'sends PostHog each tool call on $era without payloads, and leaves tools and results as they are',
+    async ({ open, clientName, sessions }) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'b0a1d2e3f4');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', '');
+      const sent = holdPostHogBatches();
+      const listAndCall = async () => {
+        // With this User-Agent, the SDK takes the call's chat ID as its session.
+        const client = await open({ 'User-Agent': 'claude-code/2.1.0' });
+        const { tools } = await client.listTools();
+        const fit = await client.callTool({
+          name: 'drawer_fit',
+          arguments: { widthMm: 300, depthMm: 200 },
+          _meta: { 'com.anthropic/session': 'chat-7f3a' },
+        });
+        await client.close();
+        return { tools, fit };
+      };
+      const untracked = await listAndCall();
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const tracked = await listAndCall();
+
+      expect(tracked).toEqual(untracked);
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      const call = sent.find((e) => e.event === '$mcp_tool_call');
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'drawer_fit',
+        $mcp_is_error: false,
+        $mcp_client_name: clientName,
+        $mcp_server_name: 'gridfinity-layout-tool',
+        $mcp_server_build: 'b0a1d2e3f4',
+      });
+      expect(call?.options).toEqual({ process_person_profile: false });
+      expect(call?.properties).not.toHaveProperty('$mcp_parameters');
+      expect(call?.properties).not.toHaveProperty('$mcp_response');
+      expect(new Set(sent.map((e) => e.session_id)).size).toBe(sessions);
+    }
+  );
+
+  it('sends PostHog no caller text, error text or User-Agent comment', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+    const sent = holdPostHogBatches();
+    const client = await connect({
+      'User-Agent': 'claude-code/2.1.0 (external, cli)',
+      'X-Anthropic-Client': 'claude-code/2.1.0 (cli)',
     });
-    expect(call?.options).toEqual({ process_person_profile: false });
-    expect(call?.properties).not.toHaveProperty('$mcp_parameters');
-    expect(call?.properties).not.toHaveProperty('$mcp_response');
+    const fails = () => undefined;
+    await client.callTool({ name: 'alice@example.com plan', arguments: {} }).catch(fails);
+    await client
+      .callTool({
+        name: 'print_estimate',
+        arguments: { bins: [{ width: 1, depth: 1, height: 1 }] },
+      })
+      .catch(fails);
+    await client.readResource({ uri: 'ui://gridfinity-layout-tool/plan-map' });
+    await client.readResource({ uri: 'file:///home/alice/notes.txt' }).catch(fails);
+    await client.close();
+
+    const named = (event: string) => sent.filter((e) => e.event === event);
+    await vi.waitFor(() => expect(named('$mcp_resource_read')).toHaveLength(2));
+    expect(named('$mcp_unknown_tool')[0]?.properties).toMatchObject({
+      $mcp_tool_name: 'unknown',
+      $mcp_resource_name: 'unknown',
+    });
+    expect(named('$mcp_tool_call')[0]?.properties).toMatchObject({
+      $mcp_tool_name: 'print_estimate',
+      $mcp_is_error: true,
+      $mcp_error_message: 'Tool print_estimate returned an error',
+    });
+    expect(named('$mcp_resource_read').map((e) => e.properties.$mcp_resource_name)).toEqual(
+      expect.arrayContaining(['ui://gridfinity-layout-tool/plan-map', 'unknown'])
+    );
+    expect(named('$exception')).toEqual([]);
+    for (const { properties } of sent) {
+      expect(properties).toMatchObject({
+        $mcp_client_user_agent: 'claude-code/2.1.0',
+        $mcp_vendor_client: 'claude-code/2.1.0',
+      });
+    }
+    expect(JSON.stringify(sent)).not.toMatch(/alice|external/);
   });
 
   it('refuses a batch, so one request is at most one tool call', async () => {

@@ -691,6 +691,7 @@ describe('toolToOpen', () => {
     expect(toolToOpen([call('propose_changes')])).toBe('layout');
     expect(toolToOpen([call('propose_baseplate_changes')])).toBe('baseplate');
     expect(toolToOpen([call('read_my_design'), newDesign])).toBe('designer');
+    expect(toolToOpen([call('propose_design_changes', { target: 'copy' })])).toBe('designer');
   });
 
   it('names no tool for a change to the open design, which the reader opens', () => {

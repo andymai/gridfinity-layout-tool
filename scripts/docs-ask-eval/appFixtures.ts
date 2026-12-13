@@ -120,7 +120,7 @@ interface BoardCode {
 export type PreparedDesign =
   | {
       kind: 'preview';
-      target: 'open' | 'new';
+      target: 'open' | 'new' | 'copy';
       name: string | null;
       params: Record<string, unknown>;
       changes: readonly unknown[];

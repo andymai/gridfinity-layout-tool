@@ -6100,6 +6100,7 @@
   "askAi.change.building": "수납통 디자이너가 미리보기를 만들고 있습니다.",
   "askAi.change.buildFailed": "미리보기를 만들지 못했습니다: {reason}",
   "askAi.change.newDesign": "새 디자인: “{name}”",
+  "askAi.change.copyDesign": "“{source}”의 사본: “{name}”",
   "askAi.change.previewingPockets": "빈 디자이너에 변경 사항이 표시되고, 컷아웃 편집기가 포켓을 고스트로 표시합니다.",
   "askAi.change.findingsTitle": "변경된 디자인 검사",
   "askAi.change.findingProblem": "문제: {label}",

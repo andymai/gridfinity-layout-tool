@@ -656,6 +656,13 @@ const newDesignSubject: HostileSubject = {
   retarget: undefined,
 };
 
+const copySubject: HostileSubject = {
+  ...designSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (copy)`,
+  input: settingsInput({ target: 'copy', name: 'Screw bin 2' }),
+  otherTargets: [{ target: 'd2' }, { name: 'x'.repeat(10_000) }],
+};
+
 /** A solid design with two pockets on its floor and room for a tool set, for pocket changes. */
 async function openPockets(): Promise<void> {
   await openDesign();
@@ -814,5 +821,6 @@ describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(newDesignSubject);
+describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
 describeHostileProposals(designPocketsSubject);
