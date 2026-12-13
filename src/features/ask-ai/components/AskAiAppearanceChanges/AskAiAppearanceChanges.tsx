@@ -6,6 +6,8 @@ import { isLayoutDefault, isPreviewable } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useAppearancePreviewShown } from '@/shared/hooks/appearancePreview';
+import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
+import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { catalogSettings } from '../../utils/appearanceCalls';
 import type { AppearanceCallData } from '../../utils/appearanceCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
@@ -26,7 +28,9 @@ export function AskAiAppearanceChanges({
   const t = useTranslation();
   const shown = useAppearancePreviewShown();
   // The settings can change while the card waits, so the rows follow them, as Apply does.
-  const live = useSettingsStore(useShallow((s) => catalogSettings(s.settings)));
+  const settings = useSettingsStore((s) => s.settings);
+  const spaceMouse = useSpaceMouseStore(useShallow(spaceMouseCatalogValues));
+  const live = useMemo(() => catalogSettings(settings, spaceMouse), [settings, spaceMouse]);
   const data = call.data as AppearanceCallData | null;
   const now = useMemo(() => prepareAppearanceChanges(live, data?.input), [live, data]);
   const changes = now.kind === 'preview' ? now.changes : (data?.changes ?? []);

@@ -13,14 +13,11 @@ import type { ChangeGroup } from '../../utils/changeGroups';
 import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
 import type { ChangePreview, GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
-import { runChangeCheck } from '../../utils/browserCalls';
+import { cardLayout, runChangeCheck } from '../../utils/browserCalls';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { findingRows } from '../../utils/findingRows';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 import { AskAiGlyph } from '../AskAiGlyph';
-
-const layoutOf = (call: PreparedCall): string | null =>
-  (call.data as ChangeCallData | null)?.layoutId ?? null;
 
 const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }> = {
   add: { paths: ['M8 3v10M3 8h10'], tone: 'bg-success-muted text-success' },
@@ -243,24 +240,23 @@ export function AskAiLayoutChanges({
   const data = call.data as ChangeCallData | null;
   const input = data?.input;
   const designs = data?.designs;
-  const elsewhere = !call.unavailable && activeLayoutId !== layoutOf(call);
+  // cardLayout reads the stores, so the layout and its id are here to run it again on each change.
+  const open = useMemo(() => {
+    if (!call.unavailable) return cardLayout(data);
+    return activeLayoutId === null ? null : { id: activeLayoutId, layout };
+  }, [call.unavailable, data, activeLayoutId, layout]);
+  const elsewhere = !call.unavailable && open === null;
   // The layout can change while the card waits, so the preview and its checks follow it.
   const { preview, checks } = useMemo((): {
     preview: ChangePreview;
     checks: ChangeChecks;
   } => {
-    const preview = previewChanges(
-      activeLayoutId === null || elsewhere ? null : { id: activeLayoutId, layout },
-      input,
-      t,
-      locale,
-      designs
-    );
+    const preview = previewChanges(open, input, t, locale, designs);
     if (preview.kind !== 'preview') return { preview, checks: {} };
     const checks: ChangeChecks =
       data?.check === undefined ? (data ?? {}) : runChangeCheck(data.check, preview.after, layout);
     return { preview, checks };
-  }, [activeLayoutId, elsewhere, layout, input, t, locale, designs, data]);
+  }, [open, layout, input, t, locale, designs, data]);
   const findings = useMemo(() => findingRows(checks.findings ?? [], t), [checks, t]);
   const findingsId = useId();
   const groups = useMemo(() => {

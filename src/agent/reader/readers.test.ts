@@ -232,6 +232,30 @@ describe('browser reads', () => {
     });
   });
 
+  it('reads an unsaved plan as one that propose_changes changes in place, still as data', async () => {
+    const plan = createTestLayout({ name: 'Cutlery plan' });
+    const planning: ReaderSource = {
+      ...source(library, { desk }),
+      openId: () => null,
+      preview: () => plan,
+      plan: () => true,
+    };
+    const read = await runReaderTool(planning, 'read_my_layout', {});
+    const data = isOk(read) ? readMyLayoutData.parse(read.value) : null;
+    expect(data).toMatchObject({ preview: true, plan: true });
+    const text = data === null ? '' : formatReadMyLayout(data);
+    expect(text.split('\n')[0]).toContain("another person's link");
+    expect(text).toContain('unsaved plan');
+    expect(text).toContain('propose_changes changes it in place');
+    expect(text).toContain('Save button on its banner');
+    expect(text).not.toContain('takes no changes');
+
+    const shared = await runReaderTool({ ...planning, plan: () => false }, 'read_my_layout', {});
+    const sharedData = isOk(shared) ? readMyLayoutData.parse(shared.value) : null;
+    expect(sharedData?.plan).toBeUndefined();
+    expect(sharedData === null ? '' : formatReadMyLayout(sharedData)).toContain('takes no changes');
+  });
+
   it('answers a layout id that the reader does not have with no layout', async () => {
     const run = await runReaderTool(source(library, { old: desk }), 'read_my_layout', {
       layoutId: 'nope',

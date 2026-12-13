@@ -7,19 +7,29 @@ import {
   START_IN_OPTIONS,
 } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
+import { SUPPORTED_LOCALES } from '@/i18n/types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
 import { CATALOG_KEYS, catalogValues } from '@/shared/schema/settingsCatalog';
+import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
+import {
+  DEFAULT_SETTINGS as SPACE_MOUSE_DEFAULTS,
+  SENSITIVITY_RANGE,
+  SPEED_RANGE,
+} from '@/shared/spacemouse/constants';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { SPLIT_MODES } from '@/shared/utils/splitPositions';
 import {
   APPEARANCE_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
+  SPACE_MOUSE_SETTINGS,
+  USER_SETTINGS_PATHS,
   catalogEntry,
   isLayoutDefault,
   isPreviewable,
+  isSpaceMouseSetting,
 } from './appearanceChanges';
 import type {
   AppearanceSetting,
@@ -28,6 +38,7 @@ import type {
 } from './appearanceChanges';
 
 const TABS = join(__dirname, '../../shell/Modals/SettingsModal/tabs');
+const SPACE_MOUSE = join(__dirname, '../../shared/spacemouse');
 
 /**
  * Why a setting stays out of the catalog:
@@ -64,7 +75,6 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   angledDividersEnabled: 'noControl',
   printViewSettings: 'noControl',
   analyticsEnabled: 'consent',
-  locale: 'pending',
   defaultCategories: 'pending',
   showBananaScale: 'noControl',
   showAssembledHeightBreakdown: 'noControl',
@@ -99,7 +109,10 @@ describe('the settings catalog', () => {
   });
 
   it('reads each catalog path from the settings, but for one that null clears', () => {
-    const values = catalogValues(DEFAULT_SETTINGS);
+    const values = catalogValues(
+      DEFAULT_SETTINGS,
+      spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS })
+    );
     for (const path of APPEARANCE_SETTINGS) {
       const entry = catalogEntry(path);
       if (entry.kind === 'number' && entry.unset !== undefined) continue;
@@ -192,8 +205,18 @@ describe('the settings catalog', () => {
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
+      ['general', 'locale'],
       ['general', 'measureUnit'],
       ['general', 'showUpdateSummaries'],
+      ['general', 'spaceMouse.enabled'],
+      ['general', 'spaceMouse.sensitivity'],
+      ['general', 'spaceMouse.translateSpeed'],
+      ['general', 'spaceMouse.rotateSpeed'],
+      ['general', 'spaceMouse.invert.panX'],
+      ['general', 'spaceMouse.invert.panY'],
+      ['general', 'spaceMouse.invert.zoom'],
+      ['general', 'spaceMouse.invert.orbitH'],
+      ['general', 'spaceMouse.invert.orbitV'],
       ['accessibility', 'reduceMotion'],
       ['accessibility', 'highContrast'],
       ['accessibility', 'distinguishCategoriesByPattern'],
@@ -204,6 +227,16 @@ describe('the settings catalog', () => {
     expect(outside.filter((entry) => isPreviewable(entry.path))).toEqual([]);
     expect(catalogEntry('measureUnit')).toMatchObject({ kind: 'enum', values: LENGTH_UNITS });
     expect(catalogEntry('startIn')).toMatchObject({ kind: 'enum', values: START_IN_OPTIONS });
+  });
+
+  it('takes each supported locale, or auto, for the language', () => {
+    expect(catalogEntry('locale')).toMatchObject({
+      kind: 'enum',
+      values: ['auto', ...SUPPORTED_LOCALES.map((info) => info.code)],
+      label: 'settings.language',
+      previewable: false,
+      valueNames: Object.fromEntries(SUPPORTED_LOCALES.map((info) => [info.code, info.nativeName])),
+    });
   });
 
   it('holds one switch for each STL search site, by its id, under the name that the tab shows', () => {
@@ -223,7 +256,9 @@ describe('the settings catalog', () => {
     ['accessibility', 'AccessibilityTab/AccessibilityTab.tsx'],
   ])("labels each %s setting with the key of its own control's title", (tab, file) => {
     const source = readFileSync(join(TABS, file), 'utf8');
-    const entries = SETTINGS_CATALOG.filter((entry) => entry.tab === tab);
+    const entries = SETTINGS_CATALOG.filter(
+      (entry) => entry.tab === tab && !isSpaceMouseSetting(entry.path)
+    );
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
       expect(source).toContain(`title={t('${entry.label}')}`);
@@ -280,5 +315,54 @@ describe('the settings catalog', () => {
       defaultPrintBedSize: 'printBedInput.widthAriaLabel',
       defaultPrintBedDepth: 'printBedInput.depthAriaLabel',
     });
+  });
+});
+
+describe('the SpaceMouse settings in the catalog', () => {
+  const entries: readonly SettingsCatalogEntry[] = SETTINGS_CATALOG.filter((entry) =>
+    isSpaceMouseSetting(entry.path)
+  );
+  const controls = [
+    readFileSync(join(TABS, 'GeneralTab/GeneralTab.tsx'), 'utf8'),
+    readFileSync(join(SPACE_MOUSE, 'components/SpaceMouseSettings/SpaceMouseSettings.tsx'), 'utf8'),
+  ].join('\n');
+
+  it('holds each durable value of the SpaceMouse store, under its General section', () => {
+    const durable = spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS });
+    expect(entries.map((entry) => entry.path)).toEqual(Object.keys(durable));
+    expect(SPACE_MOUSE_SETTINGS).toEqual(Object.keys(durable));
+    for (const entry of entries) {
+      expect(entry).toMatchObject({ tab: 'general', previewable: false });
+      expect(entry.within?.[0]).toBe('settings.spacemouse');
+    }
+    expect(SPACE_MOUSE_SETTINGS.length + USER_SETTINGS_PATHS.length).toBe(SETTINGS_CATALOG.length);
+  });
+
+  it('takes the bounds of the sliders', () => {
+    expect(catalogEntry('spaceMouse.sensitivity')).toMatchObject({
+      kind: 'number',
+      ...SENSITIVITY_RANGE,
+    });
+    expect(SENSITIVITY_RANGE).toMatchObject({ min: 0.1, max: 5 });
+    for (const path of ['spaceMouse.translateSpeed', 'spaceMouse.rotateSpeed'] as const) {
+      expect(catalogEntry(path)).toMatchObject({ kind: 'number', ...SPEED_RANGE });
+    }
+    expect(SPEED_RANGE).toMatchObject({ min: 0, max: 3 });
+    expect(entries.filter((entry) => entry.kind === 'boolean').map((e) => e.path)).toEqual([
+      'spaceMouse.enabled',
+      'spaceMouse.invert.panX',
+      'spaceMouse.invert.panY',
+      'spaceMouse.invert.zoom',
+      'spaceMouse.invert.orbitH',
+      'spaceMouse.invert.orbitV',
+    ]);
+  });
+
+  it('labels each setting, and its headings, with the keys of its own control', () => {
+    for (const entry of entries) {
+      for (const key of [...(entry.within ?? []), entry.label]) {
+        expect(controls).toContain(`t('${key}')`);
+      }
+    }
   });
 });

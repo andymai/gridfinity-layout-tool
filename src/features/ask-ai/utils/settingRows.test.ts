@@ -114,6 +114,36 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it('shows the SpaceMouse settings under General, by the labels of their controls', () => {
+    const groups = catalogRows(
+      [
+        { path: 'spaceMouse.sensitivity', from: 1, to: 0.5 },
+        { path: 'spaceMouse.invert.zoom', from: false, to: true },
+      ],
+      t
+    );
+    expect(groups).toEqual([
+      {
+        group: 'general',
+        label: 'General',
+        rows: [
+          {
+            path: 'spaceMouse.sensitivity',
+            label: 'SpaceMouse › Sensitivity',
+            from: '1',
+            to: '0.5',
+          },
+          {
+            path: 'spaceMouse.invert.zoom',
+            label: 'SpaceMouse › Invert axes › Zoom',
+            from: 'Off',
+            to: 'On',
+          },
+        ],
+      },
+    ]);
+  });
+
   it('shows the measure unit and the start tool under General, with their own words', () => {
     const groups = catalogRows(
       [
@@ -132,6 +162,22 @@ describe('catalogRows', () => {
         ],
       },
     ]);
+  });
+
+  it('shows the language under General by the name that the General tab shows', () => {
+    expect(catalogRows([{ path: 'locale', from: 'auto', to: 'de' }], t)).toEqual([
+      {
+        group: 'general',
+        label: 'General',
+        rows: [
+          { path: 'locale', label: 'Language', from: 'Auto (browser default)', to: 'Deutsch' },
+        ],
+      },
+    ]);
+    expect(catalogRows([{ path: 'locale', from: 'ja', to: 'pt-BR' }], t)[0].rows[0]).toMatchObject({
+      from: '日本語',
+      to: 'Português (Brasil)',
+    });
   });
 
   it('lists the print settings under Print & material, with the labels of the Print tab', () => {

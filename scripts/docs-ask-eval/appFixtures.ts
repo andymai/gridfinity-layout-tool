@@ -11,9 +11,11 @@ import type {
   MyDesignData,
   MyDesignsData,
   MyLayoutData,
+  MySettingsData,
   ReadMyBaseplateData,
   PlanLayoutInput,
   ProposeBaseplateChangesData,
+  ProposeAppearanceChangesData,
   ProposeChangesData,
   ProposeCutoutChangesData,
   ProposeDesignChangesData,
@@ -61,6 +63,28 @@ interface AppCode {
   readCutouts(design: AppDesign): ReadMyCutoutsData;
   /** Pocket changes on settings, with the cutout editor's rules, as the MCP design_bin tool runs them. */
   changePockets(settings: Settings, set: readonly unknown[]): PocketsResult;
+  /** A fresh device's values: a case does not set its own. */
+  appSettings(): AppSettings;
+  prepareAppearance(settings: AppSettings, input: unknown): PreparedAppearance;
+  readSettings(settings: AppSettings): MySettingsData;
+}
+
+export type AppSettings = Readonly<Record<string, unknown>>;
+
+export type PreparedAppearance =
+  | { kind: 'preview'; next: AppSettings; changes: readonly unknown[] }
+  | { kind: 'refused'; data: ProposeAppearanceChangesData };
+
+interface SettingsCode {
+  DEFAULT_SETTINGS: unknown;
+}
+
+interface CatalogCode {
+  catalogValues(settings: unknown): AppSettings;
+}
+
+interface AppearanceCode {
+  prepareAppearanceChanges(current: AppSettings, input: unknown): PreparedAppearance;
 }
 
 type Applied = Extract<ProposeCutoutChangesData, { outcome: 'applied' }>;
@@ -172,6 +196,12 @@ const POCKETS = [
   'src/features/bin-designer/utils/binDimensions.ts',
   'src/shared/utils/cellMask.ts',
 ];
+const SETTINGS = [
+  'src/core/store/settings.types.ts',
+  'src/shared/schema/settingsCatalog.ts',
+  'src/agent/changes/appearanceChanges.ts',
+  'src/core/storage/index.ts',
+];
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 
 interface DesignCode {
@@ -223,6 +253,10 @@ export function appCode(): Promise<AppCode> {
       domain,
       board,
       mask,
+      settings,
+      catalog,
+      appearance,
+      stored,
       findingDiff,
     ] = (await Promise.all(
       [
@@ -232,11 +266,12 @@ export function appCode(): Promise<AppCode> {
         ...BASEPLATE,
         ...DESIGN_CHANGES,
         ...POCKETS,
+        ...SETTINGS,
         FINDING_DIFF,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
-      Pick<AppCode, 'summarizeLayout'>,
+      Pick<AppCode, 'summarizeLayout'> & { summarizeSettings(settings: unknown): MySettingsData },
       Pick<AppCode, 'prepareChanges' | 'appliedChanges'>,
       DesignCode,
       { DEFAULT_BIN_PARAMS: Record<string, unknown> },
@@ -250,6 +285,10 @@ export function appCode(): Promise<AppCode> {
       PocketDomain,
       BoardCode,
       { isPartialMask(mask: unknown): boolean },
+      SettingsCode,
+      CatalogCode,
+      AppearanceCode,
+      { printerSettingsFrom(stored: unknown): unknown },
       { addedFindings(before: readonly Membered[], after: readonly Membered[]): Membered[] },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
@@ -366,6 +405,9 @@ export function appCode(): Promise<AppCode> {
           settings,
           set as readonly { readonly path: string; readonly value: unknown }[]
         ),
+      appSettings: () => catalog.catalogValues(settings.DEFAULT_SETTINGS),
+      prepareAppearance: (current, input) => appearance.prepareAppearanceChanges(current, input),
+      readSettings: (current) => readers.summarizeSettings(stored.printerSettingsFrom(current)),
     };
   })();
   return loaded;

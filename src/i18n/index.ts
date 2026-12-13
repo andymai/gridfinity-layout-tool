@@ -25,5 +25,6 @@ export {
 } from './context';
 export type { TFunction } from './context';
 export { detectBrowserLocale } from './detection';
+export { registerLiveLocale, switchLiveLocale } from './liveLocale';
 export { SUPPORTED_LOCALES, isLocale } from './types';
 export type { Locale, LocaleInfo, Translations, TranslationVars } from './types';

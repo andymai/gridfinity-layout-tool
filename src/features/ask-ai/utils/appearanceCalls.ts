@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { APPEARANCE_SETTINGS } from '@/agent/contract';
-import type { ProposeAppearanceChangesData } from '@/agent/contract';
+import { APPEARANCE_SETTINGS, SPACE_MOUSE_SETTINGS } from '@/agent/contract';
+import type { ProposeAppearanceChangesData, SpaceMouseCatalogValues } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
@@ -8,8 +8,11 @@ import { isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { adoptSavedSyncedSettings, useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
+import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
+import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
+import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { registerChangeOwner } from '../adapter';
 
 /** What an appearance change carries to the card and to Apply. */
@@ -23,10 +26,13 @@ export interface AppearanceCallData {
 export const isAppearanceCall = (call: PreparedCall): boolean =>
   (call.data as { tool?: unknown } | null)?.tool === 'appearance';
 
-export const catalogSettings = (settings: UserSettings): AppearanceSettings =>
-  catalogValues(settings);
+export const catalogSettings = (
+  settings: UserSettings,
+  spaceMouse: SpaceMouseCatalogValues
+): AppearanceSettings => catalogValues(settings, spaceMouse);
 
-const saved = (): AppearanceSettings => catalogSettings(useSettingsStore.getState().settings);
+const saved = (): AppearanceSettings =>
+  catalogSettings(useSettingsStore.getState().settings, readSpaceMouseCatalog());
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -81,10 +87,23 @@ export function showAppearancePreview(call: PreparedCall): void {
 }
 
 function write(values: AppearanceSettings): Result<void, StorageError> {
+  const current = readSpaceMouseCatalog();
+  const mouse = Object.fromEntries(
+    SPACE_MOUSE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
+      key,
+      values[key],
+    ])
+  );
+  const mouseSaved = Object.keys(mouse).length > 0 ? writeSpaceMouseCatalog(mouse) : ok(undefined);
+  // Taken before the switch, so the locale stays in the write whose save result Apply reports.
   const updates = catalogPatch(useSettingsStore.getState().settings, values);
-  return Object.keys(updates).length > 0
-    ? useSettingsStore.getState().updateSettings(updates)
-    : ok(undefined);
+  // setLocale stores the locale that it resolves, which would replace an `auto` written before it.
+  if (updates.locale !== undefined) switchLiveLocale(updates.locale);
+  const settingsSaved =
+    Object.keys(updates).length > 0
+      ? useSettingsStore.getState().updateSettings(updates)
+      : ok(undefined);
+  return isOk(mouseSaved) ? settingsSaved : mouseSaved;
 }
 
 // The settings before and after each applied card, in this page only: a reload clears its Undo.
@@ -118,7 +137,14 @@ export function applyAppearanceCall(call: PreparedCall): ProposeAppearanceChange
 }
 
 registerChangeOwner('appearance', {
-  subscribe: (listener) => useSettingsStore.subscribe(listener),
+  subscribe: (listener) => {
+    const stopSettings = useSettingsStore.subscribe(listener);
+    const stopSpaceMouse = useSpaceMouseStore.subscribe(listener);
+    return () => {
+      stopSettings();
+      stopSpaceMouse();
+    };
+  },
   build: () => null,
   buildError: () => null,
   // Only while the settings still hold what the card wrote: a later edit owns them then.

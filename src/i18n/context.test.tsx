@@ -15,6 +15,7 @@ import {
   _setLoadedEn,
   _resetActiveTranslations,
 } from '@/i18n/context';
+import { switchLiveLocale } from '@/i18n/liveLocale';
 import en from '@/i18n/locales/en';
 
 // Seed the English translation cache so getStaticTranslation works in tests
@@ -221,6 +222,27 @@ describe('LocaleProvider + useLocale', () => {
     await waitFor(() => {
       expect(result.current.t('common.save')).toBe('Save');
     });
+  });
+
+  it('switches its language from outside React, and stores the switched locale', async () => {
+    const onLocaleChange = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="en" onLocaleChange={onLocaleChange}>
+        {children}
+      </LocaleProvider>
+    );
+    const { result, unmount } = renderHook(() => useLocale(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => switchLiveLocale('de'));
+    await waitFor(() => expect(result.current.t('common.save')).toBe('Speichern'));
+    expect(result.current.locale).toBe('de');
+    expect(onLocaleChange).toHaveBeenCalledWith('de');
+
+    unmount();
+    onLocaleChange.mockClear();
+    switchLiveLocale('fr');
+    expect(onLocaleChange).not.toHaveBeenCalled();
   });
 
   it('has isLoading false after English locale loads', async () => {

@@ -160,6 +160,8 @@ function catalogValueLabel(
   t: TFunction
 ): string {
   if (entry?.kind === 'enum') {
+    const name = entry.valueNames?.[String(value)];
+    if (name !== undefined) return name;
     return t(entry.valueLabels?.[String(value)] ?? `${entry.label}.${String(value)}`);
   }
   if (entry?.kind === 'number' && entry.unset !== undefined && value === undefined) {
@@ -185,7 +187,8 @@ export function catalogRows(
     (change) => entryOf(change.path)?.tab ?? 'general',
     (path) => {
       const entry = entryOf(path);
-      return entry === undefined ? named(path) : (entry.name ?? t(entry.label));
+      if (entry === undefined) return named(path);
+      return entry.name ?? [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ');
     },
     (tab) => t(`settings.tabs.${tab}`),
     t,

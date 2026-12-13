@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { onSettingsWrite, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
-import { APPEARANCE_SETTINGS, CATALOG_KEYS, catalogValues } from '@/shared/schema/settingsCatalog';
+import { CATALOG_KEYS, USER_SETTINGS_PATHS, catalogValues } from '@/shared/schema/settingsCatalog';
+import { readSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
@@ -82,9 +83,10 @@ export function useChangePreview(
     // A hand edit ends the preview, so the reader sees what they picked. Apply ends it too.
     const stopMoves = useSettingsStore.subscribe((state, before) => {
       if (state.settings === before.settings) return;
-      const now = catalogValues(state.settings);
-      const was = catalogValues(before.settings);
-      if (APPEARANCE_SETTINGS.some((key) => now[key] !== was[key])) {
+      const spaceMouse = readSpaceMouseCatalog();
+      const now = catalogValues(state.settings, spaceMouse);
+      const was = catalogValues(before.settings, spaceMouse);
+      if (USER_SETTINGS_PATHS.some((key) => now[key] !== was[key])) {
         endAppearancePreview(appearance);
       }
     });

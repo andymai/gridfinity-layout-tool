@@ -4,6 +4,7 @@ import { err, ok, storageNotFound } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import type { Mutations } from '@/shared/contexts';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
@@ -40,6 +41,22 @@ const addAt = (x: number) => ({
     { op: 'addBin', ref: 'm3', layer: { id: 'layer1' }, x, y: 0, width: 1, depth: 1, height: 3 },
   ],
 });
+
+const openPreview = (layout: Layout, source?: 'plan'): void => {
+  useLayoutStore.setState({ layout, activeLayoutId: SHARED_PREVIEW_ID });
+  useSharedPreviewStore
+    .getState()
+    .setSharedLayoutPreview(
+      layout,
+      layout.name,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      source
+    );
+};
 
 beforeEach(() => {
   resetAllStores();
@@ -183,6 +200,46 @@ describe('applyChange', () => {
     expect(applyChangeSet).not.toHaveBeenCalled();
     useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
     expect(await applyChange(call, mutations)).toMatchObject({ outcome: 'applied' });
+  });
+
+  it('proposes and applies a set on the open unsaved plan', async () => {
+    const plan = createTestLayout({ name: 'Cutlery plan', bins: [pliers] });
+    openPreview(plan, 'plan');
+    const [call] = await prepareCalls([{ id: 'c', name: 'propose_changes', input: addAt(3) }], t);
+    if (!call) throw new Error('no call');
+    expect(call).toMatchObject({ unavailable: false, data: { layoutId: SHARED_PREVIEW_ID } });
+    expect(call.settled).toBeUndefined();
+    const applyChangeSet = vi.fn(() => ok({ refs: { m3: 'bin-9' } }));
+    const mutations = { applyChangeSet } as unknown as Mutations;
+    expect(await applyChange(call, mutations)).toEqual({
+      outcome: 'applied',
+      added: { m3: 'bin-9' },
+    });
+    expect(applyChangeSet).toHaveBeenCalledWith(
+      expect.objectContaining({ layoutId: SHARED_PREVIEW_ID })
+    );
+  });
+
+  it('refuses a plan card once a shared layout or another plan replaced the plan', async () => {
+    openPreview(createTestLayout({ name: 'Cutlery plan', bins: [pliers] }), 'plan');
+    const [call] = await prepareCalls([{ id: 'c', name: 'propose_changes', input: addAt(3) }], t);
+    if (!call) throw new Error('no call');
+    const applyChangeSet = vi.fn(() => ok({ refs: { m3: 'bin-9' } }));
+    const mutations = { applyChangeSet } as unknown as Mutations;
+
+    openPreview(createTestLayout({ name: 'Shared', bins: [pliers] }));
+    expect(await applyChange(call, mutations)).toMatchObject({
+      outcome: 'refused',
+      change: null,
+      reason: expect.stringContaining('another layout'),
+    });
+
+    openPreview(createTestLayout({ name: 'Tools plan', bins: [] }), 'plan');
+    expect(await applyChange(call, mutations)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('another layout'),
+    });
+    expect(applyChangeSet).not.toHaveBeenCalled();
   });
 
   it('reports what the command refused', async () => {

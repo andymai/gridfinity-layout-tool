@@ -1,8 +1,30 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
 import type { StartIn, UserSettings } from '@/core/store/settings.types';
+import type { Locale } from '@/i18n/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings/printSettings';
+import { SENSITIVITY_RANGE, SPEED_RANGE } from '@/shared/spacemouse/constants';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { LAYOUT_DEFAULT_BOUNDS } from './layoutDefaultBounds';
+
+// SUPPORTED_LOCALES, in its order, which the agent server bundle may not import from i18n.
+const LOCALE_NAMES = {
+  en: 'English',
+  de: 'Deutsch',
+  nl: 'Nederlands',
+  es: 'Español',
+  'pt-BR': 'Português (Brasil)',
+  fr: 'Français',
+  it: 'Italiano',
+  nb: 'Norsk bokmål',
+  uk: 'Українська',
+  sv: 'Svenska',
+  ja: '日本語',
+  pl: 'Polski',
+  'zh-CN': '简体中文',
+  cs: 'Čeština',
+  ko: '한국어',
+  ka: 'ქართული',
+} as const satisfies Record<Locale, string>;
 
 export const START_IN_LABELS = {
   last: 'settings.general.startIn.last',
@@ -37,6 +59,8 @@ interface CatalogEntryBase {
   readonly tab: SettingsCatalogTab;
   /** The i18n key of the setting's control in Settings. An enum's values sit under it. */
   readonly label: string;
+  /** The i18n keys of the headings over the control, outermost first, where its label alone is vague. */
+  readonly within?: readonly string[];
   /** True when the app can show the setting before Apply. */
   readonly previewable: boolean;
   /** What the setting does, when its name does not say it, for the tool's description. */
@@ -51,6 +75,8 @@ export type SettingsCatalogEntry =
       readonly values: readonly string[];
       /** The i18n key of each value, where its control does not keep it under `label`. */
       readonly valueLabels?: Readonly<Record<string, string>>;
+      /** Names that the card shows as they are, in no locale, as a language's own name. */
+      readonly valueNames?: Readonly<Record<string, string>>;
     })
   | (CatalogEntryBase & {
       readonly kind: 'number';
@@ -104,6 +130,17 @@ export const SETTINGS_CATALOG = [
     about: 'the tool that the app opens at launch; last is where the reader left off',
   },
   {
+    path: 'locale',
+    kind: 'enum',
+    values: ['auto', ...Object.keys(LOCALE_NAMES)],
+    valueLabels: { auto: 'settings.autoDetect' },
+    valueNames: LOCALE_NAMES,
+    tab: 'general',
+    label: 'settings.language',
+    previewable: false,
+    about: "the language of the app; auto follows the browser's language",
+  },
+  {
     path: 'measureUnit',
     kind: 'enum',
     values: LENGTH_UNITS,
@@ -119,6 +156,90 @@ export const SETTINGS_CATALOG = [
     label: 'settings.general.showUpdateSummaries',
     previewable: false,
     about: 'a short summary of what changed, after an app update',
+  },
+  {
+    path: 'spaceMouse.enabled',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'settings.spacemouseEnable',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'navigation of the 3D previews with a 3Dconnexion SpaceMouse',
+  },
+  {
+    path: 'spaceMouse.sensitivity',
+    kind: 'number',
+    ...SENSITIVITY_RANGE,
+    tab: 'general',
+    label: 'spacemouse.sensitivity',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'how far the view moves for a push of the puck, 1 by default',
+  },
+  {
+    path: 'spaceMouse.translateSpeed',
+    kind: 'number',
+    ...SPEED_RANGE,
+    tab: 'general',
+    label: 'spacemouse.speed.translate',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'the pan and zoom speed, 1 by default',
+  },
+  {
+    path: 'spaceMouse.rotateSpeed',
+    kind: 'number',
+    ...SPEED_RANGE,
+    tab: 'general',
+    label: 'spacemouse.speed.rotate',
+    within: ['settings.spacemouse'],
+    previewable: false,
+    about: 'the orbit speed, 1 by default',
+  },
+  {
+    path: 'spaceMouse.invert.panX',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.panX',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the horizontal pan',
+  },
+  {
+    path: 'spaceMouse.invert.panY',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.panY',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the vertical pan',
+  },
+  {
+    path: 'spaceMouse.invert.zoom',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.zoom',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the zoom',
+  },
+  {
+    path: 'spaceMouse.invert.orbitH',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.orbitH',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the horizontal orbit',
+  },
+  {
+    path: 'spaceMouse.invert.orbitV',
+    kind: 'boolean',
+    tab: 'general',
+    label: 'spacemouse.axis.orbitV',
+    within: ['settings.spacemouse', 'spacemouse.invertAxes'],
+    previewable: false,
+    about: 'inverts the vertical orbit',
   },
   {
     path: 'theme',
@@ -328,28 +449,48 @@ export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) a
   ...AppearanceSetting[],
 ];
 
+/** The catalog's settings that live in the SpaceMouse store, not in `UserSettings`. */
+export const SPACE_MOUSE_PREFIX = 'spaceMouse.';
+type SpaceMouseEntries = Extract<CatalogEntries, { readonly path: `spaceMouse.${string}` }>;
+export type SpaceMouseSetting = SpaceMouseEntries['path'];
+export type UserSettingsPath = Exclude<AppearanceSetting, SpaceMouseSetting>;
+export type SpaceMouseCatalogValues = {
+  readonly [E in SpaceMouseEntries as E['path']]: E extends { readonly kind: 'number' }
+    ? number
+    : boolean;
+};
+
+export const isSpaceMouseSetting = (path: string): path is SpaceMouseSetting =>
+  path.startsWith(SPACE_MOUSE_PREFIX);
+
+export const USER_SETTINGS_PATHS = APPEARANCE_SETTINGS.filter(
+  (path): path is UserSettingsPath => !isSpaceMouseSetting(path)
+);
+export const SPACE_MOUSE_SETTINGS = APPEARANCE_SETTINGS.filter(isSpaceMouseSetting);
+
 /** The catalog's values by path. A site that the STL search list lacks reads undefined. */
-export type CatalogValues = {
-  readonly [P in AppearanceSetting]: P extends keyof UserSettings
+export type UserCatalogValues = {
+  readonly [P in UserSettingsPath]: P extends keyof UserSettings
     ? UserSettings[P]
     : P extends `printSettings.${infer K extends keyof UserSettings['printSettings']}`
       ? UserSettings['printSettings'][K]
       : boolean | undefined;
 };
+export type CatalogValues = UserCatalogValues & SpaceMouseCatalogValues;
 
 const SITE_PATH = /^stlSearchSites\.(.+)\.enabled$/;
 const siteIdOf = (path: string): string | null => SITE_PATH.exec(path)?.[1] ?? null;
 
-const settingKeyOf = (path: AppearanceSetting): keyof UserSettings =>
+const settingKeyOf = (path: UserSettingsPath): keyof UserSettings =>
   path.split('.')[0] as keyof UserSettings;
 
 export const CATALOG_KEYS: readonly (keyof UserSettings)[] = [
-  ...new Set(APPEARANCE_SETTINGS.map(settingKeyOf)),
+  ...new Set(USER_SETTINGS_PATHS.map(settingKeyOf)),
 ];
 
-export function catalogValues(settings: UserSettings): CatalogValues {
+function userCatalogValues(settings: UserSettings): UserCatalogValues {
   return Object.fromEntries(
-    APPEARANCE_SETTINGS.map((path) => {
+    USER_SETTINGS_PATHS.map((path) => {
       const site = siteIdOf(path);
       return [
         path,
@@ -358,21 +499,27 @@ export function catalogValues(settings: UserSettings): CatalogValues {
           : settings.stlSearchSites.find((candidate) => candidate.id === site)?.enabled,
       ];
     })
-  ) as CatalogValues;
+  ) as UserCatalogValues;
 }
+
+export const catalogValues = (
+  settings: UserSettings,
+  spaceMouse: SpaceMouseCatalogValues
+): CatalogValues => ({ ...userCatalogValues(settings), ...spaceMouse });
 
 /**
  * The settings write that gives each path of `values` its value. A site is found by its id.
- * A nested path writes its whole parent object, built on `settings`.
+ * A nested path writes its whole parent object, built on `settings`. SpaceMouse paths are
+ * left out: they belong to their own store.
  */
 export function catalogPatch(
   settings: UserSettings,
   values: Partial<Record<AppearanceSetting, unknown>>
 ): Partial<UserSettings> {
-  const current = catalogValues(settings);
+  const current = userCatalogValues(settings);
   const patch: Record<string, unknown> = {};
   let sites = settings.stlSearchSites;
-  for (const path of APPEARANCE_SETTINGS) {
+  for (const path of USER_SETTINGS_PATHS) {
     const value = values[path];
     if (!Object.hasOwn(values, path) || value === current[path]) continue;
     const site = siteIdOf(path);

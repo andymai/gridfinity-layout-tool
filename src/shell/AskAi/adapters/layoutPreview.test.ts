@@ -3,10 +3,11 @@ import type { PreparedCall } from '@/agent/client/session';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLayoutStore } from '@/core/store';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore, useSharedPreviewStore } from '@/core/store';
 import { binId, gridUnits, layoutId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
-import { applyChange } from '@/features/ask-ai/utils/browserCalls';
+import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import type { ProposedBins } from '@/features/grid-editor';
 import {
@@ -22,6 +23,22 @@ const glue = createTestBin({ id: binId('glue'), x: gridUnits(2), label: 'Glue' }
 
 const open = (layout: Layout, id = 'desk'): void =>
   useLayoutStore.setState({ activeLayoutId: layoutId(id), layout });
+
+const openPreview = (layout: Layout, source?: 'plan'): void => {
+  useSharedPreviewStore
+    .getState()
+    .setSharedLayoutPreview(
+      layout,
+      layout.name,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      source
+    );
+  useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout });
+};
 
 const call = (ops: unknown[], layout = 'desk'): PreparedCall => ({
   id: 'toolu_layout',
@@ -226,6 +243,55 @@ describe('the layout preview on the grid', () => {
       const now = applied.bins.find((bin) => bin.id === id);
       expect(was && now && footprint(was)).not.toEqual(now && footprint(now));
     }
+  });
+
+  it('shows ghost bins on an unsaved plan, and none once a shared layout replaces it', async () => {
+    const plan = createTestLayout({ name: 'Cutlery plan', bins: [pliers, glue] });
+    openPreview(plan, 'plan');
+    const [card] = await prepareCalls(
+      [{ id: 'c', name: 'propose_changes', input: { summary: 'Tidy up', ops: [addM3] } }],
+      (key: string) => key
+    );
+    if (!card) throw new Error('no card');
+    showLayoutPreview(card);
+    expect(shown()?.bins.map((bin) => bin.label)).toEqual(['M3']);
+
+    openPreview({ ...plan, name: 'Shared drawer' });
+    expect(shown()).toBeNull();
+  });
+
+  it('clears the ghosts when a shared layout opens with the layout written before the preview', async () => {
+    const plan = createTestLayout({ name: 'Cutlery plan', bins: [pliers, glue] });
+    openPreview(plan, 'plan');
+    const [card] = await prepareCalls(
+      [{ id: 'c', name: 'propose_changes', input: { summary: 'Tidy up', ops: [addM3] } }],
+      (key: string) => key
+    );
+    if (!card) throw new Error('no card');
+    showLayoutPreview(card);
+    expect(shown()?.bins.map((bin) => bin.label)).toEqual(['M3']);
+
+    const shared = { ...plan, name: 'Shared drawer' };
+    useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout: shared });
+    useSharedPreviewStore.getState().setSharedLayoutPreview(shared, shared.name);
+    expect(shown()).toBeNull();
+  });
+
+  it('applies a set to an unsaved plan in place, as one undo step', async () => {
+    const plan = createTestLayout({ name: 'Cutlery plan', bins: [pliers, glue] });
+    openPreview(plan, 'plan');
+    const [card] = await prepareCalls(
+      [{ id: 'c', name: 'propose_changes', input: { summary: 'Tidy up', ops: [addM3] } }],
+      (key: string) => key
+    );
+    if (!card) throw new Error('no card');
+    const result = await applyChange(card, createCqrsMutations(commandBus));
+    expect(result).toMatchObject({ outcome: 'applied' });
+    expect(useLayoutStore.getState().activeLayoutId).toBe(SHARED_PREVIEW_ID);
+    expect(useLayoutStore.getState().layout.bins.map((bin) => bin.label)).toContain('M3');
+    expect(useHistoryStore.getState().past).toHaveLength(1);
+    useHistoryStore.getState().undo();
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(2);
   });
 
   it('holds a throw of the run, so the edit that changed the layout goes through', () => {
