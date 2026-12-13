@@ -51,7 +51,12 @@ interface AppCode {
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
   /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
   prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
-  withBaseplate(layout: AppLayout, params: unknown, shift?: GridShift): AppLayout;
+  withBaseplate(
+    layout: AppLayout,
+    params: unknown,
+    shift?: GridShift,
+    lowProfileBase?: boolean
+  ): AppLayout;
   /** The layout with its drawer cut to a custom shape, as the shape editor saves it. */
   withOutline(layout: AppLayout, vertices: readonly DrawerVertex[]): AppLayout;
   /** The layout's checks, as /check runs them. */
@@ -166,7 +171,7 @@ interface LayoutCheckCode {
 }
 
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown; shift?: GridShift }
+  | { kind: 'preview'; params: unknown; shift?: GridShift; lowProfileBase?: boolean }
   | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
@@ -174,7 +179,11 @@ interface BaseplateCode {
     stored: unknown,
     input: unknown,
     drawer?: unknown,
-    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number }
+    shiftContext?: { drawer: unknown; gridUnitMm: number; gridUnitMmY: number },
+    lowProfileContext?: {
+      lowProfileBase: boolean | undefined;
+      snapClipFits: (params: unknown) => boolean;
+    }
   ): PreparedBaseplate;
 }
 
@@ -205,6 +214,8 @@ const SETTINGS = [
   'src/core/storage/index.ts',
 ];
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
+const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
+const EVAL_NOZZLE_MM = 0.4;
 
 interface DesignCode {
   summarizeDesign(
@@ -260,6 +271,7 @@ export function appCode(): Promise<AppCode> {
       appearance,
       stored,
       findingDiff,
+      plateDomain,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -270,6 +282,7 @@ export function appCode(): Promise<AppCode> {
         ...POCKETS,
         ...SETTINGS,
         FINDING_DIFF,
+        BASEPLATE_DOMAIN,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -292,6 +305,9 @@ export function appCode(): Promise<AppCode> {
       AppearanceCode,
       { printerSettingsFrom(stored: unknown): unknown },
       { addedFindings(before: readonly Membered[], after: readonly Membered[]): Membered[] },
+      {
+        lowProfileConnectorsFit(layout: unknown, params: unknown, nozzleSizeMm: number): boolean;
+      },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -310,6 +326,7 @@ export function appCode(): Promise<AppCode> {
       drawer: Readonly<Record<string, unknown>>;
       gridUnitMm: number;
       gridUnitMmY?: number;
+      lowProfileBase?: boolean;
     };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
@@ -344,16 +361,24 @@ export function appCode(): Promise<AppCode> {
             drawer: plain.drawer,
             gridUnitMm: plain.gridUnitMm,
             gridUnitMmY: plain.gridUnitMmY ?? plain.gridUnitMm,
+          },
+          {
+            lowProfileBase: plain.lowProfileBase,
+            snapClipFits: (proposed) =>
+              plateDomain.lowProfileConnectorsFit(plain, proposed, EVAL_NOZZLE_MM),
           }
         );
       },
-      withBaseplate: (layout, params, shift) => {
+      withBaseplate: (layout, params, shift, lowProfileBase) => {
         const plain = layout as unknown as Plain;
         const drawer =
           shift === undefined
             ? plain.drawer
             : { ...plain.drawer, gridShiftX: shift.x, gridShiftY: shift.y };
-        return { ...plain, baseplateParams: params, drawer } as unknown as AppLayout;
+        const next: Plain = { ...plain, baseplateParams: params, drawer };
+        if (lowProfileBase === true) next.lowProfileBase = true;
+        if (lowProfileBase === false) delete next.lowProfileBase;
+        return next as unknown as AppLayout;
       },
       withOutline: (layout, vertices) => {
         const plain = layout as unknown as Plain;

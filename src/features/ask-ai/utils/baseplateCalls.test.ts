@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeFinding } from '@/agent/contract';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -8,10 +8,11 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
-import type { DrawerOutline } from '@/core/types';
+import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
+import { lowProfileConnectorsFit } from '@/features/baseplate/domain';
 import type { Mutations } from '@/shared/contexts';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import { applyBaseplateCall, prepareBaseplateCall } from './baseplateCalls';
+import { applyBaseplateCall, prepareBaseplateCall, registerLowProfileRule } from './baseplateCalls';
 import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
 
 const call = (set: { path: string; value: unknown }[]) => ({
@@ -271,5 +272,119 @@ describe('baseplate calls', () => {
       outcome: 'refused',
     });
     expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(false);
+  });
+
+  describe('Low-profile base', () => {
+    const SNAP_CLIPS: StoredBaseplateParams = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      magnetHoles: false,
+      connectorNubs: true,
+      connectorStyle: 'snapClip',
+    };
+
+    const writes: string[] = [];
+    const recorded = (): Mutations => {
+      const mutations = createCqrsMutations(commandBus);
+      return {
+        ...mutations,
+        setBaseplateParams: (params) => {
+          writes.push('params');
+          mutations.setBaseplateParams(params);
+        },
+        updateDrawer: (updates) => {
+          writes.push('drawer');
+          mutations.updateDrawer(updates);
+        },
+        setLowProfileBase: (enabled) => {
+          writes.push('lowProfileBase');
+          mutations.setLowProfileBase(enabled);
+        },
+      };
+    };
+    const layout = () => useLayoutStore.getState().layout;
+    const open = (params: StoredBaseplateParams, lowProfileBase?: true) =>
+      useLayoutStore.setState({
+        layout: createTestLayout({ baseplateParams: params, lowProfileBase }),
+      });
+
+    beforeEach(() => {
+      writes.length = 0;
+      useHistoryStore.getState().clear();
+      registerLowProfileRule((on, params) => lowProfileConnectorsFit(on, params, 0.4));
+    });
+
+    afterEach(() => {
+      registerLowProfileRule(null);
+    });
+
+    it('writes the params and then the low-profile base, as one undo step that Undo reverts', async () => {
+      const prepared = prepareBaseplateCall(
+        call([
+          { path: 'lowProfileBase', value: true },
+          { path: 'magnetHoles', value: true },
+        ])
+      );
+      expect((prepared.data as BaseplateCallData).changes).toEqual([
+        { path: 'magnetHoles', from: false, to: true },
+        { path: 'lowProfileBase', from: false, to: true },
+      ]);
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      expect(writes).toEqual(['params', 'lowProfileBase']);
+      expect(layout().lowProfileBase).toBe(true);
+      expect(layout().baseplateParams?.magnetHoles).toBe(true);
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+      useHistoryStore.getState().undo();
+      expect(layout().lowProfileBase).toBeUndefined();
+      expect(layout().baseplateParams?.magnetHoles).toBe(false);
+    });
+
+    it('turns it off, and skips a write that changes nothing', async () => {
+      open(DEFAULT_BASEPLATE_PARAMS, true);
+      const off = call([{ path: 'lowProfileBase', value: false }]);
+      expect((prepareBaseplateCall(off).data as BaseplateCallData).changes).toEqual([
+        { path: 'lowProfileBase', from: true, to: false },
+      ]);
+      expect(await applyBaseplateCall(prepareBaseplateCall(off), recorded())).toEqual({
+        outcome: 'applied',
+      });
+      expect(writes).toEqual(['lowProfileBase']);
+      expect(layout().lowProfileBase).toBeUndefined();
+      writes.length = 0;
+      const steps = useHistoryStore.getState().past.length;
+      expect(await applyBaseplateCall(prepareBaseplateCall(off), recorded())).toMatchObject({
+        outcome: 'refused',
+      });
+      expect(writes).toEqual([]);
+      expect(useHistoryStore.getState().past).toHaveLength(steps);
+    });
+
+    it('refuses to turn it on under snap clips that a low plate cannot hold', async () => {
+      open(SNAP_CLIPS);
+      const prepared = prepareBaseplateCall(call([{ path: 'lowProfileBase', value: true }]));
+      expect(prepared.settled).toMatchObject({ outcome: 'refused', path: 'lowProfileBase' });
+      const reason = (prepared.settled as { reason: string }).reason;
+      expect(reason).toContain('connectorStyle');
+      expect(reason).toContain('magnetHoles');
+      expect(reason).toContain('solidFloor');
+      const card = { ...prepared, settled: undefined };
+      expect(await applyBaseplateCall(card, recorded())).toMatchObject({
+        outcome: 'refused',
+        path: 'lowProfileBase',
+      });
+      expect(writes).toEqual([]);
+      expect(layout().lowProfileBase).toBeUndefined();
+    });
+
+    it.each([
+      { path: 'connectorStyle', value: 'dovetail' },
+      { path: 'magnetHoles', value: true },
+      { path: 'solidFloor', value: true },
+    ])('takes it with $path in the same change, as the refusal advises', async (fix) => {
+      open(SNAP_CLIPS);
+      const prepared = prepareBaseplateCall(call([{ path: 'lowProfileBase', value: true }, fix]));
+      expect(prepared.settled).toBeUndefined();
+      expect(await applyBaseplateCall(prepared, recorded())).toEqual({ outcome: 'applied' });
+      expect(layout().lowProfileBase).toBe(true);
+    });
   });
 });

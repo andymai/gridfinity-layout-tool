@@ -4,7 +4,7 @@ import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline, StoredBaseplateParams } from '@/core/types';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { prepareBaseplateChanges } from './baseplateChanges';
-import type { DrawerShiftContext } from './baseplateChanges';
+import type { DrawerShiftContext, LowProfileContext } from './baseplateChanges';
 
 const stored: StoredBaseplateParams = { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(2) };
 const run = (set: { path: string; value: unknown }[]) =>
@@ -271,6 +271,91 @@ describe('prepareBaseplateChanges', () => {
       expect(shift([{ path: 'gridShiftX.mm', value: 4 }], contextOf(L))).toMatchObject({
         kind: 'refused',
         data: { path: 'gridShiftX.mm' },
+      });
+    });
+  });
+
+  describe('Low-profile base', () => {
+    const fits = (params: StoredBaseplateParams): boolean => params.magnetHoles;
+    const lowProfile = (
+      set: { path: string; value: unknown }[],
+      context?: LowProfileContext,
+      plate: StoredBaseplateParams = stored
+    ) =>
+      prepareBaseplateChanges(plate, { summary: 'Low plate', set }, undefined, undefined, context);
+    const off: LowProfileContext = { lowProfileBase: undefined, snapClipFits: fits };
+
+    it('takes it as a layout field, apart from the plate settings', () => {
+      expect(
+        lowProfile([{ path: 'lowProfileBase', value: true }], off, {
+          ...stored,
+          magnetHoles: true,
+        })
+      ).toEqual({
+        kind: 'preview',
+        params: { ...stored, magnetHoles: true },
+        changes: [{ path: 'lowProfileBase', from: false, to: true }],
+        lowProfileBase: true,
+      });
+      expect(
+        lowProfile([{ path: 'lowProfileBase', value: false }], {
+          lowProfileBase: true,
+          snapClipFits: () => false,
+        })
+      ).toMatchObject({
+        kind: 'preview',
+        changes: [{ path: 'lowProfileBase', from: true, to: false }],
+        lowProfileBase: false,
+      });
+    });
+
+    it('checks the snap clips on the proposed settings, and only to turn it on', () => {
+      expect(lowProfile([{ path: 'lowProfileBase', value: true }], off)).toMatchObject({
+        kind: 'refused',
+        data: { path: 'lowProfileBase', reason: expect.stringContaining('connectorStyle') },
+      });
+      expect(
+        lowProfile(
+          [
+            { path: 'lowProfileBase', value: true },
+            { path: 'magnetHoles', value: true },
+          ],
+          off
+        )
+      ).toMatchObject({ kind: 'preview', lowProfileBase: true });
+      expect(
+        lowProfile([{ path: 'lowProfileBase', value: true }], {
+          lowProfileBase: true,
+          snapClipFits: () => false,
+        })
+      ).toMatchObject({ kind: 'preview', changes: [], lowProfileBase: true });
+    });
+
+    it('refuses it when the rule throws', () => {
+      const broken: LowProfileContext = {
+        lowProfileBase: undefined,
+        snapClipFits: () => {
+          throw new Error('broken');
+        },
+      };
+      expect(lowProfile([{ path: 'lowProfileBase', value: true }], broken)).toMatchObject({
+        kind: 'refused',
+        data: { path: 'lowProfileBase' },
+      });
+    });
+
+    it('refuses it without the open layout, a value that is not true or false, or a path inside it', () => {
+      expect(lowProfile([{ path: 'lowProfileBase', value: true }])).toMatchObject({
+        kind: 'refused',
+        data: { path: 'lowProfileBase', reason: expect.stringContaining('needs the open layout') },
+      });
+      expect(lowProfile([{ path: 'lowProfileBase', value: 'yes' }], off)).toMatchObject({
+        kind: 'refused',
+        data: { path: 'lowProfileBase' },
+      });
+      expect(lowProfile([{ path: 'lowProfileBase.on', value: true }], off)).toMatchObject({
+        kind: 'refused',
+        data: { path: 'lowProfileBase.on' },
       });
     });
   });

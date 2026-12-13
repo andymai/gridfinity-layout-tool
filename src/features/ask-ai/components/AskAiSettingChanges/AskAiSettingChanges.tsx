@@ -79,17 +79,26 @@ export function AskAiSettingChanges({
   // The settings can change while the card waits, so the rows follow them, as Apply does.
   const live = useLayoutStore((s) => s.layout.baseplateParams);
   const drawer = useLayoutStore((s) => s.layout.drawer);
-  const { now, groups } = useMemo(() => {
+  const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase);
+  const { now, groups, eachBin } = useMemo(() => {
     void live;
     void drawer;
+    void lowProfileBase;
     const current = currentBaseplateChange(call);
     const sent = (call.data as BaseplateCallData | null)?.changes ?? [];
     const changes = current?.kind === 'preview' ? current.changes : sent;
-    return { now: current, groups: baseplateRows(changes, t) };
-  }, [call, live, drawer, t]);
+    return {
+      now: current,
+      groups: baseplateRows(changes, t),
+      eachBin: changes.some((change) => change.path === 'lowProfileBase'),
+    };
+  }, [call, live, drawer, lowProfileBase, t]);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       <AskAiSettingGroups groups={groups} />
+      {eachBin && (
+        <p className="text-xs text-content-secondary">{t('baseplate.lowProfileBaseDetail')}</p>
+      )}
       <PlateFindings data={call.data as BaseplateCallData | null} />
       {now?.kind === 'refused' && now.data.outcome === 'refused' && (
         <p className="text-xs text-warning" role="status">
