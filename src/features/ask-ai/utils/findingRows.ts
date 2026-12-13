@@ -1,0 +1,51 @@
+import type { ChangeFinding, CheckCode } from '@/agent/contract';
+import type { TFunction } from '@/i18n';
+
+const LABEL_KEYS: Readonly<Record<CheckCode, string>> = {
+  binsOverlap: 'askAi.finding.binsOverlap',
+  binOutOfDrawer: 'askAi.finding.binOutOfDrawer',
+  binTooTall: 'askAi.finding.binTooTall',
+  binsInStash: 'askAi.finding.binsInStash',
+  binsOverBed: 'askAi.finding.binsOverBed',
+  binsSplitForBed: 'askAi.finding.binsSplitForBed',
+  sizeOutOfRange: 'askAi.finding.sizeOutOfRange',
+  featureUnavailable: 'askAi.finding.featureUnavailable',
+  lidIssue: 'askAi.finding.lidIssue',
+  needsSplit: 'askAi.finding.needsSplit',
+  partOverBed: 'askAi.finding.partOverBed',
+  pieceOverBed: 'askAi.finding.pieceOverBed',
+  plateOverDrawer: 'askAi.finding.plateOverDrawer',
+  pocketsMeet: 'askAi.finding.pocketsMeet',
+  pocketThinWall: 'askAi.finding.pocketThinWall',
+  pocketInWall: 'askAi.finding.pocketInWall',
+  pocketUnderLip: 'askAi.finding.pocketUnderLip',
+  pocketThinFloor: 'askAi.finding.pocketThinFloor',
+  pocketThinIsland: 'askAi.finding.pocketThinIsland',
+  pocketOffFloor: 'askAi.finding.pocketOffFloor',
+  pocketCutShort: 'askAi.finding.pocketCutShort',
+  pocketsUnchecked: 'askAi.finding.pocketsUnchecked',
+  pocketsTooMany: 'askAi.finding.pocketsTooMany',
+  pocketsTooClose: 'askAi.finding.pocketsTooClose',
+  pocketNearWall: 'askAi.finding.pocketNearWall',
+  pocketsOverlap: 'askAi.finding.pocketsOverlap',
+  pocketPastWall: 'askAi.finding.pocketPastWall',
+};
+
+export interface FindingRow {
+  readonly key: string;
+  readonly problem: boolean;
+  readonly label: string;
+  readonly added: boolean;
+}
+
+/** Problems before warnings, each in the order that the checks gave. */
+export function findingRows(findings: readonly ChangeFinding[], t: TFunction): FindingRow[] {
+  return findings
+    .map((finding, i) => ({
+      key: `${finding.code}.${i}`,
+      problem: finding.severity === 'problem',
+      label: t(LABEL_KEYS[finding.code]),
+      added: finding.added,
+    }))
+    .sort((a, b) => Number(b.problem) - Number(a.problem));
+}
