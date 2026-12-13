@@ -26,7 +26,9 @@ import { openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import { resolveScoop } from '@/shared/utils/cutoutScoopHelpers';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { knifeExitSide } from '@/shared/utils/lipGapPlan';
+import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 
@@ -47,13 +49,14 @@ function optionsOf(
   };
 }
 
-// The exit mirrors the gates of the builder's `buildKnifeBreachChannels`.
-function knifeOf(c: Cutout): Pick<PocketSummary, 'knife'> {
+// The exit mirrors the gates of the builder's `buildKnifeBreachChannels` and
+// its caller, which builds none under a tapered wall.
+function knifeOf(c: Cutout, cuts: boolean, tapered: boolean): Pick<PocketSummary, 'knife'> {
   if (c.shape !== 'knifeSlot') return {};
   const spec: Partial<Record<keyof KnifeSpec, unknown>> = c.knife ?? DEFAULT_KNIFE_SPEC;
   const openEnd = spec.openEnd === 'start' || spec.openEnd === 'end' ? spec.openEnd : null;
   const rotation = finite(c.rotation);
-  const exits = openEnd !== null && c.groupId === null && rotation % 90 === 0;
+  const exits = openEnd !== null && cuts && !tapered && c.groupId === null && rotation % 90 === 0;
   return {
     knife: {
       preset: typeof spec.presetId === 'string' ? spec.presetId.slice(0, 64) : null,
@@ -125,6 +128,7 @@ interface Facts {
   readonly meshTop: number;
   /** The fill above the floor; null when the app cannot plan the cuts, so the stored values stand. */
   readonly fill: number | null;
+  readonly tapered: boolean;
 }
 
 // The generator's own gates: a hidden cutout is absent, a caption cuts no
@@ -158,6 +162,7 @@ function depthsOf(copy: Cutout, facts: Facts): { deep: number; shallow: number }
 function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
   const { deep, shallow } = depthsOf(copy, facts);
   const mode = cutoutDepthMode(copy);
+  const uncut = uncutOf(copy, facts);
   return {
     id: facts.id.slice(0, 64),
     shape: copy.shape,
@@ -173,7 +178,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     // Left out at the defaults: each field costs bytes on every pocket of a long list.
     ...optionsOf(copy, shallow),
     ...floorOf(copy, deep, facts),
-    ...knifeOf(copy),
+    ...knifeOf(copy, uncut === null && deep > 0, facts.tapered),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     ...(copy.shape === 'polygon'
@@ -181,7 +186,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
       : {}),
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
     group: typeof copy.groupId === 'string' ? copy.groupId.slice(0, 64) : null,
-    uncut: uncutOf(copy, facts),
+    uncut,
     repeat: facts.repeat,
     groupOp: facts.groupOp,
     front: facts.front,
@@ -192,7 +197,7 @@ const repeatOf = (index: number, of: number): PocketSummary['repeat'] =>
   of > 1 ? { index: index + 1, of } : null;
 
 /** A unit of the generator's own cut plan, copy by copy, each copy under its stored id. */
-function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
+function unitPockets(unit: CutoutCutUnit, fill: number, tapered: boolean): PocketSummary[] {
   const copies = unitCopies(unit);
   if (unit.kind === 'single') {
     return copies.map(([copy], i) =>
@@ -206,6 +211,7 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
         modelled: false,
         meshTop: 0,
         fill,
+        tapered,
       })
     );
   }
@@ -225,12 +231,13 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
         modelled: false,
         meshTop: 0,
         fill,
+        tapered,
       })
     )
   );
 }
 
-const stored = (cutout: Cutout, fill: number | null): Facts => ({
+const stored = (cutout: Cutout, fill: number | null, tapered: boolean): Facts => ({
   id: cutout.id,
   repeat: null,
   through: false,
@@ -240,6 +247,7 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
   modelled: false,
   meshTop: 0,
   fill,
+  tapered,
 });
 
 /**
@@ -247,7 +255,12 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
  * cut ones come from the generator's plan; a hidden cutout and a caption list
  * as stored, and a mesh imprint repeats as the mesh stage cuts it, alone.
  */
-function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number): PocketSummary[] {
+function pocketsOf(
+  params: BinParams,
+  cutouts: readonly Cutout[],
+  fill: number,
+  tapered: boolean
+): PocketSummary[] {
   const dims = binDimensions(params);
   const meshTop = dims.floorZ + dims.wallHeight - params.cutoutConfig.topOffset;
   // The mesh stage skips an imprint whose model has no outlines, as a file not yet on this thread.
@@ -262,12 +275,12 @@ function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number):
   }
   return cutouts.flatMap((cutout) => {
     const unit = units.get(cutout);
-    if (unit) return unitPockets(unit, fill);
+    if (unit) return unitPockets(unit, fill, tapered);
     if (cutout.hidden === true || cutout.shape === 'text')
-      return [pocketOf(cutout, stored(cutout, fill))];
+      return [pocketOf(cutout, stored(cutout, fill, tapered))];
     if (cutout.shape !== 'mesh') return [];
     const copies = expandCutoutArray(cutout);
-    const facts = { ...stored(cutout, fill), modelled: modelled.has(cutout), meshTop };
+    const facts = { ...stored(cutout, fill, tapered), modelled: modelled.has(cutout), meshTop };
     return copies.map((copy, i) =>
       pocketOf(copy, { ...facts, repeat: repeatOf(i, copies.length) })
     );
@@ -311,6 +324,18 @@ function withOpenSides(pockets: PocketSummary[], params: BinParams): PocketSumma
   });
 }
 
+// The worker's own derivation of the taper. A stored mask too broken to read
+// counts as tapered, so the read claims no wall exit it cannot vouch for.
+function taperedWalls(params: BinParams): boolean {
+  try {
+    return (
+      resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang).taper !== null
+    );
+  } catch {
+    return true;
+  }
+}
+
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
 const count = (value: number): number => Math.min(value, 100_000);
@@ -343,12 +368,13 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   const cutouts = listOf(params.cutouts).filter(isCutout);
   let pockets: PocketSummary[];
   let fillMm: number | null;
+  const tapered = taperedWalls(params);
   try {
     fillMm = cutoutDepthFrame(params).fillDepthMm;
-    pockets = withOpenSides(pocketsOf(params, cutouts, fillMm), params);
+    pockets = withOpenSides(pocketsOf(params, cutouts, fillMm, tapered), params);
   } catch {
     fillMm = null;
-    pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null)));
+    pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null, tapered)));
   }
   return withinBudget({
     cutouts: {

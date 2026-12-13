@@ -190,6 +190,36 @@ describe('readCutouts of knife slots', () => {
     ]);
   });
 
+  it('gives no exit wall where the builder cuts none: hidden, or with no depth to cut', () => {
+    expect(
+      knifeOf([slot('a', santoku, { hidden: true }), slot('b', santoku, { cutDepth: 0, y: 20 })])
+    ).toEqual([
+      expect.objectContaining({ handleSide: 'end', exitWall: null }),
+      expect.objectContaining({ handleSide: 'end', exitWall: null }),
+    ]);
+  });
+
+  it('gives no exit wall under a tapered wall, which the builder leaves closed', () => {
+    const side = { left: 3, right: 3, front: 3, back: 3 };
+    const plain = open([slot('k', santoku)]);
+    const tapered = {
+      ...plain,
+      params: {
+        ...plain.params,
+        overhang: {
+          enabled: true,
+          ...side,
+          taper: { enabled: true, profile: 'chamfer', bandHeight: 5, ...side },
+        },
+      },
+    };
+    const data = readCutouts(tapered);
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.cutouts?.pockets.map((p) => p.knife)).toEqual([
+      expect.objectContaining({ handleSide: 'end', exitWall: null }),
+    ]);
+  });
+
   it('reads the default knife for a slot with no spec, and gives other shapes no knife', () => {
     expect(knifeOf([slot('k', undefined), pocket('r', { x: 40 })])).toEqual([
       expect.objectContaining({ preset: null, bladeMm: 205, handleSide: 'end', exitWall: 'right' }),

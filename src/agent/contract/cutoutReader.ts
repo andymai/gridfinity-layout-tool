@@ -46,7 +46,7 @@ const knife = z
       .enum(['left', 'right', 'front', 'back'])
       .nullable()
       .describe(
-        'The wall that the handle goes out through as cut; null when the slot cuts no wall: enclosed, in a group, or turned off a quarter turn.'
+        'The wall that the handle goes out through as cut; null when the slot cuts no wall: enclosed, uncut, in a group, turned off a quarter turn, or under a tapered wall.'
       ),
   })
   .strict();

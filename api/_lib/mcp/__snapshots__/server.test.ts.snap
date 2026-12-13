@@ -2594,6 +2594,91 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                     "description": "Whether the pocket keeps the spacing of the bin to other pockets; left out when it follows the choice of the bin.",
                     "type": "boolean",
                   },
+                  "knife": {
+                    "additionalProperties": false,
+                    "description": "For a knife slot, the knife that it holds; the nominal sizes, before clearance.",
+                    "properties": {
+                      "bladeMm": {
+                        "description": "Blade length, heel to tip, in mm.",
+                        "maximum": 10000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      "exitWall": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "left",
+                              "right",
+                              "front",
+                              "back",
+                            ],
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                        "description": "The wall that the handle goes out through as cut; null when the slot cuts no wall: enclosed, uncut, in a group, turned off a quarter turn, or under a tapered wall.",
+                      },
+                      "handleHeightMm": {
+                        "description": "The handle's height, edge to spine, in mm.",
+                        "maximum": 10000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      "handleSide": {
+                        "description": "The end of the slot that opens for the handle, before any turn: start is -x, end is +x; enclosed opens neither.",
+                        "enum": [
+                          "start",
+                          "end",
+                          "enclosed",
+                        ],
+                        "type": "string",
+                      },
+                      "handleWidthMm": {
+                        "description": "The handle's width across the slot, in mm.",
+                        "maximum": 10000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      "heelMm": {
+                        "description": "Blade height at the heel, edge to spine, in mm.",
+                        "maximum": 10000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      "preset": {
+                        "anyOf": [
+                          {
+                            "maxLength": 64,
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                        "description": "The preset id; null for a custom knife.",
+                      },
+                      "spineMm": {
+                        "description": "Spine thickness at the heel, in mm.",
+                        "maximum": 10000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "preset",
+                      "bladeMm",
+                      "heelMm",
+                      "spineMm",
+                      "handleWidthMm",
+                      "handleHeightMm",
+                      "handleSide",
+                      "exitWall",
+                    ],
+                    "type": "object",
+                  },
                   "label": {
                     "maxLength": 64,
                     "type": "string",
@@ -3441,6 +3526,91 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                                 "keepApart": {
                                   "description": "Whether the pocket keeps the spacing of the bin to other pockets; left out when it follows the choice of the bin.",
                                   "type": "boolean",
+                                },
+                                "knife": {
+                                  "additionalProperties": false,
+                                  "description": "For a knife slot, the knife that it holds; the nominal sizes, before clearance.",
+                                  "properties": {
+                                    "bladeMm": {
+                                      "description": "Blade length, heel to tip, in mm.",
+                                      "maximum": 10000,
+                                      "minimum": 0,
+                                      "type": "number",
+                                    },
+                                    "exitWall": {
+                                      "anyOf": [
+                                        {
+                                          "enum": [
+                                            "left",
+                                            "right",
+                                            "front",
+                                            "back",
+                                          ],
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                      "description": "The wall that the handle goes out through as cut; null when the slot cuts no wall: enclosed, uncut, in a group, turned off a quarter turn, or under a tapered wall.",
+                                    },
+                                    "handleHeightMm": {
+                                      "description": "The handle's height, edge to spine, in mm.",
+                                      "maximum": 10000,
+                                      "minimum": 0,
+                                      "type": "number",
+                                    },
+                                    "handleSide": {
+                                      "description": "The end of the slot that opens for the handle, before any turn: start is -x, end is +x; enclosed opens neither.",
+                                      "enum": [
+                                        "start",
+                                        "end",
+                                        "enclosed",
+                                      ],
+                                      "type": "string",
+                                    },
+                                    "handleWidthMm": {
+                                      "description": "The handle's width across the slot, in mm.",
+                                      "maximum": 10000,
+                                      "minimum": 0,
+                                      "type": "number",
+                                    },
+                                    "heelMm": {
+                                      "description": "Blade height at the heel, edge to spine, in mm.",
+                                      "maximum": 10000,
+                                      "minimum": 0,
+                                      "type": "number",
+                                    },
+                                    "preset": {
+                                      "anyOf": [
+                                        {
+                                          "maxLength": 64,
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                      "description": "The preset id; null for a custom knife.",
+                                    },
+                                    "spineMm": {
+                                      "description": "Spine thickness at the heel, in mm.",
+                                      "maximum": 10000,
+                                      "minimum": 0,
+                                      "type": "number",
+                                    },
+                                  },
+                                  "required": [
+                                    "preset",
+                                    "bladeMm",
+                                    "heelMm",
+                                    "spineMm",
+                                    "handleWidthMm",
+                                    "handleHeightMm",
+                                    "handleSide",
+                                    "exitWall",
+                                  ],
+                                  "type": "object",
                                 },
                                 "label": {
                                   "maxLength": 64,
