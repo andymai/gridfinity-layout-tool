@@ -12,6 +12,7 @@ import type * as BinDesignChecks from '@/features/bin-designer/utils/binDesignCh
 import type * as BinDesigner from '@/features/bin-designer';
 import { loadDesign, saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type { DesignId } from '@/core/types';
 import { commandBus } from '@/core/cqrs';
@@ -334,6 +335,16 @@ describe('more designs in one card', () => {
     const text = formatProposeDesignChanges(made, 'Trays');
     for (const id of made.designIds) expect(text).toContain(JSON.stringify(id));
     expect(text).toContain('propose_changes');
+    expect(
+      made.designIds.map((id) => {
+        const entry = loadRegistry().find((ref) => ref.id === id);
+        return [entry?.name, entry?.width, entry?.depth, entry?.height];
+      })
+    ).toEqual([
+      ['Tray 1x1', 1, 1, 6],
+      ['Tray 3x1', 3, 1, 6],
+      ['Tray 3x4', 3, 4, 6],
+    ]);
   });
 
   it('refuses the card when one design is refused, naming its place', async () => {
@@ -368,6 +379,7 @@ describe('more designs in one card', () => {
     expect(made.made?.map((design) => design.name)).toEqual(['Tray 1x1', 'Tray 3x1']);
     for (const design of made.made ?? []) {
       expect(isOk(await loadDesign(designId(design.designId)))).toBe(true);
+      expect(loadRegistry().some((ref) => ref.id === design.designId)).toBe(true);
     }
     const text = formatProposeDesignChanges(made, 'Trays');
     expect(text).toContain('Tray 3x1');

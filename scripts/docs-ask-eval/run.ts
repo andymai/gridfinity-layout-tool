@@ -52,7 +52,7 @@ import { roundReserveUsd } from '../../api/_lib/docsAsk/spend.js';
 import { transcriptOf, writeSummary } from '../../api/_lib/docsAsk/summary.js';
 import { createToolRunner, toolDefinitions } from '../../api/_lib/docsAsk/tools.js';
 import type { ToolRunner } from '../../api/_lib/docsAsk/tools.js';
-import { OPEN_LAYOUT_ID, appCode, openedLayout } from './appFixtures';
+import { OPEN_LAYOUT_ID, appCode, createdDesigns, openedLayout } from './appFixtures';
 import type { AppDesign, AppLayout, AppSettings } from './appFixtures';
 import { checkAnswer, checkPlans, chipLabels } from './checks';
 import type { AnswerChecks } from './checks';
@@ -199,11 +199,20 @@ async function readerResult(
     const code = await appCode();
     const design = app?.design ?? fixture.design;
     const layout = app?.layout ?? null;
+    const others = app?.others ?? [];
     if (call.name === 'list_my_designs') {
-      const data = design ? code.listDesigns(design, layout) : { total: 0, designs: [] };
+      const data = design ? code.listDesigns(design, layout, others) : { total: 0, designs: [] };
       return { callId: id, status: 'shared', data };
     }
     const asked = (call.input as { designId?: unknown } | null)?.designId;
+    const other = others.find((saved) => saved.id === asked);
+    if (other !== undefined) {
+      return {
+        callId: id,
+        status: 'shared',
+        data: { design: code.readDesign(other, layout, false), missing: null },
+      };
+    }
     if (design === undefined) {
       const missing = asked === undefined ? 'notOpen' : 'notFound';
       return { callId: id, status: 'shared', data: { design: null, missing } };
@@ -308,20 +317,23 @@ async function designResult(
   if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
   const created = prepared.target !== 'open';
   const copy = prepared.target === 'copy';
+  const made = createdDesigns(prepared.name, params, prepared.more);
   if (app !== null) {
-    app.design = created
-      ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: params }
-      : { ...(app.design ?? { id: 'design', name: 'Design' }), settings: params };
+    if (created) {
+      const [first, ...others] = made;
+      const ids = new Set(made.map((design) => design.id));
+      app.design = first;
+      app.others = [...(app.others ?? []).filter((design) => !ids.has(design.id)), ...others];
+    } else {
+      app.design = { ...(app.design ?? { id: 'design', name: 'Design' }), settings: params };
+    }
   }
-  const more = prepared.more ?? [];
   const data = {
     outcome: 'applied',
     created,
-    ...(copy || more.length > 0 ? { designId: 'new-design' } : {}),
+    ...(copy || made.length > 1 ? { designId: 'new-design' } : {}),
     ...(copy ? { copy: true } : {}),
-    ...(more.length > 0
-      ? { designIds: ['new-design', ...more.map((_, index) => `new-design-${index + 2}`)] }
-      : {}),
+    ...(made.length > 1 ? { designIds: made.map((design) => design.id) } : {}),
     resized: 0,
     unlinked: 0,
     ...(pockets === null ? {} : { pockets }),
@@ -465,6 +477,7 @@ const CHECKED_TOOLS = new Set([
 interface OpenApp {
   layout: AppLayout;
   design?: AppDesign;
+  others?: AppDesign[];
   settings: AppSettings;
 }
 

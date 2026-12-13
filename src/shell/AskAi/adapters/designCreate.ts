@@ -6,6 +6,10 @@ import { loadDesign, saveDesign } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import {
+  registryParamsEntry,
+  upsertRegistryEntry,
+} from '@/features/bin-designer/store/customBinRegistry';
+import {
   buildDesignerUrl,
   dispatchSyntheticPopstate,
   isDesignerPath,
@@ -68,6 +72,8 @@ export async function createDesign(
     if (!isOk(saved)) {
       return refused(`The app could not save the new design ${JSON.stringify(design.name)}.`, made);
     }
+    const entry = registryParamsEntry(saved.value);
+    if (entry !== null) upsertRegistryEntry(entry);
     made.push({ name: design.name, designId: saved.value.id });
   }
   const first = made.at(0)?.designId;

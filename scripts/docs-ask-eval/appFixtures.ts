@@ -41,8 +41,12 @@ interface AppCode {
   buildPlanLayout(input: PlanLayoutInput): { ok: boolean; value?: { layout: AppLayout } };
   summarizeLayout(layout: AppLayout): MyLayoutData;
   /** The design's read, open in the bin designer, as the panel sends it. */
-  readDesign(design: AppDesign, layout: AppLayout | null): MyDesignData;
-  listDesigns(design: AppDesign, layout: AppLayout | null): MyDesignsData;
+  readDesign(design: AppDesign, layout: AppLayout | null, open?: boolean): MyDesignData;
+  listDesigns(
+    design: AppDesign,
+    layout: AppLayout | null,
+    others?: readonly AppDesign[]
+  ): MyDesignsData;
   readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
   prepareChanges(
     open: { id: string; layout: AppLayout; plan?: true } | null,
@@ -322,11 +326,16 @@ export function appCode(): Promise<AppCode> {
     return {
       buildPlanLayout: plan.buildPlanLayout,
       summarizeLayout: readers.summarizeLayout,
-      readDesign: (design, layout) =>
-        designs.summarizeDesign(open(design), { open: true, modified: MODIFIED, layout }),
-      listDesigns: (design, layout) =>
+      readDesign: (design, layout, isOpen = true) =>
+        designs.summarizeDesign(open(design), { open: isOpen, modified: MODIFIED, layout }),
+      listDesigns: (design, layout, others = []) =>
         designs.summarizeDesigns(
-          [{ id: design.id, name: design.name, updatedAt: MODIFIED, params: params(design) }],
+          [design, ...others].map((saved) => ({
+            id: saved.id,
+            name: saved.name,
+            updatedAt: MODIFIED,
+            params: params(saved),
+          })),
           open(design),
           layout
         ),
@@ -473,6 +482,21 @@ export const TOOL_PLAN: PlanLayoutInput = {
     { label: 'Hex keys', width: 3, depth: 2, height: 3, category: 'Tools' },
   ],
 };
+
+export function createdDesigns(
+  name: string | null,
+  settings: Readonly<Record<string, unknown>>,
+  more: readonly { name: string; params: Record<string, unknown> }[] = []
+): [AppDesign, ...AppDesign[]] {
+  return [
+    { id: 'new-design', name: name ?? 'Untitled', settings },
+    ...more.map((design, index) => ({
+      id: `new-design-${index + 2}`,
+      name: design.name,
+      settings: design.params,
+    })),
+  ];
+}
 
 export const THREE_SIZES: PlanLayoutInput = {
   title: 'Craft drawer',

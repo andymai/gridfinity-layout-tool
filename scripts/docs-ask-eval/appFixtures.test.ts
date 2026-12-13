@@ -11,6 +11,7 @@ import {
   WORKBENCH,
   WORKBENCH_L_SHAPE,
   appCode,
+  createdDesigns,
   openedLayout,
 } from './appFixtures';
 import { GOLDEN } from './golden';
@@ -205,6 +206,22 @@ describe('the drawer of three bin sizes', () => {
       ['Bin 2x1', 2],
       ['Bin 2x2', 2],
     ]);
+    const [first, ...others] = createdDesigns(prepared.name, prepared.params, prepared.more);
+    const listed = code.listDesigns(first, null, others);
+    expect(listed.designs.map((design) => [design.id, design.name, design.open])).toEqual(
+      expect.arrayContaining([
+        ['new-design', 'Bin 1x1', true],
+        ['new-design-2', 'Bin 2x1', false],
+        ['new-design-3', 'Bin 2x2', false],
+      ])
+    );
+    const third = others.find((design) => design.id === 'new-design-3');
+    if (third === undefined) throw new Error('no third design');
+    expect(code.readDesign(third, null, false)).toMatchObject({
+      id: 'new-design-3',
+      name: 'Bin 2x2',
+      open: false,
+    });
   });
 });
 
