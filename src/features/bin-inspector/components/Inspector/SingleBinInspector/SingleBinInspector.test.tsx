@@ -160,13 +160,13 @@ describe('SingleBinInspector', () => {
   });
 
   describe('slant', () => {
-    it('offers a slant, marked experimental, on desktop and mobile', () => {
+    it('offers a slant with no Experimental label on desktop and mobile', () => {
       for (const variant of ['desktop', 'mobile'] as const) {
         const { unmount } = render(
           <SingleBinInspector inspector={createMockInspector()} variant={variant} />
         );
         expect(screen.getByRole('switch', { name: /^Slant/ })).toBeInTheDocument();
-        expect(screen.getByText('Experimental')).toBeInTheDocument();
+        expect(screen.queryByText('Experimental')).toBeNull();
         unmount();
       }
     });

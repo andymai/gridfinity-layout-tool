@@ -126,7 +126,7 @@ To expand a row, a column or a full grid of bins on one layer in one step, selec
 
 ## Slant a bin
 
-A **slanted bin** leans toward one side, and its base stays flat on the grid. Tall items such as pens then fit in a shallow drawer. <Ui k="binDesigner.slant.title" /> has the <Ui k="settings.experimental" /> label: it is on for everyone, but it can still change.
+A **slanted bin** leans toward one side, and its base stays flat on the grid. Tall items such as pens then fit in a shallow drawer.
 
 1. Select one bin.
 2. In the inspector, turn on <Ui k="binDesigner.slant.title" />. The bin leans 45° toward the back.
