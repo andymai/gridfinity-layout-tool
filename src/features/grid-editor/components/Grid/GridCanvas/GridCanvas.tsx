@@ -1,7 +1,8 @@
-import type { RefObject, PointerEvent, MouseEvent, JSX } from 'react';
+import type { CSSProperties, RefObject, PointerEvent, MouseEvent, JSX } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
+import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { getCellSizeY } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { useGridCoords, useGridTemplate } from '@/features/grid-editor/hooks';
@@ -30,6 +31,36 @@ const ProposedGrid = lazyWithRetry(() =>
 // cell cursor if the inline SVG can't be loaded). Built from the shared brush
 // icon path so it stays in sync with the on-screen icon; stroke is --color-accent.
 const BRUSH_CURSOR = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${ICON_PATHS.brush[0]}'/></svg>") 2 20, cell`;
+
+/**
+ * The midline of a whole cell is where a half-unit bin edge snaps: the gap
+ * between two half-unit bins is centred on it, as the gap between cells is.
+ * Dashed, so it never reads as the solid gap between two whole cells.
+ */
+const MIDLINE = {
+  across: {
+    image: 'linear-gradient(to right, var(--grid-line-half) 50%, transparent 50%)',
+    size: '6px 1px',
+    position: 'left center',
+    repeat: 'repeat-x',
+  },
+  down: {
+    image: 'linear-gradient(to bottom, var(--grid-line-half) 50%, transparent 50%)',
+    size: '1px 6px',
+    position: 'center top',
+    repeat: 'repeat-y',
+  },
+} as const;
+
+function midlines(...lines: (keyof typeof MIDLINE)[]): CSSProperties {
+  const layers = lines.map((line) => MIDLINE[line]);
+  return {
+    backgroundImage: layers.map((l) => l.image).join(', '),
+    backgroundSize: layers.map((l) => l.size).join(', '),
+    backgroundPosition: layers.map((l) => l.position).join(', '),
+    backgroundRepeat: layers.map((l) => l.repeat).join(', '),
+  };
+}
 
 interface GridCanvasProps {
   gridRef: RefObject<HTMLDivElement | null>;
@@ -73,6 +104,7 @@ export function GridCanvas({
 
   // Depth-axis cell size for a non-square grid; equals cellSize when square.
   const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
+  const halfGridMode = useHalfGridModeStore((state) => state.halfGridMode);
 
   const { activeLayerId, selectedBinIds, setSelectedBin, setActiveLayer } = useSelectionStore(
     useShallow((state) => ({
@@ -198,6 +230,7 @@ export function GridCanvas({
             width: cellSize,
             height: cellSizeY,
             backgroundColor: 'var(--grid-cell)',
+            ...(halfGridMode && midlines('across', 'down')),
             borderRadius: '2px',
           }}
         />
@@ -221,6 +254,7 @@ export function GridCanvas({
             width: fractionalCellWidth,
             height: cellSizeY,
             backgroundColor: 'var(--grid-cell)',
+            ...(halfGridMode && midlines('across')),
             borderRadius: '2px',
           }}
         />
@@ -241,6 +275,7 @@ export function GridCanvas({
             width: cellSize,
             height: fractionalCellHeight,
             backgroundColor: 'var(--grid-cell)',
+            ...(halfGridMode && midlines('down')),
             borderRadius: '2px',
           }}
         />
