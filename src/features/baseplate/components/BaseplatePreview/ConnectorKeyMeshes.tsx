@@ -24,6 +24,7 @@ import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
 import { buildFullParams } from '../../utils/buildFullParams';
 import { computeSeamJunctions } from '../../utils/connectorKeys';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
+import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
 import {
   PUZZLE_NECK_HALF,
   PUZZLE_NECK_PROTRUSION,
@@ -235,7 +236,6 @@ export function ConnectorKeyMeshes() {
     fractionalEdgeX,
     fractionalEdgeY,
     baseplateParams,
-    lowProfileBase,
   } = useLayoutStore(
     useShallow((state) => ({
       drawerWidth: state.layout.drawer.width,
@@ -244,12 +244,12 @@ export function ConnectorKeyMeshes() {
       fractionalEdgeX: state.layout.drawer.fractionalEdgeX ?? 'end',
       fractionalEdgeY: state.layout.drawer.fractionalEdgeY ?? 'end',
       baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-      lowProfileBase: state.layout.lowProfileBase,
     }))
   );
+  const lowProfileBase = useShownLowProfileBase();
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
-  const screwPadMm = usePlateScrewPadMm();
+  const screwPadMm = usePlateScrewPadMm(lowProfileBase);
 
   const fullParams = useMemo(
     () =>

@@ -27,10 +27,12 @@ export function shownBaseplateParams(): StoredBaseplateParams {
  * caller that names settings asks about the layout's own plate.
  */
 export function storedGenerationInput(stored?: StoredBaseplateParams): StoredGenerationInput {
+  const page = useBaseplatePageStore.getState();
   return layoutGenerationInput(
     useLayoutStore.getState().layout,
     stored ?? shownBaseplateParams(),
     useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
-    stored === undefined ? useBaseplatePageStore.getState().previewGridShift : null
+    stored === undefined ? page.previewGridShift : null,
+    stored === undefined ? page.previewLowProfile : null
   );
 }

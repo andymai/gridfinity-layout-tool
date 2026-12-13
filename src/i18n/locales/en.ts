@@ -7667,6 +7667,7 @@ const en: Record<string, string> = {
   'askAi.change.building': 'The bin designer builds the preview.',
   'askAi.change.buildFailed': 'The preview did not build: {reason}',
   'askAi.change.newDesign': 'New design: “{name}”',
+  'askAi.change.copyDesign': 'Copy “{name}” of “{source}”',
   'askAi.change.previewingPockets':
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
   'askAi.change.findingsTitle': 'Checks of the changed design',

@@ -87,6 +87,16 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByText('New design: “Spice tray”')).toBeInTheDocument();
   });
 
+  it('names a copy and the design that it copies', () => {
+    render(
+      <AskAiDesignChanges
+        call={call({ target: 'copy', name: 'Vice Grips 6', source: 'Vice Grips', plan: null })}
+        previewing={false}
+      />
+    );
+    expect(screen.getByText('Copy “Vice Grips 6” of “Vice Grips”')).toBeInTheDocument();
+  });
+
   it('follows the build of the preview while the card waits in the designer', () => {
     owner.set('building');
     render(<AskAiDesignChanges call={call()} previewing />);

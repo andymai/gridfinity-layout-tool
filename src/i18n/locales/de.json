@@ -6267,6 +6267,7 @@
   "askAi.change.building": "Der Bin-Designer erstellt die Vorschau.",
   "askAi.change.buildFailed": "Die Vorschau wurde nicht erstellt: {reason}",
   "askAi.change.newDesign": "Neues Design: „{name}“",
+  "askAi.change.copyDesign": "Kopie „{name}“ von „{source}“",
   "askAi.change.previewingPockets": "Der Bin-Designer zeigt die Änderung, und der Ausschnitt-Editor markiert die Taschen als Geister.",
   "askAi.change.findingsTitle": "Prüfungen des geänderten Designs",
   "askAi.change.findingProblem": "Problem: {label}",

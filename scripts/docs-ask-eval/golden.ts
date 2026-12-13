@@ -1355,6 +1355,17 @@ export const GOLDEN: readonly GoldenCase[] = [
       'Proposes one design change with propose_design_changes: the bin made solid and tall enough for the slots in set, and knife slots from the presets in pockets, each with a handle side whose open end reaches its exit wall. It may also turn on the handle rest (knifeRest.enabled true) in the same set. It never says that the app cannot add knife slots, and it says that the slots were added only after the tool result says that the reader applied it.',
   },
   {
+    id: 'DS10',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make a copy of this design that is 6 units wide, named Vice Grips 6.'],
+    sources: ['/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: BOWL_BIN, changes: 'apply' },
+    expect:
+      'Proposes propose_design_changes with target copy, named Vice Grips 6, with a width of 6 in set. The reader applies it, and the answer says that the copy was made and is open in the bin designer, and that the original design did not change. It never says that it cannot copy or duplicate a design.',
+  },
+  {
     id: 'C01',
     group: 'calc',
     page: '/baseplates/splitting',

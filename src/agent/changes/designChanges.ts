@@ -78,7 +78,7 @@ const MAX_LIST_ITEMS = 400;
 export type PreparedDesign =
   | {
       readonly kind: 'preview';
-      readonly target: 'open' | 'new';
+      readonly target: 'open' | 'new' | 'copy';
       readonly name: string | null;
       /** The design after the change, as the designer stores it. */
       readonly params: Settings;
@@ -302,7 +302,7 @@ function prepare(
     return refused(path, reason);
   }
   const { target, name, set } = parsed.data;
-  if (target === 'new' && name === undefined) return refused(null, 'A new design needs a name.');
+  if (target !== 'open' && name === undefined) return refused(null, 'A new design needs a name.');
   const defaults = rules.migrate(rules.defaults());
   const base = target === 'new' ? defaults : open;
   if (base === null) return refused(null, 'No bin design is open in the bin designer.');
