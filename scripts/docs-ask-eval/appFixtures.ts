@@ -178,7 +178,7 @@ const SETTINGS = [
   'src/core/store/settings.types.ts',
   'src/shared/schema/settingsCatalog.ts',
   'src/agent/changes/appearanceChanges.ts',
-  'src/core/storage/readOnly.ts',
+  'src/core/storage/index.ts',
 ];
 
 interface DesignCode {
