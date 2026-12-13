@@ -1,5 +1,46 @@
 # Changelog
 
+## [4.580.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.579.0...gridfinity-layout-tool-v4.580.0) (2026-12-13)
+
+
+### Features
+
+* **ask-ai:** accept gridShiftX and gridShiftY in baseplate changes ([#5955](https://github.com/andymai/gridfinity-layout-tool/issues/5955)) ([2b6cdf3](https://github.com/andymai/gridfinity-layout-tool/commit/2b6cdf35871d551260db365a9945973df620dfda)), closes [#5919](https://github.com/andymai/gridfinity-layout-tool/issues/5919)
+* **ask-ai:** add knife slot pockets from the editor's presets ([#5967](https://github.com/andymai/gridfinity-layout-tool/issues/5967)) ([ab58dad](https://github.com/andymai/gridfinity-layout-tool/commit/ab58dadebbce4e213e76fe0e038bb8382e437953))
+* **ask-ai:** apply a grid shift from the baseplate change card ([#5961](https://github.com/andymai/gridfinity-layout-tool/issues/5961)) ([3198a43](https://github.com/andymai/gridfinity-layout-tool/commit/3198a43f82a3548efe0c4f67fe11194d7f1d838f)), closes [#5920](https://github.com/andymai/gridfinity-layout-tool/issues/5920)
+* **ask-ai:** ask before a new plan replaces an edited plan ([#5985](https://github.com/andymai/gridfinity-layout-tool/issues/5985)) ([346ba30](https://github.com/andymai/gridfinity-layout-tool/commit/346ba304f7f687957715e35bc33f139ff0e4ae4a))
+* **ask-ai:** carry check findings in the change tool results ([#5956](https://github.com/andymai/gridfinity-layout-tool/issues/5956)) ([3e73ebc](https://github.com/andymai/gridfinity-layout-tool/commit/3e73ebcb7cebf03cbdb2f932e3ffd55bf27642b8)), closes [#5932](https://github.com/andymai/gridfinity-layout-tool/issues/5932)
+* **ask-ai:** change the app language from Ask AI ([#5972](https://github.com/andymai/gridfinity-layout-tool/issues/5972)) ([fa3e9c2](https://github.com/andymai/gridfinity-layout-tool/commit/fa3e9c2170902ed492efe2199b033074120b72cf)), closes [#5927](https://github.com/andymai/gridfinity-layout-tool/issues/5927)
+* **ask-ai:** change the General and Accessibility settings from Ask AI ([#5966](https://github.com/andymai/gridfinity-layout-tool/issues/5966)) ([e5cbbcc](https://github.com/andymai/gridfinity-layout-tool/commit/e5cbbcc35c87670fe0b95114711e9f5deb7754a5)), closes [#5923](https://github.com/andymai/gridfinity-layout-tool/issues/5923)
+* **ask-ai:** change the new-layout defaults from Ask AI ([#5969](https://github.com/andymai/gridfinity-layout-tool/issues/5969)) ([d686877](https://github.com/andymai/gridfinity-layout-tool/commit/d6868772eabe270cf5125db3ca16525e3b0ec99c))
+* **ask-ai:** change the Print & material settings from Ask AI ([#5968](https://github.com/andymai/gridfinity-layout-tool/issues/5968)) ([1487b77](https://github.com/andymai/gridfinity-layout-tool/commit/1487b77bdf5bf18ae952ddc06edc3983263ccd04))
+* **ask-ai:** change the SpaceMouse settings from Ask AI ([#5973](https://github.com/andymai/gridfinity-layout-tool/issues/5973)) ([9d965ef](https://github.com/andymai/gridfinity-layout-tool/commit/9d965eff3f0e9c192532a221e1fac82d40e185e4))
+* **ask-ai:** check a proposed baseplate change before Apply ([#5981](https://github.com/andymai/gridfinity-layout-tool/issues/5981)) ([4d74d69](https://github.com/andymai/gridfinity-layout-tool/commit/4d74d699d8b453c5da7fd6e4717dfa67ce36d402))
+* **ask-ai:** check a proposed layout change before Apply ([#5980](https://github.com/andymai/gridfinity-layout-tool/issues/5980)) ([b231c96](https://github.com/andymai/gridfinity-layout-tool/commit/b231c96f80f745164d03c50aa56a58d284870762))
+* **ask-ai:** check a proposed pocket or design change before Apply ([#5965](https://github.com/andymai/gridfinity-layout-tool/issues/5965)) ([2a6a768](https://github.com/andymai/gridfinity-layout-tool/commit/2a6a7688b931101198d6d5b55c191976c832b585))
+* **ask-ai:** list the findings of a design or pocket change on its card ([#5977](https://github.com/andymai/gridfinity-layout-tool/issues/5977)) ([0cfd5f1](https://github.com/andymai/gridfinity-layout-tool/commit/0cfd5f11725a2cf257d25f9cbc7b1c102879b13d))
+* **ask-ai:** propose a grid shift with propose_changes ([#5960](https://github.com/andymai/gridfinity-layout-tool/issues/5960)) ([f011042](https://github.com/andymai/gridfinity-layout-tool/commit/f011042359aa504d47b19cfc40abc53da83ecbce)), closes [#5917](https://github.com/andymai/gridfinity-layout-tool/issues/5917)
+* **ask-ai:** propose changes to the unsaved plan in place ([#5979](https://github.com/andymai/gridfinity-layout-tool/issues/5979)) ([bb96c80](https://github.com/andymai/gridfinity-layout-tool/commit/bb96c8075e19941b5f64369831e2be206b871c5f))
+* **ask-ai:** read the knife of each knife slot pocket ([#5962](https://github.com/andymai/gridfinity-layout-tool/issues/5962)) ([84f5b85](https://github.com/andymai/gridfinity-layout-tool/commit/84f5b85e1194dc902a59c8cd75bc686003af5b5c))
+* **ask-ai:** record the chat turns that a request sent and lost ([#5909](https://github.com/andymai/gridfinity-layout-tool/issues/5909)) ([484e8db](https://github.com/andymai/gridfinity-layout-tool/commit/484e8db6792d869323e666441b549843d099261f))
+* **ask-ai:** report the grid shift in the baseplate and layout reads ([#5949](https://github.com/andymai/gridfinity-layout-tool/issues/5949)) ([07a91dc](https://github.com/andymai/gridfinity-layout-tool/commit/07a91dc4ab8f7da376c47f0dd1a21240c4bf470f))
+* **ask-ai:** turn Labs features on and off from Ask AI ([#5974](https://github.com/andymai/gridfinity-layout-tool/issues/5974)) ([b09eeb5](https://github.com/andymai/gridfinity-layout-tool/commit/b09eeb5627a30e290a9ce74809c8f5b79648adaa))
+* **ask-ai:** turn STL search sites on and off from Ask AI ([#5970](https://github.com/andymai/gridfinity-layout-tool/issues/5970)) ([4c2dc10](https://github.com/andymai/gridfinity-layout-tool/commit/4c2dc10b6ceef208a391753b16a63e385e9a9128))
+* **baseplate:** preview a proposed grid shift on the plate ([#5951](https://github.com/andymai/gridfinity-layout-tool/issues/5951)) ([cf455de](https://github.com/andymai/gridfinity-layout-tool/commit/cf455deeddbe91c5ea6189532f9862f7279c1a86))
+* **core:** add a setGridShift op to the layout change set ([#5950](https://github.com/andymai/gridfinity-layout-tool/issues/5950)) ([30164dd](https://github.com/andymai/gridfinity-layout-tool/commit/30164dd91eb53d14fe14a3c95372d9886a57fd1d))
+* **core:** let a change set apply to an unsaved plan ([#5964](https://github.com/andymai/gridfinity-layout-tool/issues/5964)) ([bca1e02](https://github.com/andymai/gridfinity-layout-tool/commit/bca1e029bcc3298aabf5a1429f31e30099bb9f06))
+
+
+### Bug Fixes
+
+* **ask-ai:** answer questions about printing the app's files, and keep tool internals out of answers ([#5945](https://github.com/andymai/gridfinity-layout-tool/issues/5945)) ([9089459](https://github.com/andymai/gridfinity-layout-tool/commit/90894599ce4cfbed447f86a018fef98435bd4771))
+* **ask-ai:** keep a stream event whole when it holds a line separator ([#5948](https://github.com/andymai/gridfinity-layout-tool/issues/5948)) ([6f1bfad](https://github.com/andymai/gridfinity-layout-tool/commit/6f1bfadde4a491b7d6a3d6dc7b83bdefbcfef40c))
+* **ask-ai:** name every pocket option and head in the pocket tool descriptions ([#5947](https://github.com/andymai/gridfinity-layout-tool/issues/5947)) ([e326208](https://github.com/andymai/gridfinity-layout-tool/commit/e3262087559129c474ec592775823379793deb49))
+* **ask-ai:** name the accepted keys in the design and baseplate change tools ([#5958](https://github.com/andymai/gridfinity-layout-tool/issues/5958)) ([0b281d6](https://github.com/andymai/gridfinity-layout-tool/commit/0b281d65c281465a28037941514db390346e9fc9))
+* **factory:** add a label before the old one goes, so the gate never sees a free PR ([#5982](https://github.com/andymai/gridfinity-layout-tool/issues/5982)) ([51f9a6c](https://github.com/andymai/gridfinity-layout-tool/commit/51f9a6cfccceefad54b55826cc79ca031206bc73))
+* **factory:** hold a PR whose checks fail only with main, and merge main in a fix round ([#5988](https://github.com/andymai/gridfinity-layout-tool/issues/5988)) ([d62e0f9](https://github.com/andymai/gridfinity-layout-tool/commit/d62e0f98399926d1f9e7fa001b97a739182f0fc5))
+* **mcp:** name every accepted field in the MCP tool descriptions ([#5959](https://github.com/andymai/gridfinity-layout-tool/issues/5959)) ([e315927](https://github.com/andymai/gridfinity-layout-tool/commit/e315927e646881c1375265a8e8587da5f34c6d69))
+
 ## [4.579.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.578.0...gridfinity-layout-tool-v4.579.0) (2026-12-13)
 
 
