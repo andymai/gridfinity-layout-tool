@@ -1,7 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
-  APPEARANCE_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
@@ -15,7 +14,6 @@ import {
   proposeDesignChangesData,
 } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
-import type { UserSettings } from '@/core/store/settings.types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -39,6 +37,7 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { CATALOG_KEYS, catalogPatch } from '@/shared/schema/settingsCatalog';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import {
@@ -479,18 +478,18 @@ const appearanceSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
-    useSettingsStore
-      .getState()
-      .updateSettings(
-        Object.fromEntries(
-          CATALOG.map((entry) => [entry.path, restingValue(entry)])
-        ) as Partial<UserSettings>
-      );
+    const settings = useSettingsStore.getState();
+    settings.updateSettings(
+      catalogPatch(
+        settings.settings,
+        Object.fromEntries(CATALOG.map((entry) => [entry.path, restingValue(entry)]))
+      )
+    );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
     stopAppearanceWatch = useSettingsStore.subscribe((state, before) => {
-      if (APPEARANCE_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+      if (CATALOG_KEYS.some((key) => state.settings[key] !== before.settings[key])) {
         appearanceWrites += 1;
       }
     });

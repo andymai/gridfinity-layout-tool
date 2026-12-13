@@ -64,6 +64,7 @@ export {
 export type {
   AppearanceChange,
   AppearanceSetting,
+  CatalogValues,
   PreviewableSetting,
   SettingsCatalogEntry,
   SettingsCatalogTab,
