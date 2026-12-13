@@ -285,6 +285,104 @@ describe('a grid resize', () => {
   });
 });
 
+describe('a grid shift', () => {
+  const U = 42;
+  // An L: 6 x 2 along the front, 4 x 2 behind it on the left. The limit is half a pitch, 21 mm.
+  const shaped: Layout = {
+    ...layout,
+    bins: [],
+    drawer: {
+      ...layout.drawer,
+      width: gridUnits(6),
+      depth: gridUnits(4),
+      outline: {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 6 * U, y: 0 },
+          { x: 6 * U, y: 2 * U },
+          { x: 4 * U, y: 2 * U },
+          { x: 4 * U, y: 4 * U },
+          { x: 0, y: 4 * U },
+        ],
+      },
+    },
+  };
+  const shiftSet = (on: Layout, ops: ChangeOp[]): ChangeSet => ({
+    ...set(ops),
+    baseRev: layoutRevision(on),
+  });
+  const refusal = (on: Layout, ops: ChangeOp[]): string => {
+    const result = simulateChangeSet(on, shiftSet(on, ops));
+    if (!isErr(result)) throw new Error('expected a refusal');
+    expect(result.error).toMatchObject({ opIndex: ops.length - 1, op: 'setGridShift' });
+    return result.error.reason;
+  };
+
+  it('shifts the grid of a shaped drawer through drawer.update, and the events replay', () => {
+    const result = simulateChangeSet(shaped, shiftSet(shaped, [{ op: 'setGridShift', x: 4 }]));
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    expect(result.value.events.map((e) => e.type)).toEqual(['drawer.updated']);
+    expect(result.value.layout.drawer.gridShiftX).toBe(4);
+    expect(result.value.layout.drawer.gridShiftY).toBeUndefined();
+    const replayed = produce(shaped, (draft) => {
+      applyChangeSetEvents(draft, result.value.events);
+    });
+    expect(replayed).toEqual(result.value.layout);
+  });
+
+  it('refuses a rectangle drawer, and names padding', () => {
+    const reason = refusal(layout, [{ op: 'setGridShift', x: 4 }]);
+    expect(reason).toContain('shaped drawer');
+    expect(reason).toContain('Padding');
+  });
+
+  it('refuses a drawer whose plate does not sync with the layout', () => {
+    const unsynced: Layout = {
+      ...shaped,
+      baseplateParams: { ...createTestLayout().baseplateParams, syncWithLayout: false },
+    } as Layout;
+    expect(refusal(unsynced, [{ op: 'setGridShift', y: 4 }])).toContain('sync');
+  });
+
+  it('refuses a value past the limit of the frame, and does not clamp it', () => {
+    for (const op of [
+      { op: 'setGridShift', x: 22 },
+      { op: 'setGridShift', x: 0, y: -30 },
+    ] as const) {
+      expect(refusal(shaped, [op])).toContain('at most 21 mm');
+    }
+  });
+
+  it('refuses a shift that stashes a bin that the set placed, and names it', () => {
+    const reason = refusal(shaped, [
+      {
+        op: 'addBin',
+        ref: 'corner',
+        layer: { id: 'layer1' },
+        x: 4,
+        y: 0,
+        width: 2,
+        depth: 2,
+        height: 3,
+      },
+      { op: 'setGridShift', x: 4 },
+    ]);
+    expect(reason).toContain('{ ref: "corner" }');
+    expect(reason).toContain('Put setGridShift before');
+  });
+
+  it('takes x, y or both in mm, in the app ops and the plain ops', () => {
+    for (const schema of [changeOpSchema, plainChangeOpSchema]) {
+      expect(schema.safeParse({ op: 'setGridShift', x: 4 }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setGridShift', y: -2.5 }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setGridShift', x: 1, y: 2 }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setGridShift' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setGridShift', x: '4' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setGridShift', x: 4, z: 1 }).success).toBe(false);
+    }
+  });
+});
+
 describe('layoutRevision', () => {
   it('changes with an edit and ignores key order', () => {
     const reordered: Layout = {
