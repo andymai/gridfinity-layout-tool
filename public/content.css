@@ -255,10 +255,18 @@ body {
 }
 
 /* Lead paragraph - first p after h1 */
-.content-h1 + p {
+.content-h1 + p:not(.content-updated),
+.content-h1 + .content-updated + p {
   font-size: 1.125rem;
   color: var(--color-content);
   margin-bottom: var(--space-xl);
+}
+
+.content-body .content-updated {
+  margin-top: calc(-1 * var(--space-sm));
+  margin-bottom: var(--space-lg);
+  font-size: 0.875rem;
+  color: var(--color-content-tertiary);
 }
 
 .content-h2 {
