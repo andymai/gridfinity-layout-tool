@@ -231,7 +231,6 @@ export function simulateChangeSet(
 
     type Step = Result<{ layout: Layout; value: unknown; event: ChangeSetEvent }, string>;
 
-    /** The names of the bins that this set placed and the drawer edit stashes, or null for none. */
     const pushedOut = (drawerStep: Step): string | null => {
       const pushed =
         isOk(drawerStep) && drawerStep.value.event.type === 'drawer.updated'

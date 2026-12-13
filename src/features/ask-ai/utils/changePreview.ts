@@ -96,7 +96,6 @@ export function opNames(
     category,
     items,
     inStash: (target: Target): boolean => 'id' in target && target.id === STAGING_ID,
-    /** The grid shift after the op, in mm, with an axis that it leaves out kept as it was. */
     shifted,
     /** Each value that an update sets, in the reader's words. */
     updateValues(op: Extract<ChangeOp, { op: 'updateBin' }>): string[] {
