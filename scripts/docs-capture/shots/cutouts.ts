@@ -508,6 +508,96 @@ const phoneScanSheet: Shot = {
   },
 };
 
+/** A screwdriver station from its template: a riser with a bore bank on it. */
+async function openStation(
+  s: DocsSession,
+  pick: (parts: readonly { id: string; type: string }[]) => readonly string[]
+): Promise<void> {
+  await s.open('/designer', designerReady);
+  await s.page.evaluate(async () => {
+    const { useDesignerStore } = (await import(
+      '/src/features/bin-designer/store/designer.ts' satisfies string
+    )) as {
+      useDesignerStore: {
+        getState(): { newDesign(kind: string): void; updateEnvelope(patch: object): void };
+      };
+    };
+    useDesignerStore.getState().newDesign('assembly');
+    useDesignerStore.getState().updateEnvelope({ width: 3, depth: 2 });
+  });
+  await s.ui.warm(20);
+  await s.page.waitForTimeout(1000);
+  await s.ui.preClick(
+    s.page
+      .getByRole('button', { name: label('workshop.template.screwdriverStation'), exact: true })
+      .first()
+  );
+  const children = await s.page.evaluate(async () => {
+    const { useDesignerStore } = (await import(
+      '/src/features/bin-designer/store/designer.ts' satisfies string
+    )) as {
+      useDesignerStore: {
+        getState(): {
+          setDesignName(name: string): void;
+          structure: { parts: unknown[] } | null;
+        };
+      };
+    };
+    const st = useDesignerStore.getState();
+    st.setDesignName('Driver stand');
+    type Node = { id: string; type: string; children?: Node[] };
+    const found: { id: string; type: string }[] = [];
+    const walk = (node: Node): void => {
+      found.push({ id: node.id, type: node.type });
+      for (const child of node.children ?? []) walk(child);
+    };
+    for (const root of (st.structure?.parts ?? []) as Node[]) walk(root);
+    return found;
+  });
+  const ids = pick(children);
+  await s.page.evaluate(async (selected) => {
+    const { useDesignerStore } = (await import(
+      '/src/features/bin-designer/store/designer.ts' satisfies string
+    )) as {
+      useDesignerStore: {
+        getState(): { setSelectedAssemblyPartIds(ids: readonly string[]): void };
+      };
+    };
+    useDesignerStore.getState().setSelectedAssemblyPartIds(selected);
+  }, ids);
+  await s.ui.waitBuilt();
+  await s.page.waitForTimeout(2000);
+  await s.ui.warm(40);
+  await s.dismissToasts();
+}
+
+const workshopSelect: Shot = {
+  id: 'cutouts-workshop-select',
+  kind: 'still',
+  async take(s) {
+    await openStation(s, (parts) => {
+      if (parts.length < 2) throw new Error('the template built fewer than two parts');
+      return parts.map((p) => p.id);
+    });
+    const canvas = await s.box(s.page.locator('canvas').first());
+    await s.still(canvas);
+  },
+};
+
+const workshopTransform: Shot = {
+  id: 'cutouts-workshop-transform',
+  kind: 'still',
+  async take(s) {
+    await openStation(s, (parts) => {
+      const bank = parts.find((p) => p.type === 'boreBank');
+      if (!bank) throw new Error('the template built no bore bank');
+      return [bank.id];
+    });
+    const canvas = await s.box(s.page.locator('canvas').first());
+    await s.still(canvas);
+  },
+};
+
 const workshopBuild: Shot = {
   id: 'cutouts-workshop-build',
   kind: 'still',
@@ -1104,16 +1194,16 @@ const saveToLibrary = (page: Page): Locator =>
     .first();
 
 /**
- * The window from the top of the board canvas down. With a selection, the
- * header's toolbar hangs below the header line, so a frame from there cuts it.
+ * The left 4:3 of the cut editor, header included. With a selection the
+ * header wraps to two rows and the editor shifts down, so no tighter frame
+ * holds still across a take.
  */
-async function underHeader(s: DocsSession): Promise<Rect> {
+async function editorFrame(s: DocsSession): Promise<Rect> {
   const view = s.page.viewportSize() ?? DESKTOP;
-  const y = await s.page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('canvas')].map((c) => c.getBoundingClientRect());
-    return boxes.reduce((a, b) => (b.x < a.x ? b : a)).y;
-  });
-  return { x: 0, y, width: view.width, height: view.height - y };
+  const { y } = await s.box(doneButton(s.page));
+  const top = y - 8;
+  const height = view.height - top;
+  return { x: 0, y: top, width: (height * 4) / 3, height };
 }
 
 /** Off camera: saves every shape on the board as one library item. */
@@ -1145,23 +1235,9 @@ const librarySave: Shot = {
     );
     await s.page.keyboard.press('ControlOrMeta+a');
     await s.ui.warm(10);
-    const toScreen = await boardToScreen(s.page);
-    const grip = toScreen(SCREWDRIVER_GRIP);
-    // The dialog opens over the middle of the window, so measure it before the take.
-    await s.page.mouse.click(...grip, { button: 'right' });
-    await s.until(saveToLibrary(s.page));
-    await saveToLibrary(s.page).click();
+    const grip = (await boardToScreen(s.page))(SCREWDRIVER_GRIP);
     const dialog = s.page.getByRole('dialog').first();
-    await s.until(dialog);
-    const dialogBox = await s.box(dialog);
-    await s.page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'hidden' });
-    const frame = frameAround(
-      union(await boardBox(s), await dockBox(s), dialogBox),
-      12,
-      4 / 3,
-      await underHeader(s)
-    );
+    const frame = await editorFrame(s);
     await s.ui.park(grip[0] + 60, grip[1] + 90);
     await s.take(frame, async () => {
       await s.ui.hold(0.4);
@@ -1180,6 +1256,8 @@ const librarySave: Shot = {
       await s.ui.hold(0.3);
       await s.ui.click(libraryTab(s.page));
       await s.until(s.page.getByText('Screwdriver', { exact: true }).last());
+      // The confirmation toast sits across the right edge of the frame.
+      await s.dismissToasts();
       s.poster();
       await s.ui.hold(1.8);
     });
@@ -1205,19 +1283,14 @@ const libraryPlace: Shot = {
     const row = s.page.getByRole('button', { name: /^Screwdriver/ }).first();
     await s.until(row.locator('img').first());
     await s.ui.warm(20);
-    const frame = frameAround(
-      union(await boardBox(s), await dockBox(s)),
-      12,
-      4 / 3,
-      await underHeader(s)
-    );
+    const frame = await editorFrame(s);
     const start = await s.box(row);
     const from: [number, number] = [start.x + 24, start.y + start.height / 2];
     const to = (await boardToScreen(s.page))([60, 56]);
     await s.ui.park(from[0] + 60, from[1] + 80);
     await s.take(frame, async () => {
       await s.ui.hold(0.4);
-      await s.ui.drag(from, to, 30, 0.9);
+      await s.ui.drag(from, to, 30, () => s.ui.hold(0.9));
       await s.ui.waitBuilt();
       await s.ui.moveTo(to[0] + 40, to[1] + 120);
       s.poster();
@@ -2776,6 +2849,8 @@ export const CUTOUTS: readonly Shot[] = [
   printChecksFinger,
   workshopStart,
   workshopPlace,
+  workshopSelect,
+  workshopTransform,
   workshopBuild,
   workshopShadowBoard,
 ];
