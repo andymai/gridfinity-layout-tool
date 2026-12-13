@@ -24,6 +24,7 @@ export {
   USER_SETTINGS,
   catalogEntry,
   catalogTakes,
+  isLayoutDefault,
   isPreviewable,
   labsFeatureOf,
 } from '@/shared/schema/settingsCatalog';
@@ -104,7 +105,7 @@ export type ProposeAppearanceChangesData = z.infer<typeof proposeAppearanceChang
 export const APPEARANCE_CHANGES_DECLINED =
   'The reader chose not to apply these appearance changes, so the settings did not change. Do not propose them again in this answer.';
 export const APPEARANCE_CHANGES_UNAVAILABLE =
-  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility, STL search or Labs tab.';
+  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility, STL search or Labs tab, or on the Defaults tab for what a new layout starts from.';
 
 export function formatProposeAppearanceChanges(
   data: ProposeAppearanceChangesData,
@@ -117,5 +118,5 @@ export function formatProposeAppearanceChanges(
   if (data.unsaved === true) {
     return `The reader applied the appearance changes (${JSON.stringify(summary)}), and the app shows them, but the browser refused to save them, so a reload loses them. Tell the reader that their browser storage is full or blocked.`;
   }
-  return `The reader applied the appearance changes (${JSON.stringify(summary)}). They hold on this device only. The Undo on the card in the panel reverts them; the app's Undo does not.`;
+  return `The reader applied the appearance changes (${JSON.stringify(summary)}). They hold on this device only, but for the default print bed, which follows the reader's account. New layouts start from the defaults; the open layout stays as it is. The Undo on the card in the panel reverts them; the app's Undo does not.`;
 }

@@ -6425,6 +6425,8 @@
   "askAi.appearance.previewing": "Aplikace ukazuje tyto změny, dokud nevybereš.",
   "askAi.appearance.backgroundWhere": "Pozadí se zobrazuje za 3D náhledem v Biny a Základní deska.",
   "askAi.appearance.densityAtApply": "Hustota rozhraní se změní, až změny použiješ.",
+  "askAi.appearance.newLayoutsOnly": "Z těchto výchozích hodnot začínají nová rozložení. Otevřené rozložení zůstane, jak je.",
+  "askAi.appearance.squareBed": "Stejná jako šířka",
   "askAi.change.previewingLayout": "Mřížka ukazuje tyto změny, dokud nevybereš.",
   "askAi.change.previewingLayers": "Mřížka ukazuje tyto změny vždy po jedné vrstvě. Všechny uvidíš po přepnutí vrstev.",
   "askAi.change.previewingNewLayer": "Mřížka ukazuje změny vždy po jedné vrstvě. Novou vrstvu ukáže až po použití změny.",

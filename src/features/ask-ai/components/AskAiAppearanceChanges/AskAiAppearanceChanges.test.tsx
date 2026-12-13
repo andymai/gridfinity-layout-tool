@@ -6,7 +6,7 @@ import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { prepareAppearanceCall, showAppearancePreview } from '../../utils/appearanceCalls';
 import { AskAiAppearanceChanges } from './AskAiAppearanceChanges';
 
-const card = (set: readonly { path: string; value: string }[]) =>
+const card = (set: readonly { path: string; value: string | number }[]) =>
   prepareAppearanceCall({
     id: 'a',
     name: PROPOSE_APPEARANCE_CHANGES,
@@ -14,6 +14,7 @@ const card = (set: readonly { path: string; value: string }[]) =>
   });
 
 const WHERE = 'The background shows behind the 3D preview in Bins and Baseplate.';
+const NEW_LAYOUTS = 'New layouts start from these defaults. The open layout stays as it is.';
 
 describe('AskAiAppearanceChanges', () => {
   beforeEach(() => {
@@ -117,6 +118,34 @@ describe('AskAiAppearanceChanges', () => {
     render(<AskAiAppearanceChanges call={places} previewing toolMode="layout" />);
     expect(screen.getByText('Find What Your Bins Hold')).toBeInTheDocument();
     expect(screen.queryByText(/unverified/)).not.toBeInTheDocument();
+  });
+
+  it('says that a new-layout default leaves the open layout as it is', () => {
+    render(
+      <AskAiAppearanceChanges
+        call={card([{ path: 'defaultPrintBedSize', value: 300 }])}
+        previewing
+        toolMode="layout"
+      />
+    );
+    expect(screen.getByText('Layout defaults')).toBeInTheDocument();
+    expect(screen.getByText('Print bed width')).toBeInTheDocument();
+    expect(screen.getByText('300')).toBeInTheDocument();
+    expect(screen.getByText(NEW_LAYOUTS)).toBeInTheDocument();
+    expect(
+      screen.queryByText('The app shows these changes until you choose.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('says nothing of new layouts for an appearance setting', () => {
+    render(
+      <AskAiAppearanceChanges
+        call={card([{ path: 'theme', value: 'light' }])}
+        previewing
+        toolMode="layout"
+      />
+    );
+    expect(screen.queryByText(NEW_LAYOUTS)).not.toBeInTheDocument();
   });
 
   it('warns when a hand edit since the card leaves nothing to change', () => {

@@ -147,9 +147,39 @@ describe('catalogRows', () => {
   });
 
   it('labels every catalog setting with a key that the locale holds', () => {
-    for (const entry of SETTINGS_CATALOG) {
-      if (entry.kind !== 'labsFeature') expect(t(entry.label)).not.toBe(entry.label);
+    for (const entry of SETTINGS_CATALOG as readonly SettingsCatalogEntry[]) {
+      if (entry.kind === 'labsFeature') continue;
+      expect(t(entry.label)).not.toBe(entry.label);
+      if (entry.kind === 'number' && entry.unset !== undefined) {
+        expect(t(entry.unset.label)).not.toBe(entry.unset.label);
+      }
     }
+  });
+
+  it('lists the print bed defaults under Defaults, with a square bed in words', () => {
+    expect(
+      catalogRows(
+        [
+          { path: 'defaultPrintBedSize', from: 256, to: 300 },
+          { path: 'defaultPrintBedDepth', from: 220, to: undefined },
+        ],
+        t
+      )
+    ).toEqual([
+      {
+        group: 'defaults',
+        label: 'Layout defaults',
+        rows: [
+          { path: 'defaultPrintBedSize', label: 'Print bed width', from: '256', to: '300' },
+          {
+            path: 'defaultPrintBedDepth',
+            label: 'Print bed depth',
+            from: '220',
+            to: 'Same as width',
+          },
+        ],
+      },
+    ]);
   });
 
   it("shows each Labs switch under Labs, with its feature card's name", () => {

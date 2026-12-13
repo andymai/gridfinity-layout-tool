@@ -6089,6 +6089,8 @@
   "askAi.appearance.previewing": "選択するまで、アプリにこれらの変更が表示されます。",
   "askAi.appearance.backgroundWhere": "背景は、ビンとベースプレートの3Dプレビューの後ろに表示されます。",
   "askAi.appearance.densityAtApply": "UI密度は適用したときに変わります。",
+  "askAi.appearance.newLayoutsOnly": "新しいレイアウトはこの既定値から始まります。開いているレイアウトはそのままです。",
+  "askAi.appearance.squareBed": "幅と同じ",
   "askAi.change.previewingLayout": "選択するまで、グリッドにこれらの変更が表示されます。",
   "askAi.change.previewingLayers": "グリッドには、これらの変更がレイヤーごとに表示されます。すべてを見るにはレイヤーを切り替えてください。",
   "askAi.change.previewingNewLayer": "グリッドには、変更がレイヤーごとに表示されます。新しいレイヤーは、変更を適用した後にのみ表示されます。",

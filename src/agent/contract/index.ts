@@ -58,6 +58,7 @@ export {
   USER_SETTINGS,
   catalogEntry,
   catalogTakes,
+  isLayoutDefault,
   isPreviewable,
   labsFeatureOf,
   formatProposeAppearanceChanges,

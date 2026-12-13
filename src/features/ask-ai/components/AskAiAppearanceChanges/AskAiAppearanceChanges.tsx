@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
-import { isPreviewable } from '@/agent/contract';
+import { isLayoutDefault, isPreviewable } from '@/agent/contract';
 import { useLabsStore, useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useAppearancePreviewShown } from '@/shared/hooks/appearancePreview';
@@ -33,6 +33,7 @@ export function AskAiAppearanceChanges({
   const changes = now.kind === 'preview' ? now.changes : (data?.changes ?? []);
   const moves = (path: string): boolean => changes.some((change) => change.path === path);
   const densityMoves = moves('uiDensity');
+  const defaultsMove = changes.some(({ path }) => isLayoutDefault(path));
   const inPreviewTool = toolMode === 'designer' || toolMode === 'baseplate';
   const backdropHidden = moves('previewBackground') && !inPreviewTool;
   const showsHere = changes.some(
@@ -57,6 +58,9 @@ export function AskAiAppearanceChanges({
       )}
       {densityMoves && (
         <p className="text-xs text-content-secondary">{t('askAi.appearance.densityAtApply')}</p>
+      )}
+      {defaultsMove && (
+        <p className="text-xs text-content-secondary">{t('askAi.appearance.newLayoutsOnly')}</p>
       )}
       {previewing && shown && showsHere && (
         <p className="text-xs text-content-tertiary">{t('askAi.appearance.previewing')}</p>

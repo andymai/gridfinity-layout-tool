@@ -8,11 +8,20 @@ import { PrinterPresetSelect } from '@/shared/components/PrinterPresetSelect';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
-import { clamp } from '@/shared/utils/math';
+import { clampLayoutDefault, LAYOUT_DEFAULT_BOUNDS } from '@/shared/schema/layoutDefaultBounds';
+import type { LayoutDefaultSetting } from '@/shared/schema/layoutDefaultBounds';
 import { Button, Stepper } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 import type { UserSettings } from '@/core/store/settings';
+
+const {
+  defaultDrawerWidth: width,
+  defaultDrawerDepth: depth,
+  defaultDrawerHeight: height,
+  defaultLayerHeight: layer,
+  defaultGridUnitMm: gridUnit,
+} = LAYOUT_DEFAULT_BOUNDS;
 
 const LAYOUT_DEFAULT_KEYS: (keyof UserSettings)[] = [
   'defaultDrawerWidth',
@@ -51,16 +60,14 @@ export function DefaultsTab() {
     addToast(t('settings.copiedFromLayout'), 'success');
   };
 
+  const setDefault = (key: LayoutDefaultSetting, value: number) =>
+    updateSetting(key, clampLayoutDefault(key, value));
+
   const setDefaultPrintBed = (w: number, d?: number) => {
-    updateSetting(
-      'defaultPrintBedSize',
-      clamp(w, CONSTRAINTS.PRINT_BED_MM_MIN, CONSTRAINTS.PRINT_BED_MM_MAX)
-    );
+    setDefault('defaultPrintBedSize', w);
     updateSetting(
       'defaultPrintBedDepth',
-      d !== undefined
-        ? clamp(d, CONSTRAINTS.PRINT_BED_MM_MIN, CONSTRAINTS.PRINT_BED_MM_MAX)
-        : undefined
+      d !== undefined ? clampLayoutDefault('defaultPrintBedDepth', d) : undefined
     );
   };
 
@@ -79,24 +86,13 @@ export function DefaultsTab() {
               <label className="mb-1 block text-content-tertiary">{t('common.width')}</label>
               <Stepper
                 value={settings.defaultDrawerWidth}
-                onChange={(value) =>
-                  updateSetting(
-                    'defaultDrawerWidth',
-                    Math.max(CONSTRAINTS.GRID_MIN, Math.min(CONSTRAINTS.GRID_MAX, value))
-                  )
-                }
+                onChange={(value) => setDefault('defaultDrawerWidth', value)}
                 onStep={(delta) =>
-                  updateSetting(
-                    'defaultDrawerWidth',
-                    Math.max(
-                      CONSTRAINTS.GRID_MIN,
-                      Math.min(CONSTRAINTS.GRID_MAX, settings.defaultDrawerWidth + delta * 0.5)
-                    )
-                  )
+                  setDefault('defaultDrawerWidth', settings.defaultDrawerWidth + delta * width.step)
                 }
-                min={CONSTRAINTS.GRID_MIN}
-                max={CONSTRAINTS.GRID_MAX}
-                step={0.5}
+                min={width.min}
+                max={width.max}
+                step={width.step}
                 size="sm"
                 aria-label={t('common.width')}
               />
@@ -105,24 +101,13 @@ export function DefaultsTab() {
               <label className="mb-1 block text-content-tertiary">{t('common.depth')}</label>
               <Stepper
                 value={settings.defaultDrawerDepth}
-                onChange={(value) =>
-                  updateSetting(
-                    'defaultDrawerDepth',
-                    Math.max(CONSTRAINTS.GRID_MIN, Math.min(CONSTRAINTS.GRID_MAX, value))
-                  )
-                }
+                onChange={(value) => setDefault('defaultDrawerDepth', value)}
                 onStep={(delta) =>
-                  updateSetting(
-                    'defaultDrawerDepth',
-                    Math.max(
-                      CONSTRAINTS.GRID_MIN,
-                      Math.min(CONSTRAINTS.GRID_MAX, settings.defaultDrawerDepth + delta * 0.5)
-                    )
-                  )
+                  setDefault('defaultDrawerDepth', settings.defaultDrawerDepth + delta * depth.step)
                 }
-                min={CONSTRAINTS.GRID_MIN}
-                max={CONSTRAINTS.GRID_MAX}
-                step={0.5}
+                min={depth.min}
+                max={depth.max}
+                step={depth.step}
                 size="sm"
                 aria-label={t('common.depth')}
               />
@@ -131,23 +116,12 @@ export function DefaultsTab() {
               <label className="mb-1 block text-content-tertiary">{t('common.height')}</label>
               <Stepper
                 value={settings.defaultDrawerHeight}
-                onChange={(value) =>
-                  updateSetting(
-                    'defaultDrawerHeight',
-                    Math.max(1, Math.min(CONSTRAINTS.GRID_MAX, value))
-                  )
-                }
+                onChange={(value) => setDefault('defaultDrawerHeight', value)}
                 onStep={(delta) =>
-                  updateSetting(
-                    'defaultDrawerHeight',
-                    Math.max(
-                      1,
-                      Math.min(CONSTRAINTS.GRID_MAX, settings.defaultDrawerHeight + delta)
-                    )
-                  )
+                  setDefault('defaultDrawerHeight', settings.defaultDrawerHeight + delta)
                 }
-                min={1}
-                max={CONSTRAINTS.GRID_MAX}
+                min={height.min}
+                max={height.max}
                 size="sm"
                 aria-label={t('common.height')}
               />
@@ -159,23 +133,11 @@ export function DefaultsTab() {
             <Stepper
               size="sm"
               value={settings.defaultLayerHeight}
-              min={CONSTRAINTS.MIN_LAYER_HEIGHT}
-              max={CONSTRAINTS.GRID_MAX}
-              onChange={(value) =>
-                updateSetting(
-                  'defaultLayerHeight',
-                  clamp(value, CONSTRAINTS.MIN_LAYER_HEIGHT, CONSTRAINTS.GRID_MAX)
-                )
-              }
+              min={layer.min}
+              max={layer.max}
+              onChange={(value) => setDefault('defaultLayerHeight', value)}
               onStep={(delta) =>
-                updateSetting(
-                  'defaultLayerHeight',
-                  clamp(
-                    settings.defaultLayerHeight + delta,
-                    CONSTRAINTS.MIN_LAYER_HEIGHT,
-                    CONSTRAINTS.GRID_MAX
-                  )
-                )
+                setDefault('defaultLayerHeight', settings.defaultLayerHeight + delta)
               }
               aria-label={t('settings.defaultLayerHeight')}
             />
@@ -207,23 +169,11 @@ export function DefaultsTab() {
               <Stepper
                 size="sm"
                 value={settings.defaultGridUnitMm}
-                min={CONSTRAINTS.GRID_UNIT_MM_MIN}
-                max={CONSTRAINTS.GRID_UNIT_MM_MAX}
-                onChange={(value) =>
-                  updateSetting(
-                    'defaultGridUnitMm',
-                    clamp(value, CONSTRAINTS.GRID_UNIT_MM_MIN, CONSTRAINTS.GRID_UNIT_MM_MAX)
-                  )
-                }
+                min={gridUnit.min}
+                max={gridUnit.max}
+                onChange={(value) => setDefault('defaultGridUnitMm', value)}
                 onStep={(delta) =>
-                  updateSetting(
-                    'defaultGridUnitMm',
-                    clamp(
-                      settings.defaultGridUnitMm + delta,
-                      CONSTRAINTS.GRID_UNIT_MM_MIN,
-                      CONSTRAINTS.GRID_UNIT_MM_MAX
-                    )
-                  )
+                  setDefault('defaultGridUnitMm', settings.defaultGridUnitMm + delta)
                 }
                 aria-label={t('settings.defaultGridUnit')}
               />
