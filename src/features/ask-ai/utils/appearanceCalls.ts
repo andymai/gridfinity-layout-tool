@@ -1,10 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { APPEARANCE_SETTINGS, SPACE_MOUSE_SETTINGS, USER_SETTINGS_PATHS } from '@/agent/contract';
-import type {
-  ProposeAppearanceChangesData,
-  SpaceMouseCatalogValues,
-  UserSettingsPath,
-} from '@/agent/contract';
+import { APPEARANCE_SETTINGS, SPACE_MOUSE_SETTINGS } from '@/agent/contract';
+import type { ProposeAppearanceChangesData, SpaceMouseCatalogValues } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
@@ -13,6 +9,7 @@ import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import type { UserSettings } from '@/core/store/settings.types';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { registerChangeOwner } from '../adapter';
@@ -31,13 +28,7 @@ export const isAppearanceCall = (call: PreparedCall): boolean =>
 export const catalogSettings = (
   settings: UserSettings,
   spaceMouse: SpaceMouseCatalogValues
-): AppearanceSettings => ({
-  ...(Object.fromEntries(USER_SETTINGS_PATHS.map((key) => [key, settings[key]])) as Pick<
-    UserSettings,
-    UserSettingsPath
-  >),
-  ...spaceMouse,
-});
+): AppearanceSettings => catalogValues(settings, spaceMouse);
 
 const saved = (): AppearanceSettings =>
   catalogSettings(useSettingsStore.getState().settings, readSpaceMouseCatalog());
@@ -95,17 +86,20 @@ export function showAppearancePreview(call: PreparedCall): void {
 }
 
 function write(values: AppearanceSettings): Result<void, StorageError> {
-  const current = saved();
-  const moved = <K extends keyof AppearanceSettings>(keys: readonly K[]) =>
-    Object.fromEntries(
-      keys.filter((key) => current[key] !== values[key]).map((key) => [key, values[key]])
-    );
-  const mouse = moved(SPACE_MOUSE_SETTINGS);
-  if (Object.keys(mouse).length > 0) writeSpaceMouseCatalog(mouse);
-  const updates = moved(USER_SETTINGS_PATHS);
-  return Object.keys(updates).length > 0
-    ? useSettingsStore.getState().updateSettings(updates)
-    : ok(undefined);
+  const current = readSpaceMouseCatalog();
+  const mouse = Object.fromEntries(
+    SPACE_MOUSE_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [
+      key,
+      values[key],
+    ])
+  );
+  const mouseSaved = Object.keys(mouse).length > 0 ? writeSpaceMouseCatalog(mouse) : ok(undefined);
+  const updates = catalogPatch(useSettingsStore.getState().settings, values);
+  const settingsSaved =
+    Object.keys(updates).length > 0
+      ? useSettingsStore.getState().updateSettings(updates)
+      : ok(undefined);
+  return isOk(mouseSaved) ? settingsSaved : mouseSaved;
 }
 
 // The settings before and after each applied card, in this page only: a reload clears its Undo.

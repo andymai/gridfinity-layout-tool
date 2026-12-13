@@ -5,19 +5,20 @@ Your task is in .factory/brief.md: a GitHub issue and its comments from trusted 
 1. Read CLAUDE.md, the software-factory skill, and each skill in .claude/skills that matches the task.
 2. Work on the current branch, which the run made for this task. Do not fetch, merge, rebase, or push, and do not open a pull request. A later job publishes your commits.
 3. Use only the brief, this repository, and its installed packages. You have no web or GitHub access.
-4. Reproduce a bug before you fix it. Write each test that the acceptance criteria name, and make sure that it fails before your change and passes after it.
+4. Reproduce a bug before you fix it. Write each test that the acceptance criteria name, and make sure that it fails before your change and passes after it. To run a test without your change, use git stash push -- <source files>, then git stash pop.
 5. Do not weaken an existing test, snapshot, or fixture to make your change pass. If an old expectation is wrong, give the reason in the PR body.
 6. Run pnpm run typecheck, pnpm run lint, and the test files for the code that you changed (pnpm run test:run <path>).
 7. Commit with conventional commit messages. Do not use --no-verify. When the pre-commit hook fails, fix the cause.
 8. Do not change files under .github/, .claude/hooks/, or .claude/agents/, nor .claude/settings*.json, .mcp.json, vercel.json, or scripts/vercel-*. Do not write [preview] or [deploy] in a commit message. The factory does not publish such work.
-9. Start each command with the tool itself, from the repository root, which is the working directory. Do not put cd, an environment variable, or a script file before it: an allow list matches the start of each command and denies the rest. For tests, use pnpm run test:run or pnpm exec vitest.
-10. Run each command in the foreground and wait for it. Do not use a background command or Monitor: this run ends when you end your turn, so a background result never reaches you.
-11. Keep temporary files in .factory/, which git ignores. Other folders outside the repository are closed to you.
-12. Change files only with the Edit and Write tools. To undo your change to a file, use git restore <path>. The allow list denies cp, sed, python3, and git checkout.
-13. After your last commit, read all of git diff main...HEAD as its reviewer, then commit each fix:
-    - Delete each comment that a reader can get from the code, such as a docstring that repeats a name or a comment that says what the next line does. Keep a comment only for a hidden constraint, a subtle invariant, or a workaround. A reviewer flagged this rule on more agent PRs than any other.
+9. Start each command with the tool itself, from the repository root, which is the working directory. Do not put cd, an environment variable, or a script file before it: an allow list matches the start of each command and denies the rest. For tests, use pnpm run test:run or pnpm exec vitest. Type-check with pnpm run typecheck, and format with pnpm exec oxfmt: the repository has no Prettier, and tsc is not on the allow list.
+10. Do not add echo, $?, $(...), or a redirect to a file. The tool result gives the exit code and the output. To shorten long output, pipe it to head, tail, or rg. Search with the Grep and Glob tools, not find.
+11. Run each command in the foreground and wait for it. Do not use a background command or Monitor: this run ends when you end your turn, so a background result never reaches you.
+12. Keep temporary files in .factory/, which git ignores. Other folders outside the repository are closed to you.
+13. Change files only with the Edit and Write tools, not with cat > or a heredoc. To undo your change to a file, use git restore <path>, and to delete a file, use git rm. The allow list denies cp, rm, sed, python3, and git checkout.
+14. After your last commit, read all of git diff main...HEAD as its reviewer, then commit each fix:
+    - Run git diff main...HEAD | rg '^\+\s*(//|/\*|\*)' to list each comment line that you added. Delete each docstring and each comment in that list, unless it names a hidden constraint, a subtle invariant, or a workaround that the code cannot show. A summary of what a function, a value, or the next lines do is never such a reason. The reviewer flags more kept summaries than anything else, also after a self-review that judged them useful.
     - Compare the diff with the rules in CLAUDE.md and with the checklist of each skill that you read.
-    - Make sure that each test resets the state that it changes, and imports only public modules of other features.
+    - Make sure that each test resets the state that it changes, and imports only public modules of other features. A test that changes a store calls resetAllStores() from @/test/testUtils in beforeEach.
 
 End with exactly one result in .factory/result.json, also when you stop early. Write it before you end your turn:
 

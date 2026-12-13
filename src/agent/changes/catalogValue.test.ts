@@ -55,6 +55,9 @@ describe('prepareAppearanceChanges with values of the wrong kind', () => {
     reduceMotion: false,
     highContrast: false,
     distinguishCategoriesByPattern: false,
+    'stlSearchSites.printables.enabled': true,
+    'stlSearchSites.makerworld.enabled': true,
+    'stlSearchSites.thangs.enabled': false,
     ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
   };
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
+import { DEFAULT_STL_SEARCH_SITES } from '@/core/store/settings.types';
 import {
   isAppearancePreviewShown,
   setAppearancePreview,
@@ -219,5 +220,76 @@ describe('SpaceMouse settings calls', () => {
     expect(owner?.canUndo('m4')).toBe(false);
     owner?.undo('m4');
     expect(mouse().settings).toMatchObject({ sensitivity: 2, rotateSpeed: 0.5 });
+  });
+
+  it('finishes Apply with Undo when the browser refuses to save the SpaceMouse values', () => {
+    const card = mouseCall(
+      [
+        { path: 'spaceMouse.sensitivity', value: 0.4 },
+        { path: 'measureUnit', value: 'in' },
+      ],
+      'm5'
+    );
+    const save = localStorage.setItem.bind(localStorage);
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+      if (key === SPACEMOUSE_SETTINGS_STORAGE_KEY) {
+        throw new DOMException('Full', 'QuotaExceededError');
+      }
+      save(key, value);
+    });
+    try {
+      expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(mouse().settings.sensitivity).toBe(0.4);
+    expect(useSettingsStore.getState().settings.measureUnit).toBe('in');
+
+    const owner = changeOwnerOf('appearance');
+    expect(owner?.canUndo('m5')).toBe(true);
+    owner?.undo('m5');
+    expect(mouse().settings).toEqual(SPACE_MOUSE_DEFAULTS);
+    expect(useSettingsStore.getState().settings.measureUnit).toBe('mm');
+  });
+});
+
+describe('STL search site calls', () => {
+  const enabledById = (): Record<string, boolean> =>
+    Object.fromEntries(settings().stlSearchSites.map((site) => [site.id, site.enabled]));
+
+  beforeEach(() => {
+    // Another order than the defaults, so a write by index would hit the wrong site.
+    useSettingsStore
+      .getState()
+      .updateSetting('stlSearchSites', [...DEFAULT_STL_SEARCH_SITES].reverse());
+  });
+
+  afterEach(() => {
+    useSettingsStore.getState().resetSettingKeys(['stlSearchSites']);
+  });
+
+  it('turns Thangs on by its id at Apply, and the card Undo turns it off again', () => {
+    const card = prepareAppearanceCall({
+      id: 's1',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: {
+        summary: 'Search Thangs too',
+        set: [{ path: 'stlSearchSites.thangs.enabled', value: true }],
+      },
+    });
+    expect(card.data).toMatchObject({
+      changes: [{ path: 'stlSearchSites.thangs.enabled', from: false, to: true }],
+    });
+
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(enabledById()).toEqual({ thangs: true, makerworld: true, printables: true });
+    expect(settings().stlSearchSites.map((site) => site.id)).toEqual([
+      'thangs',
+      'makerworld',
+      'printables',
+    ]);
+
+    changeOwnerOf('appearance')?.undo('s1');
+    expect(enabledById()).toEqual({ thangs: false, makerworld: true, printables: true });
   });
 });

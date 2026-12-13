@@ -1,4 +1,4 @@
-import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract/cutoutChanges';
+import { CUTOUT_CHANGE_LIMITS, KNIFE_PRESET_IDS } from '@/agent/contract/cutoutChanges';
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import type { TFunction } from '@/i18n';
 import type { CutoutArrayConfig } from '@/shared/types/bin';
@@ -119,9 +119,26 @@ function fitDetails(pocket: Pocket, t: TFunction): string[] {
   });
 }
 
+const KNIFE_PRESETS: ReadonlySet<string> = new Set(KNIFE_PRESET_IDS);
+
+function knifeDetails(pocket: Pocket, t: TFunction): string[] {
+  if (pocket.shape !== 'knifeSlot' || !isPocket(pocket.knife)) return [];
+  const { presetId, openEnd } = pocket.knife;
+  const side = openEnd === 'start' || openEnd === 'end' ? openEnd : 'enclosed';
+  return [
+    ...(typeof presetId === 'string' && KNIFE_PRESETS.has(presetId)
+      ? [
+          `${t('binDesigner.cutouts.knifePreset')}: ${t(`binDesigner.cutouts.knifePreset.${presetId}`)}`,
+        ]
+      : []),
+    `${t('binDesigner.cutouts.knifeOpenEnd')}: ${t(`binDesigner.cutouts.knifeOpenEnd.${side}`)}`,
+  ];
+}
+
 /** What a new pocket cuts beyond its size and place: its depth, its fit, a turn, the sides of a polygon. */
 function addedDetails(pocket: Pocket, t: TFunction): string[] {
   return [
+    ...knifeDetails(pocket, t),
     `${t('binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
     ...fitDetails(pocket, t),
     ...(typeof pocket.rotation === 'number' && pocket.rotation !== 0

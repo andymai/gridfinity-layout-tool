@@ -1,3 +1,5 @@
+import { err, ok, storageQuotaExceeded } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import type { SpaceMouseCatalogValues } from '@/shared/schema/settingsCatalog';
 import { useSpaceMouseStore } from './settingsStore';
 import type { SpaceMouseSettings } from './types';
@@ -27,7 +29,19 @@ export function spaceMouseCatalogValues({
 export const readSpaceMouseCatalog = (): SpaceMouseCatalogValues =>
   spaceMouseCatalogValues(useSpaceMouseStore.getState());
 
-export function writeSpaceMouseCatalog(values: Partial<SpaceMouseCatalogValues>): void {
+/** The store takes the values even when the browser refuses to save them, as `persist` throws after `set`. */
+export function writeSpaceMouseCatalog(
+  values: Partial<SpaceMouseCatalogValues>
+): Result<void, StorageError> {
+  try {
+    setSpaceMouseCatalog(values);
+    return ok(undefined);
+  } catch (cause) {
+    return err(storageQuotaExceeded(undefined, undefined, cause));
+  }
+}
+
+function setSpaceMouseCatalog(values: Partial<SpaceMouseCatalogValues>): void {
   useSpaceMouseStore.setState(({ enabled, settings }) => ({
     enabled: values['spaceMouse.enabled'] ?? enabled,
     settings: {

@@ -27,6 +27,8 @@ import { arrangeRules } from './cutoutArrangeRules';
 import { smoothRule } from './cutoutSmoothRule';
 import { checkPockets } from '../components/panel/CutoutsSection/pocketChecks';
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
+import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
+import { knifeSlotCutout } from './knifeSlotCutout';
 
 type Settings = Record<string, unknown>;
 
@@ -107,6 +109,23 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     },
     add: (params, pocket, id) => {
       const list = listOf(params);
+      if (pocket.shape === 'knifeSlot') {
+        const slot = knifeSlotCutout({
+          id,
+          presetId: pocket.preset,
+          handleSide: pocket.handleSide,
+          x: pocket.x,
+          y: pocket.y,
+          quarterTurns: (pocket.rotation ?? 0) / 90,
+        });
+        if (slot === undefined) throw new Error(`No knife preset ${pocket.preset}.`);
+        const labeled =
+          pocket.label === undefined ? slot : mergeCutoutUpdate(slot, { label: pocket.label });
+        return settled(
+          params,
+          withList(params, [...list, { ...labeled, zIndex: nextTopZIndexIn(list) }])
+        );
+      }
       const placed = createDefaultCutout(
         id,
         pocket.shape,
@@ -190,6 +209,23 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
       const design = params as unknown as BinParams;
       const { innerW, innerD } = cutoutInterior(design);
       return { width: innerW, depth: innerD, fillMm: cutoutDepthFrame(design).fillDepthMm };
+    },
+    heightFor: (params, cutMm) => {
+      const bin = params as unknown as BinParams;
+      const { cutoutConfig } = bin;
+      const grow = {
+        kind: 'grow' as const,
+        size: null,
+        fillHeld: cutoutConfig.fillReference === 'floor',
+        topOffset: cutoutConfig.topOffset,
+      };
+      for (let h = Math.floor(bin.height) + 1; h <= DESIGNER_CONSTRAINTS.MAX_HEIGHT; h += 1) {
+        const taller = design.write(params, { height: h, cutoutConfig: { ...cutoutConfig } }, [
+          'cutoutConfig.topOffset',
+        ]) as unknown as BinParams;
+        if (cutoutDepthFrame(taller).fillDepthMm >= cutMm) return { ...grow, height: h };
+      }
+      return { ...grow, height: null };
     },
   };
 }
