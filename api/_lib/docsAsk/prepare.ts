@@ -81,6 +81,9 @@ export function signedTokens(
   return (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;
 }
 
+export const sentCount = (summary: ChatSummary | undefined, turns: readonly StoredTurn[]): number =>
+  turns.length + (summary ? 1 : 0);
+
 /**
  * The chat that a request carries, checked, rebuilt and measured. A part that
  * does not verify, such as a turn from another door or one signed under
