@@ -283,6 +283,13 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('offers to change a setting only when a change tool names it', () => {
+    const rule =
+      'Offer to change a setting only when a change tool can set it: its description names that setting, or the setting is under a path that the tool takes and does not refuse. Otherwise, give the reader the steps in the app.';
+    expect(contextMessage(corpus, 'app/baseplate', 'en', 'app')).toContain(rule);
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain(rule);
+  });
+
   it('keeps app answers short and on the whole chat, and designs around the item', () => {
     const app = contextMessage(corpus, 'app/designer', 'en', 'app');
     expect(app).toContain('at most three short lines');

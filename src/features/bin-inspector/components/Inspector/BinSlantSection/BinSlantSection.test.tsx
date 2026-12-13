@@ -52,6 +52,18 @@ afterEach(() => {
 });
 
 describe('BinSlantSection', () => {
+  it('shows no Experimental label for a slant from the linked design or a placed slant', () => {
+    registerLinkedSlantResolver(() => ({ config: { angleDeg: 30, side: 'left' } }));
+    const { unmount } = renderFor(bin('a', 0, { linkedDesignId: designId('d1') }));
+    expect(screen.getByText(/inspector\.slant\.fromDesign 30/)).toBeInTheDocument();
+    expect(screen.queryByText('settings.experimental')).toBeNull();
+    unmount();
+    registerLinkedSlantResolver(null);
+    renderFor(bin('a', 0, { slant: BACK }));
+    expect(toggle()).toBeInTheDocument();
+    expect(screen.queryByText('settings.experimental')).toBeNull();
+  });
+
   it('removes a placed slant', () => {
     renderFor(bin('a', 0, { slant: BACK }));
     fireEvent.click(toggle());

@@ -10,10 +10,10 @@ beforeEach(() => {
 });
 
 describe('SlantedRowControls', () => {
-  it('marks slanted rows as experimental', () => {
+  it('shows slanted rows with no Experimental label', () => {
     render(<SlantedRowControls />);
     expect(screen.getByRole('switch', { name: /^Slanted row/ })).toBeInTheDocument();
-    expect(screen.getByText('Experimental')).toBeInTheDocument();
+    expect(screen.queryByText('Experimental')).toBeNull();
   });
 
   it('turns slanted rows on at 45 degrees toward the back, and off again', () => {

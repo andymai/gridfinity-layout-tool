@@ -4,7 +4,7 @@ import type { ToolFamilyId, ToolUnits } from '@/shared/types/toolSet';
 import { changeChecks, formatChangeFindings } from './checks';
 import { CUTOUT_READER_LIMITS } from './cutoutReader';
 import { isBoundedJson } from './designReader';
-import { PHOTO_TRACE_REF } from './photoOutlines';
+import { PHOTO_TRACE_REF } from './photoScanRef';
 
 /**
  * A browser act of the app door: the model proposes pockets to add, change or

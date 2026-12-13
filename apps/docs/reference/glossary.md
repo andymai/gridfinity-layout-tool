@@ -72,7 +72,7 @@ The drawing below names the parts of a bin, cut through the middle.
 
 **Eco plate**: a baseplate option that uses up to a third less filament. The bins hold only on the corner posts. See [Eco plates and stack printing](../baseplates/eco-and-stack-printing).
 
-**Experimental**: a label on features that are on for everyone but can still change, such as Workshop and <Ui k="binDesigner.slant.title" />. See [Labs](../settings/labs).
+**Experimental**: a label on features that are on for everyone but can still change, such as Workshop. See [Labs](../settings/labs).
 
 **Exploded view**: a 3D preview that moves the layers of a layout apart, so you can see each one. Press <kbd>E</kbd> in the layout editor. See [Work in layers](../layouts/layers).
 

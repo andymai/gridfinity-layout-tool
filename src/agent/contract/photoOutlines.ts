@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { SCAN_TRACE_REF_PART } from './photoScanRef';
+import { CUTOUT_CHANGE_LIMITS } from './cutoutChanges';
+
+export { PHOTO_TRACE_REF } from './photoScanRef';
 
 export const READ_PHOTO_OUTLINES = 'read_photo_outlines';
 
@@ -14,8 +16,6 @@ export const PHOTO_OUTLINE_LIMITS = {
 export const readPhotoOutlinesInput = z.object({}).strict();
 
 const PHOTO_KEY = /^[0-9a-f]{6}$/;
-// Ask AI names the outlines of a photo in the chat by its key; a scan of the MCP server by its id and the photo.
-export const PHOTO_TRACE_REF = new RegExp(`^(?:[0-9a-f]{6}|${SCAN_TRACE_REF_PART})\\.t\\d{1,2}$`);
 
 export const PHOTO_SCALES = ['paper', 'card', 'sheet', 'baseplate', 'strip', 'ruler'] as const;
 
@@ -170,10 +170,51 @@ function scaleLine(found: PhotoScale): string {
   }
 }
 
-function toolLine(found: PhotoTool): string {
+const SCALE_NAMES: Record<PhotoScale['kind'], string> = {
+  paper: 'the sheet of paper under the tools',
+  card: 'a bank card that it found in the photo',
+  sheet: 'the calibration sheet in the photo',
+  baseplate: 'the baseplate grid in the photo',
+  strip: 'the measuring strip in the photo',
+  ruler: 'a length that the reader marked in the photo',
+};
+
+type TracedPhoto = NonNullable<ReadPhotoOutlinesData['photo']>;
+
+export function photoScaleWrong(traced: TracedPhoto | null): boolean {
+  return traced?.tools.some((one) => (one.longMm ?? 0) > CUTOUT_CHANGE_LIMITS.SIZE_MM) ?? false;
+}
+
+function wrongScaleLine(found: PhotoScale, widthPx: number, heightPx: number): string {
+  return `The app took the scale from ${SCALE_NAMES[found.kind]}${at(found)}. That scale is wrong: with it, an outline measures more than ${CUTOUT_CHANGE_LIMITS.SIZE_MM} mm, which no tool in a bin does, so the sizes here are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}.`;
+}
+
+export interface PhotoScaleFacts {
+  readonly kind: PhotoScale['kind'] | null;
+  readonly box: readonly number[] | null;
+  readonly mmPerPx: number | null;
+  readonly capped: number;
+  readonly wrong: boolean;
+}
+
+export function photoScaleFacts(data: ReadPhotoOutlinesData): PhotoScaleFacts | null {
+  const traced = data.photo;
+  if (traced === null) return null;
+  const largest = traced.tools.reduce((top, one) => (one.longPx > top.longPx ? one : top));
+  return {
+    kind: traced.scale?.kind ?? null,
+    box: traced.scale?.box ?? null,
+    mmPerPx:
+      largest.longMm === undefined || largest.longPx === 0 ? null : largest.longMm / largest.longPx,
+    capped: traced.tools.filter((one) => (one.longMm ?? 0) >= PHOTO_OUTLINE_LIMITS.SIZE_MM).length,
+    wrong: photoScaleWrong(traced),
+  };
+}
+
+function toolLine(found: PhotoTool, wrong: boolean): string {
   const pixels = `${found.longPx} x ${found.shortPx} px`;
   const sides =
-    found.longMm === undefined || found.shortMm === undefined
+    wrong || found.longMm === undefined || found.shortMm === undefined
       ? pixels
       : `${tenth(found.longMm)} x ${tenth(found.shortMm)} mm (${pixels})`;
   const background = spans(found.box).every((side) => side >= WIDE_SPAN)
@@ -200,15 +241,18 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
   }
   const { scale: found, tools, found: count, widthPx, heightPx, key } = data.photo;
   const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
+  const wrong = photoScaleWrong(data.photo);
   return [
     frame,
     ...serverLine(data),
     found === null
       ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. A sheet of paper under the tools gives the scale in a new photo. ${RULER_WAY}`
-      : scaleLine(found),
+      : wrong
+        ? wrongScaleLine(found, widthPx, heightPx)
+        : scaleLine(found),
     `${count} ${count === 1 ? 'outline' : 'outlines'}${shown}, each with the long and the short side of the tool as it lies:`,
-    ...tools.map(toolLine),
+    ...tools.map((one) => toolLine(one, wrong)),
     'Match each outline to a tool that you see in the photo, by its place. An outline that covers only a part of a tool, or its shadow, or the surface, is a wrong trace: say so, and do not size a pocket from it. A thick tool reads a little larger than it is, because the camera sees its sides. The sizes come from one photo, so tell the reader to check them against the real tool before a print. In the answer, name each outline id with its tool, such as "t1, the scraper": a later question does not see the photo.',
-    ...(key === undefined ? [] : [pocketLine(key, found !== null)]),
+    ...(key === undefined ? [] : [pocketLine(key, found !== null && !wrong)]),
   ].join('\n');
 }

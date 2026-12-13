@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { folderRef, formatFolderPath } from './folders';
 import { formatGridShift, gridShiftData } from './gridShift';
+import { formatLowProfileBase } from './lowProfileBase';
 
 /**
  * Tools that read the reader's own app data in their browser, after they
@@ -104,6 +105,7 @@ export const myLayoutData = z
     drawerMm: z.object({ width: mm, depth: mm, height: mm.optional() }).strict().optional(),
     shaped: z.boolean(),
     gridShift: gridShiftData.optional(),
+    lowProfileBase: z.literal(true).optional(),
     printBedMm: z.object({ width: mm, depth: mm }).strict(),
     magnets: z.boolean().nullable(),
     layers: z
@@ -194,6 +196,7 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
     );
   }
   if (data.gridShift) lines.push(formatGridShift(data.gridShift));
+  if (data.lowProfileBase) lines.push(formatLowProfileBase());
   lines.push(
     `Print bed: ${size(data.printBedMm.width, data.printBedMm.depth)} mm.${data.magnets === null ? '' : ` Baseplate magnets: ${data.magnets ? 'on' : 'off'}.`}`,
     `Layers, bottom first: ${data.layers.map((layer, i) => `${i + 1}. ${quote(layer.name)}${withId(layer.id)}, ${layer.height}u, ${layer.bins} bins`).join('; ')}.`,

@@ -6,7 +6,6 @@
 
 import { SLANT_MAX_DEG } from '@/core/types';
 import { FeatureToggle } from '../FeatureToggle';
-import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge';
 import { FeatureTip } from '../../FeatureTip';
 import { InfoDot } from '@/shared/components/InfoDot';
 import { FieldLabel, Hint, Readout, SideSelector, StepperField } from '../shared';
@@ -33,19 +32,16 @@ export function SlantSection() {
       // A slant already set stays switchable, so a blocked one can be removed.
       disabledReason={state.enabled ? undefined : unavailable}
       badge={
-        <>
-          <ExperimentalBadge />
-          <FeatureTip
-            tip="slant"
-            feature={t('binDesigner.slant.title')}
-            detail={
-              <div className="space-y-2">
-                <p>{t('binDesigner.slant.hint')}</p>
-                <p>{t('binDesigner.slant.taperHint')}</p>
-              </div>
-            }
-          />
-        </>
+        <FeatureTip
+          tip="slant"
+          feature={t('binDesigner.slant.title')}
+          detail={
+            <div className="space-y-2">
+              <p>{t('binDesigner.slant.hint')}</p>
+              <p>{t('binDesigner.slant.taperHint')}</p>
+            </div>
+          }
+        />
       }
       primaryControls={
         state.enabled && unavailable ? (

@@ -75,7 +75,7 @@ Rather not start from scratch? The gallery has a [knife block example](./save-an
 
 ## Make a slanted bin
 
-A **slanted bin** leans toward one side, while its base stays flat on the grid. Tall items such as pens then fit in a shallow drawer. <Ui k="binDesigner.slant.title" /> carries an <Ui k="settings.experimental" /> label.
+A **slanted bin** leans toward one side, while its base stays flat on the grid. Tall items such as pens then fit in a shallow drawer.
 
 1. Open the <Ui k="binDesigner.group.shape" /> group and turn on <Ui k="binDesigner.slant.title" />. The bin leans 45° toward the back.
 2. Set the <Ui k="binDesigner.slant.angle" />, from 1° to 60°.
