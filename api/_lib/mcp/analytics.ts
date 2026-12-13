@@ -43,8 +43,8 @@ function analyticsClient(): PostHog | null {
 }
 
 // A name that the server does not serve is caller input, so it goes out as
-// `unknown`, like the tool name in telemetry.ts. Only a read that worked names a
-// served resource. A User-Agent keeps its product token and drops the rest.
+// `unknown`. Only a read that worked names a served resource. A User-Agent keeps
+// its product token and drops the rest.
 function redact(knownTools: ReadonlySet<string>): BeforeSendFn {
   return (event) => {
     const properties = event.properties;
@@ -64,7 +64,25 @@ function redact(knownTools: ReadonlySet<string>): BeforeSendFn {
   };
 }
 
-export function trackServer(server: McpServer, knownTools: ReadonlySet<string>): McpServer {
+export type McpAccess = 'account' | 'public';
+
+// captureModel would add an llm_model argument to every tool, which directory
+// reviews flag, so only the model that Codex names in its metadata goes out.
+function eventProperties(access: McpAccess): MCPAnalyticsOptions['eventProperties'] {
+  return (request) => {
+    const turn = record(record(request.params?._meta)?.['x-codex-turn-metadata']);
+    const model = typeof turn?.model === 'string' ? turn.model.trim() : '';
+    return model && model.toLowerCase() !== 'unknown'
+      ? { mcp_access: access, $mcp_llm_model: model, $mcp_llm_model_source: 'client_metadata' }
+      : { mcp_access: access };
+  };
+}
+
+export function trackServer(
+  server: McpServer,
+  knownTools: ReadonlySet<string>,
+  access: McpAccess
+): McpServer {
   const request = requestAnalytics.getStore();
   const posthog = analyticsClient();
   if (request && posthog) {
@@ -75,6 +93,7 @@ export function trackServer(server: McpServer, knownTools: ReadonlySet<string>):
         // The connection's token outranks the chat ID that a 2025-era client can
         // also send, so one connection stays one session.
         sessionId: () => request.session,
+        eventProperties: eventProperties(access),
         beforeSend: redact(knownTools),
       })
     );

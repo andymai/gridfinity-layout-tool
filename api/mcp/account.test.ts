@@ -12,6 +12,7 @@ import { ACCOUNT_WRITE_TOOL_NAMES } from '../_lib/mcp/accountWriteTools.js';
 import { ACCOUNT_EDIT_TOOL_NAMES } from '../_lib/mcp/editTools.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES } from '../_lib/mcp/proposalTools.js';
 import { needsAccess } from '../_lib/mcp/scopeGate.js';
+import { holdPostHogBatches } from '../_lib/mcp/testing/postHogBatches.js';
 
 const TOKEN = 'A'.repeat(43);
 const ORIGIN = 'https://gridfinitylayouttool.com';
@@ -110,7 +111,10 @@ beforeEach(() => {
   vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 function post(authorization?: string): Promise<Response> {
   return fetch(url, {
@@ -164,6 +168,25 @@ describe('the account door of the MCP server', () => {
     );
     expect(mocks.read.every((read) => read.resource === `${ORIGIN}/api/mcp/account`)).toBe(true);
     expect(mocks.count).toBeGreaterThan(0);
+  });
+
+  it('marks its PostHog events as account access', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+    const sent = holdPostHogBatches();
+    const client = new Client(
+      { name: 'test-client', version: '1.0.0' },
+      { versionNegotiation: { mode: 'auto' } }
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+      })
+    );
+    await client.listTools();
+    await client.close();
+    await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tools_list'));
+    expect(sent.map((e) => e.properties.mcp_access)).toEqual(sent.map(() => 'account'));
   });
 
   it('lists each account tool for a grant of any scope', async () => {

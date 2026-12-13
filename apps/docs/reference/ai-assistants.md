@@ -172,7 +172,7 @@ The Skill is also [on GitHub](https://github.com/andymai/gridfinity-layout-tool/
 
 ## What a tool call sends
 
-The assistant sends the tool's input to the Layout Tool's server: drawer sizes, bin sizes, labels, print bed sizes, the name and settings of a bin design, the link of a design to change, the words of a docs search and the link of a docs page. The server answers and keeps nothing. For each request, it counts the tool name, whether the tool worked, the time and the name of the assistant's software. It counts the names of the inputs too, but not their values. [Your data and privacy](../introduction/your-data#ai-assistants) has the details.
+The assistant sends the tool's input to the Layout Tool's server: drawer sizes, bin sizes, labels, print bed sizes, the name and settings of a bin design, the link of a design to change, the words of a docs search and the link of a docs page. The server answers and keeps nothing. For each request, it counts the tool name, whether the tool worked, the time and the name of the assistant's software. It counts the AI model when the assistant names it, and the names of the inputs, but not their values. [Your data and privacy](../introduction/your-data#ai-assistants) has the details.
 
 At the [account address](#connect-your-account), the tools also read and write the layouts and bin designs in your account. There the server keeps the proposals and the copies.
 

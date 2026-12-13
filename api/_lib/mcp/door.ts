@@ -9,7 +9,6 @@ import { accountInstructions } from './accountInstructions.js';
 import { sessionTokenFor, trackServer, withMcpAnalytics } from './analytics.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { mcpCallsKey } from '../redisKeys.js';
-import { captureServerEvent } from '../serverEvents.js';
 import { accountOf, syncSource } from './accountSource.js';
 import type { McpAccount } from './accountSource.js';
 import { syncStore } from './accountStore.js';
@@ -26,7 +25,7 @@ import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTo
 import { PHOTO_SCAN_TOOL_NAMES } from './photoScans.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
-import { callWeight, clientOf, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
+import { callWeight } from './telemetry.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const DEFAULT_DAILY_CAP = 20_000;
@@ -83,10 +82,12 @@ function bodyBytes(req: VercelRequest): number {
 // One JSON body for each request: a function has no stream to hold open, and
 // the tools send no progress.
 const mcp = createMcpHandler(
-  (ctx) =>
-    attachSkills(serverFor(accountOf(ctx.authInfo)), (error) =>
+  (ctx) => {
+    const account = accountOf(ctx.authInfo);
+    return attachSkills(serverFor(account), (error) =>
       logger.error('MCP skills not served', { error: error.message })
-    ).then((server) => trackServer(server, TOOL_NAMES)),
+    ).then((server) => trackServer(server, TOOL_NAMES, account ? 'account' : 'public'));
+  },
   {
     responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
@@ -153,8 +154,6 @@ export function mcpDoor(door: McpDoor) {
         return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
       }
       const recorded = count <= EVENT_CEILING;
-      const call = recorded ? toolCallIn(message, TOOL_NAMES) : null;
-      const start = performance.now();
       const sessionHeader = req.headers['mcp-session-id'];
       const sessionToken = recorded ? sessionTokenFor(message, sessionHeader) : null;
       const serve = async () => {
@@ -167,15 +166,6 @@ export function mcpDoor(door: McpDoor) {
       const { response, text } = recorded
         ? await withMcpAnalytics(sessionToken ?? sessionHeader, serve)
         : await serve();
-      if (call) {
-        captureServerEvent('mcp_tool_called', crypto.randomUUID(), {
-          tool: call.tool,
-          outcome: outcomeOf(single(responseMessage(text))),
-          latency_ms: Math.round(performance.now() - start),
-          client: clientOf(message, req.headers['user-agent']),
-          protocol: protocolVersion(message, req.headers['mcp-protocol-version']),
-        });
-      }
       res.statusCode = response.status;
       response.headers.forEach((value, name) => res.setHeader(name, value));
       if (sessionToken) res.setHeader('mcp-session-id', sessionToken);
@@ -195,18 +185,4 @@ export function mcpDoor(door: McpDoor) {
 // A 2025-03-26 client can wrap its one message in an array.
 function single(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value;
-}
-
-// The 2026-07-28 leg answers in JSON. The 2025 leg answers one message as a
-// server-sent event, whose last `data:` line holds it.
-function responseMessage(text: string): unknown {
-  const data = text
-    .split('\n')
-    .filter((line) => line.startsWith('data:'))
-    .at(-1);
-  try {
-    return JSON.parse(data === undefined ? text : data.slice(5)) as unknown;
-  } catch {
-    return null;
-  }
 }

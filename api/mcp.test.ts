@@ -4,24 +4,22 @@
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { gunzipSync } from 'node:zlib';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { holdPostHogBatches } from './_lib/mcp/testing/postHogBatches.js';
 
 const mocks = vi.hoisted(() => ({
   allowed: true,
   count: 0,
   redisFails: false,
-  events: [] as { event: string; properties: Record<string, unknown> }[],
 }));
 
 vi.mock('./_lib/serverEvents.js', () => ({
-  captureServerEvent: (event: string, _id: string, properties: Record<string, unknown>) =>
-    mocks.events.push({ event, properties }),
+  captureServerEvent: () => undefined,
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
@@ -83,7 +81,6 @@ beforeEach(() => {
   mocks.allowed = true;
   mocks.count = 0;
   mocks.redisFails = false;
-  mocks.events = [];
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
 });
@@ -100,31 +97,6 @@ interface ToolClient {
     _meta?: Record<string, unknown>;
   }): Promise<unknown>;
   close(): Promise<void>;
-}
-
-interface SentEvent {
-  readonly event: string;
-  readonly session_id?: string;
-  readonly properties: Record<string, unknown>;
-  readonly options?: Record<string, unknown>;
-}
-
-// posthog-node sends through the global fetch, so only its requests are held.
-function holdPostHogBatches(): SentEvent[] {
-  const sent: SentEvent[] = [];
-  const passThrough = globalThis.fetch;
-  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-    const target = new URL(input instanceof Request ? input.url : String(input));
-    if (target.host !== 'us.i.posthog.com') return passThrough(input, init);
-    const raw = Buffer.from(await new Response(init?.body).arrayBuffer());
-    const gzipped = new Headers(init?.headers).get('content-encoding') === 'gzip';
-    const { batch } = JSON.parse((gzipped ? gunzipSync(raw) : raw).toString()) as {
-      batch: SentEvent[];
-    };
-    sent.push(...batch);
-    return new Response('{"results":{}}');
-  });
-  return sent;
 }
 
 async function connect(headers?: Record<string, string>): Promise<Client> {
@@ -204,26 +176,6 @@ describe('the MCP server', () => {
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toMatch(/height/);
     await client.close();
-  });
-
-  it('records one event per tool call, with its outcome and no caller text', async () => {
-    const client = await connect();
-    await client.callTool({
-      name: 'drawer_fit',
-      arguments: { widthMm: 300, depthMm: 200 },
-    });
-    await client.callTool({ name: 'split_plan', arguments: { grid: { width: 'x' } } });
-    await client.callTool({ name: 'make "me" a sandwich', arguments: {} }).catch(() => undefined);
-    await client.close();
-    expect(mocks.events.map((e) => [e.event, e.properties.tool, e.properties.outcome])).toEqual([
-      ['mcp_tool_called', 'drawer_fit', 'ok'],
-      ['mcp_tool_called', 'split_plan', 'input_error'],
-      ['mcp_tool_called', 'unknown', 'protocol_error'],
-    ]);
-    expect(mocks.events[0].properties).toMatchObject({
-      client: 'test-client/1.0.0',
-      protocol: '2026-07-28',
-    });
   });
 
   it('serves the Agent Skill over HTTP, with files that pass the digest check', async () => {
@@ -350,10 +302,6 @@ describe('the MCP server', () => {
     });
     expect(JSON.stringify(fit.content)).toContain('?drawer=300x200');
     await client.close();
-    expect(mocks.events.map((e) => [e.properties.tool, e.properties.outcome])).toEqual([
-      ['drawer_fit', 'ok'],
-    ]);
-    expect(mocks.events[0].properties).toMatchObject({ client: 'node', protocol: '2025-11-25' });
   });
 
   it('sends no events past the daily event ceiling', async () => {
@@ -370,7 +318,6 @@ describe('the MCP server', () => {
     };
     mocks.count = 2_000;
     await callFit();
-    expect(mocks.events).toEqual([]);
     // A call under the ceiling flushes after the one above, so its event is the only one.
     mocks.count = 0;
     await callFit();
@@ -401,7 +348,10 @@ describe('the MCP server', () => {
         const fit = await client.callTool({
           name: 'drawer_fit',
           arguments: { widthMm: 300, depthMm: 200 },
-          _meta: { 'com.anthropic/session': 'chat-7f3a' },
+          _meta: {
+            'com.anthropic/session': 'chat-7f3a',
+            'x-codex-turn-metadata': { model: 'gpt-5.5-codex' },
+          },
         });
         await client.close();
         return { tools, fit };
@@ -419,6 +369,9 @@ describe('the MCP server', () => {
         $mcp_client_name: clientName,
         $mcp_server_name: 'gridfinity-layout-tool',
         $mcp_server_build: 'b0a1d2e3f4',
+        $mcp_llm_model: 'gpt-5.5-codex',
+        $mcp_llm_model_source: 'client_metadata',
+        mcp_access: 'public',
       });
       expect(call?.options).toEqual({ process_person_profile: false });
       expect(call?.properties).not.toHaveProperty('$mcp_parameters');
@@ -488,7 +441,6 @@ describe('the MCP server', () => {
     });
     expect(response.status).toBe(400);
     expect(mocks.count).toBe(0);
-    expect(mocks.events).toEqual([]);
   });
 
   it('refuses in production when the daily count fails', async () => {
