@@ -10,6 +10,7 @@ import {
 import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
 import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
 import { APPEARANCE_SETTINGS, LABS_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
+import { SUPPORTED_LOCALES } from '../../../src/i18n/types';
 import { BASEPLATE_PARAMS_KEYS } from '../../../src/shared/schema/layoutKeys';
 import { toolText, untypedProperties } from '../../../src/test/toolText';
 import type { ToolWithSchema } from '../../../src/test/toolText';
@@ -91,6 +92,13 @@ describe('the setting tool text that the model reads', () => {
     expect(LABS_SETTINGS.filter((path) => !description.includes(path))).toEqual([]);
     expect(description).not.toContain('brepkit_kernel');
     expect(description).toContain('The 3D engine switch is not one of them: it needs a reload');
+  });
+
+  it('names the language setting and each value that it takes', () => {
+    const text = toolText(appTool('propose_appearance_changes'));
+    const codes = SUPPORTED_LOCALES.map((info) => info.code);
+    expect(text).toContain(`locale: ${['auto', ...codes].join(', ')}.`);
+    expect(appTool('propose_appearance_changes').description).toContain('locale, the language');
   });
 });
 

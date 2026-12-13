@@ -295,6 +295,28 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(JSON.stringify(toolDefinitions(corpus, true, 'docs'))).not.toContain('lengthMm');
   });
 
+  it('tells the model on the app door how to add knife slots and the handle rest', () => {
+    const described = (name: string): string =>
+      JSON.stringify(
+        toolDefinitions(corpus, true, 'app').find((tool) => 'name' in tool && tool.name === name)
+      );
+
+    for (const name of ['propose_cutout_changes', 'propose_design_changes']) {
+      const text = described(name);
+      expect(text, name).toContain('shape knifeSlot');
+      expect(text, name).toContain('The preset sets its size and its depth');
+      expect(text, name).toContain(
+        'end exits through the right wall at rotation 0, the front at 90, the left at 180 and the back at 270'
+      );
+      expect(text, name).toContain('Place the open end at its exit wall');
+      expect(text, name).toContain('A knife slot needs a solid bin');
+    }
+    expect(described('propose_design_changes')).toContain('knifeRest.enabled');
+    expect(described('propose_design_changes')).toContain(
+      'One call can add the knife slots in pockets and turn on the rest in set'
+    );
+  });
+
   it('writes the trace of a photo, and refuses one past its bounds', () => {
     const tool = {
       id: 't1',

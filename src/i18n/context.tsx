@@ -36,6 +36,7 @@ import {
 import type { ReactNode } from 'react';
 import type { Locale, Translations, TranslationVars } from './types';
 import { interpolate } from './interpolate';
+import { registerLiveLocale } from './liveLocale';
 import { lookupPlural, pluralCount } from './plural';
 
 const fallback: Translations = {
@@ -281,6 +282,8 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
     },
     [loadLocale, onLocaleChange]
   );
+
+  useEffect(() => registerLiveLocale(setLocale), [setLocale]);
 
   // Sync locale-specific document attributes when locale changes.
   // Title / description / og:title / og:description / twitter:title /

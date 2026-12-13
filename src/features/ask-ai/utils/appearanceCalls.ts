@@ -10,6 +10,7 @@ import type { Result, StorageError } from '@/core/result';
 import { adoptSavedSyncedSettings, useLabsStore, useSettingsStore } from '@/core/store';
 import { resolveFeatureEnabled } from '@/core/store/labs';
 import type { UserSettings } from '@/core/store/settings.types';
+import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { registerChangeOwner } from '../adapter';
@@ -93,7 +94,10 @@ export function showAppearancePreview(call: PreparedCall): void {
 function write(values: AppearanceSettings): Result<void, StorageError> {
   const current = saved();
   const results: Result<void, StorageError>[] = [];
+  // Taken before the switch, so the locale stays in the write whose save result Apply reports.
   const updates = catalogPatch(useSettingsStore.getState().settings, values);
+  // setLocale stores the locale that it resolves, which would replace an `auto` written before it.
+  if (updates.locale !== undefined) switchLiveLocale(updates.locale);
   if (Object.keys(updates).length > 0) {
     results.push(useSettingsStore.getState().updateSettings(updates));
   }
