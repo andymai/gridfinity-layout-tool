@@ -10,7 +10,7 @@ import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
-import { TabletPanelOverlay } from '@/shell/Tablet/TabletPanelOverlay';
+import { TabletPanelOverlay, inOtherDialog } from '@/shell/Tablet/TabletPanelOverlay';
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
 import { adapterOf, useAskAiAdapter } from '../adapters';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
@@ -100,6 +100,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     // The panel focuses its question field when it is loaded; until then the dialog holds the focus.
     if (!container.contains(document.activeElement)) container.focus();
     const wrap = (event: KeyboardEvent): void => {
+      if (inOtherDialog(event.target, container)) return;
       // A key on the page behind the overlay, as after Apply removes the focused
       // card, reaches no editor shortcut. Escape closes the overlay before this runs.
       if (event.key !== 'Tab') {

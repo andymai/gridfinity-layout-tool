@@ -7795,6 +7795,11 @@ const en: Record<string, string> = {
   'askAi.plan.openHint': 'It opens as a preview. Save it to keep it as a new layout.',
   'askAi.plan.opened': 'Viewing the plan “{name}”',
   'askAi.plan.failed': 'This plan could not open.',
+  'askAi.plan.replace.title': 'Replace the edited plan?',
+  'askAi.plan.replace.message':
+    'The open plan has changes that are not saved. The new plan replaces it, and those changes are lost.',
+  'askAi.plan.replace.confirm': 'Replace',
+  'askAi.plan.replace.keep': 'Keep',
   'askAi.plan.designs': '{count} of your designs',
   'askAi.plan.unlinked':
     'Some bins open as plain bins: their design is not on this device at that size, or does not fit the plan.',

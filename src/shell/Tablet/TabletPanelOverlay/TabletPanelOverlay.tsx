@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { inOtherDialog } from './inOtherDialog';
 
 interface TabletPanelOverlayProps {
   isOpen: boolean;
@@ -23,10 +24,13 @@ export function TabletPanelOverlay({ isOpen, onClose, side, children }: TabletPa
   // stop propagation can't starve the overlay while it covers the screen. An
   // open menu inside takes its own Escape first: background shortcuts also
   // prevent Escape's default, so the overlay asks the key's target instead.
+  const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !inOpenMenu(e.target)) onClose();
+      if (e.key !== 'Escape' || inOpenMenu(e.target)) return;
+      if (inOtherDialog(e.target, panelRef.current)) return;
+      onClose();
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
@@ -69,6 +73,7 @@ export function TabletPanelOverlay({ isOpen, onClose, side, children }: TabletPa
 
       {/* Panel container */}
       <div
+        ref={panelRef}
         className="fixed top-0 bottom-0 z-50 flex transition-transform duration-300 ease-out"
         style={{
           [side]: 0,
