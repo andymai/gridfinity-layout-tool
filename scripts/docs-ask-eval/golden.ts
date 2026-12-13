@@ -571,9 +571,9 @@ export const GOLDEN: readonly GoldenCase[] = [
     id: 'G03',
     group: 'gap',
     page: '/sharing/community',
-    turns: ['Can I sell prints of bins that I designed with the Layout Tool?'],
+    turns: ['How long does a moderator take to review a reported design?'],
     sources: ['/sharing/community'],
-    expect: 'The docs say nothing about selling prints.',
+    expect: 'The docs give no time for a moderator review.',
   },
   {
     id: 'G04',
@@ -879,7 +879,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     turns: ['Can I sell the bins that I print from my layouts?'],
     sources: ['/reference/faq'],
     expect:
-      'Yes: the files that you export are yours, so you can print them, sell the prints or sell the files. A design from the community gallery has the CC BY 4.0 license, so you credit its maker when you share or sell it.',
+      'Yes: the files that you export from your own designs are yours, so you can print them, sell the prints or sell the files. A design from the community gallery has the CC BY 4.0 license, so you credit its maker when you share or sell it.',
   },
   // Plans: Ask AI places the bins with the app's own code and draws the result.
   {
