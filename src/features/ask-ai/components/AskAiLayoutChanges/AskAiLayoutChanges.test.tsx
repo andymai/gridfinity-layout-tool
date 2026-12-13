@@ -183,6 +183,38 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.getByText('Glue')).toBeInTheDocument();
   });
 
+  it('shows a set that only turns on Low-profile base, with the room that each bin gains', () => {
+    const call = addBin('desk');
+    const low = {
+      ...call,
+      data: {
+        input: { summary: 'Low profile', ops: [{ op: 'setLowProfileBase', enabled: true }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={low} previewing />);
+    expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+    expect(screen.getByText('On')).toBeInTheDocument();
+    expect(screen.getByText(/Bins get 1.1mm more room inside/)).toBeInTheDocument();
+    expect(screen.queryByText(/The grid shows/)).toBeNull();
+  });
+
+  it('shows Low-profile base turning off, with no promise of more room', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ lowProfileBase: true }) });
+    const call = addBin('desk');
+    const off = {
+      ...call,
+      data: {
+        input: { summary: 'Standard base', ops: [{ op: 'setLowProfileBase', enabled: false }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={off} previewing />);
+    expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+    expect(screen.getByText('Off')).toBeInTheDocument();
+    expect(screen.queryByText(/more room inside/)).toBeNull();
+  });
+
   it('lists the findings of the proposed layout, problems first, and marks the added ones', () => {
     const check = vi.fn<LayoutChangeCheck>(() => ({
       findings: [

@@ -154,6 +154,14 @@ describe('the proposal tools', () => {
     }
   });
 
+  it('names setLowProfileBase in propose_changes, as a layout setting that changes each bin', async () => {
+    const { tools } = await (await connect(['library:write'])).listTools();
+    const text = tools.find((tool) => tool.name === 'propose_changes')?.description ?? '';
+    for (const part of ['setLowProfileBase', 'Low-profile base', 'each bin']) {
+      expect(text).toContain(part);
+    }
+  });
+
   it('sends nothing and lists nothing for a grant without library:write', async () => {
     const made = fakes();
     const client = await connect(['library:read', 'library:edit'], made);

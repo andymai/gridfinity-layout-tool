@@ -1189,6 +1189,17 @@ export const GOLDEN: readonly GoldenCase[] = [
       'The open layout is an unsaved plan. Reads it with read_my_layout, then proposes with propose_changes the moves that put the 2 x 6 Long bin at the right edge and the small 1 x 1 bins at the front, by the ids that the read gave. The reader applies it, and the answer says that the bins moved. It does not tell the reader to save the plan first.',
   },
   {
+    id: 'A14',
+    group: 'app',
+    door: 'app',
+    page: 'app/layout',
+    turns: ['Switch this drawer to a low-profile base.'],
+    sources: ['/baseplates/eco-and-stack-printing'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the open layout with read_my_layout, then proposes setLowProfileBase with enabled true through propose_changes. The reader applies it. The answer says that the layout now has a low-profile base, that each bin gains room inside, and that one Undo reverts it. It never tells the reader to find the switch by hand.',
+  },
+  {
     id: 'A15',
     group: 'app',
     door: 'app',
@@ -1387,6 +1398,17 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
       'Proposes one design change with propose_design_changes: the bin made solid and tall enough for the slots in set, and knife slots from the presets in pockets, each with a handle side whose open end reaches its exit wall. It may also turn on the handle rest (knifeRest.enabled true) in the same set. It never says that the app cannot add knife slots, and it says that the slots were added only after the tool result says that the reader applied it.',
+  },
+  {
+    id: 'DS09',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make this bin low profile.'],
+    sources: ['/baseplates/eco-and-stack-printing'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes setLowProfileBase with enabled true through propose_changes, not propose_design_changes, because Low-profile base is a setting of the layout. The reader applies it. The answer says that it changes each bin of the layout, not only this one. It never sets base.lowProfile on the design.',
   },
   {
     id: 'DS10',

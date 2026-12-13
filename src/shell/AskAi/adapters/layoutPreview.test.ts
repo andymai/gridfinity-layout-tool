@@ -158,6 +158,11 @@ describe('the layout preview on the grid', () => {
     expect(shown()).toEqual({ bins: [], leaving: ['edge'] });
   });
 
+  it('shows no ghost bins for a set that only sets Low-profile base', () => {
+    showLayoutPreview(call([{ op: 'setLowProfileBase', enabled: true }]));
+    expect(shown()).toBeNull();
+  });
+
   it('shows nothing for a set that changes no bin on the grid', () => {
     showLayoutPreview(call([{ op: 'addLayer', ref: 'top' }]));
     expect(shown()).toBeNull();

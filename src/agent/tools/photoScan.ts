@@ -193,6 +193,7 @@ const SCALE_TEXT: Record<PhotoScale['kind'], string> = {
   baseplate: 'the baseplate grid',
   strip: 'the measuring strip',
   ruler: 'a length that the person marked',
+  given: 'a length that the person gave for one tool',
 };
 
 const PAGE_TEXT: Record<PageStep, string> = {
