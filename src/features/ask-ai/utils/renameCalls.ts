@@ -69,7 +69,6 @@ async function write(
   mutations: NameWriter
 ): Promise<Result<Unit, StorageError>> {
   if (kind === 'layout') return renameLibraryLayout(layoutId(id), name, mutations);
-  renamer = (await loadDesignRenamer()) ?? renamer;
   if (renamer === null) return err(storageUnavailable('indexedDB'));
   return renamer.rename(id, name);
 }
@@ -86,6 +85,9 @@ export async function applyRenameCall(
   mutations: NameWriter
 ): Promise<RenameItemData> {
   const data = call.data as RenameCallData | null;
+  if ((data?.input as { kind?: unknown } | null)?.kind === 'design') {
+    renamer = (await loadDesignRenamer()) ?? renamer;
+  }
   const items = await namedItems(data?.input);
   if (data === null || items === null) {
     return { outcome: 'refused', reason: 'The app could not read the saved items on this device.' };

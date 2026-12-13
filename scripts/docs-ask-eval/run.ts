@@ -407,7 +407,6 @@ async function appearanceResult(
   return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
 }
 
-/** A rename of the case's open layout or design, as the app panel runs and applies it. */
 async function renameResult(
   fixture: ReaderFixture | undefined,
   call: BrowserCall,
