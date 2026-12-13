@@ -167,8 +167,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
-  const fullParams = useMemo(
-    () =>
+  const buildWithShift = useCallback(
+    (shiftX: number, shiftY: number) =>
       buildFullParams(
         baseplateParams,
         drawerWidth,
@@ -180,8 +180,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         drawerOutline,
         magnetAnchor,
         gridUnitMmY,
-        gridShiftX,
-        gridShiftY,
+        shiftX,
+        shiftY,
         lowProfileBase
       ),
     [
@@ -195,10 +195,22 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       lowProfileBase,
       fractionalEdgeX,
       fractionalEdgeY,
-      gridShiftX,
-      gridShiftY,
       nozzleSizeMm,
     ]
+  );
+  const fullParams = useMemo(
+    () => buildWithShift(gridShiftX, gridShiftY),
+    [buildWithShift, gridShiftX, gridShiftY]
+  );
+  // The view draws the plate on screen, so its measurement lines follow a
+  // previewed shift; the file name and export plan stay on the live one.
+  const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
+  const viewOutline = useMemo(
+    () =>
+      previewGridShift === null
+        ? fullParams.outline
+        : buildWithShift(previewGridShift.x, previewGridShift.y).outline,
+    [buildWithShift, fullParams, previewGridShift]
   );
 
   const fileName = useMemo(
@@ -288,7 +300,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       paddingRight={paddingRight}
       paddingFront={paddingFront}
       paddingBack={paddingBack}
-      outline={fullParams.outline}
+      outline={viewOutline}
     />
   );
 
