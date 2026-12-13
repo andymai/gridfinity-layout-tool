@@ -99,7 +99,8 @@ describe('the golden set', () => {
         expect(c.compactAfter, c.id).toBeGreaterThan(4);
         expect(c.turns.length, c.id).toBeGreaterThan(c.compactAfter ?? Infinity);
       } else if (c.group !== 'care') {
-        expect(c.turns.length).toBe(c.group === 'followup' ? 2 : 1);
+        const turns = c.group === 'followup' ? [2] : c.check === true ? [1, 2] : [1];
+        expect(turns, c.id).toContain(c.turns.length);
       }
       // An app door case is in the app, at a place that the context names.
       expect(c.page.startsWith(c.door === 'app' ? 'app/' : '/')).toBe(true);

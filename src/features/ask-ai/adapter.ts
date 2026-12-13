@@ -1,8 +1,8 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { Mutations } from '@/shared/contexts';
-import type { ChangeFinding, CheckFinding } from '@/agent/contract';
-import type { StoredBaseplateParams } from '@/core/types';
+import type { ChangeChecks, ChangeFinding, CheckFinding } from '@/agent/contract';
 import type { OpenDesign } from '@/agent/reader/designs';
+import type { Layout, StoredBaseplateParams } from '@/core/types';
 
 /** The grid shift lives on the drawer, not in the params, so a plate carries both. */
 export interface BaseplatePlate {
@@ -31,6 +31,8 @@ export type AskAiSituation =
   | 'split'
   | 'failed';
 
+export type LayoutChangeCheck = (proposed: Layout, live: Layout) => ChangeChecks;
+
 export interface SituationSource {
   readonly subscribe: (listener: () => void) => () => void;
   readonly get: () => AskAiSituation;
@@ -57,6 +59,7 @@ export interface AskAiAdapter {
   clearPreview?(): void;
   /** The tool's own checks, for /check. */
   check?(): Promise<readonly CheckFinding[]>;
+  loadLayoutCheck?(): Promise<LayoutChangeCheck>;
   /**
    * The baseplate's checks of `after`, each finding marked when `before` lacks
    * it, for the card of a baseplate change and its applied result.
