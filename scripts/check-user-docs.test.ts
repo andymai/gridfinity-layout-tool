@@ -8,6 +8,7 @@ import {
   checkMedia,
   checkPage,
   checkPrDocs,
+  checkDiagrams,
   checkScreenshotIds,
   checkSidebar,
   checkStarterQuestions,
@@ -154,6 +155,19 @@ describe('checkSidebar', () => {
     ).toEqual(['sidebar: "/a/d" has no page', 'sidebar: page "/a/c" is not in the sidebar']);
     expect(checkSidebar(['apps/docs/index.md'], [])).toEqual([
       'sidebar: page "/index" is not in the sidebar',
+    ]);
+  });
+});
+
+describe('checkDiagrams', () => {
+  it('needs a drawing for each diagram, and a page for each drawing', () => {
+    const problems = checkDiagrams(
+      [page('apps/docs/a.md', '<Diagram id="shown" alt="A." /><Diagram id="missing" alt="B." />')],
+      ['shown.svg', 'unused.svg']
+    );
+    expect(problems).toEqual([
+      'apps/docs/a.md: <Diagram id="missing"> has no apps/docs/diagrams/missing.svg',
+      'apps/docs/diagrams/unused.svg: fills no <Diagram> on any page',
     ]);
   });
 });

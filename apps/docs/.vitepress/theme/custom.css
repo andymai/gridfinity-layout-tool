@@ -404,6 +404,26 @@
   margin: 1.5rem 0;
 }
 
+.docs-diagram {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  color: var(--vp-c-text-1);
+}
+
+.docs-diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+/* Scaled to a phone column, a drawing's labels fall under 7 px, so it keeps its own size and scrolls. */
+@media (max-width: 640px) {
+  .docs-diagram svg {
+    max-width: none;
+  }
+}
+
 .docs-figure-frame {
   position: relative;
   display: block;

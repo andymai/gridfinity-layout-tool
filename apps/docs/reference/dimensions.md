@@ -47,6 +47,8 @@ Change the grid unit or the height unit only if your other parts use a size that
 
 For example, a 2 × 3 bin with a height of 6 units is 83.5 mm × 125.5 mm. Its wall top is 42 mm high.
 
+<Diagram id="bin-section" alt="A section through a 2 by 1 bin, 3 units tall, on a baseplate. The height of 21 mm, 3 × 7 mm, runs from the bottom of the feet to the top of the wall, and the 4.4 mm stacking lip rises above it. The bin is 83.5 mm wide, on a 42 mm grid." />
+
 ## Base profile
 
 Each grid cell under a bin has one foot: a tapered block that drops into a pocket of the baseplate.
@@ -73,6 +75,8 @@ Each grid cell under a bin has one foot: a tapered block that drops into a pocke
 
 The pocket is 0.1 mm shallower than the foot. A bin rests on the pocket floor, and its tapered sides stay clear of the pocket walls.
 
+<Diagram id="foot-profile" alt="A section through the edge between two grid cells. A bin foot rises 0.8, 1.8 and 2.15 mm, 4.75 mm in all. The baseplate pocket rises 0.7, 1.8 and 2.15 mm, 4.65 mm in all. Two bins side by side leave a 0.5 mm gap." />
+
 A low-profile base removes 1.1 mm from the straight middle band of the foot and of the pocket. The bin then has 1.1 mm more room inside at the same height. Standard bins still fit a low-profile plate with less grip, and low-profile bins still fit a standard plate.
 
 ## Stacking lip
@@ -84,6 +88,8 @@ A low-profile base removes 1.1 mm from the straight middle band of the foot and 
 | Straight band               | 1.8 mm |
 | Top chamfer (45 degrees)    | 1.9 mm |
 | Inset from the outer wall   | 2.6 mm |
+
+<Diagram id="lip-profile" alt="A section through the stacking lip on top of a bin wall. From the top of the wall, the lip rises 0.7, 1.8 and 1.9 mm to a peak 4.4 mm up. At the top of the wall, its inner face is 2.6 mm in from the outer wall." />
 
 ## Magnets and screws
 

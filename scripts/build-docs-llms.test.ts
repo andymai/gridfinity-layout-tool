@@ -72,6 +72,12 @@ describe('pageMarkdown', () => {
     expect(out).toBe('# A\n\n*Picture: A grid.*\n\n*Video: Drawing a bin.*\n\nEnd.\n');
   });
 
+  it('writes a diagram as its alt text', () => {
+    expect(convert('# A\n\n<Diagram id="foot-profile" alt="A foot in its pocket." />')).toBe(
+      '# A\n\n*Diagram: A foot in its pocket.*\n'
+    );
+  });
+
   it('escapes asterisks and backslashes in alt text', () => {
     expect(convert('# A\n\n<Screenshot id="shot" alt="a*b\\c" spec="s" />')).toBe(
       '# A\n\n*Picture: a\\*b\\\\c*\n'

@@ -88,6 +88,7 @@ function pageEntry(link: string, ctx: DocsContext, url: (link: string) => string
 
 const SCREENSHOT_TAG = /<Screenshot\s[^>]*\/>/g;
 const PLAN_DRAWER_TAG = /<PlanDrawerButton\s[^>]*\/>/g;
+const DIAGRAM_TAG = /<Diagram\s[^>]*\/>/g;
 const BLOCK_COMPONENT = /^\s*<(RecipeCards|DrawerCalculator)\s*\/>\s*$/;
 // PascalCase, or kebab-case: an HTML tag such as <kbd> never has a hyphen.
 const ANY_COMPONENT = /<([A-Z][\w-]*|[a-z][a-z0-9]*-[\w-]*)/;
@@ -153,6 +154,12 @@ function screenshotText(tag: string, ctx: DocsContext, where: string): string {
   return ctx.flavor === 'ask' ? `[[capture:${id}]] ${text}` : text;
 }
 
+function diagramText(tag: string, where: string): string {
+  const alt = attributes(tag).get('alt');
+  if (!alt) throw new Error(`${where}: <Diagram> needs an alt`);
+  return `*Diagram: ${escapeMarkdown(alt)}*`;
+}
+
 function planDrawerText(tag: string, where: string): string {
   const attrs = attributes(tag);
   const width = Number(attrs.get('width'));
@@ -185,6 +192,7 @@ function inlineText(line: string, self: string, ctx: DocsContext, where: string)
   const text = line
     .replace(SCREENSHOT_TAG, (tag) => screenshotText(tag, ctx, where))
     .replace(PLAN_DRAWER_TAG, (tag) => planDrawerText(tag, where))
+    .replace(DIAGRAM_TAG, (tag) => diagramText(tag, where))
     .replace(UI_TAG, (_tag, key: string, offset: number, all: string) =>
       uiLabel(key, all, offset, ctx, where)
     )

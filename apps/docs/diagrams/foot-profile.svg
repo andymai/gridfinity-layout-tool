@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 440" width="660" height="440" font-size="13" aria-hidden="true" focusable="false">
+<defs><pattern id="foot-profile-bin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 L 0 6" stroke="currentColor" stroke-width="1" opacity="0.4"/></pattern><pattern id="foot-profile-plate" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M 0 0 L 0 4" stroke="currentColor" stroke-width="1" opacity="0.4"/></pattern></defs>
+<path d="M 506 380 L 458 380 L 426 348 L 426 276 L 340 190 L 340 44 L 388 44 L 388 100 L 506 100 Z" fill="url(#foot-profile-bin)"/>
+<path d="M 506 380 L 458 380 L 426 348 L 426 276 L 340 190 L 340 44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 388 44 L 388 100 L 506 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="447" y="72" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Bin</text>
+<path d="M 154 380 L 202 380 L 234 348 L 234 276 L 320 190 L 320 44 L 272 44 L 272 100 L 154 100 Z" fill="url(#foot-profile-bin)"/>
+<path d="M 154 380 L 202 380 L 234 348 L 234 276 L 320 190 L 320 44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 272 44 L 272 100 L 154 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="213" y="72" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Bin</text>
+<path d="M 216 380 L 244 352 L 244 280 L 330 194 L 330 194 L 416 280 L 416 352 L 444 380 Z" fill="url(#foot-profile-plate)"/>
+<path d="M 216 380 L 244 352 L 244 280 L 330 194 L 330 194 L 416 280 L 416 352 L 444 380 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M 154 380 L 506 380" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" opacity="0.7"/>
+<text x="330" y="404" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Baseplate</text>
+<text x="462" y="404" text-anchor="middle" dominant-baseline="middle" fill="currentColor">Drawer bottom</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 461 380 L 532 380"/><path d="M 429 348 L 532 348"/><path d="M 528 380 L 528 348"/><path d="M 524 384 L 532 376"/><path d="M 524 352 L 532 344"/></g>
+<text x="535" y="364" text-anchor="start" dominant-baseline="middle" fill="currentColor">0.8</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 429 348 L 532 348"/><path d="M 429 276 L 532 276"/><path d="M 528 348 L 528 276"/><path d="M 524 352 L 532 344"/><path d="M 524 280 L 532 272"/></g>
+<text x="535" y="312" text-anchor="start" dominant-baseline="middle" fill="currentColor">1.8</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 429 276 L 532 276"/><path d="M 343 190 L 532 190"/><path d="M 528 276 L 528 190"/><path d="M 524 280 L 532 272"/><path d="M 524 194 L 532 186"/></g>
+<text x="535" y="233" text-anchor="start" dominant-baseline="middle" fill="currentColor">2.15</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 461 380 L 582 380"/><path d="M 343 190 L 582 190"/><path d="M 578 380 L 578 190"/><path d="M 574 384 L 582 376"/><path d="M 574 194 L 582 186"/></g>
+<text x="585" y="285" text-anchor="start" dominant-baseline="middle" fill="currentColor">4.75 mm</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 213 380 L 128 380"/><path d="M 241 352 L 128 352"/><path d="M 132 380 L 132 352"/><path d="M 128 384 L 136 376"/><path d="M 128 356 L 136 348"/></g>
+<text x="125" y="366" text-anchor="end" dominant-baseline="middle" fill="currentColor">0.7</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 241 352 L 128 352"/><path d="M 241 280 L 128 280"/><path d="M 132 352 L 132 280"/><path d="M 128 356 L 136 348"/><path d="M 128 284 L 136 276"/></g>
+<text x="125" y="316" text-anchor="end" dominant-baseline="middle" fill="currentColor">1.8</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 241 280 L 128 280"/><path d="M 327 194 L 128 194"/><path d="M 132 280 L 132 194"/><path d="M 128 284 L 136 276"/><path d="M 128 198 L 136 190"/></g>
+<text x="125" y="237" text-anchor="end" dominant-baseline="middle" fill="currentColor">2.15</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 213 380 L 78 380"/><path d="M 327 194 L 78 194"/><path d="M 82 380 L 82 194"/><path d="M 78 384 L 86 376"/><path d="M 78 198 L 86 190"/></g>
+<text x="75" y="287" text-anchor="end" dominant-baseline="middle" fill="currentColor">4.65 mm</text>
+<text x="553" y="164" text-anchor="middle" dominant-baseline="middle" font-weight="600" fill="currentColor">Foot</text>
+<text x="107" y="164" text-anchor="middle" dominant-baseline="middle" font-weight="600" fill="currentColor">Pocket</text>
+<g fill="none" stroke="currentColor" stroke-width="1" opacity="0.75"><path d="M 320 41 L 320 26"/><path d="M 340 41 L 340 26"/><path d="M 320 30 L 340 30"/><path d="M 316 34 L 324 26"/><path d="M 336 34 L 344 26"/></g>
+<text x="330" y="19" text-anchor="middle" dominant-baseline="middle" fill="currentColor">0.5 mm</text>
+</svg>

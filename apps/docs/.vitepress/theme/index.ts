@@ -5,6 +5,7 @@ import AppTools from './components/AppTools.vue';
 import AskAiButton from './components/AskAiButton.vue';
 import BrandLockup from './components/BrandLockup.vue';
 import ChapterLabel from './components/ChapterLabel.vue';
+import Diagram from './components/Diagram.vue';
 import DrawerCalculator from './components/DrawerCalculator.vue';
 import OpenAppButton from './components/OpenAppButton.vue';
 import PageMenu from './components/PageMenu.vue';
@@ -87,6 +88,7 @@ const theme: Theme = {
     useAskAiHost();
   },
   enhanceApp({ app, router }) {
+    app.component('Diagram', Diagram);
     app.component('DrawerCalculator', DrawerCalculator);
     app.component('PlanDrawerButton', PlanDrawerButton);
     app.component('RecipeCards', RecipeCards);
