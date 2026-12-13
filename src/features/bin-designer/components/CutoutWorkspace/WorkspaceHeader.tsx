@@ -190,7 +190,7 @@ function AutoArrangePopover({
         variant="ghost"
         size="sm"
         touchTarget={false}
-        className="text-label text-content-secondary"
+        className="text-label whitespace-nowrap text-content-secondary"
         onClick={() => setOpen(!open)}
         title={t('binDesigner.cutouts.autoArrange')}
       >
@@ -404,8 +404,8 @@ export function WorkspaceHeader({
       touchTarget={false}
       className={
         danger
-          ? 'text-label text-red-400 bg-transparent hover:bg-red-500/10'
-          : 'text-label text-content-secondary'
+          ? 'text-label whitespace-nowrap text-red-400 bg-transparent hover:bg-red-500/10'
+          : 'text-label whitespace-nowrap text-content-secondary'
       }
       onClick={onClick}
       disabled={isDisabled || disabled}
@@ -434,9 +434,13 @@ export function WorkspaceHeader({
       );
     }
     return (
-      <span className="text-label text-content-tertiary">
-        {t('binDesigner.cutoutEditor.selectedCount', { count: selection.size })}
-      </span>
+      <div className="flex items-center gap-0.5">
+        <span className="text-label text-content-tertiary whitespace-nowrap">
+          {t('binDesigner.cutoutEditor.selectedCount', { count: selection.size })}
+        </span>
+        <Separator />
+        {textBtn(handleClearAllClick, t('binDesigner.cutouts.clearAll'), true)}
+      </div>
     );
   };
 
@@ -446,7 +450,7 @@ export function WorkspaceHeader({
       <div
         role="toolbar"
         aria-label={t('binDesigner.cutoutEditor.multiSelectToolbar')}
-        className="flex items-center gap-0.5 border-t border-stroke-subtle px-3 py-1"
+        className="flex flex-wrap items-center gap-x-0.5 gap-y-1 border-t border-stroke-subtle px-3 py-1"
       >
         {iconBtn(
           () => handleAlign('left'),
@@ -530,12 +534,13 @@ export function WorkspaceHeader({
           t('binDesigner.cutouts.centerV'),
           <CenterInBinIcon axis="y" />
         )}
-        <AutoArrangePopover onArrange={handleAutoArrange} />
-        {textBtn(() => onDuplicate(selectedIds), t('common.duplicate'))}
-        {canGroup && textBtn(() => onGroup(selectedIds), t('binDesigner.cutouts.group'))}
-        {hasGroup && textBtn(() => onUngroup(selectedIds), t('binDesigner.cutouts.ungroup'))}
-        <Separator />
-        {textBtn(handleClearAllClick, t('binDesigner.cutouts.clearAll'), true)}
+        {/* One unit, so a narrow editor wraps the text actions together. */}
+        <div className="flex items-center gap-0.5">
+          <AutoArrangePopover onArrange={handleAutoArrange} />
+          {textBtn(() => onDuplicate(selectedIds), t('common.duplicate'))}
+          {canGroup && textBtn(() => onGroup(selectedIds), t('binDesigner.cutouts.group'))}
+          {hasGroup && textBtn(() => onUngroup(selectedIds), t('binDesigner.cutouts.ungroup'))}
+        </div>
       </div>
     );
   };
