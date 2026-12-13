@@ -29,6 +29,30 @@ export const POCKET_SHAPES = [
   'text',
 ] as const;
 
+export const KNIFE_HANDLE_SIDES = ['start', 'end', 'enclosed'] as const;
+
+const knife = z
+  .object({
+    preset: z.string().max(64).nullable().describe('The preset id; null for a custom knife.'),
+    bladeMm: mm.describe('Blade length, heel to tip, in mm.'),
+    heelMm: mm.describe('Blade height at the heel, edge to spine, in mm.'),
+    spineMm: mm.describe('Spine thickness at the heel, in mm.'),
+    handleWidthMm: mm.describe("The handle's width across the slot, in mm."),
+    handleHeightMm: mm.describe("The handle's height, edge to spine, in mm."),
+    handleSide: z
+      .enum(KNIFE_HANDLE_SIDES)
+      .describe(
+        'The end of the slot that opens for the handle, before any turn: start is -x, end is +x; enclosed opens neither.'
+      ),
+    exitWall: z
+      .enum(['left', 'right', 'front', 'back'])
+      .nullable()
+      .describe(
+        'The wall that the handle goes out through as cut; null when the slot cuts no wall: enclosed, in a group, or turned off a quarter turn.'
+      ),
+  })
+  .strict();
+
 /** How the pockets of a group combine, as the cutout editor's Pathfinder sets it. */
 export const GROUP_OPS = ['union', 'subtract', 'intersect', 'exclude'] as const;
 
@@ -113,6 +137,9 @@ const pocket = z
       .enum(['curved', 'flat'])
       .optional()
       .describe('The floor of a finger cut; left out for a pocket that is no finger cut.'),
+    knife: knife
+      .optional()
+      .describe('For a knife slot, the knife that it holds; the nominal sizes, before clearance.'),
     keepApart: z
       .boolean()
       .optional()
@@ -251,6 +278,17 @@ function fitOf(p: PocketSummary): string {
     : `cut ${n(p.clearance)} mm larger across for fit`;
 }
 
+function knifeOf(k: NonNullable<PocketSummary['knife']>): string {
+  const preset = k.preset === null ? 'a custom knife' : `knife preset ${quote(k.preset)}`;
+  const handle =
+    k.exitWall !== null
+      ? `handle out the ${k.exitWall} wall`
+      : k.handleSide === 'enclosed'
+        ? 'enclosed at both ends'
+        : `handle at its ${k.handleSide} end, which cuts no wall`;
+  return `holds ${preset}: blade ${n(k.bladeMm)} mm, heel ${n(k.heelMm)} mm, spine ${n(k.spineMm)} mm, handle ${n(k.handleWidthMm)} x ${n(k.handleHeightMm)} mm, ${handle}`;
+}
+
 function trapezoidSize(p: PocketSummary, taper: number): string {
   const top = taper >= 0 ? p.width * (1 - taper) : p.width;
   const bottom = taper >= 0 ? p.width : p.width * (1 + taper);
@@ -284,6 +322,7 @@ export function formatPocketLine(p: PocketSummary): string {
         `open through the ${o.side} wall, ${n(o.widthMm)} mm wide${o.tunnel ? ', under the wall top' : ''}`
     ),
     p.finger ? `finger cut with a ${p.finger} floor` : '',
+    p.knife ? knifeOf(p.knife) : '',
     p.keepApart === true
       ? 'kept apart from other pockets'
       : p.keepApart === false

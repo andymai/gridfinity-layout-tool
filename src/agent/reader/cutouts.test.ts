@@ -118,6 +118,100 @@ describe('readCutouts', () => {
   });
 });
 
+describe('readCutouts of knife slots', () => {
+  const santoku = {
+    presetId: 'santoku7',
+    bladeLengthMm: 180,
+    heelHeightMm: 46,
+    spineThicknessMm: 2,
+    handleWidthMm: 24,
+    handleHeightMm: 21,
+    openEnd: 'end',
+  };
+  const slot = (id: string, knife: unknown, extra: Record<string, unknown> = {}) =>
+    pocket(id, { shape: 'knifeSlot', width: 60, depth: 3, label: '', knife, ...extra });
+  const knifeOf = (cutouts: unknown[]) => {
+    const data = readCutouts(open(cutouts));
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    return data.cutouts?.pockets.map((p) => p.knife);
+  };
+
+  it('reads a preset slot with the wall that its handle goes out through', () => {
+    expect(knifeOf([slot('k', santoku, { rotation: 90 })])).toEqual([
+      {
+        preset: 'santoku7',
+        bladeMm: 180,
+        heelMm: 46,
+        spineMm: 2,
+        handleWidthMm: 24,
+        handleHeightMm: 21,
+        handleSide: 'end',
+        exitWall: 'front',
+      },
+    ]);
+    expect(
+      formatReadMyCutouts(readCutouts(open([slot('k', santoku, { rotation: 90 })])))
+    ).toContain(
+      'holds knife preset "santoku7": blade 180 mm, heel 46 mm, spine 2 mm, handle 24 x 21 mm, handle out the front wall'
+    );
+  });
+
+  it('reads a custom slot with a null preset', () => {
+    const custom = { ...santoku, presetId: undefined, bladeLengthMm: 150.5, openEnd: 'start' };
+    expect(knifeOf([slot('k', custom)])).toEqual([
+      expect.objectContaining({
+        preset: null,
+        bladeMm: 150.5,
+        handleSide: 'start',
+        exitWall: 'left',
+      }),
+    ]);
+    expect(formatReadMyCutouts(readCutouts(open([slot('k', custom)])))).toContain(
+      'holds a custom knife: blade 150.5 mm'
+    );
+  });
+
+  it('reads an enclosed slot with no exit wall', () => {
+    const enclosed = { ...santoku, openEnd: undefined };
+    expect(knifeOf([slot('k', enclosed)])).toEqual([
+      expect.objectContaining({ handleSide: 'enclosed', exitWall: null }),
+    ]);
+    expect(formatReadMyCutouts(readCutouts(open([slot('k', enclosed)])))).toContain(
+      'handle 24 x 21 mm, enclosed at both ends, 12 mm deep.'
+    );
+  });
+
+  it('gives no exit wall where the builder cuts none: off a quarter turn, or in a group', () => {
+    expect(
+      knifeOf([slot('a', santoku, { rotation: 45 }), slot('b', santoku, { groupId: 'g', x: 40 })])
+    ).toEqual([
+      expect.objectContaining({ handleSide: 'end', exitWall: null }),
+      expect.objectContaining({ handleSide: 'end', exitWall: null }),
+    ]);
+  });
+
+  it('reads the default knife for a slot with no spec, and gives other shapes no knife', () => {
+    expect(knifeOf([slot('k', undefined), pocket('r', { x: 40 })])).toEqual([
+      expect.objectContaining({ preset: null, bladeMm: 205, handleSide: 'end', exitWall: 'right' }),
+      undefined,
+    ]);
+  });
+
+  it('stays under the byte budget with many knife slots', () => {
+    const many = Array.from({ length: 100 }, (_, i) =>
+      slot(`0b1d7c1e-5f2a-4c3b-9d8e-${String(i).padStart(12, '0')}`, santoku, {
+        label: '包丁'.repeat(32),
+        rotation: 90,
+      })
+    );
+    const data = readCutouts(open(many));
+    expect(new TextEncoder().encode(JSON.stringify(data)).length).toBeLessThanOrEqual(30_000);
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.cutouts?.total).toBe(100);
+    expect(data.cutouts?.pockets.length).toBeLessThan(100);
+  });
+});
+
 describe('formatReadMyCutouts', () => {
   it('writes each pocket with its id, size, place and depth, and quotes the labels as data', () => {
     const text = formatReadMyCutouts(

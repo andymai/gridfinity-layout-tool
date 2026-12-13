@@ -1,8 +1,9 @@
 import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutReader';
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
-import type { BinParams, Cutout } from '@/shared/types/bin';
+import type { BinParams, Cutout, KnifeSpec } from '@/shared/types/bin';
 import {
+  DEFAULT_KNIFE_SPEC,
   DEFAULT_POLYGON_SIDES,
   binDimensions,
   isCradle,
@@ -25,6 +26,7 @@ import { openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import { resolveScoop } from '@/shared/utils/cutoutScoopHelpers';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
+import { knifeExitSide } from '@/shared/utils/lipGapPlan';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 
@@ -42,6 +44,27 @@ function optionsOf(
     ...(chamfer > 0 ? { chamferWidth: chamfer, entryProfile: cutoutEntryProfile(c) } : {}),
     ...(typeof c.keepApart === 'boolean' ? { keepApart: c.keepApart } : {}),
     ...(finger === null ? {} : { finger }),
+  };
+}
+
+// The exit mirrors the gates of the builder's `buildKnifeBreachChannels`.
+function knifeOf(c: Cutout): Pick<PocketSummary, 'knife'> {
+  if (c.shape !== 'knifeSlot') return {};
+  const spec: Partial<Record<keyof KnifeSpec, unknown>> = c.knife ?? DEFAULT_KNIFE_SPEC;
+  const openEnd = spec.openEnd === 'start' || spec.openEnd === 'end' ? spec.openEnd : null;
+  const rotation = finite(c.rotation);
+  const exits = openEnd !== null && c.groupId === null && rotation % 90 === 0;
+  return {
+    knife: {
+      preset: typeof spec.presetId === 'string' ? spec.presetId.slice(0, 64) : null,
+      bladeMm: bounded(spec.bladeLengthMm, 0, 10_000),
+      heelMm: bounded(spec.heelHeightMm, 0, 10_000),
+      spineMm: bounded(spec.spineThicknessMm, 0, 10_000),
+      handleWidthMm: bounded(spec.handleWidthMm, 0, 10_000),
+      handleHeightMm: bounded(spec.handleHeightMm, 0, 10_000),
+      handleSide: openEnd ?? 'enclosed',
+      exitWall: exits ? knifeExitSide(rotation, openEnd) : null,
+    },
   };
 }
 
@@ -150,6 +173,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     // Left out at the defaults: each field costs bytes on every pocket of a long list.
     ...optionsOf(copy, shallow),
     ...floorOf(copy, deep, facts),
+    ...knifeOf(copy),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     ...(copy.shape === 'polygon'
