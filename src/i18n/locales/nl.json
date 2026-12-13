@@ -6338,6 +6338,7 @@
   "askAi.change.group.deleted_other": "{count} bins verwijderd",
   "askAi.change.group.grid": "Rastergrootte gewijzigd",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}: {value} mm",
   "askAi.plan.grid": "{width} × {depth} eenheden",
   "askAi.plan.empty": "lege lade",
   "askAi.plan.bins_one": "{count} bin",

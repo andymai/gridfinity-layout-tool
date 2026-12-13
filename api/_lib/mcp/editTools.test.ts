@@ -291,6 +291,19 @@ describe('the edit tools', () => {
 });
 
 describe('apply_changes', () => {
+  it('names setGridShift with its unit, its sign and the shaped drawer that it needs', async () => {
+    const { tools } = await (await connect(['library:edit'])).listTools();
+    const text = tools.find((tool) => tool.name === 'apply_changes')?.description ?? '';
+    for (const part of [
+      'setGridShift',
+      'only in a shaped drawer',
+      'in mm',
+      'a positive x moves the grid to the right and a positive y to the back',
+    ]) {
+      expect(text).toContain(part);
+    }
+  });
+
   it('writes the layout after the changes over the stored one, and names the kept copy', async () => {
     const made = fakes();
     const client = await connect(['library:edit'], made);

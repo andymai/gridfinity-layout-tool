@@ -135,3 +135,18 @@ describe('the pocket tool text that the model reads', () => {
     }
   );
 });
+
+describe('the propose_changes text that the model reads', () => {
+  it('names setGridShift with its unit, its sign and the shaped drawer that it needs', () => {
+    const tool = appTool('propose_changes');
+    expect(tool.description).toBeDefined();
+    for (const part of [
+      'setGridShift',
+      'only in a shaped drawer',
+      'in mm',
+      'a positive x moves the grid to the right and a positive y to the back',
+    ]) {
+      expect(tool.description).toContain(part);
+    }
+  });
+});

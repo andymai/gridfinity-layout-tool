@@ -433,9 +433,13 @@ interface OpenApp {
 async function openLayout(golden: GoldenCase): Promise<OpenApp | null> {
   const plan = golden.reader?.open;
   if (plan === undefined) return null;
-  const built = (await appCode()).buildPlanLayout(plan);
+  const code = await appCode();
+  const built = code.buildPlanLayout(plan);
   if (!built.ok || !built.value) throw new Error(`The open layout of ${golden.id} does not build`);
-  return { layout: built.value.layout, design: golden.reader?.design };
+  const shape = golden.reader?.shape;
+  const layout =
+    shape === undefined ? built.value.layout : code.withOutline(built.value.layout, shape);
+  return { layout, design: golden.reader?.design };
 }
 
 /**

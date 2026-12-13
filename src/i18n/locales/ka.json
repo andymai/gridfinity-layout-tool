@@ -6338,6 +6338,7 @@
   "askAi.change.group.deleted_other": "{count} ყუთი წაშლილია",
   "askAi.change.group.grid": "ბადის ზომა შეიცვალა",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
+  "askAi.change.group.gridShift": "{axis}: {value} მმ",
   "askAi.plan.grid": "{width} × {depth} ერთეული",
   "askAi.plan.empty": "ცარიელი უჯრა",
   "askAi.plan.bins_one": "{count} ყუთი",

@@ -36,6 +36,8 @@ export interface NumberField {
   readonly divisor?: boolean;
   /** An optional setting, which null removes. */
   readonly optional?: boolean;
+  /** A small negative value is valid, such as a shift; only a huge one is hostile. */
+  readonly signed?: boolean;
 }
 export interface ListField {
   readonly path: string;
@@ -160,8 +162,10 @@ function hostileCases(subject: HostileSubject): HostileCase[] {
       ...(keep === 'list' ? [] : [set(path, [])]),
     ] satisfies HostileCase[];
 
-  const numbers = subject.numbers.flatMap(({ path, step, divisor, optional }) => [
-    ...[...HUGE, ...NEGATIVE, ...NOT_FINITE].map((value) => set(path, value)),
+  const numbers = subject.numbers.flatMap(({ path, step, divisor, optional, signed }) => [
+    ...[...HUGE, ...(signed === true ? HUGE.map((value) => -value) : NEGATIVE), ...NOT_FINITE].map(
+      (value) => set(path, value)
+    ),
     // Off the step but above a least value of 2 steps, so that only the step can refuse it.
     ...(step === undefined ? [] : [set(path, step * 2.37)]),
     ...(divisor === true ? TINY.map((value) => set(path, value)) : []),
