@@ -1,4 +1,4 @@
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
 
 const POLL_MS = 150;
 /** Cap on how long a save waits for the live mesh to settle before capturing. */
@@ -20,8 +20,9 @@ export function waitForPlateSettled(
     let sawPreview = false;
     const check = (): void => {
       if (isCancelled()) return resolve('cancelled');
-      const { previewParams, generation } = useBaseplatePageStore.getState();
-      if (previewParams !== null) {
+      const page = useBaseplatePageStore.getState();
+      const { generation } = page;
+      if (isPreviewShowing(page)) {
         sawPreview = true;
         start = Date.now();
         setTimeout(check, POLL_MS);
@@ -59,11 +60,12 @@ export async function waitForPlateCapture(isCancelled: () => boolean): Promise<b
     if (waited === 'cancelled' || isCancelled()) return false;
     await new Promise((resolve) => setTimeout(resolve, FRAME_DELAY_MS));
     if (isCancelled()) return false;
-    const { previewParams, generation, meshSource } = useBaseplatePageStore.getState();
+    const page = useBaseplatePageStore.getState();
+    const { generation, meshSource } = page;
     const settled = generation.status === 'complete' || generation.status === 'error';
     // A stuck worker still gets its capture once the wait timed out, as before;
     // only a preview, which is never the reader's plate, sends it back to waiting.
-    if (previewParams === null && (settled || waited === 'timedOut')) {
+    if (!isPreviewShowing(page) && (settled || waited === 'timedOut')) {
       return meshSource !== 'preview';
     }
   }

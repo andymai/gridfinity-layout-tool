@@ -39,7 +39,7 @@ const tiling = (bedOverages: BaseplateTiling['bedOverages']): BaseplateTiling =>
 describe('useBaseplateExport', () => {
   beforeEach(() => {
     resetAllStores();
-    useBaseplatePageStore.getState().setPreviewParams(null);
+    useBaseplatePageStore.getState().clearPreview();
     useBaseplatePageStore.setState({
       generation: {
         ...useBaseplatePageStore.getState().generation,
@@ -66,6 +66,14 @@ describe('useBaseplateExport', () => {
     useBaseplatePageStore
       .getState()
       .setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+    const { result } = renderHook(() => useBaseplateExport());
+    expect(result.current.canExport).toBe(false);
+    expect(result.current.previewShowing).toBe(true);
+  });
+
+  it('blocks export while a proposed grid shift shows as a preview', () => {
+    useBaseplatePageStore.getState().setTiling(tiling([]));
+    useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 });
     const { result } = renderHook(() => useBaseplateExport());
     expect(result.current.canExport).toBe(false);
     expect(result.current.previewShowing).toBe(true);

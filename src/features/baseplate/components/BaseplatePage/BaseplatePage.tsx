@@ -133,7 +133,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   useEndPreviewOnRestore();
   useEffect(() => {
-    return () => useBaseplatePageStore.getState().setPreviewParams(null);
+    return () => useBaseplatePageStore.getState().clearPreview();
   }, [activeLayoutId]);
   const { isStandalone } = useBaseplateRouting();
   const setBaseplateParams = useLayoutStore((s) => s.setBaseplateParams);

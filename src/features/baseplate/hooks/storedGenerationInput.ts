@@ -21,13 +21,16 @@ export function shownBaseplateParams(): StoredBaseplateParams {
   );
 }
 
-/** The generation input of the shown settings, or of the given ones. */
-export function storedGenerationInput(
-  stored: StoredBaseplateParams = shownBaseplateParams()
-): StoredGenerationInput {
+/**
+ * The generation input of the shown plate, with a previewed grid shift while
+ * one shows. Given settings build on the drawer's live shift instead, since a
+ * caller that names settings asks about the layout's own plate.
+ */
+export function storedGenerationInput(stored?: StoredBaseplateParams): StoredGenerationInput {
   return layoutGenerationInput(
     useLayoutStore.getState().layout,
-    stored,
-    useSettingsStore.getState().settings.printSettings.nozzleSizeMm
+    stored ?? shownBaseplateParams(),
+    useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
+    stored === undefined ? useBaseplatePageStore.getState().previewGridShift : null
   );
 }

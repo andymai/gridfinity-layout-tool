@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
+import type { Layout } from '@/core/types';
+import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
 
 // Objects compare by their entries, not their key order.
 function stable(value: unknown): unknown {
@@ -13,22 +14,41 @@ function stable(value: unknown): unknown {
   );
 }
 
+function liveShift(layout: Layout): { x: number; y: number } {
+  return { x: layout.drawer.gridShiftX ?? 0, y: layout.drawer.gridShiftY ?? 0 };
+}
+
 /**
- * Ends a preview of proposed settings when the layout's own settings change
- * to anything else, such as an Undo, a Redo or an edit that reaches the store
- * by another way. The Apply of the proposal writes the same settings, so it
- * keeps the preview until Ask AI ends it.
+ * Ends a preview of proposed settings or of a proposed grid shift when the
+ * layout's own settings or shift change to anything else, such as an Undo, a
+ * Redo, a stepper or an edit that reaches the store by another way. The Apply
+ * of the proposal writes the same values, so it keeps the preview until Ask AI
+ * ends it.
  */
 export function useEndPreviewOnRestore(): void {
   useEffect(
     () =>
       useLayoutStore.subscribe((state, before) => {
+        const page = useBaseplatePageStore.getState();
+        if (!isPreviewShowing(page)) return;
         const now = state.layout.baseplateParams;
-        if (now === before.layout.baseplateParams) return;
-        const preview = useBaseplatePageStore.getState().previewParams;
-        if (preview === null) return;
-        if (JSON.stringify(stable(now)) === JSON.stringify(stable(preview))) return;
-        useBaseplatePageStore.getState().setPreviewParams(null);
+        const shift = liveShift(state.layout);
+        const shiftBefore = liveShift(before.layout);
+        const paramsMoved = now !== before.layout.baseplateParams;
+        const shiftMoved = shift.x !== shiftBefore.x || shift.y !== shiftBefore.y;
+        if (!paramsMoved && !shiftMoved) return;
+        const { previewParams, previewGridShift } = page;
+        const paramsKept =
+          !paramsMoved ||
+          (previewParams !== null &&
+            JSON.stringify(stable(now)) === JSON.stringify(stable(previewParams)));
+        const shiftKept =
+          !shiftMoved ||
+          (previewGridShift !== null &&
+            shift.x === previewGridShift.x &&
+            shift.y === previewGridShift.y);
+        if (paramsKept && shiftKept) return;
+        page.clearPreview();
       }),
     []
   );

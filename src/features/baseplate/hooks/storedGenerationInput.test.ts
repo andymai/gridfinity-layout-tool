@@ -5,13 +5,14 @@ import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import { buildFullParams } from '../utils/buildFullParams';
+import { layoutGenerationInput } from '../utils/layoutGenerationInput';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { storedGenerationInput } from './storedGenerationInput';
 
 describe('storedGenerationInput', () => {
   beforeEach(() => {
     resetAllStores();
-    useBaseplatePageStore.getState().setPreviewParams(null);
+    useBaseplatePageStore.getState().clearPreview();
   });
 
   it('resolves a proposed change while it shows as a preview, as the stored plate', () => {
@@ -73,6 +74,48 @@ describe('storedGenerationInput', () => {
       )
     );
     expect(input.params.ecoPlate).toBe(true);
+  });
+
+  it('builds on a previewed grid shift while the live drawer keeps its own', () => {
+    const U = 42;
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        drawer: {
+          ...state.layout.drawer,
+          width: gridUnits(8),
+          depth: gridUnits(8),
+          outline: {
+            vertices: [
+              { x: 0, y: 0 },
+              { x: 8 * U, y: 0 },
+              { x: 8 * U, y: 4 * U },
+              { x: 4 * U, y: 4 * U },
+              { x: 4 * U, y: 8 * U },
+              { x: 0, y: 8 * U },
+            ],
+          },
+        },
+      },
+    }));
+    const layout = useLayoutStore.getState().layout;
+    const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+    const live = storedGenerationInput();
+    const shifted = layoutGenerationInput(
+      { ...layout, drawer: { ...layout.drawer, gridShiftX: mm(3) } },
+      DEFAULT_BASEPLATE_PARAMS,
+      nozzle
+    );
+    expect(shifted).not.toEqual(live);
+
+    useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 });
+    expect(storedGenerationInput()).toEqual(shifted);
+    expect(useLayoutStore.getState().layout.drawer.gridShiftX ?? 0).toBe(0);
+    // Named settings ask about the layout's own plate, on its live shift.
+    expect(storedGenerationInput(DEFAULT_BASEPLATE_PARAMS)).toEqual(live);
+
+    useBaseplatePageStore.getState().clearPreview();
+    expect(storedGenerationInput()).toEqual(live);
   });
 
   it('uses the bed width for its depth when no depth is set', () => {

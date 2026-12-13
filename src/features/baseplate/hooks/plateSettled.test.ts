@@ -7,7 +7,7 @@ import { waitForPlateCapture, waitForPlateSettled } from './plateSettled';
 beforeEach(() => {
   vi.useFakeTimers();
   useBaseplatePageStore.setState({ meshSource: null, buildSource: 'live' });
-  useBaseplatePageStore.getState().setPreviewParams(null);
+  useBaseplatePageStore.getState().clearPreview();
   useBaseplatePageStore.getState().setGenerationStatus('complete');
 });
 afterEach(() => vi.useRealTimers());
@@ -25,6 +25,19 @@ describe('waitForPlateCapture', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(ready).toBe(false);
     useBaseplatePageStore.getState().setPreviewParams(null);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(ready).toBe(true);
+  });
+
+  it('waits while a grid shift alone shows as a preview', async () => {
+    let ready = false;
+    useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 });
+    void waitForPlateCapture(() => false).then(() => {
+      ready = true;
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(ready).toBe(false);
+    useBaseplatePageStore.getState().clearPreview();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(ready).toBe(true);
   });

@@ -11,12 +11,14 @@ export interface StoredGenerationInput {
 
 /**
  * What the plate of a layout builds from, with no store: the page gives the
- * open layout, and an agent tool gives the layout that its link opens.
+ * open layout, and an agent tool gives the layout that its link opens. A given
+ * grid shift stands in for the drawer's own.
  */
 export function layoutGenerationInput(
   layout: Layout,
   stored: StoredBaseplateParams,
-  nozzleSizeMm?: number
+  nozzleSizeMm?: number,
+  gridShift: { readonly x: number; readonly y: number } | null = null
 ): StoredGenerationInput {
   const bedWidthMm = layout.printBedSize;
   const bedDepthMm = layout.printBedDepth ?? layout.printBedSize;
@@ -31,8 +33,8 @@ export function layoutGenerationInput(
     layout.drawer.outline,
     layout.magnetAnchor,
     effectiveGridUnitMmY(layout),
-    layout.drawer.gridShiftX ?? 0,
-    layout.drawer.gridShiftY ?? 0,
+    gridShift?.x ?? layout.drawer.gridShiftX ?? 0,
+    gridShift?.y ?? layout.drawer.gridShiftY ?? 0,
     layout.lowProfileBase,
     { widthMm: bedWidthMm, depthMm: bedDepthMm }
   );
