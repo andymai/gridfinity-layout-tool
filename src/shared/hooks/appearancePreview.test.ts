@@ -31,6 +31,16 @@ describe('appearance preview', () => {
     expect(isAppearancePreviewShown()).toBe(false);
   });
 
+  it('leaves out a setting that is not previewable, and shows nothing when it is all there is', () => {
+    act(() => setAppearancePreview({ theme: 'light', uiDensity: 'compact' }));
+    expect(shownAppearance('theme')).toBe('light');
+    expect(isAppearancePreviewShown()).toBe(true);
+
+    act(() => setAppearancePreview({ uiDensity: 'compact' }));
+    expect(isAppearancePreviewShown()).toBe(false);
+    expect(useSettingsStore.getState().settings.uiDensity).not.toBe('compact');
+  });
+
   it('keeps the saved value of a setting that the preview leaves alone', () => {
     act(() => {
       useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');

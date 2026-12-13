@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
-import { setAppearancePreview, shownAppearance } from '@/shared/hooks/appearancePreview';
+import {
+  isAppearancePreviewShown,
+  setAppearancePreview,
+  shownAppearance,
+} from '@/shared/hooks/appearancePreview';
 import { changeOwnerOf } from '../adapter';
 import {
   applyAppearanceCall,
@@ -60,6 +64,26 @@ describe('appearance calls', () => {
     expect(shownAppearance('theme')).toBe('light');
     expect(shownAppearance('accentColor')).toBe('sky');
     expect(shownAppearance('previewBackground')).toBe('#34363b');
+    expect(settings()).toMatchObject({ theme: 'dark', uiDensity: 'default' });
+  });
+
+  it('shows no preview for a card that moves only a setting that is not previewable', () => {
+    const card = call([{ path: 'uiDensity', value: 'compact' }]);
+    showAppearancePreview(card);
+    expect(isAppearancePreviewShown()).toBe(false);
+    expect(settings().uiDensity).toBe('default');
+  });
+
+  it('applies a previewed and a non-previewable setting, and Undo takes both back', () => {
+    const card = call([
+      { path: 'theme', value: 'light' },
+      { path: 'uiDensity', value: 'compact' },
+    ]);
+    showAppearancePreview(card);
+    expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+    expect(settings()).toMatchObject({ theme: 'light', uiDensity: 'compact' });
+
+    changeOwnerOf('appearance')?.undo('c1');
     expect(settings()).toMatchObject({ theme: 'dark', uiDensity: 'default' });
   });
 

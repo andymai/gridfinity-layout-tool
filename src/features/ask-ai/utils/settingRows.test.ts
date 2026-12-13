@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
-import { baseplateRows, designRows } from './settingRows';
+import { SETTINGS_CATALOG } from '@/agent/contract';
+import type { SettingsCatalogEntry } from '@/agent/contract';
+import { baseplateRows, catalogRows, designRows } from './settingRows';
 
 const t = (key: string): string => en[key] ?? key;
 
@@ -68,6 +70,52 @@ describe('baseplateRows', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('catalogRows', () => {
+  const highContrast: SettingsCatalogEntry = {
+    path: 'highContrast',
+    kind: 'boolean',
+    tab: 'accessibility',
+    label: 'settings.highContrast',
+    previewable: false,
+  };
+
+  it('groups the settings by Settings tab, in the dialog order, with their own labels', () => {
+    const groups = catalogRows(
+      [
+        { path: 'highContrast', from: false, to: true },
+        { path: 'uiDensity', from: 'default', to: 'compact' },
+        { path: 'previewBackground', from: 'theme', to: '#34363b' },
+      ],
+      t,
+      [...SETTINGS_CATALOG, highContrast]
+    );
+    expect(groups).toEqual([
+      {
+        group: 'appearance',
+        label: 'Appearance',
+        rows: [
+          { path: 'uiDensity', label: 'UI density', from: 'Default', to: 'Compact' },
+          {
+            path: 'previewBackground',
+            label: '3D preview background',
+            from: 'Theme default',
+            to: 'Charcoal',
+          },
+        ],
+      },
+      {
+        group: 'accessibility',
+        label: 'Accessibility',
+        rows: [{ path: 'highContrast', label: 'High contrast', from: 'Off', to: 'On' }],
+      },
+    ]);
+  });
+
+  it('labels every catalog setting with a key that the locale holds', () => {
+    for (const entry of SETTINGS_CATALOG) expect(t(entry.label)).not.toBe(entry.label);
   });
 });
 

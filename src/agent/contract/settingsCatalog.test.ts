@@ -3,7 +3,12 @@ import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
 import { TAB_DEFINITIONS } from '@/shell/Modals/SettingsModal/tabDefinitions';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
-import { APPEARANCE_SETTINGS, SETTINGS_CATALOG } from './appearanceChanges';
+import {
+  APPEARANCE_SETTINGS,
+  SETTINGS_CATALOG,
+  SETTINGS_TABS,
+  isPreviewable,
+} from './appearanceChanges';
 import type { AppearanceSetting, SettingsCatalogTab } from './appearanceChanges';
 
 /**
@@ -98,8 +103,12 @@ describe('the settings catalog', () => {
     for (const entry of SETTINGS_CATALOG) expect(tabs.has(entry.tab)).toBe(true);
   });
 
-  it('holds the four appearance settings, each one previewable', () => {
+  it('lists the tabs in the order of the Settings dialog', () => {
+    expect(SETTINGS_TABS).toEqual(TAB_DEFINITIONS.map((tab) => tab.id));
+  });
+
+  it('holds the four appearance settings, previewable but for the density', () => {
     expect(APPEARANCE_SETTINGS).toEqual(['theme', 'accentColor', 'uiDensity', 'previewBackground']);
-    expect(SETTINGS_CATALOG.every((entry) => entry.previewable)).toBe(true);
+    expect(APPEARANCE_SETTINGS.filter((path) => !isPreviewable(path))).toEqual(['uiDensity']);
   });
 });

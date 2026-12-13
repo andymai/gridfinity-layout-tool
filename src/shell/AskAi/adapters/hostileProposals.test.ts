@@ -7,12 +7,15 @@ import {
   PROPOSE_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
+  SETTINGS_CATALOG,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
   proposeCutoutChangesData,
   proposeDesignChangesData,
 } from '@/agent/contract';
+import type { SettingsCatalogEntry } from '@/agent/contract';
+import type { UserSettings } from '@/core/store/settings.types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -415,36 +418,63 @@ const baseplateSubject: HostileSubject = {
 let appearanceWrites = 0;
 let stopAppearanceWatch: (() => void) | null = null;
 
-const APPEARANCE_PATHS = ['theme', 'accentColor', 'uiDensity', 'previewBackground'];
+const CATALOG: readonly SettingsCatalogEntry[] = SETTINGS_CATALOG;
+
+type CatalogValue = string | number | boolean | null;
+
+function restingValue(entry: SettingsCatalogEntry): CatalogValue {
+  switch (entry.kind) {
+    case 'enum':
+      return entry.values[0];
+    case 'number':
+      return entry.min;
+    case 'boolean':
+      return false;
+    case 'string':
+      return entry.nullable ? null : entry.values[0];
+  }
+}
+
+function movedValue(entry: SettingsCatalogEntry): CatalogValue {
+  switch (entry.kind) {
+    case 'enum':
+      return entry.values[entry.values.length - 1];
+    case 'number':
+      return entry.max;
+    case 'boolean':
+      return true;
+    case 'string':
+      if (entry.format === 'hexColor') return '#3d5a80';
+      return entry.nullable ? entry.values[0] : entry.values[entry.values.length - 1];
+  }
+}
 
 const appearanceSubject: HostileSubject = {
   tool: PROPOSE_APPEARANCE_CHANGES,
   neighbour: PROPOSE_BASEPLATE_CHANGES,
   output: proposeAppearanceChangesData,
-  valid: [
-    { path: 'theme', value: 'light' },
-    { path: 'accentColor', value: 'sky' },
-    { path: 'uiDensity', value: 'compact' },
-    { path: 'previewBackground', value: '#3d5a80' },
-  ],
+  valid: CATALOG.map((entry) => ({ path: entry.path, value: movedValue(entry) })),
   input: settingsInput({}),
   named: settingNamed,
   at: pathOf,
-  numbers: [],
+  numbers: CATALOG.flatMap((entry) =>
+    entry.kind === 'number' ? [{ path: entry.path, step: entry.step }] : []
+  ),
   lists: [],
   objects: [],
-  scalars: APPEARANCE_PATHS,
-  texts: APPEARANCE_PATHS,
+  scalars: CATALOG.map((entry) => entry.path),
+  texts: CATALOG.map((entry) => entry.path),
   otherTargets: [],
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
-    useSettingsStore.getState().updateSettings({
-      theme: 'dark',
-      accentColor: 'amber',
-      uiDensity: 'default',
-      previewBackground: 'theme',
-    });
+    useSettingsStore
+      .getState()
+      .updateSettings(
+        Object.fromEntries(
+          CATALOG.map((entry) => [entry.path, restingValue(entry)])
+        ) as Partial<UserSettings>
+      );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
