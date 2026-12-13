@@ -1,0 +1,23 @@
+apps/docs/cutouts/workshop.md
+  s_9f2edb2d0bf0ec::t_552911c935990c 84-85,94-95
+apps/docs/media/cutouts-workshop-select.json
+  s_9f2edb2d0bf0ec::t_567f9ede7f6182 1-5
+apps/docs/media/cutouts-workshop-transform.json
+  s_9f2edb2d0bf0ec::t_dc9d240c4f7616 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aff8b8ef21727943d6b43d55833fe2c19a62fb10",
+  "prompts": {},
+  "sessions": {
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
