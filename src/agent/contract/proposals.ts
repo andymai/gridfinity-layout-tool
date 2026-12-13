@@ -42,6 +42,15 @@ const SUMMARY_MAX = CHANGE_SET_LIMITS.SUMMARY_MAX_LENGTH;
 const settingChanges = z.array(settingChange).max(MAX_SETTING_CHANGES);
 const pocketChanges = z.array(cutoutChange).max(CUTOUT_CHANGE_LIMITS.CHANGES);
 
+const designSetting = settingChange.extend({
+  path: settingChange.shape.path.describe(
+    'The setting, as read_my_design names it: a key such as width, or a dotted path into an object such as compartments.cols.'
+  ),
+  value: settingChange.shape.value.describe(
+    'The new value, in the units that read_my_design names. null removes an optional setting, so it goes back to its default.'
+  ),
+});
+
 export const mcpProposeDesignChangesInput = z
   .object({
     designId: z
@@ -57,7 +66,9 @@ export const mcpProposeDesignChangesInput = z
       .describe(
         "One short sentence that says what the changes do, in the maker's language. The app shows it on the proposal."
       ),
-    set: settingChanges
+    set: z
+      .array(designSetting)
+      .max(MAX_SETTING_CHANGES)
       .optional()
       .describe(
         'The settings to change, each as a path and a value, in order, as design_bin takes them. A later change sees the earlier ones. read_my_design gives each setting with its value.'
