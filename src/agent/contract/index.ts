@@ -83,7 +83,7 @@ export {
   checkRules,
   formatCheckFinding,
 } from './checks';
-export type { CheckCode, CheckFinding, CheckMode } from './checks';
+export type { CheckCode, CheckFinding, CheckMode, FindingMember, MemberedFinding } from './checks';
 export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,

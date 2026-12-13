@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import { checkDesignOnBed } from './designChecks';
+import { checkDesignOnBed, checkDesignOnBedMembers } from './designChecks';
 
 describe('checkDesignOnBed', () => {
   const params = DEFAULT_BIN_PARAMS;
@@ -33,5 +33,12 @@ describe('checkDesignOnBed', () => {
       severity: 'problem',
       key: 'width',
     });
+  });
+
+  it('gives each finding no members, so a comparison keys it by its code and key', () => {
+    const wide = { ...params, width: 60 };
+    expect(checkDesignOnBedMembers(wide, 256, 256)).toEqual(
+      checkDesignOnBed(wide, 256, 256).map((finding) => ({ finding, members: [] }))
+    );
   });
 });

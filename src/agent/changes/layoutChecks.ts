@@ -9,7 +9,7 @@ import { leanOverhang, placedSlant, slantConflicts } from '@/shared/utils/placed
 import { findStackViolations, getRestingStack } from '@/shared/utils/restingStack';
 import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
 import { CHECK_LIMITS } from '@/agent/contract';
-import type { CheckCode, CheckFinding } from '@/agent/contract';
+import type { CheckCode, CheckFinding, MemberedFinding } from '@/agent/contract';
 
 const NAME_MAX = 48;
 
@@ -18,15 +18,21 @@ function finding(
   severity: CheckFinding['severity'],
   bins: readonly Bin[],
   mm?: number
-): CheckFinding {
+): MemberedFinding {
   return {
-    code,
-    severity,
-    count: bins.length,
-    ...(mm === undefined ? {} : { mm }),
-    names: bins.slice(0, CHECK_LIMITS.NAMES).map((bin) => bin.label.slice(0, NAME_MAX)),
+    finding: {
+      code,
+      severity,
+      count: bins.length,
+      ...(mm === undefined ? {} : { mm }),
+      names: bins.slice(0, CHECK_LIMITS.NAMES).map((bin) => bin.label.slice(0, NAME_MAX)),
+    },
+    members: bins.map((bin) => ({ id: bin.id })),
   };
 }
+
+const findingsOf = (found: readonly MemberedFinding[]): CheckFinding[] =>
+  found.map((one) => one.finding);
 
 /** What the design of a placed bin decides about its fit on the print bed. */
 export interface LinkedBedFacts {
@@ -43,6 +49,11 @@ export interface LinkedBedFacts {
  * what is taller than the drawer, and what waits in the stash.
  */
 export function checkLayout(layout: Layout): CheckFinding[] {
+  return findingsOf(checkLayoutMembers(layout));
+}
+
+/** {@link checkLayout} with the id of each bin in each finding. */
+export function checkLayoutMembers(layout: Layout): MemberedFinding[] {
   const layers = new Set(layout.layers.map((layer) => layer.id));
   const overlap: Bin[] = [];
   const outside: Bin[] = [];
@@ -103,7 +114,7 @@ export function checkLayout(layout: Layout): CheckFinding[] {
 function overBed(
   layout: Layout,
   linkedOf: (design: DesignId) => LinkedBedFacts | undefined
-): CheckFinding[] {
+): MemberedFinding[] {
   const layers = new Set(layout.layers.map((layer) => layer.id));
   const whole: Bin[] = [];
   const split: Bin[] = [];
@@ -150,9 +161,17 @@ export function checkOpenLayout(
   layout: Layout,
   linkedOf: (design: DesignId) => LinkedBedFacts | undefined
 ): CheckFinding[] {
-  const found = [...checkLayout(layout), ...overBed(layout, linkedOf)];
+  return findingsOf(checkOpenLayoutMembers(layout, linkedOf));
+}
+
+/** {@link checkOpenLayout} with the id of each bin in each finding. */
+export function checkOpenLayoutMembers(
+  layout: Layout,
+  linkedOf: (design: DesignId) => LinkedBedFacts | undefined
+): MemberedFinding[] {
+  const found = [...checkLayoutMembers(layout), ...overBed(layout, linkedOf)];
   return [
-    ...found.filter((one) => one.severity === 'problem'),
-    ...found.filter((one) => one.severity === 'warning'),
+    ...found.filter((one) => one.finding.severity === 'problem'),
+    ...found.filter((one) => one.finding.severity === 'warning'),
   ];
 }

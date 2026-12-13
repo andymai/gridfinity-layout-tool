@@ -1,4 +1,5 @@
-import type { CheckFinding } from '@/agent/contract';
+import type { CheckFinding, MemberedFinding } from '@/agent/contract';
+import type { Layout } from '@/core/types';
 import { summarizeBaseplate } from '@/agent/reader/designs';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
@@ -16,23 +17,34 @@ import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner'
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
 const FIT_SLACK_MM = 0.05;
 
+type StoredBaseplateParams = NonNullable<Layout['baseplateParams']>;
+
 /**
  * The baseplate page's checks, on the layout's own settings even while a
- * preview shows others: pieces past the print bed, and a plate past the
- * measured drawer.
+ * preview shows others, or on `params` when given: pieces past the print bed,
+ * and a plate past the measured drawer.
  */
-export function checkBaseplate(): CheckFinding[] {
-  const findings: CheckFinding[] = [];
-  const { activeLayoutId, layout } = useLayoutStore.getState();
+export function checkBaseplate(params?: StoredBaseplateParams): CheckFinding[] {
+  return checkBaseplateMembers(params).map((one) => one.finding);
+}
+
+/** {@link checkBaseplate} with the label of each piece past the print bed. */
+export function checkBaseplateMembers(params?: StoredBaseplateParams): MemberedFinding[] {
+  const findings: MemberedFinding[] = [];
+  const { activeLayoutId, layout: live } = useLayoutStore.getState();
   if (!isRealLayoutId(activeLayoutId)) return findings;
-  const live = storedGenerationInput(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
-  const over = computeBaseplateTiling(live.params, live.bedWidthMm, live.bedDepthMm).bedOverages;
+  const layout = params === undefined ? live : { ...live, baseplateParams: params };
+  const input = storedGenerationInput(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
+  const over = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm).bedOverages;
   if (over.length > 0) {
     findings.push({
-      code: 'pieceOverBed',
-      severity: 'problem',
-      count: over.length,
-      names: over.slice(0, 5).map((piece) => piece.label.slice(0, 48)),
+      finding: {
+        code: 'pieceOverBed',
+        severity: 'problem',
+        count: over.length,
+        names: over.slice(0, 5).map((piece) => piece.label.slice(0, 48)),
+      },
+      members: over.map((piece) => ({ id: piece.label })),
     });
   }
   const measured = layout.drawer.measuredMm;
@@ -41,9 +53,8 @@ export function checkBaseplate(): CheckFinding[] {
     const overMm = Math.max(plate.width - measured.width, plate.depth - measured.depth);
     if (overMm > FIT_SLACK_MM) {
       findings.push({
-        code: 'plateOverDrawer',
-        severity: 'problem',
-        mm: Math.round(overMm * 10) / 10,
+        finding: { code: 'plateOverDrawer', severity: 'problem', mm: Math.round(overMm * 10) / 10 },
+        members: [],
       });
     }
   }

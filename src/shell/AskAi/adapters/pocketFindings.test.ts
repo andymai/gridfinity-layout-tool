@@ -9,7 +9,7 @@ import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
-import { pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
+import { pocketFindingMembers, pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
 
 type Settings = Record<string, unknown>;
 
@@ -123,6 +123,32 @@ describe('pocketFindings', () => {
     expect(findings.map((finding) => finding.code)).not.toContain('pocketsTooClose');
     expect(findings.map((finding) => finding.code)).not.toContain('pocketNearWall');
     for (const found of findings) expect(checkFinding.safeParse(found).success).toBe(true);
+  });
+
+  it('keeps each pocket id with its own margin, a reach as negative', () => {
+    const live = design([
+      pocket('a', 10, 10, { label: 'Pliers' }),
+      pocket('b', 28, 10),
+      pocket('c', 80, 0.5, { chamferWidth: 2 }),
+    ]);
+    const params: BinParams = {
+      ...live,
+      cutoutConfig: {
+        ...live.cutoutConfig,
+        spacing: { keepApart: true, gapMm: 1, measureFrom: 'feature' },
+      },
+    };
+    const membered = pocketFindingMembers(params);
+    expect(membered.map((one) => one.finding)).toEqual(pocketFindings(params));
+    expect(membered).toContainEqual(
+      expect.objectContaining({
+        members: [
+          { id: 'a', mm: -2 },
+          { id: 'b', mm: -2 },
+        ],
+      })
+    );
+    expect(membered).toContainEqual(expect.objectContaining({ members: [{ id: 'c', mm: -1.5 }] }));
   });
 
   it('gives the deepest overlap of several as the worst', () => {

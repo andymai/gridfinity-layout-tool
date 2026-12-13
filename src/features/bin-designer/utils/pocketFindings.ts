@@ -1,5 +1,5 @@
 import { CHECK_LIMITS } from '@/agent/contract';
-import type { CheckCode, CheckFinding } from '@/agent/contract';
+import type { CheckCode, CheckFinding, FindingMember, MemberedFinding } from '@/agent/contract';
 import { cutoutDepthShortfall } from '../components/panel/CutoutsSection/cutoutDepthShortfall';
 import { checkSpacing } from '../components/panel/CutoutsSection/cutoutSpacing';
 import { binBoard, offFloorIds } from '../components/panel/CutoutsSection/packIntoBin';
@@ -44,6 +44,11 @@ const round = (mm: number): number => Math.round(mm * 100) / 100;
  * generator stops short, as the workspace counts them. The lid's cutouts stay out.
  */
 export function pocketFindings(params: BinParams): CheckFinding[] {
+  return pocketFindingMembers(params).map((one) => one.finding);
+}
+
+/** {@link pocketFindings} with each pocket id in each finding, and its own margin. */
+export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
   if (!params.base.solid || params.cutouts.length === 0) return [];
   const byId = new Map(params.cutouts.map((c) => [c.id, c]));
   const board = binBoard(params);
@@ -96,7 +101,7 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
     }
   }
   const codes = [...new Set(found.map((f) => f.code))];
-  return codes.map((code): CheckFinding => {
+  return codes.map((code): MemberedFinding => {
     const of = found.filter((f) => f.code === code);
     const measured = of.flatMap((f) => (f.mm === null ? [] : [f.mm]));
     // A reach and a missed depth grow worse as they grow; the plastic left shrinks.
@@ -110,13 +115,24 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
     const ids = [...new Set(of.flatMap((f) => f.ids))];
     const names = ids.slice(0, CHECK_LIMITS.NAMES).map((id) => nameOf(byId.get(id), id));
     return {
-      code,
-      severity: of.some((f) => f.through) ? 'problem' : 'warning',
-      count: ids.length,
-      ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
-      names,
+      finding: {
+        code,
+        severity: of.some((f) => f.through) ? 'problem' : 'warning',
+        count: ids.length,
+        ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
+        names,
+      },
+      members: ids.map((id) => memberOf(code, id, of)),
     };
   });
+}
+
+/** A pocket's worst margin in a code, negated where a larger mm is worse. */
+function memberOf(code: CheckCode, id: string, of: readonly Found[]): FindingMember {
+  const margins = of.flatMap((f) =>
+    f.mm === null || !f.ids.includes(id) ? [] : [GROWS_WORSE.has(code) ? -f.mm : f.mm]
+  );
+  return margins.length === 0 ? { id } : { id, mm: Math.min(...margins) };
 }
 
 /** A pocket's label, or its id from read_my_cutouts, so the model can name it in a change. */
