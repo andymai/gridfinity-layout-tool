@@ -109,7 +109,8 @@ export function createMcpServer(
   docs: DocsLoader = docsSource,
   // The lists of a signed-in caller depend on its scopes, so no shared cache can keep them.
   listsPerCaller = false,
-  callerInstructions = ''
+  callerInstructions = '',
+  makePrintFileLink: typeof printFileLink = printFileLink
 ): McpServer {
   const server = new McpServer(
     { name: 'gridfinity-layout-tool', title: 'Gridfinity Layout Tool', version },
@@ -132,7 +133,11 @@ export function createMcpServer(
   );
   guardTools(server);
   const scans = photoScansOn();
-  const context = { origin, printFileLink, ...(scans ? { scanPhotos } : {}) };
+  const context = {
+    origin,
+    printFileLink: makePrintFileLink,
+    ...(scans ? { scanPhotos } : {}),
+  };
 
   server.registerTool(
     'drawer_fit',
