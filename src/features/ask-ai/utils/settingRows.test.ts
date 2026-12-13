@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
 import { SETTINGS_CATALOG } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
-import { baseplateRows, catalogRows, designRows } from './settingRows';
+import { baseplateRows, catalogRows, designRows, labsWarnings } from './settingRows';
 
 const t = (key: string): string => en[key] ?? key;
 
@@ -134,6 +134,18 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it("shows an STL search site under STL search, by the site's own name", () => {
+    expect(
+      catalogRows([{ path: 'stlSearchSites.thangs.enabled', from: true, to: false }], t)
+    ).toEqual([
+      {
+        group: 'integrations',
+        label: 'STL search',
+        rows: [{ path: 'stlSearchSites.thangs.enabled', label: 'Thangs', from: 'On', to: 'Off' }],
+      },
+    ]);
+  });
+
   it('labels every catalog setting with a key that the locale holds', () => {
     for (const entry of SETTINGS_CATALOG) {
       if (entry.kind !== 'labsFeature') expect(t(entry.label)).not.toBe(entry.label);
@@ -165,6 +177,25 @@ describe('catalogRows', () => {
         ],
       },
     ]);
+  });
+
+  it('warns as the Labs tab does when the changes turn on a risky feature', () => {
+    const warnings = labsWarnings(
+      [
+        { path: 'labs.sliding_tray', from: false, to: true },
+        { path: 'labs.places', from: false, to: true },
+        { path: 'theme', from: 'dark', to: 'light' },
+      ],
+      t
+    );
+    expect(warnings).toEqual([
+      {
+        path: 'labs.sliding_tray',
+        name: 'Sliding Tray',
+        warning: expect.stringContaining('the printed fit is unverified'),
+      },
+    ]);
+    expect(labsWarnings([{ path: 'labs.sliding_tray', from: true, to: false }], t)).toEqual([]);
   });
 
   it('words every value of each enum setting with a key that the locale holds', () => {

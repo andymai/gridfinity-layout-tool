@@ -25,7 +25,7 @@ import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import { sidesUpdate } from './cutoutSides';
 import { isOk } from '@/core/result';
-import { addNewPocket, parseReason, type NewPocketRules } from './cutoutNew';
+import { addNewPocket, parseReason, type Grow, type NewPocketRules } from './cutoutNew';
 import {
   applySmooth,
   besideTheirPockets,
@@ -43,16 +43,7 @@ type Field = (typeof POCKET_FIELDS)[number];
 /** What the cutout editor's Add a tool set would do to the design. */
 export type ToolSetStep =
   | { readonly kind: 'placed'; readonly params: Settings }
-  | {
-      readonly kind: 'grow';
-      /** The bin size in grid units, and the height in height units, that the set needs. */
-      readonly size: { readonly width: number; readonly depth: number } | null;
-      readonly height: number | null;
-      /** The fill keeps its height from the floor, so a taller bin alone does not deepen it. */
-      readonly fillHeld: boolean;
-      /** How far under the rim the fill's top sits now, in mm. */
-      readonly topOffset: number;
-    }
+  | Grow
   | { readonly kind: 'noRoom' }
   | { readonly kind: 'empty' };
 
@@ -76,12 +67,6 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
     ids: { readonly setId: string; readonly partId: () => string }
   ): ToolSetStep;
   newSetId(): string;
-  /** The floor inside the walls and the fill above it, in mm. */
-  floor(params: Settings): {
-    readonly width: number;
-    readonly depth: number;
-    readonly fillMm: number;
-  };
 }
 
 /** The pocket changes as the card and Apply take them. */
@@ -236,8 +221,8 @@ function placeProblem(
   return null;
 }
 
-/** The refusal for a set that needs a larger bin, with the settings that make room. */
-function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): Step {
+/** The refusal for a set or a pocket that needs a larger bin, with the settings that make room. */
+function growStep(path: string, step: Grow, what: string): Step {
   // A taller bin holds a fill kept from the floor at its height; naming the fill's top keeps
   // it under the rim, so the fill deepens with the bin, as Add a tool set does.
   const keepTop = step.height !== null && step.fillHeld;
@@ -261,7 +246,7 @@ function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): S
     : '';
   return {
     path,
-    reason: `The set needs a bin ${needs}, and this tool does not resize the bin.${held}`,
+    reason: `${what} needs a bin ${needs}, and this tool does not resize the bin.${held}`,
     room,
   };
 }
@@ -293,7 +278,7 @@ function addToolSet(
     case 'placed':
       return { params: step.params };
     case 'grow':
-      return growStep(path, step);
+      return growStep(path, step, 'The set');
     case 'noRoom':
       return {
         path,
@@ -331,7 +316,10 @@ function applyChange(
     if (field !== undefined)
       return { path, reason: `Set the whole new pocket at ${head}, as one object.` };
     const placed = addNewPocket(params, head, value, rules, added);
-    return isOk(placed) ? { params: placed.value } : { path, reason: placed.error };
+    if (isOk(placed)) return { params: placed.value };
+    return typeof placed.error === 'string'
+      ? { path, reason: placed.error }
+      : growStep(path, placed.error, 'The knife slot');
   }
   const id = head;
   const pocket = find(params, id);

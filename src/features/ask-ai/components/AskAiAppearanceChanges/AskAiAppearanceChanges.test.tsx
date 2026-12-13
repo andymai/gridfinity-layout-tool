@@ -97,6 +97,28 @@ describe('AskAiAppearanceChanges', () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the Labs tab's warning before Apply when the card turns on Sliding Tray", () => {
+    const tray = prepareAppearanceCall({
+      id: 'tray',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: { summary: 'Turn on the tray', set: [{ path: 'labs.sliding_tray', value: true }] },
+    });
+    render(<AskAiAppearanceChanges call={tray} previewing toolMode="designer" />);
+    expect(screen.getByText('Sliding Tray')).toBeInTheDocument();
+    expect(screen.getByText(/the printed fit is unverified/)).toBeInTheDocument();
+  });
+
+  it('shows no Labs warning for a low-risk feature', () => {
+    const places = prepareAppearanceCall({
+      id: 'places',
+      name: PROPOSE_APPEARANCE_CHANGES,
+      input: { summary: 'Turn on Places', set: [{ path: 'labs.places', value: true }] },
+    });
+    render(<AskAiAppearanceChanges call={places} previewing toolMode="layout" />);
+    expect(screen.getByText('Find What Your Bins Hold')).toBeInTheDocument();
+    expect(screen.queryByText(/unverified/)).not.toBeInTheDocument();
+  });
+
   it('warns when a hand edit since the card leaves nothing to change', () => {
     const waiting = card([{ path: 'theme', value: 'light' }]);
     render(<AskAiAppearanceChanges call={waiting} previewing toolMode="layout" />);

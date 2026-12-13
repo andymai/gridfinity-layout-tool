@@ -8,7 +8,7 @@ import { useAppearancePreviewShown } from '@/shared/hooks/appearancePreview';
 import { catalogSettings } from '../../utils/appearanceCalls';
 import type { AppearanceCallData } from '../../utils/appearanceCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
-import { catalogRows } from '../../utils/settingRows';
+import { catalogRows, labsWarnings } from '../../utils/settingRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
 
 /** The catalog settings that a proposed change moves, each with its old and new value. */
@@ -41,6 +41,12 @@ export function AskAiAppearanceChanges({
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       <AskAiSettingGroups groups={catalogRows(changes, t)} />
+      {labsWarnings(changes, t).map(({ path, name, warning }) => (
+        <p key={path} className="text-xs text-warning">
+          <span className="font-medium">{name}: </span>
+          {warning}
+        </p>
+      ))}
       {now.kind === 'refused' && now.data.outcome === 'refused' && (
         <p className="text-xs text-warning" role="status">
           {t('askAi.change.refusedAppearance', { reason: now.data.reason })}

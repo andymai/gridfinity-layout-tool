@@ -1,6 +1,6 @@
 // Free of zod, so the startup code that shows a preview can read the catalog.
 import type { FeatureId } from '@/core/labs';
-import type { StartIn } from '@/core/store/settings.types';
+import type { StartIn, UserSettings } from '@/core/store/settings.types';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 
 export const START_IN_LABELS = {
@@ -38,6 +38,8 @@ interface CatalogEntryBase {
   readonly previewable: boolean;
   /** What the setting does, when its name does not say it, for the tool's description. */
   readonly about?: string;
+  /** A name that its control shows untranslated, such as a site's, which the card shows over `label`. */
+  readonly name?: string;
 }
 
 interface UserSettingEntry extends CatalogEntryBase {
@@ -71,6 +73,18 @@ export type SettingsCatalogEntry =
     })
   /** Kept in the Labs store, not `UserSettings`, and labelled with its feature card's name. */
   | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId });
+
+// DEFAULT_STL_SEARCH_SITES, which the agent server bundle may not import from the store.
+const stlSearchSite = <Id extends string>(id: Id, name: string) =>
+  ({
+    path: `stlSearchSites.${id}.enabled`,
+    kind: 'boolean',
+    tab: 'integrations',
+    label: 'settings.stlSearch',
+    name,
+    previewable: false,
+    about: `true lists ${name} in the STL search`,
+  }) as const;
 
 export const SETTINGS_CATALOG = [
   {
@@ -164,6 +178,9 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'a pattern on each category, so bins differ by more than color',
   },
+  stlSearchSite('printables', 'Printables'),
+  stlSearchSite('makerworld', 'MakerWorld'),
+  stlSearchSite('thangs', 'Thangs'),
   {
     path: 'labs.show_generation_perf',
     kind: 'labsFeature',
@@ -218,6 +235,59 @@ export const labsFeatureOf = (path: LabsSetting): FeatureId => {
   if (entry === undefined) throw new Error(`No Labs feature for ${path}`);
   return entry.feature;
 };
+
+/** The `UserSettings` values by path. A site that the STL search list lacks reads undefined. */
+export type CatalogValues = {
+  readonly [P in UserSetting]: P extends keyof UserSettings ? UserSettings[P] : boolean | undefined;
+};
+
+const SITE_PATH = /^stlSearchSites\.(.+)\.enabled$/;
+const siteIdOf = (path: string): string | null => SITE_PATH.exec(path)?.[1] ?? null;
+
+const settingKeyOf = (path: UserSetting): keyof UserSettings =>
+  siteIdOf(path) === null ? (path as keyof UserSettings) : 'stlSearchSites';
+
+export const CATALOG_KEYS: readonly (keyof UserSettings)[] = [
+  ...new Set(USER_SETTINGS.map(settingKeyOf)),
+];
+
+export function catalogValues(settings: UserSettings): CatalogValues {
+  return Object.fromEntries(
+    USER_SETTINGS.map((path) => {
+      const site = siteIdOf(path);
+      return [
+        path,
+        site === null
+          ? settings[path as keyof UserSettings]
+          : settings.stlSearchSites.find((candidate) => candidate.id === site)?.enabled,
+      ];
+    })
+  ) as CatalogValues;
+}
+
+/** The settings write that gives each path of `values` its value. A site is found by its id. */
+export function catalogPatch(
+  settings: UserSettings,
+  values: Partial<Record<AppearanceSetting, unknown>>
+): Partial<UserSettings> {
+  const current = catalogValues(settings);
+  const patch: Record<string, unknown> = {};
+  let sites = settings.stlSearchSites;
+  for (const path of USER_SETTINGS) {
+    const value = values[path];
+    if (!Object.hasOwn(values, path) || value === current[path]) continue;
+    const site = siteIdOf(path);
+    if (site === null) {
+      patch[path] = value;
+    } else if (typeof value === 'boolean' && current[path] !== undefined) {
+      sites = sites.map((candidate) =>
+        candidate.id === site ? { ...candidate, enabled: value } : candidate
+      );
+      patch.stlSearchSites = sites;
+    }
+  }
+  return patch;
+}
 
 const PREVIEWABLE: ReadonlySet<string> = new Set(
   SETTINGS_CATALOG.filter((entry: SettingsCatalogEntry) => entry.previewable).map(

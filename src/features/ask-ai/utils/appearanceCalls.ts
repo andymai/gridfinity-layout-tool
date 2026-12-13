@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { APPEARANCE_SETTINGS, LABS_SETTINGS, USER_SETTINGS, labsFeatureOf } from '@/agent/contract';
-import type { ProposeAppearanceChangesData } from '@/agent/contract';
+import type { LabsSetting, ProposeAppearanceChangesData } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
@@ -11,6 +11,7 @@ import { useLabsStore, useSettingsStore } from '@/core/store';
 import { resolveFeatureEnabled } from '@/core/store/labs';
 import type { UserSettings } from '@/core/store/settings.types';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { registerChangeOwner } from '../adapter';
 
 /** What an appearance change carries to the card and to Apply. */
@@ -27,11 +28,12 @@ export const isAppearanceCall = (call: PreparedCall): boolean =>
 export const catalogSettings = (
   settings: UserSettings,
   labs: LabsPreferences
-): AppearanceSettings =>
-  Object.fromEntries([
-    ...USER_SETTINGS.map((key) => [key, settings[key]]),
-    ...LABS_SETTINGS.map((path) => [path, resolveFeatureEnabled(labs, labsFeatureOf(path))]),
-  ]) as AppearanceSettings;
+): AppearanceSettings => ({
+  ...catalogValues(settings),
+  ...(Object.fromEntries(
+    LABS_SETTINGS.map((path) => [path, resolveFeatureEnabled(labs, labsFeatureOf(path))])
+  ) as Record<LabsSetting, boolean>),
+});
 
 const saved = (): AppearanceSettings =>
   catalogSettings(useSettingsStore.getState().settings, useLabsStore.getState().preferences);
@@ -91,9 +93,7 @@ export function showAppearancePreview(call: PreparedCall): void {
 function write(values: AppearanceSettings): Result<void, StorageError> {
   const current = saved();
   const results: Result<void, StorageError>[] = [];
-  const updates = Object.fromEntries(
-    USER_SETTINGS.filter((key) => current[key] !== values[key]).map((key) => [key, values[key]])
-  );
+  const updates = catalogPatch(useSettingsStore.getState().settings, values);
   if (Object.keys(updates).length > 0) {
     results.push(useSettingsStore.getState().updateSettings(updates));
   }

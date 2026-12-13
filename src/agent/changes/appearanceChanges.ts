@@ -1,17 +1,16 @@
 import { catalogEntry, catalogTakes, proposeAppearanceChangesInput } from '@/agent/contract';
 import type {
   AppearanceSetting,
+  CatalogValues,
   LabsSetting,
   ProposeAppearanceChangesData,
   SettingsCatalogEntry,
-  UserSetting,
 } from '@/agent/contract';
-import type { UserSettings } from '@/core/store/settings.types';
 import { parsePreviewBackgroundHex } from '@/shared/utils/previewBackground';
 import { issueRefusal } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
-export type AppearanceSettings = Pick<UserSettings, UserSetting> & Record<LabsSetting, boolean>;
+export type AppearanceSettings = CatalogValues & Readonly<Record<LabsSetting, boolean>>;
 
 const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {
   'labs.brepkit_kernel':
@@ -98,6 +97,8 @@ export function prepareAppearanceChanges(
   for (const { path, value } of parsed.data.set) {
     if (seen.has(path)) return refused(path, 'Set each setting once.');
     seen.add(path);
+    if (current[path] === undefined)
+      return refused(path, 'This device does not hold this setting.');
     const entry = catalogEntry(path);
     const stored = catalogValue(entry, value);
     if (stored === undefined) return refused(path, `${path} takes ${catalogTakes(entry)}.`);

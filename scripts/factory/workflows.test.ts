@@ -165,3 +165,34 @@ describe('the worker prompt', () => {
     }
   });
 });
+
+describe("the agent's allow list", () => {
+  const agent = Object.values(workflow('factory-worker.yml').jobs)
+    .flatMap((job) => job.steps ?? [])
+    .find((step) => step.name === 'Run the agent');
+  const rules =
+    /--allowedTools "([^"]+)"/.exec(agent?.with?.claude_args ?? '')?.[1].split(',') ?? [];
+  const BASH_RULE = /^Bash\((.+):\*\)$/;
+  const commands = rules.flatMap((rule) => BASH_RULE.exec(rule)?.[1] ?? []);
+  const tool = (command: string): string => command.split(' ')[0] ?? '';
+
+  it('holds only workspace edits and command prefixes', () => {
+    expect(commands.length).toBeGreaterThan(0);
+    expect(rules.filter((rule) => rule !== 'Edit(./**)' && !BASH_RULE.test(rule))).toEqual([]);
+  });
+
+  it('keeps git local', () => {
+    const git = commands.filter((command) => tool(command) === 'git');
+    expect(git.sort()).toEqual(
+      ['add', 'commit', 'diff', 'log', 'mv', 'restore', 'rm', 'show', 'stash', 'status']
+        .map((subcommand) => `git ${subcommand}`)
+        .sort()
+    );
+  });
+
+  it('allows no network tool, shell, or interpreter', () => {
+    for (const banned of ['gh', 'curl', 'wget', 'bash', 'sh', 'node', 'python3', 'env', 'npx']) {
+      expect(commands.map(tool)).not.toContain(banned);
+    }
+  });
+});

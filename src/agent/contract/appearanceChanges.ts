@@ -29,6 +29,7 @@ export {
 } from '@/shared/schema/settingsCatalog';
 export type {
   AppearanceSetting,
+  CatalogValues,
   LabsSetting,
   PreviewableSetting,
   SettingsCatalogEntry,
@@ -103,7 +104,7 @@ export type ProposeAppearanceChangesData = z.infer<typeof proposeAppearanceChang
 export const APPEARANCE_CHANGES_DECLINED =
   'The reader chose not to apply these appearance changes, so the settings did not change. Do not propose them again in this answer.';
 export const APPEARANCE_CHANGES_UNAVAILABLE =
-  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility or Labs tab.';
+  'The app could not prepare these appearance changes. Nothing changed. Tell the reader where to set them: Settings, on the General, Appearance, Accessibility, STL search or Labs tab.';
 
 export function formatProposeAppearanceChanges(
   data: ProposeAppearanceChangesData,

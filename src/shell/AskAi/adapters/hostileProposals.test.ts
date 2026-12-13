@@ -7,7 +7,6 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   SETTINGS_CATALOG,
-  USER_SETTINGS,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
@@ -15,7 +14,6 @@ import {
   proposeDesignChangesData,
 } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
-import type { UserSettings } from '@/core/store/settings.types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
@@ -39,6 +37,7 @@ import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { isAppearancePreviewShown, setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { CATALOG_KEYS, catalogPatch } from '@/shared/schema/settingsCatalog';
 import { describeHostileProposals } from '@/test/hostileProposals';
 import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import {
@@ -481,20 +480,18 @@ const appearanceSubject: HostileSubject = {
   reset: () => {
     resetAllStores();
     setAppearancePreview(null);
-    useSettingsStore
-      .getState()
-      .updateSettings(
-        Object.fromEntries(
-          CATALOG.flatMap((entry) =>
-            entry.kind === 'labsFeature' ? [] : [[entry.path, restingValue(entry)]]
-          )
-        ) as Partial<UserSettings>
-      );
+    const settings = useSettingsStore.getState();
+    settings.updateSettings(
+      catalogPatch(
+        settings.settings,
+        Object.fromEntries(CATALOG.map((entry) => [entry.path, restingValue(entry)]))
+      )
+    );
     resetCounts();
     appearanceWrites = 0;
     stopAppearanceWatch?.();
     const stopSettings = useSettingsStore.subscribe((state, before) => {
-      if (USER_SETTINGS.some((key) => state.settings[key] !== before.settings[key])) {
+      if (CATALOG_KEYS.some((key) => state.settings[key] !== before.settings[key])) {
         appearanceWrites += 1;
       }
     });
@@ -669,6 +666,10 @@ const cutoutSubject: HostileSubject = {
       path: 'new.2',
       value: { shape: 'trapezoid', x: 20, y: 20, width: 12, depth: 16, taper: 0.4 },
     },
+    {
+      path: 'new.3',
+      value: { shape: 'knifeSlot', preset: 'paring', x: 5, y: 120, handleSide: 'end' },
+    },
     { path: 'p2', value: null },
     {
       path: 'toolSet.1',
@@ -690,7 +691,16 @@ const cutoutSubject: HostileSubject = {
     { path: 'p1.cutDepth' },
   ],
   lists: [],
-  objects: ['new.1', 'toolSet.1', 'arrange.1', 'center.1', 'fit.1', 'applyFix.1', 'smooth.1'],
+  objects: [
+    'new.1',
+    'new.3',
+    'toolSet.1',
+    'arrange.1',
+    'center.1',
+    'fit.1',
+    'applyFix.1',
+    'smooth.1',
+  ],
   scalars: ['p1.x', 'p1.label'],
   texts: ['p1.label'],
   input: settingsInput({}),
