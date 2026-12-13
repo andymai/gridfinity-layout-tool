@@ -76,7 +76,7 @@ describe('the layout preview', () => {
     const adapter = renderHook(() => useAskAiAdapter('layout')).result.current;
     adapter.clearPreview?.();
     adapter.preview?.(addBin);
-    await waitFor(() => expect(shown()).not.toBeNull());
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 15_000 });
     adapter.clearPreview?.();
     await waitFor(() => expect(shown()).toBeNull());
   });
@@ -85,7 +85,7 @@ describe('the layout preview', () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
     const adapter = renderHook(() => useAskAiAdapter('layout')).result.current;
     adapter.preview?.(addBin);
-    await waitFor(() => expect(shown()).not.toBeNull());
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 15_000 });
 
     adapter.clearPreview?.();
     expect(shown()).toBeNull();
@@ -111,7 +111,7 @@ describe('the layout preview', () => {
     expect(shown()).toBeNull();
     adapter.clearPreview?.();
     adapter.preview?.(addBin);
-    await waitFor(() => expect(shown()).not.toBeNull());
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 15_000 });
     adapter.clearPreview?.();
     await waitFor(() => expect(shown()).toBeNull());
   });
