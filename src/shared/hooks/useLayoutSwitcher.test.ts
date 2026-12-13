@@ -1167,18 +1167,19 @@ describe('useLayoutSwitcher', () => {
         });
       });
 
+      vi.mocked(storage.loadLayoutAsync).mockResolvedValueOnce(createTestLayout('New Entry'));
       act(() => {
         result.current.renameLayout(toLayoutId('new-entry-id'), 'Renamed Entry');
       });
 
-      // renameLayoutEntry should be called with the FRESH library
       await vi.waitFor(() =>
-        expect(storage.renameLayoutEntry).toHaveBeenCalledWith(
+        expect(storage.saveLayoutWithMetadata).toHaveBeenCalledWith(
           'new-entry-id',
-          'Renamed Entry',
+          expect.objectContaining({ name: 'Renamed Entry' }),
           expect.objectContaining({
             entries: expect.arrayContaining([expect.objectContaining({ id: 'new-entry-id' })]),
-          })
+          }),
+          expect.any(Object)
         )
       );
     });

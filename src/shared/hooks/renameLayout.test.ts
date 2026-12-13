@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultLayout } from '@/core/constants';
-import { createLayoutEntry, loadLayoutAsync } from '@/core/storage';
+import {
+  createLayoutEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
+import type * as Storage from '@/core/storage';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { useLayoutStore } from '@/core/store/layout';
@@ -10,6 +16,22 @@ import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { renameLibraryLayout } from './renameLayout';
+
+const afterLoad: { run: (() => Promise<void>) | null } = { run: null };
+
+vi.mock('@/core/storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof Storage>();
+  return {
+    ...actual,
+    loadLayoutAsync: async (id: string): Promise<Layout | null> => {
+      const layout = await actual.loadLayoutAsync(id);
+      const run = afterLoad.run;
+      afterLoad.run = null;
+      await run?.();
+      return layout;
+    },
+  };
+});
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
@@ -52,11 +74,35 @@ const entryName = (id: LayoutId): string | undefined =>
 describe('renameLibraryLayout', () => {
   beforeEach(async () => {
     resetAllStores();
+    afterLoad.run = null;
     await clearAllData();
   });
 
   afterEach(async () => {
+    afterLoad.run = null;
     await clearAllData();
+  });
+
+  it('keeps the edits that another tab saves while it renames a layout that is not open', async () => {
+    const [, other] = await seed('Workbench drawer', 'Desk');
+    afterLoad.run = async () => {
+      const stored = await loadLibraryAsync();
+      const layout = await loadLayoutAsync(other);
+      if (!stored || !layout) throw new Error('the seed is not stored');
+      expectOk(
+        await saveLayoutWithMetadata(
+          other,
+          { ...layout, drawer: { ...layout.drawer, width: layout.drawer.depth } },
+          stored
+        )
+      );
+    };
+    expectOk(await renameLibraryLayout(other, 'Desk drawer', { setName: vi.fn() }));
+    const saved = await loadLayoutAsync(other);
+    expect(saved?.name).toBe('Desk drawer');
+    expect(saved?.drawer.width).toBe(saved?.drawer.depth);
+    expect(saved?.drawer.width).not.toBe(createDefaultLayout().drawer.width);
+    expect(entryName(other)).toBe('Desk drawer');
   });
 
   it('renames the entry of the open layout and the name in its editor', async () => {
