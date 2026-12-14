@@ -253,8 +253,26 @@ describe('PublishDialog', () => {
     expect(trackEvent).toHaveBeenCalledWith('community_publish', {
       is_remix: false,
       is_update: false,
+      description_origin: 'typed',
     });
     expect(screen.getByText('View in the gallery')).toBeInTheDocument();
+  });
+
+  it('reports a description published unchanged from the draft', async () => {
+    saveDisplayName('Andy');
+    signIn();
+    vi.mocked(publishDesign).mockResolvedValue(
+      ok({ id: 'NewId1234567', url: 'https://example.com/community/d/NewId1234567' })
+    );
+    openDialog(makeContext());
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it for me' }));
+    await fillAndSubmit();
+    await waitFor(() => expect(publishDesign).toHaveBeenCalledTimes(1));
+    expect(trackEvent).toHaveBeenCalledWith('community_publish', {
+      is_remix: false,
+      is_update: false,
+      description_origin: 'draft',
+    });
   });
 
   it('publishes under the public name the form carries', async () => {
@@ -415,6 +433,7 @@ describe('PublishDialog', () => {
     expect(trackEvent).toHaveBeenCalledWith('community_publish', {
       is_remix: true,
       is_update: false,
+      description_origin: 'typed',
     });
   });
 
@@ -432,6 +451,7 @@ describe('PublishDialog', () => {
     expect(trackEvent).toHaveBeenCalledWith('community_publish', {
       is_remix: false,
       is_update: true,
+      description_origin: 'typed',
     });
   });
 

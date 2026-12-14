@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Dialog, Field, Input, Textarea } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import type { CommunityPublishCaptures } from '@/core/store/communityPublish';
 import type { PublishAssemblyContent } from './publishSummary';
 import type { AuthProvider } from '@/core/sync/session/sessionApi';
@@ -12,6 +12,12 @@ import type { CommunityClientError } from '../../api/client';
 import type { PublishDialogMode, PublishPrefill } from '../../store/publishStore';
 import { CategoryChips } from './CategoryChips';
 import { CoverImageSection } from './CoverImageSection';
+import {
+  PUBLISH_DESCRIPTION_MAX_LENGTH,
+  PUBLISH_HOLDS_MAX_LENGTH,
+  descriptionDraftFacts,
+  draftCommunityDescription,
+} from './descriptionDraft';
 import { PublishArtefact } from './PublishArtefact';
 import { PublisherIdentity } from './PublisherIdentity';
 import { presentPublishError } from './publishErrors';
@@ -19,13 +25,15 @@ import type { PublishErrorField } from './publishErrors';
 
 /** Mirrors COMMUNITY_NAME_MAX_LENGTH / COMMUNITY_DESCRIPTION_MAX_LENGTH in api/_lib/communityValidation.ts. */
 const PUBLISH_NAME_MAX_LENGTH = 60;
-const PUBLISH_DESCRIPTION_MAX_LENGTH = 500;
+
+export type DescriptionOrigin = 'typed' | 'draft' | 'draft_edited';
 
 export interface PublishFormFields {
   name: string;
   description: string;
   category: CommunityCategory;
   publicName: string;
+  descriptionOrigin: DescriptionOrigin;
 }
 
 /**
@@ -92,6 +100,9 @@ export function PublishForm({
   const [description, setDescription] = useState(() =>
     prefill.description.slice(0, PUBLISH_DESCRIPTION_MAX_LENGTH)
   );
+  const locale = useCurrentLocale();
+  const [holds, setHolds] = useState('');
+  const [lastDraft, setLastDraft] = useState<string | null>(null);
   const [category, setCategory] = useState<CommunityCategory | ''>(prefill.category ?? '');
   const [showErrors, setShowErrors] = useState(false);
   const [authPrompt, setAuthPrompt] = useState(false);
@@ -145,6 +156,28 @@ export function PublishForm({
         : t('community.publish.form.previewRequired')
       : null;
 
+  const draftFacts = descriptionDraftFacts(params, assembly);
+  const canDraft = draftFacts !== null && (description.trim() === '' || description === lastDraft);
+
+  const writeDraft = () => {
+    if (draftFacts === null) return;
+    const next = draftCommunityDescription({ ...draftFacts, holds, locale }, t);
+    setDescription(next);
+    setLastDraft(next);
+    markEdited('description');
+    trackEvent('community_description_drafted', {
+      source: 'template',
+      has_holds: holds.trim() !== '',
+    });
+  };
+
+  const descriptionOrigin: DescriptionOrigin =
+    lastDraft === null
+      ? 'typed'
+      : description.trim() === lastDraft.trim()
+        ? 'draft'
+        : 'draft_edited';
+
   const signInDraft = (): PublishSignInDraft => ({
     name: name.trim(),
     description: description.trim(),
@@ -178,6 +211,7 @@ export function PublishForm({
       description: description.trim(),
       category,
       publicName: publicName.trim(),
+      descriptionOrigin,
     });
   };
 
@@ -265,6 +299,16 @@ export function PublishForm({
               </div>
             </Field>
 
+            <Field label={t('community.publish.form.holdsLabel')} htmlFor="community-publish-holds">
+              <Input
+                id="community-publish-holds"
+                value={holds}
+                maxLength={PUBLISH_HOLDS_MAX_LENGTH}
+                placeholder={t('community.publish.form.holdsPlaceholder')}
+                onChange={(e) => setHolds(e.target.value)}
+              />
+            </Field>
+
             <Field
               label={t('community.publish.form.descriptionLabel')}
               htmlFor="community-publish-description"
@@ -288,6 +332,13 @@ export function PublishForm({
                   markEdited('description');
                 }}
               />
+              {canDraft && (
+                <div className="mt-2">
+                  <Button variant="secondary" onClick={writeDraft}>
+                    {t('community.publish.form.writeDraft')}
+                  </Button>
+                </div>
+              )}
             </Field>
 
             <Field
