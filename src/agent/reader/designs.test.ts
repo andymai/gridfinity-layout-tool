@@ -280,7 +280,13 @@ describe('the design reads', () => {
     expect(run.value).toEqual({ baseplate: null, plan: true });
     const text = formatReadMyBaseplate(readMyBaseplateData.parse(run.value));
     expect(text).not.toContain('No layout of the reader is open');
-    for (const part of ['unsaved plan', 'read_my_layout', 'propose_changes', 'Save button']) {
+    for (const part of [
+      'unsaved plan',
+      'read_my_layout',
+      'propose_changes',
+      'in the Layout tool',
+      'Save to My Layouts',
+    ]) {
       expect(text).toContain(part);
     }
   });
