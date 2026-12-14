@@ -4914,7 +4914,7 @@
   "settings.search.keywords.language": "lingua, traduzione, internazionalizzazione",
   "settings.search.keywords.layout": "cassetto, dimensioni, unità di griglia, piano di stampa, larghezza, profondità, altezza",
   "settings.search.keywords.motion": "animazione, transizioni, accessibilità, video, riproduzione automatica, clip",
-  "settings.search.keywords.print": "filamento, ugello, riempimento, altezza layer, costo, materiale",
+  "settings.search.keywords.print": "filamento, ugello, riempimento, altezza layer, costo, materiale, altezza di stampa",
   "settings.search.keywords.privacy": "analitica, telemetria, tracciamento, dati, foto, scansione, tracciato, server GPU",
   "settings.search.keywords.stl": "printables, makerworld, thangs, ricerca modelli",
   "settings.search.keywords.storageDanger": "cancella dati, reimposta, elimina, azzera",

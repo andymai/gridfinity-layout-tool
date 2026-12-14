@@ -4914,7 +4914,7 @@
   "settings.search.keywords.language": "språk, oversettelse, internasjonalisering",
   "settings.search.keywords.layout": "skuff, dimensjoner, rutenettenhet, utskriftsbord, bredde, dybde, høyde",
   "settings.search.keywords.motion": "animasjon, overganger, tilgjengelighet, video, autoavspilling, klipp",
-  "settings.search.keywords.print": "filament, dyse, fyll, laghøyde, kostnad, materiale",
+  "settings.search.keywords.print": "filament, dyse, fyll, laghøyde, kostnad, materiale, byggehøyde",
   "settings.search.keywords.privacy": "analyse, telemetri, sporing, data, bilder, skanning, omriss, GPU-server",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, modellsøk",
   "settings.search.keywords.storageDanger": "slett data, tilbakestill, fjern",

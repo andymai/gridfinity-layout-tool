@@ -5124,7 +5124,7 @@
   "settings.search.keywords.language": "мова, переклад, інтернаціоналізація",
   "settings.search.keywords.layout": "шухляда, розміри, одиниця сітки, стіл друку, ширина, глибина, висота",
   "settings.search.keywords.motion": "анімація, переходи, доступність, відео, автовідтворення, кліпи",
-  "settings.search.keywords.print": "філамент, сопло, заповнення, висота шару, вартість, матеріал",
+  "settings.search.keywords.print": "філамент, сопло, заповнення, висота шару, вартість, матеріал, висота друку",
   "settings.search.keywords.privacy": "аналітика, телеметрія, відстеження, дані, фото, сканування, контур, GPU-сервер",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, пошук моделей",
   "settings.search.keywords.storageDanger": "очистити дані, скинути, видалити",

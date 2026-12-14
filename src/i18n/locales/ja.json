@@ -4809,7 +4809,7 @@
   "settings.search.keywords.language": "言語, 翻訳, 国際化",
   "settings.search.keywords.layout": "引き出し, 寸法, グリッド単位, プリントベッド, 幅, 奥行き, 高さ",
   "settings.search.keywords.motion": "アニメーション, トランジション, アクセシビリティ, ビデオ, 自動再生, クリップ",
-  "settings.search.keywords.print": "フィラメント, ノズル, インフィル, レイヤー高さ, コスト, 材料",
+  "settings.search.keywords.print": "フィラメント, ノズル, インフィル, レイヤー高さ, コスト, 材料, 造形高さ",
   "settings.search.keywords.privacy": "分析, テレメトリ, トラッキング, データ, 写真, スキャン, トレース, GPU サーバー",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, モデル検索",
   "settings.search.keywords.storageDanger": "データ消去, リセット, 削除",

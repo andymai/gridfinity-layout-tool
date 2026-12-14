@@ -1252,7 +1252,8 @@ const en: Record<string, string> = {
     'animation, transitions, accessibility, video, autoplay, clips',
   'settings.search.keywords.layout':
     'drawer, dimensions, grid unit, print bed, width, depth, height',
-  'settings.search.keywords.print': 'filament, nozzle, infill, layer height, cost, material',
+  'settings.search.keywords.print':
+    'filament, nozzle, infill, layer height, cost, material, build height, max height',
   'settings.search.keywords.account': 'sign in, sync, login, profile, delete account',
   'settings.search.keywords.privacy':
     'analytics, telemetry, tracking, data, photos, scan, trace, GPU server',

@@ -4914,7 +4914,7 @@
   "settings.search.keywords.language": "Sprache, Übersetzung, Internationalisierung",
   "settings.search.keywords.layout": "Schublade, Abmessungen, Rastereinheit, Druckbett, Breite, Tiefe, Höhe",
   "settings.search.keywords.motion": "Animation, Übergänge, Barrierefreiheit, Video, Autoplay, Clips",
-  "settings.search.keywords.print": "Filament, Düse, Füllung, Schichthöhe, Kosten, Material",
+  "settings.search.keywords.print": "Filament, Düse, Füllung, Schichthöhe, Kosten, Material, Bauhöhe",
   "settings.search.keywords.privacy": "Analyse, Telemetrie, Tracking, Daten, Fotos, Scan, Kontur, GPU-Server",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, Modellsuche",
   "settings.search.keywords.storageDanger": "Daten löschen, zurücksetzen, entfernen",

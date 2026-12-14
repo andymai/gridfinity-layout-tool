@@ -213,6 +213,7 @@ describe('the settings catalog', () => {
       'printSettings.layerHeightMm': 'settings.printLayerHeight',
       'printSettings.infillPercent': 'settings.infillPercent',
       'printSettings.nozzleSizeMm': 'settings.nozzleSize',
+      'printSettings.maxPrintHeightMm': 'baseplate.maxPrintHeight',
       splitMode: 'splitMode.label',
     });
   });

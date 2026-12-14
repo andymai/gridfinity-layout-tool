@@ -4809,7 +4809,7 @@
   "settings.search.keywords.language": "区域, 翻译, 国际化",
   "settings.search.keywords.layout": "抽屉, 尺寸, 网格单位, 打印床, 宽度, 深度, 高度",
   "settings.search.keywords.motion": "动画, 过渡, 无障碍, 视频, 自动播放, 片段",
-  "settings.search.keywords.print": "耗材, 喷嘴, 填充, 层高, 成本, 材料",
+  "settings.search.keywords.print": "耗材, 喷嘴, 填充, 层高, 成本, 材料, 构建高度",
   "settings.search.keywords.privacy": "分析, 遥测, 追踪, 数据, 照片, 扫描, 描摹, GPU 服务器",
   "settings.search.keywords.stl": "printables, makerworld, thangs, 模型搜索",
   "settings.search.keywords.storageDanger": "清除数据, 重置, 删除, 清空",
