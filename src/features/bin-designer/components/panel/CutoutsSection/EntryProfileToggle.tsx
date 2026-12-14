@@ -1,6 +1,6 @@
 import type { CutoutEntryProfile } from '@/features/bin-designer/types';
 import { CUTOUT_ENTRY_PROFILES } from '@/features/bin-designer/types';
-import { Button } from '@/design-system';
+import { Button, showLabelProps } from '@/design-system';
 import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
 import { useTranslation } from '@/i18n';
 import { FeatureTip } from '../../FeatureTip';
@@ -14,13 +14,10 @@ export interface EntryProfileToggleProps {
 
 export function EntryProfileToggle({ value, onChange, disabled = false }: EntryProfileToggleProps) {
   const t = useTranslation();
+  const label = t('binDesigner.cutouts.entryProfile');
   return (
-    <div className="flex items-center gap-1.5">
-      <div
-        role="group"
-        aria-label={t('binDesigner.cutouts.entryProfile')}
-        className={`flex-1 ${SEGMENT_GROUP_CLASS}`}
-      >
+    <div className="flex items-center gap-1.5" {...showLabelProps(label, 'row')}>
+      <div role="group" aria-label={label} className={`flex-1 ${SEGMENT_GROUP_CLASS}`}>
         {CUTOUT_ENTRY_PROFILES.map((opt) => (
           <Button
             key={opt}
@@ -38,7 +35,7 @@ export function EntryProfileToggle({ value, onChange, disabled = false }: EntryP
           </Button>
         ))}
       </div>
-      <FeatureTip tip="cutoutEntryEdge" feature={t('binDesigner.cutouts.entryProfile')} />
+      <FeatureTip tip="cutoutEntryEdge" feature={label} />
     </div>
   );
 }

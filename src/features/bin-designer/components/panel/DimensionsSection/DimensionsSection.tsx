@@ -7,7 +7,7 @@
  */
 
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
-import { IconButton, Stepper } from '@/design-system';
+import { IconButton, Stepper, showLabelProps } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
 import { ArrowLeftRightIcon, RulerIcon } from '@/design-system/Icon';
 import { FractionalEdgeToggle } from '@/shared/components/FractionalEdgeToggle';
@@ -176,7 +176,7 @@ export function DimensionsSection() {
           height comes from `assembledHeight` — the stepper would move a number
           nothing reads. */}
       {state.heightApplies && (
-        <div>
+        <div {...showLabelProps(t('common.height'), 'row')}>
           <div className="mb-1 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-content-tertiary">{t('common.height')}</span>
