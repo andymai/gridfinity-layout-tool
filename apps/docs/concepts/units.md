@@ -19,6 +19,7 @@ sources:
   - src/features/bin-designer/types/base.ts
   - src/features/bin-designer/components/DesignerPage/FractionalEdgeMismatchBanner.tsx
   - src/shared/utils/lengthUnit.ts
+  - src/features/bin-designer/types/lid.ts
   - src/shared/components/EditableDimensions/
 ---
 
@@ -130,10 +131,13 @@ The height in a drawer starts at the floor of the drawer and ends at the top of 
 | Baseplate with magnet holes | About 0.6 mm more than the magnet depth      |
 | First bin of H units        | H × 7 + 4.4 mm                               |
 | Each bin stacked on top     | H × 7 mm less 0.35 mm                        |
+| Lid base tray on top        | H × 7 + 2.1 mm, and 4.4 mm more with its lip |
 
 A baseplate with magnet holes has a floor under the magnets, so the bin sits higher. A solid floor under the plate adds its thickness in the same way.
 
 Stacked bins nest a little, like stacked cups. A stacked bin sinks 4.75 mm into the stacking lip below it, which is the full height of its feet. That's why each bin on top adds a little less than its body height. Two 3-unit bins in a stack stand 46.05 mm tall without a baseplate.
+
+A tray with the <Ui k="binDesigner.lidBottom" /> body type has no feet, and it sits on the stacking lip below it, as a lid does. Above the top of that lip, the tray adds H × 7 + 2.1 mm, and 4.4 mm more with its own lip. With a <Ui k="binDesigner.lid.attachment.magnetic" /> or <Ui k="binDesigner.lid.attachment.clickRails" /> attachment, it adds 0.2 mm less. <Ui k="binDesigner.lidBottom.extraHeight" /> raises the tray by its own value. The <Ui k="assembledHeight.title" /> of a tray includes the skirt that goes down over the bin below. So do not add it to the height of that bin.
 
 You don't have to do this math yourself. Two tools do it for you:
 
