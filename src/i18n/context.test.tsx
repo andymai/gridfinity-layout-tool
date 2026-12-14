@@ -677,6 +677,38 @@ describe('LocaleProvider with non-English initial locale', () => {
   });
 });
 
+describe('LocaleProvider with a locale module that has no strings', () => {
+  afterEach(() => {
+    vi.doUnmock('@/i18n/locales/ka.json');
+    _resetActiveTranslations();
+  });
+
+  it('t falls back to english when locale strings are undefined', async () => {
+    vi.doMock('@/i18n/locales/ka.json', () => ({ default: undefined }));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="ka">{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.t('loading.baseplate')).toBe(en['loading.baseplate']);
+    expect(result.current.t('layers.binCount', { count: 2 })).toBe('2 bins');
+    expect(result.current.t('missing.key')).toBe('missing.key');
+    expect(getStaticTranslation('loading.baseplate')).toBe(en['loading.baseplate']);
+  });
+
+  it('t keeps returning translated text when locale strings are loaded', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="de">{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.t('loading.baseplate')).toBe('Grundplatten-Generator wird geladen');
+    expect(result.current.t('missing.key')).toBe('missing.key');
+  });
+});
+
 describe('LocaleProvider document updates', () => {
   beforeEach(() => {
     // Mock document structure for testing
