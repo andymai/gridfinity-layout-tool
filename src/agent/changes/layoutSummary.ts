@@ -2,6 +2,7 @@ import { STAGING_ID } from '@/core/constants';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { createFootprintCellSet } from '@/shared/utils/fill';
+import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline, drawerGridShift } from '@/shared/utils/outlineFrame';
 import type { GridShiftData } from '../contract/gridShift';
 import { READER_LIMITS } from '../contract/reader';
@@ -54,22 +55,37 @@ function withinBudget(data: MyLayoutData): MyLayoutData {
   return fitted;
 }
 
+const tenth = (v: number): number => Math.round(v * 10) / 10 + 0;
+const within = (v: number, limit: number): number => Math.min(limit, Math.max(-limit, v));
+
 export function gridShiftOf(
   layout: Layout,
   baseplateParams: StoredBaseplateParams | undefined
 ): { gridShift?: GridShiftData } {
-  const shift = drawerGridShift(
-    layout.drawer,
-    baseplateParams,
-    layout.gridUnitMm,
-    effectiveGridUnitMmY(layout)
-  );
+  const unitY = effectiveGridUnitMmY(layout);
+  const shift = drawerGridShift(layout.drawer, baseplateParams, layout.gridUnitMm, unitY);
   if (shift === undefined) return {};
+  const data: GridShiftData = {
+    gridShiftX: shift.x,
+    gridShiftY: shift.y,
+    limitMm: { x: shift.limitX, y: shift.limitY },
+  };
+  const framed = drawerFrameOutline(layout.drawer, baseplateParams, layout.gridUnitMm, unitY);
+  if (framed === undefined) return { gridShift: data };
+  // The layout draws the cells from 0 to the grid size, and the framed shape around them.
+  const b = outlineBounds(framed);
+  const left = -b.minX;
+  const right = b.maxX - layout.drawer.width * layout.gridUnitMm;
+  const front = -b.minY;
+  const back = b.maxY - layout.drawer.depth * unitY;
   return {
     gridShift: {
-      gridShiftX: shift.x,
-      gridShiftY: shift.y,
-      limitMm: { x: shift.limitX, y: shift.limitY },
+      ...data,
+      marginsMm: { left: tenth(left), right: tenth(right), front: tenth(front), back: tenth(back) },
+      centeredMm: {
+        x: tenth(within(shift.x + (right - left) / 2, shift.limitX)),
+        y: tenth(within(shift.y + (back - front) / 2, shift.limitY)),
+      },
     },
   };
 }
