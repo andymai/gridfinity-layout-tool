@@ -65,7 +65,10 @@ The button opens a new layout at the size of the example drawer. To use your own
 
 For the example drawer, the grid is 9 × 6 grid units, or 378 × 252 mm. Across, 385 ÷ 42 = 9.2, so 9 units fit and 7 mm stays free. Front to back, 260 ÷ 42 = 6.2, so 6 units fit and 8 mm stays free. Four rows of 2 units use 8 units, and the last unit holds the small bins. The 110 mm drawer is 12 mm taller than a sleeved standard card.
 
-Want a head start? The <Ui k="sidebar.inspirationGallery" /> has this plan as Card Collection, with all the bins drawn and labeled. Open it, and go on at step 3.
+Want a head start? The <Ui k="sidebar.inspirationGallery" /> has this plan as Card Collection, with all the bins drawn and labeled. If you open it, the bins are already there, so skip step 2 and step 4:
+
+1. Do step 3 for one card bin and one small bin.
+2. Select each of the other bins, click <Ui k="designLinking.inspector.linkExisting" />, and pick the design of its kind.
 
 ## Step 2: Draw one bin of each kind
 

@@ -2084,7 +2084,6 @@ const CARD_CAT = [
   { name: 'Extras', color: '#e2e8f0' },
 ];
 
-/** The recipe's 385 x 260 x 110 mm drawer: eight 2 x 3 card bins and three small bins, all 6u. */
 const CARD_DRAWER: LinkedLayout = {
   name: 'Card drawer',
   width: 9,

@@ -394,8 +394,6 @@ function createCardCollection(): InspirationLayout {
     createCategory('Collection', '#38bdf8'),
     createCategory('Extras', '#e2e8f0'),
   ];
-  // A sleeved card stands 98 mm tall on the floor of a bin, so the drawer
-  // needs 15u (105 mm), and a 6u rim leaves more than half of it to grip.
   const layer = createLayer('Layer 1', 6);
 
   const row = (labels: readonly string[], y: number, categoryId: string) =>
