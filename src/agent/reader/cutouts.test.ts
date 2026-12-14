@@ -648,9 +648,9 @@ describe('what the generator cuts, in the read text', () => {
     );
   });
 
-  it('names the lean of a leaning pocket', () => {
+  it('names the lean of a leaning pocket and the side that it tilts along', () => {
     const text = lines([pocket('l', { x: 40, leanDeg: 15 })]);
-    expect(text).toContain('leaning 15°, with its depth along the lean');
+    expect(text).toContain('leaning 15° along its depth side, with its cut depth along the lean');
   });
 
   it('reads any group with one shape that cuts as one plain pocket, as the worker cuts it whole', () => {
