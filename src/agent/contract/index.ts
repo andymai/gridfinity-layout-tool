@@ -31,6 +31,8 @@ export {
   formatReadMyDesign,
   listMyDesignsInput,
   myDesignsData,
+  plateSplit,
+  plateSplitOf,
   readMyBaseplateData,
   readMyBaseplateInput,
   readMyDesignData,
@@ -41,6 +43,8 @@ export type {
   MyBaseplateData,
   MyDesignData,
   MyDesignsData,
+  PlateSplit,
+  PlateTiling,
   ReadMyBaseplateData,
   ReadMyDesignData,
 } from './designReader';

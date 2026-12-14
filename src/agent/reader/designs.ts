@@ -15,8 +15,10 @@ import { clip, day, footprint, settingsOf, withinBudget } from '../changes/desig
 import { readCutouts } from './cutouts';
 import type {
   DesignReaderToolName,
+  MyBaseplateData,
   MyDesignData,
   MyDesignsData,
+  PlateSplit,
   ReadMyBaseplateData,
   ReadMyDesignData,
 } from '@/agent/contract';
@@ -59,6 +61,19 @@ export interface DesignReaderSource {
   openLayout(): Layout | null;
   /** True while the open layout is a plan that the reader did not save. */
   openPlan(): boolean;
+  /** The pieces that the baseplate page prints for this layout, or null where the app cannot plan them. */
+  plateSplit?(layout: Layout): Promise<PlateSplit | null>;
+}
+
+async function readBaseplate(source: DesignReaderSource, layout: Layout): Promise<MyBaseplateData> {
+  const plate = summarizeBaseplate(layout);
+  let split: PlateSplit | null = null;
+  try {
+    split = (await source.plateSplit?.(layout)) ?? null;
+  } catch {
+    // A split that fails leaves the rest of the read.
+  }
+  return split === null ? plate : { ...plate, split };
 }
 
 const linkedTo = (layout: Layout | null, id: string | null): number =>
@@ -168,7 +183,7 @@ export async function runDesignReaderTool(
   if (!readMyBaseplateInput.safeParse(input).success)
     return err(validationImportFailed(['No input.']));
   const layout = source.openLayout();
-  if (layout !== null) return ok({ baseplate: summarizeBaseplate(layout) });
+  if (layout !== null) return ok({ baseplate: await readBaseplate(source, layout) });
   return ok(source.openPlan() ? { baseplate: null, plan: true } : { baseplate: null });
 }
 

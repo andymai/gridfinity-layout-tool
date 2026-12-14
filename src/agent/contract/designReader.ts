@@ -146,6 +146,59 @@ export const readMyDesignData = z
   .strict();
 export type ReadMyDesignData = z.infer<typeof readMyDesignData>;
 
+/** The pieces that the baseplate page prints for the bed: its own split, or the custom one in splitOverride. */
+export const plateSplit = z
+  .object({
+    outcome: z.enum(['one-piece', 'split', 'no-fit']),
+    custom: z.boolean(),
+    pieces: count,
+    columns: count,
+    rows: count,
+    bedLoads: count,
+    sizes: z
+      .array(z.object({ widthUnits: units, depthUnits: units, count }).strict())
+      .max(DESIGN_READER_LIMITS.LIST_ITEMS),
+    overBed: count,
+    marginRails: count,
+  })
+  .strict();
+export type PlateSplit = z.infer<typeof plateSplit>;
+
+/** What a read takes from the baseplate page's tiling, so the contract names no feature type. */
+export interface PlateTiling {
+  readonly isSplit: boolean;
+  readonly isCustomSplit: boolean;
+  readonly pieces: readonly { readonly widthUnits: number; readonly depthUnits: number }[];
+  readonly margins: readonly unknown[];
+  readonly cols: number;
+  readonly rows: number;
+  readonly bedLoads: number;
+  readonly bedOverages: readonly unknown[];
+}
+
+const counted = (value: number): number => Math.min(Math.max(0, Math.round(value)), 100_000);
+
+export function plateSplitOf(tiling: PlateTiling): PlateSplit {
+  const sizes = new Map<string, { widthUnits: number; depthUnits: number; count: number }>();
+  for (const piece of tiling.pieces) {
+    const key = `${piece.widthUnits}x${piece.depthUnits}`;
+    const seen = sizes.get(key);
+    if (seen) seen.count += 1;
+    else sizes.set(key, { widthUnits: piece.widthUnits, depthUnits: piece.depthUnits, count: 1 });
+  }
+  return {
+    outcome: tiling.bedOverages.length > 0 ? 'no-fit' : tiling.isSplit ? 'split' : 'one-piece',
+    custom: tiling.isCustomSplit,
+    pieces: counted(Math.max(1, tiling.pieces.length)),
+    columns: counted(tiling.cols),
+    rows: counted(tiling.rows),
+    bedLoads: counted(tiling.bedLoads),
+    sizes: [...sizes.values()].slice(0, DESIGN_READER_LIMITS.LIST_ITEMS),
+    overBed: counted(tiling.bedOverages.length),
+    marginRails: counted(tiling.margins.length),
+  };
+}
+
 export const myBaseplateData = z
   .object({
     layout: z.string().max(64),
@@ -157,6 +210,8 @@ export const myBaseplateData = z
     plateMm: z.object({ width: mm, depth: mm }).strict(),
     gridShift: gridShiftData.optional(),
     lowProfileBase: z.literal(true).optional(),
+    // Absent from a tab that loaded before the split joined the read, and from the MCP read.
+    split: plateSplit.optional(),
     settings,
     cut: cutList,
   })
@@ -230,6 +285,25 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
   return lines.join('\n');
 }
 
+const pieceCount = (n: number): string => (n === 1 ? '1 piece' : `${n} pieces`);
+
+function formatPlateSplit(split: PlateSplit): string {
+  const rails =
+    split.marginRails === 0
+      ? ''
+      : ` It also prints ${split.marginRails} detached margin ${split.marginRails === 1 ? 'rail' : 'rails'}.`;
+  if (split.outcome === 'one-piece')
+    return `On this print bed the plate prints in one piece.${rails}`;
+  const who = split.custom ? 'The custom split in splitOverride' : 'The baseplate page';
+  if (split.outcome === 'no-fit') {
+    return `${who} leaves ${split.overBed} of its ${pieceCount(split.pieces)} larger than the print bed, so the page does not export the plate.${rails}`;
+  }
+  const sizes = split.sizes
+    .map((s) => `${s.count} of ${size(s.widthUnits, s.depthUnits)} units`)
+    .join(', ');
+  return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}), in ${split.bedLoads} bed loads. These are the pieces that the reader exports, with the paddings and connectors of these settings.${rails} split_plan plans a plate with the default settings, so give this split for the reader's own plate.`;
+}
+
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   const plate = data.baseplate;
   if (plate === null && data.plan === true) {
@@ -252,8 +326,9 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   lines.push(`Plate footprint: ${size(plate.plateMm.width, plate.plateMm.depth)} mm.`);
   if (plate.gridShift) lines.push(formatGridShift(plate.gridShift));
   if (plate.lowProfileBase) lines.push(formatLowProfileBase());
+  lines.push(`Print bed: ${size(plate.printBedMm.width, plate.printBedMm.depth)} mm.`);
+  if (plate.split) lines.push(formatPlateSplit(plate.split));
   lines.push(
-    `Print bed: ${size(plate.printBedMm.width, plate.printBedMm.depth)} mm.`,
     'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.'
   );
   if (plate.cut.length > 0) lines.push(cutShort(plate.cut));

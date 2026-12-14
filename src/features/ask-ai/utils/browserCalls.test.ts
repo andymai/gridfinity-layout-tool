@@ -12,6 +12,7 @@ import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { designId } from '@/core/types';
 import type { Exchange } from '@/agent/client/session';
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
+import { registerPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
 import type { ChangeCallData } from './browserCalls';
@@ -470,6 +471,32 @@ describe('the design and baseplate reads', () => {
       title: 'askAi.read.baseplate {"name":"Desk"}',
       data: { baseplate: { layout: 'Desk' } },
     });
+  });
+
+  it('adds the split that the shell registers to the baseplate read', async () => {
+    const split = {
+      outcome: 'one-piece' as const,
+      custom: false,
+      pieces: 1,
+      columns: 1,
+      rows: 1,
+      bedLoads: 1,
+      sizes: [],
+      overBed: 0,
+      marginRails: 0,
+    };
+    registerPlateSplit(() => Promise.resolve(() => split));
+    try {
+      const [plate] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
+      expect(plate).toMatchObject({ data: { baseplate: { layout: 'Desk', split } } });
+    } finally {
+      registerPlateSplit(null);
+    }
+    const [plain] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
+    expect(plain.data).toMatchObject({ baseplate: { layout: 'Desk' } });
+    expect((plain.data as { baseplate: Record<string, unknown> }).baseplate).not.toHaveProperty(
+      'split'
+    );
   });
 
   it("reads the open design's pockets, with the floor that the designer gives", async () => {
