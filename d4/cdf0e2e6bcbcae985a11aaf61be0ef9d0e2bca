@@ -1,0 +1,24 @@
+apps/docs/getting-started/ask-ai.md
+  s_5e58a55c94f8eb::t_b711311450747d 126
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.tsx
+  s_5e58a55c94f8eb::t_b9d65b79239be8 370,373-379,381-394
+  s_5e58a55c94f8eb::t_b6a7b6d843278a 380
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.test.tsx
+  s_5e58a55c94f8eb::t_b6a7b6d843278a 165-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d4cdf0e2e6bcbcae985a11aaf61be0ef9d0e2bca",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
