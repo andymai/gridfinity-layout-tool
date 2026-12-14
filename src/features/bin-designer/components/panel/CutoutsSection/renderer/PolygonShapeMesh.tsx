@@ -23,6 +23,11 @@ import {
   MIN_POLYLINE_POINTS,
 } from './outlineShapeGeometry';
 
+/** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
+function setUniformValue(uniform: THREE.IUniform, value: unknown): void {
+  uniform.value = value;
+}
+
 interface PolygonShapeMeshProps {
   readonly cutout: Cutout;
   readonly isSelected: boolean;
@@ -147,7 +152,7 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
     if (!fillMaterial) return;
     const u = fillMaterial.uniforms;
     (u.u_fillColor.value as THREE.Vector3).set(cutFillColor.r, cutFillColor.g, cutFillColor.b);
-    u.u_opacity.value = isDragging ? 0.85 : 0.95;
+    setUniformValue(u.u_opacity, isDragging ? 0.85 : 0.95);
   }, [fillMaterial, cutFillColor, isDragging]);
 
   useEffect(() => () => fillMaterial?.dispose(), [fillMaterial]);

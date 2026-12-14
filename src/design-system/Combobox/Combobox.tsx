@@ -1,7 +1,6 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -108,7 +107,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // Only the arrow keys set this (-1 = none). The top option is often a loose
   // match, so Enter keeps the typed text; pointer hover is CSS-only because a
   // list that opens under a resting pointer would otherwise pick Enter's row.
-  const [activeIndex, setActiveIndex] = useState(-1);
+  const [storedActiveIndex, setActiveIndex] = useState(-1);
   const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const [layer, setLayer] = useState<number | undefined>(undefined);
 
@@ -118,10 +117,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const activeGhost =
     enableInlineGhost && ghost && focused && ghost.completion.length > 0 ? ghost : null;
 
-  // Keep the active row within bounds as the option set changes.
-  useEffect(() => {
-    setActiveIndex((i) => (i >= options.length ? -1 : i));
-  }, [options]);
+  // The option set can shrink under the active row; an index past its end reads as none.
+  const activeIndex = storedActiveIndex >= options.length ? -1 : storedActiveIndex;
 
   // Position the portal list under the field.
   useLayoutEffect(() => {
@@ -202,10 +199,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((i) => (i + 1) % options.length);
+      setActiveIndex((activeIndex + 1) % options.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((i) => (i <= 0 ? options.length - 1 : i - 1));
+      setActiveIndex(activeIndex <= 0 ? options.length - 1 : activeIndex - 1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeIndex >= 0 && activeIndex < options.length) {
