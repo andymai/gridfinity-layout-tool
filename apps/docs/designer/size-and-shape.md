@@ -13,6 +13,7 @@ sources:
   - src/features/bin-designer/components/panel/BaseSection/BodyTypeTiles.tsx
   - src/features/bin-designer/constants/gridfinity.ts
   - src/shared/utils/cellMask.ts
+  - src/shared/utils/validationPlacement.ts
   - src/features/bin-designer/components/DesignerPage/useFractionalEdgeMismatch.ts
   - src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
 ---
@@ -71,7 +72,7 @@ For a base made only of half-size feet, see [Half sockets](./base#use-half-size-
 
 ## Make a bin that is not a rectangle
 
-Need a bin that wraps around a drawer post, or fills an L-shaped corner? <Ui k="binDesigner.shape.customShape" />, under <Ui k="binDesigner.shape.section.footprint" />, opens a grid of the footprint. Each cell is one grid unit, or half a unit in half-grid mode.
+Need an L, T or U-shaped bin, for example one that fits around a post in your drawer? <Ui k="binDesigner.shape.customShape" />, under <Ui k="binDesigner.shape.section.footprint" />, opens a grid of the footprint. Each cell is one grid unit, or half a unit in half-grid mode.
 
 1. Turn on <Ui k="binDesigner.shape.customShape" />.
 2. To start from a common shape, click a preset.
@@ -80,6 +81,8 @@ Need a bin that wraps around a drawer post, or fills an L-shaped corner? <Ui k="
 The <Ui k="binDesigner.shape.preset.l" /> preset needs at least 2 by 2 units. The <Ui k="binDesigner.shape.preset.t" /> and <Ui k="binDesigner.shape.preset.u" /> presets need at least 3 units of width. The shape must stay one piece, so the grid ignores a click that cuts it in two. <Ui k="common.reset" /> makes the footprint a full rectangle again.
 
 Wall patterns, wall cutouts and handles follow your outline. Compartments, label tabs, the finger scoop, overhang, pull tabs and label slots need a rectangle, and their controls tell you so.
+
+In a layout, a shaped bin still takes its whole rectangle. No other bin can use the cells that you removed, and the whole rectangle must fit in the drawer. To fill an L-shaped gap in a layout, place two rectangular bins.
 
 <Screenshot id="designer-size-and-shape-custom-shape" alt="Turning on Custom shape shows the presets and the cell grid. The L preset clears two cells in one corner, and the preview shows the L-shaped bin." spec="Bin designer, Shape group open, bin 4 x 2 x 3. Turn on Custom shape and click the L preset in close-up, then show the bin in the preview." />
 
