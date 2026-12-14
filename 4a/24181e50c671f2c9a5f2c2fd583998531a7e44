@@ -1,0 +1,38 @@
+src/shell/AskAi/labelTargets.test.ts
+  s_5e58a55c94f8eb::t_ebedbe0c89522f 3-4,88-111
+  s_5e58a55c94f8eb::t_379b75c878acdd 112-113
+src/features/bin-designer/components/ParameterPanel/DesignerSearchBar/DesignerSearchBar.tsx
+  s_5e58a55c94f8eb::t_50bca8cf271127 2-10,24
+  s_5e58a55c94f8eb::t_79540d127f38c8 77
+src/shell/AskAi/shownControl.ts
+  s_5e58a55c94f8eb::t_79540d127f38c8 10
+  s_5e58a55c94f8eb::t_d495b56446022e 82-83
+src/shell/AskAi/labelTargets.ts
+  s_5e58a55c94f8eb::t_50bca8cf271127 3-6,10,35-49,56-65,81-85,115,117
+  s_5e58a55c94f8eb::t_12e15e73ff1bfe 2
+src/shell/AskAi/shownControl.test.tsx
+  s_5e58a55c94f8eb::t_ebedbe0c89522f 182-194
+src/features/bin-designer/search/controlAvailability.ts
+  s_5e58a55c94f8eb::t_79540d127f38c8 34-51
+src/shared/components/InfoDot/InfoDot.tsx
+  s_5e58a55c94f8eb::t_d495b56446022e 23,108
+src/shared/help/helpJumpDispatcher.ts
+  s_5e58a55c94f8eb::t_d495b56446022e 22-23,47-50,54,57
+  s_5e58a55c94f8eb::t_3c609b80a9105d 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a24181e50c671f2c9a5f2c2fd583998531a7e44",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
