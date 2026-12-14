@@ -1,5 +1,39 @@
 # Changelog
 
+## [4.581.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.580.0...gridfinity-layout-tool-v4.581.0) (2026-12-14)
+
+
+### Features
+
+* **ask-ai:** copy the open bin design under a new name ([#6008](https://github.com/andymai/gridfinity-layout-tool/issues/6008)) ([dd94117](https://github.com/andymai/gridfinity-layout-tool/commit/dd94117abb54b10cb9ee5560eb0342bff3333fea))
+* **ask-ai:** make up to 8 new designs in one design card ([#6017](https://github.com/andymai/gridfinity-layout-tool/issues/6017)) ([e67fe9a](https://github.com/andymai/gridfinity-layout-tool/commit/e67fe9a94e0e7c04cdd7427d12cee10f8a165655))
+* **ask-ai:** mark a wrong photo scale and record the scale in the trace ([#6009](https://github.com/andymai/gridfinity-layout-tool/issues/6009)) ([fd8e8f6](https://github.com/andymai/gridfinity-layout-tool/commit/fd8e8f6d021673081c7ffe59909c0fe8cb9d126e))
+* **ask-ai:** propose Low-profile base with propose_changes ([#6019](https://github.com/andymai/gridfinity-layout-tool/issues/6019)) ([32b9790](https://github.com/andymai/gridfinity-layout-tool/commit/32b97907831f7821cc247b1da1881c38974d284d)), closes [#5997](https://github.com/andymai/gridfinity-layout-tool/issues/5997)
+* **ask-ai:** rename a saved design or layout from Ask AI ([#6011](https://github.com/andymai/gridfinity-layout-tool/issues/6011)) ([f5278b4](https://github.com/andymai/gridfinity-layout-tool/commit/f5278b46694c4cd8bfbbfb844ee0ee22535b6e7c))
+* **ask-ai:** report Low-profile base in the baseplate and layout reads ([#6005](https://github.com/andymai/gridfinity-layout-tool/issues/6005)) ([c75eb52](https://github.com/andymai/gridfinity-layout-tool/commit/c75eb52032665640d651ffd98bf4b816d686dd4b))
+* **ask-ai:** scale a photo trace to one length that the reader gives ([#6015](https://github.com/andymai/gridfinity-layout-tool/issues/6015)) ([204dd7b](https://github.com/andymai/gridfinity-layout-tool/commit/204dd7b97a6d7413b97265ec057e5af5f640c2bc))
+* **ask-ai:** turn Low-profile base on or off from the baseplate change card ([#6016](https://github.com/andymai/gridfinity-layout-tool/issues/6016)) ([fbcbc49](https://github.com/andymai/gridfinity-layout-tool/commit/fbcbc49984272677f43ec52780273d40469c6b9d))
+* **baseplate:** offer to place bins in the same drawer after an export ([#6032](https://github.com/andymai/gridfinity-layout-tool/issues/6032)) ([77508ec](https://github.com/andymai/gridfinity-layout-tool/commit/77508ecc1327494a4abfbf657e4ab77c8b72b88a))
+* **baseplate:** preview a proposed Low-profile base on the plate ([#6006](https://github.com/andymai/gridfinity-layout-tool/issues/6006)) ([35f2b90](https://github.com/andymai/gridfinity-layout-tool/commit/35f2b903cded9b7efdc6dd9f973a025d6066e308))
+* **content:** show the updated date on guide pages ([#6029](https://github.com/andymai/gridfinity-layout-tool/issues/6029)) ([908325d](https://github.com/andymai/gridfinity-layout-tool/commit/908325d8136ec34bd8f2ea0969b1a9a0a3596bcf))
+* **core:** add a setLowProfileBase op to the layout change set ([#6007](https://github.com/andymai/gridfinity-layout-tool/issues/6007)) ([92d0470](https://github.com/andymai/gridfinity-layout-tool/commit/92d04703b7161d73184b6a91fe81047a3bcd9baa))
+* **docs:** add a public What's new page built from the app's entries ([#6030](https://github.com/andymai/gridfinity-layout-tool/issues/6030)) ([e34b065](https://github.com/andymai/gridfinity-layout-tool/commit/e34b065df8a91dd2c1ee3acf63170c8ff70d5f73))
+* **docs:** add a trading card drawer recipe and a Card Collection gallery layout ([#6034](https://github.com/andymai/gridfinity-layout-tool/issues/6034)) ([30fcb28](https://github.com/andymai/gridfinity-layout-tool/commit/30fcb28058e07aa6122a0da4d853ccbd9bf12cf0))
+* **export:** let designs with one text style share label sheets ([#6033](https://github.com/andymai/gridfinity-layout-tool/issues/6033)) ([0f315b5](https://github.com/andymai/gridfinity-layout-tool/commit/0f315b5b0195fafb4cff48b1a5dea02527f100c7))
+* **mcp:** retire mcp_tool_called, and add the model and access to MCP Analytics ([#6018](https://github.com/andymai/gridfinity-layout-tool/issues/6018)) ([075cc88](https://github.com/andymai/gridfinity-layout-tool/commit/075cc88adca9758efd08ad5b9071d366c766fbda))
+* **mcp:** send MCP Analytics events to PostHog ([#6010](https://github.com/andymai/gridfinity-layout-tool/issues/6010)) ([816b3c8](https://github.com/andymai/gridfinity-layout-tool/commit/816b3c88300601e6710614412982d2d21066ef79))
+* **seo:** list the project's social profiles in its Organization data ([#6026](https://github.com/andymai/gridfinity-layout-tool/issues/6026)) ([d8c6099](https://github.com/andymai/gridfinity-layout-tool/commit/d8c6099a47e0772e57dfacbc8d5990ededf10e04))
+* **sidebar:** put the drawer size first in the layout sidebar ([#6031](https://github.com/andymai/gridfinity-layout-tool/issues/6031)) ([0fb592e](https://github.com/andymai/gridfinity-layout-tool/commit/0fb592e56a3bd4eb87f11011c2cc27c451b71023))
+* **slant:** take the Experimental label off Slant ([#6004](https://github.com/andymai/gridfinity-layout-tool/issues/6004)) ([bcde7cd](https://github.com/andymai/gridfinity-layout-tool/commit/bcde7cd8c08b09f1b77c4577e8214516f9d1e972))
+* **supporters:** send a PostHog event for each Ko-fi payment ([#6027](https://github.com/andymai/gridfinity-layout-tool/issues/6027)) ([d59a913](https://github.com/andymai/gridfinity-layout-tool/commit/d59a913b6355b25e2cb43815b9510433223c326e))
+
+
+### Bug Fixes
+
+* **factory:** list new relative imports in the worker's self-review ([#6020](https://github.com/andymai/gridfinity-layout-tool/issues/6020)) ([37da9d0](https://github.com/andymai/gridfinity-layout-tool/commit/37da9d0a1d786e4ea57df8a59c0e2a9fb0278128))
+* **mcp:** name 2025-era clients and keep caller text out of MCP Analytics ([#6013](https://github.com/andymai/gridfinity-layout-tool/issues/6013)) ([31cf35a](https://github.com/andymai/gridfinity-layout-tool/commit/31cf35aa592a15cfb886bcf7d690bb7b74989d30))
+* **seo:** describe today's app in the home page crawler fallback ([#6022](https://github.com/andymai/gridfinity-layout-tool/issues/6022)) ([dc6e3a8](https://github.com/andymai/gridfinity-layout-tool/commit/dc6e3a8cc8a875d1245869c532b65ce833a0902d))
+
 ## [4.580.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.579.0...gridfinity-layout-tool-v4.580.0) (2026-12-13)
 
 
