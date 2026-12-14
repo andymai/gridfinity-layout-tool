@@ -3598,7 +3598,7 @@
   "designLinking.bento.warning.raisedHeight_few": "{count} biny zostaną podwyższone do wysokości najwyższego.",
   "designLinking.bento.warning.raisedHeight_many": "{count} binów zostanie podwyższonych do wysokości najwyższego.",
   "designLinking.bento.warning.raisedHeight_other": "{count} binów zostanie podwyższonych do wysokości najwyższego.",
-  "designLinking.bento.warning.split": "Za duże na Twój print bed, więc zostanie podzielone na pasujące do siebie części.",
+  "designLinking.bento.warning.split": "Za duże na Twój stół roboczy, więc zostanie podzielone na pasujące do siebie części.",
   "designLinking.blockedResize.description": "Rozmiar bina zmieniono, ale powiązany projekt \"{name}\" ma własną geometrię, na którą mogłoby to wpłynąć. Edytuj projekt ręcznie, aby zaktualizować jego wymiary.",
   "designLinking.blockedResize.reasons.compartments": "Ma własny układ przegród",
   "designLinking.blockedResize.reasons.cutouts": "Ma wycięcia",

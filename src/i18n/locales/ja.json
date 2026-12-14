@@ -3436,7 +3436,7 @@
   "designLinking.bento.warning.gaps_other": "この数には、ビンの間の空きスペースからできた{count}個の仕切りが含まれます。",
   "designLinking.bento.warning.linkedDesigns_other": "{count}個のビンがリンクされたデザインの独自の形状を失います。",
   "designLinking.bento.warning.raisedHeight_other": "{count}個のビンが最も高いビンに合わせて高くなります。",
-  "designLinking.bento.warning.split": "print bedに収まらないため、噛み合う複数のパーツに分割されます。",
+  "designLinking.bento.warning.split": "プリントベッドに収まらないため、噛み合う複数のパーツに分割されます。",
   "designLinking.blockedResize.description": "ビンのサイズは変更されましたが、リンクされたデザイン「{name}」にはカスタムジオメトリが含まれており影響を受ける可能性があります。デザインを手動で編集して寸法を更新してください。",
   "designLinking.blockedResize.reasons.compartments": "カスタム区画レイアウトあり",
   "designLinking.blockedResize.reasons.cutouts": "切り欠きあり",
