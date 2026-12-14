@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
-import type { BinParams, LidAttachment } from '@/shared/types/bin';
+import type { BinParams, TrayAttachment } from '@/shared/types/bin';
 import { initBrepjs, getGenerateBin, type GenerateBinFn } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import {
@@ -28,7 +28,7 @@ beforeAll(async () => {
   generateBin = getGenerateBin();
 }, 30_000);
 
-function trayParams(attachment: LidAttachment, extraHeightMm = 0): BinParams {
+function trayParams(attachment: TrayAttachment, extraHeightMm = 0): BinParams {
   return buildParams({
     width: 2,
     depth: 2,
@@ -94,7 +94,7 @@ describe('tray bin mating skirt', () => {
     expect(box.maxY - box.minY).toBeCloseTo(2 * 42 - 0.5, 1);
   });
 
-  it.each<LidAttachment>(['clickRails', 'friction', 'magnetic'])(
+  it.each<TrayAttachment>(['clickRails', 'friction', 'magnetic'])(
     'fuses into one watertight solid with %s retention',
     (attachment) => {
       const mesh = generateBin(trayParams(attachment));

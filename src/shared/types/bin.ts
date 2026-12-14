@@ -82,6 +82,7 @@ export type {
   SlideConfig,
   SlideRailMount,
   LidAttachment,
+  TrayAttachment,
   LidMagnetConfig,
   LidTrayConfig,
   LidClickRails,

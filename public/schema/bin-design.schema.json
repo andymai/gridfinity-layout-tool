@@ -3114,8 +3114,9 @@
           "description": "Close the nesting underside at the print bed. Omit to preserve the raised lid-base floor."
         },
         "attachment": {
-          "enum": ["friction", "clickRails", "magnetic", "slide", "hinge"],
-          "description": "How the tray bottom attaches to the bin below."
+          "enum": ["friction", "clickRails", "magnetic"],
+          "x-constant": { "enum": "TRAY_ATTACHMENTS" },
+          "description": "How the tray bottom attaches to the bin below. Each joint fits over the stacking lip of that bin."
         },
         "extraHeightMm": {
           "type": "number",
