@@ -129,6 +129,8 @@ import {
   LID_MAGNET_EDGE_COUNT_MIN,
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
   MAX_LID_CUTOUTS,
   TRAY_ATTACHMENTS,
 } from '@/features/bin-designer/types/lid';
@@ -257,6 +259,8 @@ const SOURCES: Record<string, unknown> = {
   LID_MAGNET_EDGE_COUNT_MIN,
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
   MAX_ARRAY_COUNT,
   MAX_ARRAY_INSTANCES,
   MAX_GROUP_NAME_LENGTH,
@@ -341,7 +345,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 307;
+const MIN_ANNOTATED_BOUNDS = 309;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

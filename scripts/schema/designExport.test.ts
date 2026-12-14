@@ -24,7 +24,7 @@ import { EXAMPLE_DESIGNS } from '@/features/bin-designer/data/examples';
 import { LIP_CELL_ZONES } from '@/features/bin-designer/types/featureColors';
 import { DEFAULT_FLOOR_PATTERN_CONFIG } from '@/features/bin-designer/types/floor';
 import { DEFAULT_LID_CONFIG } from '@/features/bin-designer/types/lid';
-import { exportDesignJSON } from '@/features/bin-designer/utils/designJson';
+import { exportDesignJSON, parseDesignJSON } from '@/features/bin-designer/utils/designJson';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { createValidators, formatErrors } from './loadSchemas';
 
@@ -153,5 +153,23 @@ describe('designs exported by the app validate against the schema', () => {
   it.each(designs)('%s', (name, params) => {
     const errors = schemaErrorsForExport(name, params);
     expect(errors, `the exported file fails the schema:\n  ${errors.join('\n  ')}`).toEqual([]);
+  });
+
+  it('a design file with a lid fit clearance validates and imports with it', () => {
+    const params = migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_LID_CONFIG, enabled: true, attachment: 'hinge', mateClearanceMm: 0.3 },
+    });
+    expect(schemaErrorsForExport('loose lid', params)).toEqual([]);
+
+    const imported = parseDesignJSON(exportDesignJSON('loose lid', params), (key) => key);
+    expect(imported.errors).toEqual([]);
+    expect(imported.design?.params.lid.mateClearanceMm).toBe(0.3);
+
+    const tooLoose = JSON.parse(exportDesignJSON('too loose', params)) as {
+      params: { lid: Record<string, unknown> };
+    };
+    tooLoose.params.lid.mateClearanceMm = 0.5;
+    expect(binDesign(tooLoose)).toBe(false);
   });
 });

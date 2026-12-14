@@ -87,6 +87,34 @@ describe('Lid base attachment migration', () => {
     }
   });
 });
+
+describe('lid fit clearance migration', () => {
+  const lidWith = (mateClearanceMm: unknown) =>
+    migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, attachment: 'magnetic', mateClearanceMm },
+    } as unknown as BinParams).lid;
+
+  it('keeps a stored clearance through a JSON round trip', () => {
+    const lid = lidWith(0.15);
+    expect(lid.mateClearanceMm).toBe(0.15);
+    const reloaded = migrateParams(
+      JSON.parse(JSON.stringify({ ...DEFAULT_BIN_PARAMS, lid })) as BinParams
+    );
+    expect(reloaded.lid.mateClearanceMm).toBe(0.15);
+  });
+
+  it('leaves the key absent for a missing, zero or non-numeric value', () => {
+    for (const raw of [undefined, 0, '0.2', Number.NaN]) {
+      expect(lidWith(raw).mateClearanceMm).toBeUndefined();
+    }
+  });
+
+  it('clamps an out-of-range value into 0-0.30 mm', () => {
+    expect(lidWith(5).mateClearanceMm).toBe(0.3);
+    expect(lidWith(-1).mateClearanceMm).toBeUndefined();
+  });
+});
 const migrate = (raw: Parameters<typeof migrateWalls>[0]): ReturnType<typeof migrateWalls> =>
   migrateWalls(raw, defaults, DISABLED_WALL_CUTOUT);
 

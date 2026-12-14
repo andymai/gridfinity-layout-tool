@@ -77,6 +77,7 @@ import {
   migrateTray,
   migrateGrip,
   migrateHinge,
+  migrateMateClearance,
   migrateSlide,
   migrateTrayBottom,
 } from './paramMigrationLid';
@@ -533,6 +534,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
         fill: rawFill,
         slide: rawSlide,
         hinge: rawHinge,
+        mateClearanceMm: rawMateClearance,
         cutouts: _rawLidCutouts,
         ...stored
       } = raw;
@@ -576,6 +578,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
         fill: rawFill === true ? true : undefined,
         slide: migrateSlide(rawSlide),
         hinge: migrateHinge(rawHinge),
+        mateClearanceMm: migrateMateClearance(rawMateClearance),
         // Spread `undefined` deliberately: the key is present-but-undefined here,
         // which `stableStringify` and `JSON.stringify` both drop.
         cutouts: withoutLidParts(migratedLidCutouts),

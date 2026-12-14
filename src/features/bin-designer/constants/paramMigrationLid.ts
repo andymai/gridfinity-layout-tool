@@ -33,6 +33,8 @@ import {
   LID_SLIDE_PULLS,
   LID_SLIDE_CLEARANCE_MIN_MM,
   LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
 } from '../types/lid';
 import type {
   LidClickRails,
@@ -197,6 +199,11 @@ export function migrateHinge(raw: unknown): LidHingeConfig | undefined {
     ),
   };
   return isDefaultLidHinge(migrated) ? undefined : migrated;
+}
+
+export function migrateMateClearance(raw: unknown): number | undefined {
+  const value = clampNumber(raw, LID_MATE_CLEARANCE_MIN_MM, LID_MATE_CLEARANCE_MAX_MM, 0);
+  return value > 0 ? value : undefined;
 }
 
 export function migrateSlide(raw: unknown): LidSlideConfig | undefined {

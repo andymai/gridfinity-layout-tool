@@ -2069,6 +2069,16 @@
         "hinge": {
           "$ref": "#/$defs/LidHingeConfig"
         },
+        "mateClearanceMm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.3,
+          "x-constant": {
+            "minimum": "LID_MATE_CLEARANCE_MIN_MM",
+            "maximum": "LID_MATE_CLEARANCE_MAX_MM"
+          },
+          "description": "Lid fit clearance: extra per-side mm taken off the plug that seats a magnetic or hinged lid on the bin's lip. Independent of hinge.fitClearanceMm. Omit for 0."
+        },
         "cutouts": {
           "type": "array",
           "maxItems": 24,
