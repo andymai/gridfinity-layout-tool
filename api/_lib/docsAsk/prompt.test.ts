@@ -137,6 +137,9 @@ describe('contextMessage', () => {
     expect(context).toContain(
       'when a plan from plan_layout has no bins, say that the layout opens empty.'
     );
+    expect(context).toContain(
+      'Corrections: say that an earlier answer was wrong only when a page or a read in this chat shows it, and name what it shows. Never say that a label or a control does not exist, or has another name, because you did not find it: the reader sees the app, and you do not.'
+    );
   });
 
   it('puts no per-question rule in the system prompt', () => {
