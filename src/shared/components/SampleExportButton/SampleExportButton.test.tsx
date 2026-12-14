@@ -43,6 +43,14 @@ describe('SampleExportButton', () => {
     expect(screen.queryByText('Sample title')).not.toBeInTheDocument();
   });
 
+  it('names the dialog after the sample', () => {
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Print sample' }));
+    expect(screen.getByRole('dialog', { name: 'Sample title' })).toBeInTheDocument();
+    expect(screen.getAllByText('Sample title')).toHaveLength(1);
+    expect(screen.getByText('Sample description')).toBeInTheDocument();
+  });
+
   it('stays open and quiet when the download reports failure', async () => {
     const { downloadSample } = renderButton();
     downloadSample.mockResolvedValue(false);

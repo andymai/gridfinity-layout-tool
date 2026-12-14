@@ -282,7 +282,7 @@ export function FitTestButton() {
         warningBanner={warning}
         estimates={estimates}
         estimatesTitle={t('binDesigner.cutouts.fitTest.estimatesTitle')}
-        sectionTitle={t('binDesigner.cutouts.fitTest.dialogTitle')}
+        title={t('binDesigner.cutouts.fitTest.dialogTitle')}
         sectionDescription={
           isOutline
             ? t('binDesigner.cutouts.fitTest.dialogDescriptionOutline')

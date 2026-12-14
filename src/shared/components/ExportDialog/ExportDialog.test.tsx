@@ -22,6 +22,22 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('names the dialog Export when no title is given', () => {
+    render(<ExportDialog {...defaultProps} />);
+    expect(screen.getByRole('dialog', { name: 'Export' })).toBeInTheDocument();
+  });
+
+  it('names the dialog after the given title', () => {
+    render(<ExportDialog {...defaultProps} title="Connector fit sample" />);
+    expect(screen.getByRole('dialog', { name: 'Connector fit sample' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Export' })).not.toBeInTheDocument();
+  });
+
+  it('renders the section description without a section title', () => {
+    render(<ExportDialog {...defaultProps} sectionDescription="Prints a small sample" />);
+    expect(screen.getByText('Prints a small sample')).toBeInTheDocument();
+  });
+
   it('does not render when closed', () => {
     render(<ExportDialog {...defaultProps} open={false} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

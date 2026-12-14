@@ -83,7 +83,7 @@ export function SampleExportButton({
         canExport={canExport}
         isExporting={isExporting}
         onDownload={handleDownload}
-        sectionTitle={dialogTitle}
+        title={dialogTitle}
         sectionDescription={dialogDescription}
         {...(formatStates ? { formatStates } : {})}
         {...(tips

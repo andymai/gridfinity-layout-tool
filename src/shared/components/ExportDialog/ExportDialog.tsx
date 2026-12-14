@@ -120,6 +120,7 @@ export interface ExportDialogProps {
   /** Warning when no mesh is available */
   noMeshWarning?: string | null;
 
+  title?: string;
   /** Section header text */
   sectionTitle?: string;
   /** Section description text */
@@ -158,6 +159,7 @@ export function ExportDialog({
   secondaryDownload,
   sourceDownload,
   noMeshWarning,
+  title,
   sectionTitle,
   sectionDescription,
   exported,
@@ -218,19 +220,17 @@ export function ExportDialog({
 
   return (
     <Dialog.Root open={open} onClose={onClose} size="md">
-      <Dialog.Header title={t('common.export')} closeAriaLabel={t('common.closeDialog')} />
+      <Dialog.Header title={title ?? t('common.export')} closeAriaLabel={t('common.closeDialog')} />
       <Dialog.Body>
         {exported && successContent ? (
           successContent
         ) : (
           <div className="pb-[var(--space-2xl)]">
             {sectionTitle && (
-              <>
-                <h3 className="mb-1 text-sm font-semibold text-content">{sectionTitle}</h3>
-                {sectionDescription && (
-                  <p className="mb-4 text-xs text-content-secondary">{sectionDescription}</p>
-                )}
-              </>
+              <h3 className="mb-1 text-sm font-semibold text-content">{sectionTitle}</h3>
+            )}
+            {sectionDescription && (
+              <p className="mb-4 text-xs text-content-secondary">{sectionDescription}</p>
             )}
 
             <FormatSelector
