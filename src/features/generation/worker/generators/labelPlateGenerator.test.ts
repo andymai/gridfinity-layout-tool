@@ -22,16 +22,16 @@ import {
   labelPlateTextMode,
 } from '@/shared/constants/labelPlates';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
-import type { MeshData } from '../../bridge/types';
-import { buildLabelPlate } from './labelPlateBuilder';
-import { toIndexedMeshData } from './utils';
+import type { MeshData } from '@/features/generation/bridge/types';
+import { buildLabelPlate } from '@/features/generation/worker/generators/labelPlateBuilder';
+import { toIndexedMeshData } from '@/features/generation/worker/generators/utils';
 import {
   assertNoDegenerateTriangles,
   assertStructurallyValid,
   assertWatertight,
   triangleNormalZ,
   verticalSolidSpans,
-} from './__kernel-tests__/meshAssertions';
+} from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
 
 beforeAll(async () => {
   await initBrepjs();
