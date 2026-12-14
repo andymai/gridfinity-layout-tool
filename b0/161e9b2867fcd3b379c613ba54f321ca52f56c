@@ -1,0 +1,97 @@
+apps/docs/printing/print-list-and-zip.md
+  s_d05ef8a0333df4::t_17de293d74a33d 106
+src/agent/contract/settingsCatalog.test.ts
+  s_d05ef8a0333df4::t_f5e73fa7691d10 96
+src/core/store/index.ts
+  s_d05ef8a0333df4::t_3670a9fa6cdc18 28
+src/core/store/settings.loadSettings.test.ts
+  s_d05ef8a0333df4::t_1083e419b4feee 103-119
+src/core/store/settings.normalize.ts
+  s_d05ef8a0333df4::t_c400bf9f01b370 13,186-188
+src/core/store/settings.ts
+  s_d05ef8a0333df4::t_8986e764e6b671 30
+src/core/store/settings.types.ts
+  s_d05ef8a0333df4::t_b2686202de4000 98-101,291-293,439
+src/features/bin-designer/utils/labelPlateColors.test.ts
+  s_d05ef8a0333df4::t_76eee8c2665dc2 6,53-67
+src/features/bin-designer/utils/labelPlateColors.ts
+  s_d05ef8a0333df4::t_d8c7ed6cae43ac 19-26
+src/features/generation/README.md
+  s_d05ef8a0333df4::t_17d716f95967ae 37
+src/features/generation/bridge/messages.ts
+  s_d05ef8a0333df4::t_e890d1219c9dfd 253-254
+src/features/generation/worker/generators/labelPlateBuilder.test.ts
+  s_d05ef8a0333df4::t_a91624018fc3de 279-308
+src/features/generation/worker/generators/labelPlateBuilder.ts
+  s_d05ef8a0333df4::t_6ad0b05bcffc3a 71-75,441-456,461-462,470,472
+src/i18n/locales/cs.json
+  s_d05ef8a0333df4::t_c79b9e16697565 4400-4401
+src/i18n/locales/de.json
+  s_d05ef8a0333df4::t_c21b8700fcc4e0 4317-4318
+src/i18n/locales/en.ts
+  s_d05ef8a0333df4::t_4b605d2ef28ffa 585-587
+src/i18n/locales/es.json
+  s_d05ef8a0333df4::t_9a13f119f8e6bd 4317-4318
+src/i18n/locales/fr.json
+  s_d05ef8a0333df4::t_be94fee913086b 4317-4318
+src/i18n/locales/it.json
+  s_d05ef8a0333df4::t_79229dc8bb8f6c 4317-4318
+src/i18n/locales/ja.json
+  s_d05ef8a0333df4::t_8a0773b4089aa8 4234-4235
+src/i18n/locales/ka.json
+  s_d05ef8a0333df4::t_6faee25a65fea7 426-427
+src/i18n/locales/ko.json
+  s_d05ef8a0333df4::t_11dacaaf72eb9c 4234-4235
+src/i18n/locales/nb.json
+  s_d05ef8a0333df4::t_6516634ab1c4b3 4317-4318
+src/i18n/locales/nl.json
+  s_d05ef8a0333df4::t_ee5166b9653ab8 4317-4318
+src/i18n/locales/pl.json
+  s_d05ef8a0333df4::t_e7b3f18144aa0d 4483-4484
+src/i18n/locales/pt-BR.json
+  s_d05ef8a0333df4::t_4705253a2f62bd 4317-4318
+src/i18n/locales/sv.json
+  s_d05ef8a0333df4::t_27c99573cb9276 4317-4318
+src/i18n/locales/uk.json
+  s_d05ef8a0333df4::t_d0dcc7e4e1c5ab 4483-4484
+src/i18n/locales/zh-CN.json
+  s_d05ef8a0333df4::t_6cd6daefbb8ccb 4234-4235
+src/shell/layoutExport/LabelSheetsOption.test.tsx
+  s_d05ef8a0333df4::t_ebfa88ee4cc005 1-30
+src/shell/layoutExport/LabelSheetsOption.tsx
+  s_d05ef8a0333df4::t_a65a813f78a398 1-25
+src/shell/layoutExport/LayoutExportDialog.test.tsx
+  s_d05ef8a0333df4::t_314982c9b73680 1,3,22-26,169-202
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_d05ef8a0333df4::t_57f81b30dd2f36 21-22,44-54,112-117
+src/shell/layoutExport/buildLayoutManifest.test.ts
+  s_d05ef8a0333df4::t_f1ebd9fe5e0ee8 171-178,185,190-220
+src/shell/layoutExport/buildLayoutManifest.ts
+  s_d05ef8a0333df4::t_a6ce880c4b9e3d 73-74,87-92,281-282,287,289,292-309
+src/shell/layoutExport/exportLayoutFiles.test.ts
+  s_d05ef8a0333df4::t_d37764adc2a1c7 2-3,66-115,152-176
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_d05ef8a0333df4::t_d4d17c2bfc2b43 11,64-65,296,303-304,311,332,357-361
+src/shell/layoutExport/planLabelPlateExport.test.ts
+  s_d05ef8a0333df4::t_79839eda406bda 14,55,76-78,96,109,112,138,140,165,193,195,216,218-220,241-242,255,276,299,303,327,332-404
+src/shell/layoutExport/planLabelPlateExport.ts
+  s_d05ef8a0333df4::t_393f6e69c4d568 8-9,17,23,28-29,33-37,41-46,54,56-62,67-69,73,88,98,107,110-111,113-114,132,139-169,175-176,182,225-232,235-239,242,246-271
+src/shell/layoutExport/useLayoutExport.ts
+  s_d05ef8a0333df4::t_19a806b9c87ae4 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0161e9b2867fcd3b379c613ba54f321ca52f56c",
+  "prompts": {},
+  "sessions": {
+    "s_d05ef8a0333df4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b740c95-798f-4f85-b9c7-fd1f8871d645",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
