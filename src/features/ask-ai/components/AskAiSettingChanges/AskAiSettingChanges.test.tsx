@@ -1,12 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
-import { AskAiSettingChanges } from './AskAiSettingChanges';
+import { AskAiSettingChanges, AskAiSettingGroups } from './AskAiSettingChanges';
 
 beforeEach(() => {
   resetAllStores();
@@ -175,5 +175,61 @@ describe('AskAiSettingChanges', () => {
   it('says when the changes cannot apply here', () => {
     render(<AskAiSettingChanges call={call(true)} previewing={false} />);
     expect(screen.queryByText(/shows these changes/)).not.toBeInTheDocument();
+  });
+});
+
+describe('AskAiSettingGroups with links', () => {
+  const linksTo = (shown: readonly string[]) => {
+    const onShowMe = vi.fn();
+    return {
+      onShowMe,
+      links: {
+        showMe: { showMe: (label: string) => shown.includes(label), title: 'Show this control' },
+        onShowMe,
+      },
+    };
+  };
+  const groups = [
+    {
+      group: 'base',
+      label: 'Underside',
+      rows: [
+        { path: 'base.magnets', label: 'Base › Magnets', from: 'Off', to: 'On' },
+        { path: 'height', label: 'Height', from: '3', to: '6' },
+      ],
+    },
+  ];
+
+  it('makes a row a button to the control of its own name', () => {
+    const { links, onShowMe } = linksTo(['Height']);
+    render(<AskAiSettingGroups groups={groups} links={links} />);
+    const row = screen.getByRole('button', { name: /Height/ });
+    expect(row).toHaveAttribute('title', 'Show this control');
+    fireEvent.click(row);
+    expect(onShowMe).toHaveBeenCalledWith('Height');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('points a nested setting at the setting that holds it, then at its group', () => {
+    const holder = linksTo(['Base']);
+    const { unmount } = render(<AskAiSettingGroups groups={groups} links={holder.links} />);
+    fireEvent.click(screen.getByRole('button', { name: /Magnets/ }));
+    expect(holder.onShowMe).toHaveBeenCalledWith('Base');
+    unmount();
+
+    const group = linksTo(['Magnets']);
+    render(<AskAiSettingChanges call={call()} previewing links={group.links} />);
+    fireEvent.click(screen.getByRole('button', { name: /Magnet holes/ }));
+    expect(group.onShowMe).toHaveBeenCalledWith('Magnets');
+  });
+
+  it('keeps a row plain when the tool on screen has none of its names, or without links', () => {
+    const { links } = linksTo([]);
+    const { unmount } = render(<AskAiSettingGroups groups={groups} links={links} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Height')).toBeInTheDocument();
+    unmount();
+    render(<AskAiSettingGroups groups={groups} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

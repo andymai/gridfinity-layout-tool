@@ -19,6 +19,7 @@ import { AskAiNote } from '../AskAiNote';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
 import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 import { AskAiRenameItem } from '../AskAiRenameItem';
+import type { ControlLinks } from '../AskAiSettingChanges';
 
 export interface AskAiRequestCardProps {
   readonly request: ReaderRequest;
@@ -30,6 +31,8 @@ export interface AskAiRequestCardProps {
    */
   readonly toolMode?: AskAiMode | null;
   readonly loadingText?: string;
+  /** Points a row at its control, while the tool of the change is on screen. */
+  readonly links?: ControlLinks;
 }
 
 const toolOf = (call: PreparedCall): AskAiMode =>
@@ -56,6 +59,7 @@ export function AskAiRequestCard({
   onAnswer,
   toolMode = 'layout',
   loadingText,
+  links,
 }: AskAiRequestCardProps) {
   const t = useTranslation();
   const headingId = useId();
@@ -169,9 +173,21 @@ export function AskAiRequestCard({
         ) : isRenameCall(call) ? (
           <AskAiRenameItem key={call.id} call={call} />
         ) : isDesignCall(call) ? (
-          <AskAiDesignChanges key={call.id} call={call} previewing={inTool && asking} />
+          <AskAiDesignChanges
+            key={call.id}
+            call={call}
+            previewing={inTool && asking}
+            links={toolOf(call) === toolMode ? links : undefined}
+          />
         ) : isBaseplateCall(call) ? (
-          <AskAiSettingChanges key={call.id} call={call} previewing={inTool && asking} />
+          <AskAiSettingChanges
+            key={call.id}
+            call={call}
+            previewing={inTool && asking}
+            links={
+              toolOf(call) === toolMode && layoutOf(call) === activeLayoutId ? links : undefined
+            }
+          />
         ) : (
           <AskAiLayoutChanges key={call.id} call={call} previewing={inTool && asking} />
         )

@@ -1,16 +1,52 @@
 import { useId, useMemo } from 'react';
+import type { ShowMe } from '@/agent/client/render';
 import type { PreparedCall } from '@/agent/client/session';
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useLayoutStore } from '@/core/store';
 import { currentBaseplateChange } from '../../utils/baseplateCalls';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
 import { findingRows } from '../../utils/findingRows';
 import { baseplateRows } from '../../utils/settingRows';
-import type { SettingRowGroup } from '../../utils/settingRows';
+import type { SettingRow, SettingRowGroup } from '../../utils/settingRows';
 
-/** Changed settings under the heading of their kind, each with its old and new value. */
-export function AskAiSettingGroups({ groups }: { readonly groups: readonly SettingRowGroup[] }) {
+/** How a row points at its control in the tool on screen, as a label in an answer does. */
+export interface ControlLinks {
+  readonly showMe: ShowMe;
+  readonly onShowMe: (label: string) => void;
+}
+
+function controlLabel(row: SettingRow, group: string, links: ControlLinks): string | undefined {
+  const head = row.label.split(' › ')[0] ?? row.label;
+  return [row.label, head, group].find((label) => links.showMe.showMe(label));
+}
+
+function RowText({ row }: { readonly row: SettingRow }) {
   const t = useTranslation();
+  return (
+    <>
+      <span>{row.label}</span>
+      <span className="text-content-tertiary">{row.from}</span>
+      <span aria-hidden="true">→</span>
+      <span className="sr-only">{t('askAi.setting.becomes')}</span>
+      <span className="font-medium text-content">{row.to}</span>
+    </>
+  );
+}
+
+const ARROW = 'M5 11l6-6M6 5h5v5';
+
+/**
+ * Changed settings under the heading of their kind, each with its old and new
+ * value. With links, a row whose control is on screen is a button to it.
+ */
+export function AskAiSettingGroups({
+  groups,
+  links,
+}: {
+  readonly groups: readonly SettingRowGroup[];
+  readonly links?: ControlLinks;
+}) {
   if (groups.length === 0) return null;
   return (
     <ul className="space-y-2.5">
@@ -18,15 +54,40 @@ export function AskAiSettingGroups({ groups }: { readonly groups: readonly Setti
         <li key={group} className="text-xs">
           <div className="mb-1 font-medium text-content">{label}</div>
           <ul className="space-y-0.5 text-content-secondary">
-            {rows.map((row) => (
-              <li key={row.path} className="flex flex-wrap gap-x-1.5">
-                <span>{row.label}</span>
-                <span className="text-content-tertiary">{row.from}</span>
-                <span aria-hidden="true">→</span>
-                <span className="sr-only">{t('askAi.setting.becomes')}</span>
-                <span className="font-medium text-content">{row.to}</span>
-              </li>
-            ))}
+            {rows.map((row) => {
+              const control = links && controlLabel(row, label, links);
+              return (
+                <li key={row.path}>
+                  {links && control !== undefined ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title={links.showMe.title}
+                      onClick={() => links.onShowMe(control)}
+                      className="group/row -mx-1 h-auto w-[calc(100%+0.5rem)] flex-wrap justify-start gap-x-1.5 rounded px-1 py-0 text-left text-xs font-normal whitespace-normal"
+                    >
+                      <RowText row={row} />
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="h-2.5 w-2.5 text-accent opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.8}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d={ARROW} />
+                      </svg>
+                    </Button>
+                  ) : (
+                    <div className="flex flex-wrap gap-x-1.5">
+                      <RowText row={row} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </li>
       ))}
@@ -71,9 +132,11 @@ function PlateFindings({ data }: { readonly data: BaseplateCallData | null }) {
 export function AskAiSettingChanges({
   call,
   previewing,
+  links,
 }: {
   readonly call: PreparedCall;
   readonly previewing: boolean;
+  readonly links?: ControlLinks;
 }) {
   const t = useTranslation();
   // The settings can change while the card waits, so the rows follow them, as Apply does.
@@ -95,7 +158,7 @@ export function AskAiSettingChanges({
   }, [call, live, drawer, lowProfileBase, t]);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
-      <AskAiSettingGroups groups={groups} />
+      <AskAiSettingGroups groups={groups} links={links} />
       {eachBin && (
         <p className="text-xs text-content-secondary">{t('baseplate.lowProfileBaseDetail')}</p>
       )}
