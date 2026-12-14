@@ -1,0 +1,135 @@
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.tsx
+  s_5e58a55c94f8eb::t_3cf0c125b49cc2 18,136-141
+src/shared/components/PanelText/panelText.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 4,81,88,95
+  s_5e58a55c94f8eb::t_3cf0c125b49cc2 36
+src/shell/AskAi/shownControl.ts
+  s_5e58a55c94f8eb::t_60011dc262eabc 8-9,11-16,94-110
+  s_5e58a55c94f8eb::t_4c0b22aca949cb 1-7,17-38,42-77,87-88,89-93,111
+  s_5e58a55c94f8eb::t_3cf0c125b49cc2 78-81,84-86
+  s_5e58a55c94f8eb::t_36304ed2ae11fc 39-41
+src/shell/AskAi/showControlCoverage.test.tsx
+  s_5e58a55c94f8eb::t_9a1aeaa5452dc2 1,3-21,25-51,53-63,68-96,98-130,139-141
+  s_5e58a55c94f8eb::t_6acfa3db822eca 2,131-138
+  s_5e58a55c94f8eb::t_dfc275046c6f2e 22-24
+  s_5e58a55c94f8eb::t_3a08db5db94638 52,64-67,97
+src/design-system/Collapsible/Collapsible.tsx
+  s_5e58a55c94f8eb::t_31204f459a6e8e 1,198-206,210,212-215
+  s_5e58a55c94f8eb::t_dfb574553749d2 5,272
+src/design-system/showMe.test.tsx
+  s_5e58a55c94f8eb::t_d4c9efbf2352ea 1,3-34,43-44,46-49
+  s_5e58a55c94f8eb::t_7987718a02b4af 2,35-42,45
+src/shared/help/helpJumpDispatcher.ts
+  s_5e58a55c94f8eb::t_9951ea6b451017 45,51,129-131,133,135,142,144-169
+  s_5e58a55c94f8eb::t_30d7196475f37b 43-44,46
+src/shared/components/SettingsRow/SettingsRow.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 2,39
+src/shell/AskAi/AskAiMount/AskAiMount.test.tsx
+  s_5e58a55c94f8eb::t_80f1a40f912742 74,78
+src/shared/components/StickyGroupHeader/StickyGroupHeader.tsx
+  s_5e58a55c94f8eb::t_dfb574553749d2 16,271
+  s_5e58a55c94f8eb::t_a21192e93bb0e7 12-15,17-19,149-154,157,160
+src/design-system/Tabs/TabsPanel.tsx
+  s_5e58a55c94f8eb::t_dfb574553749d2 2,69-74,89,91
+src/design-system/SliderInput/SliderInput.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 13,75
+src/design-system/SidePanel/SidePanel.tsx
+  s_5e58a55c94f8eb::t_dfb574553749d2 21,335
+  s_5e58a55c94f8eb::t_a21192e93bb0e7 219-222,333
+src/features/bin-designer/components/panel/DimensionsSection/DimensionsSection.tsx
+  s_5e58a55c94f8eb::t_3cf0c125b49cc2 10,179
+src/features/bin-designer/components/panel/shared/ModeTiles.tsx
+  s_5e58a55c94f8eb::t_10ca4313ab2316 3,132
+src/shared/components/MoreDisclosure/MoreDisclosure.tsx
+  s_5e58a55c94f8eb::t_a4f6a18a26ae90 94-96
+  s_5e58a55c94f8eb::t_a21192e93bb0e7 16-19,21-23,93,99-103
+  s_5e58a55c94f8eb::t_dfb574553749d2 20,142
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_5e58a55c94f8eb::t_60011dc262eabc 16-17,138
+src/design-system/index.ts
+  s_5e58a55c94f8eb::t_7572e8d720463d 18-19,21-23,25-28
+  s_5e58a55c94f8eb::t_dfb574553749d2 20,24
+src/features/bin-designer/components/panel/CutoutsSection/EntryProfileToggle.tsx
+  s_5e58a55c94f8eb::t_89c9714e309cca 20
+  s_5e58a55c94f8eb::t_3cf0c125b49cc2 3,17,19,38
+src/design-system/showMe.ts
+  s_5e58a55c94f8eb::t_2b904bfb2da5dd 1-4,7-17,25-39,42-47,49
+  s_5e58a55c94f8eb::t_f60799e1e627ba 5-6,18-24,40-41,48
+src/shared/components/SampleExportButton/SampleExportButton.tsx
+  s_5e58a55c94f8eb::t_a436e70f2a2848 4,70
+src/features/bin-designer/components/panel/shared/StepperField.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 9,26
+src/design-system/Field/Field.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 5,97
+src/design-system/NumberField/NumberField.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 13,297
+src/shared/components/FeatureToggle/FeatureToggle.tsx
+  s_5e58a55c94f8eb::t_33cec542bdc96f 10,90-93
+src/shell/AskAi/labelTargets.ts
+  s_5e58a55c94f8eb::t_d4c08e99c470b2 7-9,11,52-55,66-68,70-71,94,100-101,112,116
+  s_5e58a55c94f8eb::t_fc44c130b8f3f2 77,86,88-91
+  s_5e58a55c94f8eb::t_3cf0c125b49cc2 95-99
+src/shell/AskAi/labelTargets.test.ts
+  s_5e58a55c94f8eb::t_0457badbf6cc4f 56-74,77-87,114-117
+  s_5e58a55c94f8eb::t_80f1a40f912742 35
+src/shell/AskAi/shownControl.test.tsx
+  s_5e58a55c94f8eb::t_ec9c190116df32 4,7,150-179
+  s_5e58a55c94f8eb::t_704a2b1a5cb445 1-3,5-6,8-16,27-112,114-146,148-149,180-181,195-210
+  s_5e58a55c94f8eb::t_5788a0a8c0e95c 17-26,113,147
+apps/docs/getting-started/ask-ai.md
+  s_5e58a55c94f8eb::t_19033f732eeb77 58
+  s_5e58a55c94f8eb::t_9d0b43d64ecab5 106-107
+src/features/ask-ai/utils/decisionRows.test.ts
+  s_5e58a55c94f8eb::t_ab94aabf1e2f92 1-23,25-34,36-57,59-65
+  s_5e58a55c94f8eb::t_ca34fd78f69558 24,58
+  s_5e58a55c94f8eb::t_a9018e012d046d 35
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_5e58a55c94f8eb::t_d44173c74c9976 180,187
+  s_5e58a55c94f8eb::t_de013bf835c12c 22,34-35,62,176-179,181,183-186,188
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_5e58a55c94f8eb::t_ab94aabf1e2f92 255-268,272-288,292-295
+  s_5e58a55c94f8eb::t_a9018e012d046d 269-271,289-291
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_5e58a55c94f8eb::t_c410b81fe2858e 12-13,22-23,35-40,73,77-80,119-126
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.tsx
+  s_5e58a55c94f8eb::t_ccb3e87c13d5bc 10,23,28-29,115
+src/features/ask-ai/utils/decisionRows.ts
+  s_5e58a55c94f8eb::t_37e2dbeee2c182 1-35
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.tsx
+  s_5e58a55c94f8eb::t_6eacbb7e5c491b 4,67-69,72,87
+  s_5e58a55c94f8eb::t_ae6a2396e3269f 2,11,13-29,31-54,62-66,70-71,73-86,88-95
+  s_5e58a55c94f8eb::t_ccb3e87c13d5bc 140,144,166
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_5e58a55c94f8eb::t_4b547cb512caa5 27,87,96,124,132
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.test.tsx
+  s_5e58a55c94f8eb::t_b6c0667524296d 195
+  s_5e58a55c94f8eb::t_998832f595637d 1-2,9,180-194,196-205,209,211-234
+  s_5e58a55c94f8eb::t_ab94aabf1e2f92 206-208,210
+  s_5e58a55c94f8eb::t_d623523e7b83a4 235
+src/features/ask-ai/store/askAiDecisions.ts
+  s_5e58a55c94f8eb::t_37e2dbeee2c182 6-12,25
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_5e58a55c94f8eb::t_78763908935358 108
+  s_5e58a55c94f8eb::t_d44173c74c9976 276,288
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_5e58a55c94f8eb::t_5ccb1ac23a5b7a 80-108
+  s_5e58a55c94f8eb::t_148cdd8abe65c8 79
+src/features/ask-ai/components/AskAiSettingChanges/index.ts
+  s_5e58a55c94f8eb::t_ae6a2396e3269f 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "913ddfb9993c0eaf30c4fed45371bfc559e931e9",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
