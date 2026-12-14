@@ -1,0 +1,44 @@
+src/shell/AskAi/adapters/index.ts
+  s_5e58a55c94f8eb::t_bbe1a9d081f2fb 5-9,25-26
+src/features/ask-ai/adapter.ts
+  s_5e58a55c94f8eb::t_3673e4d7d6fa7c 3,118-129
+src/shell/AskAi/adapters/plateSplit.ts
+  s_5e58a55c94f8eb::t_da02849c587c0c 3-4,6-7,9-17
+  s_5e58a55c94f8eb::t_bbe1a9d081f2fb 1-2,5,8
+src/agent/contract/index.ts
+  s_5e58a55c94f8eb::t_b0d0adbabf1551 34-35,46-47
+src/agent/reader/designs.test.ts
+  s_5e58a55c94f8eb::t_fb6b5dbe2d8b5c 273-310
+src/features/ask-ai/utils/browserCalls.ts
+  s_5e58a55c94f8eb::t_3673e4d7d6fa7c 135-138
+  s_5e58a55c94f8eb::t_bbe1a9d081f2fb 63
+src/shell/AskAi/adapters/plateSplit.test.ts
+  s_5e58a55c94f8eb::t_3f8c08d6988ddd 1-110
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_5e58a55c94f8eb::t_54ed970f827c3a 15,476-499
+  s_5e58a55c94f8eb::t_320204c7bbf143 500-501
+src/agent/reader/designs.ts
+  s_5e58a55c94f8eb::t_86a81ad5d01b66 70-75
+  s_5e58a55c94f8eb::t_5c6159a9479e9a 18,21,64-69,76,186
+src/agent/contract/designReader.ts
+  s_5e58a55c94f8eb::t_2f314c828b4d7d 149-201
+  s_5e58a55c94f8eb::t_05e7a8f1e6e5cc 288-306
+  s_5e58a55c94f8eb::t_06b2e21604267f 329-330
+  s_5e58a55c94f8eb::t_ff69f0f61b14d1 213-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0daa572e764c54544ffc7d14b7adac0879cda641",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
