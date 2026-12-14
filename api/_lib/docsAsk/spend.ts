@@ -164,7 +164,9 @@ export async function addSpend(
 ): Promise<void> {
   if (!(usd > 0)) return;
   const key = spendKey(day, door);
-  await redis.multi().incrbyfloat(key, usd).expire(key, SPEND_TTL_SECONDS).exec();
+  const results = await redis.multi().incrbyfloat(key, usd).expire(key, SPEND_TTL_SECONDS).exec();
+  const failed = results === null ? new Error('Spend write aborted') : results[0]?.[0];
+  if (failed) throw failed;
 }
 
 /** True, with the money held, when the spend before it was under the cap. */

@@ -165,6 +165,10 @@ export async function handleDescribe(
   const reserve = { keep: false };
   const charge = async (usd: number): Promise<void> => {
     if (!redis) return;
+    if (!Number.isFinite(usd)) {
+      reserve.keep = true;
+      return;
+    }
     await addSpend(redis, usd, day, 'communityDescribe').catch((caught: unknown) => {
       reserve.keep = true;
       logger.error('Community describe spend write failed', { error: String(caught) });

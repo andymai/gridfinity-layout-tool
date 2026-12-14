@@ -28,6 +28,7 @@ class FakeRedis {
   strings = new Map<string, number>();
   failGet = false;
   failExecAt = -1;
+  failCommandAt = -1;
   execs = 0;
 
   async get(key: string): Promise<string | null> {
@@ -54,7 +55,10 @@ class FakeRedis {
         return chain;
       },
       exec: async () => {
-        if (this.execs++ === this.failExecAt) throw new Error('redis write failed');
+        const exec = this.execs++;
+        if (exec === this.failExecAt) throw new Error('redis write failed');
+        if (exec === this.failCommandAt)
+          return steps.map((): [Error, null] => [new Error('OOM command not allowed'), null]);
         const results: Array<[null, unknown]> = [];
         for (const step of steps) results.push([null, await step()]);
         return results;
@@ -191,6 +195,27 @@ describe('handleDescribe', () => {
   it('keeps the reserve when writing the real cost fails', async () => {
     redis.failExecAt = 1;
     const res = await post(body, client().fake);
+    expect(res._status).toBe(200);
+    expect(redis.strings.get(communityDescribeSpendKey(day))).toBeGreaterThan(0);
+  });
+
+  it('keeps the reserve when the cost write resolves with a command error', async () => {
+    redis.failCommandAt = 1;
+    const res = await post(body, client().fake);
+    expect(res._status).toBe(200);
+    expect(redis.strings.get(communityDescribeSpendKey(day))).toBeGreaterThan(0);
+  });
+
+  it('keeps the reserve when the reported usage gives no finite cost', async () => {
+    const create = vi.fn(() =>
+      Promise.resolve({
+        model: DESCRIBE_MODEL,
+        stop_reason: 'end_turn',
+        usage: { input_tokens: Number.NaN, output_tokens: 60 },
+        content: [{ type: 'text', text: GOOD }],
+      })
+    );
+    const res = await post(body, { messages: { create } } as unknown as Anthropic);
     expect(res._status).toBe(200);
     expect(redis.strings.get(communityDescribeSpendKey(day))).toBeGreaterThan(0);
   });
