@@ -129,6 +129,7 @@ describe('drawer_fit', () => {
     expect(OPEN_DRAWER_HINT).toContain(
       'when the largest grid that the reader allows is smaller, give grid with that size'
     );
+    expect(OPEN_DRAWER_HINT).toContain('whole height units of 7 mm, rounded down');
   });
 
   it('converts inches', () => {
