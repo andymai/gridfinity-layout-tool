@@ -7,7 +7,14 @@ import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { designerReady, setDesign } from './apps';
 import type { Params } from './apps';
-import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
+import {
+  cellCenter,
+  grid,
+  gridArea,
+  openDrawerGroup,
+  openLayouts,
+  previewToggle,
+} from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 /** Below the app header. */
@@ -661,6 +668,7 @@ const drawerGridSize: Shot = {
   kind: 'still',
   async take(s) {
     await openLayouts(s, MEASURED_DRAWER);
+    await openDrawerGroup(s);
     const head = s.page
       .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
       .first();
@@ -2427,6 +2435,7 @@ const drawerMeasured: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, OVERSIZE_DRAWER);
+    await openDrawerGroup(s);
     const head = s.page
       .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
       .first();
@@ -2468,15 +2477,17 @@ const drawerShape: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, WORKBENCH);
+    await openDrawerGroup(s);
     const toggle = s.page.getByRole('switch', { name: label('drawerShape.toggle') }).first();
     await s.ui.preReveal(toggle);
     const head = await s.box(
       s.page.getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) }).first()
     );
+    const panel = await s.box(s.page.locator('aside').first());
     const closeUp = frameAround(union(head, await s.box(toggle)), 12, 4 / 3, {
       x: 0,
       y: 48,
-      width: head.width + 40,
+      width: panel.width + 40,
       height: DESKTOP.height - 48,
     });
     await s.ui.park(closeUp.x + closeUp.width * 0.4, closeUp.y + closeUp.height * 0.92);
@@ -2575,6 +2586,7 @@ const drawerPen: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, PEN_DRAWER);
+    await openDrawerGroup(s);
     const toggle = s.page.getByRole('switch', { name: label('drawerShape.toggle') }).first();
     const options = s.page
       .getByRole('button', { name: label('drawerShape.actions'), exact: true })
@@ -2657,6 +2669,7 @@ const drawerHeightCheck: Shot = {
   kind: 'still',
   async take(s) {
     await openQuiet(s, DESK_DRAWER);
+    await openDrawerGroup(s);
     const head = s.page
       .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
       .first();

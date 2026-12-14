@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useLayoutStore } from '@/core/store';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
@@ -50,7 +51,20 @@ export function Sidebar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [showInspirationGallery, setShowInspirationGallery] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [gridSizeExpanded, setGridSizeExpanded] = useState(true);
+  const { activeLayoutId, layoutHasBins } = useLayoutStore(
+    useShallow((state) => ({
+      activeLayoutId: state.activeLayoutId,
+      layoutHasBins: state.layout.bins.length > 0,
+    }))
+  );
+  const [gridSizeExpanded, setGridSizeExpanded] = useState(!layoutHasBins);
+  // Reset per layout, not per bin count, so the first bin drawn does not fold
+  // the group shut under the maker's cursor.
+  const [gridSizeLayoutId, setGridSizeLayoutId] = useState(activeLayoutId);
+  if (gridSizeLayoutId !== activeLayoutId) {
+    setGridSizeLayoutId(activeLayoutId);
+    setGridSizeExpanded(!layoutHasBins);
+  }
   const [physicalUnitsExpanded, setPhysicalUnitsExpanded] = useState(true);
 
   const handleScroll = useCallback(() => {
@@ -213,73 +227,6 @@ export function Sidebar() {
             onScroll={handleScroll}
             className="flex-1 overflow-y-auto scrollbar-thin flex flex-col"
           >
-            <div data-active-layer-panel className="border-b border-stroke-subtle">
-              <ActiveLayerPanel />
-            </div>
-
-            <div data-layers-panel data-help-target="layers-panel">
-              <LayerPanel />
-            </div>
-            <div data-categories-panel data-help-target="categories-panel">
-              <CategoriesPanel />
-            </div>
-
-            {/* Inspiration Gallery - Prominent placement */}
-            <div className="border-y border-stroke-subtle p-(--space-panel)">
-              <Button
-                variant="ghost"
-                fullWidth
-                onClick={() => {
-                  setShowInspirationGallery(true);
-                  if (shouldPulseGallery) dismissGalleryPulse();
-                }}
-                className={`justify-start gap-3 text-left p-3 rounded-lg bg-gradient-to-r from-accent/10 to-info/10 hover:from-accent/20 hover:to-info/20 border border-accent/20 group ${shouldPulseGallery ? 'animate-gallery-pulse' : ''}`}
-              >
-                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <svg
-                    className="w-5 h-5 text-accent"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    {ICON_PATHS.dashboard.map((d) => (
-                      <path
-                        key={d}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={d}
-                      />
-                    ))}
-                  </svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-content">
-                    {t('sidebar.inspirationGallery')}
-                  </div>
-                  <div className="text-xs text-content-tertiary">
-                    {t('sidebar.inspirationHint')}
-                  </div>
-                </div>
-                <svg
-                  className="w-4 h-4 text-content-tertiary group-hover:translate-x-0.5 transition-transform"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  {ICON_PATHS.chevronRight.map((d) => (
-                    <path
-                      key={d}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={d}
-                    />
-                  ))}
-                </svg>
-              </Button>
-            </div>
-
             <div data-grid-size-panel>
               <StickyGroupHeader
                 variant="band"
@@ -418,6 +365,73 @@ export function Sidebar() {
                   <DrawerShapeSection />
                 </PanelSection>
               </StickyGroupHeader>
+            </div>
+
+            <div data-active-layer-panel className="border-b border-stroke-subtle">
+              <ActiveLayerPanel />
+            </div>
+
+            <div data-layers-panel data-help-target="layers-panel">
+              <LayerPanel />
+            </div>
+            <div data-categories-panel data-help-target="categories-panel">
+              <CategoriesPanel />
+            </div>
+
+            {/* Inspiration Gallery - Prominent placement */}
+            <div className="border-y border-stroke-subtle p-(--space-panel)">
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => {
+                  setShowInspirationGallery(true);
+                  if (shouldPulseGallery) dismissGalleryPulse();
+                }}
+                className={`justify-start gap-3 text-left p-3 rounded-lg bg-gradient-to-r from-accent/10 to-info/10 hover:from-accent/20 hover:to-info/20 border border-accent/20 group ${shouldPulseGallery ? 'animate-gallery-pulse' : ''}`}
+              >
+                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <svg
+                    className="w-5 h-5 text-accent"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    {ICON_PATHS.dashboard.map((d) => (
+                      <path
+                        key={d}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d={d}
+                      />
+                    ))}
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-content">
+                    {t('sidebar.inspirationGallery')}
+                  </div>
+                  <div className="text-xs text-content-tertiary">
+                    {t('sidebar.inspirationHint')}
+                  </div>
+                </div>
+                <svg
+                  className="w-4 h-4 text-content-tertiary group-hover:translate-x-0.5 transition-transform"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  {ICON_PATHS.chevronRight.map((d) => (
+                    <path
+                      key={d}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d={d}
+                    />
+                  ))}
+                </svg>
+              </Button>
             </div>
 
             <div data-units-panel>

@@ -44,7 +44,7 @@ When you have no layouts of your own yet, you get an empty layout. On a desktop 
 
 ## Step 2: Set the drawer size
 
-1. In the left sidebar, find the <Ui k="sidebar.gridSize" /> group, and click <Ui k="drawerDims.addMeasured" /> under the steppers.
+1. At the top of the left sidebar, in the <Ui k="sidebar.gridSize" /> group, click <Ui k="drawerDims.addMeasured" /> under the steppers.
 2. Type the sizes that you measured, then press <kbd>Enter</kbd>:
    - <Ui k="drawerDims.widthLabel" />
    - <Ui k="drawerDims.depthLabel" />

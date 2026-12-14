@@ -50,13 +50,14 @@ The outer walls of a bin are 0.5 mm smaller than its cells, so a 1 × 1 bin meas
 
 ## Where you set the units
 
-In the layout editor, open the <Ui k="common.physicalUnits" /> group in the left panel. It holds three fields:
+In the layout editor, open the <Ui k="common.physicalUnits" /> group in the left panel. It holds four fields:
 
-| Field                         | What it sets                       | Values                                       |
-| ----------------------------- | ---------------------------------- | -------------------------------------------- |
-| <Ui k="sidebar.gridUnit" />   | The size of one grid cell          | 20 mm to 60 mm                               |
-| <Ui k="sidebar.heightUnit" /> | The size of one height unit        | 3 mm to 20 mm                                |
-| <Ui k="sidebar.printBed" />   | The print bed size for this layout | See [Fitting the print bed](./print-bed-fit) |
+| Field                                 | What it sets                                 | Values                                       |
+| ------------------------------------- | -------------------------------------------- | -------------------------------------------- |
+| <Ui k="sidebar.gridUnit" />           | The size of one grid cell                    | 20 mm to 60 mm                               |
+| <Ui k="sidebar.heightUnit" />         | The size of one height unit                  | 3 mm to 20 mm                                |
+| <Ui k="printBedInput.printerLabel" /> | Fills in the print bed size for your printer | A list of common printers                    |
+| <Ui k="sidebar.printBed" />           | The print bed size for this layout           | See [Fitting the print bed](./print-bed-fit) |
 
 Want the standard back? <Ui k="settings.resetGridfinityStandard" /> sets 42 mm and 7 mm again.
 
@@ -64,7 +65,7 @@ The units belong to the layout, and all three tools share them. The bin designer
 
 To pick the grid unit for each new layout, open <Ui k="sidebar.settings" />, then <Ui k="settings.tabs.defaults" />. Change <Ui k="settings.defaultGridUnit" /> there.
 
-<Screenshot id="concepts-units-physical-units" alt="The Physical units group in the layout editor with the grid unit, height unit and print bed fields." spec="Layout editor, desktop, left panel scrolled so the Physical units group is open. Standard values: grid unit 42, height unit 7, print bed 256. Crop to the group and its reset button." />
+<Screenshot id="concepts-units-physical-units" alt="The Physical units group in the layout editor with the grid unit, height unit, printer and print bed fields." spec="Layout editor, desktop, left panel scrolled so the Physical units group is open. Standard values: grid unit 42, height unit 7, print bed 256. Crop to the group and its reset button." />
 
 ## Type sizes in centimeters or inches
 

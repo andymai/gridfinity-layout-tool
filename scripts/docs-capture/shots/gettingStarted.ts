@@ -57,7 +57,8 @@ const measuredSize: Shot = {
     await openLayouts(s, { ...EMPTY, width: 10, depth: 8 });
     const head = await s.box(await groupHeader(s, label('sidebar.gridSize')));
     const add = s.page.getByRole('button', { name: label('drawerDims.addMeasured') });
-    const area: Rect = { x: 0, y: head.y - 4, width: head.width, height: 300 };
+    const panel = await s.box(s.page.locator('aside').first());
+    const area: Rect = { x: panel.x, y: head.y - 4, width: panel.width, height: 300 };
     await s.ui.park(area.x + area.width * 0.8, area.y + area.height * 0.9);
     await s.take(
       area,
