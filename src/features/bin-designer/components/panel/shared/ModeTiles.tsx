@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Button, useSegmentFit } from '@/design-system';
+import { Button, showLabelProps, useSegmentFit } from '@/design-system';
 import type { SegmentMeasurement } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { FeatureGate } from '../FeatureGate';
@@ -129,6 +129,7 @@ export function ModeTiles<T extends string>({
               disabled={option.disabledReason !== undefined}
               title={option.disabledReason}
               onClick={() => choose(option.value)}
+              {...showLabelProps(option.label, 'row')}
               // A disabled Button drops pointer events, which would also drop
               // the hover that shows an unchosen mode's reason in its title.
               className={cn(

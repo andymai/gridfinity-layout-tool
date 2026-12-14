@@ -112,6 +112,29 @@ describe('PrinterPresetSelect', () => {
     expect(selectEl().value).toBe('');
   });
 
+  it('names the brand and the model in each option', () => {
+    const p1s = requirePreset((p) => p.id === 'bambu-p1s');
+    render(
+      <PrinterPresetSelect
+        width={p1s.widthMm}
+        depth={p1s.depthMm}
+        onChange={vi.fn()}
+        surface="baseplate"
+      />
+    );
+    const options = Array.from(selectEl().options);
+    expect(options.find((option) => option.value === 'bambu-p1s')?.textContent).toBe(
+      'Bambu Lab P1S'
+    );
+    for (const preset of PRINTER_BED_PRESETS) {
+      const option = options.find((o) => o.value === preset.id);
+      expect(option?.textContent?.startsWith(`${preset.brand} `)).toBe(true);
+    }
+
+    fireEvent.change(selectEl(), { target: { value: 'bambu-p1s' } });
+    expect(selectEl().selectedOptions[0]?.textContent).toBe('Bambu Lab P1S');
+  });
+
   it('records which printer was picked and where', () => {
     render(<PrinterPresetSelect width={999} depth={999} onChange={vi.fn()} surface="baseplate" />);
     fireEvent.change(selectEl(), { target: { value: rectangular.id } });

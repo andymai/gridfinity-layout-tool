@@ -9,7 +9,14 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Button, focusRing, interactiveTransition } from '@/design-system';
+import {
+  Button,
+  focusRing,
+  interactiveTransition,
+  showFoldProps,
+  showLabelProps,
+  useRevealWithin,
+} from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
@@ -139,11 +146,18 @@ export function StickyGroupHeader({
   const [hasToggled, setHasToggled] = useState(false);
   const contentId = useId();
   const { markerRef, stuck } = useStuck(variant === 'band');
+  const rootRef = useRef<HTMLDivElement>(null);
+  useRevealWithin(rootRef, () => {
+    if (expanded) return;
+    setHasToggled(true);
+    setExpanded(true);
+  });
 
   return (
-    <div className={ROOT_CLASS[variant]} data-variant={variant}>
+    <div ref={rootRef} className={ROOT_CLASS[variant]} data-variant={variant}>
       {variant === 'band' && <div ref={markerRef} aria-hidden="true" />}
       <div
+        {...showLabelProps(title, 'group')}
         data-stuck={stuck || undefined}
         className={cn(
           'sticky top-0 z-10 flex items-center',
@@ -159,7 +173,7 @@ export function StickyGroupHeader({
             variant="ghost"
             touchTarget={false}
             className={cn(
-              'flex min-w-0 flex-1 items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
+              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
               BUTTON_CLASS[variant]
             )}
             onClick={() => {
@@ -199,7 +213,7 @@ export function StickyGroupHeader({
             )}
             {summary && (
               <span
-                className={`ml-auto min-w-0 truncate text-xs font-normal tabular-nums transition-colors ${
+                className={`ml-auto max-w-full shrink-0 truncate text-xs font-normal tabular-nums transition-colors ${
                   expanded ? 'text-content-tertiary/70' : 'text-content-tertiary'
                 }`}
               >
@@ -254,6 +268,7 @@ export function StickyGroupHeader({
         aria-label={title}
         aria-hidden={!expanded}
         inert={!expanded ? true : undefined}
+        {...showFoldProps}
         className={`grid ${hasToggled ? 'transition-[grid-template-rows,opacity] duration-200' : ''} ${
           expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}

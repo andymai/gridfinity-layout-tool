@@ -135,6 +135,8 @@ export const LABEL_PLATE_V1_MOUTH_HEIGHT_MM = 0.2;
 export const LABEL_PLATE_V1_CAVITY_WIDTH_MM = 2;
 export const LABEL_PLATE_V1_CAVITY_TOP_MM = 0.8;
 
+export const LABEL_PLATE_V1_CHANNELS = false;
+
 /**
  * Minimum plate material kept above a v1 channel cavity (mm). The roof
  * bridges the 2mm-wide cavity unsupported, so a single 0.2mm layer sags into

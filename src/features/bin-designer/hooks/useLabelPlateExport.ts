@@ -29,6 +29,7 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { buildLabelPlateColorConfig } from '@/features/bin-designer/utils/labelPlateColors';
 import {
+  LABEL_PLATE_V1_CHANNELS,
   effectiveLabelSocketClearance,
   labelPlateTextMode,
   snapTextDepthToLayers,
@@ -93,7 +94,7 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
         textMode: labelPlateTextMode(textDefaults.mode),
         textDepthMm: snapTextDepthToLayers(textDefaults.depth, layerHeightMm),
         textDefaults,
-        v1Channels: true,
+        v1Channels: LABEL_PLATE_V1_CHANNELS,
       },
     };
   }, [plates, textDefaults]);

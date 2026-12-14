@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
+import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { registerChangeOwner } from '../../adapter';
+import { registerChangeOwner, registerDesignOnScreen } from '../../adapter';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiDecisionRow } from './AskAiDecisionRow';
 
@@ -22,10 +23,11 @@ const applied = {
   ],
 };
 
-const design = vi.hoisted(() => ({ onTop: true, undo: vi.fn() }));
+const design = vi.hoisted(() => ({ onTop: true, undo: vi.fn(), openId: 'open' as string | null }));
 
 beforeEach(() => {
   design.onTop = true;
+  design.openId = 'open';
   design.undo.mockClear();
   collab.isCollaborative = false;
   resetAllStores();
@@ -151,6 +153,10 @@ describe('the Applied row of a design change', () => {
     canUndo: () => design.onTop,
     undo: (callId) => design.undo(callId),
   });
+  registerDesignOnScreen({
+    subscribe: () => () => undefined,
+    shows: (ref) => ref.designId === design.openId,
+  });
   const decision = {
     outcome: 'applied' as const,
     summary: 'Make it taller',
@@ -250,5 +256,70 @@ describe('the Applied row of a design change', () => {
       expect(screen.getByText('Applied')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('AskAiDecisionRow with the settings of its card', () => {
+  const rows = {
+    tool: 'baseplate' as const,
+    layoutId: 'desk',
+    groups: [
+      {
+        group: 'magnets',
+        label: 'Magnets',
+        rows: [{ path: 'magnetHoles', label: 'Magnet holes', from: 'Off', to: 'On' }],
+      },
+    ],
+  };
+
+  const onShowMe = vi.fn();
+  const links = {
+    showMe: { showMe: (label: string) => label === 'Magnet holes', title: 'Show this control' },
+    onShowMe,
+  };
+  const linked = (): HTMLElement | null => screen.queryByRole('button', { name: /Magnet holes/ });
+
+  it('keeps the list, with a button to each control while its layout is on screen', () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+    useAskAiDecisions
+      .getState()
+      .record('toolu_p', { outcome: 'applied', summary: 'Magnets', rows });
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_p" toolMode="baseplate" links={links} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Magnet holes/ }));
+    expect(onShowMe).toHaveBeenCalledWith('Magnet holes');
+
+    rerender(<AskAiDecisionRow callId="toolu_p" toolMode="layout" links={links} />);
+    expect(screen.getByText('Magnet holes')).toBeInTheDocument();
+    expect(linked()).not.toBeInTheDocument();
+
+    act(() => useLayoutStore.setState({ activeLayoutId: layoutId('shed') }));
+    rerender(<AskAiDecisionRow callId="toolu_p" toolMode="baseplate" links={links} />);
+    expect(linked()).not.toBeInTheDocument();
+  });
+
+  it('links the settings of a design change only while the designer shows that design', () => {
+    useAskAiDecisions.getState().record('toolu_d', {
+      outcome: 'applied',
+      summary: 'Magnets',
+      tool: 'design',
+      rows: { ...rows, tool: 'designer', design: { designId: 'open', session: 1 } },
+    });
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_d" toolMode="designer" links={links} />
+    );
+    expect(linked()).toBeInTheDocument();
+    design.openId = 'another';
+    rerender(<AskAiDecisionRow callId="toolu_d" toolMode="designer" links={{ ...links }} />);
+    expect(linked()).not.toBeInTheDocument();
+  });
+
+  it('lists nothing for a set that did not apply', () => {
+    useAskAiDecisions
+      .getState()
+      .record('toolu_q', { outcome: 'declined', summary: 'Magnets', rows });
+    render(<AskAiDecisionRow callId="toolu_q" toolMode="baseplate" />);
+    expect(screen.queryByText('Magnet holes')).not.toBeInTheDocument();
   });
 });

@@ -13,7 +13,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, ChevronDownIcon, cn } from '@/design-system';
+import {
+  Button,
+  ChevronDownIcon,
+  cn,
+  showFoldProps,
+  showLabelProps,
+  useRevealWithin,
+} from '@/design-system';
 import { useTranslation } from '@/i18n';
 import {
   HELP_JUMP_ANY_EVENT,
@@ -83,10 +90,17 @@ export function MoreDisclosure({
     window.addEventListener(HELP_JUMP_ANY_EVENT, handler);
     return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, handler);
   }, [setOpen]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useRevealWithin(rootRef, () => {
+    if (!open) setOpen(true);
+  });
 
   return (
-    <div className={className}>
-      <div className="flex items-center gap-2">
+    <div ref={rootRef} className={className}>
+      <div
+        className="flex items-center gap-2"
+        {...(label === undefined ? {} : showLabelProps(label, 'more'))}
+      >
         <Button
           variant="ghost"
           type="button"
@@ -125,6 +139,7 @@ export function MoreDisclosure({
         aria-label={label ?? t('common.more')}
         aria-hidden={!open}
         inert={!open ? true : undefined}
+        {...showFoldProps}
         className={cn(
           // `-mx-2 px-2` widens the clip box without moving the content, the
           // same trick Collapsible uses so full-row controls that bleed their

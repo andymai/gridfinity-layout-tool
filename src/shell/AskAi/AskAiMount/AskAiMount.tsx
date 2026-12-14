@@ -5,7 +5,6 @@ import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -14,7 +13,8 @@ import { TabletPanelOverlay, inOtherDialog } from '@/shell/Tablet/TabletPanelOve
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
 import { adapterOf, useAskAiAdapter } from '../adapters';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
-import { findLabelTarget, labelTargetsFor } from '../labelTargets';
+import { labelTargetsFor } from '../labelTargets';
+import { controlFinder } from '../shownControl';
 
 const AskAiChangesLink = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiChangesLink').then(namedExport('AskAiChangesLink'))
@@ -135,11 +135,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
 
   const findControl = useMemo(() => {
     if (variant === 'phone') return undefined;
-    const targets = labelTargetsFor(mode);
-    return (label: string): (() => void) | null => {
-      const target = findLabelTarget(label, targets, (key) => [t(key), getEnglishTranslation(key)]);
-      return target ? () => void jumpToHelpTarget(target) : null;
-    };
+    return controlFinder(labelTargetsFor(mode), (key) => [t(key), getEnglishTranslation(key)]);
   }, [variant, mode, t]);
 
   const { navigateToPlanner: leaveDesigner, navigateToDesigner } = useDesignerRouting();

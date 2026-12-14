@@ -22,7 +22,7 @@ export interface PrinterPresetSelectProps {
 
 const OPTIONS: SelectOption[] = PRINTER_BED_PRESETS.map((preset) => ({
   id: preset.id,
-  name: preset.model,
+  name: `${preset.brand} ${preset.model}`,
   group: preset.brand,
 }));
 

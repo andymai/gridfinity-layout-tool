@@ -15,6 +15,17 @@
 
 // Utilities
 export { cn } from './cn';
+export {
+  REVEAL_EVENT,
+  SHOW_FOLD_ATTR,
+  SHOW_KIND_ATTR,
+  SHOW_LABEL_ATTR,
+  revealControl,
+  showFoldProps,
+  showLabelProps,
+  useRevealWithin,
+  type ShowKind,
+} from './showMe';
 
 // Shared Variants
 export {

@@ -6,7 +6,7 @@
  */
 
 import type { ComponentProps } from 'react';
-import { Stepper } from '@/design-system';
+import { Stepper, showLabelProps } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { InfoDot } from '@/shared/components/InfoDot';
 
@@ -23,7 +23,7 @@ type StepperFieldProps = ComponentProps<typeof Stepper> & {
 export function StepperField({ label, unit, info, infoLabel, ...stepper }: StepperFieldProps) {
   const t = useTranslation();
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1" {...showLabelProps(label, 'row')}>
       <span className="mb-1 flex items-center gap-1.5 text-label text-content-tertiary">
         <span>
           {label}

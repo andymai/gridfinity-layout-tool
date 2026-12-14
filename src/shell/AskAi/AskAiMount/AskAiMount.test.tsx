@@ -71,11 +71,11 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
     return (
       <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
         <textarea aria-label="Your question" ref={(field) => field?.focus()} />
-        {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
+        {findControl?.('Layers') ? 'jumps' : 'plain'}
         <button type="button" onClick={() => onLeave('control')}>
           Show me
         </button>
-        <button type="button" onClick={() => findControl?.('Half-grid mode')?.()}>
+        <button type="button" onClick={() => findControl?.('Layers')?.()}>
           Point at it
         </button>
         <button type="button" onClick={() => onLeave('plan')}>

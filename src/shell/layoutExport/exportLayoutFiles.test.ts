@@ -173,6 +173,9 @@ describe('exportLayoutFiles', () => {
     const files = await zipFiles(await exportLayoutFiles(req));
 
     expect(req.bridge.exportLabelPlates).toHaveBeenCalledTimes(2);
+    for (const [, options] of vi.mocked(req.bridge.exportLabelPlates).mock.calls) {
+      expect(options.v1Channels).toBe(false);
+    }
     expect(Object.keys(files).filter((n) => n.startsWith('labels/'))).toEqual([
       'labels/screws_plates_1.stl',
       'labels/bits_plates_1.stl',

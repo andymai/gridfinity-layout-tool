@@ -24,6 +24,7 @@ import { applyRenameCall, isRenameCall } from '../utils/renameCalls';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
+import { decisionRows } from '../utils/decisionRows';
 
 /** The chat as it is now. Each change gives a new snapshot. */
 export function useAskAiChat(): ChatSnapshot {
@@ -83,6 +84,7 @@ export function useChatBridge(
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
           if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
+          const rows = decisionRows(call, t);
           const result = (await tool.applyChange(call, mutations)) as ProposeDesignChangesData;
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
@@ -91,6 +93,7 @@ export function useChatBridge(
               summary: call.title,
               tool: 'design',
               created: result.created,
+              ...(rows ? { rows } : {}),
             });
           }
           return result;
@@ -118,6 +121,7 @@ export function useChatBridge(
         if (isBaseplateCall(call)) {
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
+          const rows = decisionRows(call, t);
           const result = await applyBaseplateCall(call, mutations, tool?.checkChange);
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
@@ -125,7 +129,7 @@ export function useChatBridge(
               .getState()
               .record(
                 call.id,
-                { outcome: 'applied', summary: call.title },
+                { outcome: 'applied', summary: call.title, ...(rows ? { rows } : {}) },
                 useHistoryStore.getState().past.at(-1)
               );
           }

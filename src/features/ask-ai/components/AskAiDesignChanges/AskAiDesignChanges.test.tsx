@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
-import { registerChangeOwner } from '../../adapter';
+import { registerChangeOwner, registerDesignOnScreen } from '../../adapter';
 import type { ChangeBuild } from '../../adapter';
 import type { DesignCallData, DesignPlan } from '../../utils/designCalls';
 import { AskAiDesignChanges } from './AskAiDesignChanges';
@@ -9,6 +9,7 @@ import { AskAiDesignChanges } from './AskAiDesignChanges';
 const owner = {
   build: null as ChangeBuild | null,
   error: null as string | null,
+  openId: 'd1' as string | null,
   listeners: new Set<() => void>(),
   set(build: ChangeBuild | null, error: string | null = null) {
     this.build = build;
@@ -25,6 +26,13 @@ registerChangeOwner('design', {
   buildError: () => owner.error,
   canUndo: () => false,
   undo: () => undefined,
+});
+registerDesignOnScreen({
+  subscribe: (listener) => {
+    owner.listeners.add(listener);
+    return () => owner.listeners.delete(listener);
+  },
+  shows: (design) => design.designId === owner.openId,
 });
 
 const PLAN: DesignPlan = { resize: 2, locked: 1, unlink: 0, variantBins: 3, collab: false };
@@ -254,5 +262,35 @@ describe('AskAiDesignChanges', () => {
     expect(screen.getByText('Height')).toBeInTheDocument();
     expect(screen.getByText(/^Add a Circle, 66 × 66 mm/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
+  });
+});
+
+describe('AskAiDesignChanges with links', () => {
+  const onShowMe = vi.fn();
+  const links = {
+    showMe: { showMe: (label: string) => label === 'Height', title: 'Show this control' },
+    onShowMe,
+  };
+  const height = (): HTMLElement | null => screen.queryByRole('button', { name: /Height/ });
+
+  it('links a setting only while the designer shows the design of the change', () => {
+    owner.openId = 'd1';
+    render(<AskAiDesignChanges call={call()} previewing links={links} />);
+    fireEvent.click(screen.getByRole('button', { name: /Height/ }));
+    expect(onShowMe).toHaveBeenCalledWith('Height');
+    act(() => {
+      owner.openId = 'd2';
+      owner.set(null);
+    });
+    expect(height()).not.toBeInTheDocument();
+    expect(screen.getByText('Height')).toBeInTheDocument();
+  });
+
+  it('keeps the settings of a new design plain', () => {
+    owner.openId = 'd1';
+    render(
+      <AskAiDesignChanges call={call({ target: 'new', name: 'Spare' })} previewing links={links} />
+    );
+    expect(height()).not.toBeInTheDocument();
   });
 });

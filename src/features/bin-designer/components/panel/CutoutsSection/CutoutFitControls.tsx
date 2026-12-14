@@ -15,7 +15,7 @@ import {
   maxEntryChamfer,
 } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
-import { Stepper } from '@/design-system';
+import { Stepper, showLabelProps } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
 import type { FitCue } from './cutoutSectionVisibility';
 import { EntryProfileToggle } from './EntryProfileToggle';
@@ -133,7 +133,12 @@ function FitStepRow({
 }: FitStepRowProps) {
   const clampFit = (v: number): number => clamp(Number(v.toFixed(3)), min, max);
   return (
-    <div className="flex items-center justify-between gap-2" title={info} {...cueHandlers}>
+    <div
+      className="flex items-center justify-between gap-2"
+      title={info}
+      {...showLabelProps(label, 'row')}
+      {...cueHandlers}
+    >
       <span className="text-xs text-content-secondary">
         {label}
         <span className="ml-1 text-content-tertiary">{unit}</span>
