@@ -1,0 +1,54 @@
+src/features/ask-ai/utils/changeGroups.ts
+  s_670b01b60ad472::t_96fd13acf2174d 36,100,150-152,210-215
+  s_670b01b60ad472::t_62f4a712b8fd15 216
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.tsx
+  s_670b01b60ad472::t_96fd13acf2174d 36-39,174-183
+api/_lib/mcp/editTools.test.ts
+  s_670b01b60ad472::t_28c279a70ebd59 307-314
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_670b01b60ad472::t_38df9486acff66 368-394,970
+api/_lib/docsAsk/tools.ts
+  s_670b01b60ad472::t_3b4ea6b8ad9aec 143
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.test.tsx
+  s_670b01b60ad472::t_38df9486acff66 186-199
+api/_lib/mcp/proposalTools.ts
+  s_670b01b60ad472::t_3b4ea6b8ad9aec 53
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_670b01b60ad472::t_38df9486acff66 356-378
+src/core/cqrs/changeSet/simulate.ts
+  s_670b01b60ad472::t_79108c4c7516fb 25,41-42,170-172,447-457
+  s_670b01b60ad472::t_1d3757bac0be5f 458
+src/core/cqrs/changeSet/schema.ts
+  s_670b01b60ad472::t_79108c4c7516fb 12-13,118-127
+src/shell/AskAi/adapters/layoutPreview.test.ts
+  s_670b01b60ad472::t_38df9486acff66 166-170
+api/_lib/docsAsk/toolDescriptions.test.ts
+  s_670b01b60ad472::t_28c279a70ebd59 200-206
+api/_lib/mcp/editTools.ts
+  s_670b01b60ad472::t_3b4ea6b8ad9aec 113
+src/features/ask-ai/utils/changePreview.ts
+  s_670b01b60ad472::t_96fd13acf2174d 217-218
+apps/docs/getting-started/ask-ai.md
+  s_670b01b60ad472::t_28c279a70ebd59 69
+src/core/cqrs/changeSet/simulate.test.ts
+  s_670b01b60ad472::t_b211d9b8657e05 463-464,467-546
+  s_670b01b60ad472::t_3a2e927b689ed2 460-462
+  s_670b01b60ad472::t_47536e7e2b8a2b 465-466
+  s_670b01b60ad472::t_a07fcd0a825ec0 459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef6f83a07814ad93332148f9f6d71edc2aaf3626",
+  "prompts": {},
+  "sessions": {
+    "s_670b01b60ad472": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d811d3c3-f82c-4452-b536-2f882b829ea8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
