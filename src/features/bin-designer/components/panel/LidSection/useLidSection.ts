@@ -776,6 +776,7 @@ export function useLidSection() {
   );
 
   const mateClearanceMm = lid.mateClearanceMm ?? 0;
+  const [mateClearanceResyncs, setMateClearanceResyncs] = useState(0);
   const setMateClearance = useCallback(
     (value: number) => {
       const clamped = Math.min(
@@ -786,6 +787,7 @@ export function useLidSection() {
         Math.round(
           Math.round(clamped / LID_MATE_CLEARANCE_STEP_MM) * LID_MATE_CLEARANCE_STEP_MM * 100
         ) / 100;
+      if (snapped !== value) setMateClearanceResyncs((n) => n + 1);
       if (snapped === mateClearanceMm) return;
       updateLid({ mateClearanceMm: snapped > 0 ? snapped : undefined });
     },
@@ -910,6 +912,7 @@ export function useLidSection() {
       hingeFitStep: LID_HINGE_FIT_STEP_MM,
       showMateClearance: lidTakesMateClearance(lid),
       mateClearanceMm,
+      mateClearanceSyncKey: mateClearanceResyncs,
       mateClearanceMin: LID_MATE_CLEARANCE_MIN_MM,
       mateClearanceMax: LID_MATE_CLEARANCE_MAX_MM,
       mateClearanceStep: LID_MATE_CLEARANCE_STEP_MM,

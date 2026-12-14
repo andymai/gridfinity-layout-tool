@@ -137,6 +137,7 @@ export function LidAdvancedFields({
               label={t('binDesigner.lid.mateClearance')}
               unit="mm"
               value={state.mateClearanceMm}
+              syncKey={state.mateClearanceSyncKey}
               onChange={handlers.setMateClearance}
               onStep={(delta) =>
                 handlers.setMateClearance(state.mateClearanceMm + delta * state.mateClearanceStep)

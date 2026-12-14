@@ -224,6 +224,26 @@ describe('LidAdvancedFields', () => {
       expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBeUndefined();
     });
 
+    it('shows the snapped value when a typed entry snaps back to the stored one', () => {
+      seed({ attachment: 'magnetic', mateClearanceMm: 0.1 });
+      openFields();
+      const field = screen.getByLabelText(ARIA);
+      fireEvent.change(field, { target: { value: '0.12' } });
+      fireEvent.blur(field);
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.1);
+      expect(field).toHaveValue(0.1);
+    });
+
+    it('shows the clamped value when a typed entry above the max meets a stored max', () => {
+      seed({ attachment: 'hinge', mateClearanceMm: 0.3 });
+      openFields();
+      const field = screen.getByLabelText(ARIA);
+      fireEvent.change(field, { target: { value: '0.9' } });
+      fireEvent.blur(field);
+      expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.3);
+      expect(field).toHaveValue(0.3);
+    });
+
     it('steps by 0.05 mm without float noise', () => {
       vi.useFakeTimers();
       seed({ attachment: 'magnetic', mateClearanceMm: 0.1 });
