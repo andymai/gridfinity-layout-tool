@@ -23,8 +23,8 @@ graph TB
 
 - `components/BaseplatePage/BaseplateQuickstartCard.tsx` — one-time first-run orientation card
   (desktop/tablet only) over the shared `QuickstartCard` shell; flags + edit auto-dismiss in
-  `hooks/useBaseplateFirstRun.ts`, one-time post-export planner toast in
-  `hooks/useBaseplatePlannerBridge.ts`
+  `hooks/useBaseplateFirstRun.ts`. After an export, the success view offers to place bins in the
+  same drawer while `utils/placeBinsOffer.ts` allows it
 - `hooks/useBaseplateGeneration.ts` — three-tier lifecycle: synchronous direct-mesh preview (~11ms), optional Manifold draft refinement, async BREP swap once the WASM bridge is ready; epoch-based stale detection
 - `hooks/useBaseplateExport.ts` — export pipeline: single-piece or parallel split with ZIP packaging. The unstacked split ZIP holds **one file per physical drawer slot**, named by grid label (`baseplate_A1.stl`, …), so importing the whole ZIP into a slicer drops in every piece with nothing to duplicate by hand. Identical shapes are still generated once (`groupPiecesByFingerprint`) and the single mesh buffer is reused for each slot — dedup is a generation optimization, not a user-visible artifact. When stack printing is on, bakes real stacked geometry per physical stack instead (see Stack printing)
 - `components/BaseplateSelector.tsx` — header identity: the active design's name (click to rename) + a button opening the library. **No Save / Save As / New** — see "Design management" below

@@ -75,6 +75,39 @@ describe('ExportSupportPrompt', () => {
     expect(screen.getByText('export.support.redditImpact')).toBeInTheDocument();
   });
 
+  it('shows the next step above the support ask', () => {
+    render(
+      <ExportSupportPrompt
+        fileName="x.stl"
+        onDone={vi.fn()}
+        source="baseplate_export"
+        nextStep={<p>next step</p>}
+      />
+    );
+
+    const next = screen.getByText('next step');
+    const pitch = screen.getByText('export.support.pitch');
+    expect(next.compareDocumentPosition(pitch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('leaves out the support ask when it is not due, and keeps Done', () => {
+    render(
+      <ExportSupportPrompt
+        fileName="x.stl"
+        onDone={vi.fn()}
+        source="baseplate_export"
+        nextStep={<p>next step</p>}
+        showSupport={false}
+      />
+    );
+
+    expect(screen.getByText('next step')).toBeInTheDocument();
+    expect(screen.queryByText('export.support.pitch')).not.toBeInTheDocument();
+    expect(screen.queryByText('header.supportOnKofi')).not.toBeInTheDocument();
+    expect(screen.queryByText('export.support.freeWays')).not.toBeInTheDocument();
+    expect(screen.getByText('common.done')).toBeInTheDocument();
+  });
+
   it('calls onDone when Done is clicked', () => {
     const onDone = vi.fn();
     render(<ExportSupportPrompt fileName="x.stl" onDone={onDone} source="bin_designer_export" />);

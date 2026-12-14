@@ -37,15 +37,6 @@ describe('useBaseplateFirstRun', () => {
       method: 'got_it',
     });
   });
-
-  it('offers the planner bridge until marked seen', () => {
-    const { result } = renderHook(() => useBaseplateFirstRun());
-    expect(result.current.shouldOfferPlannerBridge).toBe(true);
-
-    act(() => result.current.markPlannerBridgeSeen());
-
-    expect(result.current.shouldOfferPlannerBridge).toBe(false);
-  });
 });
 
 describe('dismissBaseplateQuickstartOnEdit', () => {

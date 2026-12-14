@@ -82,7 +82,7 @@ When the plate splits, a <Ui k="baseplate.connectors.label" /> option shows in t
 
 A split plate comes as one ZIP file. It holds one file for each piece, named with the piece label, and a print guide. Print each piece flat on the bed, with no supports.
 
-After your first export, a message says <Ui k="baseplate.plannerBridge.message" />. Click <Ui k="baseplate.plannerBridge.action" /> to go back to your drawer layout.
+After the export, if your layout has no bins yet, the Export window shows <Ui k="baseplate.exportBridge.action" />. Click it to open the layout editor, which has the same drawer size, and place your bins there.
 
 ## Next steps
 
