@@ -33,7 +33,7 @@ On a phone, tap <Ui k="mobile.settings" /> in the header. The same controls are 
 
 ## Set the size in grid units
 
-Use the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. They count in grid units, and one **grid unit** (one Gridfinity cell) is 42 mm by default. Width runs from left to right. Depth runs from the front of the drawer to the back.
+Use the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. They count in grid units, and one **grid unit** (one Gridfinity cell) is 42 mm by default. Width runs from left to right. Depth runs from the front of the drawer to the back. The layout editor shows the front of the drawer at the bottom of the grid.
 
 - Each step adds or removes one grid unit. With <Ui k="sidebar.halfBinMode" /> on, each step is half a unit.
 - You can also type a value. A value that ends in .5 turns on half-grid mode.
