@@ -59,7 +59,7 @@ export const INSPIRATION_LAYOUTS: InspirationLayout[] = [
     'spice-drawer',
   ]),
   // Hobby - Craft (paint, brush, glue tracked)
-  ...pickLayouts(HOBBY_LAYOUTS, ['craft-supplies', 'art-station', 'sewing-kit']),
+  ...pickLayouts(HOBBY_LAYOUTS, ['craft-supplies', 'art-station', 'sewing-kit', 'card-collection']),
   // Personal (key, coin, flashlight, glasses, watch, medication, jewelry tracked)
   ...pickLayouts(PERSONAL_LAYOUTS, [
     'edc-drawer',

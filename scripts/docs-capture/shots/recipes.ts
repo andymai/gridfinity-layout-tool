@@ -2078,6 +2078,108 @@ const toolsHero: Shot = {
   },
 };
 
+const CARD_CAT = [
+  { name: 'Decks', color: '#f87171' },
+  { name: 'Collection', color: '#38bdf8' },
+  { name: 'Extras', color: '#e2e8f0' },
+];
+
+/** The recipe's 385 x 260 x 110 mm drawer: eight 2 x 3 card bins and three small bins, all 6u. */
+const CARD_DRAWER: LinkedLayout = {
+  name: 'Card drawer',
+  width: 9,
+  depth: 6,
+  height: 15.71,
+  measuredMm: { width: 385, depth: 260, height: 110 },
+  categories: CARD_CAT,
+  layers: [{ name: 'Layer 1', height: 6 }],
+  bins: [
+    ...['Deck A', 'Deck B', 'Deck C', 'Deck D'].map((label, i) => ({
+      x: i * 2,
+      y: 0,
+      w: 2,
+      d: 3,
+      h: 6,
+      label,
+      cat: 'Decks',
+      design: 'card',
+    })),
+    ...['Rares', 'Trades', 'Bulk', 'New cards'].map((label, i) => ({
+      x: i * 2,
+      y: 3,
+      w: 2,
+      d: 3,
+      h: 6,
+      label,
+      cat: 'Collection',
+      design: 'card',
+    })),
+    ...['Dice', 'Tokens', 'Counters'].map((label, i) => ({
+      x: 8,
+      y: i * 2,
+      w: 1,
+      d: 2,
+      h: 6,
+      label,
+      cat: 'Extras',
+      design: 'dice',
+    })),
+  ],
+};
+
+const CARD_BIN: Params = {
+  width: 2,
+  depth: 3,
+  height: 6,
+  label: { enabled: true, edges: 'front' },
+};
+
+const CARD_DESIGNS = {
+  card: { name: 'Card bin', params: CARD_BIN },
+  dice: { name: 'Dice bin', params: { ...CARD_BIN, width: 1, depth: 2 } },
+};
+
+const cardDrawerHero: Shot = {
+  id: 'recipes-trading-card-drawer-hero',
+  kind: 'still',
+  viewport: HERO_VIEW,
+  async take(s) {
+    await openLinkedLayout(s, CARD_DRAWER, CARD_DESIGNS);
+    await expandPreview(s);
+    await waitLinkedMeshes(s, 11);
+    await s.dismissToasts();
+    // From the front and above, so the captions on the front tabs read.
+    await dragView(s, [720, 420], 90, 25);
+    await fitBins(s, HERO_BINS);
+    await s.still(HERO_CROP);
+  },
+};
+
+const cardFrontTab: Shot = {
+  id: 'recipes-trading-card-drawer-front-tab',
+  kind: 'still',
+  async take(s) {
+    const ids = await openLinkedLayout(s, CARD_DRAWER, CARD_DESIGNS);
+    await openDesign(s, ids.card);
+    const tabs = s.page.getByText(label('binDesigner.labelTabs'), { exact: true }).first();
+    await scrollPanel(s, tabs, 150);
+    const placement = s.page
+      .getByRole('button', { name: new RegExp(`^${label('binDesigner.labelPlacementGroup')}`) })
+      .first();
+    await placement.click();
+    await s.ui.warm(10);
+    const edges = s.page.getByRole('group', { name: label('binDesigner.tabEdges'), exact: true });
+    const top = (await s.box(tabs)).y - 14;
+    const bottom = (await s.box(edges)).y + (await s.box(edges)).height + 14;
+    const height = bottom - top;
+    // High over the front wall, so the view looks down onto the tab.
+    await dragView(s, await grip(s), 0, 110);
+    await placePart(s, { x: PANEL_EDGE + 70, y: top + 40, width: 400, height: height - 80 });
+    await s.ui.hideCursor();
+    await s.still({ x: 0, y: top, width: PANEL_EDGE + 540, height });
+  },
+};
+
 export const RECIPES: readonly Shot[] = [
   screwDrawerHero,
   screwDrawKinds,
@@ -2105,4 +2207,6 @@ export const RECIPES: readonly Shot[] = [
   toolsFingerAccess,
   toolsFitTest,
   toolsHero,
+  cardDrawerHero,
+  cardFrontTab,
 ];

@@ -388,10 +388,62 @@ function createSewingKit(): InspirationLayout {
   });
 }
 
+function createCardCollection(): InspirationLayout {
+  const categories = [
+    createCategory('Decks', '#f87171'),
+    createCategory('Collection', '#38bdf8'),
+    createCategory('Extras', '#e2e8f0'),
+  ];
+  // A sleeved card stands 98 mm tall on the floor of a bin, so the drawer
+  // needs 15u (105 mm), and a 6u rim leaves more than half of it to grip.
+  const layer = createLayer('Layer 1', 6);
+
+  const row = (labels: readonly string[], y: number, categoryId: string) =>
+    labels.map((label, i) =>
+      createBin(i * 2, y, 2, 3, { layerId: layer.id, categoryId, label, height: 6 })
+    );
+
+  const bins = [
+    ...row(['Deck A', 'Deck B', 'Deck C', 'Deck D'], 0, categories[0].id),
+    ...row(['Rares', 'Trades', 'Bulk', 'New cards'], 3, categories[1].id),
+    ...['Dice', 'Tokens', 'Counters'].map((label, i) =>
+      createBin(8, i * 2, 1, 2, {
+        layerId: layer.id,
+        categoryId: categories[2].id,
+        label,
+        height: 6,
+      })
+    ),
+  ];
+
+  const layout: Layout = {
+    version: '1.0',
+    name: 'Card Collection',
+    drawer: { width: gridUnits(9), depth: gridUnits(6), height: heightUnits(15) },
+    printBedSize: mm(256),
+    gridUnitMm: mm(42),
+    heightUnitMm: mm(7),
+    categories,
+    layers: [layer],
+    bins,
+  };
+
+  return buildInspirationLayout(layout, {
+    id: 'card-collection',
+    name: 'Card Collection',
+    theme: 'hobby',
+    description:
+      'Trading cards stand on their short edge in rows two units wide, sleeved or not, with more than half of each card above the rim. Small bins hold dice, tokens and counters.',
+    shortDescription: 'Trading card decks and sorted cards, with dice and tokens',
+    tags: ['hobby', 'cards', 'trading-cards', 'tcg', 'games'],
+  });
+}
+
 export const HOBBY_LAYOUTS: InspirationLayout[] = [
   create3DPrintingSupplies(),
   createMakerStation(),
   createCraftSupplies(),
   createArtStation(),
   createSewingKit(),
+  createCardCollection(),
 ];
