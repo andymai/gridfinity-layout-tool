@@ -38,7 +38,11 @@ function helpJumpEvent(surface: string, detail: HelpJumpEventDetail): CustomEven
 const FOCUSABLE_SELECTOR =
   'button, input, select, textarea, a[href], [role="button"], [tabindex]:not([tabindex="-1"])';
 
-function findFocusTarget(el: HTMLElement): HTMLElement {
+export function isFocusable(el: Element): boolean {
+  return el.matches(FOCUSABLE_SELECTOR);
+}
+
+export function findFocusTarget(el: HTMLElement): HTMLElement {
   // The marker often wraps the control (e.g., a div around <PrintBedInput>),
   // so look inside before walking outward.
   const descendant =
@@ -114,19 +118,49 @@ export async function jumpToHelpTarget(target: HelpTarget): Promise<boolean> {
   const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;
   const element = await waitForElement(selector);
   if (!element) return false;
+  pointAt(element);
+  return true;
+}
 
+/** Scrolls to an element, focuses its control, and pulses it once. */
+export function pointAt(element: HTMLElement, focus: HTMLElement = findFocusTarget(element)): void {
   element.scrollIntoView({ block: 'center', behavior: 'smooth' });
-
-  const focusTarget = findFocusTarget(element);
-  focusTarget.focus({ preventScroll: true });
+  focus.focus({ preventScroll: true });
 
   element.classList.remove(PULSE_CLASS);
   // Force reflow so the animation re-triggers on rapid successive jumps.
   void element.offsetWidth;
   element.classList.add(PULSE_CLASS);
   window.setTimeout(() => element.classList.remove(PULSE_CLASS), PULSE_DURATION_MS);
+}
 
-  return true;
+/** Resolves true once no closed region hides the element, or false at the timeout. */
+export function waitUntilShown(
+  element: HTMLElement,
+  { timeoutMs = DEFAULT_TIMEOUT_MS }: { timeoutMs?: number } = {}
+): Promise<boolean> {
+  const shown = (): boolean => element.isConnected && isTargetReady(element);
+  if (shown()) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (!shown()) return;
+      observer.disconnect();
+      clearTimeout(timer);
+      resolve(true);
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['inert', 'hidden'],
+    });
+
+    const timer = window.setTimeout(() => {
+      observer.disconnect();
+      resolve(false);
+    }, timeoutMs);
+  });
 }
 
 export function helpJumpEventName(surface: string): string {

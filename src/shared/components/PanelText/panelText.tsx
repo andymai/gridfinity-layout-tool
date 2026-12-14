@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { RulerIcon } from '@/design-system/Icon';
 import { cn } from '@/design-system/cn';
+import { showLabelProps } from '@/design-system/showMe';
 import { useTranslation } from '@/i18n';
 import { InfoDot, LabelInfo } from '@/shared/components/InfoDot';
 
@@ -32,7 +33,7 @@ export function Hint({ children, info }: { children: string; info?: ReactNode })
  */
 export function FieldLabel({ children, info }: { children: string; info?: ReactNode }) {
   return (
-    <div className="mb-1 flex items-center gap-1.5">
+    <div className="mb-1 flex items-center gap-1.5" {...showLabelProps(children, 'row')}>
       <span className="text-label text-content-secondary">{children}</span>
       {info !== undefined && <LabelInfo label={children}>{info}</LabelInfo>}
     </div>
@@ -77,19 +78,21 @@ export function SubHeader({
   /** Placement only (spacing, sticky); the type styles are the point of the component. */
   className?: string;
 }) {
+  const marker = showLabelProps(children, 'group');
   const label = (
     <Tag
       className={cn(
         'block text-label font-semibold uppercase tracking-wider text-content-tertiary',
         info === undefined && className
       )}
+      {...(info === undefined ? marker : {})}
     >
       {children}
     </Tag>
   );
   if (info === undefined) return label;
   return (
-    <div className={cn('flex items-center gap-1.5', className)}>
+    <div className={cn('flex items-center gap-1.5', className)} {...marker}>
       {label}
       <LabelInfo label={children}>{info}</LabelInfo>
     </div>

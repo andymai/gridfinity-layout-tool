@@ -1,4 +1,8 @@
 import type { FeatureHelpEntry, HelpRoute, HelpTarget } from '@/shared/help/helpEntry';
+import {
+  DESIGNER_CONTROL_SEARCH,
+  DESIGNER_OPTION_RECORDS,
+} from '@/features/bin-designer/search/designerControlRegistry';
 import { getAllHelpEntries } from '@/shell/Modals/HelpModal/helpEntryAggregator';
 
 /**
@@ -24,25 +28,44 @@ export interface LabelTarget {
   readonly target: HelpTarget;
 }
 
+/** The designer's settings search: each section by its title, and each option by its label. */
+function designerLabelTargets(): LabelTarget[] {
+  const at = (controlId: string): HelpTarget => ({ surface: 'binDesigner', controlId });
+  return [
+    ...DESIGNER_CONTROL_SEARCH.map((s) => ({ key: s.titleKey, target: at(s.controlId) })),
+    ...DESIGNER_OPTION_RECORDS.map((o) => ({ key: o.labelKey, target: at(o.section) })),
+  ];
+}
+
 /**
- * Every label key with a target in a tool: its help entries, and for the
- * layout editor the table above too.
+ * Every label key with a target in a tool: its help entries, and the table
+ * above for the layout editor or the settings search for the designer.
  */
 export function labelTargetsFor(tool: HelpRoute): LabelTarget[] {
   const entries = getAllHelpEntries(tool).filter(
     (entry): entry is FeatureHelpEntry => entry.kind === 'feature'
   );
-  return [
+  const all = [
     ...(tool === 'layout'
       ? Object.entries(LAYOUT_LABEL_TARGETS).map(([key, target]) => ({ key, target }))
       : []),
     ...entries.map((entry) => ({ key: entry.titleKey, target: entry.target })),
+    ...(tool === 'designer' ? designerLabelTargets() : []),
   ];
+  // A help entry can name a row inside the section that the search names, so
+  // the first and finer target of a key wins.
+  const seen = new Set<string>();
+  return all.filter(({ key }) => !seen.has(key) && Boolean(seen.add(key)));
 }
 
-const normal = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-const sameTarget = (a: HelpTarget, b: HelpTarget): boolean =>
-  a.surface === b.surface && a.controlId === b.controlId;
+export const normalLabel = (text: string): string =>
+  text
+    .trim()
+    .replace(/\s*[:：]$/u, '')
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase();
+// One marker per control, so two surfaces that name one marker name one control.
+const sameTarget = (a: HelpTarget, b: HelpTarget): boolean => a.controlId === b.controlId;
 
 /**
  * The one target that a label names, by its text in the app's language or
@@ -53,11 +76,11 @@ export function findLabelTarget(
   targets: readonly LabelTarget[],
   textOf: (key: string) => readonly (string | undefined)[]
 ): HelpTarget | null {
-  const wanted = normal(label);
+  const wanted = normalLabel(label);
   if (wanted === '') return null;
   let found: HelpTarget | null = null;
   for (const { key, target } of targets) {
-    if (!textOf(key).some((text) => text !== undefined && normal(text) === wanted)) continue;
+    if (!textOf(key).some((text) => text !== undefined && normalLabel(text) === wanted)) continue;
     if (found && !sameTarget(found, target)) return null;
     found = target;
   }

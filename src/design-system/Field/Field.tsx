@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import type { ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../cn';
+import { showLabelProps } from '../showMe';
 import { sizeText } from '../variants';
 
 const fieldLabelVariants = cva(sizeText.sm, {
@@ -93,7 +94,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
     const errorId = htmlFor ? `${htmlFor}-error` : undefined;
 
     return (
-      <div ref={ref} className={className}>
+      <div ref={ref} className={className} {...showLabelProps(label, 'row')}>
         <div className={cn('flex items-center justify-between', 'mb-1')}>
           {htmlFor ? (
             <label htmlFor={htmlFor} className={labelClassName}>

@@ -10,6 +10,7 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { cn } from '../cn';
+import { showLabelProps } from '../showMe';
 import { controlHeights } from '../variants';
 import { evaluateNumberExpression } from './numberExpression';
 
@@ -293,6 +294,7 @@ export function NumberField({
 
   return (
     <div
+      {...showLabelProps(label, 'row')}
       className={cn(
         'flex items-center rounded border border-stroke-subtle bg-surface-elevated text-left transition-[box-shadow] duration-500',
         controlHeights[size],

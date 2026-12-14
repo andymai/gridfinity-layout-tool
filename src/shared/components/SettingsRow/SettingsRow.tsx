@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { showLabelProps } from '@/design-system';
 import { LabelInfo } from '@/shared/components/InfoDot';
 
 interface SettingsRowProps {
@@ -35,7 +36,7 @@ export function SettingsRow({
   const gapClass = isMobile ? 'gap-2' : 'gap-1';
 
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between" {...showLabelProps(label, 'row')}>
       <div className="flex items-center gap-1.5">
         {htmlFor ? (
           <label htmlFor={htmlFor} className={labelClass}>

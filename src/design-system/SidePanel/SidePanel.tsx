@@ -18,6 +18,7 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../cn';
+import { showFoldProps, useRevealWithin } from '../showMe';
 import { IconButton } from '../IconButton';
 import { Tooltip } from '../Tooltip';
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from '../Icon';
@@ -215,6 +216,10 @@ function SidePanelRoot({
   const borderSide = side === 'right' ? 'border-l' : 'border-r';
   const CollapseIcon = side === 'right' ? ChevronDoubleLeftIcon : ChevronDoubleRightIcon;
   const toggle = yielded ? yielded.onToggle : toggleCollapsed;
+  const contentRef = useRef<HTMLDivElement>(null);
+  useRevealWithin(contentRef, () => {
+    if (yielded && !yielded.shown) yielded.onToggle();
+  });
 
   const rail = (
     <>
@@ -325,7 +330,9 @@ function SidePanelRoot({
         )}
         {/* One element at one place in every state, so the children stay mounted. */}
         <div
+          ref={contentRef}
           hidden={railed}
+          {...showFoldProps}
           className={railed ? undefined : yielded ? 'flex min-h-0 flex-1 flex-col' : 'contents'}
         >
           {children}

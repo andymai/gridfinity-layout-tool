@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { showFoldProps, useRevealWithin } from '../showMe';
 import { useTabsContext } from './Tabs';
 
 const FOCUSABLE_SELECTOR = [
@@ -65,6 +66,12 @@ export function TabsPanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const [hasFocusable, setHasFocusable] = useState(false);
   const isActive = tabId === activeTab;
+  const tabButtonId = `${idPrefix}-tab-${tabId}`;
+  // The panel does not own the active tab, so it selects itself the way a
+  // reader does: with its own tab button.
+  useRevealWithin(panelRef, () => {
+    if (!isActive) document.getElementById(tabButtonId)?.click();
+  });
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -79,8 +86,9 @@ export function TabsPanel({
       ref={panelRef}
       role="tabpanel"
       id={`${idPrefix}-panel-${tabId}`}
-      aria-labelledby={`${idPrefix}-tab-${tabId}`}
+      aria-labelledby={tabButtonId}
       hidden={!isActive}
+      {...(keepMounted ? showFoldProps : {})}
       tabIndex={hasFocusable ? undefined : 0}
       className={className}
     >
