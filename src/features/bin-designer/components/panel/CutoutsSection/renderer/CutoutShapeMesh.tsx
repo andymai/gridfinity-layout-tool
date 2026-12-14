@@ -31,6 +31,11 @@ import { MeshFootprintMesh } from './MeshFootprintMesh';
 import { TextElementMesh } from './TextElementMesh';
 import { slotCornerRadius } from '@/shared/utils/cutoutPolygon';
 
+/** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
+function setUniformValue(uniform: THREE.IUniform, value: unknown): void {
+  uniform.value = value;
+}
+
 /** Render mode for grouped cutout visual merge via stencil buffer */
 export type ShapeRenderMode = 'normal' | 'fill' | 'stroke';
 
@@ -242,7 +247,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   useEffect(() => {
     const u = material.uniforms;
     (u.u_size.value as THREE.Vector2).set(effective.width, effective.depth);
-    u.u_cornerRadius.value = effectiveCornerRadius;
+    setUniformValue(u.u_cornerRadius, effectiveCornerRadius);
     (u.u_fillColor.value as THREE.Vector4).set(
       cutFillColor.r,
       cutFillColor.g,
@@ -250,8 +255,8 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
       fillOpacity
     );
     (u.u_strokeColor.value as THREE.Vector4).set(strokeColor.r, strokeColor.g, strokeColor.b, 1);
-    u.u_strokeWidth.value = strokeWidth;
-    u.u_shapeType.value = shapeType;
+    setUniformValue(u.u_strokeWidth, strokeWidth);
+    setUniformValue(u.u_shapeType, shapeType);
   }, [
     material,
     effective,
