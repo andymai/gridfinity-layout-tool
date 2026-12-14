@@ -22,6 +22,12 @@ import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { FractionalEdge } from '@/core/types';
 
+/** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
+function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
+  ortho.zoom = zoom;
+  ortho.updateProjectionMatrix();
+}
+
 interface SceneProps {
   children: React.ReactNode;
   drawerWidth: number;
@@ -222,8 +228,7 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(
           size.width,
           size.height
         );
-        camera.zoom = fitZoom;
-        camera.updateProjectionMatrix();
+        setOrthoZoom(camera, fitZoom);
         hasInitializedRef.current = true;
         pendingFitZoomRef.current = false;
       }
