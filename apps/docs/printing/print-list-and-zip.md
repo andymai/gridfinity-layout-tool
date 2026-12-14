@@ -103,7 +103,7 @@ my-drawer.zip
 - **manifest.txt** lists each bin file with its design, size, quantity and estimate. It also lists the bins that the export skipped.
 - **bins/** has one file for each design, not one for each bin. Print each file as many times as the manifest says. In STL, the lid, dividers and other parts are separate files. In STEP, they are in the same file as the bin.
 - A bin that is too large for the bed gets its own folder, with one file for each piece. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> stays one file.
-- **labels/** has the swappable label plates, packed onto sheets of your bed size. To export the plates of one bin, see [Export the plates](../designer/label-plates#export-the-plates).
+- **labels/** has the swappable label plates, packed onto sheets of your bed size. Designs with the same text style share sheets, and each design keeps its own text size. In a 3MF export, the plate colors must match too. When two or more designs have plates, the Export window shows <Ui k="layoutExport.labelSheets.perDesign" />. Select it to print each design on its own sheets. To export the plates of one bin, see [Export the plates](../designer/label-plates#export-the-plates).
 - **baseplate/** has the plate files, the print guide and the assembly map. See [Split for your print bed](../baseplates/splitting).
 
 Two bins of one design can need different files. A bin that extends into the drawer margin gets a name that ends in its grid position, such as `_pos2-0`. The manifest lists where each of those files goes. A bin that prints its layout label gets that label in its file name. If two files get the same name, the second one ends in `-2`.

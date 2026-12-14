@@ -167,20 +167,55 @@ describe('buildLayoutManifest', () => {
       base({
         labels: [
           {
-            designName: 'Hardware',
             sheetPaths: ['labels/hardware_plates_1.stl'],
-            plates: [
-              { widthU: 1, text: 'SCREWS', quantity: 2 },
-              { widthU: 2, text: '', quantity: 1 },
+            designs: [
+              {
+                designName: 'Hardware',
+                plates: [
+                  { widthU: 1, text: 'SCREWS', quantity: 2 },
+                  { widthU: 2, text: '', quantity: 1 },
+                ],
+              },
             ],
           },
         ],
       })
     );
     expect(text).toContain('Label plates');
-    expect(text).toContain('labels/hardware_plates_1.stl');
+    expect(text).toContain('  Design: Hardware\n    labels/hardware_plates_1.stl');
     expect(text).toContain('2\u00d7 1U "SCREWS"');
     expect(text).toContain('1\u00d7 2U (blank)');
+  });
+
+  it('lists each design under the sheets it shares', () => {
+    const text = buildLayoutManifest(
+      base({
+        labels: [
+          {
+            sheetPaths: ['labels/label-plates_1.stl'],
+            designs: [
+              { designName: 'Hardware', plates: [{ widthU: 1, text: 'SCREWS', quantity: 2 }] },
+              {
+                designName: 'Bits',
+                plates: [{ widthU: 1, text: 'HEX', quantity: 1 }],
+                oversizedCount: 1,
+              },
+            ],
+          },
+        ],
+      })
+    );
+    expect(text).toContain(
+      [
+        '  Sheets for 2 designs:',
+        '    labels/label-plates_1.stl',
+        '    Design: Hardware',
+        '      2\u00d7 1U "SCREWS"',
+        '    Design: Bits',
+        '      1\u00d7 1U "HEX"',
+        '      1 plate skipped (wider than the print bed).',
+      ].join('\n')
+    );
   });
 
   it('omits the label plates section when absent', () => {

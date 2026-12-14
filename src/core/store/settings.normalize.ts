@@ -10,6 +10,7 @@ import {
   STL_SEARCH_CONSTRAINTS,
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_SETTINGS,
+  LABEL_SHEET_MODES,
   START_IN_OPTIONS,
 } from './settings.types';
 import type { Category } from '@/core/types';
@@ -182,6 +183,9 @@ export function loadSettings(): UserSettings {
       startIn:
         START_IN_OPTIONS.find((option) => option === parsed.startIn) ?? DEFAULT_SETTINGS.startIn,
       splitMode: isSplitMode(parsed.splitMode) ? parsed.splitMode : DEFAULT_SETTINGS.splitMode,
+      labelSheets:
+        LABEL_SHEET_MODES.find((mode) => mode === parsed.labelSheets) ??
+        DEFAULT_SETTINGS.labelSheets,
       previewBackground: isPreviewBackground(parsed.previewBackground)
         ? parsed.previewBackground
         : DEFAULT_SETTINGS.previewBackground,

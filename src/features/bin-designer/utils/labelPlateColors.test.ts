@@ -3,7 +3,7 @@ import { FeatureTag } from '@/shared/types/generation';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { DEFAULT_FEATURE_COLOR_CONFIG } from '../constants/defaults';
 import type { FeatureColorConfig } from '../types';
-import { buildLabelPlateColorConfig } from './labelPlateColors';
+import { buildLabelPlateColorConfig, labelPlateColorKey } from './labelPlateColors';
 
 const COLORED: FeatureColorConfig = {
   ...DEFAULT_FEATURE_COLOR_CONFIG,
@@ -48,5 +48,20 @@ describe('buildLabelPlateColorConfig', () => {
     const overrun: readonly FaceGroupData[] = [{ start: 6, count: 30, tag: FeatureTag.TEXT }];
     const config = buildLabelPlateColorConfig(overrun, 4, COLORED);
     expect(config?.triangleMaterialIndices).toEqual([0, 0, 1, 1]);
+  });
+});
+
+describe('labelPlateColorKey', () => {
+  it('matches designs whose plates export the same colors', () => {
+    expect(labelPlateColorKey({ ...COLORED, labelTab: '#222' })).toBe(labelPlateColorKey(COLORED));
+    expect(labelPlateColorKey({ ...COLORED, text: '#ff0000' })).not.toBe(
+      labelPlateColorKey(COLORED)
+    );
+  });
+
+  it('gives every single-color plate the same key', () => {
+    expect(labelPlateColorKey(undefined)).toBe('');
+    expect(labelPlateColorKey({ ...COLORED, enabled: false })).toBe('');
+    expect(labelPlateColorKey({ ...COLORED, text: '#222222' })).toBe('');
   });
 });

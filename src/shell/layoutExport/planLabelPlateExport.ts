@@ -5,8 +5,8 @@
  * Enumerates socket-mode linked designs, derives their plate sets via the
  * same plan math that cut the sockets, multiplies by placed-bin quantities
  * (each socket wants its own plate), and shelf-packs everything onto
- * bed-sized sheets. Sheets never mix designs — text style options ride
- * per-request, and different designs may use different fonts/modes.
+ * bed-sized sheets. The worker builds a sheet with one text style and one
+ * color pair, so designs share sheets only when both match.
  *
  * A design whose single caption is blank prints each placed bin's layout label
  * on that plate, as its tab does. A blank row plate standing in for
@@ -14,21 +14,34 @@
  * design name when the bin has none.
  */
 
+import type { LabelSheetMode } from '@/core/store';
 import type { Bin } from '@/core/types';
 import type { FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
 // Deep import (not the barrel): this code only runs inside the lazy
 // layout-export chunk (same rationale as planLayoutBinExport's deep imports).
 import { placedLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
+import { labelPlateColorKey } from '@/features/bin-designer/utils/labelPlateColors';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import type { LoadedDesign } from './planLayoutBinExport';
 
-/** One plate placed on a sheet, center coordinates in mm (sheet-centered). */
-export interface PlacedLabelPlate {
+/** A plate to pack: the plates of one design share a text size group. */
+interface SheetPlate {
   readonly widthU: LabelPlateWidthU;
   readonly text: string;
   readonly icon?: LabelPlateIconId;
+  readonly textSizeGroup: string;
+}
+
+/** One plate placed on a sheet, center coordinates in mm (sheet-centered). */
+export interface PlacedLabelPlate extends SheetPlate {
   readonly position: readonly [number, number];
+}
+
+export interface LabelPlatePlanOptions {
+  readonly sheets: LabelSheetMode;
+  /** The export carries plate colors (a 3MF project), so they split sheets too. */
+  readonly withColors: boolean;
 }
 
 export interface LabelPlateManifestEntry {
@@ -38,19 +51,28 @@ export interface LabelPlateManifestEntry {
   readonly quantity: number;
 }
 
-export interface LabelPlateDesignGroup {
+export interface LabelPlateDesignPlates {
   readonly designName: string;
-  readonly textDefaults: TextStyleDefaults;
-  /** Multi-color zones for 3MF paint_color (plate body + text). */
-  readonly featureColors: FeatureColorConfig | undefined;
-  readonly sheets: readonly (readonly PlacedLabelPlate[])[];
   readonly manifestPlates: readonly LabelPlateManifestEntry[];
   /** Plates skipped because they are wider than the usable print bed. */
   readonly oversizedCount: number;
 }
 
+/** Sheets built with one text style and one color pair. */
+export interface LabelPlateSheetGroup {
+  readonly textDefaults: TextStyleDefaults;
+  /** Multi-color zones for 3MF paint_color (plate body + text). */
+  readonly featureColors: FeatureColorConfig | undefined;
+  readonly sheets: readonly (readonly PlacedLabelPlate[])[];
+  /** Each sheet's file name without the extension, in `sheets` order. */
+  readonly sheetNames: readonly string[];
+  readonly designs: readonly LabelPlateDesignPlates[];
+  /** Each design's captions on all the sheets, keyed by `textSizeGroup`. */
+  readonly textSizeCaptions: Readonly<Record<string, readonly string[]>>;
+}
+
 export interface LabelPlateExportPlan {
-  readonly groups: readonly LabelPlateDesignGroup[];
+  readonly groups: readonly LabelPlateSheetGroup[];
   readonly totalPlates: number;
 }
 
@@ -65,7 +87,7 @@ const SHEET_GAP = 4;
  * bed width — the packer places whatever it is given.
  */
 function packSheets(
-  plates: readonly { widthU: LabelPlateWidthU; text: string; icon?: LabelPlateIconId }[],
+  plates: readonly SheetPlate[],
   bedW: number,
   bedD: number
 ): (readonly PlacedLabelPlate[])[] {
@@ -75,15 +97,7 @@ function packSheets(
   const sorted = [...plates].sort((a, b) => b.widthU - a.widthU);
 
   const sheets: PlacedLabelPlate[][] = [];
-  let current: {
-    plates: {
-      widthU: LabelPlateWidthU;
-      text: string;
-      icon?: LabelPlateIconId;
-      x: number;
-      y: number;
-    }[];
-  } = {
+  let current: { plates: { plate: SheetPlate; x: number; y: number }[] } = {
     plates: [],
   };
   let cursorX = 0;
@@ -92,16 +106,14 @@ function packSheets(
   const flush = (): void => {
     if (current.plates.length === 0) return;
     // Center the packed extent on the origin.
-    const maxX = Math.max(...current.plates.map((p) => p.x + labelPlateWidthMm(p.widthU)));
+    const maxX = Math.max(...current.plates.map((p) => p.x + labelPlateWidthMm(p.plate.widthU)));
     const maxY = Math.max(...current.plates.map((p) => p.y + LABEL_PLATE_HEIGHT_MM));
     sheets.push(
-      current.plates.map((p) => ({
-        widthU: p.widthU,
-        text: p.text,
-        ...(p.icon !== undefined ? { icon: p.icon } : {}),
+      current.plates.map(({ plate, x, y }) => ({
+        ...plate,
         position: [
-          p.x + labelPlateWidthMm(p.widthU) / 2 - maxX / 2,
-          p.y + LABEL_PLATE_HEIGHT_MM / 2 - maxY / 2,
+          x + labelPlateWidthMm(plate.widthU) / 2 - maxX / 2,
+          y + LABEL_PLATE_HEIGHT_MM / 2 - maxY / 2,
         ] as const,
       }))
     );
@@ -119,17 +131,43 @@ function packSheets(
     if (cursorY + LABEL_PLATE_HEIGHT_MM > usableD) {
       flush();
     }
-    current.plates.push({
-      widthU: plate.widthU,
-      text: plate.text,
-      ...(plate.icon !== undefined ? { icon: plate.icon } : {}),
-      x: cursorX,
-      y: cursorY,
-    });
+    current.plates.push({ plate, x: cursorX, y: cursorY });
     cursorX += w + SHEET_GAP;
   }
   flush();
   return sheets;
+}
+
+function fileSlug(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'design'
+  );
+}
+
+/** Object keys in sorted order, so two equal styles give one key. */
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+interface DesignPlates extends LabelPlateDesignPlates {
+  readonly id: string;
+  readonly plates: readonly SheetPlate[];
+}
+
+interface PendingGroup {
+  readonly textDefaults: TextStyleDefaults;
+  readonly featureColors: FeatureColorConfig | undefined;
+  readonly designs: DesignPlates[];
 }
 
 export function planLabelPlateExport(
@@ -137,13 +175,14 @@ export function planLabelPlateExport(
   loaded: readonly LoadedDesign[],
   bedWidthMm: number,
   bedDepthMm: number,
-  nozzleSizeMm: number
+  nozzleSizeMm: number,
+  options: LabelPlatePlanOptions
 ): LabelPlateExportPlan {
   const designById = new Map(
     loaded.filter((l) => l.design?.params).map((l) => [l.id, l.design] as const)
   );
 
-  const groups: LabelPlateDesignGroup[] = [];
+  const pending = new Map<string, PendingGroup>();
   let totalPlates = 0;
 
   for (const [id, design] of designById) {
@@ -186,15 +225,56 @@ export function planLabelPlateExport(
     }
 
     totalPlates += physical.length;
-    groups.push({
-      designName: design.name,
+    // The builder overrides the margin on a plate, so it never splits sheets.
+    const groupKey =
+      options.sheets === 'perDesign'
+        ? `design:${id}`
+        : `${stableJson({ ...params.textDefaults, margin: 0 })}|${
+            options.withColors ? labelPlateColorKey(params.featureColors) : ''
+          }`;
+    const group = pending.get(groupKey) ?? {
       textDefaults: params.textDefaults,
       featureColors: params.featureColors,
-      sheets: packSheets(physical, bedWidthMm, bedDepthMm),
+      designs: [],
+    };
+    pending.set(groupKey, group);
+    group.designs.push({
+      id,
+      designName: design.name,
       manifestPlates: [...counts.values()],
       oversizedCount,
+      plates: physical.map((p) => ({ ...p, textSizeGroup: id })),
     });
   }
+
+  let sharedSheets = 0;
+  const groups = [...pending.values()].map((group): LabelPlateSheetGroup => {
+    const sheets = packSheets(
+      group.designs.flatMap((d) => d.plates),
+      bedWidthMm,
+      bedDepthMm
+    );
+    const onSheets = group.designs.filter((d) => d.plates.length > 0);
+    const sheetNames = sheets.map((_, i) =>
+      onSheets.length === 1
+        ? `${fileSlug(onSheets[0].designName)}_plates_${i + 1}`
+        : `label-plates_${++sharedSheets}`
+    );
+    return {
+      textDefaults: group.textDefaults,
+      featureColors: group.featureColors,
+      sheets,
+      sheetNames,
+      designs: group.designs.map(({ designName, manifestPlates, oversizedCount }) => ({
+        designName,
+        manifestPlates,
+        oversizedCount,
+      })),
+      textSizeCaptions: Object.fromEntries(
+        group.designs.map((d) => [d.id, d.plates.map((p) => p.text)])
+      ),
+    };
+  });
 
   return { groups, totalPlates };
 }

@@ -16,6 +16,14 @@ import type { ThreeMFColorConfig } from '@/shared/generation/export';
 import type { FeatureColorConfig } from '../types';
 import { getZoneColor, normalizeHex } from '../types/featureColors';
 
+/** Two designs whose keys match give their plates the same 3MF colors. */
+export function labelPlateColorKey(featureColors: FeatureColorConfig | undefined): string {
+  if (!featureColors?.enabled) return '';
+  const bodyHex = normalizeHex(getZoneColor(featureColors, 'labelTab'));
+  const textHex = normalizeHex(getZoneColor(featureColors, 'text'));
+  return bodyHex === textHex ? '' : `${bodyHex}|${textHex}`;
+}
+
 export function buildLabelPlateColorConfig(
   faceGroups: readonly FaceGroupData[] | undefined,
   triangleCount: number,

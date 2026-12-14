@@ -4314,6 +4314,8 @@
   "layoutExport.button": "Esporta layout (3D)",
   "layoutExport.description": "Scarica ogni bin collegato e la baseplate in un unico ZIP, pronto per lo slicing.",
   "layoutExport.download": "Scarica ZIP",
+  "layoutExport.labelSheets.perDesign": "Un design per foglio di etichette",
+  "layoutExport.labelSheets.hint": "Se è disattivato, i design con lo stesso stile di testo e gli stessi colori delle targhette condividono i fogli di etichette.",
   "layoutExport.engineNotReady": "Il motore 3D è ancora in caricamento. Riprova tra un momento.",
   "layoutExport.noBins": "Questo layout non ha ancora bin. Disegnane uno sulla griglia per iniziare.",
   "layoutExport.noLinkedBins": "Qui nessun bin è ancora collegato a un design salvato, quindi non c'è geometria da esportare. Apri un bin e scegli un design per collegarlo.",

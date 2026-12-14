@@ -93,6 +93,7 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   exportUrlHeaderName: 'consent',
   exportUrlHeaderValue: 'consent',
   exportFolderName: 'action',
+  labelSheets: 'noControl',
 };
 
 type CatalogFeature = Extract<

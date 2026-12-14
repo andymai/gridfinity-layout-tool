@@ -101,6 +101,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           loaded,
           printSettings,
           splitMode: useSettingsStore.getState().settings.splitMode,
+          labelSheets: useSettingsStore.getState().settings.labelSheets,
           format,
           zipBaseName,
           fileNameConfig,

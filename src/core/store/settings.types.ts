@@ -95,6 +95,10 @@ export const DEFAULT_BIN_LIST_SORT_ORDER: BinListSortOrder = [
  */
 export type PrintOrientation = 'portrait' | 'landscape';
 
+/** How a layout export packs label plates: `mixed` lets designs share sheets. */
+export type LabelSheetMode = 'mixed' | 'perDesign';
+export const LABEL_SHEET_MODES: readonly LabelSheetMode[] = ['mixed', 'perDesign'];
+
 /**
  * Print view settings for configuring what to display when printing.
  */
@@ -284,6 +288,9 @@ export interface UserSettings {
    */
   splitMode: SplitMode;
 
+  /** How a layout export packs label plates. Stays on this device. */
+  labelSheets: LabelSheetMode;
+
   // Appearance preferences
   /** Color theme: 'dark', 'light', or 'system' (follows OS preference). */
   theme: 'dark' | 'light' | 'system';
@@ -429,6 +436,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // Print estimation settings
   printSettings: { ...DEFAULT_PRINT_SETTINGS },
   splitMode: 'equal',
+  labelSheets: 'mixed',
 
   // Appearance
   theme: 'dark',

@@ -4314,6 +4314,8 @@
   "layoutExport.button": "Eksporter oppsett (3D)",
   "layoutExport.description": "Last ned alle koblede binger og bunnplaten som én ZIP, klar for slicing.",
   "layoutExport.download": "Last ned ZIP",
+  "layoutExport.labelSheets.perDesign": "Ett design per etikettark",
+  "layoutExport.labelSheets.hint": "Når dette er av, deler design med samme tekststil og platefarger etikettark.",
   "layoutExport.engineNotReady": "3D-motoren laster fortsatt. Prøv igjen om et øyeblikk.",
   "layoutExport.noBins": "Dette oppsettet har ingen binger ennå. Tegn en i rutenettet for å komme i gang.",
   "layoutExport.noLinkedBins": "Ingen binger her er koblet til et lagret design ennå, så det finnes ingen geometri å eksportere. Åpne en binge og velg et design å koble den til.",

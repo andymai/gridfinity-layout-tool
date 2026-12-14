@@ -250,6 +250,8 @@ export interface LabelPlateExportSpec {
    * positions instead.
    */
   readonly position?: readonly [number, number];
+  /** Plates with the same group share one text size. */
+  readonly textSizeGroup?: string;
 }
 
 /**
@@ -261,6 +263,8 @@ export interface LabelPlateExportOptions {
   readonly textDepthMm: number;
   readonly textDefaults: TextStyleDefaults;
   readonly v1Channels: boolean;
+  /** Every caption of each `textSizeGroup`, on every sheet. */
+  readonly textSizeCaptions?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**

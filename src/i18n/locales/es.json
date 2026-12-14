@@ -4314,6 +4314,8 @@
   "layoutExport.button": "Exportar disposición (3D)",
   "layoutExport.description": "Descarga todos los bins vinculados y la placa base en un único ZIP, listo para laminar.",
   "layoutExport.download": "Descargar ZIP",
+  "layoutExport.labelSheets.perDesign": "Un diseño por hoja de etiquetas",
+  "layoutExport.labelSheets.hint": "Si está desactivado, los diseños con el mismo estilo de texto y colores de placa comparten hojas de etiquetas.",
   "layoutExport.engineNotReady": "El motor 3D aún se está cargando. Inténtalo de nuevo en un momento.",
   "layoutExport.noBins": "Esta disposición todavía no tiene bins. Dibuja uno en la cuadrícula para empezar.",
   "layoutExport.noLinkedBins": "Aquí todavía no hay ningún bin vinculado a un diseño guardado, así que no hay geometría que exportar. Abre un bin y elige un diseño para vincularlo.",
