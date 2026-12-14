@@ -126,6 +126,9 @@ describe('drawer_fit', () => {
     );
     expect(OPEN_DRAWER_HINT).toContain('in this message or an earlier one');
     expect(OPEN_DRAWER_HINT).not.toContain('unless they named things to store');
+    expect(OPEN_DRAWER_HINT).toContain(
+      'when the largest grid that the reader allows is smaller, give grid with that size'
+    );
   });
 
   it('converts inches', () => {
