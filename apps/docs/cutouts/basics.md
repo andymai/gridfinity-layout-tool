@@ -93,6 +93,22 @@ A standard base counts toward the floor, so a <Ui k="binDesigner.cutouts.depthMo
 
 <Screenshot id="cutouts-basics-depth" alt="In the inspector, the depth mode changes from Fixed to To floor, then to Through. The 3D preview shows a deeper pocket, then a hole through the bottom." spec="Cut editor, 2x2 bin, one 51 x 39 mm rectangle, selected. Click To floor, then Through. The 3D preview is beside the inspector, zoomed in." />
 
+## Lower the fill below the rim
+
+A solid bin is plastic up to its **fill**, and each cutout goes down into the fill. To make the fill lower than the rim of the bin:
+
+1. In the cutout editor, click an empty spot on the board, so that no cutout is selected.
+2. On the <Ui k="binDesigner.shapeList.tabProperties" /> tab, find <Ui k="binDesigner.cutouts.fillLevel" />.
+3. Under <Ui k="binDesigner.cutouts.fillMeasuredFrom" />, pick <Ui k="binDesigner.cutouts.fillFromRim" /> or <Ui k="binDesigner.cutouts.fillFromFloor" />.
+4. Move the slider.
+
+| Measured from                                | Slider                                                                            | When the bin gets taller                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| <Ui k="binDesigner.cutouts.fillFromRim" />   | <Ui k="binDesigner.cutouts.topOffset" />: how far the fill is below the rim       | The space above the fill keeps its depth, so the fill gets taller. |
+| <Ui k="binDesigner.cutouts.fillFromFloor" /> | <Ui k="binDesigner.cutouts.fillHeight" />: the height of the fill above the floor | The fill keeps its height, so the cutouts keep their depth.        |
+
+The line under the slider gives the other measurement. The fill is always at least 0.5 mm high.
+
 ## Shape the top edge and the floor
 
 Open <Ui k="binDesigner.cutouts.section.fit" />:
