@@ -17,6 +17,7 @@ import { loadPendingPublishAction } from '@/shared/utils/communityPendingAction'
 import { INITIAL_PUBLISH_DIALOG_STATE, usePublishDialogStore } from '../../store/publishStore';
 import { saveDisplayName } from '../../utils/displayName';
 import {
+  describeCommunityDesign,
   fetchCommunityCapabilities,
   fetchOwnDesign,
   publishDesign,
@@ -31,6 +32,7 @@ vi.mock('../../api/client', () => ({
   unpublishDesign: vi.fn(),
   fetchOwnDesign: vi.fn(),
   fetchCommunityCapabilities: vi.fn(),
+  describeCommunityDesign: vi.fn(),
 }));
 
 vi.mock('../../api/printsClient', () => ({
@@ -143,7 +145,12 @@ describe('PublishDialog', () => {
     // Default: a 404 reconcile confirms a live session, so the prefill clears.
     vi.mocked(getMe).mockResolvedValue(LIVE_USER);
     vi.mocked(fetchCommunityCapabilities).mockResolvedValue(
-      ok({ publishEnabled: true, printsEnabled: false, requireDescription: false })
+      ok({
+        publishEnabled: true,
+        printsEnabled: false,
+        requireDescription: false,
+        describeEnabled: false,
+      })
     );
   });
 
@@ -152,7 +159,12 @@ describe('PublishDialog', () => {
     // surfaced as a 503 after a completed form was submitted.
     signIn();
     vi.mocked(fetchCommunityCapabilities).mockResolvedValue(
-      ok({ publishEnabled: false, printsEnabled: false, requireDescription: false })
+      ok({
+        publishEnabled: false,
+        printsEnabled: false,
+        requireDescription: false,
+        describeEnabled: false,
+      })
     );
     openDialog(makeContext());
     expect(await screen.findByText('Publishing is switched off')).toBeInTheDocument();
@@ -273,6 +285,26 @@ describe('PublishDialog', () => {
       is_update: false,
       description_origin: 'draft',
     });
+  });
+
+  it('asks the AI writer for the draft when the server says it is on', async () => {
+    saveDisplayName('Andy');
+    signIn();
+    vi.mocked(fetchCommunityCapabilities).mockResolvedValue(
+      ok({
+        publishEnabled: true,
+        printsEnabled: false,
+        requireDescription: false,
+        describeEnabled: true,
+      })
+    );
+    vi.mocked(describeCommunityDesign).mockResolvedValue(ok('A bin that keeps M3 screws.'));
+    openDialog(makeContext());
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it for me' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Description')).toHaveValue('A bin that keeps M3 screws.')
+    );
+    expect(describeCommunityDesign).toHaveBeenCalledTimes(1);
   });
 
   it('still reports the draft origin when an unchanged draft is retried after a failure', async () => {

@@ -3346,6 +3346,7 @@
   "community.publish.form.holdsPlaceholder": "f.eks. M3-skruer",
   "community.publish.form.holdsHint": "Brukes bare av Skriv det for meg.",
   "community.publish.form.writeDraft": "Skriv det for meg",
+  "community.publish.form.writingDraft": "Skriver…",
   "community.publish.draft.bin": "En Gridfinity-boks på {size} ({millimetres}).",
   "community.publish.draft.binWith": "En Gridfinity-boks på {size} ({millimetres}) med {features}.",
   "community.publish.draft.assembly": "Et Gridfinity Workshop-bygg på {size} ({millimetres}).",

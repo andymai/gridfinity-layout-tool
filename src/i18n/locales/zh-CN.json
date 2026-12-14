@@ -3296,6 +3296,7 @@
   "community.publish.form.holdsPlaceholder": "例如：M3 螺丝",
   "community.publish.form.holdsHint": "仅供“帮我写”使用。",
   "community.publish.form.writeDraft": "帮我写",
+  "community.publish.form.writingDraft": "正在撰写…",
   "community.publish.draft.bin": "一个 {size} 的 Gridfinity 收纳盒（{millimetres}）。",
   "community.publish.draft.binWith": "一个带有{features}的 {size} Gridfinity 收纳盒（{millimetres}）。",
   "community.publish.draft.assembly": "一个 {size} 的 Gridfinity Workshop 搭建（{millimetres}）。",

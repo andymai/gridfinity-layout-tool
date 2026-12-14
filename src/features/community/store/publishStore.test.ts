@@ -7,6 +7,7 @@ const ENABLED: CommunityCapabilities = {
   publishEnabled: true,
   printsEnabled: true,
   requireDescription: true,
+  describeEnabled: false,
 };
 
 function open(mode: 'create' | 'update' = 'create') {

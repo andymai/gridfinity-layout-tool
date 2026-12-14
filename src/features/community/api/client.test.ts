@@ -7,6 +7,8 @@ import type { BinParams } from '@/shared/types/bin';
 import type { CommunityCard, CommunityDesignLineage } from '@/shared/types/community';
 import {
   COMMUNITY_INDEX_CAP,
+  describeCommunityDesign,
+  fetchCommunityCapabilities,
   fetchCommunityDesign,
   fetchCommunityIndex,
   fetchMineIndex,
@@ -1127,5 +1129,96 @@ describe('reportDesign', () => {
     const result = await reportDesign('AbCdEf123456', 'spam', '');
     expect(isErr(result)).toBe(true);
     if (isErr(result)) expect(result.error).toEqual({ kind: 'needsAuth' });
+  });
+});
+
+describe('fetchCommunityCapabilities', () => {
+  it('reads describeEnabled, and treats an older server as off', async () => {
+    const base = { publishEnabled: true, printsEnabled: false, requireDescription: true };
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { ...base, describeEnabled: true }));
+    expect(await fetchCommunityCapabilities()).toEqual(ok({ ...base, describeEnabled: true }));
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, base));
+    expect(await fetchCommunityCapabilities()).toEqual(ok({ ...base, describeEnabled: false }));
+  });
+});
+
+describe('describeCommunityDesign', () => {
+  const request = {
+    locale: 'en',
+    holds: 'Allen keys',
+    facts: {
+      kind: 'bin' as const,
+      gridSize: '2×4×4',
+      millimetres: '84 × 168 × 28 mm',
+      techniques: ['scoop', 'interiorFillet', 'knifeSlots'] as const,
+    },
+  };
+
+  it('posts the request and returns the description', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { description: 'A bin for Allen keys.' }));
+    const result = await describeCommunityDesign(request);
+    expect(result).toEqual(ok('A bin for Allen keys.'));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/community?describe=1',
+      expect.objectContaining({ method: 'POST' })
+    );
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0]?.[1] as RequestInit).body as string
+    ) as unknown;
+    expect(body).toEqual({
+      locale: 'en',
+      holds: 'Allen keys',
+      facts: {
+        kind: 'bin',
+        gridSize: '2×4×4',
+        millimetres: '84 × 168 × 28 mm',
+        techniques: ['scoop'],
+      },
+    });
+  });
+
+  it('leaves out an empty holds line', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { description: 'A bin.' }));
+    await describeCommunityDesign({ ...request, holds: '  ' });
+    const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string) as {
+      holds?: string;
+    };
+    expect(body.holds).toBeUndefined();
+  });
+
+  it.each([
+    [503, 'disabled', { error: 'off' }],
+    [429, 'resting', { error: 'off', code: 'RESTING', backAt: 1 }],
+    [429, 'rate_limited', { error: 'slow down', code: 'RATE_LIMITED' }],
+    [502, 'error', { error: 'no', code: 'SERVER_ERROR' }],
+    [200, 'error', { nope: true }],
+  ] as const)('maps a %i answer to %s', async (status, reason, body) => {
+    fetchMock.mockResolvedValue(jsonResponse(status, body));
+    expect(await describeCommunityDesign(request)).toEqual(err(reason));
+  });
+
+  it('maps a network failure to error', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    expect(await describeCommunityDesign(request)).toEqual(err('error'));
+  });
+
+  it('gives up after 15 seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError'))
+            );
+          })
+      );
+      const pending = describeCommunityDesign(request);
+      await vi.advanceTimersByTimeAsync(14_999);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toEqual(err('timeout'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

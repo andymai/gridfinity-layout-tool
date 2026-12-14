@@ -209,6 +209,10 @@ The thumbs under an answer go to PostHog too. After a thumbs down, the app asks 
 
 When an answer fails, the server still writes an error log, as [Server error logs](#server-error-logs) explains. The log holds the error message, not your question or the answer.
 
+### Write it for me
+
+Where it is on, **Write it for me** in the publish form asks Anthropic to write a draft of the description. When you click it, the server sends the design's size, its features, the text in **What does it hold?** if you wrote one, and your app language. It doesn't send your name or your email address. The server keeps no copy of what it sent or of the draft. It keeps only a daily cost counter, and for one hour a count of the drafts asked for from a one-way code made from your network address. When drafting is off, the button writes the draft in this browser and sends nothing.
+
 ## AI assistants
 
 You can connect Claude or another AI assistant to the Layout Tool's MCP server, as [Use the Layout Tool from an AI assistant](../reference/ai-assistants) explains. Then your chat goes to the company that runs the assistant, under its own terms. The Layout Tool never sees your chat.

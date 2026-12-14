@@ -6080,6 +6080,7 @@ const en: Record<string, string> = {
   'community.publish.form.holdsPlaceholder': 'e.g. M3 screws',
   'community.publish.form.holdsHint': 'Only used by Write it for me.',
   'community.publish.form.writeDraft': 'Write it for me',
+  'community.publish.form.writingDraft': 'Writing…',
   'community.publish.draft.bin': 'A {size} Gridfinity bin ({millimetres}).',
   'community.publish.draft.binWith': 'A {size} Gridfinity bin ({millimetres}) with {features}.',
   'community.publish.draft.assembly': 'A {size} Gridfinity Workshop build ({millimetres}).',

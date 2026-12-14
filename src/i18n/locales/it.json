@@ -3346,6 +3346,7 @@
   "community.publish.form.holdsPlaceholder": "es. viti M3",
   "community.publish.form.holdsHint": "Usato solo da «Scrivilo per me».",
   "community.publish.form.writeDraft": "Scrivilo per me",
+  "community.publish.form.writingDraft": "Scrittura in corso…",
   "community.publish.draft.bin": "Un contenitore Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Un contenitore Gridfinity {size} ({millimetres}) con {features}.",
   "community.publish.draft.assembly": "Una costruzione Workshop Gridfinity {size} ({millimetres}).",

@@ -3346,6 +3346,7 @@
   "community.publish.form.holdsPlaceholder": "p. ej., tornillos M3",
   "community.publish.form.holdsHint": "Solo lo usa «Escríbelo por mí».",
   "community.publish.form.writeDraft": "Escríbelo por mí",
+  "community.publish.form.writingDraft": "Escribiendo…",
   "community.publish.draft.bin": "Un contenedor Gridfinity de {size} ({millimetres}).",
   "community.publish.draft.binWith": "Un contenedor Gridfinity de {size} ({millimetres}) con {features}.",
   "community.publish.draft.assembly": "Una construcción de Workshop Gridfinity de {size} ({millimetres}).",
