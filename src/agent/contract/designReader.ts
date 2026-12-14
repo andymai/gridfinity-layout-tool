@@ -160,6 +160,11 @@ export const plateSplit = z
       .max(DESIGN_READER_LIMITS.LIST_ITEMS),
     overBed: count,
     marginRails: count,
+    /** The towers of an STL or 3MF export while stack printing is on. */
+    stack: z
+      .object({ sets: count, plates: count, towers: count, tallest: count })
+      .strict()
+      .optional(),
   })
   .strict();
 export type PlateSplit = z.infer<typeof plateSplit>;
@@ -176,9 +181,15 @@ export interface PlateTiling {
   readonly bedOverages: readonly unknown[];
 }
 
+/** The towers that the export prints, from the page's own stack planner. */
+export interface PlateStackPlan {
+  readonly sets: number;
+  readonly towers: readonly { readonly copies: number }[];
+}
+
 const counted = (value: number): number => Math.min(Math.max(0, Math.round(value)), 100_000);
 
-export function plateSplitOf(tiling: PlateTiling): PlateSplit {
+export function plateSplitOf(tiling: PlateTiling, stack?: PlateStackPlan): PlateSplit {
   const sizes = new Map<string, { widthUnits: number; depthUnits: number; count: number }>();
   for (const piece of tiling.pieces) {
     const key = `${piece.widthUnits}x${piece.depthUnits}`;
@@ -196,6 +207,16 @@ export function plateSplitOf(tiling: PlateTiling): PlateSplit {
     sizes: [...sizes.values()].slice(0, DESIGN_READER_LIMITS.LIST_ITEMS),
     overBed: counted(tiling.bedOverages.length),
     marginRails: counted(tiling.margins.length),
+    ...(stack === undefined
+      ? {}
+      : {
+          stack: {
+            sets: counted(stack.sets),
+            plates: counted(stack.towers.reduce((sum, tower) => sum + tower.copies, 0)),
+            towers: counted(stack.towers.length),
+            tallest: counted(Math.max(0, ...stack.towers.map((tower) => tower.copies))),
+          },
+        }),
   };
 }
 
@@ -287,21 +308,34 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
 
 const pieceCount = (n: number): string => (n === 1 ? '1 piece' : `${n} pieces`);
 
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+function formatPlateStack(stack: NonNullable<PlateSplit['stack']>): string {
+  return ` Stack printing is on: an STL or 3MF export prints these ${plural(stack.plates, 'plate', 'plates')} for ${plural(stack.sets, 'set', 'sets')} as ${plural(stack.towers, 'tower', 'towers')}, one file each, with at most ${stack.tallest} in a tower. A STEP export does not stack.`;
+}
+
 function formatPlateSplit(split: PlateSplit): string {
   const rails =
     split.marginRails === 0
       ? ''
       : ` It also prints ${split.marginRails} detached margin ${split.marginRails === 1 ? 'rail' : 'rails'}.`;
+  const stack = split.stack ? formatPlateStack(split.stack) : '';
   if (split.outcome === 'one-piece')
-    return `On this print bed the plate prints in one piece.${rails}`;
+    return `On this print bed the plate prints in one piece.${stack}${rails}`;
   const who = split.custom ? 'The custom split in splitOverride' : 'The baseplate page';
   if (split.outcome === 'no-fit') {
     return `${who} leaves ${split.overBed} of its ${pieceCount(split.pieces)} larger than the print bed, so the page does not export the plate.${rails}`;
   }
-  const sizes = split.sizes
-    .map((s) => `${s.count} of ${size(s.widthUnits, s.depthUnits)} units`)
-    .join(', ');
-  return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}), in ${split.bedLoads} bed loads. These are the pieces that the reader exports, with the paddings and connectors of these settings.${rails} split_plan plans a plate with the default settings, so give this split for the reader's own plate.`;
+  const listed = split.sizes.reduce((sum, s) => sum + s.count, 0);
+  const rest = split.pieces - listed;
+  const sizes = [
+    ...split.sizes.map((s) => `${s.count} of ${size(s.widthUnits, s.depthUnits)} units`),
+    ...(rest > 0 ? [`and ${plural(rest, 'piece', 'pieces')} of other sizes, not listed here`] : []),
+  ].join(', ');
+  const loads = split.stack
+    ? formatPlateStack(split.stack)
+    : ` They fit in ${split.bedLoads} bed loads.`;
+  return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}). These are the pieces of one plate, with the paddings and connectors of these settings.${loads}${rails} split_plan plans a plate with the default settings, so give this split for the reader's own plate.`;
 }
 
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {

@@ -44,6 +44,7 @@ export type {
   MyDesignData,
   MyDesignsData,
   PlateSplit,
+  PlateStackPlan,
   PlateTiling,
   ReadMyBaseplateData,
   ReadMyDesignData,
