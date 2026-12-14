@@ -15,7 +15,7 @@ import type { BinParams } from '@/shared/types/bin';
 import type { LabelTextOverflow } from '../../bridge/types';
 import { planLabelPlateSeats, planTabTextOverflow } from './labelTabBuilder';
 import { plateTextFits } from './labelPlateBuilder';
-import { labelPlateTextMode } from '@/shared/constants/labelPlates';
+import { LABEL_PLATE_V1_CHANNELS, labelPlateTextMode } from '@/shared/constants/labelPlates';
 import { deriveDimensions } from './pipeline/context';
 
 export function planLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
@@ -37,7 +37,7 @@ export function planLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
     textMode: labelPlateTextMode(params.textDefaults.mode),
     textDepthMm: params.textDefaults.depth,
     textDefaults: params.textDefaults,
-    v1Channels: true,
+    v1Channels: LABEL_PLATE_V1_CHANNELS,
   };
 
   // Every planned seat, not just the previewed ones: a caption past the preview

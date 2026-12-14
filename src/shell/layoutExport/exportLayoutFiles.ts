@@ -35,7 +35,11 @@ import {
   buildSplit3MFObjects,
 } from '@/features/bin-designer/utils/binDownloadHelpers';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
-import { labelPlateTextMode, snapTextDepthToLayers } from '@/shared/constants/labelPlates';
+import {
+  LABEL_PLATE_V1_CHANNELS,
+  labelPlateTextMode,
+  snapTextDepthToLayers,
+} from '@/shared/constants/labelPlates';
 import type { LabelPlateExportSpec } from '@/shared/generation/bridge';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
@@ -319,7 +323,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           textMode: labelPlateTextMode(group.textDefaults.mode),
           textDepthMm: snapTextDepthToLayers(group.textDefaults.depth, printSettings.layerHeightMm),
           textDefaults: group.textDefaults,
-          v1Channels: true,
+          v1Channels: LABEL_PLATE_V1_CHANNELS,
           textSizeCaptions: group.textSizeCaptions,
         };
         const sheetPaths: string[] = [];
