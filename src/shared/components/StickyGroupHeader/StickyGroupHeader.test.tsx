@@ -51,6 +51,27 @@ describe('StickyGroupHeader', () => {
     expect(screen.getByText('2x2x3u')).toBeInTheDocument();
   });
 
+  it('moves a long summary to its own line instead of cutting it', () => {
+    for (const variant of ['default', 'band'] as const) {
+      const { unmount } = render(
+        <StickyGroupHeader title="Physical units" variant={variant} summary="42mm · 250×210mm">
+          <div>content</div>
+        </StickyGroupHeader>
+      );
+
+      const toggle = screen.getByRole('button', { name: /Physical units/ });
+      expect(toggle).toHaveClass('flex-wrap');
+
+      const summary = screen.getByText('42mm · 250×210mm');
+      expect(summary).toHaveTextContent('42mm · 250×210mm');
+      expect(toggle).toContainElement(summary);
+      expect(summary).toHaveClass('ml-auto', 'shrink-0', 'max-w-full', 'truncate');
+      expect(summary).not.toHaveClass('min-w-0');
+      expect(screen.getByText('Physical units')).toHaveClass('whitespace-nowrap');
+      unmount();
+    }
+  });
+
   describe('controlled mode', () => {
     it('reflects the controlled `expanded` prop on aria-expanded', () => {
       const { rerender } = render(

@@ -173,7 +173,7 @@ export function StickyGroupHeader({
             variant="ghost"
             touchTarget={false}
             className={cn(
-              'flex min-w-0 flex-1 items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
+              'flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
               BUTTON_CLASS[variant]
             )}
             onClick={() => {
@@ -213,7 +213,7 @@ export function StickyGroupHeader({
             )}
             {summary && (
               <span
-                className={`ml-auto min-w-0 truncate text-xs font-normal tabular-nums transition-colors ${
+                className={`ml-auto max-w-full shrink-0 truncate text-xs font-normal tabular-nums transition-colors ${
                   expanded ? 'text-content-tertiary/70' : 'text-content-tertiary'
                 }`}
               >
