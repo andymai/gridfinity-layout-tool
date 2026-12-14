@@ -77,6 +77,26 @@ describe('summarizeLayout grid shift', () => {
     expect(text).toContain(`gridShiftX ${start.centered.x} and gridShiftY 0 center the grid`);
   });
 
+  it('keeps the centering shift within its range when the range is not a tenth of a mm', () => {
+    const base = createTestLayout();
+    const narrow: DrawerOutline = {
+      vertices: [
+        { x: 30, y: 0 },
+        { x: 157.5, y: 0 },
+        { x: 157.5, y: 170 },
+        { x: 30, y: 170 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    const shift = summarizeLayout({
+      ...base,
+      gridUnitMm: 42.5,
+      drawer: { ...base.drawer, width: gridUnits(4), depth: gridUnits(4), outline: narrow },
+    }).gridShift;
+    expect(shift?.limitMm.x).toBe(21.25);
+    expect(shift?.centeredMm?.x).toBe(21.25);
+  });
+
   it('takes a read without the margins, from a tab that loaded before them', () => {
     const data = gridShiftData.parse({ gridShiftX: 0, gridShiftY: 0, limitMm: { x: 21, y: 21 } });
     expect(formatGridShift(data)).not.toContain('Room between');

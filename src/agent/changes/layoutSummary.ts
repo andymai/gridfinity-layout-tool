@@ -83,8 +83,8 @@ export function gridShiftOf(
       ...data,
       marginsMm: { left: tenth(left), right: tenth(right), front: tenth(front), back: tenth(back) },
       centeredMm: {
-        x: tenth(within(shift.x + (right - left) / 2, shift.limitX)),
-        y: tenth(within(shift.y + (back - front) / 2, shift.limitY)),
+        x: within(tenth(shift.x + (right - left) / 2), shift.limitX),
+        y: within(tenth(shift.y + (back - front) / 2), shift.limitY),
       },
     },
   };
