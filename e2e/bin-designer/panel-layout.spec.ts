@@ -393,6 +393,14 @@ test.describe('Baseplate panel layout', () => {
 
       await selectPrusa(root);
       await test.step('make a plate wider than the bed', async () => {
+        const sync = root.getByRole('switch', { name: 'Sync with layout', exact: true });
+        await sync.click({ timeout: ACTION_TIMEOUT_MS });
+        await expect(sync).toHaveAttribute('aria-checked', 'false', {
+          timeout: ACTION_TIMEOUT_MS,
+        });
+        await expect(root.getByRole('spinbutton', { name: 'Width', exact: true })).toBeEnabled({
+          timeout: ACTION_TIMEOUT_MS,
+        });
         await setGridSize(root, 'Width', 7);
         await setGridSize(root, 'Depth', 4);
       });
