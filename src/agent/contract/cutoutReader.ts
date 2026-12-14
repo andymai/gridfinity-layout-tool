@@ -148,7 +148,9 @@ const pocket = z
       .number()
       .min(-90)
       .max(90)
-      .describe('The tilt of a leaning pocket, in degrees; its depth runs along the tilt.'),
+      .describe(
+        'The tilt of a leaning pocket, in degrees; its cut depth runs along the tilt. It tilts along its depth side (y before its turn), never along its width, and a positive tilt moves its floor toward +y.'
+      ),
     taper: z
       .number()
       .min(-1)
@@ -307,7 +309,9 @@ export function formatPocketLine(p: PocketSummary): string {
     `${p.shape}${p.sides === undefined ? '' : ` of ${p.sides} sides`}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
-    p.leanDeg === 0 ? '' : `leaning ${n(p.leanDeg)}°, with its depth along the lean`,
+    p.leanDeg === 0
+      ? ''
+      : `leaning ${n(p.leanDeg)}° along its depth side, with its cut depth along the lean`,
     fitOf(p),
     p.cornerRadius ? `corners rounded ${n(p.cornerRadius)} mm` : '',
     p.chamferWidth
