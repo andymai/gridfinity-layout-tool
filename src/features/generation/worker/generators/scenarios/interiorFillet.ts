@@ -242,6 +242,22 @@ export const interiorFillet: ScenarioCase[] = [
     interiorFilletMm: 2.55,
     scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true, radius: 'auto' as const },
   }),
+  filletCase('a rounded rim builds where a wall cutout ends inside a corner rounding', {
+    width: 3,
+    depth: 3,
+    height: 10,
+    interiorFilletMm: 6,
+    // Six rows put a divider's corner roundings across each end of the 70% cutout.
+    compartments: { cols: 1, rows: 6, cells: [0, 1, 2, 3, 4, 5], thickness: 1.2 },
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, rimFillet: true },
+    walls: {
+      ...DEFAULT_BIN_PARAMS.walls,
+      enabled: true,
+      shape: 'u-shape',
+      left: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 70, depth: 50 },
+      right: DISABLED_WALL_CUTOUT,
+    },
+  }),
   filletCase(
     'a wall cutout down to the floor leaves no curb in the doorway',
     {
