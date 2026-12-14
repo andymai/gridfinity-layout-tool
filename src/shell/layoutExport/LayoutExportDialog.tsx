@@ -18,6 +18,8 @@ import { getLinkedBins } from '@/features/design-linking';
 import { useLayoutExport } from './useLayoutExport';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
+import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
+import { LabelSheetsOption } from './LabelSheetsOption';
 
 interface LayoutExportDialogProps {
   readonly open: boolean;
@@ -39,6 +41,17 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   const format: ExportFileFormat = config.format ?? 'stl';
 
   const linkedCount = useMemo(() => getLinkedBins(bins).length, [bins]);
+  // The sheet option changes nothing until two designs make label plates.
+  const labelInfos = useLabelPlateCounts(bins);
+  const platedDesigns = useMemo(
+    () =>
+      new Set(
+        bins.flatMap((b) =>
+          b.linkedDesignId && labelInfos.get(b.linkedDesignId)?.plateSet ? [b.linkedDesignId] : []
+        )
+      ).size,
+    [bins, labelInfos]
+  );
   const totalCount = bins.length;
   const skipped = totalCount - linkedCount;
 
@@ -96,7 +109,12 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       exportProgress={exportProgress}
       sectionTitle={t('layoutExport.title')}
       sectionDescription={t('layoutExport.description')}
-      extras={<AppSplitModeControl />}
+      extras={
+        <div className="mb-4 space-y-3">
+          <AppSplitModeControl />
+          {platedDesigns > 1 && <LabelSheetsOption />}
+        </div>
+      }
       warningBanner={
         skipped > 0
           ? { message: t('layoutExport.skippedNotice', { total: totalCount, skipped }) }

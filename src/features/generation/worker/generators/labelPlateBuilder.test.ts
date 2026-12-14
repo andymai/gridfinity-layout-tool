@@ -279,6 +279,36 @@ describe('labelPlateBuilder', () => {
     }
   });
 
+  it('sizes each text size group on its own', () => {
+    // An accented capital needs more band than flat capitals, so it shrinks
+    // every plate that shares its size.
+    const embossed = { ...OPTS, textMode: 'emboss' as const };
+    const alone = buildLabelPlates([{ widthU: 1, text: 'HEX' }], embossed);
+    const grouped = buildLabelPlates(
+      [
+        { widthU: 1, text: 'HEX', textSizeGroup: 'a' },
+        { widthU: 1, text: 'Ég', textSizeGroup: 'b' },
+      ],
+      embossed
+    );
+    const shared = buildLabelPlates(
+      [
+        { widthU: 1, text: 'HEX' },
+        { widthU: 1, text: 'Ég' },
+      ],
+      embossed
+    );
+    try {
+      const [aloneCaps] = raisedGlyphHeights(alone);
+      const [groupedCaps] = raisedGlyphHeights(grouped);
+      const [sharedCaps] = raisedGlyphHeights(shared);
+      expect(groupedCaps).toBeCloseTo(aloneCaps, 1);
+      expect(sharedCaps).toBeLessThan(aloneCaps - 0.5);
+    } finally {
+      for (const p of [...alone, ...grouped, ...shared]) p.delete();
+    }
+  });
+
   it('lays out multiple plates without overlap', () => {
     const pieces = buildLabelPlates(
       [

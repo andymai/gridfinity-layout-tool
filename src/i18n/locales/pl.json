@@ -4480,6 +4480,8 @@
   "layoutExport.button": "Eksportuj układ (3D)",
   "layoutExport.description": "Pobierz wszystkie powiązane biny i płytę bazową jako jeden plik ZIP, gotowy do cięcia.",
   "layoutExport.download": "Pobierz ZIP",
+  "layoutExport.labelSheets.perDesign": "Jeden projekt na arkusz etykiet",
+  "layoutExport.labelSheets.hint": "Gdy to jest wyłączone, projekty z tym samym stylem tekstu i kolorami płytek dzielą arkusze etykiet.",
   "layoutExport.engineNotReady": "Silnik 3D jeszcze się ładuje. Spróbuj za chwilę.",
   "layoutExport.noBins": "Ten układ nie ma jeszcze binów. Narysuj pierwszy na siatce, aby zacząć.",
   "layoutExport.noLinkedBins": "Żaden bin nie jest jeszcze powiązany z zapisanym projektem, więc nie ma geometrii do wyeksportowania. Otwórz bin i wybierz projekt, aby go powiązać.",

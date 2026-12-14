@@ -70,10 +70,9 @@ export interface ManifestSkipped {
   readonly imprintDesignsStepSkipped?: number;
 }
 
-/** One swappable-label sheet family in the labels/ folder. */
-export interface ManifestLabelGroup {
+/** One design's plates in a sheet family. */
+export interface ManifestLabelDesign {
   readonly designName: string;
-  readonly sheetPaths: readonly string[];
   /** Unique plates with physical quantities (identical plates collapsed). */
   readonly plates: readonly {
     readonly widthU: LabelPlateWidthU;
@@ -83,6 +82,12 @@ export interface ManifestLabelGroup {
   }[];
   /** Plates skipped because they exceed the usable print bed width. */
   readonly oversizedCount?: number;
+}
+
+/** One swappable-label sheet family in the labels/ folder. */
+export interface ManifestLabelGroup {
+  readonly sheetPaths: readonly string[];
+  readonly designs: readonly ManifestLabelDesign[];
 }
 
 export interface LayoutManifestInput {
@@ -273,20 +278,34 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       '  two-color labels.',
       ''
     );
-    for (const group of labels) {
-      lines.push(`  Design: ${group.designName}`);
-      for (const path of group.sheetPaths) {
-        lines.push(`    ${path}`);
-      }
-      for (const p of group.plates) {
+    const designLines = (design: ManifestLabelDesign): void => {
+      for (const p of design.plates) {
         const label = p.text.length > 0 ? `"${p.text}"` : '(blank)';
         const icon = p.icon !== undefined ? ` [${p.icon}]` : '';
         lines.push(`      ${p.quantity}× ${p.widthU}U${icon} ${label}`);
       }
-      if (group.oversizedCount !== undefined && group.oversizedCount > 0) {
+      if (design.oversizedCount !== undefined && design.oversizedCount > 0) {
         lines.push(
-          `      ${group.oversizedCount} ${plural(group.oversizedCount, 'plate')} skipped (wider than the print bed).`
+          `      ${design.oversizedCount} ${plural(design.oversizedCount, 'plate')} skipped (wider than the print bed).`
         );
+      }
+    };
+    for (const group of labels) {
+      if (group.designs.length === 1) {
+        lines.push(`  Design: ${group.designs[0].designName}`);
+        for (const path of group.sheetPaths) {
+          lines.push(`    ${path}`);
+        }
+        designLines(group.designs[0]);
+      } else {
+        lines.push(`  Sheets for ${group.designs.length} designs:`);
+        for (const path of group.sheetPaths) {
+          lines.push(`    ${path}`);
+        }
+        for (const design of group.designs) {
+          lines.push(`    Design: ${design.designName}`);
+          designLines(design);
+        }
       }
       lines.push('');
     }

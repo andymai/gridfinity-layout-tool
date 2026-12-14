@@ -582,6 +582,9 @@ const en: Record<string, string> = {
   'layoutExport.description':
     'Download every linked bin and the baseplate as a single ZIP, ready to slice.',
   'layoutExport.download': 'Download ZIP',
+  'layoutExport.labelSheets.perDesign': 'One design per label sheet',
+  'layoutExport.labelSheets.hint':
+    'When this is off, designs with the same text style and plate colors share label sheets.',
   'layoutExport.skippedNotice':
     'Bins not linked to a saved design are skipped ({skipped} of {total}).',
   'layoutExport.noLinkedBins':

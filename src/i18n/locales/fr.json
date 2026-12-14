@@ -4314,6 +4314,8 @@
   "layoutExport.button": "Exporter la disposition (3D)",
   "layoutExport.description": "Téléchargez tous les bacs liés et la plaque de base dans un seul ZIP, prêt à trancher.",
   "layoutExport.download": "Télécharger le ZIP",
+  "layoutExport.labelSheets.perDesign": "Un modèle par planche d'étiquettes",
+  "layoutExport.labelSheets.hint": "Si cette option est désactivée, les modèles qui ont le même style de texte et les mêmes couleurs de plaque partagent les planches d'étiquettes.",
   "layoutExport.engineNotReady": "Le moteur 3D est encore en cours de chargement. Réessayez dans un instant.",
   "layoutExport.noBins": "Cette disposition ne contient pas encore de bacs. Dessinez-en un sur la grille pour commencer.",
   "layoutExport.noLinkedBins": "Aucun bac n'est encore lié à un modèle enregistré, il n'y a donc aucune géométrie à exporter. Ouvrez un bac et choisissez un modèle pour le lier.",

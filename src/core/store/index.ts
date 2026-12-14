@@ -25,7 +25,7 @@ export {
   onSettingsWrite,
   adoptSavedSyncedSettings,
 } from './settings';
-export type { UserSettings } from './settings';
+export type { LabelSheetMode, UserSettings } from './settings';
 export { useLabsStore, LABS_STORAGE_KEY } from './labs';
 
 export { useSelectionStore, INITIAL_SELECTION_STATE } from './selection';

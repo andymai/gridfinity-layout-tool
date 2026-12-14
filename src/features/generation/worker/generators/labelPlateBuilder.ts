@@ -68,6 +68,11 @@ export interface LabelPlateSpec {
   readonly icon?: LabelPlateIconId;
   /** Plate center on the bed (mm); absent = single centered column layout. */
   readonly position?: readonly [number, number];
+  /**
+   * Plates with the same group share one text size. A sheet that mixes designs
+   * gives each design its own group, so one design's captions never shrink another's.
+   */
+  readonly textSizeGroup?: string;
 }
 
 export interface LabelPlateBuildOptions {
@@ -433,12 +438,28 @@ export function buildLabelPlate(
   });
 }
 
+/** The shared text size of each `textSizeGroup` in a set. */
+export function resolveGroupPlateTextSizes(
+  specs: readonly LabelPlateSpec[],
+  opts: LabelPlateBuildOptions
+): Map<string | undefined, number | undefined> {
+  const groups = new Map<string | undefined, LabelPlateSpec[]>();
+  for (const spec of specs) {
+    const group = groups.get(spec.textSizeGroup);
+    if (group) group.push(spec);
+    else groups.set(spec.textSizeGroup, [spec]);
+  }
+  return new Map(
+    [...groups].map(([key, group]) => [key, resolveUniformPlateTextSize(group, opts)] as const)
+  );
+}
+
 /**
  * Build every plate, laid out bottom-on-bed in rows along Y with a gap —
  * ready to slice as one file. Returns non-fused separate solids.
  *
- * Every plate in the set shares one text size, so a bin's plates read as a set
- * rather than each filling its own band.
+ * The plates of each `textSizeGroup` share one text size, so a bin's plates
+ * read as a set rather than each filling its own band.
  */
 export function buildLabelPlates(
   specs: readonly LabelPlateSpec[],
@@ -446,9 +467,9 @@ export function buildLabelPlates(
 ): Shape3D[] {
   const pitch = LABEL_PLATE_HEIGHT_MM + PLATE_GAP;
   const totalY = specs.length * pitch - PLATE_GAP;
-  const uniformTextSize = resolveUniformPlateTextSize(specs, opts);
+  const textSizes = resolveGroupPlateTextSizes(specs, opts);
   return specs.map((spec, i) => {
-    const plate = buildLabelPlate(spec, opts, uniformTextSize);
+    const plate = buildLabelPlate(spec, opts, textSizes.get(spec.textSizeGroup));
     const [x, y] = spec.position ?? [0, -totalY / 2 + LABEL_PLATE_HEIGHT_MM / 2 + i * pitch];
     const placed = translate(plate, [x, y, 0]);
     plate.delete();

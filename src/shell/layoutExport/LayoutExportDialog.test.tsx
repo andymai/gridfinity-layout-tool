@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement } from 'react';
-import { render, act } from '@testing-library/react';
+import { render, act, screen } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
 import { createTestLayout, createTestBin } from '@/test/testUtils';
 import { binId, designId } from '@/core/types';
@@ -17,6 +17,11 @@ vi.mock('@/shared/components/ExportDialog', () => ({
   },
   ExportSupportPrompt: () => null,
   recordExportAndShouldPromptSupport: () => shouldPromptSupport(),
+}));
+
+const labelInfos = vi.hoisted(() => ({ current: new Map<string, unknown>() }));
+vi.mock('@/shared/hooks/useLabelPlateCounts', () => ({
+  useLabelPlateCounts: () => labelInfos.current,
 }));
 
 const exportLayout = vi.fn<() => Promise<boolean>>();
@@ -159,6 +164,40 @@ describe('LayoutExportDialog', () => {
 
       expect(shouldPromptSupport).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('label sheets option', () => {
+    const plated = {
+      plateSet: { perBin: 2, widthsU: [1, 1] },
+      tabsWithoutText: false,
+      blankCaptionTakesBinLabel: false,
+    };
+    const option = { name: 'One design per label sheet' };
+
+    function renderExtras(platedIds: readonly string[]): void {
+      labelInfos.current = new Map(platedIds.map((id) => [id, plated]));
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          bins: ['a', 'b'].map((id) => createTestBin({ linkedDesignId: designId(id) })),
+        }),
+      });
+      render(<LayoutExportDialog open onClose={vi.fn()} />);
+      render(lastProps().extras as ReactElement);
+    }
+
+    afterEach(() => {
+      labelInfos.current = new Map();
+    });
+
+    it('shows when two designs make label plates', () => {
+      renderExtras(['a', 'b']);
+      expect(screen.getByRole('checkbox', option)).toBeInTheDocument();
+    });
+
+    it('stays hidden when one design makes label plates', () => {
+      renderExtras(['a']);
+      expect(screen.queryByRole('checkbox', option)).not.toBeInTheDocument();
     });
   });
 });

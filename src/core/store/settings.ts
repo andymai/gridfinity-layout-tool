@@ -27,6 +27,7 @@ export type {
   PrintOrientation,
   PrintViewSettings,
   UserSettings,
+  LabelSheetMode,
 } from './settings.types';
 export {
   STL_SEARCH_CONSTRAINTS,

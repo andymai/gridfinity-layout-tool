@@ -4314,6 +4314,8 @@
   "layoutExport.button": "Exportera layout (3D)",
   "layoutExport.description": "Ladda ner alla länkade fack och bottenplattan som en enda ZIP, redo att skivas.",
   "layoutExport.download": "Ladda ner ZIP",
+  "layoutExport.labelSheets.perDesign": "En design per etikettark",
+  "layoutExport.labelSheets.hint": "När det här är av delar designer med samma textstil och plattfärger på etikettarken.",
   "layoutExport.engineNotReady": "3D-motorn laddas fortfarande. Försök igen om en stund.",
   "layoutExport.noBins": "Den här layouten har inga fack ännu. Rita ett i rutnätet för att komma igång.",
   "layoutExport.noLinkedBins": "Inga fack här är länkade till en sparad design ännu, så det finns ingen geometri att exportera. Öppna ett fack och välj en design att länka det till.",

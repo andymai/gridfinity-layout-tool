@@ -250,6 +250,8 @@ export interface LabelPlateExportSpec {
    * positions instead.
    */
   readonly position?: readonly [number, number];
+  /** Plates with the same group share one text size. */
+  readonly textSizeGroup?: string;
 }
 
 /**

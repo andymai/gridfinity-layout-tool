@@ -4231,6 +4231,8 @@
   "layoutExport.button": "レイアウトをエクスポート（3D）",
   "layoutExport.description": "リンクされたすべてのビンとベースプレートを1つのZIPとしてダウンロードし、スライス可能な状態にします。",
   "layoutExport.download": "ZIPをダウンロード",
+  "layoutExport.labelSheets.perDesign": "ラベルシートごとに1つのデザイン",
+  "layoutExport.labelSheets.hint": "オフのときは、文字スタイルとプレートの色が同じデザインでラベルシートを共有します。",
   "layoutExport.engineNotReady": "3Dエンジンを読み込み中です。少し待ってからもう一度お試しください。",
   "layoutExport.noBins": "このレイアウトにはまだビンがありません。グリッド上に描いて始めましょう。",
   "layoutExport.noLinkedBins": "保存済みデザインにリンクされたビンがまだないため、エクスポートできるジオメトリがありません。ビンを開いてデザインを選び、リンクしてください。",
