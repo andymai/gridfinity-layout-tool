@@ -1,0 +1,25 @@
+src/design-system/Combobox/Combobox.tsx
+  s_0a66cc79bb2a32::t_14f769d765ea5b 110,120-121,202,205
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutShapeMesh.tsx
+  s_0a66cc79bb2a32::t_a03473e2a40ff1 34-38,250,258-259
+src/features/grid-editor/components/Grid/IsometricPreview/Scene/Scene.tsx
+  s_0a66cc79bb2a32::t_a03473e2a40ff1 25-30,231
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PolygonShapeMesh.tsx
+  s_0a66cc79bb2a32::t_a03473e2a40ff1 26-30,155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7c63f0f8308b1943138564d02e76a7f36df0576f",
+  "prompts": {},
+  "sessions": {
+    "s_0a66cc79bb2a32": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e55f244f-e962-4c68-a3ef-4d4d143eefbc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
