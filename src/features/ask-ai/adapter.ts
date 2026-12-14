@@ -92,8 +92,6 @@ export interface DesignRef {
 
 export interface ChangeOwner {
   subscribe(listener: () => void): () => void;
-  /** The tool shows this design now, for a change kind that names one. */
-  shows?(design: DesignRef): boolean;
   /** The build of the preview that waits for the reader, or null when none shows. */
   build(): ChangeBuild | null;
   buildError(): string | null;
@@ -102,6 +100,37 @@ export interface ChangeOwner {
 }
 
 const owners = new Map<string, ChangeOwner>();
+
+/** Whether the bin designer shows a design now. The designer's adapter gives it when it loads. */
+export interface DesignOnScreen {
+  subscribe(listener: () => void): () => void;
+  shows(design: DesignRef): boolean;
+}
+
+let designOnScreen: DesignOnScreen | null = null;
+const sourceListeners = new Set<() => void>();
+
+export function registerDesignOnScreen(source: DesignOnScreen): void {
+  designOnScreen = source;
+  for (const listener of sourceListeners) listener();
+}
+
+/** Calls the listener when the open design changes, and when the source arrives after a render. */
+export function subscribeDesignOnScreen(listener: () => void): () => void {
+  let stop = designOnScreen?.subscribe(listener) ?? null;
+  const arrived = (): void => {
+    stop?.();
+    stop = designOnScreen?.subscribe(listener) ?? null;
+    listener();
+  };
+  sourceListeners.add(arrived);
+  return () => {
+    sourceListeners.delete(arrived);
+    stop?.();
+  };
+}
+
+export const designShown = (design: DesignRef): boolean => designOnScreen?.shows(design) ?? false;
 
 export function registerChangeOwner(tool: string, owner: ChangeOwner): void {
   owners.set(tool, owner);

@@ -4,7 +4,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { registerChangeOwner } from '../../adapter';
+import { registerChangeOwner, registerDesignOnScreen } from '../../adapter';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiDecisionRow } from './AskAiDecisionRow';
 
@@ -152,6 +152,9 @@ describe('the Applied row of a design change', () => {
     buildError: () => null,
     canUndo: () => design.onTop,
     undo: (callId) => design.undo(callId),
+  });
+  registerDesignOnScreen({
+    subscribe: () => () => undefined,
     shows: (ref) => ref.designId === design.openId,
   });
   const decision = {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
-import { registerChangeOwner } from '../../adapter';
+import { registerChangeOwner, registerDesignOnScreen } from '../../adapter';
 import type { ChangeBuild } from '../../adapter';
 import type { DesignCallData, DesignPlan } from '../../utils/designCalls';
 import { AskAiDesignChanges } from './AskAiDesignChanges';
@@ -24,9 +24,15 @@ registerChangeOwner('design', {
   },
   build: () => owner.build,
   buildError: () => owner.error,
-  shows: (design) => design.designId === owner.openId,
   canUndo: () => false,
   undo: () => undefined,
+});
+registerDesignOnScreen({
+  subscribe: (listener) => {
+    owner.listeners.add(listener);
+    return () => owner.listeners.delete(listener);
+  },
+  shows: (design) => design.designId === owner.openId,
 });
 
 const PLAN: DesignPlan = { resize: 2, locked: 1, unlink: 0, variantBins: 3, collab: false };

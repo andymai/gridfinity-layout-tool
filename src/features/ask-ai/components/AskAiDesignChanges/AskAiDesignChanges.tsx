@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
 import { changeOwnerOf } from '../../adapter';
+import { useDesignShown } from '../../hooks/useDesignShown';
 import type { DesignCallData } from '../../utils/designCalls';
 import { findingRows } from '../../utils/findingRows';
 import { designRows } from '../../utils/settingRows';
@@ -41,10 +42,7 @@ export function AskAiDesignChanges({
   const error = useSyncExternalStore(subscribe, () =>
     previewing ? (owner?.buildError() ?? null) : null
   );
-  const onScreen = useSyncExternalStore(
-    subscribe,
-    () => data?.target === 'open' && (owner?.shows?.(data) ?? false)
-  );
+  const onScreen = useDesignShown(data?.target === 'open' ? data : null);
   const pockets = data?.pockets === true;
   const groups = useMemo(
     () => (pockets ? [] : designRows(data?.changes ?? [], t)),

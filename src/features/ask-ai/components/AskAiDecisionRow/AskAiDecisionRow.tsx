@@ -6,6 +6,7 @@ import type { Decided } from '@/agent/client/history';
 import { useTranslation } from '@/i18n';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { changeOwnerOf } from '../../adapter';
+import { useDesignShown } from '../../hooks/useDesignShown';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import type { AskAiMode } from '../../utils/askAiMode';
 import type { Decision } from '../../store/askAiDecisions';
@@ -59,10 +60,7 @@ export function AskAiDecisionRow({
   );
   const ownerOnTop = useSyncExternalStore(subscribe, () => owner?.canUndo(callId) ?? false);
   const kept = decision?.rows;
-  const designOnScreen = useSyncExternalStore(
-    subscribe,
-    () => kept?.tool === 'designer' && (owner?.shows?.(kept.design) ?? false)
-  );
+  const designOnScreen = useDesignShown(kept?.tool === 'designer' ? kept.design : null);
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   const rowsOnScreen =
     kept?.tool === 'designer' ? designOnScreen : kept?.layoutId === activeLayoutId;

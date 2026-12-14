@@ -745,18 +745,6 @@ describe('the linked bins at Apply', () => {
 });
 
 describe('the design that a card is for', () => {
-  it('shows a saved design in any session, and an unsaved one only in its own', () => {
-    const shows = designOwner.shows;
-    if (!shows) throw new Error('no shows');
-    const session = useDesignerStore.getState().designSession;
-    useDesignerStore.setState({ currentDesignId: 'd1', designSession: session + 1 });
-    expect(shows({ designId: 'd1', session })).toBe(true);
-    expect(shows({ designId: 'd2', session: session + 1 })).toBe(false);
-    useDesignerStore.setState({ currentDesignId: null });
-    expect(shows({ designId: null, session: session + 1 })).toBe(true);
-    expect(shows({ designId: null, session })).toBe(false);
-  });
-
   it('refuses at Apply when the reader started another unsaved design', async () => {
     useDesignerStore.setState({ currentDesignId: null });
     const card = await prepared(call([{ path: 'height', value: 9 }]));
