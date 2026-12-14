@@ -34,9 +34,29 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// The page map names each page by its path under /docs, without /docs, and a
+// model links that path as it stands. No app route has a page under these
+// folders: the bin designer opens a design by `/designer?id=`.
+const DOCS_FOLDERS = new Set([
+  'baseplates',
+  'concepts',
+  'cutouts',
+  'designer',
+  'getting-started',
+  'introduction',
+  'layouts',
+  'printing',
+  'recipes',
+  'reference',
+  'settings',
+  'sharing',
+]);
+
 export function docsPath(href: string): string | null {
   const local = href.startsWith(SITE) ? href.slice(SITE.length) : href;
-  return /^\/docs(?:[/?#]|$)/.test(local) ? local : null;
+  if (/^\/docs(?:[/?#]|$)/.test(local)) return local;
+  const folder = /^\/([a-z-]+)\/[^/?#]/.exec(local)?.[1];
+  return folder !== undefined && DOCS_FOLDERS.has(folder) ? `/docs${local}` : null;
 }
 
 function onSite(href: string): boolean {
