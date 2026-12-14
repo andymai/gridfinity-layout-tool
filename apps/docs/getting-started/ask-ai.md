@@ -125,7 +125,7 @@ You don't need the command. A question such as "Fill this drawer with bins for p
 
 ## Commands
 
-Type `/` at the start of a question to see the commands of the tool on screen.
+Type `/` at the start of a question to see the commands of the tool on screen. You can also click the `/` button at the left of the field while the field is empty.
 
 <Screenshot id="getting-started-ask-ai-commands" alt="The question field of Ask AI with a slash typed. A menu above it lists the commands new, compact, history, help, plan and check, each with a short description." spec="Layout editor, desktop 1440 px, Ask AI open. Type a slash in the question field. Crop to the lower part of the Ask AI column, with the command menu." />
 

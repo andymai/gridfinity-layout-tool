@@ -162,6 +162,21 @@ describe('AskAiComposer', () => {
     expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
   });
 
+  it('opens the commands from a button on a computer too, but never over a typed question', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<AskAiComposer {...props} value="" onChange={onChange} />);
+    const button = screen.getByRole('button', { name: 'Commands' });
+    expect(button).toHaveAttribute('title', 'Commands');
+    fireEvent.click(button);
+    expect(onChange).toHaveBeenCalledWith('/');
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
+
+    rerender(<AskAiComposer {...props} value="How tall is it?" onChange={onChange} />);
+    expect(screen.getByRole('button', { name: 'Commands' })).toBeDisabled();
+    rerender(<AskAiComposer {...props} value="/pl" onChange={onChange} />);
+    expect(screen.getByRole('button', { name: 'Commands' })).toBeEnabled();
+  });
+
   it('takes a photo from the picker or a paste, shows it, and lets the reader remove it', () => {
     const onAttachPhoto = vi.fn();
     const onRemovePhoto = vi.fn();
