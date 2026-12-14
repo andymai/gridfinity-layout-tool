@@ -229,6 +229,21 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.queryByText(/more room inside/)).toBeNull();
   });
 
+  it('keys no bin as changed when the change moves no bin', () => {
+    const call = addBin('desk');
+    const low = {
+      ...call,
+      data: {
+        input: { summary: 'Low-profile base', ops: [{ op: 'setLowProfileBase', enabled: true }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={low} previewing={false} />);
+    expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
+    expect(screen.queryByText('Changed')).toBeNull();
+    expect(screen.queryByText('New')).toBeNull();
+  });
+
   it('lists the findings of the proposed layout, problems first, and marks the added ones', () => {
     const check = vi.fn<LayoutChangeCheck>(() => ({
       findings: [
