@@ -184,7 +184,9 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={inTool && asking}
-            links={toolOf(call) === toolMode ? links : undefined}
+            links={
+              toolOf(call) === toolMode && layoutOf(call) === activeLayoutId ? links : undefined
+            }
           />
         ) : (
           <AskAiLayoutChanges key={call.id} call={call} previewing={inTool && asking} />

@@ -30,8 +30,8 @@ beforeEach(() => {
 
 describe('decisionRows', () => {
   it('keeps the rows of a change to the open design, for the designer', () => {
-    const rows = decisionRows(designCall({}), t);
-    expect(rows?.tool).toBe('designer');
+    const rows = decisionRows(designCall({ session: 4 }), t);
+    expect(rows).toMatchObject({ tool: 'designer', design: { designId: 'x', session: 4 } });
     expect(rows?.groups.flatMap((group) => group.rows.map((row) => row.label))).toEqual(['Height']);
   });
 
@@ -59,7 +59,7 @@ describe('decisionRows', () => {
       },
       t
     );
-    expect(rows?.tool).toBe('baseplate');
+    expect(rows).toMatchObject({ tool: 'baseplate', layoutId: 'desk' });
     expect(rows?.groups[0]?.rows[0]?.label).toBe('Magnet holes');
   });
 });

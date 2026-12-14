@@ -2,14 +2,22 @@ import { create } from 'zustand';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { Layout } from '@/core/types';
+import type { DesignRef } from '../adapter';
 import type { PreviewBin } from '../utils/changePreview';
 import type { SettingRowGroup } from '../utils/settingRows';
 
-/** The settings that a card listed, and the tool whose controls they name. */
-export interface DecisionRows {
-  readonly tool: 'designer' | 'baseplate';
-  readonly groups: readonly SettingRowGroup[];
-}
+/** The settings that a card listed, with the design or the layout whose controls they name. */
+export type DecisionRows =
+  | {
+      readonly tool: 'designer';
+      readonly design: DesignRef;
+      readonly groups: readonly SettingRowGroup[];
+    }
+  | {
+      readonly tool: 'baseplate';
+      readonly layoutId: string;
+      readonly groups: readonly SettingRowGroup[];
+    };
 
 /** What the reader decided on a proposed change set, for the row that replaces its card. */
 export interface Decision {

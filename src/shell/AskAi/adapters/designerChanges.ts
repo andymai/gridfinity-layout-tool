@@ -455,6 +455,14 @@ export const designOwner: ChangeOwner = {
       for (const stop of stops) stop();
     };
   },
+  shows(design): boolean {
+    const open = openBin();
+    if (open === null) return false;
+    // A saved design keeps its id when it opens again; an unsaved one is only its session.
+    return design.designId !== null
+      ? open.id === design.designId
+      : open.id === null && open.session === design.session;
+  },
   build(): ChangeBuild | null {
     const session = useDesignPreviewStore.getState().session;
     if (session?.phase !== 'open') return null;

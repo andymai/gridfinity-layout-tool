@@ -20,16 +20,19 @@ export function decisionRows(call: PreparedCall, t: TFunction): DecisionRows | u
       return undefined;
     }
     const groups = designRows(data.changes, t);
-    return groups.length > 0 ? { tool: 'designer', groups } : undefined;
+    if (groups.length === 0) return undefined;
+    return {
+      tool: 'designer',
+      design: { designId: data.designId, session: data.session ?? null },
+      groups,
+    };
   }
   if (isBaseplateCall(call)) {
+    const data = call.data as BaseplateCallData | null;
+    if (!data?.layoutId) return undefined;
     const current = currentBaseplateChange(call);
-    const changes =
-      current?.kind === 'preview'
-        ? current.changes
-        : ((call.data as BaseplateCallData | null)?.changes ?? []);
-    const groups = baseplateRows(changes, t);
-    return groups.length > 0 ? { tool: 'baseplate', groups } : undefined;
+    const groups = baseplateRows(current?.kind === 'preview' ? current.changes : data.changes, t);
+    return groups.length > 0 ? { tool: 'baseplate', layoutId: data.layoutId, groups } : undefined;
   }
   return undefined;
 }

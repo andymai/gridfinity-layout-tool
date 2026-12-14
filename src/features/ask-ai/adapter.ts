@@ -84,8 +84,16 @@ export type ChangeBuild = 'building' | 'built' | 'failed';
  * a card shows, and the Undo of an Applied row. The shell names the owner
  * when the tool's code loads; each read gives a value that a render can keep.
  */
+/** The design that a change is for: its id, and its editor session, which tells two unsaved designs apart. */
+export interface DesignRef {
+  readonly designId: string | null;
+  readonly session?: number | null;
+}
+
 export interface ChangeOwner {
   subscribe(listener: () => void): () => void;
+  /** The tool shows this design now, for a change kind that names one. */
+  shows?(design: DesignRef): boolean;
   /** The build of the preview that waits for the reader, or null when none shows. */
   build(): ChangeBuild | null;
   buildError(): string | null;

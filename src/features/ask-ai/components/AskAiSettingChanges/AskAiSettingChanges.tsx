@@ -16,11 +16,6 @@ export interface ControlLinks {
   readonly onShowMe: (label: string) => void;
 }
 
-/**
- * The label that shows a row's control: its own, then the setting that holds
- * it ("Base" of "Base › Magnets"), then the group, as the nearest that the
- * tool on screen has.
- */
 function controlLabel(row: SettingRow, group: string, links: ControlLinks): string | undefined {
   const head = row.label.split(' › ')[0] ?? row.label;
   return [row.label, head, group].find((label) => links.showMe.showMe(label));

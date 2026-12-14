@@ -25,7 +25,7 @@ export function AskAiDesignChanges({
   readonly call: PreparedCall;
   /** The card waits in the bin designer, which shows the change. */
   readonly previewing: boolean;
-  /** Only a change to the open design has its controls on screen. */
+  /** Used only while the designer shows the design of the change. */
   readonly links?: ControlLinks;
 }) {
   const t = useTranslation();
@@ -40,6 +40,10 @@ export function AskAiDesignChanges({
   );
   const error = useSyncExternalStore(subscribe, () =>
     previewing ? (owner?.buildError() ?? null) : null
+  );
+  const onScreen = useSyncExternalStore(
+    subscribe,
+    () => data?.target === 'open' && (owner?.shows?.(data) ?? false)
   );
   const pockets = data?.pockets === true;
   const groups = useMemo(
@@ -112,7 +116,7 @@ export function AskAiDesignChanges({
           {data !== null && data.target !== 'open' && (
             <p className="text-xs font-medium text-content">{heading(data.name ?? '')}</p>
           )}
-          <AskAiSettingGroups groups={groups} links={data?.target === 'open' ? links : undefined} />
+          <AskAiSettingGroups groups={groups} links={onScreen ? links : undefined} />
         </>
       )}
       {pocketLines.length > 0 && (

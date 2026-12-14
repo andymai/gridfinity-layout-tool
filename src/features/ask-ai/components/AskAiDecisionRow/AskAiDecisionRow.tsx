@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store';
 import { Button, cn } from '@/design-system';
 import type { Decided } from '@/agent/client/history';
 import { useTranslation } from '@/i18n';
@@ -57,6 +58,14 @@ export function AskAiDecisionRow({
     [owner]
   );
   const ownerOnTop = useSyncExternalStore(subscribe, () => owner?.canUndo(callId) ?? false);
+  const kept = decision?.rows;
+  const designOnScreen = useSyncExternalStore(
+    subscribe,
+    () => kept?.tool === 'designer' && (owner?.shows?.(kept.design) ?? false)
+  );
+  const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
+  const rowsOnScreen =
+    kept?.tool === 'designer' ? designOnScreen : kept?.layoutId === activeLayoutId;
   const design = decision?.tool === 'design';
   const appearance = decision?.tool === 'appearance';
   const onTop = design
@@ -71,6 +80,7 @@ export function AskAiDecisionRow({
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   const rows = applied && decision.rows?.groups.length ? decision.rows : undefined;
+  const rowLinks = rows && rows.tool === toolMode && rowsOnScreen ? links : undefined;
   return (
     <section
       aria-label={applied ? t('askAi.decision.applied') : t('askAi.step.notApplied')}
@@ -118,10 +128,7 @@ export function AskAiDecisionRow({
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
         {rows && (
           <div className="mt-2">
-            <AskAiSettingGroups
-              groups={rows.groups}
-              links={rows.tool === toolMode ? links : undefined}
-            />
+            <AskAiSettingGroups groups={rows.groups} links={rowLinks} />
           </div>
         )}
       </div>
