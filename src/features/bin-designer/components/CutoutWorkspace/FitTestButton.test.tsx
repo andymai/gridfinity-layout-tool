@@ -84,6 +84,17 @@ describe('FitTestButton', () => {
     expect(screen.getByRole('button', { name: BUTTON })).toBeDisabled();
   });
 
+  it('names the dialog after the fit test', async () => {
+    setDesign();
+    render(<FitTestButton />);
+    fireEvent.click(screen.getByRole('button', { name: BUTTON }));
+    expect(
+      await screen.findByRole('dialog', { name: 'binDesigner.cutouts.fitTest.dialogTitle' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('binDesigner.cutouts.fitTest.dialogTitle')).toHaveLength(1);
+    expect(screen.getByText('binDesigner.cutouts.fitTest.dialogDescription')).toBeVisible();
+  });
+
   it('opens the dialog and downloads at the default thickness', async () => {
     setDesign({}, [cutout({ cutDepth: 4 })]);
     render(<FitTestButton />);
