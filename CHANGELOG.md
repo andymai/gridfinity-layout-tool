@@ -1,5 +1,28 @@
 # Changelog
 
+## [4.582.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.581.0...gridfinity-layout-tool-v4.582.0) (2026-12-14)
+
+
+### Features
+
+* **analytics:** record when the export support ask is shown ([#6044](https://github.com/andymai/gridfinity-layout-tool/issues/6044)) ([ef404be](https://github.com/andymai/gridfinity-layout-tool/commit/ef404be8c804f7e2b3f748ed2dfa528010f82d50))
+* **ask-ai:** set the layout's print bed from a layout change ([#6048](https://github.com/andymai/gridfinity-layout-tool/issues/6048)) ([899a8d3](https://github.com/andymai/gridfinity-layout-tool/commit/899a8d3dd53b274bee4dc00e19383adb94a17e2e))
+* **bin-designer:** add lid fit clearance setting for magnetic and hinged lids ([#6058](https://github.com/andymai/gridfinity-layout-tool/issues/6058)) ([fc14f86](https://github.com/andymai/gridfinity-layout-tool/commit/fc14f863ca117f418b94ce9ae29c08e36830c570))
+* **community:** add a capped Claude Haiku endpoint that writes design descriptions ([#6049](https://github.com/andymai/gridfinity-layout-tool/issues/6049)) ([c6d09b8](https://github.com/andymai/gridfinity-layout-tool/commit/c6d09b8096e3dc3b25fe95ca23f19803954ea09a))
+* **community:** draft the publish description from the design's facts ([#6046](https://github.com/andymai/gridfinity-layout-tool/issues/6046)) ([2720e7f](https://github.com/andymai/gridfinity-layout-tool/commit/2720e7f8881ae83a7abef478df4e05cb41ed4eb4))
+* **community:** let the publish form ask Claude for the description draft ([#6054](https://github.com/andymai/gridfinity-layout-tool/issues/6054)) ([239b25c](https://github.com/andymai/gridfinity-layout-tool/commit/239b25c59681c5bfce7622c6a1bd3346c091963d))
+
+
+### Bug Fixes
+
+* **ask-ai:** give the room around the grid in a shaped drawer, and the shift that centers it ([#6047](https://github.com/andymai/gridfinity-layout-tool/issues/6047)) ([ef27800](https://github.com/andymai/gridfinity-layout-tool/commit/ef27800eff76c26fee41315d6d36364997186ca1))
+* **ask-ai:** keep the chat's drawer limits in a plan, and name the side that a pocket leans along ([#6035](https://github.com/andymai/gridfinity-layout-tool/issues/6035)) ([17ea308](https://github.com/andymai/gridfinity-layout-tool/commit/17ea308cdb6d02edc4722dde652ae0936bafbac0))
+* **ask-ai:** key no bin as changed on a card that changes no bin ([#6051](https://github.com/andymai/gridfinity-layout-tool/issues/6051)) ([8b8ef81](https://github.com/andymai/gridfinity-layout-tool/commit/8b8ef8136bffaf7f1b89003da2fabd12abcdf2a6))
+* **ask-ai:** link a docs page that an answer names without /docs ([#6043](https://github.com/andymai/gridfinity-layout-tool/issues/6043)) ([c93ccf0](https://github.com/andymai/gridfinity-layout-tool/commit/c93ccf0959f0885d58fef16d66b4d0dcd0a9723c))
+* **ask-ai:** say that the open layout is an unsaved plan when the baseplate read finds no saved layout ([#6050](https://github.com/andymai/gridfinity-layout-tool/issues/6050)) ([bd8520c](https://github.com/andymai/gridfinity-layout-tool/commit/bd8520ce89943bec11ae5a1ef99d4243597a5a06))
+* **bin-designer:** offer a Lid base only the joints that fit over a lip ([#6053](https://github.com/andymai/gridfinity-layout-tool/issues/6053)) ([5010350](https://github.com/andymai/gridfinity-layout-tool/commit/50103508b65c6219a5e8b8e05c29f5318db6a168))
+* **i18n:** fall back to english when locale strings are not loaded ([#6057](https://github.com/andymai/gridfinity-layout-tool/issues/6057)) ([6812b2e](https://github.com/andymai/gridfinity-layout-tool/commit/6812b2ebf78a9cf555db0984958fb111432cfbfd)), closes [#6045](https://github.com/andymai/gridfinity-layout-tool/issues/6045)
+
 ## [4.581.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.580.0...gridfinity-layout-tool-v4.581.0) (2026-12-14)
 
 
