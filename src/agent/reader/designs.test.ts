@@ -270,6 +270,44 @@ describe('the design reads', () => {
     expect(isOk(none) && none.value).toEqual({ baseplate: null });
   });
 
+  it('adds the split of the source, and reads on without one when it fails', async () => {
+    const split = {
+      outcome: 'split' as const,
+      custom: false,
+      pieces: 2,
+      columns: 2,
+      rows: 1,
+      bedLoads: 2,
+      sizes: [{ widthUnits: 3, depthUnits: 4, count: 2 }],
+      overBed: 0,
+      marginRails: 0,
+    };
+    const withSplit = await runDesignReaderTool(
+      { ...source(null), plateSplit: () => Promise.resolve(split) },
+      'read_my_baseplate',
+      {}
+    );
+    if (!isOk(withSplit)) throw new Error('read failed');
+    expect(readMyBaseplateData.parse(withSplit.value).baseplate?.split).toEqual(split);
+    for (const plateSplit of [
+      () => Promise.reject(new Error('planner failed')),
+      () => {
+        throw new Error('planner failed');
+      },
+      () => Promise.resolve(null),
+    ]) {
+      const run = await runDesignReaderTool(
+        { ...source(null), plateSplit },
+        'read_my_baseplate',
+        {}
+      );
+      if (!isOk(run)) throw new Error('read failed');
+      const data = readMyBaseplateData.parse(run.value);
+      expect(data.baseplate).toMatchObject({ layout: 'Desk drawer' });
+      expect(data.baseplate?.split).toBeUndefined();
+    }
+  });
+
   it('says that the open layout is an unsaved plan, and what works on it', async () => {
     const run = await runDesignReaderTool(
       { ...source(null), openLayout: () => null, openPlan: () => true },

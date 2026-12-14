@@ -61,6 +61,7 @@ import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { Mutations } from '@/shared/contexts';
 import type { TFunction } from '@/i18n';
+import { loadPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import type { DesignNames } from './changePreview';
@@ -133,6 +134,10 @@ function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
       return isRealLayoutId(activeLayoutId) ? layout : null;
     },
     openPlan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
+    plateSplit: async (layout) => {
+      const splitOf = await loadPlateSplit();
+      return splitOf === null ? null : splitOf(layout);
+    },
   };
 }
 
