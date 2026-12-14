@@ -130,6 +130,7 @@ function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
       const { activeLayoutId, layout } = useLayoutStore.getState();
       return isRealLayoutId(activeLayoutId) ? layout : null;
     },
+    openPlan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
   };
 }
 

@@ -69,6 +69,7 @@ function source(open: OpenDesign | null): DesignReaderSource {
     },
     openDesign: () => open,
     openLayout: () => layout,
+    openPlan: () => false,
   };
 }
 
@@ -267,5 +268,20 @@ describe('the design reads', () => {
       {}
     );
     expect(isOk(none) && none.value).toEqual({ baseplate: null });
+  });
+
+  it('says that the open layout is an unsaved plan, and what works on it', async () => {
+    const run = await runDesignReaderTool(
+      { ...source(null), openLayout: () => null, openPlan: () => true },
+      'read_my_baseplate',
+      {}
+    );
+    if (!isOk(run)) throw new Error('read failed');
+    expect(run.value).toEqual({ baseplate: null, plan: true });
+    const text = formatReadMyBaseplate(readMyBaseplateData.parse(run.value));
+    expect(text).not.toContain('No layout of the reader is open');
+    for (const part of ['unsaved plan', 'read_my_layout', 'propose_changes', 'Save button']) {
+      expect(text).toContain(part);
+    }
   });
 });
