@@ -57,6 +57,8 @@ export interface DesignReaderSource {
   openDesign(): OpenDesign | null;
   /** The reader's own layout open in the layout editor, or null for a plan or a shared one. */
   openLayout(): Layout | null;
+  /** True while the open layout is a plan that the reader did not save. */
+  openPlan(): boolean;
 }
 
 const linkedTo = (layout: Layout | null, id: string | null): number =>
@@ -166,7 +168,8 @@ export async function runDesignReaderTool(
   if (!readMyBaseplateInput.safeParse(input).success)
     return err(validationImportFailed(['No input.']));
   const layout = source.openLayout();
-  return ok({ baseplate: layout === null ? null : summarizeBaseplate(layout) });
+  if (layout !== null) return ok({ baseplate: summarizeBaseplate(layout) });
+  return ok(source.openPlan() ? { baseplate: null, plan: true } : { baseplate: null });
 }
 
 export { summarizeBaseplate };

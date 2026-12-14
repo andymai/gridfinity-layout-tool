@@ -163,7 +163,9 @@ export const myBaseplateData = z
   .strict();
 export type MyBaseplateData = z.infer<typeof myBaseplateData>;
 
-export const readMyBaseplateData = z.object({ baseplate: myBaseplateData.nullable() }).strict();
+export const readMyBaseplateData = z
+  .object({ baseplate: myBaseplateData.nullable(), plan: z.literal(true).optional() })
+  .strict();
 export type ReadMyBaseplateData = z.infer<typeof readMyBaseplateData>;
 
 const FRAME =
@@ -230,6 +232,9 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
 
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   const plate = data.baseplate;
+  if (plate === null && data.plan === true) {
+    return `${FRAME}\nThe open layout is an unsaved plan, and the baseplate tool works only on a saved layout. read_my_layout reads the plan, with its print bed, and propose_changes changes it in place. To read or change its baseplate, the reader first keeps the plan: in the Layout tool, the banner above the editor has a Save to My Layouts button. The baseplate tool shows no such banner.`;
+  }
   if (plate === null) {
     return `${FRAME}\nNo layout of the reader is open, so there is no baseplate to read.`;
   }
