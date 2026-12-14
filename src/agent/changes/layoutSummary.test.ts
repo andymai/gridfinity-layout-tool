@@ -90,7 +90,7 @@ describe('summarizeLayout grid shift', () => {
     };
     const shift = summarizeLayout({
       ...base,
-      gridUnitMm: 42.5,
+      gridUnitMm: mm(42.5),
       drawer: { ...base.drawer, width: gridUnits(4), depth: gridUnits(4), outline: narrow },
     }).gridShift;
     expect(shift?.limitMm.x).toBe(21.25);
