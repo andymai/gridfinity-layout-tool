@@ -12,7 +12,6 @@ const corner = (x: number, y: number, convex = true): FilletVertex => ({
   bodyRadius: 0,
 });
 
-/** A compartment from `y0` to `y1` whose left wall is x = 0, rounded 3mm at each corner. */
 function compartment(y0: number, y1: number, top?: FilletVertex[]): CompartmentFilletPlan {
   const loop = top ?? [corner(0, y0), corner(20, y0), corner(20, y1), corner(0, y1)];
   return {
@@ -27,7 +26,6 @@ function compartment(y0: number, y1: number, top?: FilletVertex[]): CompartmentF
   };
 }
 
-/** A left-wall cutter spanning `yMin` to `yMax`, through the wall and 4mm in. */
 const leftCutter = (yMin: number, yMax: number, zMin = 20): WallCutoutReach => ({
   xMin: -5,
   xMax: 4,
