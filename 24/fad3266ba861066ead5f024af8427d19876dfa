@@ -1,0 +1,73 @@
+apps/docs/getting-started/first-baseplate.md
+  s_d05ef8a0333df4::t_c4f79ee391f3ae 85
+src/features/baseplate/README.md
+  s_d05ef8a0333df4::t_bab932144ca08a 26-27
+src/features/baseplate/components/BaseplateExportBridge/BaseplateExportBridge.test.tsx
+  s_d05ef8a0333df4::t_d0fa3ae1cfcf3b 1-17
+src/features/baseplate/components/BaseplateExportBridge/BaseplateExportBridge.tsx
+  s_d05ef8a0333df4::t_5b936e5e13a377 1,4-6,8-19
+src/features/baseplate/components/BaseplateExportBridge/index.ts
+  s_d05ef8a0333df4::t_9c8c01a91bdcdd 1
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_d05ef8a0333df4::t_3c4afc2b642727 1,24-39,51-52,83,87-96,117,367-452
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_d05ef8a0333df4::t_8fe7337a99718d 20,52-53,142,167-171,281-288,298,301,305-310,314,522,528-531
+src/features/baseplate/hooks/useBaseplateFirstRun.ts
+  s_d05ef8a0333df4::t_c2b150aca49db8 5
+src/features/baseplate/utils/placeBinsOffer.test.ts
+  s_d05ef8a0333df4::t_c77ca04cd1c95b 1-9,12-13,16-18,20-22,24
+src/features/baseplate/utils/placeBinsOffer.ts
+  s_d05ef8a0333df4::t_ef917f4c150ff7 1-10
+src/i18n/locales/cs.json
+  s_d05ef8a0333df4::t_5e79a25849773a 268-269
+src/i18n/locales/de.json
+  s_d05ef8a0333df4::t_7077ab582b4820 262-263
+src/i18n/locales/en.ts
+  s_d05ef8a0333df4::t_0d9e89720d35fa 5581-5582
+src/i18n/locales/es.json
+  s_d05ef8a0333df4::t_47d682bcc18b85 262-263
+src/i18n/locales/fr.json
+  s_d05ef8a0333df4::t_9076afcfb81074 262-263
+src/i18n/locales/it.json
+  s_d05ef8a0333df4::t_0ca89a7b2453e6 262-263
+src/i18n/locales/ja.json
+  s_d05ef8a0333df4::t_59961f03b759a4 256-257
+src/i18n/locales/ka.json
+  s_d05ef8a0333df4::t_6535b09f450575 4444-4445
+src/i18n/locales/ko.json
+  s_d05ef8a0333df4::t_cc5d9379f9c510 256-257
+src/i18n/locales/nb.json
+  s_d05ef8a0333df4::t_100c5a0706b812 262-263
+src/i18n/locales/nl.json
+  s_d05ef8a0333df4::t_363f9b878bbb75 262-263
+src/i18n/locales/pl.json
+  s_d05ef8a0333df4::t_56f555990ec321 274-275
+src/i18n/locales/pt-BR.json
+  s_d05ef8a0333df4::t_444a24f47f3d33 262-263
+src/i18n/locales/sv.json
+  s_d05ef8a0333df4::t_cc5fb10c201760 262-263
+src/i18n/locales/uk.json
+  s_d05ef8a0333df4::t_4c27cba9dd90e0 274-275
+src/i18n/locales/zh-CN.json
+  s_d05ef8a0333df4::t_9b1b1d9331b615 256-257
+src/shared/components/ExportDialog/ExportSupportPrompt.test.tsx
+  s_d05ef8a0333df4::t_f5ede6c335d028 78-110
+src/shared/components/ExportDialog/ExportSupportPrompt.tsx
+  s_d05ef8a0333df4::t_fc997b10ad0637 2-5,8,23-26,29-35,73,75,77-96,98-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24fad3266ba861066ead5f024af8427d19876dfa",
+  "prompts": {},
+  "sessions": {
+    "s_d05ef8a0333df4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b740c95-798f-4f85-b9c7-fd1f8871d645",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
