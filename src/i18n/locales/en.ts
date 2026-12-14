@@ -2921,6 +2921,10 @@ const en: Record<string, string> = {
   'binDesigner.lid.hinge.fitClearanceAria': 'Hinge running clearance per side in millimeters',
   'binDesigner.lid.hinge.fitClearanceHint':
     'Gap around each knuckle, where it turns next to its neighbors. Raise it if the hinge binds, lower it if the lid rattles. It doesn’t change the pin holes.',
+  'binDesigner.lid.mateClearance': 'Lid fit clearance',
+  'binDesigner.lid.mateClearanceAria': 'Lid fit clearance per side in millimeters',
+  'binDesigner.lid.mateClearanceHint':
+    'Extra gap where the lid sits into the bin’s lip. Raise it if the lid needs force or a nudge to close, then reprint only the lid. The outside size stays the same.',
   'binDesigner.lid.slide.placement': 'Channel position',
   'binDesigner.lid.slide.placement.recessed': 'Under the lip',
   'binDesigner.lid.slide.placement.flush': 'At the rim',

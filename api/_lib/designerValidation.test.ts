@@ -2514,6 +2514,27 @@ describe('validateDesignerShare', () => {
       ).toBe(false);
     });
 
+    it.each([0, 0.15, 0.3])('accepts a lid fit clearance of %s mm', (mateClearanceMm) => {
+      expect(
+        validateDesignerShare(withLid({ attachment: 'magnetic', mateClearanceMm }), 1000).valid
+      ).toBe(true);
+    });
+
+    it.each([-0.05, 0.35, 5, '0.1', null, Number.NaN])(
+      'rejects a lid fit clearance of %s with INVALID_PARAMS',
+      (mateClearanceMm) => {
+        const result = validateDesignerShare(
+          withLid({ attachment: 'hinge', mateClearanceMm }),
+          1000
+        );
+        expect(result.valid).toBe(false);
+        if (!result.valid) {
+          expect(result.error.code).toBe('INVALID_PARAMS');
+          expect(result.error.message).toContain('lid.mateClearanceMm');
+        }
+      }
+    );
+
     it('rejects an unknown attachment mode', () => {
       const res = validateDesignerShare(withLid({ attachment: 'glue' }), 1000);
       expect(res.valid).toBe(false);

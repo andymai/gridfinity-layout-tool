@@ -147,6 +147,17 @@ export function validateLid(lid: unknown): string | null {
   ) {
     return 'lid.topThicknessMm must be 0.8-10';
   }
+  if (
+    lid.mateClearanceMm !== undefined &&
+    (!isNumber(lid.mateClearanceMm) ||
+      !inRange(
+        lid.mateClearanceMm,
+        CONSTRAINTS.LID_MATE_CLEARANCE_MIN_MM,
+        CONSTRAINTS.LID_MATE_CLEARANCE_MAX_MM
+      ))
+  ) {
+    return `lid.mateClearanceMm must be ${CONSTRAINTS.LID_MATE_CLEARANCE_MIN_MM}-${CONSTRAINTS.LID_MATE_CLEARANCE_MAX_MM}`;
+  }
   if (lid.relieveInterior !== undefined && typeof lid.relieveInterior !== 'boolean') {
     return 'lid.relieveInterior must be a boolean';
   }

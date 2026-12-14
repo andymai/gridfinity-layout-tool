@@ -84,6 +84,10 @@ import {
   LID_HINGE_FIT_MIN_MM,
   LID_HINGE_FIT_MAX_MM,
   LID_HINGE_FIT_STEP_MM,
+  LID_MATE_CLEARANCE_MIN_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+  LID_MATE_CLEARANCE_STEP_MM,
+  lidTakesMateClearance,
   LID_HINGE_PIN_MM,
   LID_SLIDE_CLEARANCE_MIN_MM,
   LID_SLIDE_CLEARANCE_MAX_MM,
@@ -771,6 +775,23 @@ export function useLidSection() {
     [hinge, updateLid]
   );
 
+  const mateClearanceMm = lid.mateClearanceMm ?? 0;
+  const setMateClearance = useCallback(
+    (value: number) => {
+      const clamped = Math.min(
+        LID_MATE_CLEARANCE_MAX_MM,
+        Math.max(LID_MATE_CLEARANCE_MIN_MM, value)
+      );
+      const snapped =
+        Math.round(
+          Math.round(clamped / LID_MATE_CLEARANCE_STEP_MM) * LID_MATE_CLEARANCE_STEP_MM * 100
+        ) / 100;
+      if (snapped === mateClearanceMm) return;
+      updateLid({ mateClearanceMm: snapped > 0 ? snapped : undefined });
+    },
+    [mateClearanceMm, updateLid]
+  );
+
   const setSlidePlacement = useCallback(
     (placement: LidSlidePlacement) => {
       updateLid({ slide: { ...slide, placement } });
@@ -887,6 +908,11 @@ export function useLidSection() {
       hingeFitMin: LID_HINGE_FIT_MIN_MM,
       hingeFitMax: LID_HINGE_FIT_MAX_MM,
       hingeFitStep: LID_HINGE_FIT_STEP_MM,
+      showMateClearance: lidTakesMateClearance(lid),
+      mateClearanceMm,
+      mateClearanceMin: LID_MATE_CLEARANCE_MIN_MM,
+      mateClearanceMax: LID_MATE_CLEARANCE_MAX_MM,
+      mateClearanceStep: LID_MATE_CLEARANCE_STEP_MM,
       hingePinMm: LID_HINGE_PIN_MM,
       hingePinLengths: hingePinLengths(params),
       hingeRejection: hingePlan.rejection,
@@ -980,6 +1006,7 @@ export function useLidSection() {
       setHingeSide,
       setHingeCatch,
       setHingeFit,
+      setMateClearance,
       setSlidePlacement,
       setSlideEntrySide,
       setSlidePull,

@@ -131,6 +131,28 @@ export function LidAdvancedFields({
           </div>
         )}
 
+        {state.showMateClearance && (
+          <div className="space-y-1">
+            <StepperField
+              label={t('binDesigner.lid.mateClearance')}
+              unit="mm"
+              value={state.mateClearanceMm}
+              onChange={handlers.setMateClearance}
+              onStep={(delta) =>
+                handlers.setMateClearance(state.mateClearanceMm + delta * state.mateClearanceStep)
+              }
+              min={state.mateClearanceMin}
+              max={state.mateClearanceMax}
+              step={state.mateClearanceStep}
+              inputDecimals={2}
+              size="md"
+              aria-label={t('binDesigner.lid.mateClearanceAria')}
+              commitMode="deferred"
+              info={t('binDesigner.lid.mateClearanceHint')}
+            />
+          </div>
+        )}
+
         {state.isSlide && (
           <div className="space-y-1">
             <StepperField

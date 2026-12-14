@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { migrateParams } from '../constants/paramMigration';
 import type { BinParams } from './index';
+import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import {
   DEFAULT_LID_CONFIG,
+  DEFAULT_LID_HINGE_CONFIG,
   LID_FIT_CLEARANCE,
   LID_MAGNETIC_EXTRA_CLEARANCE,
   LID_SNAP_PLUG_CLEARANCE,
@@ -175,6 +177,47 @@ describe('resolveLidMateRelief', () => {
       }
     );
     expect(resolveLidMateRelief(polygon)).toBe(0);
+  });
+
+  it('adds the lid fit clearance to a magnetic lid and a hinged lid', () => {
+    expect(
+      resolveLidMateRelief(params({ attachment: 'magnetic', mateClearanceMm: 0.3 }))
+    ).toBeCloseTo(LID_MAGNETIC_EXTRA_CLEARANCE + 0.3, 6);
+    expect(resolveLidMateRelief(params({ attachment: 'hinge' }))).toBe(0);
+    expect(resolveLidMateRelief(params({ attachment: 'hinge', mateClearanceMm: 0.3 }))).toBeCloseTo(
+      0.3,
+      6
+    );
+  });
+
+  it('ignores the lid fit clearance on every other attachment', () => {
+    expect(resolveLidMateRelief(params({ attachment: 'friction', mateClearanceMm: 0.3 }))).toBe(0);
+    expect(
+      resolveLidMateRelief(
+        params({ attachment: 'clickRails', clickRails: rails(true), mateClearanceMm: 0.3 })
+      )
+    ).toBeCloseTo(LID_SNAP_PLUG_CLEARANCE, 6);
+  });
+
+  it('lid fit clearance is independent of hinge fit', () => {
+    const hinged = (fitClearanceMm: number, mateClearanceMm: number) =>
+      params(
+        {
+          enabled: true,
+          attachment: 'hinge',
+          hinge: { ...DEFAULT_LID_HINGE_CONFIG, fitClearanceMm },
+          mateClearanceMm,
+        },
+        { width: 3, depth: 2, height: 6 }
+      );
+    expect(resolveLidMateRelief(hinged(0.15, 0.2))).toBeCloseTo(0.2, 6);
+    expect(resolveLidMateRelief(hinged(0.4, 0.2))).toBeCloseTo(0.2, 6);
+
+    const loose = planHingeLid(hinged(0.3, 0.3)).geometry;
+    const tight = planHingeLid(hinged(0.3, 0)).geometry;
+    expect(loose).not.toBeNull();
+    expect(loose?.fitMm).toBeCloseTo(0.3, 6);
+    expect(loose).toEqual(tight);
   });
 
   // The relief backs the plug off the lip; it must never reach the perimeter,

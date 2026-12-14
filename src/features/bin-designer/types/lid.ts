@@ -79,6 +79,14 @@ export const LID_MAGNETIC_EXTRA_CLEARANCE = 0.15;
  */
 export const LID_SNAP_PLUG_CLEARANCE = 0.15;
 
+export const LID_MATE_CLEARANCE_MIN_MM = 0;
+export const LID_MATE_CLEARANCE_MAX_MM = 0.3;
+export const LID_MATE_CLEARANCE_STEP_MM = 0.05;
+
+export function lidTakesMateClearance(lid: Pick<LidConfig, 'attachment'>): boolean {
+  return lid.attachment === 'magnetic' || lid.attachment === 'hinge';
+}
+
 /**
  * Per-side plug relief: a magnetic or snap-fit lid backs the plug off the lip so
  * it does not fight the retention. Withheld without a lip to hook or a
@@ -87,7 +95,9 @@ export const LID_SNAP_PLUG_CLEARANCE = 0.15;
  */
 export function resolveLidMateRelief(params: LidGeometrySource): number {
   if (!params.base.stackingLip || isPartialMask(params.cellMask)) return 0;
-  if (params.lid.attachment === 'magnetic') return LID_MAGNETIC_EXTRA_CLEARANCE;
+  const extra = lidTakesMateClearance(params.lid) ? (params.lid.mateClearanceMm ?? 0) : 0;
+  if (params.lid.attachment === 'magnetic') return LID_MAGNETIC_EXTRA_CLEARANCE + extra;
+  if (params.lid.attachment === 'hinge') return extra;
   const rails = params.lid.clickRails;
   const hasRail = rails.front || rails.back || rails.left || rails.right;
   if (params.lid.attachment === 'clickRails' && hasRail) return LID_SNAP_PLUG_CLEARANCE;
@@ -1324,6 +1334,7 @@ export interface LidConfig {
    * design already published). Read it through {@link resolveLidHinge}.
    */
   readonly hinge?: LidHingeConfig;
+  readonly mateClearanceMm?: number;
   /**
    * Shapes cut clean through the lid's plate — a dispensing slot, a vent, a
    * pass-through for a cable. The same {@link Cutout} the interior uses, so the
