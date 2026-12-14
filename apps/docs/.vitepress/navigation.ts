@@ -43,6 +43,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'A wrench set in one bin', link: '/recipes/wrench-set' },
       { text: 'An electronics and craft organizer', link: '/recipes/electronics-craft-organizer' },
       { text: 'Lidded boxes that stack', link: '/recipes/lidded-boxes' },
+      { text: 'A trading card drawer', link: '/recipes/trading-card-drawer' },
     ],
   },
   {
