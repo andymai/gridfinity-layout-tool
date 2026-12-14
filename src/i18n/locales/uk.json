@@ -3598,7 +3598,7 @@
   "designLinking.bento.warning.raisedHeight_few": "{count} біни буде піднято до висоти найвищого.",
   "designLinking.bento.warning.raisedHeight_many": "{count} бінів буде піднято до висоти найвищого.",
   "designLinking.bento.warning.raisedHeight_other": "{count} бінів буде піднято до висоти найвищого.",
-  "designLinking.bento.warning.split": "Завелика для вашого print bed, тому її буде розділено на частини, що стикуються.",
+  "designLinking.bento.warning.split": "Завелика для вашого друкарського столу, тому її буде розділено на частини, що стикуються.",
   "designLinking.blockedResize.description": "Розмір біна змінено, але пов’язаний дизайн «{name}» має користувацьку геометрію, на яку це може вплинути. Відредагуйте дизайн вручну, щоб оновити його розміри.",
   "designLinking.blockedResize.reasons.compartments": "Має користувацьке розташування відсіків",
   "designLinking.blockedResize.reasons.cutouts": "Має вирізи",

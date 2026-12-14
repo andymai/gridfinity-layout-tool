@@ -3490,7 +3490,7 @@
   "designLinking.bento.warning.linkedDesigns_other": "{count} fack förlorar den egna formen från sin länkade design.",
   "designLinking.bento.warning.raisedHeight_one": "{count} fack höjs till samma höjd som det högsta.",
   "designLinking.bento.warning.raisedHeight_other": "{count} fack höjs till samma höjd som det högsta.",
-  "designLinking.bento.warning.split": "För stor för din print bed, så den delas i bitar som passar ihop.",
+  "designLinking.bento.warning.split": "För stor för din utskriftsbädd, så den delas i bitar som passar ihop.",
   "designLinking.blockedResize.description": "Facket fick ändrad storlek, men den länkade designen \"{name}\" har anpassad geometri som kan påverkas. Redigera designen manuellt för att uppdatera dess mått.",
   "designLinking.blockedResize.reasons.compartments": "Har anpassad fackindelning",
   "designLinking.blockedResize.reasons.cutouts": "Har urtag",

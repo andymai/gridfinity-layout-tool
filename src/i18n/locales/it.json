@@ -3490,7 +3490,7 @@
   "designLinking.bento.warning.linkedDesigns_other": "{count} bin perdono la forma personalizzata del design collegato.",
   "designLinking.bento.warning.raisedHeight_one": "{count} bin viene alzato per raggiungere il più alto.",
   "designLinking.bento.warning.raisedHeight_other": "{count} bin vengono alzati per raggiungere il più alto.",
-  "designLinking.bento.warning.split": "Troppo grande per il tuo print bed, quindi sarà diviso in pezzi che si incastrano.",
+  "designLinking.bento.warning.split": "Troppo grande per il tuo piano di stampa, quindi sarà diviso in pezzi che si incastrano.",
   "designLinking.blockedResize.description": "Il bin è stato ridimensionato, ma il design collegato \"{name}\" ha una geometria personalizzata che potrebbe risentirne. Modifica il design manualmente per aggiornarne le dimensioni.",
   "designLinking.blockedResize.reasons.compartments": "Ha un layout di scomparti personalizzato",
   "designLinking.blockedResize.reasons.cutouts": "Ha ritagli",

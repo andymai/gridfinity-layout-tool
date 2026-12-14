@@ -3544,7 +3544,7 @@
   "designLinking.bento.warning.raisedHeight_one": "{count} bin se zvýší na výšku toho nejvyššího.",
   "designLinking.bento.warning.raisedHeight_few": "{count} biny se zvýší na výšku toho nejvyššího.",
   "designLinking.bento.warning.raisedHeight_other": "{count} binů se zvýší na výšku toho nejvyššího.",
-  "designLinking.bento.warning.split": "Příliš velké pro tvůj print bed, proto se rozdělí na díly, které do sebe zapadnou.",
+  "designLinking.bento.warning.split": "Příliš velké pro tvou podložku tiskárny, proto se rozdělí na díly, které do sebe zapadnou.",
   "designLinking.blockedResize.description": "Binu byla změněna velikost, ale propojený návrh „{name}“ má vlastní geometrii, která by mohla být ovlivněna. Uprav návrh ručně, abys aktualizoval jeho rozměry.",
   "designLinking.blockedResize.reasons.compartments": "Má vlastní rozvržení přihrádek",
   "designLinking.blockedResize.reasons.cutouts": "Má výřezy",

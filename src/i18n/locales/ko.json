@@ -3436,7 +3436,7 @@
   "designLinking.bento.warning.gaps_other": "이 개수에는 빈 사이의 빈 공간으로 만들어진 칸 {count}개가 포함됩니다.",
   "designLinking.bento.warning.linkedDesigns_other": "빈 {count}개가 연결된 디자인의 고유한 모양을 잃습니다.",
   "designLinking.bento.warning.raisedHeight_other": "빈 {count}개가 가장 높은 빈에 맞춰 높아집니다.",
-  "designLinking.bento.warning.split": "print bed보다 커서 서로 맞물리는 조각으로 분할됩니다.",
+  "designLinking.bento.warning.split": "프린트 베드보다 커서 서로 맞물리는 조각으로 분할됩니다.",
   "designLinking.blockedResize.description": "수납통 크기는 조절되었지만, 연결된 디자인 \"{name}\"에 영향받을 수 있는 맞춤 형상이 있습니다. 치수를 업데이트하려면 디자인을 직접 편집하세요.",
   "designLinking.blockedResize.reasons.compartments": "맞춤 칸 레이아웃 있음",
   "designLinking.blockedResize.reasons.cutouts": "컷아웃 있음",

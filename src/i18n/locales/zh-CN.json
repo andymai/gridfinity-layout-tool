@@ -3436,7 +3436,7 @@
   "designLinking.bento.warning.gaps_other": "该数量包含由 bin 之间空白处形成的 {count} 个隔间。",
   "designLinking.bento.warning.linkedDesigns_other": "{count} 个 bin 会失去其关联设计的自定义外形。",
   "designLinking.bento.warning.raisedHeight_other": "{count} 个 bin 会被加高到与最高的一致。",
-  "designLinking.bento.warning.split": "超出你的 print bed，因此会被拆分为可互相咬合的多个部件。",
+  "designLinking.bento.warning.split": "超出你的打印床，因此会被拆分为可互相咬合的多个部件。",
   "designLinking.blockedResize.description": "收纳盒已调整尺寸，但已关联的设计“{name}”含有可能受影响的自定义几何体。请手动编辑该设计以更新其尺寸。",
   "designLinking.blockedResize.reasons.compartments": "有自定义隔间布局",
   "designLinking.blockedResize.reasons.cutouts": "有挖槽",
