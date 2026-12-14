@@ -31,6 +31,24 @@ export interface ControlAvailabilityContext {
   readonly toolSetAvailable: boolean;
 }
 
+let shown: ControlAvailabilityContext | null = null;
+
+/**
+ * The search bar's context, for code outside the panel that sends the reader
+ * to a control, such as a label in an Ask AI answer. Null while no panel shows.
+ */
+export function shownAvailability(): ControlAvailabilityContext | null {
+  return shown;
+}
+
+/** Returns the cleanup, which clears only this context, so a later panel's stays. */
+export function showAvailability(ctx: ControlAvailabilityContext): () => void {
+  shown = ctx;
+  return () => {
+    if (shown === ctx) shown = null;
+  };
+}
+
 /**
  * The conditionally-mounted controls; everything else has an always-mounted
  * marker. Label tabs need a standard style; typography needs text on the bin;

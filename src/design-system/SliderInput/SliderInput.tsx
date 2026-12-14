@@ -10,6 +10,7 @@ import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Slider } from '../Slider';
 import { cn } from '../cn';
+import { showLabelProps } from '../showMe';
 import { EditableValueBadge } from './EditableValueBadge';
 
 export interface SliderInputProps {
@@ -71,6 +72,7 @@ export function SliderInput({
 
   return (
     <div
+      {...showLabelProps(label, 'row')}
       className={cn(
         'rounded-md transition-[box-shadow] duration-500',
         disabled && 'opacity-50',

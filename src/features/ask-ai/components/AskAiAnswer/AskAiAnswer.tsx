@@ -105,6 +105,7 @@ export function AskAiAnswer({
   const [copied, setCopied] = useState(false);
   const [asksWhy, setAsksWhy] = useState(false);
   const live = isLive(exchange);
+  const links = showMe ? { showMe, onShowMe } : undefined;
   const waiting = exchange.steps.filter((step) => step.state === 'waiting');
   const mode = modeOf(exchange.page);
   // A request that failed without a connection says so, and what to do.
@@ -272,6 +273,7 @@ export function AskAiAnswer({
           onAnswer={onAnswer}
           toolMode={toolMode}
           loadingText={waiting.length === 1 ? stepText(waiting[0], t) : undefined}
+          links={links}
         />
       )}
       {/* While a card asks, it is the live answer; the row it leaves comes after. */}
@@ -283,6 +285,7 @@ export function AskAiAnswer({
               key={step.id}
               callId={step.id}
               toolMode={toolMode}
+              links={links}
               stored={step.decided && { decided: step.decided, summary: step.label }}
             />
           ))}

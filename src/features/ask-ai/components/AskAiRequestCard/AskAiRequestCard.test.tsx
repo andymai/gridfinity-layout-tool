@@ -201,6 +201,40 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('links a baseplate setting to its control only on the page of its own layout', () => {
+    const plate = request([
+      {
+        id: 'b',
+        kind: 'change',
+        title: 'Add magnets',
+        preview: null,
+        data: {
+          tool: 'baseplate',
+          input: {},
+          layoutId: 'desk',
+          changes: [{ path: 'magnetHoles', from: false, to: true }],
+          params: {},
+        },
+        unavailable: false,
+      },
+    ]);
+    const links = {
+      showMe: { showMe: (label: string) => label === 'Magnet holes', title: 'Show this control' },
+      onShowMe: vi.fn(),
+    };
+    const card = (mode: 'baseplate' | 'layout') => (
+      <AskAiRequestCard request={plate} onAnswer={vi.fn()} toolMode={mode} links={links} />
+    );
+    const linked = (): HTMLElement | null => screen.queryByRole('button', { name: /Magnet holes/ });
+    const { rerender } = render(card('baseplate'));
+    expect(linked()).toBeInTheDocument();
+    rerender(card('layout'));
+    expect(linked()).not.toBeInTheDocument();
+    act(() => useLayoutStore.setState({ activeLayoutId: layoutId('shed') }));
+    rerender(card('baseplate'));
+    expect(linked()).not.toBeInTheDocument();
+  });
+
   it('lists design changes by designer page, and applies them only in the bin designer', () => {
     const design = request([
       {
