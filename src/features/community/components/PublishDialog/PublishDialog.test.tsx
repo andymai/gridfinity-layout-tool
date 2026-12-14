@@ -275,6 +275,34 @@ describe('PublishDialog', () => {
     });
   });
 
+  it('still reports the draft origin when an unchanged draft is retried after a failure', async () => {
+    saveDisplayName('Andy');
+    signIn();
+    vi.mocked(publishDesign)
+      .mockResolvedValueOnce(err({ kind: 'network' }))
+      .mockResolvedValueOnce(
+        ok({ id: 'NewId1234567', url: 'https://example.com/community/d/NewId1234567' })
+      );
+    openDialog(makeContext());
+    fireEvent.change(await screen.findByLabelText('What does it hold? (optional)'), {
+      target: { value: 'Allen keys' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+    await fillAndSubmit();
+    expect(
+      await screen.findByText('You appear to be offline. Check your connection and try again.')
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('What does it hold? (optional)')).toHaveValue('Allen keys');
+    expect(screen.getByRole('button', { name: 'Write it for me' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Publish'));
+    await waitFor(() => expect(publishDesign).toHaveBeenCalledTimes(2));
+    expect(trackEvent).toHaveBeenCalledWith('community_publish', {
+      is_remix: false,
+      is_update: false,
+      description_origin: 'draft',
+    });
+  });
+
   it('publishes under the public name the form carries', async () => {
     saveDisplayName('Andy');
     signIn();

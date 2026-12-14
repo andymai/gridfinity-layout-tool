@@ -3344,6 +3344,7 @@
   "community.publish.form.descriptionHint": "Obbligatorio. Una riga su cosa contiene aiuta gli altri a trovarlo e stamparlo.",
   "community.publish.form.holdsLabel": "Cosa contiene? (facoltativo)",
   "community.publish.form.holdsPlaceholder": "es. viti M3",
+  "community.publish.form.holdsHint": "Usato solo da «Scrivilo per me».",
   "community.publish.form.writeDraft": "Scrivilo per me",
   "community.publish.draft.bin": "Un contenitore Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Un contenitore Gridfinity {size} ({millimetres}) con {features}.",

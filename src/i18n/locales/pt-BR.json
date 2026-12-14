@@ -3344,6 +3344,7 @@
   "community.publish.form.descriptionHint": "Obrigatório. Uma linha sobre o que ele guarda ajuda outras pessoas a encontrar e imprimir.",
   "community.publish.form.holdsLabel": "O que ele guarda? (opcional)",
   "community.publish.form.holdsPlaceholder": "ex.: parafusos M3",
+  "community.publish.form.holdsHint": "Usado apenas por \"Escrever para mim\".",
   "community.publish.form.writeDraft": "Escrever para mim",
   "community.publish.draft.bin": "Uma caixa Gridfinity de {size} ({millimetres}).",
   "community.publish.draft.binWith": "Uma caixa Gridfinity de {size} ({millimetres}) com {features}.",

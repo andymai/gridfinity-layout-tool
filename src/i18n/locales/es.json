@@ -3344,6 +3344,7 @@
   "community.publish.form.descriptionHint": "Obligatorio. Una línea sobre qué contiene ayuda a encontrarlo e imprimirlo.",
   "community.publish.form.holdsLabel": "¿Qué guarda? (opcional)",
   "community.publish.form.holdsPlaceholder": "p. ej., tornillos M3",
+  "community.publish.form.holdsHint": "Solo lo usa «Escríbelo por mí».",
   "community.publish.form.writeDraft": "Escríbelo por mí",
   "community.publish.draft.bin": "Un contenedor Gridfinity de {size} ({millimetres}).",
   "community.publish.draft.binWith": "Un contenedor Gridfinity de {size} ({millimetres}) con {features}.",

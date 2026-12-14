@@ -138,6 +138,8 @@ describe('PublishForm', () => {
       category: 'hardware',
       publicName: 'andy',
       descriptionOrigin: 'typed',
+      holds: '',
+      lastDraft: null,
     });
   });
 
@@ -394,6 +396,16 @@ describe('PublishForm', () => {
       expect(props.onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ descriptionOrigin: origin })
       );
+    });
+
+    it('says the holds line feeds the draft button', () => {
+      renderForm();
+      expect(screen.getByText('Only used by Write it for me.')).toBeInTheDocument();
+    });
+
+    it('hides the holds line when the design cannot be drafted', () => {
+      renderForm({ params: undefined, assembly: null });
+      expect(screen.queryByLabelText('What does it hold? (optional)')).not.toBeInTheDocument();
     });
 
     it('submits the typed origin for a description the person wrote', () => {

@@ -3444,6 +3444,7 @@
   "community.publish.form.descriptionHint": "Wymagane. Jedna linijka o tym, co się mieści, pomoże innym znaleźć go i wydrukować.",
   "community.publish.form.holdsLabel": "Co się w nim mieści? (opcjonalnie)",
   "community.publish.form.holdsPlaceholder": "np. śruby M3",
+  "community.publish.form.holdsHint": "Używane tylko przez „Napisz za mnie”.",
   "community.publish.form.writeDraft": "Napisz za mnie",
   "community.publish.draft.bin": "Pojemnik Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Pojemnik Gridfinity {size} ({millimetres}) z {features}.",

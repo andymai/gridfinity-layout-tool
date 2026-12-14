@@ -3344,6 +3344,7 @@
   "community.publish.form.descriptionHint": "Pflichtfeld. Eine Zeile dazu, was hineinpasst, hilft anderen beim Finden und Drucken.",
   "community.publish.form.holdsLabel": "Was kommt hinein? (optional)",
   "community.publish.form.holdsPlaceholder": "z. B. M3-Schrauben",
+  "community.publish.form.holdsHint": "Wird nur von „Text vorschlagen“ verwendet.",
   "community.publish.form.writeDraft": "Text vorschlagen",
   "community.publish.draft.bin": "Eine Gridfinity-Box im Format {size} ({millimetres}).",
   "community.publish.draft.binWith": "Eine Gridfinity-Box im Format {size} ({millimetres}) mit {features}.",

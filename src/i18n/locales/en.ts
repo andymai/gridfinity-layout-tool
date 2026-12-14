@@ -6078,6 +6078,7 @@ const en: Record<string, string> = {
     'Required. A line about what it holds helps people find and print it.',
   'community.publish.form.holdsLabel': 'What does it hold? (optional)',
   'community.publish.form.holdsPlaceholder': 'e.g. M3 screws',
+  'community.publish.form.holdsHint': 'Only used by Write it for me.',
   'community.publish.form.writeDraft': 'Write it for me',
   'community.publish.draft.bin': 'A {size} Gridfinity bin ({millimetres}).',
   'community.publish.draft.binWith': 'A {size} Gridfinity bin ({millimetres}) with {features}.',

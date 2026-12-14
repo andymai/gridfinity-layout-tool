@@ -407,6 +407,7 @@ export function PublishDialog() {
             <PublishForm
               mode={mode}
               prefill={prefill}
+              draftState={lastFields}
               captures={captures}
               captureFailed={captureFailed}
               params={context.params}

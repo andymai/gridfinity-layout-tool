@@ -3294,6 +3294,7 @@
   "community.publish.form.descriptionHint": "필수. 무엇을 담는지 한 줄 적으면 다른 사람이 찾아 출력하기 쉬워집니다.",
   "community.publish.form.holdsLabel": "무엇을 담나요? (선택)",
   "community.publish.form.holdsPlaceholder": "예: M3 나사",
+  "community.publish.form.holdsHint": "'초안 작성'에만 사용됩니다.",
   "community.publish.form.writeDraft": "초안 작성",
   "community.publish.draft.bin": "{size} Gridfinity 빈({millimetres})입니다.",
   "community.publish.draft.binWith": "{features}을(를) 갖춘 {size} Gridfinity 빈({millimetres})입니다.",

@@ -3344,6 +3344,7 @@
   "community.publish.form.descriptionHint": "Verplicht. Eén regel over wat erin past helpt anderen het te vinden en printen.",
   "community.publish.form.holdsLabel": "Wat gaat erin? (optioneel)",
   "community.publish.form.holdsPlaceholder": "bijv. M3-schroeven",
+  "community.publish.form.holdsHint": "Wordt alleen gebruikt door Schrijf het voor me.",
   "community.publish.form.writeDraft": "Schrijf het voor me",
   "community.publish.draft.bin": "Een Gridfinity-bak van {size} ({millimetres}).",
   "community.publish.draft.binWith": "Een Gridfinity-bak van {size} ({millimetres}) met {features}.",

@@ -34,6 +34,8 @@ export interface PublishFormFields {
   category: CommunityCategory;
   publicName: string;
   descriptionOrigin: DescriptionOrigin;
+  holds: string;
+  lastDraft: string | null;
 }
 
 /**
@@ -51,6 +53,7 @@ export interface PublishSignInDraft {
 export interface PublishFormProps {
   mode: PublishDialogMode;
   prefill: PublishPrefill;
+  draftState?: Pick<PublishFormFields, 'holds' | 'lastDraft'> | null;
   captures: CommunityPublishCaptures | null;
   captureFailed: boolean;
   params?: BinParams;
@@ -76,6 +79,7 @@ export interface PublishFormProps {
 export function PublishForm({
   mode,
   prefill,
+  draftState = null,
   captures,
   captureFailed,
   params,
@@ -101,8 +105,8 @@ export function PublishForm({
     prefill.description.slice(0, PUBLISH_DESCRIPTION_MAX_LENGTH)
   );
   const locale = useCurrentLocale();
-  const [holds, setHolds] = useState('');
-  const [lastDraft, setLastDraft] = useState<string | null>(null);
+  const [holds, setHolds] = useState(() => draftState?.holds ?? '');
+  const [lastDraft, setLastDraft] = useState<string | null>(() => draftState?.lastDraft ?? null);
   const [category, setCategory] = useState<CommunityCategory | ''>(prefill.category ?? '');
   const [showErrors, setShowErrors] = useState(false);
   const [authPrompt, setAuthPrompt] = useState(false);
@@ -212,6 +216,8 @@ export function PublishForm({
       category,
       publicName: publicName.trim(),
       descriptionOrigin,
+      holds,
+      lastDraft,
     });
   };
 
@@ -299,15 +305,21 @@ export function PublishForm({
               </div>
             </Field>
 
-            <Field label={t('community.publish.form.holdsLabel')} htmlFor="community-publish-holds">
-              <Input
-                id="community-publish-holds"
-                value={holds}
-                maxLength={PUBLISH_HOLDS_MAX_LENGTH}
-                placeholder={t('community.publish.form.holdsPlaceholder')}
-                onChange={(e) => setHolds(e.target.value)}
-              />
-            </Field>
+            {draftFacts !== null && (
+              <Field
+                label={t('community.publish.form.holdsLabel')}
+                htmlFor="community-publish-holds"
+                hint={t('community.publish.form.holdsHint')}
+              >
+                <Input
+                  id="community-publish-holds"
+                  value={holds}
+                  maxLength={PUBLISH_HOLDS_MAX_LENGTH}
+                  placeholder={t('community.publish.form.holdsPlaceholder')}
+                  onChange={(e) => setHolds(e.target.value)}
+                />
+              </Field>
+            )}
 
             <Field
               label={t('community.publish.form.descriptionLabel')}

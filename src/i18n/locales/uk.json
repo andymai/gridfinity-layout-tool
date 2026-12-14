@@ -3444,6 +3444,7 @@
   "community.publish.form.descriptionHint": "Обов’язково. Рядок про те, що вміщується, допоможе іншим знайти й надрукувати.",
   "community.publish.form.holdsLabel": "Що в ньому зберігати? (необов’язково)",
   "community.publish.form.holdsPlaceholder": "напр., гвинти M3",
+  "community.publish.form.holdsHint": "Використовується лише кнопкою «Написати за мене».",
   "community.publish.form.writeDraft": "Написати за мене",
   "community.publish.draft.bin": "Контейнер Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Контейнер Gridfinity {size} ({millimetres}) з {features}.",

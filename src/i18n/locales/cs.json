@@ -3394,6 +3394,7 @@
   "community.publish.form.descriptionHint": "Povinné. Řádek o tom, co se do něj vejde, pomůže ostatním ho najít a vytisknout.",
   "community.publish.form.holdsLabel": "Co se do něj vejde? (nepovinné)",
   "community.publish.form.holdsPlaceholder": "např. šrouby M3",
+  "community.publish.form.holdsHint": "Použije se jen pro „Napsat za mě“.",
   "community.publish.form.writeDraft": "Napsat za mě",
   "community.publish.draft.bin": "Box Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Box Gridfinity {size} ({millimetres}) s {features}.",

@@ -3294,6 +3294,7 @@
   "community.publish.form.descriptionHint": "必須。何を入れるかを一行書くと、見つけて印刷してもらいやすくなります。",
   "community.publish.form.holdsLabel": "何を入れますか？（任意）",
   "community.publish.form.holdsPlaceholder": "例: M3ネジ",
+  "community.publish.form.holdsHint": "「下書きを作成」でのみ使われます。",
   "community.publish.form.writeDraft": "下書きを作成",
   "community.publish.draft.bin": "{size}のGridfinityビン（{millimetres}）です。",
   "community.publish.draft.binWith": "{features}を備えた{size}のGridfinityビン（{millimetres}）です。",
