@@ -353,6 +353,19 @@ describe('planLabelPlateExport sheet sharing', () => {
     expect(groups[0].sheetNames).toEqual(['label-plates_1']);
   });
 
+  it('gives every sheet the captions of each design on all the sheets', () => {
+    const designs = [socketDesign('d1', 'Screws'), socketDesign('d2', 'Bits')];
+    const loaded: LoadedDesign[] = designs.map((d) => ({ id: d.id, design: d }));
+    const bins = designs.flatMap((d) => [linkedBin(d.id), linkedBin(d.id)]);
+    const { groups } = planLabelPlateExport(bins, loaded, 60, 60, 0.4, MIXED);
+
+    expect(groups[0].sheets.length).toBeGreaterThan(1);
+    expect(groups[0].textSizeCaptions).toEqual({
+      d1: ['SCREWS', 'BOLTS', 'SCREWS', 'BOLTS'],
+      d2: ['SCREWS', 'BOLTS', 'SCREWS', 'BOLTS'],
+    });
+  });
+
   it('keeps designs with different text styles on their own sheets', () => {
     const { groups } = plan([
       socketDesign('d1', 'Screws'),

@@ -320,6 +320,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
           textDepthMm: snapTextDepthToLayers(group.textDefaults.depth, printSettings.layerHeightMm),
           textDefaults: group.textDefaults,
           v1Channels: true,
+          textSizeCaptions: group.textSizeCaptions,
         };
         const sheetPaths: string[] = [];
         for (const sheet of group.sheets) {

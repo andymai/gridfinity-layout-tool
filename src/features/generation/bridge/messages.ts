@@ -263,6 +263,8 @@ export interface LabelPlateExportOptions {
   readonly textDepthMm: number;
   readonly textDefaults: TextStyleDefaults;
   readonly v1Channels: boolean;
+  /** Every caption of each `textSizeGroup`, on every sheet. */
+  readonly textSizeCaptions?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**

@@ -67,6 +67,8 @@ export interface LabelPlateSheetGroup {
   /** Each sheet's file name without the extension, in `sheets` order. */
   readonly sheetNames: readonly string[];
   readonly designs: readonly LabelPlateDesignPlates[];
+  /** Each design's captions on all the sheets, keyed by `textSizeGroup`. */
+  readonly textSizeCaptions: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface LabelPlateExportPlan {
@@ -158,6 +160,7 @@ function stableJson(value: unknown): string {
 }
 
 interface DesignPlates extends LabelPlateDesignPlates {
+  readonly id: string;
   readonly plates: readonly SheetPlate[];
 }
 
@@ -236,6 +239,7 @@ export function planLabelPlateExport(
     };
     pending.set(groupKey, group);
     group.designs.push({
+      id,
       designName: design.name,
       manifestPlates: [...counts.values()],
       oversizedCount,
@@ -266,6 +270,9 @@ export function planLabelPlateExport(
         manifestPlates,
         oversizedCount,
       })),
+      textSizeCaptions: Object.fromEntries(
+        group.designs.map((d) => [d.id, d.plates.map((p) => p.text)])
+      ),
     };
   });
 

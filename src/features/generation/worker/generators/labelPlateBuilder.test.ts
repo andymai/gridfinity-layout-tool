@@ -309,6 +309,31 @@ describe('labelPlateBuilder', () => {
     }
   });
 
+  it('sizes a group from its captions on other sheets too', () => {
+    const embossed = { ...OPTS, textMode: 'emboss' as const };
+    const together = buildLabelPlates(
+      [
+        { widthU: 1, text: 'HEX', textSizeGroup: 'a' },
+        { widthU: 1, text: 'Ég', textSizeGroup: 'a' },
+      ],
+      embossed
+    );
+    const split = buildLabelPlates([{ widthU: 1, text: 'HEX', textSizeGroup: 'a' }], {
+      ...embossed,
+      textSizeCaptions: { a: ['HEX', 'Ég'] },
+    });
+    const alone = buildLabelPlates([{ widthU: 1, text: 'HEX', textSizeGroup: 'a' }], embossed);
+    try {
+      const [togetherCaps] = raisedGlyphHeights(together);
+      const [splitCaps] = raisedGlyphHeights(split);
+      const [aloneCaps] = raisedGlyphHeights(alone);
+      expect(splitCaps).toBeCloseTo(togetherCaps, 1);
+      expect(splitCaps).toBeLessThan(aloneCaps - 0.5);
+    } finally {
+      for (const p of [...together, ...split, ...alone]) p.delete();
+    }
+  });
+
   it('lays out multiple plates without overlap', () => {
     const pieces = buildLabelPlates(
       [

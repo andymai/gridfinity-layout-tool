@@ -86,6 +86,11 @@ export interface LabelPlateBuildOptions {
    * undersides (the ecosystem default — plates then fit v1 sockets too).
    */
   readonly v1Channels: boolean;
+  /**
+   * The captions of every plate in each `textSizeGroup`, on every sheet, so a
+   * group split across sheets gets one size on all of them.
+   */
+  readonly textSizeCaptions?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Gap between plates on the bed (mm). */
@@ -252,12 +257,22 @@ export function resolveUniformPlateTextSize(
   specs: readonly LabelPlateSpec[],
   opts: LabelPlateBuildOptions
 ): number | undefined {
+  return uniformCaptionSize(
+    specs.map((spec) => spec.text),
+    opts
+  );
+}
+
+function uniformCaptionSize(
+  captions: readonly string[],
+  opts: LabelPlateBuildOptions
+): number | undefined {
   let smallest = Number.POSITIVE_INFINITY;
-  for (const spec of specs) {
-    if (!spec.text.trim()) continue;
-    if (splitTextLines(spec.text).length > 1) continue;
+  for (const text of captions) {
+    if (!text.trim()) continue;
+    if (splitTextLines(text).length > 1) continue;
     const fitted = fitTextSize({
-      text: spec.text,
+      text,
       style: plateTextStyle(opts),
       availW: UNBOUNDED_WIDTH_MM,
       availD: TEXT_BAND_MM,
@@ -450,7 +465,10 @@ export function resolveGroupPlateTextSizes(
     else groups.set(spec.textSizeGroup, [spec]);
   }
   return new Map(
-    [...groups].map(([key, group]) => [key, resolveUniformPlateTextSize(group, opts)] as const)
+    [...groups].map(([key, group]) => {
+      const captions = key === undefined ? undefined : opts.textSizeCaptions?.[key];
+      return [key, uniformCaptionSize(captions ?? group.map((s) => s.text), opts)] as const;
+    })
   );
 }
 

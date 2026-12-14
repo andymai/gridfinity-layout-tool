@@ -158,6 +158,10 @@ describe('exportLayoutFiles', () => {
     expect(exportPlates).toHaveBeenCalledOnce();
     const groups = exportPlates.mock.calls[0][0].map((p) => p.textSizeGroup);
     expect(new Set(groups)).toEqual(new Set(['screws', 'bits']));
+    expect(exportPlates.mock.calls[0][1].textSizeCaptions).toEqual({
+      screws: ['Screws A', 'Screws B'],
+      bits: ['Bits A', 'Bits B'],
+    });
     expect(Object.keys(files).filter((n) => n.startsWith('labels/'))).toEqual([
       'labels/label-plates_1.stl',
     ]);
