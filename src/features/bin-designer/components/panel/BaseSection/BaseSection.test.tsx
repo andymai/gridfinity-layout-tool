@@ -130,6 +130,19 @@ describe('BaseSection', () => {
 
       expect(screen.getByLabelText('Attachment')).toBeInTheDocument();
     });
+
+    it('offers a Lid base only the joints that fit over the lip below', async () => {
+      const user = userEvent.setup();
+      render(<BaseSection />);
+      await user.click(screen.getByText('Lid base'));
+
+      const picker = within(screen.getByLabelText('Attachment'));
+      for (const name of ['Friction', 'Click rails', 'Magnetic']) {
+        expect(picker.getByText(name)).toBeInTheDocument();
+      }
+      expect(picker.queryByText('Sliding')).not.toBeInTheDocument();
+      expect(picker.queryByText('Hinged')).not.toBeInTheDocument();
+    });
   });
 
   describe('subsections that do not apply', () => {

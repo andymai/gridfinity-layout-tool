@@ -10,19 +10,19 @@
 import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_LID_CONFIG, DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
-import type { BinParams, LidAttachment } from '@/shared/types/bin';
+import type { BinParams, TrayAttachment } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 import { FeatureTag } from '../featureTags';
 
-const attachments: Array<{ attachment: LidAttachment; label: string }> = [
+const attachments: Array<{ attachment: TrayAttachment; label: string }> = [
   { attachment: 'clickRails', label: 'click rails' },
   { attachment: 'friction', label: 'friction' },
   { attachment: 'magnetic', label: 'magnetic' },
 ];
 
-function trayBase(attachment: LidAttachment, extraHeightMm = 0) {
+function trayBase(attachment: TrayAttachment, extraHeightMm = 0) {
   return {
     ...DEFAULT_BIN_PARAMS.base,
     style: 'lid' as const,

@@ -64,6 +64,29 @@ describe('Nesting body migration', () => {
     expect(raised.base.trayBottom).not.toHaveProperty('floorAtBed');
   });
 });
+
+describe('Lid base attachment migration', () => {
+  const trayWith = (attachment: string, extraHeightMm = 0) =>
+    migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      base: {
+        ...DEFAULT_BIN_PARAMS.base,
+        style: 'lid',
+        trayBottom: { ...DEFAULT_TRAY_BOTTOM, extraHeightMm, attachment },
+      },
+    } as unknown as BinParams).base.trayBottom;
+
+  it('loads a sliding or hinged Lid base as Friction, which is the joint it printed', () => {
+    expect(trayWith('slide', 5)).toMatchObject({ attachment: 'friction', extraHeightMm: 5 });
+    expect(trayWith('hinge')?.attachment).toBe('friction');
+  });
+
+  it('keeps the three joints that fit over a lip', () => {
+    for (const attachment of ['friction', 'clickRails', 'magnetic']) {
+      expect(trayWith(attachment)?.attachment).toBe(attachment);
+    }
+  });
+});
 const migrate = (raw: Parameters<typeof migrateWalls>[0]): ReturnType<typeof migrateWalls> =>
   migrateWalls(raw, defaults, DISABLED_WALL_CUTOUT);
 
