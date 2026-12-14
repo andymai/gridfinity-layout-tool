@@ -34,6 +34,8 @@ export interface ReaderSource {
   /** The layout that the editor shows while it is not one of the reader's own. */
   preview?(): Layout | null;
   plan?(): boolean;
+  /** The ids of the bins that the editor selects, for a source in the app. */
+  selected?(): readonly string[];
 }
 
 // The app opens the first entry when the stored active id matches none.
@@ -111,7 +113,7 @@ export async function runReaderTool(
     const id = parsed.data.layoutId ?? openId(source, library);
     const shown = parsed.data.layoutId === undefined && id === null ? source.preview?.() : null;
     if (shown) {
-      const layout = summarizeLayout(shown);
+      const layout = summarizeLayout(shown, undefined, source.selected?.());
       return ok(
         source.plan?.() === true ? { layout, preview: true, plan: true } : { layout, preview: true }
       );
@@ -120,8 +122,16 @@ export async function runReaderTool(
     if (id === null || entry === undefined) return ok({ layout: null });
     const layout = await source.layout(id);
     if (!isOk(layout)) return layout;
+    const onScreen = id === openId(source, library);
     return ok({
-      layout: layout.value === null ? null : summarizeLayout(layout.value, entry.modifiedAt),
+      layout:
+        layout.value === null
+          ? null
+          : summarizeLayout(
+              layout.value,
+              entry.modifiedAt,
+              onScreen ? source.selected?.() : undefined
+            ),
     });
   }
   if (!readMySettingsInput.safeParse(input).success)

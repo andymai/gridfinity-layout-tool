@@ -163,6 +163,64 @@ describe('browser reads', () => {
     expect(plain).not.toContain('Categories:');
   });
 
+  it('names the bins that the editor selects, only in a read of the layout on screen', async () => {
+    const app = (selected: readonly string[]): ReaderSource => ({
+      ...source(library, { old: desk, desk }),
+      openId: () => 'desk',
+      selected: () => selected,
+    });
+    const read = async (on: ReaderSource, input: Record<string, string> = {}) => {
+      const run = await runReaderTool(on, 'read_my_layout', input);
+      const layout = isOk(run) ? readMyLayoutData.parse(run.value).layout : null;
+      if (!layout) throw new Error('no layout');
+      return layout;
+    };
+    const two = await read(app(['b2', 'b3', 'gone']));
+    expect(two.selected).toEqual({
+      bins: [
+        { id: 'b2', label: 'Pliers' },
+        { id: 'b3', label: 'Case' },
+      ],
+      total: 2,
+    });
+    expect(formatReadMyLayout({ layout: two })).toContain(
+      'Selected in the editor: "Pliers" (id "b2"), "Case" (id "b3").'
+    );
+    const none = await read(app([]));
+    expect(none.selected).toEqual({ bins: [], total: 0 });
+    expect(formatReadMyLayout({ layout: none })).toContain('No bin is selected in the editor.');
+    const other = await read(app(['b2']), { layoutId: 'old' });
+    expect(other.selected).toBeUndefined();
+    const docs = await read(source(library, { old: desk }));
+    expect(docs.selected).toBeUndefined();
+    expect(formatReadMyLayout({ layout: docs })).not.toContain('selected in the editor');
+  });
+
+  it('caps the selected bins that the read names, and counts the rest', () => {
+    const many = createTestLayout({
+      bins: Array.from({ length: 25 }, (_, i) =>
+        createTestBin({ id: binId(`s${i}`), label: `Bin ${i}`, x: gridUnits(i % 4) })
+      ),
+    });
+    const layout = summarizeLayout(
+      many,
+      undefined,
+      many.bins.map((bin) => bin.id)
+    );
+    expect(layout.selected?.bins).toHaveLength(20);
+    expect(layout.selected?.total).toBe(25);
+    expect(formatReadMyLayout({ layout })).toContain(', and 5 more.');
+  });
+
+  it('says where the editor draws the front of the drawer', async () => {
+    const run = await runReaderTool(source(library, { old: desk }), 'read_my_layout', {});
+    const layout = isOk(run) ? readMyLayoutData.parse(run.value).layout : null;
+    if (!layout) throw new Error('no layout');
+    expect(formatReadMyLayout({ layout })).toContain(
+      'the editor draws the front edge of the drawer at the bottom of the grid'
+    );
+  });
+
   it('names the design that a bin links to, and only for a bin that links to one', async () => {
     const linked = {
       ...desk,
