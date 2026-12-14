@@ -84,8 +84,10 @@ A bin at the edge of the grid can also grow its walls into the margin, so that i
 <Screenshot id="baseplates-basics-grid-pitch" alt="Physical units with the grid unit unlinked: 40 mm across and 42 mm front to back." spec="Baseplate generator, 4 by 3 plate. In Physical units, click the link button next to Grid unit and set X to 40. Crop to the top of the section." />
 
 ::: warning
-Change the grid unit only when you know that you need it. The grid unit belongs to the layout, so the change also applies to every bin that you design for this layout.
+Change the grid unit only when you know that you need it. The feet of a bin repeat at the grid unit that the bin was made for. On a plate with another grid unit, each foot sits a little further from its socket, so a bin that spans several cells may not seat. This applies to standard 42 mm bins, such as bins from other makers. The grid unit belongs to the layout, so the bins that you design for it get the new grid unit too. They may not seat on a 42 mm plate.
 :::
+
+To close a gap that is smaller than one cell, keep the grid unit. [Padding](#add-margins-around-the-grid) fills the margin, so the plate does not move in the drawer. Half units fill half a cell, and a bin at a padded edge can [grow into the margin](../layouts/drawer-setup#extend-edge-bins-into-the-margin).
 
 The same section holds four more settings:
 
