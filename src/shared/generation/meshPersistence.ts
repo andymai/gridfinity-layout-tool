@@ -96,8 +96,6 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
- * `bin49`: a rounded rim over an interior fillet clears each corner rounding
- * that a wall cutout ends inside. The rim fillet failed there.
  * `bin48`: a fixed or leaning pocket on a socketed bin stops 0.6mm above the
  * feet, where it cut to their tops and opened the seams between them.
  * `bin47`: a scoop on a lipped bin fills its wall out to the lip only when the
@@ -191,7 +189,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin49';
+const BIN_MESH_REVISION = 'bin48';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for

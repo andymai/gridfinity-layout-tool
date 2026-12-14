@@ -51,8 +51,7 @@ import { resolveFloorRaises } from './floorRaisePlan';
 import { buildMaskHoleDrawings, maskHasHoles } from './maskPolygon';
 import { buildTaperedInnerEnvelope } from './taperedOuter';
 import type { ResolvedTaper } from './overhang';
-import { buildWallCutoutCuts, interiorDividerTopZ, wallCutoutReaches } from './wallCutoutBuilder';
-import { planDoorwayClears } from './doorwayClears';
+import { buildWallCutoutCuts, interiorDividerTopZ } from './wallCutoutBuilder';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import type { BinDimensions } from './pipeline/types';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from './labelSocketKeepouts';
@@ -218,7 +217,7 @@ export function buildInteriorFillet(input: InteriorFilletBuild): Shape3D | null 
     // keeping only the ramps it took over from the scoop feature.
     const tapered = clipToTaper(scope, fused, params, dim, pen);
     const holed = tapered && clearMaskHoles(scope, tapered, params, dim);
-    const doorways = holed && trimDoorways(scope, holed, params, dim, plans, pen);
+    const doorways = holed && trimDoorways(scope, holed, params, dim, plans);
     const trimmed =
       (doorways && clearLabelTabKeepouts(scope, doorways, labelTabKeepouts(params, dim), dim)) ??
       fuseScoopRamps(
@@ -339,49 +338,32 @@ function clearMaskHoles(
  * Wall cutouts are cut after every fuse, through the wall and only a little
  * past it. A fillet standing in the doorway would survive that as a curb, so
  * the same profiles, reaching past the widest rounding, are cut here first, or
- * null when the cut fails. Under a rounded rim, a cutout that ends inside a
- * corner rounding also takes that whole rounding (`planDoorwayClears`).
+ * null when the cut fails.
  */
 function trimDoorways(
   scope: DisposalScope,
   solid: Shape3D,
   params: BinParams,
   dim: BinDimensions,
-  plans: readonly CompartmentFilletPlan[],
-  pen: number
+  plans: readonly CompartmentFilletPlan[]
 ): Shape3D | null {
   if (!params.walls.enabled || plans.length === 0) return solid;
   const reach = Math.max(...plans.map((p) => p.cornerRadius)) + COPLANAR_MARGIN;
-  const frame = [
-    params,
-    dim.innerW,
-    dim.innerD,
-    dim.wallHeight,
-    dim.collarHeight,
-    dim.hasLip,
-    interiorDividerTopZ(params, dim),
-    reach,
-    dim.compartmentsBakedIntoShell,
-  ] as const;
   try {
-    const tools = buildWallCutoutCuts(...frame);
+    const tools = buildWallCutoutCuts(
+      params,
+      dim.innerW,
+      dim.innerD,
+      dim.wallHeight,
+      dim.collarHeight,
+      dim.hasLip,
+      interiorDividerTopZ(params, dim),
+      reach,
+      dim.compartmentsBakedIntoShell
+    );
     if (!tools) return solid;
     scope.register(tools);
-    const trimmed = scope.register(unwrap(cut(solid as ValidSolid, tools as ValidSolid)));
-    if (!interiorFilletInRimShell(params, dim)) return trimmed;
-    let result = trimmed;
-    for (const b of planDoorwayClears(plans, wallCutoutReaches(...frame), pen)) {
-      const outline = draw([b.xMin, b.yMin])
-        .lineTo([b.xMax, b.yMin])
-        .lineTo([b.xMax, b.yMax])
-        .lineTo([b.xMin, b.yMax])
-        .close();
-      const tool = scope.register(
-        sketch(outline, 'XY', b.zMin).extrude(dim.wallHeight + CUTTER_OVERSHOOT_MM - b.zMin)
-      );
-      result = scope.register(unwrap(cut(result, tool)));
-    }
-    return result;
+    return scope.register(unwrap(cut(solid as ValidSolid, tools as ValidSolid)));
   } catch {
     return null;
   }

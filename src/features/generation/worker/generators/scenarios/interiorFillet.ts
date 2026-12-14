@@ -21,7 +21,6 @@ import {
   isSolidThrough,
   meshTopologyStats,
   meshVolume,
-  verticalSolidSpans,
 } from '../__kernel-tests__/meshAssertions';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
@@ -262,22 +261,46 @@ export const interiorFillet: ScenarioCase[] = [
       },
     },
     (mesh, params) => {
-      // The back row's front corners, just past the cutout's end, inside the
-      // 6mm rounding (6.5mm from its centre). The cutout's bottom sits about
-      // halfway up the wall, between the two bands.
+      // The back row's front corner, past the cutout's end, inside the 6mm
+      // rounding (6.5mm from its centre): the rounding keeps its full height.
       const c = cavity(params);
       const y = c.front + (5 * c.innerD) / 6 + params.compartments.thickness / 2 + 2.4;
       const top = boundingBox(mesh.vertices).maxZ;
-      const high = [top - 10, top - 3] as const;
-      const low = [c.floorTop + 8, c.floorTop + 14] as const;
-      const doorway = c.left + 0.6;
-      const solidIn = (x: number, [lo, hi]: readonly [number, number]) =>
-        verticalSolidSpans(mesh, x, y).some(([from, to]) => to > lo && from < hi);
-      expect(solidIn(doorway, high)).toBe(false);
-      expect(isSolidThrough(mesh, doorway, y, ...low)).toBe(true);
-      expect(isSolidThrough(mesh, c.left + c.innerW - 0.6, y, ...high)).toBe(true);
+      expect(isSolidThrough(mesh, c.left + 0.6, y, c.floorTop + 8, top - 3)).toBe(true);
     }
   ),
+  filletCase('a rounded rim builds over a back wall cutout that crosses a divider', {
+    width: 3,
+    depth: 3,
+    height: 10,
+    interiorFilletMm: 3,
+    compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2 },
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, rimFillet: true },
+    walls: {
+      ...DEFAULT_BIN_PARAMS.walls,
+      enabled: true,
+      shape: 'u-shape',
+      left: DISABLED_WALL_CUTOUT,
+      right: DISABLED_WALL_CUTOUT,
+      back: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 40, depth: 50 },
+    },
+  }),
+  filletCase('a rounded rim builds with cutouts in both side walls and the dividers', {
+    width: 3,
+    depth: 3,
+    height: 10,
+    interiorFilletMm: 6,
+    compartments: { cols: 1, rows: 6, cells: [0, 1, 2, 3, 4, 5], thickness: 1.2 },
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, rimFillet: true },
+    walls: {
+      ...DEFAULT_BIN_PARAMS.walls,
+      enabled: true,
+      shape: 'u-shape',
+      left: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 40, depth: 50 },
+      right: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 40, depth: 50 },
+      interior: { ...DISABLED_WALL_CUTOUT, enabled: true, width: 40, depth: 50 },
+    },
+  }),
   filletCase(
     'a wall cutout down to the floor leaves no curb in the doorway',
     {
