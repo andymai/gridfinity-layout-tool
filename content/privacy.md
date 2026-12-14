@@ -161,6 +161,10 @@ Published designs are visible to anyone, can be indexed by search engines, and c
 
 You can unpublish a design at any time from the app, which removes it from the showcase. Copies and remixes others already made are not recalled.
 
+#### Write it for me
+
+Where it is available, **Write it for me** in the publish form asks [Anthropic](https://www.anthropic.com) to write a draft of the description. Each click sends the design's size, its features, the optional "What does it hold?" text and your app language to Anthropic, which runs the Claude model that writes the draft. We send no name or email address with it. We keep no copy of what was sent or of the draft. The server keeps only a daily cost counter, and for one hour a count of the drafts asked for from a one-way code made from your network address, so that one person cannot use up the day's drafts.
+
 #### Reporting a design
 
 Signed-in users can report a published design, whether or not they have published anything themselves. If you report a design, we record the report (its reason and any note you add) with your account so we can review the design and prevent duplicate reports.
@@ -178,7 +182,7 @@ Signed-in users can report a published design, whether or not they have publishe
 | Service    | Purpose                                               | Privacy Policy                                                                                                                                                         |
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
-| Anthropic  | Answers to Ask AI questions in the docs and the app   | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
+| Anthropic  | Ask AI answers and Write it for me drafts             | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Vercel     | Hosting & storage                                     | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in) | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |

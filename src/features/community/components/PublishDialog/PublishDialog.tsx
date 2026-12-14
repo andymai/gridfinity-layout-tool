@@ -422,6 +422,7 @@ export function PublishDialog() {
               signedIn={sessionStatus === 'authenticated'}
               requireDescription={capabilities?.requireDescription ?? false}
               printsEnabled={capabilities?.printsEnabled ?? false}
+              describeEnabled={capabilities?.describeEnabled ?? false}
               publishedId={context.publishedId}
               currentCoverUrl={ownDesign.coverUrl}
               error={error}

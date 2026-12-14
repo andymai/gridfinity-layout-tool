@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Button, Dialog, Field, Input, Textarea } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
+import { isOk } from '@/core/result';
+import { describeCommunityDesign } from '@/features/community/api/client';
 import type { CommunityPublishCaptures } from '@/core/store/communityPublish';
 import type { PublishAssemblyContent } from './publishSummary';
 import type { AuthProvider } from '@/core/sync/session/sessionApi';
@@ -66,6 +68,7 @@ export interface PublishFormProps {
   /** Server policy: designs without a real description are rejected. */
   requireDescription: boolean;
   printsEnabled: boolean;
+  describeEnabled?: boolean;
   publishedId: string | null;
   currentCoverUrl: string;
   error: CommunityClientError | null;
@@ -90,6 +93,7 @@ export function PublishForm({
   signedIn,
   requireDescription,
   printsEnabled,
+  describeEnabled = false,
   publishedId,
   currentCoverUrl,
   error,
@@ -111,6 +115,8 @@ export function PublishForm({
   const [showErrors, setShowErrors] = useState(false);
   const [authPrompt, setAuthPrompt] = useState(false);
   const [edited, setEdited] = useState<Partial<Record<PublishErrorField, boolean>>>({});
+  const [drafting, setDrafting] = useState(false);
+  const draftRequest = useRef(0);
 
   const markEdited = (field: PublishErrorField) =>
     setEdited((previous) => (previous[field] === true ? previous : { ...previous, [field]: true }));
@@ -165,13 +171,31 @@ export function PublishForm({
 
   const writeDraft = () => {
     if (draftFacts === null) return;
-    const next = draftCommunityDescription({ ...draftFacts, holds, locale }, t);
-    setDescription(next);
-    setLastDraft(next);
-    markEdited('description');
-    trackEvent('community_description_drafted', {
-      source: 'template',
-      has_holds: holds.trim() !== '',
+    const template = draftCommunityDescription({ ...draftFacts, holds, locale }, t);
+    const fill = (next: string, source: Record<string, string>) => {
+      setDescription(next);
+      setLastDraft(next);
+      markEdited('description');
+      trackEvent('community_description_drafted', {
+        ...source,
+        has_holds: holds.trim() !== '',
+      });
+    };
+    if (!describeEnabled) {
+      fill(template, { source: 'template' });
+      return;
+    }
+    draftRequest.current += 1;
+    const request = draftRequest.current;
+    setDrafting(true);
+    void describeCommunityDesign({ locale, holds, facts: draftFacts }).then((result) => {
+      if (request !== draftRequest.current) return;
+      setDrafting(false);
+      if (isOk(result)) {
+        fill(result.value.slice(0, PUBLISH_DESCRIPTION_MAX_LENGTH), { source: 'ai' });
+      } else {
+        fill(template, { source: 'template', fallback_reason: result.error });
+      }
     });
   };
 
@@ -316,7 +340,11 @@ export function PublishForm({
                   value={holds}
                   maxLength={PUBLISH_HOLDS_MAX_LENGTH}
                   placeholder={t('community.publish.form.holdsPlaceholder')}
-                  onChange={(e) => setHolds(e.target.value)}
+                  onChange={(e) => {
+                    draftRequest.current += 1;
+                    setDrafting(false);
+                    setHolds(e.target.value);
+                  }}
                 />
               </Field>
             )}
@@ -340,14 +368,18 @@ export function PublishForm({
                 placeholder={t('community.publish.form.descriptionPlaceholder')}
                 aria-invalid={descriptionError !== undefined}
                 onChange={(e) => {
+                  draftRequest.current += 1;
+                  setDrafting(false);
                   setDescription(e.target.value);
                   markEdited('description');
                 }}
               />
               {canDraft && (
                 <div className="mt-2">
-                  <Button variant="secondary" onClick={writeDraft}>
-                    {t('community.publish.form.writeDraft')}
+                  <Button variant="secondary" loading={drafting} onClick={writeDraft}>
+                    {drafting
+                      ? t('community.publish.form.writingDraft')
+                      : t('community.publish.form.writeDraft')}
                   </Button>
                 </div>
               )}

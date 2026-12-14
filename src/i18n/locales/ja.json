@@ -3296,6 +3296,7 @@
   "community.publish.form.holdsPlaceholder": "例: M3ネジ",
   "community.publish.form.holdsHint": "「下書きを作成」でのみ使われます。",
   "community.publish.form.writeDraft": "下書きを作成",
+  "community.publish.form.writingDraft": "作成中…",
   "community.publish.draft.bin": "{size}のGridfinityビン（{millimetres}）です。",
   "community.publish.draft.binWith": "{features}を備えた{size}のGridfinityビン（{millimetres}）です。",
   "community.publish.draft.assembly": "{size}のGridfinity Workshopビルド（{millimetres}）です。",

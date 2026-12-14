@@ -3396,6 +3396,7 @@
   "community.publish.form.holdsPlaceholder": "např. šrouby M3",
   "community.publish.form.holdsHint": "Použije se jen pro „Napsat za mě“.",
   "community.publish.form.writeDraft": "Napsat za mě",
+  "community.publish.form.writingDraft": "Píšu…",
   "community.publish.draft.bin": "Box Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Box Gridfinity {size} ({millimetres}) s {features}.",
   "community.publish.draft.assembly": "Sestava Workshop Gridfinity {size} ({millimetres}).",

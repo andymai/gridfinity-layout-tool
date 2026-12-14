@@ -3296,6 +3296,7 @@
   "community.publish.form.holdsPlaceholder": "예: M3 나사",
   "community.publish.form.holdsHint": "'초안 작성'에만 사용됩니다.",
   "community.publish.form.writeDraft": "초안 작성",
+  "community.publish.form.writingDraft": "작성 중…",
   "community.publish.draft.bin": "{size} Gridfinity 빈({millimetres})입니다.",
   "community.publish.draft.binWith": "{features}을(를) 갖춘 {size} Gridfinity 빈({millimetres})입니다.",
   "community.publish.draft.assembly": "{size} Gridfinity Workshop 조립({millimetres})입니다.",

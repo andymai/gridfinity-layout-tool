@@ -3446,6 +3446,7 @@
   "community.publish.form.holdsPlaceholder": "напр., гвинти M3",
   "community.publish.form.holdsHint": "Використовується лише кнопкою «Написати за мене».",
   "community.publish.form.writeDraft": "Написати за мене",
+  "community.publish.form.writingDraft": "Пишу…",
   "community.publish.draft.bin": "Контейнер Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Контейнер Gridfinity {size} ({millimetres}) з {features}.",
   "community.publish.draft.assembly": "Збірка Workshop Gridfinity {size} ({millimetres}).",

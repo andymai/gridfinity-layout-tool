@@ -3346,6 +3346,7 @@
   "community.publish.form.holdsPlaceholder": "ex.: parafusos M3",
   "community.publish.form.holdsHint": "Usado apenas por \"Escrever para mim\".",
   "community.publish.form.writeDraft": "Escrever para mim",
+  "community.publish.form.writingDraft": "Escrevendo…",
   "community.publish.draft.bin": "Uma caixa Gridfinity de {size} ({millimetres}).",
   "community.publish.draft.binWith": "Uma caixa Gridfinity de {size} ({millimetres}) com {features}.",
   "community.publish.draft.assembly": "Uma montagem do Workshop Gridfinity de {size} ({millimetres}).",

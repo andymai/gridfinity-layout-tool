@@ -3446,6 +3446,7 @@
   "community.publish.form.holdsPlaceholder": "np. śruby M3",
   "community.publish.form.holdsHint": "Używane tylko przez „Napisz za mnie”.",
   "community.publish.form.writeDraft": "Napisz za mnie",
+  "community.publish.form.writingDraft": "Piszę…",
   "community.publish.draft.bin": "Pojemnik Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Pojemnik Gridfinity {size} ({millimetres}) z {features}.",
   "community.publish.draft.assembly": "Konstrukcja Workshop Gridfinity {size} ({millimetres}).",

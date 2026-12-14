@@ -3346,6 +3346,7 @@
   "community.publish.form.holdsPlaceholder": "ex. vis M3",
   "community.publish.form.holdsHint": "Utilisé uniquement par « Rédiger pour moi ».",
   "community.publish.form.writeDraft": "Rédiger pour moi",
+  "community.publish.form.writingDraft": "Rédaction…",
   "community.publish.draft.bin": "Un bac Gridfinity {size} ({millimetres}).",
   "community.publish.draft.binWith": "Un bac Gridfinity {size} ({millimetres}) avec {features}.",
   "community.publish.draft.assembly": "Une construction Workshop Gridfinity {size} ({millimetres}).",
