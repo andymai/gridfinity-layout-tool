@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/design-system/Button';
+import { showLabelProps } from '@/design-system/showMe';
 import { ExportDialog } from '@/shared/components/ExportDialog';
 import type { ExportDialogProps } from '@/shared/components/ExportDialog/ExportDialog';
 import { useToastStore } from '@/core/store/toast';
@@ -66,6 +67,7 @@ export function SampleExportButton({
         {...(leftIcon ? { leftIcon } : {})}
         onClick={() => setOpen(true)}
         disabled={!canExport}
+        {...showLabelProps(label, 'row')}
       >
         {label}
       </Button>

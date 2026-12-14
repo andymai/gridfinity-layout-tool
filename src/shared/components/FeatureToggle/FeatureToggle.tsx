@@ -7,7 +7,7 @@
 
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
-import { Button, Kbd } from '@/design-system';
+import { Button, Kbd, showLabelProps } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
@@ -87,7 +87,10 @@ export function FeatureToggle({
       {/* Toggle row — vertical rhythm is owned by the parent container
           (PanelSection leading / a stacking `space-y`), not this row, so a
           toggle never adds padding on top of an already-padded section. */}
-      <div className={cn('relative flex items-center justify-between', isMobile && 'min-h-11')}>
+      <div
+        className={cn('relative flex items-center justify-between', isMobile && 'min-h-11')}
+        {...showLabelProps(label, 'row')}
+      >
         {/* On a phone the label's ::before stretches over the row, so a tap
             anywhere along it toggles. It resolves against the row because the
             label and this cluster stay unpositioned. Badges and key caps let

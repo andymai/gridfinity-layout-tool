@@ -1,5 +1,5 @@
 import { BREAKPOINTS } from '@/core/constants';
-import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
@@ -83,6 +83,18 @@ function designerSettled(): Promise<void> {
     );
   });
 }
+
+registerDesignOnScreen({
+  subscribe: (listener) => useDesignerStore.subscribe(listener),
+  shows: (design) => {
+    const state = useDesignerStore.getState();
+    if (state.itemKind !== 'bin') return false;
+    // A saved design keeps its id when it opens again; an unsaved one is only its session.
+    return design.designId !== null
+      ? state.currentDesignId === design.designId
+      : state.currentDesignId === null && state.designSession === design.session;
+  },
+});
 
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
