@@ -104,6 +104,7 @@ export function BaseSection() {
         aria-label={t('binDesigner.lid.attachment')}
         value={state.trayBottom.attachment}
         onChange={handlers.setTrayAttachment}
+        columns={3}
         options={TRAY_ATTACHMENTS.map((mode) => ({
           value: mode,
           label: t(`binDesigner.lid.attachment.${mode}`),
