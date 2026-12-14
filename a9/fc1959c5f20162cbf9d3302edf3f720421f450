@@ -1,0 +1,32 @@
+src/agent/contract/cutoutChanges.ts
+  s_670b01b60ad472::t_d32a0abfc6464f 231
+src/agent/reader/cutouts.test.ts
+  s_670b01b60ad472::t_8bc7ad3baa36ae 651,653
+src/agent/contract/cutoutReader.ts
+  s_670b01b60ad472::t_443f6da86e23ac 312-314
+  s_670b01b60ad472::t_6ddc3977b1d7c1 151-153
+skills/gridfinity-layout-tool/references/tools.md
+  s_670b01b60ad472::t_23f704f5bf8994 51-73,79-102
+api/_lib/docsAsk/tools.test.ts
+  s_670b01b60ad472::t_f2210feba676e9 123-130
+api/_lib/docsAsk/tools.ts
+  s_670b01b60ad472::t_878fd737dd8220 134
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_670b01b60ad472::t_22271f36c5b2aa 2194,2687,3107,3620
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a9fc1959c5f20162cbf9d3302edf3f720421f450",
+  "prompts": {},
+  "sessions": {
+    "s_670b01b60ad472": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d811d3c3-f82c-4452-b536-2f882b829ea8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
