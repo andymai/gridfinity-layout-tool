@@ -181,6 +181,10 @@ function lookupKey(map: Translations, key: string): string | undefined {
   return key in map ? map[key] : undefined;
 }
 
+function isTranslations(value: unknown): value is Translations {
+  return typeof value === 'object' && value !== null;
+}
+
 /**
  * Lazy-load locale modules. Vite splits these into separate chunks.
  * Only called for non-English locales.
@@ -245,8 +249,11 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
         loader(),
         _loadedEn ? Promise.resolve(null) : localeLoaders.en(),
       ]);
-      if (enModule) {
+      if (enModule && isTranslations(enModule.default)) {
         _loadedEn = enModule.default;
+      }
+      if (!isTranslations(module.default)) {
+        throw new Error(`Locale ${target} has no strings`);
       }
       if (latestLocaleRef.current === target) {
         _active = module.default;
@@ -302,19 +309,22 @@ export function LocaleProvider({ children, initialLocale, onLocaleChange }: Loca
 
   const t: TFunction = useCallback(
     (key: string, vars?: TranslationVars): string => {
+      const strings: Translations = isTranslations(loaded.strings)
+        ? loaded.strings
+        : (_loadedEn ?? fallback);
       const count = pluralCount(vars?.count);
       const plural =
         count !== undefined
-          ? (lookupPlural(loaded.strings, loaded.locale, key, count) ??
+          ? (lookupPlural(strings, loaded.locale, key, count) ??
             (_loadedEn && lookupPlural(_loadedEn, 'en', key, count)))
           : undefined;
       // Try current locale, fall back to English, then a plural family's
       // _other form (called without a usable count), then show the key.
       const template =
         plural ||
-        loaded.strings[key] ||
+        strings[key] ||
         _loadedEn?.[key] ||
-        loaded.strings[`${key}_other`] ||
+        strings[`${key}_other`] ||
         _loadedEn?.[`${key}_other`] ||
         key;
       return interpolate(template, vars);
