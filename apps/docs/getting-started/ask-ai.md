@@ -103,6 +103,8 @@ While a card waits for your answer, the tool shows the change:
 - **Settings.** The app shows the new theme, accent color and background. The other settings, such as the UI density and the unit of sizes, change when you apply the change. To revert a change to your settings, click <Ui k="common.undo" /> on its card. Undo in the app does not revert it.
 - **Rename.** The card shows whether the item is a layout or a bin design, its <Ui k="askAi.rename.from" /> and its <Ui k="askAi.rename.to" />. After you apply it, the library and the open editor show the new name, and sync takes it to your other devices. To restore the old name, click <Ui k="common.undo" /> on its card while the item still has the new name.
 
+On a computer or a tablet, each setting on a design card or a baseplate card can be a link while its tool is open. Click it, and the app shows you its control. After you apply the change, its row keeps the list of settings.
+
 <Screenshot id="getting-started-ask-ai-design" alt="The bin designer with a Preview badge on the 3D view. The view shows a taller bin with a label tab, and the Proposed change card lists the height and the label tab." spec="Bin designer, desktop 1440 x 900 px, a 2 x 1 bin of 6 units named Marker bin, Ask AI open. Ask for a taller bin with a label tab. Crop from the right edge of the side panel to the right edge of the window, below the header." />
 
 In the bin designer, a <Ui k="binDesigner.preview.proposedBadge" /> badge on the 3D view marks a change that waits for your answer.
@@ -123,7 +125,7 @@ You don't need the command. A question such as "Fill this drawer with bins for p
 
 ## Commands
 
-Type `/` at the start of a question to see the commands of the tool on screen.
+Type `/` at the start of a question to see the commands of the tool on screen. You can also click the `/` button at the left of the field while the field is empty.
 
 <Screenshot id="getting-started-ask-ai-commands" alt="The question field of Ask AI with a slash typed. A menu above it lists the commands new, compact, history, help, plan and check, each with a short description." spec="Layout editor, desktop 1440 px, Ask AI open. Type a slash in the question field. Crop to the lower part of the Ask AI column, with the command menu." />
 

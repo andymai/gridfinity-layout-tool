@@ -3,7 +3,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
-import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
 import { checkDesignFindings } from './designCheck';
 
@@ -360,5 +360,17 @@ describe('the wait for the designer to hold its design', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the design on screen', () => {
+  it('is a saved design in any session, and an unsaved one only in its own', () => {
+    const session = useDesignerStore.getState().designSession;
+    useDesignerStore.setState({ currentDesignId: 'd1', designSession: session + 1 });
+    expect(designShown({ designId: 'd1', session })).toBe(true);
+    expect(designShown({ designId: 'd2', session: session + 1 })).toBe(false);
+    useDesignerStore.setState({ currentDesignId: null });
+    expect(designShown({ designId: null, session: session + 1 })).toBe(true);
+    expect(designShown({ designId: null, session })).toBe(false);
   });
 });
