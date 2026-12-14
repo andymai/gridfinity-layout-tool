@@ -121,6 +121,11 @@ updates:
     labels:
       - 'ci'
       - 'dependencies'
+    # The factory worker runs this file from the factory/runner branch and
+    # stops when it differs from main, which only a person can sync. A bump
+    # here halts every factory task, so its actions are bumped by hand.
+    exclude-paths:
+      - '.github/workflows/factory-worker.yml'
     # Action tag-retag defense — see SECURITY.md.
     cooldown:
       default-days: 7
