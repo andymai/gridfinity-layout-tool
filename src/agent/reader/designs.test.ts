@@ -6,6 +6,7 @@ import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
+import { resolveOverhang } from '@/shared/utils/overhang';
 import {
   DESIGN_READER_LIMITS,
   formatReadMyBaseplate,
@@ -180,6 +181,22 @@ describe('the design reads', () => {
     expect(lists[1].split(', ')).toEqual(WALL_PATTERN_TYPES.filter((one) => !kumiko.includes(one)));
     expect(lists[2].split(', ')).toEqual(kumiko);
     expect(line).toContain('no divider slots and no label slots');
+  });
+
+  it('names the overhang unit and the rule that turns it on, as the generator reads them', () => {
+    const design = summarizeDesign(
+      { id: 'd', name: 'Plain', params: { width: 2 } },
+      { open: true, layout: null }
+    );
+    const text = formatReadMyDesign({ design, missing: null });
+    expect(text).toContain(
+      'overhang.left, right, front and back are the mm that each wall grows outward'
+    );
+    expect(text).toContain('on when a side is above 0, unless overhang.enabled is false');
+
+    const sides = { left: 3, right: 0, front: 0, back: 0 };
+    expect(resolveOverhang(sides).left).toBe(3);
+    expect(resolveOverhang({ ...sides, enabled: false }).left).toBe(0);
   });
 
   it('keeps a cut path within the contract, however deep the list sits', () => {
