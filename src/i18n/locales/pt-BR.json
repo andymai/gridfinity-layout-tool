@@ -6390,6 +6390,7 @@
   "askAi.change.addLayer": "Adicionar um layer",
   "askAi.change.setGridSize": "Redimensionar a grade para {width} × {depth}",
   "askAi.change.setGridShift": "Deslocar a grade para {x} × {y} mm",
+  "askAi.change.setPrintBed": "Definir a mesa de impressão como {width} × {depth} mm",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} categoria",

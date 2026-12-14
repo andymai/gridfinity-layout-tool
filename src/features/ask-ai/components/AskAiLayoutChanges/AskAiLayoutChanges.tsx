@@ -33,6 +33,10 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
     paths: ['M3 11h10M5 8h6'],
     tone: 'bg-surface-elevated text-content-secondary',
   },
+  printBed: {
+    paths: ['M3 5h10v6H3zM5 11v2M11 11v2'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
   move: {
     paths: ['M3 8h10M9.5 4.5L13 8l-3.5 3.5'],
     tone: 'bg-surface-elevated text-content-secondary',
@@ -167,6 +171,16 @@ function GroupRow({
       );
       break;
     }
+    case 'printBed':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('sidebar.printBed')}</strong>{' '}
+          <span className="font-mono text-xs text-content-secondary">
+            {group.width} × {group.depth} mm
+          </span>
+        </>
+      );
+      break;
     case 'lowProfile':
       heading = (
         <>

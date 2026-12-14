@@ -353,6 +353,29 @@ describe('changeGroups', () => {
     });
   });
 
+  describe('print bed', () => {
+    const groupsOf = (on: Layout, ops: ChangeOp[]) =>
+      changeGroups({ summary: 'Print bed', ops }, on, null, english, 'en');
+
+    it('shows the bed after the set, square when it gives no depth', () => {
+      expect(groupsOf(layout, [{ op: 'setPrintBed', width: 180 }])).toEqual([
+        { kind: 'printBed', width: 180, depth: 180 },
+      ]);
+      expect(
+        groupsOf(layout, [
+          { op: 'setPrintBed', width: 180 },
+          { op: 'setPrintBed', width: 300, depth: 250 },
+        ])
+      ).toEqual([{ kind: 'printBed', width: 300, depth: 250 }]);
+    });
+
+    it('shows no row for a set that leaves the bed as it is', () => {
+      const bed = layout.printBedSize;
+      expect(groupsOf(layout, [{ op: 'setPrintBed', width: bed }])).toEqual([]);
+      expect(groupsOf(layout, [{ op: 'setPrintBed', width: bed, depth: bed }])).toEqual([]);
+    });
+  });
+
   describe('Low-profile base', () => {
     const groupsOf = (on: Layout, ops: ChangeOp[]) =>
       changeGroups({ summary: 'Low profile', ops }, on, null, english, 'en');

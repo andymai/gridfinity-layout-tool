@@ -109,6 +109,25 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('says the size of the new print bed, also of a square bed that gives only its width', () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Bed',
+        ops: [
+          { op: 'setPrintBed', width: 180 },
+          { op: 'setPrintBed', width: 300, depth: 250 },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Set the print bed to 180 × 180 mm',
+      'Set the print bed to 300 × 250 mm',
+    ]);
+  });
+
   it('says the new grid size, and draws the map at that size with the bins that stay', () => {
     const preview = previewChanges(
       open,

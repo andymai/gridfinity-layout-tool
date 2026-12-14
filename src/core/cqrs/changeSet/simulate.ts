@@ -22,6 +22,7 @@ import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
 import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
+import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
@@ -37,7 +38,8 @@ export type ChangeSetEvent =
   | EventOf<typeof addCategory>
   | EventOf<typeof addLayer>
   | EventOf<typeof updateDrawer>
-  | EventOf<typeof setLowProfileBase>;
+  | EventOf<typeof setLowProfileBase>
+  | EventOf<typeof setPrintBedSize>;
 
 export interface ChangeSetFailure {
   readonly opIndex: number;
@@ -164,6 +166,9 @@ export function applyChangeSetEvents(
         break;
       case 'layout.lowProfileBaseSet':
         setLowProfileBase.apply(event, draft);
+        break;
+      case 'layout.printBedSizeSet':
+        setPrintBedSize.apply(event, draft);
         break;
       default: {
         const _exhaustive: never = event;
@@ -437,6 +442,18 @@ export function simulateChangeSet(
       case 'setLowProfileBase': {
         if ((current.lowProfileBase === true) === op.enabled) continue;
         step = runStep(setLowProfileBase, { enabled: op.enabled }, current, env);
+        break;
+      }
+      case 'setPrintBed': {
+        const depth = op.depth === undefined || op.depth === op.width ? undefined : op.depth;
+        const currentDepth = current.printBedDepth ?? current.printBedSize;
+        if (current.printBedSize === op.width && currentDepth === (depth ?? op.width)) continue;
+        step = runStep(
+          setPrintBedSize,
+          depth === undefined ? { size: op.width } : { size: op.width, depth },
+          current,
+          env
+        );
         break;
       }
       default: {
