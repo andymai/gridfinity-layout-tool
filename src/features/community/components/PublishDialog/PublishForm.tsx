@@ -340,7 +340,11 @@ export function PublishForm({
                   value={holds}
                   maxLength={PUBLISH_HOLDS_MAX_LENGTH}
                   placeholder={t('community.publish.form.holdsPlaceholder')}
-                  onChange={(e) => setHolds(e.target.value)}
+                  onChange={(e) => {
+                    draftRequest.current += 1;
+                    setDrafting(false);
+                    setHolds(e.target.value);
+                  }}
                 />
               </Field>
             )}

@@ -508,6 +508,33 @@ describe('PublishForm', () => {
           expect.anything()
         );
       });
+
+      it('drops a late answer once the holds line changes', async () => {
+        let respond: (response: Response) => void = () => undefined;
+        fetchMock.mockReturnValue(
+          new Promise<Response>((resolve) => {
+            respond = resolve;
+          })
+        );
+        renderForm({ describeEnabled: true });
+        fireEvent.change(screen.getByLabelText('What does it hold? (optional)'), {
+          target: { value: 'Allen keys' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+        fireEvent.change(screen.getByLabelText('What does it hold? (optional)'), {
+          target: { value: 'Drill bits' },
+        });
+        expect(screen.getByRole('button', { name: 'Write it for me' })).toBeEnabled();
+        await act(async () => {
+          respond(answer(200, { description: aiText }));
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.getByLabelText('Description')).toHaveValue('');
+        expect(trackEvent).not.toHaveBeenCalledWith(
+          'community_description_drafted',
+          expect.anything()
+        );
+      });
     });
 
     it('submits the typed origin for a description the person wrote', () => {
