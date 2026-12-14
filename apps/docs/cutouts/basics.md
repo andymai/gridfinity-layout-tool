@@ -54,6 +54,8 @@ Pick a tool in the toolbar, then drag on the board. Hold <kbd>Shift</kbd> for a 
 
 Press <kbd>V</kbd> to go back to <Ui k="binDesigner.cutouts.pointerTool" />. While you draw with the pen, <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes the last point and <kbd>Esc</kbd> stops the shape.
 
+A bin with no cutouts shows a card on the board, with the draw keys and <Ui k="binDesigner.cutouts.scanImport.title" />. The card is a hint, not a mode, and its dashed box is only an animation. Drag on the board through the card. It goes away when the bin has its first cutout.
+
 ## Set the size and position
 
 Select a cutout and open <Ui k="binDesigner.cutouts.section.transform" />. Type the position, the width, the height and the <Ui k="binDesigner.cutouts.rotation" />. A typed size keeps the center of the cutout where it is. Positions start at the front-left corner of the inside of the bin.
@@ -110,7 +112,9 @@ To round the floor edges, set <Ui k="binDesigner.cutouts.scoopRadius" /> in <Ui 
 
 ## Lean a cutout off vertical
 
-<Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The <Ui k="binDesigner.cutouts.rotation" /> sets the direction of the tilt. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots, trapezoids and pen shapes.
+<Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots, trapezoids and pen shapes.
+
+The cutout always tilts along its **H** side, never along **W**. <Ui k="binDesigner.cutouts.rotation" /> turns the tilt together with the cutout, so it points the tilt but does not move it to the other side. To tilt a long cutout along its length, make **H** the long side and **W** the short side, then turn it with <Ui k="binDesigner.cutouts.rotation" />.
 
 <Screenshot id="cutouts-basics-lean" alt="The Lean slider moves from 0° to 45°. In the 3D preview, the slot tilts and its floor slopes down to one side." spec="Cut editor, 2x2 bin 5 units high, one 51 x 16 mm rectangle, 16 mm deep, selected. Drag Lean from 0° to 45°. The 3D preview is beside the inspector." />
 

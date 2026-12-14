@@ -46,6 +46,8 @@ To turn your own drawer into grid units, type its size here:
 
 <DrawerCalculator />
 
+In the layout editor, the inspector gives a bin's <Ui k="common.width" /> and <Ui k="common.depth" /> in grid units, and its height in mm, under <Ui k="common.heightMm" />. Below <Ui k="common.width" /> and <Ui k="common.depth" />, a line with a ruler icon gives the size in mm, as width × depth × height. That width and depth are the size of the cells that the bin covers.
+
 The outer walls of a bin are 0.5 mm smaller than its cells, so a 1 × 1 bin measures 41.5 mm. That small gap lets the bin drop into a baseplate without force. The bin designer shows the room inside the walls on its <Ui k="binDesigner.interiorDimensions" /> line, as the width, the depth and the height in the unit that you measure in. The line counts no dividers, scoops or label tabs.
 
 ## Where you set the units
