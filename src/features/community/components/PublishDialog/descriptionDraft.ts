@@ -7,8 +7,8 @@ import {
   formatAssemblyMillimetres,
   formatGridSize,
   formatMillimetres,
-} from './publishSummary';
-import type { PublishAssemblyContent } from './publishSummary';
+} from '@/features/community/components/PublishDialog/publishSummary';
+import type { PublishAssemblyContent } from '@/features/community/components/PublishDialog/publishSummary';
 
 export const PUBLISH_DESCRIPTION_MAX_LENGTH = 500;
 export const PUBLISH_HOLDS_MAX_LENGTH = 120;
@@ -39,7 +39,7 @@ function truncate(text: string, max: number): string {
   return Array.from(text).slice(0, max).join('');
 }
 
-export function normalizeHolds(raw: string): string {
+function normalizeHolds(raw: string): string {
   return truncate(raw.trim(), PUBLISH_HOLDS_MAX_LENGTH)
     .trim()
     .replace(/[.。．!！]+$/u, '')

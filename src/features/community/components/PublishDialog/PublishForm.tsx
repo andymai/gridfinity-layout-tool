@@ -17,7 +17,7 @@ import {
   PUBLISH_HOLDS_MAX_LENGTH,
   descriptionDraftFacts,
   draftCommunityDescription,
-} from './descriptionDraft';
+} from '@/features/community/components/PublishDialog/descriptionDraft';
 import { PublishArtefact } from './PublishArtefact';
 import { PublisherIdentity } from './PublisherIdentity';
 import { presentPublishError } from './publishErrors';
@@ -26,7 +26,7 @@ import type { PublishErrorField } from './publishErrors';
 /** Mirrors COMMUNITY_NAME_MAX_LENGTH / COMMUNITY_DESCRIPTION_MAX_LENGTH in api/_lib/communityValidation.ts. */
 const PUBLISH_NAME_MAX_LENGTH = 60;
 
-export type DescriptionOrigin = 'typed' | 'draft' | 'draft_edited';
+type DescriptionOrigin = 'typed' | 'draft' | 'draft_edited';
 
 export interface PublishFormFields {
   name: string;

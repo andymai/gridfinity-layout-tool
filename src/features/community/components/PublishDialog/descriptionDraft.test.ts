@@ -9,8 +9,8 @@ import {
   PUBLISH_DESCRIPTION_MAX_LENGTH,
   descriptionDraftFacts,
   draftCommunityDescription,
-} from './descriptionDraft';
-import type { DescriptionDraftInput } from './descriptionDraft';
+} from '@/features/community/components/PublishDialog/descriptionDraft';
+import type { DescriptionDraftInput } from '@/features/community/components/PublishDialog/descriptionDraft';
 
 const t = (key: string, vars?: TranslationVars): string => interpolate(en[key] ?? key, vars);
 
