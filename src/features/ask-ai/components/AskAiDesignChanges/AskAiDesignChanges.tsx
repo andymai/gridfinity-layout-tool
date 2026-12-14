@@ -7,6 +7,7 @@ import { findingRows } from '../../utils/findingRows';
 import { designRows } from '../../utils/settingRows';
 import { pocketRows } from '../../utils/pocketRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
+import type { ControlLinks } from '../AskAiSettingChanges';
 
 const noop = (): void => undefined;
 
@@ -19,10 +20,13 @@ const noop = (): void => undefined;
 export function AskAiDesignChanges({
   call,
   previewing,
+  links,
 }: {
   readonly call: PreparedCall;
   /** The card waits in the bin designer, which shows the change. */
   readonly previewing: boolean;
+  /** Only a change to the open design has its controls on screen. */
+  readonly links?: ControlLinks;
 }) {
   const t = useTranslation();
   const data = call.data as DesignCallData | null;
@@ -108,7 +112,7 @@ export function AskAiDesignChanges({
           {data !== null && data.target !== 'open' && (
             <p className="text-xs font-medium text-content">{heading(data.name ?? '')}</p>
           )}
-          <AskAiSettingGroups groups={groups} />
+          <AskAiSettingGroups groups={groups} links={data?.target === 'open' ? links : undefined} />
         </>
       )}
       {pocketLines.length > 0 && (

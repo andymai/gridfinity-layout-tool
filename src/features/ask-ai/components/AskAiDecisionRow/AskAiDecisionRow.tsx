@@ -9,6 +9,8 @@ import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import type { AskAiMode } from '../../utils/askAiMode';
 import type { Decision } from '../../store/askAiDecisions';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
+import { AskAiSettingGroups } from '../AskAiSettingChanges';
+import type { ControlLinks } from '../AskAiSettingChanges';
 
 export interface AskAiDecisionRowProps {
   /** The id of the change call that the reader decided on. */
@@ -17,6 +19,8 @@ export interface AskAiDecisionRowProps {
   readonly toolMode?: AskAiMode | null;
   /** What the stored chat tells about the call, for a tab that holds no decision of its own. */
   readonly stored?: { readonly decided: Decided; readonly summary: string };
+  /** Points a listed setting at its control, while its tool is on screen. */
+  readonly links?: ControlLinks;
 }
 
 const noop = (): void => undefined;
@@ -28,7 +32,12 @@ const UNDO = ['M4 6h6a3 3 0 0 1 0 6H7', 'M6 3.5L3.5 6 6 8.5'];
  * What a change card leaves after the reader decides: the applied set, with
  * Undo while it is the last undo step, or a set that did not apply.
  */
-export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiDecisionRowProps) {
+export function AskAiDecisionRow({
+  callId,
+  toolMode = 'layout',
+  stored,
+  links,
+}: AskAiDecisionRowProps) {
   const t = useTranslation();
   const own = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const decision: Decision | undefined =
@@ -61,10 +70,14 @@ export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiD
   const sharedRoom = isCollaborative && !appearance;
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
+  const rows = applied && decision.rows?.groups.length ? decision.rows : undefined;
   return (
     <section
       aria-label={applied ? t('askAi.decision.applied') : t('askAi.step.notApplied')}
-      className="flex animate-fade-in-up items-center gap-3 rounded-xl border border-stroke-subtle bg-surface/50 py-2.5 pr-2.5 pl-3"
+      className={cn(
+        'flex animate-fade-in-up gap-3 rounded-xl border border-stroke-subtle bg-surface/50 py-2.5 pr-2.5 pl-3',
+        rows ? 'items-start' : 'items-center'
+      )}
     >
       {applied && decision.grid && decision.bins && (
         <AskAiDrawerMap
@@ -103,6 +116,14 @@ export function AskAiDecisionRow({ callId, toolMode = 'layout', stored }: AskAiD
               : t('askAi.decision.applied')}
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
+        {rows && (
+          <div className="mt-2">
+            <AskAiSettingGroups
+              groups={rows.groups}
+              links={rows.tool === toolMode ? links : undefined}
+            />
+          </div>
+        )}
       </div>
       {applied && onTop && !sharedRoom && (
         <Button

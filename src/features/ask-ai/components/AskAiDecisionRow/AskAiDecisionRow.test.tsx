@@ -252,3 +252,44 @@ describe('the Applied row of a design change', () => {
     });
   });
 });
+
+describe('AskAiDecisionRow with the settings of its card', () => {
+  const rows = {
+    tool: 'baseplate' as const,
+    groups: [
+      {
+        group: 'magnets',
+        label: 'Magnets',
+        rows: [{ path: 'magnetHoles', label: 'Magnet holes', from: 'Off', to: 'On' }],
+      },
+    ],
+  };
+
+  it('keeps the list, with a button to each control while its tool is on screen', () => {
+    useAskAiDecisions
+      .getState()
+      .record('toolu_p', { outcome: 'applied', summary: 'Magnets', rows });
+    const onShowMe = vi.fn();
+    const links = {
+      showMe: { showMe: (label: string) => label === 'Magnet holes', title: 'Show this control' },
+      onShowMe,
+    };
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_p" toolMode="baseplate" links={links} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Magnet holes/ }));
+    expect(onShowMe).toHaveBeenCalledWith('Magnet holes');
+
+    rerender(<AskAiDecisionRow callId="toolu_p" toolMode="layout" links={links} />);
+    expect(screen.getByText('Magnet holes')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Magnet holes/ })).not.toBeInTheDocument();
+  });
+
+  it('lists nothing for a set that did not apply', () => {
+    useAskAiDecisions
+      .getState()
+      .record('toolu_q', { outcome: 'declined', summary: 'Magnets', rows });
+    render(<AskAiDecisionRow callId="toolu_q" toolMode="baseplate" />);
+    expect(screen.queryByText('Magnet holes')).not.toBeInTheDocument();
+  });
+});

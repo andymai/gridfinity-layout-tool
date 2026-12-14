@@ -77,6 +77,36 @@ describe('the chat bridge', () => {
     expect(useAskAiDecisions.getState().decisions.toolu_add).toMatchObject({ outcome: 'applied' });
   });
 
+  it('keeps the settings of an applied design change for its Applied row', async () => {
+    const taller: PreparedCall = {
+      id: 'toolu_tall',
+      kind: 'change',
+      title: 'Taller',
+      preview: null,
+      data: {
+        tool: 'design',
+        input: {},
+        target: 'open',
+        designId: 'x',
+        name: null,
+        changes: [{ path: 'height', from: 3, to: 6 }],
+        plan: null,
+      },
+      unavailable: false,
+    };
+    const adapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      applyChange: vi.fn(() => Promise.resolve({ outcome: 'applied' })),
+    };
+    renderHook(() => useChatBridge(adapter));
+    await (held.bridge as ChatBridge).apply(taller);
+    expect(useAskAiDecisions.getState().decisions.toolu_tall?.rows).toMatchObject({
+      tool: 'designer',
+      groups: [{ rows: [{ path: 'height', label: 'Height', from: '3', to: '6' }] }],
+    });
+  });
+
   it('traces the newest photo that the chat holds, also one behind the divider', async () => {
     const photo = { data: '/9j/', width: 640, height: 480 };
     const older = { ...photo, width: 320 };
