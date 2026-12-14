@@ -1,0 +1,23 @@
+api/docs-ask.stream.test.ts
+  s_5e58a55c94f8eb::t_c36e7d94fda997 660
+api/_lib/docsAsk/prompt.ts
+  s_5e58a55c94f8eb::t_0902832862064d 125
+api/_lib/docsAsk/prompt.test.ts
+  s_5e58a55c94f8eb::t_d101b9e6a04ae8 140-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aa082434ff84d51af84da6c2ffc997b8c5709944",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
