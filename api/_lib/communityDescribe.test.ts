@@ -26,8 +26,12 @@ import {
 
 class FakeRedis {
   strings = new Map<string, number>();
+  failGet = false;
+  failExecAt = -1;
+  execs = 0;
 
   async get(key: string): Promise<string | null> {
+    if (this.failGet) throw new Error('redis down');
     const value = this.strings.get(key);
     return value === undefined ? null : String(value);
   }
@@ -50,6 +54,7 @@ class FakeRedis {
         return chain;
       },
       exec: async () => {
+        if (this.execs++ === this.failExecAt) throw new Error('redis write failed');
         const results: Array<[null, unknown]> = [];
         for (const step of steps) results.push([null, await step()]);
         return results;
@@ -110,7 +115,10 @@ function response() {
 async function post(
   payload: unknown,
   fake: Anthropic,
-  headers: Record<string, string> = { host: 'gridfinitylayouttool.com' }
+  headers: Record<string, string> = {
+    host: 'gridfinitylayouttool.com',
+    'content-type': 'application/json',
+  }
 ) {
   const res = response();
   const req = { method: 'POST', query: { describe: '1' }, headers, body: payload };
@@ -157,9 +165,34 @@ describe('handleDescribe', () => {
     const res = await post(body, fake, {
       host: 'gridfinitylayouttool.com',
       origin: 'https://evil.example',
+      'content-type': 'application/json',
     });
     expect(res._status).toBe(403);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('answers 415 for a body that is not JSON', async () => {
+    const { create, fake } = client();
+    const res = await post(body, fake, {
+      host: 'gridfinitylayouttool.com',
+      'content-type': 'text/plain',
+    });
+    expect(res._status).toBe(415);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 with no call when the spend counter cannot be read', async () => {
+    redis.failGet = true;
+    const { create, fake } = client();
+    expect((await post(body, fake))._status).toBe(503);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reserve when writing the real cost fails', async () => {
+    redis.failExecAt = 1;
+    const res = await post(body, client().fake);
+    expect(res._status).toBe(200);
+    expect(redis.strings.get(communityDescribeSpendKey(day))).toBeGreaterThan(0);
   });
 
   it('answers 429 over the hourly limit', async () => {
@@ -259,6 +292,20 @@ describe('describeInput', () => {
     expect(input).toContain('German');
     expect(input).toContain('<holds>\nInbusschlüssel\n</holds>');
     expect(input).toMatch(/<facts>[\s\S]*2×3×6[\s\S]*compartments[\s\S]*<\/facts>/);
+  });
+
+  it('strips control characters from the size facts', () => {
+    const input = describeInput({
+      locale: 'en',
+      facts: {
+        kind: 'bin',
+        gridSize: '2×3\u0000×6',
+        millimetres: '84 × 126\u0000 mm',
+        techniques: [],
+      },
+    });
+    expect(input).not.toContain('\u0000');
+    expect(input).toContain('Grid size: 2×3×6');
   });
 
   it('leaves out the holds tag when the maker gave none', () => {

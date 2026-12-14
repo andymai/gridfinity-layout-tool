@@ -92,8 +92,8 @@ export function describeInput(request: DescribeRequest): string {
     [
       '<facts>',
       `Kind: ${facts.kind === 'bin' ? 'a single bin' : 'an assembly of several bins'}`,
-      `Grid size: ${facts.gridSize}`,
-      `Outside size: ${facts.millimetres}`,
+      `Grid size: ${facts.gridSize.replace(UNPRINTED, '')}`,
+      `Outside size: ${facts.millimetres.replace(UNPRINTED, '')}`,
       `Features: ${facts.techniques.length === 0 ? 'none' : facts.techniques.join(', ')}`,
       '</facts>',
     ].join('\n'),
@@ -138,6 +138,8 @@ export async function handleDescribe(
 ): Promise<VercelResponse> {
   if (!describeEnabled()) return serviceUnavailable(res, 'Drafting is not available.');
   if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json'))
+    return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
   const limit = await checkRateLimit(getClientIP(req), 'community.describe');
   if (!limit.allowed) return rateLimited(res, limit.retryAfterSeconds);
   const body = describeRequestSchema.safeParse(req.body);
@@ -151,13 +153,20 @@ export async function handleDescribe(
   const day = spendDay();
   if (redis) {
     const cap = describeCapUsd();
-    if ((await readSpend(redis, day, 'communityDescribe')) >= cap) return resting(res);
-    if (!(await reserveSpend(redis, ceiling, cap, day, 'communityDescribe'))) return resting(res);
+    try {
+      if ((await readSpend(redis, day, 'communityDescribe')) >= cap) return resting(res);
+      if (!(await reserveSpend(redis, ceiling, cap, day, 'communityDescribe'))) return resting(res);
+    } catch (caught) {
+      logger.error('Community describe spend check failed', { error: String(caught) });
+      return serviceUnavailable(res, 'Drafting is not available.');
+    }
   }
 
+  const reserve = { keep: false };
   const charge = async (usd: number): Promise<void> => {
     if (!redis) return;
     await addSpend(redis, usd, day, 'communityDescribe').catch((caught: unknown) => {
+      reserve.keep = true;
       logger.error('Community describe spend write failed', { error: String(caught) });
     });
   };
@@ -184,7 +193,7 @@ export async function handleDescribe(
       error: caught instanceof Error ? caught.message : String(caught),
     });
   } finally {
-    if (redis)
+    if (redis && !reserve.keep)
       await releaseSpend(redis, ceiling, day, 'communityDescribe').catch((caught: unknown) => {
         logger.error('Community describe spend write failed', { error: String(caught) });
       });
