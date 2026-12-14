@@ -1,0 +1,21 @@
+apps/docs/designer/walls.md
+  s_c6f74ba3ee2837::t_11881023e36e94 34
+apps/docs/designer/size-and-shape.md
+  s_c6f74ba3ee2837::t_f71dd5af1784bf 16,75,84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e242b484bafe8bd8676fca2954a4fe5c153b28e8",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
