@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { showAvailability } from '@/features/bin-designer/search/controlAvailability';
 import en from '@/i18n/locales/en';
 import { LAYOUT_LABEL_TARGETS, findLabelTarget, labelTargetsFor } from './labelTargets';
 import type { LabelTarget } from './labelTargets';
@@ -82,6 +83,32 @@ describe('findLabelTarget', () => {
       controlId: 'bd-interior',
     });
     expect(findLabelTarget('Half-grid mode', designer, english)?.controlId).toBe('bd-dimensions');
+  });
+
+  describe('with the designer panel on screen', () => {
+    let hide = (): void => undefined;
+    afterEach(() => hide());
+    const panel = (hasText: boolean): void => {
+      hide = showAvailability({
+        style: 'standard',
+        hasText,
+        splitOptionsShown: false,
+        slideTrayEnabled: false,
+        lidEnabled: false,
+        scanAvailable: false,
+        toolSetAvailable: false,
+      });
+    };
+
+    it('names no control that the panel does not mount, as its search does', () => {
+      const designer = labelTargetsFor('designer');
+      panel(false);
+      expect(findLabelTarget('Shared look', designer, english)).toBeNull();
+      expect(findLabelTarget('Lid text', designer, english)).toBeNull();
+      hide();
+      panel(true);
+      expect(findLabelTarget('Shared look', designer, english)?.controlId).toBe('bd-type');
+    });
   });
 
   it('keeps the finer target when a help entry and the search name one label', () => {

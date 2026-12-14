@@ -179,6 +179,19 @@ describe('pointAtControl', () => {
     expect(screen.getByRole('textbox', { name: 'Width in units' })).toHaveFocus();
   });
 
+  it('focuses the control under a label, and not the info dot in the label', async () => {
+    render(
+      <div>
+        <FieldLabel info="Which sides open.">Hinge side</FieldLabel>
+        <Input aria-label="Side" />
+      </div>
+    );
+    const label = findShownControl('Hinge side');
+    if (!label) throw new Error('no label');
+    await expect(point(label)).resolves.toBe(true);
+    expect(screen.getByRole('textbox', { name: 'Side' })).toHaveFocus();
+  });
+
   it('gives up when no fold opens the control in time', async () => {
     vi.useFakeTimers();
     try {

@@ -7,6 +7,7 @@ import {
 } from '@/design-system';
 import {
   findFocusTarget,
+  isAside,
   isFocusable,
   jumpToHelpTarget,
   pointAt,
@@ -78,13 +79,13 @@ function focusOf(element: HTMLElement): HTMLElement {
   const control = label instanceof HTMLLabelElement ? label.control : null;
   if (control instanceof HTMLElement && element.contains(control)) return control;
   const inside = findFocusTarget(element);
-  if (inside === element ? isFocusable(element) : element.contains(inside)) return inside;
+  const own = inside === element ? isFocusable(element) : element.contains(inside);
+  if (own && !isAside(inside)) return inside;
   // A label above its control, as FieldLabel draws it.
   const next = element.nextElementSibling;
   return next instanceof HTMLElement ? findFocusTarget(next) : inside;
 }
 
-/** Opens each fold around the control, then scrolls to it, focuses it and pulses it. */
 export async function pointAtControl(element: HTMLElement): Promise<boolean> {
   revealControl(element);
   if (!(await waitUntilShown(element))) return false;

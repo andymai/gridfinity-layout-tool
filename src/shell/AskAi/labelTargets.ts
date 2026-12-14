@@ -1,7 +1,13 @@
 import type { FeatureHelpEntry, HelpRoute, HelpTarget } from '@/shared/help/helpEntry';
 import {
+  isDesignerControlAvailable,
+  isDesignerOptionAvailable,
+  shownAvailability,
+} from '@/features/bin-designer/search/controlAvailability';
+import {
   DESIGNER_CONTROL_SEARCH,
   DESIGNER_OPTION_RECORDS,
+  type DesignerOptionRecord,
 } from '@/features/bin-designer/search/designerControlRegistry';
 import { getAllHelpEntries } from '@/shell/Modals/HelpModal/helpEntryAggregator';
 
@@ -26,14 +32,37 @@ export const LAYOUT_LABEL_TARGETS: Readonly<Record<string, HelpTarget>> = {
 export interface LabelTarget {
   readonly key: string;
   readonly target: HelpTarget;
+  /** False while the target is not mounted, so a jump to it would find nothing. */
+  readonly available?: () => boolean;
+}
+
+/** The checks of the designer's own search, on the panel as it shows now. */
+function designerAvailable(controlId: string, option?: DesignerOptionRecord): () => boolean {
+  return () => {
+    const ctx = shownAvailability();
+    if (ctx === null) return true;
+    if (option === undefined) return isDesignerControlAvailable(controlId, ctx);
+    return (
+      isDesignerOptionAvailable(option, ctx) &&
+      (option.target === undefined || isDesignerControlAvailable(option.target, ctx))
+    );
+  };
 }
 
 /** The designer's settings search: each section by its title, and each option by its label. */
 function designerLabelTargets(): LabelTarget[] {
   const at = (controlId: string): HelpTarget => ({ surface: 'binDesigner', controlId });
   return [
-    ...DESIGNER_CONTROL_SEARCH.map((s) => ({ key: s.titleKey, target: at(s.controlId) })),
-    ...DESIGNER_OPTION_RECORDS.map((o) => ({ key: o.labelKey, target: at(o.section) })),
+    ...DESIGNER_CONTROL_SEARCH.map((s) => ({
+      key: s.titleKey,
+      target: at(s.controlId),
+      available: designerAvailable(s.controlId),
+    })),
+    ...DESIGNER_OPTION_RECORDS.map((o) => ({
+      key: o.labelKey,
+      target: at(o.section),
+      available: designerAvailable(o.section, o),
+    })),
   ];
 }
 
@@ -49,7 +78,11 @@ export function labelTargetsFor(tool: HelpRoute): LabelTarget[] {
     ...(tool === 'layout'
       ? Object.entries(LAYOUT_LABEL_TARGETS).map(([key, target]) => ({ key, target }))
       : []),
-    ...entries.map((entry) => ({ key: entry.titleKey, target: entry.target })),
+    ...entries.map((entry) => ({
+      key: entry.titleKey,
+      target: entry.target,
+      ...(tool === 'designer' ? { available: designerAvailable(entry.target.controlId) } : {}),
+    })),
     ...(tool === 'designer' ? designerLabelTargets() : []),
   ];
   // A help entry can name a row inside the section that the search names, so
@@ -79,8 +112,9 @@ export function findLabelTarget(
   const wanted = normalLabel(label);
   if (wanted === '') return null;
   let found: HelpTarget | null = null;
-  for (const { key, target } of targets) {
+  for (const { key, target, available } of targets) {
     if (!textOf(key).some((text) => text !== undefined && normalLabel(text) === wanted)) continue;
+    if (available?.() === false) continue;
     if (found && !sameTarget(found, target)) return null;
     found = target;
   }
