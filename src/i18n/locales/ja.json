@@ -6223,6 +6223,7 @@
   "askAi.change.addLayer": "レイヤーを追加",
   "askAi.change.setGridSize": "グリッドを {width} × {depth} に変更",
   "askAi.change.setGridShift": "グリッドを {x} × {y} mm にずらす",
+  "askAi.change.setPrintBed": "プリントベッドを {width} × {depth} mm に設定",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_other": "{count}個のカテゴリー",

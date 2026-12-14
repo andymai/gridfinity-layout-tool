@@ -183,6 +183,20 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.getByText('Glue')).toBeInTheDocument();
   });
 
+  it('shows a set that only sets the print bed, with its size', () => {
+    const call = addBin('desk');
+    const bed = {
+      ...call,
+      data: {
+        input: { summary: 'Print bed', ops: [{ op: 'setPrintBed', width: 180, depth: 200 }] },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={bed} previewing />);
+    expect(screen.getByText('Print bed')).toBeInTheDocument();
+    expect(screen.getByText('180 × 200 mm')).toBeInTheDocument();
+  });
+
   it('shows a set that only turns on Low-profile base, with the room that each bin gains', () => {
     const call = addBin('desk');
     const low = {

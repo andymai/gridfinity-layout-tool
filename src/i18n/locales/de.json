@@ -6390,6 +6390,7 @@
   "askAi.change.addLayer": "Einen Layer hinzufügen",
   "askAi.change.setGridSize": "Rastergröße auf {width} × {depth} ändern",
   "askAi.change.setGridShift": "Raster auf {x} × {y} mm verschieben",
+  "askAi.change.setPrintBed": "Druckbett auf {width} × {depth} mm setzen",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} Kategorie",

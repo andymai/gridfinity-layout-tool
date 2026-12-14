@@ -7796,6 +7796,7 @@ const en: Record<string, string> = {
   'askAi.change.addLayer': 'Add a layer',
   'askAi.change.setGridSize': 'Resize the grid to {width} × {depth}',
   'askAi.change.setGridShift': 'Shift the grid to {x} × {y} mm',
+  'askAi.change.setPrintBed': 'Set the print bed to {width} × {depth} mm',
   'askAi.change.group.size': '{width} × {depth} × {height}u',
   'askAi.change.group.repeated': '{name} × {count}',
   'askAi.change.group.categories_one': '{count} category',

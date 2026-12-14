@@ -6559,6 +6559,7 @@
   "askAi.change.addLayer": "Přidat vrstvu",
   "askAi.change.setGridSize": "Změnit velikost mřížky na {width} × {depth}",
   "askAi.change.setGridShift": "Posunout mřížku na {x} × {y} mm",
+  "askAi.change.setPrintBed": "Nastavit podložku tiskárny na {width} × {depth} mm",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} kategorie",
