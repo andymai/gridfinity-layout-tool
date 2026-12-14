@@ -464,6 +464,8 @@ afterEach(() => {
   delete process.env.COMMUNITY_PUBLISH_ENABLED;
   delete process.env.COMMUNITY_REQUIRE_DESCRIPTION;
   delete process.env.COMMUNITY_PRINTS_ENABLED;
+  delete process.env.COMMUNITY_DESCRIBE_ENABLED;
+  delete process.env.ANTHROPIC_API_KEY;
   delete process.env.VERCEL_ENV;
 });
 
@@ -1120,6 +1122,7 @@ describe('GET /api/community?capabilities=1', () => {
       publishEnabled: true,
       printsEnabled: false,
       requireDescription: true,
+      describeEnabled: false,
     });
   });
 
@@ -1143,8 +1146,23 @@ describe('GET /api/community?capabilities=1', () => {
       publishEnabled: true,
       printsEnabled: true,
       requireDescription: false,
+      describeEnabled: false,
     });
     delete process.env.COMMUNITY_PRINTS_ENABLED;
+  });
+
+  it('reports drafting on only with its switch and an API key', async () => {
+    process.env.COMMUNITY_DESCRIBE_ENABLED = 'true';
+    const keyless = await handle({ method: 'GET', query: { capabilities: '1' } });
+    expect((keyless._body as { describeEnabled: boolean }).describeEnabled).toBe(false);
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    const res = await handle({ method: 'GET', query: { capabilities: '1' } });
+    expect((res._body as { describeEnabled: boolean }).describeEnabled).toBe(true);
+  });
+
+  it('answers a describe POST with 503 while drafting is off', async () => {
+    const res = await handle({ method: 'POST', query: { describe: '1' }, body: {} });
+    expect(res._status).toBe(503);
   });
 
   it('needs no session or Redis, so a degraded deployment still answers', async () => {

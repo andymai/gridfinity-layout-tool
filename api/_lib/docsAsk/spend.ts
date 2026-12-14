@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Redis } from 'ioredis';
-import { appAskSpendKey, docsAskSpendKey } from '../redisKeys.js';
+import { appAskSpendKey, communityDescribeSpendKey, docsAskSpendKey } from '../redisKeys.js';
 import type { Door } from './tools.js';
 
 /** USD per million tokens. `cacheWrite` is the 5-minute write, `cacheWriteHour` the 1-hour one. */
@@ -127,8 +127,15 @@ export function dailyCapUsd(door: Door = 'docs'): number {
   return door === 'app' ? DEFAULT_APP_DAILY_CAP_USD : DEFAULT_DAILY_CAP_USD;
 }
 
-const spendKey = (day: string, door: Door): string =>
-  door === 'app' ? appAskSpendKey(day) : docsAskSpendKey(day);
+export type SpendPool = Door | 'communityDescribe';
+
+const SPEND_KEYS: Readonly<Record<SpendPool, (day: string) => string>> = {
+  docs: docsAskSpendKey,
+  app: appAskSpendKey,
+  communityDescribe: communityDescribeSpendKey,
+};
+
+const spendKey = (day: string, door: SpendPool): string => SPEND_KEYS[door](day);
 
 export function spendDay(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -143,7 +150,7 @@ export function backAt(now: Date = new Date()): string {
 export async function readSpend(
   redis: Redis,
   day: string = spendDay(),
-  door: Door = 'docs'
+  door: SpendPool = 'docs'
 ): Promise<number> {
   const value = Number(await redis.get(spendKey(day, door)));
   return Number.isFinite(value) ? value : 0;
@@ -153,11 +160,13 @@ export async function addSpend(
   redis: Redis,
   usd: number,
   day: string = spendDay(),
-  door: Door = 'docs'
+  door: SpendPool = 'docs'
 ): Promise<void> {
   if (!(usd > 0)) return;
   const key = spendKey(day, door);
-  await redis.multi().incrbyfloat(key, usd).expire(key, SPEND_TTL_SECONDS).exec();
+  const results = await redis.multi().incrbyfloat(key, usd).expire(key, SPEND_TTL_SECONDS).exec();
+  const failed = results === null ? new Error('Spend write aborted') : results[0]?.[0];
+  if (failed) throw failed;
 }
 
 /** True, with the money held, when the spend before it was under the cap. */
@@ -166,7 +175,7 @@ export async function reserveSpend(
   usd: number,
   capUsd: number,
   day: string = spendDay(),
-  door: Door = 'docs'
+  door: SpendPool = 'docs'
 ): Promise<boolean> {
   const key = spendKey(day, door);
   const results = await redis.multi().incrbyfloat(key, usd).expire(key, SPEND_TTL_SECONDS).exec();
@@ -180,7 +189,7 @@ export async function releaseSpend(
   redis: Redis,
   usd: number,
   day: string,
-  door: Door = 'docs'
+  door: SpendPool = 'docs'
 ): Promise<void> {
   await redis.incrbyfloat(spendKey(day, door), -usd);
 }

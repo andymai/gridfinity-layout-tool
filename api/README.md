@@ -80,6 +80,7 @@ graph TB
 | `/api/community`                | POST           | 10/day     | Publish a design to the community showcase                       |
 | `/api/community`                | GET            | 240/min    | Browse/paginate the community showcase index                     |
 | `/api/community?capabilities=1` | GET            | none       | Report the publish/prints/description server switches            |
+| `/api/community?describe=1`     | POST           | 20/hour    | Draft a design's description with Claude Haiku                   |
 | `/api/community/[id]`           | GET            | 240/min    | Fetch a single community design's detail                         |
 | `/api/community/[id]`           | PUT            | 60/day     | Update a published design (owner only)                           |
 | `/api/community/[id]`           | DELETE         | 60/day     | Unpublish a design (owner, or admin via `COMMUNITY_ADMIN_TOKEN`) |
@@ -88,6 +89,8 @@ graph TB
 | `/api/community/prints`         | DELETE         | 60/day     | Delete the caller's own print report                             |
 | `/api/community/prints`         | POST           | 10/hour    | `{ action: 'report' }` flag someone else's print report          |
 | `/api/bin-files/[id]`           | GET            | 30/hour    | A bin's print file, made once, as a 302 to its blob              |
+
+`?describe=1` (`_lib/communityDescribe.ts`) is off (503) unless `COMMUNITY_DESCRIBE_ENABLED=true` and `ANTHROPIC_API_KEY` is set; `capabilities` reports it as `describeEnabled`. It needs no session, refuses another origin, and adds each call's cost to `communityDescribe:spend:{day}`; at `COMMUNITY_DESCRIBE_DAILY_CAP_USD` (default 2) it answers 429 `RESTING` until the next UTC day. A draft that fails the description low-effort check answers 502, and the client keeps its template.
 
 See [`auth/README.md`](./auth/README.md) for the OAuth setup and [`sync/README.md`](./sync/README.md) for sync semantics, quotas, and the LWW + tombstone state machine.
 

@@ -211,6 +211,10 @@ export function appAskSpendKey(day: string): string {
   return `appAsk:spend:${day}`;
 }
 
+export function communityDescribeSpendKey(day: string): string {
+  return `communityDescribe:spend:${day}`;
+}
+
 /** One person's questions at the app door in one UTC day. The person is a hash, never an address. */
 export function appAskPersonKey(day: string, person: string): string {
   return `appAsk:person:${day}:${person}`;
