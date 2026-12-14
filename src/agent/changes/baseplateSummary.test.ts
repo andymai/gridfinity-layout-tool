@@ -41,13 +41,15 @@ describe('summarizeBaseplate grid shift', () => {
       layout.gridUnitMm
     );
     const plate = myBaseplateData.parse(summarizeBaseplate(layout));
-    expect(plate.gridShift).toEqual({
+    expect(plate.gridShift).toMatchObject({
       gridShiftX: 3,
       gridShiftY: 2,
       limitMm: { x: limits.x, y: limits.y },
     });
+    expect(plate.gridShift?.marginsMm).toBeDefined();
     const text = formatReadMyBaseplate({ baseplate: plate });
     expect(text).toContain('gridShiftX +3 mm, gridShiftY +2 mm');
+    expect(text).toContain('Room between the grid and the outer edges of the drawer shape');
     expect(text).toContain(`gridShiftY from -${limits.y} to ${limits.y} mm`);
     expect(text).toContain('A positive gridShiftX moves the grid to the right');
     expect(text).toContain('a positive gridShiftY moves it to the back');
@@ -55,7 +57,11 @@ describe('summarizeBaseplate grid shift', () => {
 
   it('reads an absent shift as 0 in a shaped drawer', () => {
     const plate = summarizeBaseplate(shaped());
-    expect(plate.gridShift).toEqual({ gridShiftX: 0, gridShiftY: 0, limitMm: { x: 21, y: 21 } });
+    expect(plate.gridShift).toMatchObject({
+      gridShiftX: 0,
+      gridShiftY: 0,
+      limitMm: { x: 21, y: 21 },
+    });
     expect(formatReadMyBaseplate({ baseplate: plate })).toContain(
       'gridShiftX 0 mm, gridShiftY 0 mm'
     );
