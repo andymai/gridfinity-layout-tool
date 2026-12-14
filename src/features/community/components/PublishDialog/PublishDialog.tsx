@@ -189,6 +189,7 @@ export function PublishDialog() {
         trackEvent('community_publish', {
           is_remix: currentLineage !== null,
           is_update: isUpdate,
+          description_origin: fields.descriptionOrigin,
         });
         if (!isUpdate) {
           const publisherId = useSessionStore.getState().user?.userId ?? null;
@@ -406,6 +407,7 @@ export function PublishDialog() {
             <PublishForm
               mode={mode}
               prefill={prefill}
+              draftState={lastFields}
               captures={captures}
               captureFailed={captureFailed}
               params={context.params}

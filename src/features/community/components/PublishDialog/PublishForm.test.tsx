@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Dialog } from '@/design-system';
 import type { BinParams } from '@/shared/types/bin';
@@ -137,6 +137,9 @@ describe('PublishForm', () => {
       description: 'tips',
       category: 'hardware',
       publicName: 'andy',
+      descriptionOrigin: 'typed',
+      holds: '',
+      lastDraft: null,
     });
   });
 
@@ -313,5 +316,106 @@ describe('PublishForm', () => {
   it('omits the cover section while prints are switched off', () => {
     renderForm({ mode: 'update', publishedId: 'Design123456', printsEnabled: false });
     expect(screen.queryByText('Checking your print photos…')).not.toBeInTheDocument();
+  });
+
+  describe('description draft', () => {
+    const draft = 'A 2×4×4 Gridfinity bin (84 × 168 × 28 mm) with a scoop.';
+
+    beforeEach(() => {
+      vi.mocked(trackEvent).mockClear();
+    });
+
+    it('fills an empty description with a draft built from the design', () => {
+      renderForm({ requireDescription: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      expect(screen.getByLabelText('Description')).toHaveValue(draft);
+      expect(
+        screen.queryByText('Add a description saying what this design is for.')
+      ).not.toBeInTheDocument();
+    });
+
+    it('does not offer a draft over text the person typed', () => {
+      renderForm({ prefill: { name: 'Screw Bin', description: 'My own words', category: null } });
+      expect(screen.queryByRole('button', { name: 'Write it for me' })).not.toBeInTheDocument();
+    });
+
+    it('hides the button once the person starts typing', () => {
+      renderForm();
+      fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Mine' } });
+      expect(screen.queryByRole('button', { name: 'Write it for me' })).not.toBeInTheDocument();
+    });
+
+    it('names what it holds in the draft', () => {
+      renderForm();
+      fireEvent.change(screen.getByLabelText('What does it hold? (optional)'), {
+        target: { value: '  Allen keys ' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      expect(screen.getByLabelText('Description')).toHaveValue(`${draft} Holds: Allen keys.`);
+    });
+
+    it('rewrites its own draft when clicked again', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      fireEvent.change(screen.getByLabelText('What does it hold? (optional)'), {
+        target: { value: 'AA cells' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      expect(screen.getByLabelText('Description')).toHaveValue(`${draft} Holds: AA cells.`);
+    });
+
+    it('sends the drafted event with the template source', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      expect(trackEvent).toHaveBeenCalledWith('community_description_drafted', {
+        source: 'template',
+        has_holds: false,
+      });
+      fireEvent.change(screen.getByLabelText('What does it hold? (optional)'), {
+        target: { value: 'Allen keys' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      expect(trackEvent).toHaveBeenCalledWith('community_description_drafted', {
+        source: 'template',
+        has_holds: true,
+      });
+    });
+
+    it.each([
+      ['draft', null],
+      ['draft_edited', `${draft} Print without supports.`],
+    ] as const)('submits the description origin %s', (origin, edit) => {
+      const props = renderForm({
+        prefill: { name: 'Screw Bin', description: '', category: 'tools' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+      if (edit !== null) {
+        fireEvent.change(screen.getByLabelText('Description'), { target: { value: edit } });
+      }
+      fireEvent.click(screen.getByText('Publish'));
+      expect(props.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ descriptionOrigin: origin })
+      );
+    });
+
+    it('says the holds line feeds the draft button', () => {
+      renderForm();
+      expect(screen.getByText('Only used by Write it for me.')).toBeInTheDocument();
+    });
+
+    it('hides the holds line when the design cannot be drafted', () => {
+      renderForm({ params: undefined, assembly: null });
+      expect(screen.queryByLabelText('What does it hold? (optional)')).not.toBeInTheDocument();
+    });
+
+    it('submits the typed origin for a description the person wrote', () => {
+      const props = renderForm({
+        prefill: { name: 'Screw Bin', description: 'Holds 14 AA cells', category: 'tools' },
+      });
+      fireEvent.click(screen.getByText('Publish'));
+      expect(props.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ descriptionOrigin: 'typed' })
+      );
+    });
   });
 });
