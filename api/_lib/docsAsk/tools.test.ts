@@ -120,6 +120,18 @@ describe('drawer_fit', () => {
     expect(result.link).toBeUndefined();
   });
 
+  it('asks for the limits and the contents that the chat gave earlier, not only this message', () => {
+    expect(OPEN_DRAWER_HINT).toContain(
+      'A limit that the reader gave earlier in the chat comes first'
+    );
+    expect(OPEN_DRAWER_HINT).toContain('in this message or an earlier one');
+    expect(OPEN_DRAWER_HINT).not.toContain('unless they named things to store');
+    expect(OPEN_DRAWER_HINT).toContain(
+      'when the largest grid that the reader allows is smaller, give grid with that size'
+    );
+    expect(OPEN_DRAWER_HINT).toContain('whole height units of 7 mm, rounded down');
+  });
+
   it('converts inches', () => {
     expect(run('drawer_fit', { widthMm: 10, depthMm: 10, unit: 'in' }, 'en').content).toContain(
       'Drawer: 254 x 254 mm.'
