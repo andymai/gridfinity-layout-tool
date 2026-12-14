@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 
 // This lives in e2e because the faults are geometric: jsdom performs no
@@ -114,8 +114,8 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(300);
 }
 
-async function measureFaults(page: Page, prefix: string, group: string): Promise<string[]> {
-  return panel(page).evaluate(
+async function measureFaults(root: Locator, prefix: string, group: string): Promise<string[]> {
+  return root.evaluate(
     (aside, { prefix, group, spill, maxWords }) => {
       const box = aside.getBoundingClientRect();
       const faults = new Set<string>();
@@ -198,14 +198,24 @@ async function measureFaults(page: Page, prefix: string, group: string): Promise
   );
 }
 
+async function seedStorage(
+  page: Page,
+  entries: readonly (readonly [string, string])[]
+): Promise<void> {
+  await page.addInitScript((pairs) => {
+    try {
+      for (const [key, value] of pairs) localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  }, entries);
+}
+
 async function openDesigner(page: Page, view: string, width: number): Promise<void> {
-  await page.addInitScript(
-    ([modeKey, widthKey, mode, px]) => {
-      localStorage.setItem(modeKey, mode);
-      localStorage.setItem(widthKey, px);
-    },
-    [VIEW_MODE_KEY, PANEL_WIDTH_KEY, view, String(width)] as const
-  );
+  await seedStorage(page, [
+    [VIEW_MODE_KEY, view],
+    [PANEL_WIDTH_KEY, String(width)],
+  ]);
   await page.goto('/designer');
   // The production build serves a prerendered panel first, then swaps in the
   // app behind a full-page spinner. Only the live app mounts the 3D canvas.
@@ -271,15 +281,102 @@ test.describe('Bin designer panel layout', () => {
           await open();
           await expandDisclosures(page);
           await settle(page);
-          for (const fault of await measureFaults(page, prefix, name)) found.add(fault);
+          for (const fault of await measureFaults(panel(page), prefix, name)) found.add(fault);
         }
 
-        const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
-        expect({
-          unexpected: [...found].filter((fault) => !known.includes(fault)).sort(),
-          fixedButStillListed: known.filter((fault) => !found.has(fault)),
-        }).toEqual({ unexpected: [], fixedButStillListed: [] });
+        expectKnownFaults(prefix, found);
       });
     }
+  }
+});
+
+function expectKnownFaults(prefix: string, found: ReadonlySet<string>): void {
+  const known = KNOWN_LAYOUT_FAULTS.filter((fault) => fault.startsWith(`${prefix} `));
+  expect({
+    unexpected: [...found].filter((fault) => !known.includes(fault)).sort(),
+    fixedButStillListed: known.filter((fault) => !found.has(fault)),
+  }).toEqual({ unexpected: [], fixedButStillListed: [] });
+}
+
+const BASEPLATE_PANEL_WIDTH_KEY = 'gridfinity-baseplate-panel-width';
+const BASEPLATE_WIDTHS = [288, 420] as const;
+
+function baseplatePanel(page: Page): Locator {
+  return page.locator('aside', { has: page.locator('[data-help-target="bp-reset"]') });
+}
+
+async function openBaseplate(page: Page, width: number): Promise<void> {
+  await seedStorage(page, [[BASEPLATE_PANEL_WIDTH_KEY, String(width)]]);
+  await page.goto('/baseplate');
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 60_000 });
+  await expect(
+    baseplatePanel(page).getByRole('spinbutton', { name: 'Width', exact: true })
+  ).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
+  await expect
+    .poll(async () => Math.round((await baseplatePanel(page).boundingBox())?.width ?? 0), {
+      timeout: 15_000,
+    })
+    .toBe(width);
+}
+
+async function expandGroups(root: Locator, page: Page): Promise<void> {
+  for (let pass = 0; pass < 4; pass++) {
+    const opened = await root.evaluate((aside) => {
+      const closed = [
+        ...aside.querySelectorAll('button[aria-expanded="false"][aria-controls]'),
+      ].filter((button) => {
+        const id = button.getAttribute('aria-controls');
+        return id !== null && document.getElementById(id)?.getAttribute('role') === 'region';
+      }) as HTMLButtonElement[];
+      for (const button of closed) button.click();
+      return closed.length;
+    });
+    if (opened === 0) return;
+    await page.waitForTimeout(300);
+  }
+}
+
+async function setGridSize(root: Locator, name: string, value: number): Promise<void> {
+  const field = root.getByRole('spinbutton', { name, exact: true });
+  await field.fill(String(value));
+  await field.press('Enter');
+}
+
+test.describe('Baseplate panel layout', () => {
+  for (const width of BASEPLATE_WIDTHS) {
+    const prefix = `baseplate@${width}`;
+
+    test(`baseplate panel at ${width} px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await openBaseplate(page, width);
+      const root = baseplatePanel(page);
+      const found = new Set<string>();
+      const measure = async (state: string): Promise<void> => {
+        await expandGroups(root, page);
+        await settle(page);
+        for (const fault of await measureFaults(root, prefix, state)) found.add(fault);
+      };
+
+      await measure('all groups');
+
+      await root.locator('#bp-printerPreset').selectOption('prusa-mk4s');
+      await measure('Prusa MK4S');
+
+      await setGridSize(root, 'Width', 10);
+      await setGridSize(root, 'Depth', 8);
+      const seam = root
+        .getByRole('button', { name: /^Vertical split at column/, pressed: false })
+        .first();
+      await expect(seam).toBeVisible({ timeout: 15_000 });
+      await seam.click();
+      await expect(
+        root.getByRole('button', { name: 'Reset to automatic', exact: true })
+      ).toBeVisible({ timeout: 15_000 });
+      await measure('custom split');
+
+      expectKnownFaults(prefix, found);
+    });
   }
 });
