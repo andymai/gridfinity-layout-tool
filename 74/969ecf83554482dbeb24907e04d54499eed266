@@ -1,0 +1,34 @@
+src/features/inspiration-gallery/data/index.test.ts
+  s_d05ef8a0333df4::t_8844e6641e9d4a 1-53
+apps/docs/recipes/trading-card-drawer.md
+  s_d05ef8a0333df4::t_2e66b69f64c97d 1-143
+  s_d05ef8a0333df4::t_d55bd74f809aea 144-151
+apps/docs/.vitepress/navigation.ts
+  s_d05ef8a0333df4::t_a29de78d56b9c7 46
+apps/docs/media/recipes-trading-card-drawer-front-tab.json
+  s_d05ef8a0333df4::t_4a542f58dc6ec3 1-5
+apps/docs/media/recipes-trading-card-drawer-hero.json
+  s_d05ef8a0333df4::t_9b63c87681eb2a 1-5
+scripts/docs-capture/shots/recipes.ts
+  s_d05ef8a0333df4::t_d88e2283500a3c 2081-2182,2210-2211
+src/features/inspiration-gallery/data/index.ts
+  s_d05ef8a0333df4::t_46944a12c75827 62
+src/features/inspiration-gallery/data/themes/hobby.ts
+  s_d05ef8a0333df4::t_80d05a3fe18927 391-441,448
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "74969ecf83554482dbeb24907e04d54499eed266",
+  "prompts": {},
+  "sessions": {
+    "s_d05ef8a0333df4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b740c95-798f-4f85-b9c7-fd1f8871d645",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
