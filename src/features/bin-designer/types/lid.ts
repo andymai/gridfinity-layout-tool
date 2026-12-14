@@ -254,6 +254,20 @@ export const LID_ATTACHMENTS: readonly LidAttachment[] = [
   'hinge',
 ] as const;
 
+/** The joints a tray's underside can be: each fits over the lip of the bin below.
+ * Mirrored by `VALID_LID_ATTACHMENTS` in `api/_lib/designerLidValidation.ts`. */
+export type TrayAttachment = Extract<LidAttachment, 'friction' | 'clickRails' | 'magnetic'>;
+export const TRAY_ATTACHMENTS: readonly TrayAttachment[] = [
+  'friction',
+  'clickRails',
+  'magnetic',
+] as const;
+
+/** A tray has no sliding or hinged form, so either loads as Friction. */
+export function trayAttachmentOf(attachment: string): TrayAttachment {
+  return TRAY_ATTACHMENTS.find((one) => one === attachment) ?? 'friction';
+}
+
 /**
  * Where a sliding lid's channel sits relative to the bin's rim.
  *

@@ -16,7 +16,7 @@ import type {
   FootLattice,
   LightweightMode,
   LipTipStyle,
-  LidAttachment,
+  TrayAttachment,
   LidRailSide,
   TrayBottomConfig,
   WallPatternType,
@@ -400,7 +400,7 @@ export function useBaseSection() {
   );
 
   const setTrayAttachment = useCallback(
-    (attachment: LidAttachment) => updateTrayBottom({ attachment }),
+    (attachment: TrayAttachment) => updateTrayBottom({ attachment }),
     [updateTrayBottom]
   );
 

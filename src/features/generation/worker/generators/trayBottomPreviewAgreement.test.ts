@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, beforeAll } from 'vitest';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
-import type { LidAttachment } from '@/shared/types/bin';
+import type { TrayAttachment } from '@/shared/types/bin';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { initBrepjs, getGenerateBin, type GenerateBinFn } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
@@ -14,7 +14,7 @@ beforeAll(async () => {
 }, 30_000);
 
 describe('tray bin: preview and mesh agree on the floor height', () => {
-  it.each<[LidAttachment, number]>([
+  it.each<[TrayAttachment, number]>([
     ['clickRails', 0],
     ['clickRails', 12],
     ['friction', 0],

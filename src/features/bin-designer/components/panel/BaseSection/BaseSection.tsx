@@ -37,12 +37,12 @@ import {
 import {
   DEFAULT_FOOT_LATTICE,
   FOOT_LATTICES,
-  LID_ATTACHMENTS,
   LID_EXTRA_HEIGHT_MAX_MM,
   LID_EXTRA_HEIGHT_MIN_MM,
   LID_RAIL_SIDES,
   LIGHTWEIGHT_MODES,
   DETACHABLE_PIN_DIAMETERS_MM,
+  TRAY_ATTACHMENTS,
 } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
@@ -104,7 +104,7 @@ export function BaseSection() {
         aria-label={t('binDesigner.lid.attachment')}
         value={state.trayBottom.attachment}
         onChange={handlers.setTrayAttachment}
-        options={LID_ATTACHMENTS.map((mode) => ({
+        options={TRAY_ATTACHMENTS.map((mode) => ({
           value: mode,
           label: t(`binDesigner.lid.attachment.${mode}`),
         }))}

@@ -5,6 +5,7 @@ import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import {
   DEFAULT_LID_CONFIG,
   LID_ATTACHMENTS,
+  trayAttachmentOf,
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_DIAMETER_MAX_MM,
   LID_MAGNET_DEPTH_MIN_MM,
@@ -237,6 +238,7 @@ export function migrateTrayBottom(stored: Partial<TrayBottomConfig> | undefined)
   return {
     ...DEFAULT_TRAY_BOTTOM,
     ...rest,
+    ...(rest.attachment === undefined ? {} : { attachment: trayAttachmentOf(rest.attachment) }),
     ...(floorAtBed === true ? { floorAtBed: true } : {}),
     clickRails: { ...DEFAULT_TRAY_BOTTOM.clickRails, ...stored?.clickRails },
     retentionMagnet: { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...stored?.retentionMagnet },

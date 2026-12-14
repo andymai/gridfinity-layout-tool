@@ -3,7 +3,7 @@ import {
   LID_MAGNET_DIAMETER_DEFAULT_MM,
   LID_MAGNET_EDGE_COUNT_DEFAULT,
 } from './lid';
-import type { LidAttachment, LidClickRails, LidMagnetConfig } from './lid';
+import type { LidClickRails, LidMagnetConfig, TrayAttachment } from './lid';
 import { GRIDFINITY } from '../constants/gridfinity';
 
 /**
@@ -136,7 +136,7 @@ export interface TrayBottomConfig {
   /** Nesting body: close the tapered underside at the print bed and open
    * the body floor into it. Absent preserves the original raised lid base. */
   readonly floorAtBed?: boolean;
-  readonly attachment: LidAttachment;
+  readonly attachment: TrayAttachment;
   /** Extra skirt depth (mm) to clear contents protruding from the bin below. */
   readonly extraHeightMm: number;
   readonly clickRails: LidClickRails;
