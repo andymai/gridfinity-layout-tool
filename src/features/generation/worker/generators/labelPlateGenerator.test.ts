@@ -8,14 +8,30 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
-import { loadFont } from 'brepjs';
+import { loadFont, mesh } from 'brepjs';
 import { isErr } from '@/core/result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { generateLabelPlates, MAX_PREVIEW_LABEL_PLATES } from './labelPlateGenerator';
 import { deriveDimensions } from './pipeline/context';
 import { planForContext } from './wallLabelSlotBuilder';
-import { LABEL_PLATE_HEIGHT_MM, LABEL_PLATE_THICKNESS_MM } from '@/shared/constants/labelPlates';
+import {
+  LABEL_PLATE_HEIGHT_MM,
+  LABEL_PLATE_THICKNESS_MM,
+  LABEL_PLATE_V1_CHANNELS,
+  labelPlateTextMode,
+} from '@/shared/constants/labelPlates';
+import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
+import type { MeshData } from '../../bridge/types';
+import { buildLabelPlate } from './labelPlateBuilder';
+import { toIndexedMeshData } from './utils';
+import {
+  assertNoDegenerateTriangles,
+  assertStructurallyValid,
+  assertWatertight,
+  triangleNormalZ,
+  verticalSolidSpans,
+} from './__kernel-tests__/meshAssertions';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -255,5 +271,92 @@ describe('generateLabelPlates', () => {
     const engravedTris = withText!.plates.reduce((n, p) => n + p.triangleCount, 0);
     const blankTris = blank!.plates.reduce((n, p) => n + p.triangleCount, 0);
     expect(engravedTris).toBeGreaterThan(blankTris);
+  });
+});
+
+function bottomRegionCount({ vertices, indices }: MeshData): number {
+  const key = (i: number): string =>
+    `${Math.round(vertices[i * 3] * 1e4)},${Math.round(vertices[i * 3 + 1] * 1e4)}`;
+  const parent = new Map<string, string>();
+  const find = (k: string): string => {
+    let root = k;
+    while (parent.get(root) !== root) root = parent.get(root) ?? root;
+    parent.set(k, root);
+    return root;
+  };
+  const add = (k: string): void => {
+    if (!parent.has(k)) parent.set(k, k);
+  };
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [indices[i], indices[i + 1], indices[i + 2]];
+    const onBed = [a, b, c].every((v) => Math.abs(vertices[v * 3 + 2]) < 1e-4);
+    if (!onBed || triangleNormalZ(vertices, a, b, c) > -0.99) continue;
+    const ks = [key(a), key(b), key(c)];
+    for (const k of ks) add(k);
+    parent.set(find(ks[1]), find(ks[0]));
+    parent.set(find(ks[2]), find(ks[0]));
+  }
+  return new Set([...parent.keys()].map(find)).size;
+}
+
+function expectContinuousBase(plate: MeshData, label: string): void {
+  assertStructurallyValid(plate, label);
+  assertWatertight(plate, label);
+  assertNoDegenerateTriangles(plate, label);
+  expect(bottomRegionCount(plate), `${label}: bottom regions`).toBe(1);
+  for (const x of [-12.133, 0, 12.133]) {
+    const spans = verticalSolidSpans(plate, x, 0.37);
+    expect(spans, `${label}: column at x=${x}`).toHaveLength(1);
+    expect(spans[0][0]).toBeCloseTo(0, 3);
+    expect(spans[0][1] - spans[0][0]).toBeGreaterThanOrEqual(LABEL_PLATE_THICKNESS_MM - 1e-3);
+  }
+}
+
+describe('1U label plate base', () => {
+  it('keeps the bottom of a 1U label plate continuous', () => {
+    const styles: readonly LabelSocketStyle[] = ['clickIn', 'slideChannel'];
+    for (const socketStyle of styles) {
+      for (const height of [3, 4, 5, 6]) {
+        const params = {
+          ...DEFAULT_BIN_PARAMS,
+          width: 1,
+          depth: 2,
+          height,
+          label: {
+            ...DEFAULT_BIN_PARAMS.label,
+            enabled: true,
+            mode: 'socket' as const,
+            depth: 14,
+            socketStyle,
+          },
+        };
+        const result = generateLabelPlates(params);
+        const label = `${socketStyle} ${height}U`;
+        const plates = result?.plates ?? [];
+        expect(plates.length, label).toBeGreaterThan(0);
+        for (const plate of plates) {
+          expect(plate.widthMm, label).toBe(36);
+          expectContinuousBase({ ...plate, edgeVertices: new Float32Array(0) }, `${label} preview`);
+        }
+
+        const exported = buildLabelPlate(
+          { widthU: 1, text: '' },
+          {
+            textMode: labelPlateTextMode(params.textDefaults.mode),
+            textDepthMm: params.textDefaults.depth,
+            textDefaults: params.textDefaults,
+            v1Channels: LABEL_PLATE_V1_CHANNELS,
+          }
+        );
+        try {
+          expectContinuousBase(
+            toIndexedMeshData(mesh(exported, { tolerance: 0.05, angularTolerance: 0.1 })),
+            `${label} export`
+          );
+        } finally {
+          exported.delete();
+        }
+      }
+    }
   });
 });

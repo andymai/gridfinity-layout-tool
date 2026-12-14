@@ -31,6 +31,7 @@ import { fuse, compound, mesh, exportSTEP, translate, unwrap, withScope, clone }
 import type { Shape3D, ValidSolid, DisposalScope } from 'brepjs';
 import {
   LABEL_PLATE_HEIGHT_MM,
+  LABEL_PLATE_V1_CHANNELS,
   LABEL_SOCKET_SHELF_THICKNESS_MM,
   LABEL_SOCKET_WALL_MM,
   effectiveLabelSocketClearance,
@@ -186,7 +187,12 @@ export function buildLabelFitSampleCard(nozzleSizeMm?: number): Shape3D[] {
   // entirely in the sockets, so a single standard plate feels every fit.
   const plate = buildLabelPlate(
     { widthU: 1, text: '' },
-    { textMode: 'emboss', textDepthMm: 0.4, textDefaults: PLATE_TEXT_DEFAULTS, v1Channels: true }
+    {
+      textMode: 'emboss',
+      textDepthMm: 0.4,
+      textDefaults: PLATE_TEXT_DEFAULTS,
+      v1Channels: LABEL_PLATE_V1_CHANNELS,
+    }
   );
   const plateX = COUPON_W / 2 + PLATE_GAP + labelPlateWidthMm(1) / 2;
   const placed = translate(plate, [plateX, 0, 0]);

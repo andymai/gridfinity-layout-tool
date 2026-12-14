@@ -29,7 +29,10 @@ import { buildLabelPlate, resolveUniformPlateTextSize } from './labelPlateBuilde
 import type { LabelPlateSpec } from './labelPlateBuilder';
 import { planLabelPlateSeats } from './labelTabBuilder';
 import type { LabelPlateSeat } from './labelTabBuilder';
-import { LABEL_SOCKET_CLICK_POCKET_DEPTH_MM } from '@/shared/constants/labelPlates';
+import {
+  LABEL_PLATE_V1_CHANNELS,
+  LABEL_SOCKET_CLICK_POCKET_DEPTH_MM,
+} from '@/shared/constants/labelPlates';
 import { cutoutSocketTopZ, planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 import type { WallLabelSlotSide } from '@/shared/utils/wallLabelSlotPlan';
 import { planForContext as planWallLabelSlots } from './wallLabelSlotBuilder';
@@ -203,7 +206,7 @@ export function generateLabelPlates(
     textMode: labelPlateTextMode(params.textDefaults.mode),
     textDepthMm: params.textDefaults.depth,
     textDefaults: params.textDefaults,
-    v1Channels: true,
+    v1Channels: LABEL_PLATE_V1_CHANNELS,
   };
   // Sized against EVERY planned plate, not just the ones shown: the exported
   // sheet sizes its text across the whole set, so capping the input here would
