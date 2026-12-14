@@ -1,0 +1,39 @@
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_5e58a55c94f8eb::t_5a5afad3c25f18 2,87-97
+  s_5e58a55c94f8eb::t_9be178624f8a47 98
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.tsx
+  s_5e58a55c94f8eb::t_5a5afad3c25f18 5,45
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_5e58a55c94f8eb::t_fe75e08e83635d 7,155-157
+src/features/ask-ai/hooks/useDesignShown.test.ts
+  s_5e58a55c94f8eb::t_fe75e08e83635d 1-36
+src/features/ask-ai/hooks/useDesignShown.ts
+  s_5e58a55c94f8eb::t_5a5afad3c25f18 1-9
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_5e58a55c94f8eb::t_fe75e08e83635d 6,365-374
+  s_5e58a55c94f8eb::t_a00aa92d5acf53 375-376
+src/features/ask-ai/adapter.ts
+  s_5e58a55c94f8eb::t_5a5afad3c25f18 104-133
+  s_5e58a55c94f8eb::t_fa91a6dfc24ada 134
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_5e58a55c94f8eb::t_5a5afad3c25f18 9,63
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.test.tsx
+  s_5e58a55c94f8eb::t_fe75e08e83635d 4,30-35
+  s_5e58a55c94f8eb::t_fb7f4ac34079aa 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce46fcb0480355ef8cba6d525015725a6bc90494",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
