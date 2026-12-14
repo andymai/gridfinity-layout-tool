@@ -17,6 +17,7 @@ import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { trackEvent } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
@@ -48,6 +49,8 @@ import { STACK_PRINT_DEFAULT_GAP_MM, STACK_PRINT_DEFAULT_COPIES } from '@/core/t
 import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
 import { BaseplatePanelFrame } from '../BaseplatePanelFrame/BaseplatePanelFrame';
 import { BaseplatePreview } from '../BaseplatePreview/BaseplatePreview';
+import { BaseplateExportBridge } from '../BaseplateExportBridge';
+import { shouldOfferPlacingBins } from '../../utils/placeBinsOffer';
 import {
   ExportDialog,
   ExportSupportPrompt,
@@ -136,7 +139,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   useEffect(() => {
     return () => useBaseplatePageStore.getState().clearPreview();
   }, [activeLayoutId]);
-  const { isStandalone } = useBaseplateRouting();
+  const { isStandalone, navigateToPlanner } = useBaseplateRouting();
   const setBaseplateParams = useLayoutStore((s) => s.setBaseplateParams);
   const hasBaseplateParams = useLayoutStore((s) => s.layout.baseplateParams !== undefined);
 
@@ -161,7 +164,11 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const tiling = useBaseplatePageStore((s) => s.tiling);
 
   const [splitEnabled, setSplitEnabled] = useState(true);
-  const [justExported, setJustExported] = useState(false);
+  const [exportSuccess, setExportSuccess] = useState<{
+    placeBins: boolean;
+    support: boolean;
+  } | null>(null);
+  const offerPlacingBins = useLayoutStore((s) => shouldOfferPlacingBins(s.layout));
 
   const activeFormat: ExportFileFormat = exportFileNameConfig.format ?? 'stl';
 
@@ -271,10 +278,14 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const handleDownload = useCallback(() => {
     void downloadBaseplate(activeFormat, useSplitExport).then((succeeded) => {
       if (!succeeded) return;
-      // Show the support view only to returning makers (2nd+ export), at most
-      // once per cooldown; otherwise take the low-friction path.
-      if (recordExportAndShouldPromptSupport()) {
-        setJustExported(true);
+      // Runs on every export: it also counts this one toward the next support ask,
+      // which goes only to returning makers (2nd+ export), once per cooldown.
+      const support = recordExportAndShouldPromptSupport();
+      if (offerPlacingBins || support) {
+        if (offerPlacingBins) {
+          trackEvent('baseplate_planner_bridge', { action: 'shown', surface: 'success_view' });
+        }
+        setExportSuccess({ placeBins: offerPlacingBins, support });
         return;
       }
       // Split/dedup exports are already confirmed by toasts from the hook;
@@ -284,17 +295,23 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       }
       setExportDialogOpen(false);
     });
-  }, [downloadBaseplate, activeFormat, useSplitExport, setExportDialogOpen, t]);
+  }, [downloadBaseplate, activeFormat, useSplitExport, offerPlacingBins, setExportDialogOpen, t]);
 
   const closeExportDialog = useCallback(() => {
-    setJustExported(false);
+    setExportSuccess(null);
     setExportDialogOpen(false);
   }, [setExportDialogOpen]);
+
+  const placeBins = useCallback(() => {
+    trackEvent('baseplate_planner_bridge', { action: 'clicked', surface: 'success_view' });
+    closeExportDialog();
+    navigateToPlanner();
+  }, [closeExportDialog, navigateToPlanner]);
 
   // Re-opening the dialog always returns to the form, never a stale success view.
   const prevExportOpenRef = useRef(exportDialogOpen);
   useEffect(() => {
-    if (exportDialogOpen && !prevExportOpenRef.current) setJustExported(false);
+    if (exportDialogOpen && !prevExportOpenRef.current) setExportSuccess(null);
     prevExportOpenRef.current = exportDialogOpen;
   }, [exportDialogOpen]);
 
@@ -502,12 +519,16 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         noMeshWarning={t('export.noMeshWarning')}
         sectionTitle={t('baseplate.export.threeDModel')}
         sectionDescription={t('baseplate.export.threeDModelDescription')}
-        exported={justExported}
+        exported={exportSuccess !== null}
         successContent={
           <ExportSupportPrompt
             fileName={`${fileName.replace(/\.[^/.]+$/, '')}${displayExtension}`}
             onDone={closeExportDialog}
             source="baseplate_export"
+            showSupport={exportSuccess?.support ?? false}
+            nextStep={
+              exportSuccess?.placeBins ? <BaseplateExportBridge onPlaceBins={placeBins} /> : null
+            }
           />
         }
       />
