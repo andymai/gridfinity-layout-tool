@@ -1,13 +1,13 @@
 import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { Sidebar } from '@/shell/Sidebar';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useViewStore } from '@/core/store/view';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
-import { resetAllStores } from '@/test/testUtils';
-import { gridUnits } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { gridUnits, layoutId } from '@/core/types';
 
 // Mock child components to isolate Sidebar tests
 vi.mock('@/features/layers/components/ActiveLayerPanel', () => ({
@@ -154,6 +154,59 @@ describe('Sidebar', () => {
       render(<Sidebar />);
 
       expect(screen.getByTestId('categories-panel')).toBeInTheDocument();
+    });
+  });
+
+  describe('drawer size group', () => {
+    const drawerHeader = () => screen.getByRole('button', { name: /^Grid size/ });
+
+    it('comes before the layers and the categories', () => {
+      render(<Sidebar />);
+
+      for (const id of ['active-layer-panel', 'layer-panel', 'categories-panel']) {
+        const position = drawerHeader().compareDocumentPosition(screen.getByTestId(id));
+        expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+    });
+
+    it('opens on a layout with no bins', () => {
+      useLayoutStore.setState({ layout: createTestLayout() });
+      render(<Sidebar />);
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('shows only its header on a layout with bins', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+      render(<Sidebar />);
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('stays open when the first bin is drawn', () => {
+      useLayoutStore.setState({ layout: createTestLayout() });
+      render(<Sidebar />);
+
+      act(() => {
+        useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+      });
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('opens again when an empty layout becomes active', () => {
+      useLayoutStore.setState({
+        activeLayoutId: layoutId('with-bins'),
+        layout: createTestLayout({ bins: [createTestBin()] }),
+      });
+      render(<Sidebar />);
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
+
+      act(() => {
+        useLayoutStore.setState({ activeLayoutId: layoutId('empty'), layout: createTestLayout() });
+      });
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
     });
   });
 

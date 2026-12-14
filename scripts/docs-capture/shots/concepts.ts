@@ -7,7 +7,14 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { openBaseplate, openDesigner, partBox, saveLibraryDesign, waitBaseplate } from './apps';
-import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
+import {
+  cellCenter,
+  grid,
+  gridArea,
+  openDrawerGroup,
+  openLayouts,
+  previewToggle,
+} from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 
@@ -567,14 +574,15 @@ const unitsPhysicalUnits: Shot = {
     const head = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
     await s.ui.preReveal(head);
     const top = await s.box(head);
+    const panel = await s.box(s.page.locator('aside').first());
     const solver = await s.box(
       s.page.getByRole('button', { name: label('stackSolver.title') }).first()
     );
     await s.still(
       {
-        x: top.x,
+        x: panel.x,
         y: top.y,
-        width: top.width,
+        width: panel.width,
         height: solver.y + solver.height + 14 - top.y,
       },
       1.5
@@ -616,15 +624,14 @@ const unitsUnlinkPitch: Shot = {
   kind: 'clip',
   async take(s) {
     await openLayouts(s, WORKBENCH);
+    await openDrawerGroup(s);
     const chain = s.page.getByRole('button', { name: label('gridUnitInput.unlinkAriaLabel') });
     await s.ui.preReveal(chain);
     const cells = await gridArea(s, WORKBENCH.width, WORKBENCH.depth);
     // A 48 mm Y pitch makes each row 48 / 42 as tall; the grid keeps its top edge.
     const grown = { ...cells, height: cells.height * (48 / 42) };
     const scene = frameAround(grown, 20, 5 / 4, await editorArea(s));
-    const summary = s.page.getByText(label('drawerDims.gridSize', { width: 378, depth: 294 }), {
-      exact: true,
-    });
+    const units = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
     const heightUnit = await s.box(
       s.page
         .locator('aside')
@@ -632,8 +639,8 @@ const unitsUnlinkPitch: Shot = {
         .getByText(label('sidebar.heightUnit'), { exact: true })
         .first()
     );
-    const closeUp = frameAround(
-      union(await s.box(summary), { ...heightUnit, x: 16, width: 255 }),
+    const unitsCloseUp = frameAround(
+      union(await s.box(units), { ...heightUnit, x: 16, width: 255 }),
       14,
       5 / 4,
       WINDOW
@@ -642,18 +649,34 @@ const unitsUnlinkPitch: Shot = {
     await s.take(scene, async () => {
       await s.ui.hold(1);
     });
-    await s.ui.park(closeUp.x + closeUp.width * 0.85, closeUp.y + closeUp.height * 0.15);
-    await s.take(closeUp, async () => {
+    await s.ui.park(
+      unitsCloseUp.x + unitsCloseUp.width * 0.85,
+      unitsCloseUp.y + unitsCloseUp.height * 0.15
+    );
+    await s.take(unitsCloseUp, async () => {
       await s.ui.hold(0.4);
       await s.ui.click(chain);
       await s.ui.hold(0.4);
       await s.ui.click(s.page.getByLabel(label('gridUnitInput.yAriaLabel'), { exact: true }));
       await s.page.keyboard.press('ControlOrMeta+a');
       await s.type('48');
+      await s.ui.hold(0.4);
+    });
+    // The grid size group is far above Physical units, so its summary gets a
+    // close-up of its own. The Y field keeps focus and holds 48 until Enter.
+    const summary = s.page.getByText(
+      label('drawerDims.gridSize', { width: 378, depth: 294, unit: 'mm' }),
+      { exact: true }
+    );
+    await s.ui.preReveal(summary);
+    const line = await s.box(summary);
+    const summaryCloseUp = frameAround({ ...line, x: 16, width: 255 }, 14, 5 / 4, WINDOW);
+    await s.ui.hideCursor();
+    await s.take(summaryCloseUp, async () => {
+      await s.ui.hold(0.6);
       await s.page.keyboard.press('Enter');
       await s.ui.hold(1.2);
     });
-    await s.ui.hideCursor();
     await s.take(scene, async () => {
       s.poster();
       await s.ui.hold(2);
@@ -679,6 +702,7 @@ const unitsHalfGrid: Shot = {
   kind: 'clip',
   async take(s) {
     await openLayouts(s, HALF_DRAWER);
+    await openDrawerGroup(s);
     const toggle = s.page.getByRole('switch', { name: label('sidebar.toggleHalfBinMode') });
     await s.ui.preReveal(toggle);
     // Down from the size fields' labels, so the group header above stays out of the frame.
@@ -742,7 +766,8 @@ const unitsStackSolver: Shot = {
       .first()
       .getByText(/spare|Nothing fits/)
       .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
-    await s.still({ x: top.x, y: top.y, width: top.width, height: rows + 16 - top.y }, 1.5);
+    const panel = await s.box(s.page.locator('aside').first());
+    await s.still({ x: panel.x, y: top.y, width: panel.width, height: rows + 16 - top.y }, 1.5);
   },
 };
 
@@ -859,6 +884,7 @@ const layoutsSmallerDrawer: Shot = {
   viewport: SHORT,
   async take(s) {
     await openLayouts(s, SHRINK);
+    await openDrawerGroup(s);
     await zoomGrid(s, SHRINK, 0.8);
     const narrower = stepper(s, 'decreaseAria', label('sidebar.drawerWidthAria'));
     await s.ui.preReveal(narrower);

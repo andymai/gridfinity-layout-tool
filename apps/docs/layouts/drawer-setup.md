@@ -25,7 +25,7 @@ Every layout starts with the drawer. Get its size right in the Gridfinity Layout
 
 ## Find the drawer settings
 
-On a computer, open the <Ui k="sidebar.gridSize" /> group in the left panel.
+On a computer, the <Ui k="sidebar.gridSize" /> group is at the top of the left panel. If the group is closed, click its title to open it.
 
 On a phone, tap <Ui k="mobile.settings" /> in the header. The same controls are in the <Ui k="settings.drawerDimensions" /> section.
 

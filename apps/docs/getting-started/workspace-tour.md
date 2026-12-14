@@ -55,9 +55,9 @@ In a narrow window, some buttons show only an icon. Hover over an icon to see it
 
 The left sidebar has the title <Ui k="sidebar.tools" />. From top to bottom, it holds:
 
+- **<Ui k="sidebar.gridSize" />.** The drawer size in grid units, the measured size, and <Ui k="sidebar.halfBinMode" />. The group opens on a layout with no bins. On a layout with bins, it shows only its title and the size. Click the title to open it.
 - **Layers and categories.** The active layer, the list of <Ui k="common.layers" />, and the list of <Ui k="common.categories" />.
 - **<Ui k="sidebar.inspirationGallery" />.** Ideas for your drawer.
-- **<Ui k="sidebar.gridSize" />.** The drawer size in grid units, the measured size, and <Ui k="sidebar.halfBinMode" />.
 - **<Ui k="common.physicalUnits" />.** The grid unit, the height unit and the print bed size.
 - **<Ui k="baseplate.title" />.** The baseplate for this layout.
 - **<Ui k="sidebar.learn" />.** Links to the guides on the website.
