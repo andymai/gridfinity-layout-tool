@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { Mutations } from '@/shared/contexts';
-import type { ChangeChecks, ChangeFinding, CheckFinding } from '@/agent/contract';
+import type { ChangeChecks, ChangeFinding, CheckFinding, PlateSplit } from '@/agent/contract';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
@@ -115,3 +115,15 @@ export function registerDesignRenamer(load: (() => Promise<DesignRenamer>) | nul
 
 export const loadDesignRenamer = (): Promise<DesignRenamer | null> =>
   designRenamer?.() ?? Promise.resolve(null);
+
+/** The baseplate page's split of a layout's plate. Only the shell may import the baseplate feature. */
+export type PlateSplitOf = (layout: Layout) => PlateSplit;
+
+let plateSplitOf: (() => Promise<PlateSplitOf>) | null = null;
+
+export function registerPlateSplit(load: (() => Promise<PlateSplitOf>) | null): void {
+  plateSplitOf = load;
+}
+
+export const loadPlateSplit = (): Promise<PlateSplitOf | null> =>
+  plateSplitOf?.() ?? Promise.resolve(null);

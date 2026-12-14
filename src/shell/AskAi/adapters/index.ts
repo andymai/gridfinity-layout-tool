@@ -2,7 +2,11 @@ import { useEffect } from 'react';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { CheckUnavailable, registerDesignRenamer } from '@/features/ask-ai/adapter';
+import {
+  CheckUnavailable,
+  registerDesignRenamer,
+  registerPlateSplit,
+} from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
@@ -18,6 +22,8 @@ function layoutSituation(): AskAiSituation {
 const layoutPreview = lazyCalls(() => import('./layoutPreview'));
 
 registerDesignRenamer(() => import('./designRename').then((module) => module.designRenamer));
+// The split loads with the first baseplate read, so the baseplate planner stays out of the startup chunk.
+registerPlateSplit(() => import('./plateSplit').then((module) => module.plateSplit));
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
