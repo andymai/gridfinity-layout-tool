@@ -138,6 +138,9 @@ describe('contextMessage', () => {
       'when a plan from plan_layout has no bins, say that the layout opens empty.'
     );
     expect(context).toContain(
+      'Gaps under one grid unit: keep the grid unit. The baseplate padding can fill the margin, so the plate does not move in the drawer. Half units fill half a cell, and a bin at a padded edge can grow its walls into the margin. Suggest another grid unit only when these do not give the reader what they want. Then say in that answer that bins of the old grid unit, such as 42 mm bins from other makers, may not seat on the new plate.'
+    );
+    expect(context).toContain(
       'Corrections: say that an earlier answer was wrong only when a page or a read in this chat shows it, and name what it shows. Never say that a label or a control does not exist, or has another name, because you did not find it: the reader sees the app, and you do not.'
     );
   });
