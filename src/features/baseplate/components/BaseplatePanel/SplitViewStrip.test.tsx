@@ -216,6 +216,17 @@ describe('SplitViewStrip', () => {
       fireEvent.click(screen.getByText('baseplate.splitResetAuto'));
       expect(onChangeSplit).toHaveBeenCalledWith(undefined);
     });
+
+    it('keeps the reset button on one line beside the hint', () => {
+      render(<SplitViewStrip {...defaultProps} tiling={{ ...baseTiling, isCustomSplit: true }} />);
+      const reset = screen.getByRole('button', { name: 'baseplate.splitResetAuto' });
+      const hint = screen.getByText('baseplate.splitEditHint');
+      expect(reset).toHaveClass('shrink-0', 'whitespace-nowrap');
+      expect(hint).toHaveClass('min-w-0', 'flex-1');
+      expect(hint.parentElement).toBe(reset.parentElement);
+      expect(reset.parentElement).toHaveClass('flex');
+      expect(reset.parentElement).not.toHaveClass('flex-wrap');
+    });
   });
 
   describe('over-bed pieces', () => {

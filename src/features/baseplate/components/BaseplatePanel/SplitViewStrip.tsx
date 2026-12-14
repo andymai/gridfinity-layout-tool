@@ -319,13 +319,15 @@ export function SplitViewStrip({
       </div>
 
       <div className="flex items-baseline justify-between gap-2 px-4 pb-3">
-        <span className="text-label text-content-tertiary">{t('baseplate.splitEditHint')}</span>
+        <span className="min-w-0 flex-1 text-label text-content-tertiary">
+          {t('baseplate.splitEditHint')}
+        </span>
         {tiling.isCustomSplit && (
           <Button
             variant="ghost"
             size="sm"
             type="button"
-            className="!px-1 text-label"
+            className="shrink-0 !px-1 text-label whitespace-nowrap"
             onClick={() => onChangeSplit(undefined)}
           >
             {t('baseplate.splitResetAuto')}
