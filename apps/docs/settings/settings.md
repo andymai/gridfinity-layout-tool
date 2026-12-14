@@ -98,6 +98,7 @@ Not sure about the grid unit? Keep 42 mm, unless your other parts use a size tha
 - <Ui k="settings.printLayerHeight" />
 - <Ui k="settings.infillPercent" />
 - <Ui k="settings.nozzleSize" />: connectors, wall locks and baseplate clips scale to it, so they still print on wider nozzles. The bin designer also uses it to warn about letters too thin to print.
+- <Ui k="baseplate.maxPrintHeight" />: the tallest print that your printer makes. A stacked baseplate print puts only as many plates in one tower as this height holds. The baseplate page has the same setting under <Ui k="common.physicalUnits" />.
 
 See [Estimates](../printing/estimates).
 

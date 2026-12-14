@@ -4914,7 +4914,7 @@
   "settings.search.keywords.language": "langue, traduction, internationalisation",
   "settings.search.keywords.layout": "tiroir, dimensions, unité de grille, plateau d'impression, largeur, profondeur, hauteur",
   "settings.search.keywords.motion": "animation, transitions, accessibilité, vidéo, lecture automatique, clips",
-  "settings.search.keywords.print": "filament, buse, remplissage, hauteur de couche, coût, matériau",
+  "settings.search.keywords.print": "filament, buse, remplissage, hauteur de couche, coût, matériau, hauteur d’impression",
   "settings.search.keywords.privacy": "analytique, télémétrie, suivi, données, photos, scan, tracé, serveur GPU",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, recherche de modèles",
   "settings.search.keywords.storageDanger": "effacer les données, réinitialiser, supprimer",

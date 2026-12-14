@@ -5124,7 +5124,7 @@
   "settings.search.keywords.language": "lokalizacja, tłumaczenie, umiędzynarodowienie",
   "settings.search.keywords.layout": "szuflada, wymiary, jednostka siatki, stół roboczy, szerokość, głębokość, wysokość",
   "settings.search.keywords.motion": "animacja, przejścia, dostępność, wideo, autoodtwarzanie, klipy",
-  "settings.search.keywords.print": "filament, dysza, wypełnienie, wysokość warstwy, koszt, materiał",
+  "settings.search.keywords.print": "filament, dysza, wypełnienie, wysokość warstwy, koszt, materiał, wysokość robocza",
   "settings.search.keywords.privacy": "analityka, telemetria, śledzenie, dane, zdjęcia, skan, obrys, serwer GPU",
   "settings.search.keywords.stl": "printables, makerworld, thangs, wyszukiwanie modeli",
   "settings.search.keywords.storageDanger": "wyczyść dane, reset, usuń, wymaż",

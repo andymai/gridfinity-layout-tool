@@ -4914,7 +4914,7 @@
   "settings.search.keywords.language": "språk, översättning, internationalisering",
   "settings.search.keywords.layout": "låda, mått, rutnätsenhet, utskriftsbädd, bredd, djup, höjd",
   "settings.search.keywords.motion": "animering, övergångar, tillgänglighet, video, autouppspelning, klipp",
-  "settings.search.keywords.print": "filament, munstycke, fyllnad, lagerhöjd, kostnad, material",
+  "settings.search.keywords.print": "filament, munstycke, fyllnad, lagerhöjd, kostnad, material, bygghöjd",
   "settings.search.keywords.privacy": "analys, telemetri, spårning, data, foton, skanning, spårning, GPU-server",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, modellsökning",
   "settings.search.keywords.storageDanger": "rensa data, återställ, radera",

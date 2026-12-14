@@ -5020,7 +5020,7 @@
   "settings.search.keywords.language": "jazyk, překlad, lokalizace, internacionalizace",
   "settings.search.keywords.layout": "zásuvka, rozměry, jednotka mřížky, podložka tiskárny, šířka, hloubka, výška",
   "settings.search.keywords.motion": "animace, přechody, přístupnost, video, automatické přehrávání, klipy",
-  "settings.search.keywords.print": "filament, tryska, výplň, výška vrstvy, cena, materiál",
+  "settings.search.keywords.print": "filament, tryska, výplň, výška vrstvy, cena, materiál, výška tisku",
   "settings.search.keywords.privacy": "analytika, telemetrie, sledování, data, fotky, sken, obkreslení, GPU server",
   "settings.search.keywords.stl": "printables, makerworld, thangs, hledání modelů",
   "settings.search.keywords.storageDanger": "vymazat data, obnovit, smazat, vyčistit",

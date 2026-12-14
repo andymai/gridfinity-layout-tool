@@ -4914,7 +4914,7 @@
   "settings.search.keywords.language": "taal, vertaling, internationalisatie",
   "settings.search.keywords.layout": "lade, afmetingen, rastereenheid, printbed, breedte, diepte, hoogte",
   "settings.search.keywords.motion": "animatie, overgangen, toegankelijkheid, video, automatisch afspelen, clips",
-  "settings.search.keywords.print": "filament, nozzle, vulling, laaghoogte, kosten, materiaal",
+  "settings.search.keywords.print": "filament, nozzle, vulling, laaghoogte, kosten, materiaal, bouwhoogte",
   "settings.search.keywords.privacy": "analyse, telemetrie, tracking, gegevens, foto's, scan, omtrek, GPU-server",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, modellen zoeken",
   "settings.search.keywords.storageDanger": "gegevens wissen, resetten, verwijderen",

@@ -10,6 +10,7 @@ const print = vi.hoisted(() => ({
   layerHeightMm: 0.2,
   infillPercent: 15,
   nozzleSizeMm: 0.4,
+  maxPrintHeightMm: 250,
 }));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -168,6 +169,23 @@ describe('PrintTab', () => {
     expect(mockUpdateSetting).toHaveBeenCalledWith(
       'printSettings',
       expect.objectContaining({ filamentCostPerKg: 31, currency: 'EUR' })
+    );
+  });
+
+  it('sets the build height in whole mm, within the limits that stacking reads', () => {
+    render(<PrintTab />);
+    const box = screen.getByRole('textbox', { name: 'baseplate.maxPrintHeight' });
+    expect(box).toHaveValue('250');
+    expect(screen.getByTestId('settings-row-baseplate.maxPrintHeight')).toHaveTextContent('mm');
+    fireEvent.change(box, { target: { value: '180.4' } });
+    expect(mockUpdateSetting).toHaveBeenLastCalledWith(
+      'printSettings',
+      expect.objectContaining({ maxPrintHeightMm: 180, nozzleSizeMm: 0.4 })
+    );
+    fireEvent.change(box, { target: { value: '5000' } });
+    expect(mockUpdateSetting).toHaveBeenLastCalledWith(
+      'printSettings',
+      expect.objectContaining({ maxPrintHeightMm: 1000 })
     );
   });
 

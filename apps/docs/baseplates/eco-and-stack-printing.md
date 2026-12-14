@@ -37,7 +37,7 @@ Split pieces and detached margins keep the eco plate setting. With <Ui k="basepl
 
 1. In the baseplate generator, turn on <Ui k="baseplate.stackPrint.enable" />. It sits above the <Ui k="baseplate.sectionBase" /> section.
 2. Set <Ui k="baseplate.stackPrint.gap.label" />. The range is 0.1 to 1 mm. Not sure? Keep the default of 0.2 mm, which is one layer.
-3. In <Ui k="common.physicalUnits" />, set <Ui k="baseplate.maxPrintHeight" /> to the maximum Z height of your printer. The default is 250 mm.
+3. In <Ui k="common.physicalUnits" />, set <Ui k="baseplate.maxPrintHeight" /> to the maximum Z height of your printer. The default is 250 mm. The same setting is in Settings, on the <Ui k="settings.tabs.print" /> tab.
 4. Read the message below the settings. It tells you how many plates go into how many print files.
 
 By default, pieces with the same shape stack together, up to the number that the drawer needs. A stack that is taller than the build height splits into more files.

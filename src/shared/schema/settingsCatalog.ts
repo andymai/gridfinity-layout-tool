@@ -432,6 +432,19 @@ export const SETTINGS_CATALOG = [
     about: 'in mm',
   },
   {
+    path: 'printSettings.maxPrintHeightMm',
+    kind: 'number',
+    min: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_MIN,
+    max: PRINT_SETTINGS_CONSTRAINTS.MAX_PRINT_HEIGHT_MAX,
+    // The controls step by 10 mm but take any whole mm typed, such as 256.
+    step: 1,
+    tab: 'print',
+    label: 'baseplate.maxPrintHeight',
+    previewable: false,
+    about:
+      "the printer's build height in mm; it caps how many plates a stacked baseplate print puts in one tower",
+  },
+  {
     path: 'splitMode',
     kind: 'enum',
     values: ['equal', 'gridLines'],
