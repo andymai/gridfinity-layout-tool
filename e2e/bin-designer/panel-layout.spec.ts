@@ -338,43 +338,75 @@ async function expandGroups(root: Locator, page: Page): Promise<void> {
   }
 }
 
+const ACTION_TIMEOUT_MS = 15_000;
+
 async function setGridSize(root: Locator, name: string, value: number): Promise<void> {
   const field = root.getByRole('spinbutton', { name, exact: true });
-  await field.fill(String(value));
-  await field.press('Enter');
+  await field.fill(String(value), { timeout: ACTION_TIMEOUT_MS });
+  await field.press('Enter', { timeout: ACTION_TIMEOUT_MS });
+}
+
+async function selectPrusa(root: Locator): Promise<void> {
+  await test.step('select Prusa MK4S', async () => {
+    await root
+      .locator('#bp-printerPreset')
+      .selectOption('prusa-mk4s', { timeout: ACTION_TIMEOUT_MS });
+  });
+}
+
+async function measureState(
+  root: Locator,
+  page: Page,
+  prefix: string,
+  state: string,
+  found: Set<string>
+): Promise<void> {
+  await test.step(`measure ${state}`, async () => {
+    await expandGroups(root, page);
+    await settle(page);
+    for (const fault of await measureFaults(root, prefix, state)) found.add(fault);
+  });
 }
 
 test.describe('Baseplate panel layout', () => {
   for (const width of BASEPLATE_WIDTHS) {
-    const prefix = `baseplate@${width}`;
-
     test(`baseplate panel at ${width} px`, async ({ page }) => {
       test.setTimeout(120_000);
-      await openBaseplate(page, width);
+      const prefix = `baseplate@${width}`;
+      await test.step('open /baseplate', () => openBaseplate(page, width));
       const root = baseplatePanel(page);
       const found = new Set<string>();
-      const measure = async (state: string): Promise<void> => {
-        await expandGroups(root, page);
-        await settle(page);
-        for (const fault of await measureFaults(root, prefix, state)) found.add(fault);
-      };
 
-      await measure('all groups');
+      await measureState(root, page, prefix, 'all groups', found);
+      await selectPrusa(root);
+      await measureState(root, page, prefix, 'Prusa MK4S', found);
 
-      await root.locator('#bp-printerPreset').selectOption('prusa-mk4s');
-      await measure('Prusa MK4S');
+      expectKnownFaults(prefix, found);
+    });
 
-      await setGridSize(root, 'Width', 10);
-      await setGridSize(root, 'Depth', 8);
-      const seam = root
-        .getByRole('button', { name: /^Vertical split at column/, pressed: false })
-        .first();
-      await expect(seam).toBeVisible({ timeout: 15_000 });
-      await seam.click();
-      await expect(
-        root.getByRole('button', { name: 'Reset to automatic', exact: true })
-      ).toBeVisible({ timeout: 15_000 });
-      await measure('custom split');
+    test(`baseplate custom split at ${width} px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const prefix = `baseplate-split@${width}`;
+      await test.step('open /baseplate', () => openBaseplate(page, width));
+      const root = baseplatePanel(page);
+      const found = new Set<string>();
+
+      await selectPrusa(root);
+      await test.step('make a plate wider than the bed', async () => {
+        await setGridSize(root, 'Width', 7);
+        await setGridSize(root, 'Depth', 4);
+      });
+      await test.step('draw a custom split', async () => {
+        const seam = root
+          .getByRole('button', { name: /^Vertical split at column/, pressed: false })
+          .first();
+        await expect(seam).toBeVisible({ timeout: ACTION_TIMEOUT_MS });
+        await seam.click({ timeout: ACTION_TIMEOUT_MS });
+        await expect(
+          root.getByRole('button', { name: 'Reset to automatic', exact: true })
+        ).toBeVisible({ timeout: ACTION_TIMEOUT_MS });
+      });
+      await measureState(root, page, prefix, 'custom split', found);
 
       expectKnownFaults(prefix, found);
     });
