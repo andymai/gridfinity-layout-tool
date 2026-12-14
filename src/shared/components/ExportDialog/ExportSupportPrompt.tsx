@@ -5,13 +5,15 @@
  * a GitHub star (discoverability) and the r/gridfinity community (social proof).
  */
 
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { GITHUB_ICON_PATH, ICON_PATHS, REDDIT_ICON_PATH } from '@/shared/constants/iconPaths';
 import { GITHUB_REPO_URL, KOFI_URL, REDDIT_GRIDFINITY_URL } from '@/shared/constants/links';
-import { InstallAppOffer } from './InstallAppOffer';
+import { InstallAppOffer } from '@/shared/components/ExportDialog/InstallAppOffer';
+import { readExportCount } from '@/shared/components/ExportDialog/exportSupportGate';
 
 export interface ExportSupportPromptProps {
   /** Resolved download filename, shown in the confirmation line. */
@@ -34,6 +36,13 @@ export function ExportSupportPrompt({
   showSupport = true,
 }: ExportSupportPromptProps) {
   const t = useTranslation();
+  const shownTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (!showSupport || shownTrackedRef.current) return;
+    shownTrackedRef.current = true;
+    trackEvent('export_support_prompt_shown', { source, export_count: readExportCount() });
+  }, [showSupport, source]);
 
   const handleKofi = () => {
     trackEvent('kofi_clicked', { source });

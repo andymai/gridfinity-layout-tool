@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExportSupportPrompt } from './ExportSupportPrompt';
@@ -16,6 +17,7 @@ describe('ExportSupportPrompt', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     trackEvent.mockClear();
+    localStorage.clear();
   });
 
   it('confirms the download with the filename', () => {
@@ -106,6 +108,38 @@ describe('ExportSupportPrompt', () => {
     expect(screen.queryByText('header.supportOnKofi')).not.toBeInTheDocument();
     expect(screen.queryByText('export.support.freeWays')).not.toBeInTheDocument();
     expect(screen.getByText('common.done')).toBeInTheDocument();
+  });
+
+  it('records the ask once with its source and the export count', () => {
+    localStorage.setItem('gridfinity-export-support-v1', JSON.stringify({ exportCount: 2 }));
+    const { rerender } = render(
+      <StrictMode>
+        <ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="bin_designer_export" />
+      </StrictMode>
+    );
+    rerender(
+      <StrictMode>
+        <ExportSupportPrompt fileName="y.stl" onDone={vi.fn()} source="bin_designer_export" />
+      </StrictMode>
+    );
+
+    const shown = trackEvent.mock.calls.filter(([name]) => name === 'export_support_prompt_shown');
+    expect(shown).toEqual([
+      ['export_support_prompt_shown', { source: 'bin_designer_export', export_count: 2 }],
+    ]);
+  });
+
+  it('does not record the ask when it is left out', () => {
+    render(
+      <ExportSupportPrompt
+        fileName="x.stl"
+        onDone={vi.fn()}
+        source="baseplate_export"
+        showSupport={false}
+      />
+    );
+
+    expect(trackEvent).not.toHaveBeenCalledWith('export_support_prompt_shown', expect.anything());
   });
 
   it('calls onDone when Done is clicked', () => {
