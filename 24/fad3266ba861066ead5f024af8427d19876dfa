@@ -1,59 +1,57 @@
 apps/docs/getting-started/first-baseplate.md
-  s_d05ef8a0333df4::t_c4f79ee391f3ae 85
+  s_d05ef8a0333df4::t_3fba956743f18d 85
 src/features/baseplate/README.md
-  s_d05ef8a0333df4::t_bab932144ca08a 26-27
+  s_d05ef8a0333df4::t_1fb156a7cae3a1 26-27
 src/features/baseplate/components/BaseplateExportBridge/BaseplateExportBridge.test.tsx
-  s_d05ef8a0333df4::t_d0fa3ae1cfcf3b 1-17
-src/features/baseplate/components/BaseplateExportBridge/BaseplateExportBridge.tsx
-  s_d05ef8a0333df4::t_5b936e5e13a377 1,4-6,8-19
+  s_d05ef8a0333df4::t_8129cd0e1e1a7a 1-17
 src/features/baseplate/components/BaseplateExportBridge/index.ts
-  s_d05ef8a0333df4::t_9c8c01a91bdcdd 1
+  s_d05ef8a0333df4::t_672fcfe34922a3 1
 src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
-  s_d05ef8a0333df4::t_3c4afc2b642727 1,24-39,51-52,83,87-96,117,367-452
+  s_d05ef8a0333df4::t_3e9238c4c1427b 1,24-39,51-52,83,87-96,117,367-452
 src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
-  s_d05ef8a0333df4::t_8fe7337a99718d 20,52-53,142,167-171,281-288,298,301,305-310,314,522,528-531
+  s_d05ef8a0333df4::t_a28d53409c25e5 20,52-53,142,167-171,281-288,298,301,305-310,314,522,528-531
 src/features/baseplate/hooks/useBaseplateFirstRun.ts
-  s_d05ef8a0333df4::t_c2b150aca49db8 5
+  s_d05ef8a0333df4::t_400e9b0bddfeb2 5
 src/features/baseplate/utils/placeBinsOffer.test.ts
-  s_d05ef8a0333df4::t_c77ca04cd1c95b 1-9,12-13,16-18,20-22,24
+  s_d05ef8a0333df4::t_4134b8052ab5ad 1-9,12-13,16-18,20-22,24
 src/features/baseplate/utils/placeBinsOffer.ts
-  s_d05ef8a0333df4::t_ef917f4c150ff7 1-10
+  s_d05ef8a0333df4::t_4b281850c7b708 1-10
 src/i18n/locales/cs.json
-  s_d05ef8a0333df4::t_5e79a25849773a 268-269
+  s_d05ef8a0333df4::t_51826635a2d794 268-269
 src/i18n/locales/de.json
-  s_d05ef8a0333df4::t_7077ab582b4820 262-263
+  s_d05ef8a0333df4::t_b996d2135000ef 262-263
 src/i18n/locales/en.ts
-  s_d05ef8a0333df4::t_0d9e89720d35fa 5581-5582
+  s_d05ef8a0333df4::t_fe589a809f7c69 5581-5582
 src/i18n/locales/es.json
-  s_d05ef8a0333df4::t_47d682bcc18b85 262-263
+  s_d05ef8a0333df4::t_3c472e6beaf84a 262-263
 src/i18n/locales/fr.json
-  s_d05ef8a0333df4::t_9076afcfb81074 262-263
+  s_d05ef8a0333df4::t_3543f13a449487 262-263
 src/i18n/locales/it.json
-  s_d05ef8a0333df4::t_0ca89a7b2453e6 262-263
+  s_d05ef8a0333df4::t_0344cfeecbb969 262-263
 src/i18n/locales/ja.json
-  s_d05ef8a0333df4::t_59961f03b759a4 256-257
+  s_d05ef8a0333df4::t_cd2bd2c0abf325 256-257
 src/i18n/locales/ka.json
-  s_d05ef8a0333df4::t_6535b09f450575 4444-4445
+  s_d05ef8a0333df4::t_4cb8c22ab9cf42 4444-4445
 src/i18n/locales/ko.json
-  s_d05ef8a0333df4::t_cc5d9379f9c510 256-257
+  s_d05ef8a0333df4::t_a196d113aa83c6 256-257
 src/i18n/locales/nb.json
-  s_d05ef8a0333df4::t_100c5a0706b812 262-263
+  s_d05ef8a0333df4::t_33f9007b410a2f 262-263
 src/i18n/locales/nl.json
-  s_d05ef8a0333df4::t_363f9b878bbb75 262-263
+  s_d05ef8a0333df4::t_be634082415acf 262-263
 src/i18n/locales/pl.json
-  s_d05ef8a0333df4::t_56f555990ec321 274-275
+  s_d05ef8a0333df4::t_7f50f3958af50f 274-275
 src/i18n/locales/pt-BR.json
-  s_d05ef8a0333df4::t_444a24f47f3d33 262-263
+  s_d05ef8a0333df4::t_a202300ce1e2e3 262-263
 src/i18n/locales/sv.json
-  s_d05ef8a0333df4::t_cc5fb10c201760 262-263
+  s_d05ef8a0333df4::t_58a95cfac4be87 262-263
 src/i18n/locales/uk.json
-  s_d05ef8a0333df4::t_4c27cba9dd90e0 274-275
+  s_d05ef8a0333df4::t_74b37d23a43d28 274-275
 src/i18n/locales/zh-CN.json
-  s_d05ef8a0333df4::t_9b1b1d9331b615 256-257
+  s_d05ef8a0333df4::t_e05117b5c476ea 256-257
 src/shared/components/ExportDialog/ExportSupportPrompt.test.tsx
-  s_d05ef8a0333df4::t_f5ede6c335d028 78-110
+  s_d05ef8a0333df4::t_c601847b345b7e 78-110
 src/shared/components/ExportDialog/ExportSupportPrompt.tsx
-  s_d05ef8a0333df4::t_fc997b10ad0637 2-5,8,23-26,29-35,73,75,77-96,98-159
+  s_d05ef8a0333df4::t_7911e14abfc978 2-5,8,23-26,29-35,73,75,77-96,98-159
 ---
 {
   "schema_version": "authorship/3.0.0",
