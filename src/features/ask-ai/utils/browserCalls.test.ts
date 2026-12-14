@@ -5,6 +5,7 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useSelectionStore } from '@/core/store/selection';
 import type { Mutations } from '@/shared/contexts';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
@@ -96,6 +97,15 @@ describe('prepareCalls', () => {
       title: 'askAi.read.layout {"name":"Desk"}',
     });
     expect(read?.preview).toContain('"Pliers" (id "a")');
+  });
+
+  it('names the bins that the editor selects in the read of the open layout', async () => {
+    useSelectionStore.getState().setSelectedBin(binId('a'));
+    const [read] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);
+    expect(read?.preview).toContain('Selected in the editor: "Pliers" (id "a").');
+    useSelectionStore.getState().setSelectedBin(null);
+    const [plain] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);
+    expect(plain?.preview).toContain('No bin is selected in the editor.');
   });
 
   it('marks a change for the reader to decide, and sends one that the app refused at once', async () => {

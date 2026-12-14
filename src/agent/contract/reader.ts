@@ -17,6 +17,7 @@ export const READER_LIMITS = {
   BINS: 80,
   ITEMS_PER_BIN: 3,
   STASHED: 20,
+  SELECTED: 20,
   /** UTF-8 bytes of a layout's data, under the server's 32 KB result cap. */
   LAYOUT_BYTES: 30_000,
   /** The largest count that a read carries. */
@@ -122,6 +123,16 @@ export const myLayoutData = z
     freeCells: area,
     bins: z.array(layoutBin).max(READER_LIMITS.BINS),
     moreBins: count,
+    /** The bins selected in the editor, in a read of the layout that it shows. */
+    selected: z
+      .object({
+        bins: z
+          .array(z.object({ id: entityId, label: z.string().max(24) }).strict())
+          .max(READER_LIMITS.SELECTED),
+        total: count,
+      })
+      .strict()
+      .optional(),
     stashed: z
       .array(
         z
@@ -208,7 +219,9 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
     );
   }
   if (data.bins.length > 0) {
-    lines.push('Bins (x and y from the front-left corner, in units):');
+    lines.push(
+      'Bins (x and y in units from the front-left corner of the drawer; the editor draws the front edge of the drawer at the bottom of the grid):'
+    );
     for (const bin of data.bins) {
       const more = bin.moreItems > 0 ? ` and ${bin.moreItems} more` : '';
       const items =
@@ -228,7 +241,14 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
       `In the stash: ${data.stashed.map((bin) => `${quote(bin.label)} (${bin.id === undefined ? '' : `id ${quote(bin.id)}, `}${size(bin.width, bin.depth)}, ${bin.height}u)`).join('; ')}${data.moreStashed > 0 ? `; and ${data.moreStashed} more` : ''}.`
     );
   }
+  if (data.selected) lines.push(formatSelected(data.selected));
   return lines.join('\n');
+}
+
+function formatSelected(selected: NonNullable<MyLayoutData['selected']>): string {
+  if (selected.total === 0) return 'No bin is selected in the editor.';
+  const more = selected.total - selected.bins.length;
+  return `Selected in the editor: ${selected.bins.map((bin) => `${quote(bin.label)} (id ${quote(bin.id)})`).join(', ')}${more > 0 ? `, and ${more} more` : ''}.`;
 }
 
 const PREVIEW_FRAME =

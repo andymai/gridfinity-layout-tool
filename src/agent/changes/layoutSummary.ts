@@ -90,7 +90,29 @@ export function gridShiftOf(
   };
 }
 
-export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutData {
+function selectionOf(
+  layout: Layout,
+  ids: readonly string[]
+): NonNullable<MyLayoutData['selected']> {
+  const wanted = new Set(ids);
+  const bins = layout.bins.filter((bin) => wanted.has(bin.id));
+  return {
+    bins: bins
+      .slice(0, READER_LIMITS.SELECTED)
+      .map((bin) => ({ id: clip(bin.id, 64), label: clip(bin.label, 24) })),
+    total: Math.min(bins.length, READER_LIMITS.COUNT),
+  };
+}
+
+/**
+ * `selected` holds the ids that the editor selects, for a read of the layout
+ * that it shows; a read of a stored layout has no selection.
+ */
+export function summarizeLayout(
+  layout: Layout,
+  modifiedAt?: number,
+  selected?: readonly string[]
+): MyLayoutData {
   const layerOf = new Map(layout.layers.map((layer, i) => [layer.id, i + 1]));
   const categoryOf = new Map(layout.categories.map((category) => [category.id, category.name]));
   const placed = layout.bins
@@ -156,6 +178,7 @@ export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutDa
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),
+    ...(selected === undefined ? {} : { selected: selectionOf(layout, selected) }),
     stashed: stashed.slice(0, READER_LIMITS.STASHED).map((bin) => ({
       id: clip(bin.id, 64),
       label: clip(bin.label, 24),

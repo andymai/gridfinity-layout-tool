@@ -56,6 +56,7 @@ import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useSelectionStore } from '@/core/store/selection';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { Mutations } from '@/shared/contexts';
@@ -105,6 +106,7 @@ const source: ReaderSource = {
     return activeLayoutId === SHARED_PREVIEW_ID ? layout : null;
   },
   plan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
+  selected: () => useSelectionStore.getState().selectedBinIds,
 };
 
 const isReaderTool = (name: string): name is ReaderToolName =>
