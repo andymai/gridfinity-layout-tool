@@ -215,7 +215,7 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
     case 'setLowProfileBase':
       return t('undo.lowProfileBaseChanged');
     case 'setPrintBed':
-      return t('undo.printBedSizeChanged');
+      return t('askAi.change.setPrintBed', { width: n(op.width), depth: n(op.depth ?? op.width) });
     default: {
       const _exhaustive: never = op;
       return String(_exhaustive);

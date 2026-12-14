@@ -6372,6 +6372,7 @@
   "askAi.change.addLayer": "Aggiungi un livello",
   "askAi.change.setGridSize": "Ridimensiona la griglia a {width} × {depth}",
   "askAi.change.setGridShift": "Sposta la griglia a {x} × {y} mm",
+  "askAi.change.setPrintBed": "Imposta il piano di stampa a {width} × {depth} mm",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} categoria",

@@ -6372,6 +6372,7 @@
   "askAi.change.addLayer": "Legg til et lag",
   "askAi.change.setGridSize": "Endre rutenettet til {width} × {depth}",
   "askAi.change.setGridShift": "Forskyv rutenettet til {x} × {y} mm",
+  "askAi.change.setPrintBed": "Sett printplaten til {width} × {depth} mm",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} kategori",

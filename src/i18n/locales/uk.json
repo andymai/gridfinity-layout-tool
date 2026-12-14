@@ -6706,6 +6706,7 @@
   "askAi.change.addLayer": "Додати шар",
   "askAi.change.setGridSize": "Змінити розмір сітки на {width} × {depth}",
   "askAi.change.setGridShift": "Зсунути сітку на {x} × {y} мм",
+  "askAi.change.setPrintBed": "Встановити друкарський стіл {width} × {depth} мм",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} категорія",

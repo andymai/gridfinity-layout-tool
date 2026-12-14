@@ -6372,6 +6372,7 @@
   "askAi.change.addLayer": "Lägg till ett lager",
   "askAi.change.setGridSize": "Ändra rutnätet till {width} × {depth}",
   "askAi.change.setGridShift": "Förskjut rutnätet till {x} × {y} mm",
+  "askAi.change.setPrintBed": "Ställ in utskriftsbädden på {width} × {depth} mm",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
   "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} kategori",
