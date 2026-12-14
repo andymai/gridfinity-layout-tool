@@ -365,6 +365,33 @@ const gridShiftSubject: HostileSubject = {
   },
 };
 
+const setPrintBed = { op: 'setPrintBed', width: 180, depth: 200 };
+
+const printBedSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (print bed)`,
+  valid: [{ path: 'ops.0', value: setPrintBed }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Print bed',
+      ops: [setPrintBed],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [{ path: 'ops.0.width' }, { path: 'ops.0.depth' }],
+  lists: [{ path: 'ops', item: setPrintBed, indexed: false }],
+  objects: ['ops.0'],
+  scalars: ['ops.0.op', 'ops.0.width'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+};
+
 const setLowProfileBase = { op: 'setLowProfileBase', enabled: true };
 
 const lowProfileSubject: HostileSubject = {
@@ -940,6 +967,7 @@ describeHostileProposals(layoutSubject);
 describeHostileProposals(renameSubject);
 describeHostileProposals(gridShiftSubject);
 describeHostileProposals(lowProfileSubject);
+describeHostileProposals(printBedSubject);
 describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);

@@ -214,6 +214,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
     }
     case 'setLowProfileBase':
       return t('undo.lowProfileBaseChanged');
+    case 'setPrintBed':
+      return t('undo.printBedSizeChanged');
     default: {
       const _exhaustive: never = op;
       return String(_exhaustive);

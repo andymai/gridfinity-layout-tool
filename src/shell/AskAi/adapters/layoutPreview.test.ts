@@ -163,6 +163,11 @@ describe('the layout preview on the grid', () => {
     expect(shown()).toBeNull();
   });
 
+  it('shows no ghost bins for a set that only sets the print bed', () => {
+    showLayoutPreview(call([{ op: 'setPrintBed', width: 180 }]));
+    expect(shown()).toBeNull();
+  });
+
   it('shows nothing for a set that changes no bin on the grid', () => {
     showLayoutPreview(call([{ op: 'addLayer', ref: 'top' }]));
     expect(shown()).toBeNull();

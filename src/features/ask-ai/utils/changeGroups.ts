@@ -33,6 +33,7 @@ export type ChangeGroup =
       readonly shift?: { readonly x: number; readonly y: number };
     }
   | { readonly kind: 'lowProfile'; readonly enabled: boolean }
+  | { readonly kind: 'printBed'; readonly width: number; readonly depth: number }
   | {
       readonly kind: 'update';
       readonly count: number;
@@ -96,6 +97,7 @@ export function changeGroups(
   let grid: { width: number; depth: number } | null = null;
   let shift: { x: number; y: number } | null = null;
   let lowProfile: boolean | null = null;
+  let bed: { width: number; depth: number } | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
   const colorOf = (name: string): string | null =>
     after?.categories.find((category) => !known.has(category.id) && category.name === name)
@@ -144,6 +146,9 @@ export function changeGroups(
         break;
       case 'setLowProfileBase':
         lowProfile = op.enabled;
+        break;
+      case 'setPrintBed':
+        bed = { width: op.width, depth: op.depth ?? op.width };
         break;
       case 'moveBin': {
         const label = on.label(op.bin);
@@ -201,6 +206,13 @@ export function changeGroups(
   }
   if (lowProfile !== null && lowProfile !== (layout.lowProfileBase === true)) {
     groups.push({ kind: 'lowProfile', enabled: lowProfile });
+  }
+  if (
+    bed !== null &&
+    (bed.width !== layout.printBedSize ||
+      bed.depth !== (layout.printBedDepth ?? layout.printBedSize))
+  ) {
+    groups.push({ kind: 'printBed', ...bed });
   }
   for (const group of added.values()) {
     const held = new Map<string, { names: string[]; holds: string }>();

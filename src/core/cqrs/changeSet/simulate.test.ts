@@ -464,6 +464,94 @@ describe('a low-profile base', () => {
   });
 });
 
+describe('a print bed', () => {
+  const bedSet = (on: Layout, ops: ChangeOp[]): ChangeSet => ({
+    ...set(ops),
+    baseRev: layoutRevision(on),
+  });
+  const run = (on: Layout, op: ChangeOp) => {
+    const result = simulateChangeSet(on, bedSet(on, [op]));
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    return result.value;
+  };
+
+  it('sets the width and the depth, and the events replay', () => {
+    const result = run(layout, { op: 'setPrintBed', width: 180, depth: 200 });
+    expect(result.events.map((e) => e.type)).toEqual(['layout.printBedSizeSet']);
+    expect(result.layout.printBedSize).toBe(180);
+    expect(result.layout.printBedDepth).toBe(200);
+    const replayed = produce(layout, (draft) => {
+      applyChangeSetEvents(draft, result.events);
+    });
+    expect(replayed).toEqual(result.layout);
+  });
+
+  it('stores a square bed with no depth', () => {
+    const deep: Layout = { ...layout, printBedSize: 256 as Layout['printBedSize'] };
+    const oblong = run(deep, { op: 'setPrintBed', width: 300, depth: 250 }).layout;
+    for (const op of [
+      { op: 'setPrintBed', width: 180 },
+      { op: 'setPrintBed', width: 180, depth: 180 },
+    ] as const) {
+      const square = run(oblong, op).layout;
+      expect(square.printBedSize).toBe(180);
+      expect(square.printBedDepth).toBeUndefined();
+    }
+  });
+
+  it('changes nothing when the op sets the current bed', () => {
+    const current = { ...layout, printBedSize: 220 as Layout['printBedSize'] };
+    for (const op of [
+      { op: 'setPrintBed', width: 220 },
+      { op: 'setPrintBed', width: 220, depth: 220 },
+    ] as const) {
+      const result = run(current, op);
+      expect(result.events).toEqual([]);
+      expect(result.layout).toEqual(current);
+    }
+  });
+
+  it('refuses a bed outside what the Print bed field takes, in the app ops and the plain ops', () => {
+    for (const schema of [changeOpSchema, plainChangeOpSchema]) {
+      expect(schema.safeParse({ op: 'setPrintBed', width: 180 }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setPrintBed', width: 42, depth: 3000 }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setPrintBed', width: 41 }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setPrintBed', width: 180, depth: 3001 }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setPrintBed', width: Infinity }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setPrintBed', width: '180' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setPrintBed' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setPrintBed', width: 180, unit: 'mm' }).success).toBe(false);
+    }
+  });
+
+  describe('through the bus', () => {
+    const mutations = createCqrsMutations(commandBus);
+
+    beforeEach(() => {
+      resetAllStores();
+      _resetUndoCaptureState();
+      useLayoutStore.setState({ layout, activeLayoutId: 'layout-1' as LayoutId });
+    });
+
+    it('applies with a moved bin, and one Undo reverts both', () => {
+      const result = mutations.applyChangeSet(
+        bedSet(layout, [
+          { op: 'setPrintBed', width: 180 },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 4 },
+        ])
+      );
+      if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+      const after = useLayoutStore.getState().layout;
+      expect(after.printBedSize).toBe(180);
+      expect(after.bins.find((b) => b.id === 'a')).toMatchObject({ x: 4, y: 4 });
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
+      useHistoryStore.getState().undo();
+      expect(useLayoutStore.getState().layout).toEqual(layout);
+    });
+  });
+});
+
 describe('layoutRevision', () => {
   it('changes with an edit and ignores key order', () => {
     const reordered: Layout = {

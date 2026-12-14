@@ -197,6 +197,13 @@ describe('the propose_changes text that the model reads', () => {
     }
   });
 
+  it('names setPrintBed as the call for the print bed, in mm', () => {
+    const tool = appTool('propose_changes');
+    for (const part of ['setPrintBed', 'Print bed field', 'in mm', 'the call for the print bed']) {
+      expect(tool.description).toContain(part);
+    }
+  });
+
   it('names setLowProfileBase as a layout setting that changes each bin', () => {
     const tool = appTool('propose_changes');
     for (const part of ['setLowProfileBase', 'Low-profile base', 'each bin']) {

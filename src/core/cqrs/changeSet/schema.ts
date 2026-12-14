@@ -9,6 +9,8 @@ export const CHANGE_SET_LIMITS = {
 } as const;
 
 const ref = z.string().trim().min(1).max(CHANGE_SET_LIMITS.REF_MAX_LENGTH);
+// The command clamps to these bounds, so a value past them would change on its way in.
+const bedMm = z.number().min(CONSTRAINTS.PRINT_BED_MM_MIN).max(CONSTRAINTS.PRINT_BED_MM_MAX);
 
 /** An entity that exists (`id`), or one that an earlier op in the set adds (`ref`). */
 const entityRef = z.union([
@@ -113,6 +115,16 @@ const laterOps = [
     })
     .strict()
     .describe('Turn the Low-profile base setting of the layout on or off.'),
+  z
+    .object({
+      op: z.literal('setPrintBed'),
+      width: bedMm.describe('The bed width in mm.'),
+      depth: bedMm.optional().describe('The bed depth in mm. Leave it out for a square bed.'),
+    })
+    .strict()
+    .describe(
+      "Set the layout's print bed, as its Print bed field does. The baseplate splits to fit it, and the checks flag a bin that is larger than it."
+    ),
 ] as const;
 
 export const changeOpSchema = z.discriminatedUnion('op', [

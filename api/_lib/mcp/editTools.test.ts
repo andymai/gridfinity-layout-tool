@@ -304,6 +304,14 @@ describe('apply_changes', () => {
     }
   });
 
+  it('names setPrintBed as the layout print bed, in mm', async () => {
+    const { tools } = await (await connect(['library:edit'])).listTools();
+    const text = tools.find((tool) => tool.name === 'apply_changes')?.description ?? '';
+    for (const part of ['setPrintBed', 'Print bed field', 'in mm']) {
+      expect(text).toContain(part);
+    }
+  });
+
   it('names setLowProfileBase as a layout setting that changes each bin', async () => {
     const { tools } = await (await connect(['library:edit'])).listTools();
     const text = tools.find((tool) => tool.name === 'apply_changes')?.description ?? '';
