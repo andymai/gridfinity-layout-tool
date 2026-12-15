@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { useDesignerInit } from '@/features/bin-designer/hooks/useDesignerInit';
+import { useFirstVisitChooser } from '@/features/bin-designer/hooks/useFirstVisitChooser';
+import { syncDesignerFirstRunFlags } from '@/features/bin-designer/hooks/useDesignerFirstRun';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   DEFAULT_BIN_PARAMS,
@@ -65,6 +67,10 @@ vi.mock('../../hooks/useUnsavedWarning', () => ({
 
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => ({ isDesktop: true, isMobile: false, isTablet: false }),
+}));
+
+vi.mock('@/features/bin-designer/hooks/useFirstVisitChooser', () => ({
+  useFirstVisitChooser: vi.fn(() => ({ arm: 'none', markChooserSeen: vi.fn() })),
 }));
 
 // Mock HeaderSupportLinks to avoid deep dependency tree (LanguageSelector, analytics, etc.)
@@ -224,6 +230,31 @@ describe('DesignerPage — the cutout workspace follows the style', () => {
     });
     render(<DesignerPage />);
     expect(screen.getByTestId('cutout-workspace')).toBeInTheDocument();
+  });
+});
+
+describe('DesignerPage — the first-visit chooser arm', () => {
+  beforeEach(() => {
+    resetAllStores();
+    vi.clearAllMocks();
+    localStorage.removeItem('gridfinity-designer-quickstart-seen');
+    syncDesignerFirstRunFlags();
+  });
+
+  afterEach(() => {
+    vi.mocked(useFirstVisitChooser).mockReturnValue({ arm: 'none', markChooserSeen: vi.fn() });
+  });
+
+  it.each(['none', 'control'] as const)('shows the quick-start for %s', (arm) => {
+    vi.mocked(useFirstVisitChooser).mockReturnValue({ arm, markChooserSeen: vi.fn() });
+    render(<DesignerPage />);
+    expect(screen.getByRole('region', { name: /design a custom bin/i })).toBeInTheDocument();
+  });
+
+  it.each(['pending', 'chooser'] as const)('hides the quick-start for %s', (arm) => {
+    vi.mocked(useFirstVisitChooser).mockReturnValue({ arm, markChooserSeen: vi.fn() });
+    render(<DesignerPage />);
+    expect(screen.queryByRole('region', { name: /design a custom bin/i })).not.toBeInTheDocument();
   });
 });
 

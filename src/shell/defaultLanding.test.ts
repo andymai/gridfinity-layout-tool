@@ -17,12 +17,15 @@ vi.mock('@/core/store/settings', () => ({
 }));
 
 import type { StartIn } from '@/core/store/settings.types';
+import { isNewDesignerLanding } from '@/shared/utils/newDesignerLanding';
 import {
   applyDefaultLanding,
   isFirstVisit,
   LANDING_STORAGE_KEY,
   recordLastTool,
 } from './defaultLanding';
+
+const realAgent = navigator.userAgent;
 
 function visit(url: string): void {
   window.history.replaceState(null, '', url);
@@ -42,8 +45,6 @@ function enrolledIn(variant: 'control' | 'test'): void {
 }
 
 describe('applyDefaultLanding', () => {
-  const realAgent = navigator.userAgent;
-
   beforeEach(() => {
     pruneAnalyticsData();
     localStorage.removeItem(LANDING_STORAGE_KEY);
@@ -304,6 +305,76 @@ describe('tool links', () => {
     visit('/designer?tool=layout');
     applyDefaultLanding(false);
     expect(currentUrl()).toBe('/designer?tool=layout');
+  });
+});
+
+describe('the new designer landing marker', () => {
+  beforeEach(() => {
+    pruneAnalyticsData();
+    localStorage.removeItem(LANDING_STORAGE_KEY);
+    settings.analyticsEnabled = true;
+    settings.startIn = 'last';
+    openNewTab('/');
+  });
+
+  it('is set by a first visit to the bare root', () => {
+    applyDefaultLanding(true);
+    expect(currentUrl()).toBe('/designer');
+    expect(isNewDesignerLanding()).toBe(true);
+  });
+
+  it('is not set for a returning visitor', () => {
+    recordLastTool('designer');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/designer');
+    expect(isNewDesignerLanding()).toBe(false);
+  });
+
+  it('is not set by a tool link', () => {
+    visit('/?tool=bins');
+    applyDefaultLanding(true);
+    expect(currentUrl()).toBe('/designer');
+    expect(isNewDesignerLanding()).toBe(false);
+  });
+
+  it('is not set by a pinned designer', () => {
+    settings.startIn = 'designer';
+    applyDefaultLanding(true);
+    expect(currentUrl()).toBe('/designer');
+    expect(isNewDesignerLanding()).toBe(false);
+  });
+
+  it('is not set by the old designer arm', () => {
+    enrolledIn('test');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/designer');
+    expect(isNewDesignerLanding()).toBe(false);
+  });
+
+  it('is not set by a reload in the same tab', () => {
+    applyDefaultLanding(false);
+    visit('/');
+    applyDefaultLanding(true);
+    expect(isNewDesignerLanding()).toBe(false);
+  });
+
+  it('is not set for a crawler', () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      configurable: true,
+    });
+    try {
+      applyDefaultLanding(true);
+      expect(isNewDesignerLanding()).toBe(false);
+    } finally {
+      Object.defineProperty(navigator, 'userAgent', { value: realAgent, configurable: true });
+    }
+  });
+
+  it('is not set when the URL is not the bare root', () => {
+    visit('/?share=abc');
+    applyDefaultLanding(true);
+    expect(isNewDesignerLanding()).toBe(false);
   });
 });
 

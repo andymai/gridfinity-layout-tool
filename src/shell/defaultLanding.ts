@@ -1,6 +1,7 @@
 import { useSettingsStore } from '@/core/store/settings';
 import type { AppTool } from '@/core/store/settings.types';
 import { ANALYTICS_STORAGE_KEY, loadAnalyticsData } from '@/shared/analytics/posthog/identity';
+import { markNewDesignerLanding } from '@/shared/utils/newDesignerLanding';
 
 /** The last tool this browser showed. A new visitor's first landing writes `designer`. */
 export const LANDING_STORAGE_KEY = 'gridfinity-landing-v1';
@@ -70,6 +71,7 @@ function resolveStartTool(lastTool: AppTool | null, firstVisit: boolean): AppToo
   // who opted out reads as a first visit.
   if (!firstVisit || !analyticsEnabled) return 'layout';
   localStorage.setItem(LANDING_STORAGE_KEY, 'designer');
+  markNewDesignerLanding();
   return 'designer';
 }
 
