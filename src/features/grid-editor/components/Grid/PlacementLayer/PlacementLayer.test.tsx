@@ -291,11 +291,15 @@ describe('PlacementLayer', () => {
       expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
     });
 
-    it('takes a release that came before the layer loaded', () => {
+    it('takes a release that came before the layer loaded, where the grid stands now', () => {
+      const box = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ left: 100, top: 50, width: 600, height: 400 } as DOMRect);
       mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
-      useInteractionStore.getState().holdPlacementRelease({ x: 300, y: 120 });
+      useInteractionStore.getState().holdPlacementRelease({ x: 0.5, y: 0.25 });
       render(<Harness />);
-      expect(mockGetGridCoords).toHaveBeenCalledWith(300, 120);
+      expect(mockGetGridCoords).toHaveBeenCalledWith(400, 150);
+      box.mockRestore();
       expect(bins().filter((b) => b.layerId === LAYER && b.id !== 'blocker')).toEqual([
         expect.objectContaining({ x: 3, y: 1, linkedDesignId: 'd1' }),
       ]);
@@ -304,7 +308,7 @@ describe('PlacementLayer', () => {
 
     it('keeps placement open for clicks when a held release lands on a blocked spot', () => {
       mockGetGridCoords.mockReturnValue({ x: gridUnits(0), y: gridUnits(0) });
-      useInteractionStore.getState().holdPlacementRelease({ x: 10, y: 10 });
+      useInteractionStore.getState().holdPlacementRelease({ x: 0.1, y: 0.9 });
       const { container } = render(<Harness />);
       expect(bins()).toHaveLength(2);
       expect(placement()).toMatchObject({ ghost: { x: 0, y: 0 } });

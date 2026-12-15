@@ -62,7 +62,7 @@ export interface Placement {
   readonly placedIds: readonly BinId[];
   /** A drag from the Designs tab: the release drops one bin and ends placement. */
   readonly drag?: boolean;
-  /** Where a drag was released over the grid before the placement layer loaded, in client pixels. */
+  /** Where a drag was released over the grid before the placement layer loaded, as a fraction of the grid's size. */
   readonly release?: { readonly x: number; readonly y: number };
 }
 

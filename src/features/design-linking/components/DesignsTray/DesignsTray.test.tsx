@@ -269,9 +269,12 @@ describe('DesignsTray', () => {
       expect(chip()).toBeNull();
     });
 
+    // The grid at the release: 400 by 200 px, with its top left at (100, 20).
     const gridArea = () => {
       const grid = document.createElement('div');
       grid.setAttribute('data-placement-area', '');
+      grid.getBoundingClientRect = () =>
+        ({ left: 100, top: 20, width: 400, height: 200 }) as DOMRect;
       document.body.append(grid);
       return grid;
     };
@@ -281,7 +284,7 @@ describe('DesignsTray', () => {
       renderTray();
       await dragOut();
       fire('pointerup', 200, 120, grid);
-      expect(placement()).toMatchObject({ drag: true, release: { x: 200, y: 120 } });
+      expect(placement()).toMatchObject({ drag: true, release: { x: 0.25, y: 0.5 } });
       expect(chip()).toBeNull();
       grid.remove();
     });
@@ -297,7 +300,7 @@ describe('DesignsTray', () => {
       expect(placement()).toBeNull();
       expect(chip()).toBeNull();
       await act(async () => resolve(ok({ id: designId('bit-tray'), name: 'Bit tray' })));
-      expect(placement()).toMatchObject({ drag: true, release: { x: 200, y: 120 } });
+      expect(placement()).toMatchObject({ drag: true, release: { x: 0.25, y: 0.5 } });
       grid.remove();
     });
 

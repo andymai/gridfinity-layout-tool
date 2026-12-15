@@ -12,7 +12,6 @@ import {
 import { useTranslation, type TFunction } from '@/i18n';
 import type { TrayDesign } from './useTrayDesigns';
 
-/** Movement past this many pixels turns a press on a card into a drag. */
 const DRAG_THRESHOLD_PX = 6;
 
 async function readPlaceable(id: DesignId): Promise<SavedDesign | null> {
@@ -60,8 +59,19 @@ interface Gesture {
   stop: () => void;
 }
 
-const overGrid = (target: EventTarget | null): boolean =>
-  target instanceof Element && target.closest('[data-placement-area]') !== null;
+const gridUnder = (target: EventTarget | null): Element | null =>
+  target instanceof Element ? target.closest('[data-placement-area]') : null;
+
+/**
+ * Where a release landed on the grid, as a fraction of its size. The placement
+ * bar opens above the grid when placement starts and moves it down, so a
+ * screen point would miss by the bar's height.
+ */
+function pointOnGrid(grid: Element, ev: PointerEvent): Point | null {
+  const box = grid.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0) return null;
+  return { x: (ev.clientX - box.left) / box.width, y: (ev.clientY - box.top) / box.height };
+}
 
 /** Placement stays open for clicks, with no release to wait for. */
 function abandon(g: Gesture) {
@@ -164,7 +174,7 @@ export function useTrayCardDrag(): {
         name: g.design.name,
         x: ev.clientX,
         y: ev.clientY,
-        overGrid: overGrid(ev.target),
+        overGrid: gridUnder(ev.target) !== null,
       });
     };
     // React runs the placement layer's handler at its root, before this one on window.
@@ -180,12 +190,13 @@ export function useTrayCardDrag(): {
         settle();
         return;
       }
-      if (!overGrid(ev.target)) {
+      const grid = gridUnder(ev.target);
+      const at = grid && pointOnGrid(grid, ev);
+      if (at === null) {
         cancel();
         return;
       }
       // The placement layer or the design is still on its way, so the drop waits for it.
-      const at = { x: ev.clientX, y: ev.clientY };
       if (g.placing) {
         useInteractionStore.getState().holdPlacementRelease(at);
         settle();
