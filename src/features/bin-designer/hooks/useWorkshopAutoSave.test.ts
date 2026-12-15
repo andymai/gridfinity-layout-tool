@@ -23,6 +23,7 @@ vi.mock('../utils/thumbnail', () => ({
 }));
 
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { settleDesignSaves } from './designSaveGate';
 import { useWorkshopAutoSave } from './useWorkshopAutoSave';
 
 const savedRow = (id: string): Record<string, unknown> => ({
@@ -58,6 +59,23 @@ describe('useWorkshopAutoSave', () => {
     expect(created.kind).toBe('assembly');
     expect(useDesignerStore.getState().currentDesignId).toBe('design_1_abcdef');
     expect(updateDesignNameMock).not.toHaveBeenCalled();
+    unmount();
+    vi.useRealTimers();
+  });
+
+  it('lets the save gate create the record at once', async () => {
+    saveDesignMock.mockResolvedValueOnce(ok(savedRow('design_1_abcdef')));
+    const { unmount } = renderHook(() => useWorkshopAutoSave());
+    act(() => {
+      useDesignerStore.getState().addAssemblyPart('post', null);
+    });
+    let saved = false;
+    await act(async () => {
+      saved = await settleDesignSaves();
+    });
+    expect(saved).toBe(true);
+    expect(saveDesignMock).toHaveBeenCalledTimes(1);
+    expect(useDesignerStore.getState().currentDesignId).toBe('design_1_abcdef');
     unmount();
     vi.useRealTimers();
   });

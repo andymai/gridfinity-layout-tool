@@ -26,8 +26,14 @@ export async function saveFirstDesign(
   name: string,
   t: TFunction
 ): Promise<Result<SavedDesign, StorageError>> {
-  const { params, exportFileNameConfig, pendingBinLink, setDesignName, setSaveStatus } =
-    useDesignerStore.getState();
+  const {
+    params,
+    exportFileNameConfig,
+    pendingBinLink,
+    designSession,
+    setDesignName,
+    setSaveStatus,
+  } = useDesignerStore.getState();
   setDesignName(name);
   setSaveStatus('saving');
   const result = await saveDesign({
@@ -37,13 +43,17 @@ export async function saveFirstDesign(
     exportFileNameConfig,
   });
   const designer = useDesignerStore.getState();
+  // Another design can open while this one saves: the record stays, but the editor is not its.
+  const open = designer.designSession === designSession;
   if (!isOk(result)) {
-    designer.setSaveStatus('error');
+    if (open) designer.setSaveStatus('error');
     return result;
   }
-  designer.setCurrentDesignId(result.value.id);
-  setActiveDesignId(result.value.id);
-  designer.setSaveStatus('saved');
+  if (open) {
+    designer.setCurrentDesignId(result.value.id);
+    setActiveDesignId(result.value.id);
+    designer.setSaveStatus('saved');
+  }
   upsertRegistryEntry({
     id: result.value.id,
     name: result.value.name,
@@ -62,7 +72,7 @@ export async function saveFirstDesign(
   if (pendingBinLink) {
     const { updateBin } = useLayoutStore.getState();
     const linked = updateBin(binId(pendingBinLink), { linkedDesignId: result.value.id });
-    designer.clearPendingBinLink();
+    if (open) designer.clearPendingBinLink();
     if (isOk(linked)) {
       useToastStore.getState().addToast({
         message: t('binDesigner.designCreatedAndLinked'),

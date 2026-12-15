@@ -31,6 +31,8 @@ export function AddToLayoutButton() {
   const { isTouchDevice } = useResponsive();
   const anchorRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLButtonElement>(null);
+  const chevronRef = useRef<HTMLButtonElement>(null);
   const countId = useId();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [naming, setNaming] = useState<AddTarget | null>(null);
@@ -53,6 +55,13 @@ export function AddToLayoutButton() {
     setNaming(target);
   };
 
+  // The popover does not hand focus back, and its contents are about to unmount.
+  const dismissNaming = () => {
+    const opener = naming?.kind === 'open' ? mainRef : chevronRef;
+    setNaming(null);
+    opener.current?.focus();
+  };
+
   const submitName = () => {
     const trimmed = name.trim();
     if (naming === null || trimmed === '') return;
@@ -73,6 +82,7 @@ export function AddToLayoutButton() {
     <>
       <div ref={anchorRef} className="flex items-center rounded-md">
         <Button
+          ref={mainRef}
           variant="ghost"
           onClick={() => start({ kind: 'open' })}
           disabled={disabled}
@@ -106,6 +116,7 @@ export function AddToLayoutButton() {
           )}
         </Button>
         <Button
+          ref={chevronRef}
           variant="ghost"
           onClick={openMenu}
           disabled={disabled}
@@ -151,7 +162,7 @@ export function AddToLayoutButton() {
       <Popover
         anchorRef={anchorRef}
         isOpen={naming !== null}
-        onClose={() => setNaming(null)}
+        onClose={dismissNaming}
         placement="bottom-end"
         aria-label={t('binDesigner.addToLayout.nameFirst')}
       >
@@ -172,7 +183,7 @@ export function AddToLayoutButton() {
             size="sm"
           />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setNaming(null)}>
+            <Button type="button" variant="ghost" size="sm" onClick={dismissNaming}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={name.trim() === ''}>

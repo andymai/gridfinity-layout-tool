@@ -83,6 +83,20 @@ describe('AddToLayoutButton', () => {
     expect(hook.value.add).not.toHaveBeenCalled();
   });
 
+  it('gives focus back to the button that opened the prompt when it closes', () => {
+    hook.value = state({ needsName: true, otherLayouts: [entry('desk', 'Desk')] });
+    render(<AddToLayoutButton />);
+    fireEvent.click(addButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(addButton()).toHaveFocus();
+
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Desk' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Design name' }), { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'Design name' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Choose a layout' })).toHaveFocus();
+  });
+
   it('lists the other layouts and New layout, and adds to the one chosen', () => {
     hook.value = state({ otherLayouts: [entry('garage', 'Garage'), entry('desk', 'Desk')] });
     render(<AddToLayoutButton />);

@@ -8,6 +8,7 @@ const calls = vi.hoisted(() => ({
   order: [] as string[],
   switchOk: true,
   beforeLoad: null as (() => void) | null,
+  beforeSave: null as (() => void) | null,
 }));
 const switchLayout = vi.hoisted(() => vi.fn());
 const createNewLayout = vi.hoisted(() => vi.fn());
@@ -30,6 +31,10 @@ vi.mock('../storage/DesignerStorage', async (importOriginal) => {
       calls.beforeLoad?.();
       return actual.loadDesign(...args);
     },
+    saveDesign: (...args: Parameters<typeof actual.saveDesign>) => {
+      calls.beforeSave?.();
+      return actual.saveDesign(...args);
+    },
   };
 });
 
@@ -41,6 +46,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
 import { binId, heightUnits, layerId, layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
+import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import { createTestBin, createTestLayout, createTestLibrary, expectOk } from '@/test/testUtils';
 import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
@@ -92,6 +98,7 @@ describe('useAddToLayout', () => {
     await resetDesignerDb();
     calls.order = [];
     calls.beforeLoad = null;
+    calls.beforeSave = null;
     switchLayout.mockReset().mockImplementation(async () => {
       calls.order.push('switch');
       return calls.switchOk ? OK : err(storageUnavailable('indexedDB'));
@@ -166,6 +173,28 @@ describe('useAddToLayout', () => {
     expect(sent()).toMatchObject({ id, name: 'Bit tray' });
   });
 
+  it('leaves a design that opens during the first save as it is', async () => {
+    const other = expectOk(
+      await saveDesign({
+        name: 'Deep tray',
+        params: DEFAULT_BIN_PARAMS,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    calls.beforeSave = () => {
+      calls.beforeSave = null;
+      useDesignerStore.getState().loadDesign(other);
+    };
+    const { result } = renderHook(() => useAddToLayout());
+    await act(() => result.current.add({ kind: 'open' }, 'Bit tray'));
+    expect(useDesignerStore.getState()).toMatchObject({
+      currentDesignId: other.id,
+      designName: 'Deep tray',
+    });
+    expect(navigateToPlaceInLayout).not.toHaveBeenCalled();
+  });
+
   it('switches to another layout before it sends, and stops when the switch fails', async () => {
     await openDesign('Pen cup');
     const { result } = renderHook(() => useAddToLayout());
@@ -221,6 +250,37 @@ describe('useAddToLayout', () => {
     const { result } = renderHook(() => useAddToLayout());
     await act(() => result.current.add({ kind: 'open' }));
     expect(navigateToPlaceInLayout).not.toHaveBeenCalled();
+  });
+
+  it('drops the send when another design opens during the layout switch', async () => {
+    await openDesign('Pen cup');
+    const other = expectOk(
+      await saveDesign({
+        name: 'Deep tray',
+        params: DEFAULT_BIN_PARAMS,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    switchLayout.mockImplementationOnce(async () => {
+      calls.order.push('switch');
+      useDesignerStore.getState().loadDesign(other);
+      return OK;
+    });
+    const { result } = renderHook(() => useAddToLayout());
+    await act(() => result.current.add({ kind: 'layout', id: layoutId('garage') }));
+    expect(calls.order).toEqual(['switch']);
+  });
+
+  it('suggests a name from the size of an imported mesh, not of the last bin', () => {
+    useDesignerStore.setState({
+      itemKind: 'importedMesh',
+      designName: 'Untitled',
+      params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1 },
+      envelope: { ...createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors), width: 3, depth: 4 },
+    });
+    const { result } = renderHook(() => useAddToLayout());
+    expect(result.current.suggestedName).toBe('3×4 bin');
   });
 
   it('counts the bins on the grid, lists the newest other layouts, and shows the bins', async () => {

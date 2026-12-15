@@ -54,8 +54,9 @@ export function useAddToLayout(): AddToLayout {
       currentDesignId: s.currentDesignId,
       itemKind: s.itemKind,
       designName: s.designName,
-      width: s.params.width,
-      depth: s.params.depth,
+      // Other kinds keep their size in the envelope; params still hold the last bin's.
+      width: s.itemKind === 'bin' || !s.envelope ? s.params.width : s.envelope.width,
+      depth: s.itemKind === 'bin' || !s.envelope ? s.params.depth : s.envelope.depth,
     }))
   );
   const { bins, layoutName, activeLayoutId } = useLayoutStore(
@@ -95,8 +96,13 @@ export function useAddToLayout(): AddToLayout {
       }
       running.current = true;
       setBusy(true);
+      const session = useDesignerStore.getState().designSession;
+      // The header stays live during each wait, so another design can open.
+      const moved = (): boolean => useDesignerStore.getState().designSession !== session;
       try {
-        if (!(await settleDesignSaves())) {
+        const saved = await settleDesignSaves();
+        if (moved()) return;
+        if (!saved) {
           toast(t('header.saveFailed'), 'error');
           return;
         }
@@ -114,6 +120,7 @@ export function useAddToLayout(): AddToLayout {
           }
           id = named.value.id;
           renameRegistryEntry(named.value.id, named.value.name);
+          if (moved()) return;
           useDesignerStore.getState().setDesignName(named.value.name);
         }
         if (id === null) {
@@ -121,14 +128,14 @@ export function useAddToLayout(): AddToLayout {
           return;
         }
         const loaded = await loadDesign(designId(id));
-        // The user may open another design while this one loads.
-        if (useDesignerStore.getState().currentDesignId !== id) return;
+        if (moved()) return;
         if (!isOk(loaded) || !isLayoutPlaceableDesign(loaded.value)) {
           toast(t('binDesigner.addToLayout.failed'), 'error');
           return;
         }
         if (target.kind === 'layout' && !isOk(await switchLayout(target.id))) return;
         if (target.kind === 'new' && !isOk(await createNewLayout())) return;
+        if (moved()) return;
         navigateToPlaceInLayout(loaded.value);
       } finally {
         running.current = false;
