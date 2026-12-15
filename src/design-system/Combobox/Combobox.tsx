@@ -70,6 +70,32 @@ const fieldSize: Record<ComboboxSize, string> = {
   lg: 'px-4 text-base',
 };
 
+const LIST_MAX_HEIGHT_PX = 288;
+const LIST_GAP_PX = 4;
+const VIEWPORT_MARGIN_PX = 8;
+
+type ListPlacement = {
+  left: number;
+  width: number;
+  maxHeight: number;
+  top?: number;
+  bottom?: number;
+};
+
+function placeList(field: DOMRect, viewportHeight: number): ListPlacement {
+  const below = viewportHeight - field.bottom - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
+  const above = field.top - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
+  const up = below < LIST_MAX_HEIGHT_PX && above > below;
+  const base = {
+    left: field.left,
+    width: field.width,
+    maxHeight: Math.max(0, Math.min(LIST_MAX_HEIGHT_PX, up ? above : below)),
+  };
+  return up
+    ? { ...base, bottom: viewportHeight - field.top + LIST_GAP_PX }
+    : { ...base, top: field.bottom + LIST_GAP_PX };
+}
+
 /**
  * Text input with a portal dropdown of ranked suggestions and optional inline
  * ghost completion. Generic and controlled — the caller owns filtering/ranking
@@ -111,7 +137,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // match, so Enter keeps the typed text; pointer hover is CSS-only because a
   // list that opens under a resting pointer would otherwise pick Enter's row.
   const [storedActiveIndex, setActiveIndex] = useState(-1);
-  const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [rect, setRect] = useState<ListPlacement | null>(null);
   const [layer, setLayer] = useState<number | undefined>(undefined);
 
   const hasOptions = options.length > 0;
@@ -123,7 +149,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // The option set can shrink under the active row; an index past its end reads as none.
   const activeIndex = storedActiveIndex >= options.length ? -1 : storedActiveIndex;
 
-  // Position the portal list under the field.
   useLayoutEffect(() => {
     if (!open) return;
     // Portaled to the body, the list would sit under a modal dialog holding the
@@ -133,7 +158,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     setLayer(Number.isFinite(hostLayer) ? hostLayer + 1 : undefined);
     const update = () => {
       const r = wrapperRef.current?.getBoundingClientRect();
-      if (r) setRect({ top: r.bottom + 4, left: r.left, width: r.width });
+      if (r) setRect(placeList(r, window.innerHeight));
     };
     update();
     window.addEventListener('scroll', update, true);
@@ -290,8 +315,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           <div
             id={listboxId}
             role="listbox"
-            className="fixed z-50 max-h-72 overflow-y-auto rounded-lg border border-stroke bg-surface-elevated py-1 shadow-xl scrollbar-thin"
-            style={{ top: rect.top, left: rect.left, width: rect.width, zIndex: layer }}
+            className="fixed z-50 overflow-y-auto rounded-lg border border-stroke bg-surface-elevated py-1 shadow-xl scrollbar-thin"
+            style={{ ...rect, zIndex: layer }}
           >
             {options.map((option, index) => {
               const active = index === activeIndex;
