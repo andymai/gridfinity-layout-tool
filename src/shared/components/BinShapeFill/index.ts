@@ -1,0 +1,1 @@
+export { BinShapeFill } from './BinShapeFill';

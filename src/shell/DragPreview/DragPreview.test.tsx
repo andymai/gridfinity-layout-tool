@@ -189,6 +189,28 @@ describe('DragPreview', () => {
       expect(binElement.style.backgroundColor).toBe('rgb(128, 128, 128)');
     });
 
+    it('draws a custom shape instead of the whole rectangle', () => {
+      mockLayoutState.layout.bins = [
+        makeBin({
+          id: binId('bin-1'),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+        }),
+      ];
+      mockInteractionState.interaction = { type: 'drag', binIds: ['bin-1'] };
+      const { getByTestId, rerender } = render(<DragPreview />);
+
+      act(() => {
+        dispatchPointerMove(100, 100);
+      });
+
+      rerender(<DragPreview />);
+      const fill = getByTestId('bin-shape-fill');
+      expect(fill.style.backgroundColor).toBe('rgb(255, 0, 0)');
+      expect(fill.parentElement?.style.backgroundColor).toBe('transparent');
+    });
+
     it('renders bin label when present', () => {
       mockLayoutState.layout.bins = [makeBin({ id: binId('bin-1'), label: 'Test Label' })];
       mockInteractionState.interaction = { type: 'drag', binIds: ['bin-1'] };

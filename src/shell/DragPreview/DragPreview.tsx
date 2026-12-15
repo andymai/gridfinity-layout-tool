@@ -4,6 +4,8 @@ import { useInteractionStore, useViewStore, useLayoutStore } from '@/core/store'
 import { getBaseCellSize, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { getContrastColor } from '@/shared/utils';
 import { useResponsive } from '@/shared/hooks';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+import { BinShapeFill } from '@/shared/components/BinShapeFill';
 
 /**
  * Floating drag preview that follows the cursor during drag operations.
@@ -95,6 +97,7 @@ export function DragPreview() {
 
         const width = bin.width * cellSize + (bin.width - 1) * gap;
         const height = bin.depth * cellSize + (bin.depth - 1) * gap;
+        const shape = binShapeOutline(bin);
 
         return (
           <div
@@ -105,12 +108,21 @@ export function DragPreview() {
               top: offsetY,
               width,
               height,
-              backgroundColor: bgColor,
+              backgroundColor: shape ? 'transparent' : bgColor,
               opacity: 0.85,
-              boxShadow: 'var(--shadow-floating), 0 0 0 2px var(--highlight-ring)',
+              boxShadow: shape ? 'none' : 'var(--shadow-floating), 0 0 0 2px var(--highlight-ring)',
               transform: 'scale(1.02)',
             }}
           >
+            {shape && (
+              <BinShapeFill
+                shape={shape}
+                color={bgColor}
+                stroke="var(--highlight-ring)"
+                strokeWidth={2}
+                interactive={false}
+              />
+            )}
             {bin.label &&
               (() => {
                 // Smart rotation: match Bin.tsx logic - rotate if significantly taller than wide
@@ -123,6 +135,12 @@ export function DragPreview() {
                       opacity: 0.85,
                       transform: shouldRotate ? 'rotate(-90deg)' : 'none',
                       width: shouldRotate ? `${(bin.depth / bin.width) * 90}%` : 'auto',
+                      ...(shape && {
+                        position: 'absolute',
+                        left: `${shape.content.left + shape.content.width / 2}%`,
+                        top: `${shape.content.top + shape.content.height / 2}%`,
+                        transform: `translate(-50%, -50%)${shouldRotate ? ' rotate(-90deg)' : ''}`,
+                      }),
                     }}
                   >
                     {bin.label}

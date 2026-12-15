@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BinCellMask, SlantSide } from '@/core/types';
 import {
+  footprintContains,
   footprintRects,
   isShapedFootprint,
   placedCellMask,
@@ -139,5 +140,17 @@ describe('isShapedFootprint', () => {
   it('is true only while the footprint fits the mask', () => {
     expect(isShapedFootprint(at({ cellMask: NOTCHED }))).toBe(true);
     expect(isShapedFootprint(at({ width: 4, cellMask: NOTCHED }))).toBe(false);
+  });
+});
+
+describe('footprintContains', () => {
+  it('reads a point from the placed cells, and turns with the bin', () => {
+    const fp = at({ x: 1, y: 1, cellMask: NOTCHED });
+    expect(footprintContains(fp, 2.75, 1.75)).toBe(false);
+    expect(footprintContains(fp, 1.25, 1.25)).toBe(true);
+    expect(footprintContains({ ...fp, halfTurned: true }, 1.25, 1.25)).toBe(false);
+    expect(footprintContains({ ...fp, halfTurned: true }, 2.75, 1.75)).toBe(true);
+    expect(footprintContains(fp, 0.9, 1.5)).toBe(false);
+    expect(footprintContains(at({ x: 1, y: 1 }), 2.75, 1.75)).toBe(true);
   });
 });
