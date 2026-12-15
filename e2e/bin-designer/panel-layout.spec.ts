@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect } from '../fixtures';
+import { test, expect, getSidebar, waitForAppReady } from '../fixtures';
 
 // This lives in e2e because the faults are geometric: jsdom performs no
 // layout, so a unit test cannot see a control that spills out of its row.
@@ -422,6 +422,65 @@ test.describe('Baseplate panel layout', () => {
       await measureState(root, page, prefix, 'custom split', found);
 
       expectKnownFaults(prefix, found);
+    });
+  }
+});
+
+// A classic (non-overlay) scrollbar, as on Windows, takes this much of a panel.
+const SCROLLBAR_PX = 15;
+
+async function expectSizeEditorFits(page: Page, editor: Locator, fields: number): Promise<void> {
+  await expect(editor.getByRole('spinbutton')).toHaveCount(fields);
+  await expect(editor.getByRole('radio')).toHaveCount(3);
+  await settle(page);
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+
+  const layout = await editor.evaluate((group) => {
+    const panel = group.closest('aside');
+    if (!panel) throw new Error('the size editor is not in a panel');
+    const radios = [...group.querySelectorAll('[role="radio"]')];
+    const right = Math.max(...radios.map((radio) => radio.getBoundingClientRect().right));
+    return {
+      unitRows: new Set(radios.map((radio) => Math.round(radio.getBoundingClientRect().top))).size,
+      spill: Math.max(0, Math.round(right - panel.getBoundingClientRect().right)),
+    };
+  });
+  expect(layout).toEqual({ unitRows: 1, spill: 0 });
+}
+
+test.describe('Size editor layout', () => {
+  for (const inset of [0, SCROLLBAR_PX]) {
+    test(`baseplate dimensions edit opens without a render loop, ${inset} px scrollbar`, async ({
+      page,
+    }) => {
+      await openBaseplate(page, BASEPLATE_WIDTHS[0]);
+      const root = baseplatePanel(page);
+      await root.evaluate((aside, px) => {
+        aside.style.paddingRight = `${px}px`;
+      }, inset);
+      await root.getByRole('button', { name: 'Edit baseplate dimensions', exact: true }).click();
+      await expectSizeEditorFits(
+        page,
+        root.getByRole('group', { name: 'Edit baseplate dimensions', exact: true }),
+        2
+      );
+    });
+
+    test(`measured drawer edit opens without a render loop, ${inset} px scrollbar`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await waitForAppReady(page);
+      const sidebar = getSidebar(page);
+      await sidebar.evaluate((aside, px) => {
+        aside.style.paddingRight = `${px}px`;
+      }, inset);
+      await sidebar.getByRole('button', { name: /measured size/ }).click();
+      await expectSizeEditorFits(
+        page,
+        sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
+        3
+      );
     });
   }
 });

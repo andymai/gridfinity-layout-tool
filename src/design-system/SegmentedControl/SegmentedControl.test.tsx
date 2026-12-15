@@ -322,6 +322,72 @@ describe('SegmentedControl grid collapse', () => {
   });
 });
 
+describe('SegmentedControl in a shrink-to-fit row', () => {
+  const ROW_WIDTH = 90;
+  const PROBE_WIDTH = 100;
+  const CELL_WIDTH = 32;
+
+  // The fields beside the control give up space once it is full width, so its
+  // own box is wider as a grid than as a row.
+  function stubSharedRow(gridWidth: () => number): () => void {
+    const widthOf = (element: HTMLElement): number => {
+      if (element.getAttribute('role') === 'radiogroup') {
+        return element.className.includes('flex-col') ? gridWidth() : ROW_WIDTH;
+      }
+      return element.hasAttribute('data-measure') ? PROBE_WIDTH : CELL_WIDTH;
+    };
+    const spies = (['offsetWidth', 'clientWidth'] as const).map((property) =>
+      vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return widthOf(this);
+      })
+    );
+    return () => {
+      for (const spy of spies) spy.mockRestore();
+    };
+  }
+
+  it('settles on the grid instead of switching layouts forever', () => {
+    const restore = stubSharedRow(() => 140);
+    try {
+      const { rerender } = render(<SegmentedControl {...defaultProps} />);
+      expect(screen.getByRole('radiogroup').className).toContain('flex-col');
+      rerender(<SegmentedControl {...defaultProps} value="grid" />);
+      expect(screen.getByRole('radiogroup').className).toContain('flex-col');
+    } finally {
+      restore();
+    }
+  });
+
+  it('settles again when the panel is resized and the row still does not fit', () => {
+    let gridWidth = 140;
+    const restore = stubSharedRow(() => gridWidth);
+    try {
+      const { rerender } = render(<SegmentedControl {...defaultProps} />);
+      gridWidth = 150;
+      rerender(<SegmentedControl {...defaultProps} value="grid" />);
+      expect(screen.getByRole('radiogroup').className).toContain('flex-col');
+    } finally {
+      restore();
+    }
+  });
+
+  it('goes back to one line when the control gets enough room', () => {
+    const utils = render(<SegmentedControl {...defaultProps} />);
+    const group = screen.getByRole('radiogroup');
+    const probe = group.querySelector('[data-measure]');
+    stubWidths(group, { offsetWidth: 90, clientWidth: 88 });
+    stubWidths(probe, { offsetWidth: PROBE_WIDTH });
+    utils.rerender(<SegmentedControl {...defaultProps} />);
+    expect(group.className).toContain('flex-col');
+
+    stubWidths(group, { offsetWidth: 200, clientWidth: 198 });
+    utils.rerender(<SegmentedControl {...defaultProps} />);
+    expect(group.className).not.toContain('flex-col');
+  });
+});
+
 describe('computeRowSizes', () => {
   it('splits into the fewest balanced rows that fit', () => {
     expect(computeRowSizes([40, 40, 40], 99)).toEqual([2, 1]);
