@@ -16,7 +16,7 @@ import {
   trackPlanLinkSaved,
   trackToolActivated,
   trackToolConverted,
-} from './conversionEvents';
+} from '@/shared/analytics/posthog/conversionEvents';
 import { ANALYTICS_STORAGE_KEY, pruneAnalyticsData } from './identity';
 
 beforeEach(() => {

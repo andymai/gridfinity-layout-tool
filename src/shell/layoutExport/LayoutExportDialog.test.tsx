@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement } from 'react';
 import { render, act, screen } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
-import { createTestLayout, createTestBin } from '@/test/testUtils';
+import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
 import { binId, designId } from '@/core/types';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
@@ -50,6 +50,7 @@ describe('LayoutExportDialog', () => {
     shouldPromptSupport.mockReset();
     exportLayout.mockReset();
     trackExportOpened.mockClear();
+    resetAllStores();
   });
 
   it('records one export_opened when it mounts open, not on a re-render', () => {

@@ -40,7 +40,7 @@ export {
   trackPlanLinkSaved,
   trackToolActivated,
   trackToolConverted,
-} from './conversionEvents';
+} from '@/shared/analytics/posthog/conversionEvents';
 export {
   getDeviceType,
   trackLayoutSnapshot,
