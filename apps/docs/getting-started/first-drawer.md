@@ -114,16 +114,15 @@ The <Ui k="rightPanel.binList" /> section in the right panel is your print list.
 
 A bin on the grid has no print file until you link it to a saved design. Here's how to make one:
 
-1. Select a bin on the grid. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.createDesign" />.
-2. A window titled <Ui k="designLinking.createDialog.title" /> opens. Type a name, or click <Ui k="designLinking.createDialog.useLabel" />.
-3. Click <Ui k="designLinking.createDialog.create" />. The bin designer opens with a new design at the size of the bin. The Layout Tool saves the design and links it to the bin for you.
+1. Select a bin on the grid. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.designThisBin" />.
+2. The bin designer opens with a new design at the size of the bin. The design takes the label of the bin as its name, or the size when the bin has no label. The Layout Tool saves the design and links it to the bin for you. To rename the design, click its name in the designer header.
 
-<Screenshot id="getting-started-first-drawer-create-design" alt="Selecting the Drill bits bin and clicking Create under Linked design. In the Create design from bin window, Use bin label fills in the name, and Create & open designer opens the bin designer with the new design." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins. Click Drill bits, then Create in the right panel. In the window, click Use bin label, then Create & open designer. Cut to the bin designer with the 3 x 2 bin." />
+<Screenshot id="getting-started-first-drawer-create-design" alt="Selecting the Drill bits bin and clicking Design this bin under Linked design opens the bin designer with a new design named Drill bits." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins. Click Drill bits, then Design this bin in the right panel. Cut to the bin designer with the 3 x 2 bin." />
 
-4. Click <Ui k="toolSwitcher.layout" /> in the tool switcher to go back to the layout editor.
-5. Click <Ui k="header.export" /> in the header, then click <Ui k="layoutExport.download" />.
+3. Click <Ui k="toolSwitcher.layout" /> in the tool switcher to go back to the layout editor.
+4. Click <Ui k="header.export" /> in the header, then click <Ui k="layoutExport.download" />.
 
-<Screenshot id="getting-started-first-drawer-export" alt="The Export window of the layout editor, with the format, the file name, a note that 5 of the 6 bins have no linked design and are skipped, and Download ZIP." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins, Drill bits linked to a design made with Create. Click Export in the header. Crop to the window." />
+<Screenshot id="getting-started-first-drawer-export" alt="The Export window of the layout editor, with the format, the file name, a note that 5 of the 6 bins have no linked design and are skipped, the choice for cutting oversized bins, and Download ZIP." spec="Layout editor, desktop 1440 px, 9 x 7 grid with six bins, Drill bits linked to a design made with Design this bin. Click Export in the header. Crop to the window." />
 
 The ZIP file holds each linked bin and the baseplate for the drawer. The export skips bins without a linked design and tells you how many it skipped. [Design your first bin](./first-bin) shows what you can change in the design.
 

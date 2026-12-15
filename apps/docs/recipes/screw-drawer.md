@@ -65,8 +65,8 @@ New bins take the height of the active layer, and the first layer starts at 3u. 
 
 ## Step 3: Design the screw bin once
 
-1. Select the 1 × 1 bin. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.createDesign" />.
-2. Name it "Screw bin", and click <Ui k="designLinking.createDialog.create" />. The bin designer opens with a 1 × 1 × 3u design.
+1. Select the 1 × 1 bin. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.designThisBin" />. The bin designer opens with a 1 × 1 × 3u design.
+2. Click the name of the design in the header, and type "Screw bin".
 3. In the <Ui k="binDesigner.group.interior" /> group, turn on <Ui k="binDesigner.labelTabs" />. Leave the text box empty. It reads <Ui k="binDesigner.labelTextLayoutLabelPlaceholder" />.
 4. Turn on <Ui k="binDesigner.fingerScoop" />. It starts on the front wall, so screws slide up and out.
 
@@ -94,7 +94,7 @@ Press <kbd>V</kbd> to open the 3D preview. Each tab shows its own label.
 
 ## Step 5: Divide the nut and washer bins
 
-1. Select a 4 × 2 bin and click <Ui k="designLinking.inspector.createDesign" />.
+1. Select a 4 × 2 bin and click <Ui k="designLinking.inspector.designThisBin" />.
 2. In <Ui k="binDesigner.group.interior" />, keep <Ui k="binDesigner.interior.standard.title" />, and set <Ui k="binDesigner.columns" /> to 4 and <Ui k="binDesigner.rows" /> to 2. You get 8 compartments of about 40 × 40 mm.
 3. Turn on <Ui k="binDesigner.labelTabs" />, and type a caption for each compartment: M2 nut, M2.5 nut, and so on.
 

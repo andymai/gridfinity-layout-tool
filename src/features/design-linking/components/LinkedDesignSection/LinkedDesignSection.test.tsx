@@ -54,10 +54,9 @@ function makeBinLinkingMock(): ReturnType<typeof useBinLinking> {
     unlinkBins: vi.fn(),
     deleteLinkedDesign: vi.fn(),
     editLinkedDesign: vi.fn(),
-    showCreateDesignDialog: vi.fn(),
+    createDesignFromBin: vi.fn(),
     promptSyncIfNeeded: vi.fn(),
     executeSyncFromDesign: vi.fn(),
-    navigateToCreateDesign: vi.fn(),
     matchDesignEdgesToDrawer: vi.fn(),
   };
 }
@@ -84,11 +83,13 @@ describe('LinkedDesignSection', () => {
     });
   });
 
-  it('renders create and link buttons when no link', () => {
+  it('offers Design this bin as the one primary action, beside Link', () => {
     render(<LinkedDesignSection bin={testBin} variant="desktop" />);
 
-    expect(screen.getByText('designLinking.inspector.createDesign')).toBeInTheDocument();
-    expect(screen.getByText('designLinking.inspector.linkExisting')).toBeInTheDocument();
+    const design = screen.getByRole('button', { name: 'designLinking.inspector.designThisBin' });
+    const link = screen.getByRole('button', { name: 'designLinking.inspector.linkExisting' });
+    expect(design).toHaveClass('text-on-accent');
+    expect(link).not.toHaveClass('text-on-accent');
   });
 
   it('does not show an experimental badge', () => {
@@ -96,17 +97,14 @@ describe('LinkedDesignSection', () => {
     expect(screen.queryByText('settings.experimental')).not.toBeInTheDocument();
   });
 
-  it('calls showCreateDesignDialog when create button clicked', () => {
-    const mockShowCreate = vi.fn();
-    vi.mocked(useBinLinking).mockReturnValue({
-      ...makeBinLinkingMock(),
-      showCreateDesignDialog: mockShowCreate,
-    });
+  it('creates a design from the bin with no dialog', () => {
+    const createDesignFromBin = vi.fn();
+    vi.mocked(useBinLinking).mockReturnValue({ ...makeBinLinkingMock(), createDesignFromBin });
 
     render(<LinkedDesignSection bin={testBin} variant="desktop" />);
-    fireEvent.click(screen.getByText('designLinking.inspector.createDesign'));
+    fireEvent.click(screen.getByText('designLinking.inspector.designThisBin'));
 
-    expect(mockShowCreate).toHaveBeenCalledWith('bin-1');
+    expect(createDesignFromBin).toHaveBeenCalledWith('bin-1');
   });
 
   it('shows stale link warning when design is deleted', () => {
@@ -143,8 +141,10 @@ describe('LinkedDesignSection', () => {
 
     expect(screen.getByText('My Design')).toBeInTheDocument();
     expect(screen.getByText(/2×3×5u/)).toBeInTheDocument();
-    expect(screen.getByText('designLinking.inspector.editDesign')).toBeInTheDocument();
-    expect(screen.getByText('common.export')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'designLinking.inspector.editDesign' })).toHaveClass(
+      'text-on-accent'
+    );
+    expect(screen.getByRole('button', { name: 'common.export' })).not.toHaveClass('text-on-accent');
 
     const img = screen.getByRole('img', { name: 'My Design' });
     expect(img).toHaveAttribute('src', 'data:image/png;base64,abc123');

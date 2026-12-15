@@ -1,20 +1,24 @@
-import { describe, it, beforeEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { BinContextMenuDesignSection } from './BinContextMenuDesignSection';
 import { resetAllStores, createTestBin } from '@/test/testUtils';
 
+const linking = vi.hoisted(() => ({
+  editLinkedDesign: vi.fn(),
+  createDesignFromBin: vi.fn(),
+  unlinkBin: vi.fn(),
+}));
+
 vi.mock('@/shared/components/ContextMenu', () => ({
-  ContextMenuItem: ({ label }: { label: string }) => <div>{label}</div>,
+  ContextMenuItem: ({ label, onClick }: { label: string; onClick: () => void }) => (
+    <button onClick={onClick}>{label}</button>
+  ),
   ContextMenuDivider: () => <div data-testid="divider" />,
 }));
 
 vi.mock('@/features/design-linking', () => ({
   useLinkedDesign: () => ({ linkedDesign: null, hasLink: false }),
-  useBinLinking: () => ({
-    editLinkedDesign: vi.fn(),
-    showCreateDesignDialog: vi.fn(),
-    unlinkBin: vi.fn(),
-  }),
+  useBinLinking: () => linking,
   useLinkingStore: () => vi.fn(),
 }));
 
@@ -26,9 +30,12 @@ describe('BinContextMenuDesignSection', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
+  it('creates a design from the bin with no dialog, and closes the menu', () => {
     const bin = createTestBin();
     const onClose = vi.fn();
     render(<BinContextMenuDesignSection bin={bin} onClose={onClose} />);
+    fireEvent.click(screen.getByText('designLinking.menu.createDesign'));
+    expect(linking.createDesignFromBin).toHaveBeenCalledWith(bin.id);
+    expect(onClose).toHaveBeenCalled();
   });
 });

@@ -3,7 +3,6 @@
  */
 
 export {
-  CreateDesignDialog,
   SyncDimensionsDialog,
   DeleteDesignWarningDialog,
   LinkDesignDialog,

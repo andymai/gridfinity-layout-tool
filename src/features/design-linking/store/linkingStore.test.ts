@@ -9,7 +9,7 @@ describe('linkingStore', () => {
     useLinkingStore.setState({
       pendingSync: null,
       pendingDeleteWarning: null,
-      pendingCreateDesign: null,
+      pendingLinkDesign: null,
       declinedSyncs: {},
     });
   });
@@ -19,7 +19,7 @@ describe('linkingStore', () => {
       const state = useLinkingStore.getState();
       expect(state.pendingSync).toBeNull();
       expect(state.pendingDeleteWarning).toBeNull();
-      expect(state.pendingCreateDesign).toBeNull();
+      expect(state.pendingLinkDesign).toBeNull();
     });
   });
 
@@ -172,42 +172,6 @@ describe('linkingStore', () => {
     });
   });
 
-  describe('create design dialog', () => {
-    it('showCreateDesignDialog sets pendingCreateDesign state', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      useLinkingStore
-        .getState()
-        .showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions, 'My Label');
-
-      const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign).not.toBeNull();
-      expect(state.pendingCreateDesign?.binId).toBe('bin-1');
-      expect(state.pendingCreateDesign?.defaultName).toBe('2×3×4 Bin');
-      expect(state.pendingCreateDesign?.dimensions).toEqual(dimensions);
-      expect(state.pendingCreateDesign?.binLabel).toBe('My Label');
-    });
-
-    it('showCreateDesignDialog works without binLabel', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
-
-      const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign?.binLabel).toBeUndefined();
-    });
-
-    it('hideCreateDesignDialog clears pendingCreateDesign state', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
-      expect(useLinkingStore.getState().pendingCreateDesign).not.toBeNull();
-
-      useLinkingStore.getState().hideCreateDesignDialog();
-      expect(useLinkingStore.getState().pendingCreateDesign).toBeNull();
-    });
-  });
-
   describe('multiple dialogs', () => {
     it('can have multiple dialog states set independently', () => {
       const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
@@ -218,7 +182,7 @@ describe('linkingStore', () => {
         differences: { width: true, depth: true, height: true },
       };
 
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
+      useLinkingStore.getState().showLinkDesignDialog(binId('bin-1'), 2, 3, 4);
 
       // Show delete warning dialog
       useLinkingStore
@@ -239,26 +203,21 @@ describe('linkingStore', () => {
 
       // All three should be set
       const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign).not.toBeNull();
+      expect(state.pendingLinkDesign).not.toBeNull();
       expect(state.pendingDeleteWarning).not.toBeNull();
       expect(state.pendingSync).not.toBeNull();
     });
 
     it('hiding one dialog does not affect others', () => {
-      const dimensions: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-
-      // Show two dialogs
-      useLinkingStore.getState().showCreateDesignDialog(binId('bin-1'), '2×3×4 Bin', dimensions);
+      useLinkingStore.getState().showLinkDesignDialog(binId('bin-1'), 2, 3, 4);
       useLinkingStore
         .getState()
         .showDeleteWarning(designId('design-1'), 'My Design', [binId('bin-2')], vi.fn(), vi.fn());
 
-      // Hide only the create design dialog
-      useLinkingStore.getState().hideCreateDesignDialog();
+      useLinkingStore.getState().hideLinkDesignDialog();
 
-      // Create design should be null, delete warning should still exist
       const state = useLinkingStore.getState();
-      expect(state.pendingCreateDesign).toBeNull();
+      expect(state.pendingLinkDesign).toBeNull();
       expect(state.pendingDeleteWarning).not.toBeNull();
     });
   });

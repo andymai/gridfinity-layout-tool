@@ -91,15 +91,12 @@ function setupStores(bins: Bin[], registryEntries: CustomBinRef[] = []) {
   useToastStore.setState({ addToast: mockAddToast, toasts: [] });
   useLinkingStore.setState({
     showSyncDialog: mockShowSyncDialog,
-    showCreateDesignDialog: vi.fn(),
-    hideCreateDesignDialog: vi.fn(),
     hideSyncDialog: vi.fn(),
     showDeleteWarning: vi.fn(),
     hideDeleteWarning: vi.fn(),
     showLinkDesignDialog: vi.fn(),
     hideLinkDesignDialog: vi.fn(),
     pendingSync: null,
-    pendingCreateDesign: null,
     pendingLinkDesign: null,
     pendingDeleteWarning: null,
     declinedSyncs: {},

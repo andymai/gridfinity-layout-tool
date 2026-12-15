@@ -9,7 +9,6 @@ import { create } from 'zustand';
 import type {
   PendingSyncState,
   PendingDeleteWarningState,
-  PendingCreateDesignState,
   PendingLinkDesignState,
   PendingBlockedResizeState,
   PendingDesignerUpdatedState,
@@ -17,7 +16,6 @@ import type {
   SyncEligibility,
   BinId,
   DesignId,
-  SyncableDimensions,
 } from '../types';
 import type { ComplexityReason } from '../domain/complexGeometry';
 import { syncDeclineKey } from '../domain/linkingRules';
@@ -26,7 +24,6 @@ interface LinkingStoreState {
   // Dialog states
   pendingSync: PendingSyncState | null;
   pendingDeleteWarning: PendingDeleteWarningState | null;
-  pendingCreateDesign: PendingCreateDesignState | null;
   pendingLinkDesign: PendingLinkDesignState | null;
   pendingBlockedResize: PendingBlockedResizeState | null;
   pendingDesignerUpdated: PendingDesignerUpdatedState | null;
@@ -64,15 +61,6 @@ interface LinkingStoreState {
   ) => void;
   hideDeleteWarning: () => void;
 
-  // Create design dialog actions
-  showCreateDesignDialog: (
-    binId: BinId,
-    defaultName: string,
-    dimensions: SyncableDimensions,
-    binLabel?: string
-  ) => void;
-  hideCreateDesignDialog: () => void;
-
   // Link existing design dialog actions
   showLinkDesignDialog: (binId: BinId, width: number, depth: number, height: number) => void;
   hideLinkDesignDialog: () => void;
@@ -95,7 +83,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   // Initial states
   pendingSync: null,
   pendingDeleteWarning: null,
-  pendingCreateDesign: null,
   pendingLinkDesign: null,
   pendingBlockedResize: null,
   pendingDesignerUpdated: null,
@@ -144,17 +131,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
       },
     }),
   hideDeleteWarning: () => set({ pendingDeleteWarning: null }),
-
-  showCreateDesignDialog: (binId, defaultName, dimensions, binLabel) =>
-    set({
-      pendingCreateDesign: {
-        binId,
-        defaultName,
-        dimensions,
-        binLabel,
-      },
-    }),
-  hideCreateDesignDialog: () => set({ pendingCreateDesign: null }),
 
   // Link existing design dialog
   showLinkDesignDialog: (binId, width, depth, height) =>

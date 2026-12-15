@@ -7,7 +7,6 @@
  * Include this component once in your app (e.g., in App.tsx).
  */
 
-import { CreateDesignDialog } from '../Dialogs/CreateDesignDialog';
 import { SyncDimensionsDialog } from '../Dialogs/SyncDimensionsDialog';
 import { DeleteDesignWarningDialog } from '../Dialogs/DeleteDesignWarningDialog';
 import { LinkDesignDialog } from '../Dialogs/LinkDesignDialog';
@@ -23,7 +22,6 @@ export function DesignLinkingDialogs() {
 
   return (
     <>
-      <CreateDesignDialog />
       <SyncDimensionsDialog />
       <DeleteDesignWarningDialog />
       <LinkDesignDialog />
