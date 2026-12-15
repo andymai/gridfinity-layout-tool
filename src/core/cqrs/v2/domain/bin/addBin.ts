@@ -20,6 +20,8 @@ import {
 import { defineCommand } from '../../defineCommand';
 import { binItemsSchema } from '../../../validation/binItems';
 import { slantSchema } from '../../../validation/slant';
+import { binCellMaskSchema } from '../../../validation/binCellMask';
+import { wellFormedCellMask } from '@/shared/utils/binShape';
 
 const payloadSchema = z.object({
   layerId: z.string().min(1),
@@ -38,6 +40,7 @@ const payloadSchema = z.object({
   pairId: z.string().min(1).optional(),
   pairRole: z.enum(['block', 'rest']).optional(),
   slant: slantSchema.optional(),
+  cellMask: binCellMaskSchema.optional(),
 });
 
 export const addBin = defineCommand({
@@ -65,6 +68,7 @@ export const addBin = defineCommand({
       payload.clearanceHeight !== undefined ? heightUnits(payload.clearanceHeight) : undefined;
     const linkedDesignId =
       payload.linkedDesignId !== undefined ? toDesignId(payload.linkedDesignId) : undefined;
+    const cellMask = wellFormedCellMask(payload.cellMask);
 
     if (layerId !== STAGING_ID) {
       const layer = ctx.aggregate.layers.find((l) => l.id === layerId);
@@ -74,7 +78,7 @@ export const addBin = defineCommand({
 
       const rect = { x, y, width, depth };
       const validationResult = canPlaceBin(
-        { ...rect, height, clearanceHeight, linkedDesignId, slant: payload.slant },
+        { ...rect, height, clearanceHeight, linkedDesignId, slant: payload.slant, cellMask },
         layerId,
         ctx.aggregate
       );
@@ -85,11 +89,12 @@ export const addBin = defineCommand({
 
     // Generate the BinId only after validation passes so rejected commands
     // don't burn an id.
-    const { items: rawItems, ...fields } = payload;
+    const { items: rawItems, cellMask: _rawMask, ...fields } = payload;
     const items = sanitizeBinItems(rawItems);
     const bin: Bin = {
       ...fields,
       ...(items ? { items } : {}),
+      ...(cellMask ? { cellMask } : {}),
       id: generateBinId(),
       layerId,
       category,

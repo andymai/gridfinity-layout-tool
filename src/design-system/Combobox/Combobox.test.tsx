@@ -350,6 +350,53 @@ describe('Combobox', () => {
     });
   });
 
+  describe('with a stubbed scrollIntoView', () => {
+    const scrollIntoView = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
+      else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+
+    it('scrolls the arrow-key highlight into view', () => {
+      render(<Harness />);
+      const input = screen.getByRole('combobox', { name: 'Label' });
+      fireEvent.focus(input);
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+      const second = screen.getAllByRole('option')[1];
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(second);
+    });
+
+    it('does not scroll the list on a pointer hover', () => {
+      render(<Harness />);
+      const input = screen.getByRole('combobox', { name: 'Label' });
+      fireEvent.focus(input);
+      fireEvent.mouseEnter(screen.getByText('Bolts'));
+      fireEvent.mouseOver(screen.getByText('Bolts'));
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+  });
+
+  it('lets a label name the field through id', () => {
+    render(
+      <>
+        <label htmlFor="x">Printer</label>
+        <Combobox id="x" value="" onChange={vi.fn()} options={OPTIONS} />
+      </>
+    );
+    expect(screen.getByRole('combobox', { name: 'Printer' })).toHaveAttribute('id', 'x');
+  });
+
   it('clamps typed input to maxLength', () => {
     render(<Harness />);
     const input = screen.getByRole('combobox', { name: 'Label' });

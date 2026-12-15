@@ -1,4 +1,5 @@
 import type { Bin, BlockedZone } from '@/core/types';
+import { footprintRects, type Footprint, type FootprintRect } from './binShape';
 
 /**
  * Reverse layers for display purposes.
@@ -58,14 +59,19 @@ export function linkedExcessUnits(bin: Bin): number {
   return Number.isFinite(excess) && excess > 0 ? excess : 0;
 }
 
-/**
- * Check if two 2D rectangles overlap (footprint).
- */
-export function footprintsOverlap(
-  a: { x: number; y: number; width: number; depth: number },
-  b: { x: number; y: number; width: number; depth: number }
-): boolean {
+function rectsOverlap(a: FootprintRect, b: FootprintRect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.depth && b.y < a.y + a.depth;
+}
+
+/**
+ * Whether two footprints share any area. A bin with a custom shape covers only
+ * its own cells, so another footprint can stand in the cells it leaves empty.
+ */
+export function footprintsOverlap(a: Footprint, b: Footprint): boolean {
+  if (!rectsOverlap(a, b)) return false;
+  if (a.cellMask === undefined && b.cellMask === undefined) return true;
+  const bRects = footprintRects(b);
+  return footprintRects(a).some((r) => bRects.some((s) => rectsOverlap(r, s)));
 }
 
 /**

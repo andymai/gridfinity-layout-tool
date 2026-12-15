@@ -87,6 +87,7 @@ export const BIN_KEYS = [
   'overhang',
   'slant',
   'halfTurned',
+  'cellMask',
   'locked',
   'pairId',
   'pairRole',

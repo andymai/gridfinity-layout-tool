@@ -21,6 +21,8 @@ import {
 import { LID_FIT_CLEARANCE } from '@/features/bin-designer/types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, LidRailSide } from '@/features/bin-designer/types';
+import { useLayoutStore } from '@/core/store/layout';
+import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@react-three/fiber', () => ({
   Canvas: ({ children }: { children: ReactNode }) => <div data-testid="r3f-canvas">{children}</div>,
@@ -59,6 +61,7 @@ vi.mock('three/examples/jsm/utils/BufferGeometryUtils.js', () => ({
 }));
 
 beforeEach(() => {
+  resetAllStores();
   useDesignerStore.setState({
     params: { ...DEFAULT_BIN_PARAMS },
     ui: { ...DEFAULT_UI_STATE },
@@ -123,6 +126,80 @@ describe('LidMesh color (#1654)', () => {
     seedLidMesh();
     const { container } = render(<LidMesh color="#cccccc" lidOffsetMm={0} wireframe={false} />);
     expect(lidMaterialColor(container)).toBe('#cccccc');
+  });
+});
+
+describe('LidMesh split preview', () => {
+  function seedSplitLid(splitViewMode: 'assembled' | 'exploded'): void {
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: { ...layout, printBedSize: 256 as never, printBedDepth: undefined },
+    });
+    const h = 7 * 42 - 2 * LID_FIT_CLEARANCE;
+    const a = -h / 2;
+    const b = h / 2;
+    const corners = [
+      [a, a],
+      [b, a],
+      [b, b],
+      [a, b],
+    ];
+    const vertices = new Float32Array(
+      [0, 6].flatMap((z) => corners.flatMap(([x, y]) => [x, y, z]))
+    );
+    const indices = new Uint32Array([
+      0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3,
+      0, 4, 3, 4, 7,
+    ]);
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        width: 7,
+        depth: 7,
+        height: 3,
+        lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+      },
+      ui: { ...DEFAULT_UI_STATE, splitViewMode },
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'complete',
+        mesh: {
+          vertices,
+          normals: new Float32Array(vertices.length),
+          indices,
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 1,
+          lidMesh: {
+            vertices,
+            indices,
+            normals: new Float32Array(0),
+            edgeVertices: new Float32Array(0),
+            triangleCount: 12,
+          },
+        },
+        progress: 0,
+        epoch: 0,
+      },
+    });
+  }
+
+  it('renders the lid as four parts in the exploded split view', () => {
+    seedSplitLid('exploded');
+    const { container } = render(<LidMesh color="#cccccc" lidOffsetMm={0} showSplitPieces />);
+    expect(container.querySelectorAll('mesh')).toHaveLength(4);
+  });
+
+  it('renders the lid whole in the assembled split view', () => {
+    seedSplitLid('assembled');
+    const { container } = render(<LidMesh color="#cccccc" lidOffsetMm={0} showSplitPieces />);
+    expect(container.querySelectorAll('mesh')).toHaveLength(1);
+  });
+
+  it('renders the lid whole when the bin is not shown as split pieces', () => {
+    seedSplitLid('exploded');
+    const { container } = render(<LidMesh color="#cccccc" lidOffsetMm={0} />);
+    expect(container.querySelectorAll('mesh')).toHaveLength(1);
   });
 });
 

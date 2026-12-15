@@ -90,9 +90,11 @@ import {
   CameraController,
   usePresetTransition,
   SceneLighting,
-  calculateIdealDistance,
+  framingDistance,
+  framingCenter,
   CAMERA_FOV,
 } from './previewCanvasCamera';
+import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { useCanvasViewState } from './useCanvasViewState';
 import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
@@ -283,16 +285,13 @@ function BinPreviewCanvas({
   const width = envelope?.width ?? params.width;
   const depth = envelope?.depth ?? params.depth;
   const height = params.height;
-  const totalH = height * params.heightUnitMm;
-  const framedDistance = calculateIdealDistance(
-    width,
-    depth,
-    height,
-    CAMERA_FOV,
-    params.gridUnitMm,
-    params.heightUnitMm,
-    params.gridUnitMmY ?? params.gridUnitMm
-  );
+  const framingBox = useMemo(() => previewFramingBox(params, width, depth), [params, width, depth]);
+  const framingTarget = useMemo<readonly [number, number, number]>(() => {
+    const c = framingCenter(framingBox);
+    return [c.x, c.y, c.z];
+  }, [framingBox]);
+  const presetFramingBox = useMemo(() => previewFramingBox(params), [params]);
+  const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions
   const moveToPreset = usePresetTransition(
@@ -303,7 +302,8 @@ function BinPreviewCanvas({
     params.height,
     params.gridUnitMm,
     params.heightUnitMm,
-    params.gridUnitMmY
+    params.gridUnitMmY,
+    presetFramingBox
   );
 
   const {
@@ -542,7 +542,7 @@ function BinPreviewCanvas({
               <CameraRig
                 projection={projection}
                 initialPosition={[100, -100, 80]}
-                target={[0, 0, totalH / 2]}
+                target={framingTarget}
                 // The default 2000mm far plane sits INSIDE the framing
                 // distance for the largest bins (a 16x16x50 frames at
                 // ~2040mm), clipping the rear half and the target itself.
@@ -572,6 +572,7 @@ function BinPreviewCanvas({
                 heightUnitMm={params.heightUnitMm}
                 initialView={cameraInitialView}
                 stopFramingRef={stopFramingRef}
+                framingBox={framingBox}
               />
 
               {/* Bin mesh — swap for per-piece meshes when split */}
@@ -598,6 +599,7 @@ function BinPreviewCanvas({
                 lidOffsetMm={lidOffsetMm}
                 wireframe={wireframe}
                 xray={xray}
+                showSplitPieces={showSplitPieces}
               />
               {/* Separate stack-grid baseplate (renders only when
                 params.lid.separateStackPlate produced a mesh) — floats above
@@ -749,7 +751,7 @@ function BinPreviewCanvas({
               <OrbitControls
                 ref={controlsRef}
                 makeDefault
-                target={[0, 0, totalH / 2]}
+                target={framingTarget}
                 enableDamping
                 dampingFactor={0.12}
                 rotateSpeed={isTouchDevice ? 1.0 : 0.8}

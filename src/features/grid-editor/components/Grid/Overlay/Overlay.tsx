@@ -10,6 +10,8 @@ import {
 } from '@/features/grid-editor/utils/fractionalPixels';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+import { BinShapeFill } from '@/shared/components/BinShapeFill';
 import type { ValidationReason, BlockingInfo } from '@/core/types';
 import { SlantedRowPreview } from './SlantedRowPreview';
 
@@ -332,6 +334,7 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
           firstPreviewTop = top;
         }
 
+        const shape = binShapeOutline(bin);
         previews.push(
           <div
             key={`drag-preview-${binId}`}
@@ -343,11 +346,21 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
               top,
               width: rectWidth,
               height: rectHeight,
-              border: `2px solid ${borderColor}`,
+              border: shape ? 'none' : `2px solid ${borderColor}`,
               pointerEvents: 'none',
-              backgroundColor: bgColor,
+              backgroundColor: shape ? 'transparent' : bgColor,
             }}
-          />
+          >
+            {shape && (
+              <BinShapeFill
+                shape={shape}
+                color={bgColor}
+                stroke={borderColor}
+                strokeWidth={2}
+                interactive={false}
+              />
+            )}
+          </div>
         );
       }
 
@@ -482,6 +495,7 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
       const rectWidth = calcPixels(bin.width);
       const rectHeight = calcPixelsY(bin.depth);
 
+      const shape = binShapeOutline(bin);
       previews.push(
         <div
           key={`staging-drag-preview-${binId}`}
@@ -493,11 +507,22 @@ export function Overlay({ cellSize, gap }: OverlayProps) {
             top,
             width: rectWidth,
             height: rectHeight,
-            border: `2px dashed ${borderColor}`,
+            border: shape ? 'none' : `2px dashed ${borderColor}`,
             pointerEvents: 'none',
-            backgroundColor: bgColor,
+            backgroundColor: shape ? 'transparent' : bgColor,
           }}
-        />
+        >
+          {shape && (
+            <BinShapeFill
+              shape={shape}
+              color={bgColor}
+              stroke={borderColor}
+              strokeWidth={2}
+              dashed
+              interactive={false}
+            />
+          )}
+        </div>
       );
 
       if (!valid && interaction.invalidReason) {

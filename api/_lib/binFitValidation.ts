@@ -1,10 +1,11 @@
 /**
  * Per-bin drawer-fit fields a layout bin may carry: extra clearance above it,
- * the opt-in into the baseplate margin, the margin taper, and an explicit
- * Expand-to-Fit overhang. Each is kept when well-formed and dropped alone when
+ * the opt-in into the baseplate margin, the margin taper, an explicit
+ * Expand-to-Fit overhang, and the cells of a custom shape. Each is kept when well-formed and dropped alone when
  * not, so one malformed value never costs the bin or the layout.
  */
 import { isBoolean, isNumber, isObject, inRange } from './validationUtils.js';
+import { validateCellMask } from './designerCompartmentValidation.js';
 
 /** Mirror `DESIGNER_CONSTRAINTS` and `WallTaperProfile` on the client; pinned by the cross-boundary test. */
 export const BIN_OVERHANG_MM_MAX = 42;
@@ -50,6 +51,7 @@ export interface BinFitFields {
   marginTaper?: MarginTaperShape;
   overhang?: BinOverhangShape;
   halfTurned?: boolean;
+  cellMask?: { cols: number; rows: number; cells: (0 | 1)[] };
 }
 
 function isTaperProfile(value: unknown): value is TaperProfile {
@@ -148,6 +150,19 @@ export function sanitizeBinFitFields(value: unknown): BinFitFields {
     ...(marginTaper ? { marginTaper } : {}),
     ...(overhang ? { overhang } : {}),
     ...(bin.halfTurned === true ? { halfTurned: true } : {}),
+    ...sanitizeCellMask(bin.cellMask),
+  };
+}
+
+/** A custom shape's cells, kept whole when the structure is sound; the client decides whether it applies. */
+function sanitizeCellMask(value: unknown): Pick<BinFitFields, 'cellMask'> {
+  if (validateCellMask(value) !== null || !isObject(value)) return {};
+  return {
+    cellMask: {
+      cols: value.cols as number,
+      rows: value.rows as number,
+      cells: [...(value.cells as (0 | 1)[])],
+    },
   };
 }
 

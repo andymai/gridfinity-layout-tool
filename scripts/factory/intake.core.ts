@@ -272,12 +272,12 @@ export function buildTriagePrompt(
   const choices =
     kind === 'error'
       ? [
-          "  - spec: the report points at one fault in this app's code that an agent can find and fix in one pull request of under about 200 changed lines, tests included.",
+          "  - spec: the report points at one fault in this app's code that an agent can find and fix in one pull request of under about 400 changed lines, tests included.",
           '  - noise: no change to this app can stop the error. Examples: a script that the app does not load, such as a browser extension; a promise rejection whose value is not an Error, because app code rejects only with Error objects; a failure of the browser or the device, such as no memory, that the app cannot prevent. GitHub shows your reason when the issue closes.',
           "  - decision: the report does not show whether the app's code causes the error, the fix needs a product decision, or the fix is too large for one pull request.",
         ]
       : [
-          '  - spec: the report describes one change that an agent can make in one pull request of under about 200 changed lines, tests included.',
+          '  - spec: the report describes one change that an agent can make in one pull request of under about 400 changed lines, tests included.',
           context.askedBefore
             ? '  - question: not available. You asked the reporter a question before. Write a spec or a decision.'
             : '  - question: only the reporter knows a fact that the change needs, such as the steps that cause a bug. Ask one specific question. Do not ask when a sensible default exists: write the spec and list the default as an assumption.',

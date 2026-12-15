@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -49,6 +50,7 @@ export interface ComboboxProps {
   maxLength?: number;
   disabled?: boolean;
   size?: ComboboxSize;
+  id?: string;
   'aria-label'?: string;
   className?: string;
   inputClassName?: string;
@@ -93,6 +95,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     className,
     inputClassName,
     renderOption,
+    id,
     'aria-label': ariaLabel,
   },
   ref
@@ -140,6 +143,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       window.removeEventListener('resize', update);
     };
   }, [open]);
+
+  const listShown = open && rect !== null;
+  useEffect(() => {
+    if (!listShown || activeIndex < 0) return;
+    const option = document.getElementById(`${listboxId}-opt-${activeIndex}`);
+    if (option && 'scrollIntoView' in option) option.scrollIntoView({ block: 'nearest' });
+  }, [listShown, activeIndex, listboxId]);
 
   const clampValue = useCallback(
     (next: string) => (maxLength ? next.slice(0, maxLength) : next),
@@ -235,6 +245,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
       <input
         ref={ref}
+        id={id}
         type="text"
         value={value}
         disabled={disabled}

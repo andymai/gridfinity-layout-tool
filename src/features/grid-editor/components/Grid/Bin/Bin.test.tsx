@@ -224,6 +224,35 @@ describe('Bin', () => {
       expect(screen.queryByTestId('resize-handles-primary')).not.toBeInTheDocument();
     });
 
+    it('draws a custom shape, takes clicks only on its cells and drops the resize handles', () => {
+      // A 2u × 2u L: the back right grid unit is left out.
+      const cellMask = {
+        cols: 4,
+        rows: 4,
+        cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+      };
+      const { container } = render(
+        <Bin {...defaultProps} bin={{ ...defaultBin, cellMask }} isSelected={true} />
+      );
+      const box = container.querySelector<HTMLElement>('[data-bin-id="test-bin-1"]');
+      expect(box?.style.pointerEvents).toBe('none');
+      expect(box?.style.backgroundColor).toBe('transparent');
+      const fill = screen.getByTestId('bin-shape-fill');
+      expect(fill.style.pointerEvents).toBe('auto');
+      expect(fill.style.clipPath).toMatch(/^url\("?#bin-shape-/);
+      expect(screen.queryByTestId('resize-handles-primary')).not.toBeInTheDocument();
+
+      fireEvent.pointerDown(fill, { button: 0, clientX: 4, clientY: 60, isPrimary: true });
+      expect(mockOnStartDrag).toHaveBeenCalledWith(
+        'test-bin-1',
+        4,
+        60,
+        expect.any(Number),
+        false,
+        false
+      );
+    });
+
     it('hides resize handles during multi-select', () => {
       useSelectionStore.setState({ selectedBinIds: [binId('test-bin-1'), binId('test-bin-2')] });
       render(<Bin {...defaultProps} isSelected={true} />);

@@ -18,6 +18,7 @@
  */
 
 import type {
+  BinCellMask,
   DesignId,
   OverhangConfig,
   StoredBaseplateParams,
@@ -26,6 +27,7 @@ import type {
 } from '@/core/types';
 import { CONSTRAINTS } from '@/core/constants';
 import type { ItemKind } from '@/shared/types/item';
+import { isShapedFootprint } from './binShape';
 import { linkedDesignFacts } from './linkedDesignFacts';
 import { clampDraftAngle, draftFlareSides, taperWallHeightMm } from './wallDraft';
 
@@ -100,11 +102,11 @@ function sidesTotal(s: MarginSides): number {
  * NOT require the bin to be opted in.
  */
 export function binCanExtendToMargin(
-  bin: BinRect,
+  bin: BinRect & Pick<OverhangSource, 'cellMask' | 'halfTurned'>,
   drawer: DrawerSize,
   baseplate: StoredBaseplateParams | undefined
 ): boolean {
-  return sidesTotal(binMarginSides(bin, drawer, baseplate)) > EPS;
+  return !isShapedFootprint(bin) && sidesTotal(binMarginSides(bin, drawer, baseplate)) > EPS;
 }
 
 export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean {
@@ -215,6 +217,8 @@ export function resolveBinMarginOverhang(
  * assignable.
  */
 export interface OverhangSource extends BinRect {
+  readonly cellMask?: BinCellMask;
+  readonly halfTurned?: boolean;
   readonly extendToMargin?: boolean;
   readonly overhang?: OverhangConfig;
   /** A draft's flare comes from the wall it leans over, which these find. */
@@ -268,6 +272,8 @@ export function resolveBinOverhang(
   baseplate: StoredBaseplateParams | undefined,
   linkedKind?: ItemKind
 ): OverhangConfig | null {
+  // The generator builds no overhang on a custom shape, so none is drawn for one.
+  if (isShapedFootprint(bin)) return null;
   return explicitBinOverhang(bin) ?? resolveBinMarginOverhang(bin, drawer, baseplate, linkedKind);
 }
 

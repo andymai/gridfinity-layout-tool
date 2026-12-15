@@ -172,6 +172,29 @@ describe('v2 bin.restoreFromStaging', () => {
     expect(restoredIds(layout, ids, 'layer_1')).toEqual([]);
   });
 
+  it('restores a custom shape around a bin in a cell it leaves empty, one bin at a time', () => {
+    // Clearance sends the restore down the one-at-a-time path.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const layout = makeLayout({
+      bins: [
+        makeBin('in-notch', { layerId: L1, x: gridUnits(1), y: gridUnits(1) }),
+        staged('L', 0, 0, {
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          height: heightUnits(2),
+          clearanceHeight: heightUnits(1),
+          cellMask,
+        }),
+      ],
+    });
+
+    expect(restoredIds(layout, ['L'], 'layer_1')).toEqual([binId('L')]);
+  });
+
   it("stops at a bin on a slanted bin's end support", () => {
     const layout = makeLayout({
       bins: [

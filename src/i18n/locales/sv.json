@@ -2392,7 +2392,7 @@
   "binDesigner.textMode.engrave": "Gravera",
   "binDesigner.textMode.through-cut": "Genomskärning",
   "binDesigner.textMode.flat": "Plan",
-  "binDesigner.captionStyle.shared": "Gemensamt utseende",
+  "binDesigner.captionStyle.shared": "Utförande och placering",
   "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Skriftfärg",
   "binDesigner.textColor.hidden": "Samma färg som ytan den sitter på, så de plana bokstäverna syns inte.",

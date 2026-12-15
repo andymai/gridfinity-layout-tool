@@ -35,6 +35,19 @@ describe('computeDisplacedBins', () => {
     ]);
   });
 
+  it('keeps a shaped bin whose empty cells cover the outside of the outline', () => {
+    // A 2u × 2u L with its back right unit, the one over the notch, left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const shaped = { ...makeBin('shaped', 3, 1), width: gridUnits(2), depth: gridUnits(2) };
+    const withOutline = { ...drawer, outline: L_OUTLINE };
+    expect(computeDisplacedBins([{ ...shaped, cellMask }], withOutline, undefined, U)).toEqual([]);
+    expect(computeDisplacedBins([shaped], withOutline, undefined, U)).toEqual(['shaped']);
+  });
+
   it('keeps boundary-flush bins', () => {
     // Footprint ending exactly on the notch wall (x: 3..4) is inside.
     const bins = [makeBin('bin_flush', 3, 3)];

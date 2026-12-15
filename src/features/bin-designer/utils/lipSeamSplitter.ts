@@ -162,7 +162,7 @@ function fanTriangulate(poly: readonly Vec3[], out: number[][]): void {
 }
 
 /** Split a set of triangles by one axis-aligned plane into below/above pieces. */
-function splitByPlane(tris: readonly number[][], axis: 0 | 1 | 2, c: number): number[][] {
+export function splitByPlane(tris: readonly number[][], axis: 0 | 1 | 2, c: number): number[][] {
   const out: number[][] = [];
   for (const t of tris) {
     const a = t[axis];

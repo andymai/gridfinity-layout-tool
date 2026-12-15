@@ -96,6 +96,34 @@ describe('partitionByDesignMesh', () => {
     expect(designMeshBins).toHaveLength(0);
     expect(plainBins).toEqual([linked]);
   });
+
+  it('draws a custom shape with no mesh as one box per rectangle of its cells', () => {
+    // A 2u × 2u L: the back right grid unit is left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const shaped = makeBinData({
+      bin: createTestBin({
+        x: gridUnits(1),
+        y: gridUnits(1),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        cellMask,
+      }),
+      x: 1,
+      y: 1,
+    });
+
+    const { plainBins } = partitionByDesignMesh([shaped], new Map());
+
+    const boxes = plainBins.map((b) => [b.x, b.y, b.bin.width, b.bin.depth]);
+    expect(boxes).toEqual([
+      [1, 1, 2, 1],
+      [1, 2, 1, 1],
+    ]);
+  });
 });
 
 describe('placementTurnRadians', () => {

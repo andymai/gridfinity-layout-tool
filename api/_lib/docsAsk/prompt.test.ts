@@ -132,7 +132,7 @@ describe('contextMessage', () => {
       'when the reader gives the size of a plate, say that you treated it as the drawer.'
     );
     expect(context).toContain(
-      'when the message asks nothing new, for example thanks or a complaint about an earlier answer, answer from this chat and call no tool.'
+      'when the message asks nothing new, for example thanks or a complaint about the words of an earlier answer, answer from this chat and call no tool. A complaint that something the reader made came out wrong, such as a size that does not match what they measured, is a new question.'
     );
     expect(context).toContain(
       'when a plan from plan_layout has no bins, say that the layout opens empty.'
@@ -143,6 +143,13 @@ describe('contextMessage', () => {
     expect(context).toContain(
       'Corrections: say that an earlier answer was wrong only when a page or a read in this chat shows it, and name what it shows. Never say that a label or a control does not exist, or has another name, because you did not find it: the reader sees the app, and you do not.'
     );
+  });
+
+  it('tells the app door to read what came out wrong before it asks', () => {
+    const rule =
+      'when the reader says that a pocket, a bin, the layout or the plate came out wrong, read it first with read_my_cutouts, read_my_design, read_my_layout or read_my_baseplate. Answer from what the read shows, and ask only what it does not show.';
+    expect(contextMessage(corpus, 'app/designer/cutouts', 'en', 'app')).toContain(rule);
+    expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')).not.toContain(rule);
   });
 
   it('puts no per-question rule in the system prompt', () => {
