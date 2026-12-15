@@ -902,17 +902,16 @@ const sharePopoverOf = (s: DocsSession): Locator =>
 
 async function headerStrip(s: DocsSession, bottom: number): Promise<Rect> {
   const header = await s.box(s.page.locator('header').first());
-  const find = await s.box(s.page.getByRole('button', { name: label('toolbar.findBins') }).first());
+  const toolbar = await s.box(s.page.locator('[data-grid-toolbar]').first());
   const share = await s.box(s.page.locator('header button[aria-haspopup="true"]').first());
-  const left = find.x - 16;
+  const left = toolbar.x;
   const right = share.x + share.width + 28;
   return { x: left, y: header.y, width: right - left, height: bottom - header.y };
 }
 
-/** Empty toolbar space right of "Find bins that fit": over the grid, the pointer lights up bins. */
 async function toolbarRest(s: DocsSession): Promise<[number, number]> {
-  const find = await s.box(s.page.getByRole('button', { name: label('toolbar.findBins') }).first());
-  return [find.x + find.width + 18, find.y + find.height / 2];
+  const toolbar = await s.box(s.page.locator('[data-grid-toolbar]').first());
+  return [toolbar.x + 170, toolbar.y + toolbar.height / 2];
 }
 
 /** A key press leaves a focus ring on the control that held the focus. */

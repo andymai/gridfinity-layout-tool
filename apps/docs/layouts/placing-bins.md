@@ -1,6 +1,6 @@
 ---
 title: Place and edit bins
-description: 'Draw, move, resize and rotate bins, fill the gaps, slant bins, use half units and the stash, and undo a change.'
+description: 'Draw, move, resize and rotate bins, get a size from a label, fill the gaps, slant bins, use half units and the stash, and undo a change.'
 questions:
   - 'My pens are 15 cm long and my drawer is 7 cm deep. Can bins lean?'
   - 'My 1.5 × 2 bin sits half a unit off the grid. Which feet does it need?'
@@ -29,6 +29,9 @@ sources:
   - src/shared/utils/validation.ts
   - src/core/cqrs/v2/domain/bin/duplicateBin.ts
   - src/shared/hooks/useExpandToFit.ts
+  - src/features/bin-recommender/
+  - src/features/bin-inspector/hooks/useBinInspector.ts
+  - src/features/bin-inspector/components/Inspector/BinLabelField/
 ---
 
 # Place and edit bins
@@ -86,6 +89,23 @@ Select one bin, and handles show on its edges and corners. Drag a handle to chan
 To change the height, type it in millimeters in <Ui k="common.heightMm" />. Below the field, the inspector shows the same height in height units, and the lowest and the highest height that the bin can have.
 
 <Screenshot id="layouts-placing-bins-resize" alt="A click on the Screwdrivers bin shows its handles. The right edge handle makes it one unit wider. Then the top-right corner handle makes it wider and deeper." spec="Clip. Layout editor on desktop. Layout with a 6 by 3 drawer and a 2 by 1 Screwdrivers bin at the front left, with free cells to its right and behind it. Click the bin, drag the right edge handle out by one cell, then drag the top-right corner handle out by one cell each way. Crop to the grid." />
+
+## Get a size from a label
+
+Know what goes in the bin, but not how big the bin must be? The inspector can suggest a size from the bin's label.
+
+1. Select a bin. On a phone, tap <Ui k="mobile.nav.bin" /> in the bar at the bottom of the screen to open the inspector.
+2. Type what the bin holds in the <Ui k="common.label" /> field, for example "screws".
+3. A list of labels opens under the field and covers the suggestion. Press <kbd>Escape</kbd> to close the list. On a phone, tap outside the field.
+4. If a line with a size shows under the field, click <Ui k="inspector.sizeSuggestionApply" />. The bin changes to that size where it stands.
+
+<Screenshot id="layouts-find-bins-size-suggestion" alt="A 1 by 1 bin with no label is selected. In the inspector, screws is typed in the Label field. Escape closes the list of labels, and a line suggests a size. A click on Apply makes the bin that size on the grid." spec="Clip. Layout editor on desktop. Layout with a 6 by 4 drawer and one 1 by 1 bin with no label, with free cells around it. Click the bin. Close-up on the Label field: type screws, press Escape with a keycap, click Apply. Cut to the grid." />
+
+The suggestion gives the width, the depth and the height in units.
+
+The line shows only when the label matches a known size, and when that size is different from the current size. If the size does not fit where the bin is, the line shows <Ui k="inspector.sizeSuggestionNoFit" /> and has no apply button. A bin with a locked size cannot take the size. Click <Ui k="inspector.sizeSuggestionDismiss" /> (the X) to hide the line for that label.
+
+The Layout Tool finds the size on your device. Your label stays in your browser for this suggestion.
 
 ## Rotate a bin
 
@@ -243,6 +263,10 @@ Look in the stash below the grid, and drag the copy to an open spot. A copy need
 Read the message that shows. If it says <Ui k="toast.binSizeLocked" />, click <Ui k="inspector.unlockSize" /> in the inspector, and press <kbd>R</kbd> again.
 
 If the message says that the bin can't rotate, the turned bin has no room. It doesn't fit where it stands, or anywhere within 3 cells of it. Drag the bin to an open area first, then turn it.
+
+### The size suggestion says it won't fit here
+
+<Ui k="inspector.sizeSuggestionNoFit" /> means the suggested size has no room where the bin stands. Move the bin to an open spot, or move its neighbors, and <Ui k="inspector.sizeSuggestionApply" /> comes back. A bin with a locked size shows the same note, so click <Ui k="inspector.unlockSize" /> first.
 
 ### Expand to fit leaves the gaps
 

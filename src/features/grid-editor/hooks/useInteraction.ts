@@ -177,10 +177,9 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
   });
 
   // Start drawing a new bin (or start paint drag if paint mode active).
-  // fitsGap marks a gap selection for the community "find bins that fit" flow.
   // Uses ref to always access current drawMode handlers
-  const startDraw = useCallback((coord: Coord, pointerId?: number, fitsGap?: boolean) => {
-    drawModeRef.current.start(coord, pointerId, fitsGap);
+  const startDraw = useCallback((coord: Coord, pointerId?: number) => {
+    drawModeRef.current.start(coord, pointerId);
   }, []);
 
   // Start dragging bins (single or multiple)
@@ -329,24 +328,12 @@ export function useInteraction(gridRef: RefObject<HTMLDivElement | null>) {
       setInteraction(null);
     };
 
-    // Without this the browser context menu pops on release even when the
-    // pointer ends outside the grid canvas (whose own onContextMenu can't
-    // see it).
-    const suppressContextMenu = (e: Event) => e.preventDefault();
-    const isFitsGapDraw = interaction.type === 'draw' && interaction.fitsGap === true;
-    if (isFitsGapDraw) {
-      document.addEventListener('contextmenu', suppressContextMenu);
-    }
-
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('pointermove', handlePointerMove);
     document.addEventListener('pointerup', handlePointerUp);
     document.addEventListener('pointercancel', handlePointerCancel);
 
     return () => {
-      if (isFitsGapDraw) {
-        document.removeEventListener('contextmenu', suppressContextMenu);
-      }
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerup', handlePointerUp);

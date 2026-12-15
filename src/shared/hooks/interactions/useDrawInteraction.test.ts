@@ -4,12 +4,11 @@ import { useDrawInteraction } from '@/shared/hooks/interactions/useDrawInteracti
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
-import { useHalfGridModeStore, useSharedPreviewStore, useToastStore } from '@/core/store';
+import { useHalfGridModeStore, useSharedPreviewStore } from '@/core/store';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
-import { useGapFitStore } from '@/core/store/gapFit';
-import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { resetAllStores } from '@/test/testUtils';
 import { ok } from '@/core/result';
-import { binId, designId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
+import { designId, gridUnits, layoutId } from '@/core/types';
 import { registerSlantRowDesigner } from '@/shared/utils/slantRowDesign';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackPaintMode } from '@/shared/analytics/posthog';
@@ -369,223 +368,20 @@ describe('useDrawInteraction', () => {
     });
   });
 
-  describe('fits-gap selection', () => {
-    it('derives the gap constraint from the drawn selection and opens the gallery', () => {
-      useInteractionStore.setState({
-        interaction: {
-          type: 'draw',
-          start: coord(2, 3),
-          current: coord(4, 4),
-          fitsGap: true,
-        },
-      });
-
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-
-      act(() => {
-        result.current.handleUp();
-      });
-
-      expect(mockAddBin).not.toHaveBeenCalled();
-      const { layout } = useLayoutStore.getState();
-      const constraint = useGapFitStore.getState().constraint;
-      expect(constraint).toEqual({
-        maxWidth: 3,
-        maxDepth: 2,
-        // Single layer at z-start 0: the full drawer height remains.
-        maxHeight: layout.drawer.height,
-        gridUnitMm: layout.gridUnitMm,
-        gridUnitMmY: layout.gridUnitMm,
-        heightUnitMm: layout.heightUnitMm,
-        targetPosition: { x: 2, y: 3, layerId: layout.layers[0].id },
-      });
-      expect(useBinExampleGalleryStore.getState().isOpen).toBe(true);
+  it('a draw creates a bin and opens no gallery', () => {
+    mockAddBin.mockReturnValue(ok('new-bin-id'));
+    useInteractionStore.setState({
+      interaction: { type: 'draw', start: coord(0, 0), current: coord(1, 1) },
     });
 
-    it('shrinks onto a gap that only a bin shorter than the layer default fits', () => {
-      // The 2×1 gap on layer 2 sits over a 10u bin in a 12u drawer: a 3u
-      // default would not fit there, but a 2u bin would.
-      const { layout } = useLayoutStore.getState();
-      const upper = layerId('upper');
-      const make = (id: string, layer: typeof upper, x: number, w: number, h: number) =>
-        createTestBin({
-          id: binId(id),
-          layerId: layer,
-          category: layout.categories[0].id,
-          x: gridUnits(x),
-          y: gridUnits(0),
-          width: gridUnits(w),
-          depth: gridUnits(1),
-          height: heightUnits(h),
-        });
-      useLayoutStore.setState({
-        layout: {
-          ...layout,
-          drawer: { ...layout.drawer, height: heightUnits(12) },
-          layers: [...layout.layers, { id: upper, name: 'Upper', height: heightUnits(3) }],
-          bins: [make('tall', layout.layers[0].id, 0, 2, 10), make('neighbour', upper, 2, 1, 2)],
-        },
-      });
-      useSelectionStore.setState({ activeLayerId: upper });
-      useInteractionStore.setState({
-        interaction: {
-          type: 'draw',
-          start: coord(0, 0),
-          current: coord(2, 0),
-          fitsGap: true,
-        },
-      });
+    const { result } = renderHook(() => useDrawInteraction(createContext()));
 
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-      act(() => {
-        result.current.handleUp();
-      });
-
-      expect(useGapFitStore.getState().constraint).toMatchObject({ maxWidth: 2, maxHeight: 2 });
+    act(() => {
+      result.current.handleUp();
     });
 
-    it('lowers the gap height until a bin there no longer lifts clearance under a bin above', () => {
-      // Layer 2: a 2u bin with 1u clearance beside a 6u bin; layer 3: a 2u
-      // bridge over both, held by the 6u bin. The drawer allows 5u in the
-      // gap under the clearance bin, but above 3u its clearance would rise
-      // past the 6u bin and carry the bridge.
-      const { layout } = useLayoutStore.getState();
-      const [middle, top] = [layerId('middle'), layerId('top')];
-      const make = (id: string, layer: typeof middle, x: number, w: number, h: number) =>
-        createTestBin({
-          id: binId(id),
-          layerId: layer,
-          category: layout.categories[0].id,
-          x: gridUnits(x),
-          y: gridUnits(0),
-          width: gridUnits(w),
-          depth: gridUnits(1),
-          height: heightUnits(h),
-        });
-      useLayoutStore.setState({
-        layout: {
-          ...layout,
-          drawer: { ...layout.drawer, height: heightUnits(10) },
-          layers: [
-            ...layout.layers,
-            { id: middle, name: 'Middle', height: heightUnits(3) },
-            { id: top, name: 'Top', height: heightUnits(3) },
-          ],
-          bins: [
-            { ...make('tools', middle, 0, 1, 2), clearanceHeight: heightUnits(1) },
-            make('solid', middle, 1, 1, 6),
-            make('bridge', top, 0, 2, 2),
-          ],
-        },
-      });
-      useInteractionStore.setState({
-        interaction: { type: 'draw', start: coord(0, 0), current: coord(0, 0), fitsGap: true },
-      });
-
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-      act(() => {
-        result.current.handleUp();
-      });
-
-      expect(useGapFitStore.getState().constraint).toMatchObject({ maxWidth: 1, maxHeight: 3 });
-    });
-
-    it('derives half-grid constraints at 0.5 steps', () => {
-      useHalfGridModeStore.setState({ halfGridMode: true });
-      useInteractionStore.setState({
-        interaction: {
-          type: 'draw',
-          start: coord(1.5, 2),
-          current: coord(2.5, 3.5),
-          fitsGap: true,
-        },
-      });
-
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-
-      act(() => {
-        result.current.handleUp();
-      });
-
-      const constraint = useGapFitStore.getState().constraint;
-      expect(constraint?.maxWidth).toBe(1.5);
-      expect(constraint?.maxDepth).toBe(2);
-      expect(constraint?.targetPosition.x).toBe(1.5);
-      expect(constraint?.targetPosition.y).toBe(2);
-    });
-
-    it('toasts and bails without opening the gallery when the region is not empty', () => {
-      const { layout } = useLayoutStore.getState();
-      useLayoutStore.setState({
-        layout: {
-          ...layout,
-          bins: [
-            createTestBin({
-              id: binId('blocker'),
-              layerId: layout.layers[0].id,
-              category: layout.categories[0].id,
-              x: gridUnits(2),
-              y: gridUnits(2),
-              width: gridUnits(2),
-              depth: gridUnits(2),
-              height: heightUnits(3),
-            }),
-          ],
-        },
-      });
-      useInteractionStore.setState({
-        interaction: { type: 'draw', start: coord(2, 2), current: coord(2, 2), fitsGap: true },
-      });
-
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-
-      act(() => {
-        result.current.handleUp();
-      });
-
-      expect(mockAddBin).not.toHaveBeenCalled();
-      expect(useGapFitStore.getState().constraint).toBeNull();
-      expect(useBinExampleGalleryStore.getState().isOpen).toBe(false);
-      expect(useToastStore.getState().toasts).toHaveLength(1);
-      expect(useToastStore.getState().toasts[0].type).toBe('error');
-    });
-
-    it('an armed single tap selects a minimum-size gap and disarms the mode', () => {
-      useInteractionStore.setState({
-        gapSelectArmed: true,
-        interaction: { type: 'draw', start: coord(2, 2), current: coord(2, 2), fitsGap: true },
-      });
-
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-
-      act(() => {
-        result.current.handleUp();
-      });
-
-      const constraint = useGapFitStore.getState().constraint;
-      expect(constraint?.maxWidth).toBe(1);
-      expect(constraint?.maxDepth).toBe(1);
-      expect(constraint?.targetPosition).toMatchObject({ x: 2, y: 2 });
-      expect(useBinExampleGalleryStore.getState().isOpen).toBe(true);
-      expect(useInteractionStore.getState().gapSelectArmed).toBe(false);
-    });
-
-    it('a plain draw leaves the gap handoff untouched', () => {
-      mockAddBin.mockReturnValue(ok('new-bin-id'));
-      useInteractionStore.setState({
-        interaction: { type: 'draw', start: coord(0, 0), current: coord(1, 1) },
-      });
-
-      const { result } = renderHook(() => useDrawInteraction(createContext()));
-
-      act(() => {
-        result.current.handleUp();
-      });
-
-      expect(mockAddBin).toHaveBeenCalledTimes(1);
-      expect(useGapFitStore.getState().constraint).toBeNull();
-      expect(useBinExampleGalleryStore.getState().isOpen).toBe(false);
-    });
+    expect(mockAddBin).toHaveBeenCalledTimes(1);
+    expect(useBinExampleGalleryStore.getState().isOpen).toBe(false);
   });
 
   describe('drag-area paint mode (existing behavior)', () => {

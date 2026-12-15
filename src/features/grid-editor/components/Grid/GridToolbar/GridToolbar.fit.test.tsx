@@ -94,20 +94,6 @@ describe('GridToolbar fit', () => {
     expect(toolbar()).not.toHaveAttribute('data-narrow');
   });
 
-  it('keeps the menu button and its focus when the gap picker arms from the menu', () => {
-    room.toolbar = 600;
-    render(<GridToolbar zoomState={zoomState} layers={layers} activeLayer={layers[0]} />);
-    const menu = toolbar().querySelector<HTMLElement>('[aria-haspopup="menu"]');
-    expect(menu).not.toBeNull();
-
-    fireEvent.click(menu as HTMLElement);
-    fireEvent.click(screen.getByTestId('toolbar-overflow-find-bins-that-fit'));
-
-    expect(useInteractionStore.getState().gapSelectArmed).toBe(true);
-    expect(toolbar().querySelector('[aria-haspopup="menu"]')).toBe(menu);
-    expect(menu).toHaveFocus();
-  });
-
   describe('a measure of the wide layout while the toolbar is narrow', () => {
     const named = (name: string): React.ReactElement => (
       <GridToolbar zoomState={zoomState} layers={layers} activeLayer={{ ...layers[0], name }} />
@@ -117,13 +103,13 @@ describe('GridToolbar fit', () => {
       room.toolbar = 600;
       const view = render(named('Layer 1'));
       fireEvent.click(toolbar().querySelector('[aria-haspopup="menu"]') as HTMLElement);
-      const item = screen.getByTestId('toolbar-overflow-find-bins-that-fit');
+      const item = screen.getByRole('menuitemcheckbox');
       act(() => item.focus());
 
       view.rerender(named('Layer one, renamed by a peer'));
 
       expect(toolbar()).toHaveAttribute('data-narrow');
-      expect(screen.getByTestId('toolbar-overflow-find-bins-that-fit')).toBe(item);
+      expect(screen.getByRole('menuitemcheckbox')).toBe(item);
       expect(item).toHaveFocus();
     });
 

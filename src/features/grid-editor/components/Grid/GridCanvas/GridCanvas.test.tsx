@@ -465,7 +465,7 @@ describe('GridCanvas', () => {
     });
   });
 
-  describe('Fits-gap selection', () => {
+  describe('Pointer buttons', () => {
     it('a right-button press leaves no trace, so the browser menu still opens', () => {
       mockGetGridCoords.mockReturnValue({ x: 3, y: 4 });
       const { container } = renderGridCanvas();
@@ -478,27 +478,7 @@ describe('GridCanvas', () => {
       expect(fireEvent.contextMenu(wrapper, { clientX: 100, clientY: 100 })).toBe(true);
     });
 
-    it('armed mode: a primary press starts an armed fits-gap draw (touch path)', () => {
-      useInteractionStore.setState({ gapSelectArmed: true });
-      mockGetGridCoords.mockReturnValue({ x: 2, y: 2 });
-      const { container } = renderGridCanvas();
-
-      const wrapper = container.firstChild as HTMLElement;
-      fireEvent.pointerDown(wrapper, { button: 0, clientX: 80, clientY: 80, isPrimary: true });
-
-      expect(mockStartDraw).toHaveBeenCalledWith({ x: 2, y: 2 }, expect.any(Number), true);
-    });
-
-    it('suppresses the context menu while armed (touch long-press)', () => {
-      useInteractionStore.setState({ gapSelectArmed: true });
-      const { container } = renderGridCanvas();
-      const wrapper = container.firstChild as HTMLElement;
-
-      const menu = fireEvent.contextMenu(wrapper, { clientX: 100, clientY: 100 });
-      expect(menu).toBe(false);
-    });
-
-    it('a left-button press outside armed mode starts a normal draw', () => {
+    it('a left-button press starts a normal draw', () => {
       mockGetGridCoords.mockReturnValue({ x: 1, y: 1 });
       const { container } = renderGridCanvas();
 
@@ -508,7 +488,7 @@ describe('GridCanvas', () => {
       expect(mockStartDraw).toHaveBeenCalledWith({ x: 1, y: 1 }, expect.any(Number));
     });
 
-    it('does not start a fits-gap draw on a bin', () => {
+    it('does not start a draw on a bin', () => {
       const testBin: Bin = {
         id: binId('gap-bin'),
         x: gridUnits(2),

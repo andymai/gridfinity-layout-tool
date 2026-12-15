@@ -7,12 +7,8 @@ import {
   useLibraryStore,
   useSharedPreviewStore,
 } from '@/core/store';
-import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
-import { useGapFitStore } from '@/core/store/gapFit';
-import { canPlaceBin, getPlacementErrorMessage } from '@/shared/utils/validation';
-import { maxPlaceableHeight } from '@/shared/utils/validationPlacement';
-import { CONSTRAINTS, snapToGrid } from '@/core/constants';
-import { binId, effectiveGridUnitMmY, heightUnits } from '@/core/types';
+import { canPlaceBin } from '@/shared/utils/validation';
+import { snapToGrid } from '@/core/constants';
 import { snapDrawRect } from '@/shared/utils/snap';
 import { capturePointer } from './interaction';
 import { paintSlantedRows } from './paintSlantedRows';
@@ -21,7 +17,7 @@ import { useTranslation } from '@/i18n';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackBinCreated, trackPaintMode } from '@/shared/analytics/posthog';
 import type { InteractionContext, ModeHandlers, DrawStartArgs } from './types';
-import type { BinId, Coord, GridUnits, Bin, ValidationResult } from '@/core/types';
+import type { BinId, Coord, GridUnits, Bin } from '@/core/types';
 
 /**
  * Hook for draw mode interactions: creating new bins by dragging a rectangle.
@@ -71,7 +67,7 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
    * If paintSize is set in UI state, starts paint mode; otherwise draw mode.
    */
   const start = useCallback(
-    (coord: Coord, pointerId?: number, fitsGap?: boolean) => {
+    (coord: Coord, pointerId?: number) => {
       // Capture pointer for reliable event delivery during draw
       capturePointer(pointerId, activePointerIdRef, capturedPointerRef);
 
@@ -92,7 +88,6 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
         type: 'draw',
         start: coord,
         current: coord,
-        ...(fitsGap ? { fitsGap } : {}),
       });
     },
     [paintSize, paintSlant, setInteraction, activePointerIdRef, capturedPointerRef]
@@ -142,69 +137,6 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
 
       const layer = layout.layers.find((l) => l.id === activeLayerId);
       if (layer) {
-        if (interaction.fitsGap) {
-          // Gap selection: hand the drawn empty region to the community
-          // gallery instead of creating a bin. Clamp to the empty area first
-          // so dragging across a bin still yields a usable gap. Snapped at the
-          // shortest bin, since the gallery picks a height to fit the gap.
-          const snapped = snapDrawRect(
-            x1,
-            y1,
-            width,
-            depth,
-            heightUnits(CONSTRAINTS.MIN_BIN_HEIGHT),
-            activeLayerId,
-            layout,
-            minSizeNow
-          );
-          const gap = {
-            x: x1 as GridUnits,
-            y: y1 as GridUnits,
-            width: snapped.width as GridUnits,
-            depth: snapped.depth as GridUnits,
-          };
-          // The gallery sizes the bin to fit, so the gap only needs the
-          // tallest height that still places there, clearance included.
-          const maxHeight = heightUnits(
-            maxPlaceableHeight(
-              {
-                ...gap,
-                id: binId('__gap__'),
-                layerId: activeLayerId,
-                height: heightUnits(CONSTRAINTS.MIN_BIN_HEIGHT),
-                category: activeCategoryId,
-                label: '',
-                notes: '',
-              },
-              layout
-            )
-          );
-          const probe: ValidationResult = canPlaceBin(
-            {
-              ...gap,
-              height: heightUnits(Math.max(maxHeight, CONSTRAINTS.MIN_BIN_HEIGHT)),
-            },
-            activeLayerId,
-            layout
-          );
-          if (!probe.valid) {
-            addToast(getPlacementErrorMessage(t, probe.reason, probe.blockingInfo), 'error');
-            return;
-          }
-          useGapFitStore.getState().setConstraint({
-            maxWidth: snapped.width as GridUnits,
-            maxDepth: snapped.depth as GridUnits,
-            maxHeight,
-            gridUnitMm: layout.gridUnitMm,
-            gridUnitMmY: effectiveGridUnitMmY(layout),
-            heightUnitMm: layout.heightUnitMm,
-            targetPosition: { x: x1 as GridUnits, y: y1 as GridUnits, layerId: activeLayerId },
-          });
-          useInteractionStore.getState().setGapSelectArmed(false);
-          useBinExampleGalleryStore.getState().open();
-          return;
-        }
-
         // Smart snap: clamp drawn rect to avoid collision (unless Ctrl held)
         if (!ctrlKeyRef.current) {
           const snapped = snapDrawRect(

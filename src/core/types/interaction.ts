@@ -55,8 +55,6 @@ export type Interaction =
       type: 'draw';
       start: Coord;
       current: Coord;
-      /** Gap selection for the community "find bins that fit" flow: release hands off a constraint instead of creating a bin. */
-      fitsGap?: boolean;
     }
   | {
       type: 'drag';
