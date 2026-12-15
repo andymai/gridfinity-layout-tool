@@ -1,0 +1,40 @@
+src/features/grid-editor/components/Grid/IsometricPreview/IsometricPreview.tsx
+  s_c6f74ba3ee2837::t_48648d8cbbf78f 178-186,189-197
+  s_c6f74ba3ee2837::t_66aa922982f885 10
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/index.ts
+  s_c6f74ba3ee2837::t_66aa922982f885 5
+src/shared/utils/binShape.test.ts
+  s_c6f74ba3ee2837::t_54a266bc32b882 4,146-152,154
+  s_c6f74ba3ee2837::t_313919882109b5 145,153,155
+  s_c6f74ba3ee2837::t_aa569e40c9c216 156
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
+  s_c6f74ba3ee2837::t_48648d8cbbf78f 79,81,86
+src/shared/utils/binShapeOutline.test.ts
+  s_c6f74ba3ee2837::t_313919882109b5 45-48,56-58
+  s_c6f74ba3ee2837::t_54a266bc32b882 49-55
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.tsx
+  s_c6f74ba3ee2837::t_48648d8cbbf78f 5,23-37
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_66aa922982f885 26,168-212
+src/shared/utils/binShapeOutline.ts
+  s_c6f74ba3ee2837::t_313919882109b5 1,46
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.test.tsx
+  s_c6f74ba3ee2837::t_4f1f20548ee6a7 5,69-84
+  s_c6f74ba3ee2837::t_e7f6f5610a6287 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d4a584841297720d90e7a8df6f8ff396de26ea2a",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
