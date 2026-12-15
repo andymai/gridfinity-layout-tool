@@ -16,7 +16,7 @@
  */
 
 import type { Result, StorageError } from '@/core/result';
-import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
+import type { BinCellMask, DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 
 /** The slice of a stored design the share/archive flows read back on load. */
@@ -96,6 +96,7 @@ export interface DesignRegistryEdgeFields {
   readonly fractionalEdgeManualX?: boolean;
   readonly fractionalEdgeManualY?: boolean;
   readonly halfSockets?: boolean;
+  readonly cellMask?: BinCellMask;
 }
 
 /**

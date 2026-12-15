@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Input } from '@/design-system';
+import { Button, Input, SegmentedControl } from '@/design-system';
+import type { SegmentedControlOption } from '@/design-system';
 import { PencilIcon } from '@/design-system/Icon';
+import { useTranslation } from '@/i18n';
 import { clamp as clampRange } from '@/shared/utils/math';
 import { formatLength, fromMm, toMm } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
+
+interface SwitchedField {
+  readonly text: string;
+  readonly mm: number;
+}
+
+interface SwitchedFields {
+  readonly width?: SwitchedField;
+  readonly depth?: SwitchedField;
+  readonly height?: SwitchedField;
+}
 
 interface EditableDimensionsProps {
   /** Total width in mm (grid + padding) when hasPadding, or grid-only mm otherwise. */
@@ -41,6 +54,7 @@ interface EditableDimensionsProps {
   readonly unit?: LengthUnit;
   /** Symbol shown after the values, in the reader's language. */
   readonly unitSymbol?: string;
+  readonly onUnitChange?: (unit: LengthUnit) => void;
 }
 
 /**
@@ -69,7 +83,9 @@ export function EditableDimensions({
   onEditingChange,
   unit = 'mm',
   unitSymbol = unit,
+  onUnitChange,
 }: EditableDimensionsProps) {
+  const t = useTranslation();
   const show = useCallback((mm: number) => formatLength(mm, unit), [unit]);
   const restClass =
     variant === 'secondary'
@@ -98,9 +114,11 @@ export function EditableDimensions({
   );
   const widthRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const switchedRef = useRef<SwitchedFields>({});
 
   // When entering edit mode, seed inputs with current rounded values
   const enterEditMode = useCallback(() => {
+    switchedRef.current = {};
     setLocalWidth(show(widthMm));
     setLocalDepth(show(depthMm));
     setLocalHeight(heightMm !== undefined ? show(heightMm) : '');
@@ -126,20 +144,27 @@ export function EditableDimensions({
     [minHeightMm, maxHeightMm, minMm, maxMm]
   );
 
-  const commit = useCallback(() => {
-    // A field unchanged at the shown precision keeps its exact mm: the seed is
-    // rounded, so converting it back would move a value the user did not edit.
-    const read = (typed: string, current: number): number => {
+  const readMm = useCallback(
+    (typed: string, current: number | undefined, switched: SwitchedField | undefined): number => {
+      if (switched !== undefined && switched.text === typed) {
+        return switched.mm;
+      }
       const mm = toMm(parseFloat(typed), unit);
-      return show(mm) === show(current) ? current : mm;
-    };
-    const w = read(localWidth, widthMm);
-    const d = read(localDepth, depthMm);
+      return current !== undefined && show(mm) === show(current) ? current : mm;
+    },
+    [unit, show]
+  );
+
+  const commit = useCallback(() => {
+    const switched = switchedRef.current;
+    const w = readMm(localWidth, widthMm, switched.width);
+    const d = readMm(localDepth, depthMm, switched.depth);
     if (Number.isNaN(w) || Number.isNaN(d)) {
       stopEditing();
       return;
     }
-    const typedHeight = heightMm === undefined ? undefined : read(localHeight, heightMm);
+    const typedHeight =
+      heightMm === undefined ? undefined : readMm(localHeight, heightMm, switched.height);
     const h = typedHeight === undefined || Number.isNaN(typedHeight) ? heightMm : typedHeight;
     // Committing runs the caller's snap-to-grid, which can drop a baseplate's
     // shape sync, so closing the field with no edit must not commit.
@@ -157,8 +182,7 @@ export function EditableDimensions({
     localWidth,
     localDepth,
     localHeight,
-    unit,
-    show,
+    readMm,
     widthMm,
     depthMm,
     heightMm,
@@ -198,12 +222,49 @@ export function EditableDimensions({
     [commit]
   );
 
+  const switchUnit = useCallback(
+    (next: LengthUnit) => {
+      const switched = switchedRef.current;
+      const convert = (
+        typed: string,
+        currentMm: number | undefined,
+        previous: SwitchedField | undefined
+      ): SwitchedField | undefined => {
+        const mm = readMm(typed, currentMm, previous);
+        return Number.isNaN(mm) ? undefined : { text: formatLength(mm, next), mm };
+      };
+      const width = convert(localWidth, widthMm, switched.width);
+      const depth = convert(localDepth, depthMm, switched.depth);
+      const height = convert(localHeight, heightMm, switched.height);
+      switchedRef.current = { width, depth, height };
+      setLocalWidth(width?.text ?? localWidth);
+      setLocalDepth(depth?.text ?? localDepth);
+      setLocalHeight(height?.text ?? localHeight);
+      onUnitChange?.(next);
+    },
+    [readMm, localWidth, localDepth, localHeight, widthMm, depthMm, heightMm, onUnitChange]
+  );
+
+  const keepFieldFocus = useCallback((e: React.MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest('[role="radiogroup"]') !== null) {
+      e.preventDefault();
+    }
+  }, []);
+
   if (editing) {
+    const unitOptions: SegmentedControlOption<LengthUnit>[] = [
+      { value: 'mm', label: t('units.symbol.mm') },
+      { value: 'cm', label: t('units.symbol.cm') },
+      { value: 'in', label: t('units.symbol.in') },
+    ];
     return (
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Safari does not focus a clicked button, so a unit press would blur the field and commit
       <div
         ref={containerRef}
         className={`inline-flex items-baseline gap-1 ${className ?? ''}`}
         onBlur={handleBlur}
+        onMouseDown={keepFieldFocus}
+        onKeyDown={handleKeyDown}
         role="group"
         aria-label={ariaLabel}
       >
@@ -214,7 +275,6 @@ export function EditableDimensions({
           step={0.1}
           value={localWidth}
           onChange={(e) => setLocalWidth(e.target.value)}
-          onKeyDown={handleKeyDown}
           min={fromMm(minMm, unit)}
           max={fromMm(maxMm, unit)}
           size="sm"
@@ -229,7 +289,6 @@ export function EditableDimensions({
           step={0.1}
           value={localDepth}
           onChange={(e) => setLocalDepth(e.target.value)}
-          onKeyDown={handleKeyDown}
           min={fromMm(minMm, unit)}
           max={fromMm(maxMm, unit)}
           size="sm"
@@ -246,7 +305,6 @@ export function EditableDimensions({
               step={0.1}
               value={localHeight}
               onChange={(e) => setLocalHeight(e.target.value)}
-              onKeyDown={handleKeyDown}
               min={fromMm(minHeightMm ?? minMm, unit)}
               max={fromMm(maxHeightMm ?? maxMm, unit)}
               size="sm"
@@ -256,7 +314,18 @@ export function EditableDimensions({
             />
           </>
         )}
-        <span className={suffixClass}>{unitSymbol}</span>
+        {onUnitChange === undefined ? (
+          <span className={suffixClass}>{unitSymbol}</span>
+        ) : (
+          <SegmentedControl
+            size="sm"
+            className="self-center"
+            options={unitOptions}
+            value={unit}
+            onChange={switchUnit}
+            aria-label={t('settings.measureUnit')}
+          />
+        )}
       </div>
     );
   }

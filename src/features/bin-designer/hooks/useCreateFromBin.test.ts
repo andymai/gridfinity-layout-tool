@@ -256,6 +256,32 @@ describe('useCreateFromBin', () => {
       });
     });
 
+    it('gives the design the shape as a half-turned bin stands, and links the bin with no turn', async () => {
+      const ones = (n: number): (0 | 1)[] => Array<0 | 1>(n).fill(1);
+      // A 2x3 L in the design frame: its back-right 1x1 unit is empty.
+      const designL = {
+        cols: 4,
+        rows: 6,
+        cells: [...ones(16), 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+      };
+      // The same L half-turned: the empty unit is at the front left.
+      const placedL = {
+        cols: 4,
+        rows: 6,
+        cells: [0, 0, 1, 1, 0, 0, 1, 1, ...ones(16)] as (0 | 1)[],
+      };
+      placeSource({ cellMask: designL, halfTurned: true });
+      createFromSource();
+
+      await waitFor(() => {
+        expect(useDesignerStore.getState().params.cellMask).toEqual(placedL);
+        const bin = useLayoutStore.getState().layout.bins[0];
+        expect(bin.linkedDesignId).toBeDefined();
+        expect(bin.cellMask).toEqual(placedL);
+        expect(bin.halfTurned).toBe(false);
+      });
+    });
+
     it('ignores the stash position of a staged bin', async () => {
       placeSource({ x: gridUnits(0.5), y: gridUnits(0.5), layerId: STAGING_ID });
       createFromSource();

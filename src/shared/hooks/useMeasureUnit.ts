@@ -29,6 +29,10 @@ interface MeasureUnit {
   readonly mmTitle: (...mm: readonly number[]) => string | undefined;
 }
 
+export function setMeasureUnit(unit: LengthUnit): void {
+  useSettingsStore.getState().updateSettings({ measureUnit: unit });
+}
+
 /** The unit the user measures drawer and baseplate sizes in. */
 export function useMeasureUnit(): MeasureUnit {
   const unit = useSettingsStore((state) => state.settings.measureUnit);

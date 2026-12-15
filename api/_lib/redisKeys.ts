@@ -225,6 +225,16 @@ export function mcpCallsKey(day: string): string {
   return `mcp:calls:${day}`;
 }
 
+/** Recorded MCP tool calls in one UTC day, for their PostHog event ceiling. */
+export function mcpToolEventsKey(day: string): string {
+  return `mcp:events:tools:${day}`;
+}
+
+/** Recorded MCP requests other than tool calls in one UTC day, for their PostHog event ceiling. */
+export function mcpOtherEventsKey(day: string): string {
+  return `mcp:events:other:${day}`;
+}
+
 /** A bin-files link: the design file and the format, under a random UUID, 24-hour TTL. */
 export function binFilesLinkKey(id: string): string {
   return `binFiles:link:${id}`;

@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n';
 import type { MeasuredDrawerMm } from '@/core/types';
 import type { DrawerFitSuggestion, DrawerNoFit } from '@/shared/hooks/useDrawerSettings';
 import type { DrawerCeilingFit } from '@/shared/utils/drawerCeiling';
-import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { setMeasureUnit, useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { EditableDimensions } from '../EditableDimensions';
 
 const OVERFLOW_EPSILON_MM = 0.05;
@@ -121,6 +121,7 @@ export function DrawerDimensionsSummary({
             unitSymbol={symbol}
             initialEditing={adding && !hasMeasurement}
             onEditingChange={handleEditingChange}
+            onUnitChange={setMeasureUnit}
           />
           {hasMeasurement && (
             <Button

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { footprintArea } from '@/shared/utils/binShape';
 import { createPortal } from 'react-dom';
 import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store';
@@ -89,7 +90,7 @@ export function LayersTab() {
   // Multi-layer stats
   const allPlacedBins = getGridBins(bins);
   const totalBinCount = allPlacedBins.length;
-  const totalCoveredCells = allPlacedBins.reduce((sum, b) => sum + b.width * b.depth, 0);
+  const totalCoveredCells = allPlacedBins.reduce((sum, b) => sum + footprintArea(b), 0);
   const totalAvailableCells = totalCells * layers.length;
   const totalCoverage =
     totalAvailableCells > 0 ? Math.round((totalCoveredCells / totalAvailableCells) * 100) : 0;
@@ -99,7 +100,7 @@ export function LayersTab() {
   const activeCoverage =
     totalCells > 0
       ? Math.round(
-          (activeLayerBins.reduce((sum, b) => sum + b.width * b.depth, 0) / totalCells) * 100
+          (activeLayerBins.reduce((sum, b) => sum + footprintArea(b), 0) / totalCells) * 100
         )
       : 0;
 
@@ -140,7 +141,7 @@ export function LayersTab() {
           const isActive = layer.id === activeLayerId;
           const layerBins = getLayerBins(bins, layer.id);
           const binCount = layerBins.length;
-          const layerCoveredCells = layerBins.reduce((sum, b) => sum + b.width * b.depth, 0);
+          const layerCoveredCells = layerBins.reduce((sum, b) => sum + footprintArea(b), 0);
           const layerCoverage =
             totalCells > 0 ? Math.round((layerCoveredCells / totalCells) * 100) : 0;
 

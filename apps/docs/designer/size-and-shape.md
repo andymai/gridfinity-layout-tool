@@ -82,7 +82,7 @@ The <Ui k="binDesigner.shape.preset.l" /> preset needs at least 2 by 2 units. Th
 
 Wall patterns, wall cutouts and handles follow your outline. Compartments, label tabs, the finger scoop, overhang, pull tabs and label slots need a rectangle, and their controls tell you so.
 
-In a layout, a shaped bin still takes its whole rectangle. No other bin can use the cells that you removed, and the whole rectangle must fit in the drawer. To fill an L-shaped gap in a layout, place two rectangular bins.
+In a layout, a shaped bin takes only its own cells. Other bins can use the cells that you removed, and only the cells of the bin must fit in the drawer. <Ui k="binDesigner.placeInLayout.action" /> turns the shape when it must, to find a free spot for it. When you save a new shape, the linked bins take it. A bin with no room for the new shape keeps its old shape, and a message tells you.
 
 <Screenshot id="designer-size-and-shape-custom-shape" alt="Turning on Custom shape shows the presets and the cell grid. The L preset clears two cells in one corner, and the preview shows the L-shaped bin." spec="Bin designer, Shape group open, bin 4 x 2 x 3. Turn on Custom shape and click the L preset in close-up, then show the bin in the preview." />
 

@@ -13,11 +13,12 @@
  *    + apply alone reproduce the mutation."
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import type { Bin, Layout } from '@/core/types';
-import { binId, layerId, categoryId, heightUnits, gridUnits } from '@/core/types';
+import { binId, designId, layerId, categoryId, heightUnits, gridUnits } from '@/core/types';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { addBin } from './addBin';
 
 function makeLayout(overrides: Partial<Layout> = {}): Layout {
@@ -188,6 +189,45 @@ describe('v2 bin.add', () => {
       expect(isOk(result)).toBe(true);
       if (!isOk(result)) return;
       expect(result.value.event.payload.bin).not.toHaveProperty('items');
+    });
+  });
+
+  describe("a linked design's shape", () => {
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const inNotch: Bin = {
+      ...validPayload,
+      id: binId('notch'),
+      x: gridUnits(1),
+      y: gridUnits(1),
+      width: gridUnits(1),
+      depth: gridUnits(1),
+      height: heightUnits(3),
+    };
+    const linked = { ...validPayload, width: 2, depth: 2, linkedDesignId: 'd_l' };
+
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    it("places a linked bin by its design's shape, around a bin in its empty cells", () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const result = addBin.handle(linked, { aggregate: makeLayout({ bins: [inNotch] }) });
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      expect(result.value.event.payload.bin.cellMask).toEqual(L);
+    });
+
+    it('takes the full rectangle for a design that the registry does not know', () => {
+      registerLinkedSlantResolver(() => undefined);
+      expect(addBin.handle(linked, { aggregate: makeLayout({ bins: [inNotch] }) }).ok).toBe(false);
+    });
+
+    it('keeps a half turn', () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const result = addBin.handle({ ...linked, halfTurned: true }, { aggregate: makeLayout() });
+      expect(isOk(result) && result.value.event.payload.bin.halfTurned).toBe(true);
     });
   });
 });

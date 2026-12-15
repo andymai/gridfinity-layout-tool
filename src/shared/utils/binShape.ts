@@ -49,15 +49,24 @@ function turnCounterclockwise(mask: CellMask): CellMask {
   return { cols: rows, rows: cols, cells: turned };
 }
 
-const valid = new WeakMap<BinCellMask, boolean>();
+const valid = new WeakMap<object, boolean>();
 const turnedMasks = new WeakMap<BinCellMask, (CellMask | undefined)[]>();
 const rectsByMask = new WeakMap<CellMask, readonly FootprintRect[]>();
 
-function usableMask(mask: BinCellMask): mask is CellMask {
-  let ok = valid.get(mask);
+// A layout from a file or another client can hold any value as a bin's mask,
+// so the types are checked before anything reads the cells.
+function usableMask(value: unknown): value is CellMask {
+  if (typeof value !== 'object' || value === null) return false;
+  let ok = valid.get(value);
   if (ok === undefined) {
-    ok = isPartialMask(mask) && validateMask(mask) === null;
-    valid.set(mask, ok);
+    const mask = value as CellMask;
+    ok =
+      Number.isInteger(mask.cols) &&
+      Number.isInteger(mask.rows) &&
+      Array.isArray(mask.cells) &&
+      validateMask(mask) === null &&
+      isPartialMask(mask);
+    valid.set(value, ok);
   }
   return ok;
 }
@@ -86,6 +95,14 @@ export function placedCellMask(footprint: Footprint): CellMask | undefined {
   if (mask === undefined || !usableMask(mask)) return undefined;
   const turn = placedTurn(footprint, mask);
   return turn === undefined ? undefined : turnedMask(mask, turn);
+}
+
+export function sameCellMask(
+  a: BinCellMask | null | undefined,
+  b: BinCellMask | null | undefined
+): boolean {
+  if (!a || !b) return !a && !b;
+  return a.cols === b.cols && a.rows === b.rows && a.cells.every((cell, i) => cell === b.cells[i]);
 }
 
 /**
@@ -161,6 +178,16 @@ export function footprintRects(footprint: Footprint): readonly FootprintRect[] {
     width: r.width,
     depth: r.depth,
   }));
+}
+
+/** The grid area that a footprint covers: its rectangle, or the cells of its shape. */
+export function footprintArea(
+  footprint: Pick<Footprint, 'width' | 'depth' | 'cellMask' | 'halfTurned'>
+): number {
+  const mask = placedCellMask({ x: 0, y: 0, ...footprint });
+  if (!mask) return footprint.width * footprint.depth;
+  const filled = mask.cells.reduce<number>((sum, cell) => sum + cell, 0);
+  return filled * MASK_CELL_SIZE * MASK_CELL_SIZE;
 }
 
 /** Whether a point lies strictly inside one of the footprint's cells. */

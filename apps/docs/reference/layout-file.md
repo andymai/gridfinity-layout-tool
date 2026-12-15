@@ -74,6 +74,7 @@ Each bin has these fields:
 | `notes`           | No       |              | A note, up to 256 characters                                        |
 | `clearanceHeight` | No       | Height units | Empty space above the bin for tall contents                         |
 | `linkedDesignId`  | No       |              | The `id` of an entry in `linkedDesigns`                             |
+| `cellMask`        | No       |              | The cells of a custom shape, copied from the linked design          |
 | `locked`          | No       |              | `true` stops changes to the bin size                                |
 | `items`           | No       |              | Up to 100 things that the bin holds, each with an `id` and a `name` |
 

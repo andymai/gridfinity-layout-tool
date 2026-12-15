@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useLayoutStore } from '@/core/store';
 import { getGridBins, getLayerBins } from '@/shared/utils';
+import { footprintArea } from '@/shared/utils/binShape';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { IconButton, PlusIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -50,7 +51,7 @@ export function LayerPanel() {
     const stats: Record<string, { coverage: number; binCount: number }> = {};
     for (const layer of layers) {
       const bins = getLayerBins(layout.bins, layer.id);
-      const covered = bins.reduce((sum, b) => sum + b.width * b.depth, 0);
+      const covered = bins.reduce((sum, b) => sum + footprintArea(b), 0);
       stats[layer.id] = {
         coverage: totalCells > 0 ? Math.round((covered / totalCells) * 100) : 0,
         binCount: bins.length,
@@ -62,7 +63,7 @@ export function LayerPanel() {
   const ceiling = useDrawerCeiling();
   const allPlacedBins = getGridBins(layout.bins);
   const totalBinCount = allPlacedBins.length;
-  const totalCoveredCells = allPlacedBins.reduce((sum, b) => sum + b.width * b.depth, 0);
+  const totalCoveredCells = allPlacedBins.reduce((sum, b) => sum + footprintArea(b), 0);
   const totalAvailableCells = totalCells * layers.length;
   const totalCoverage =
     totalAvailableCells > 0 ? Math.round((totalCoveredCells / totalAvailableCells) * 100) : 0;

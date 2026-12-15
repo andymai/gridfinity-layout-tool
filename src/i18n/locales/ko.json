@@ -3519,6 +3519,7 @@
   "designLinking.toast.syncSkippedLocked_other": "크기가 잠긴 수납통 {count}개는 그대로 두었습니다",
   "designLinking.toast.withExceptions": "{result}. {exceptions}",
   "designLinking.toast.refusedNoRoom_other": "공간이 없어 수납통 {count}개는 이전 크기를 유지했습니다",
+  "designLinking.toast.refusedShape_other": "공간이 없어 수납통 {count}개는 이전 모양을 유지했습니다",
   "designLinking.toast.synced_other": "수납통 {count}개를 업데이트했습니다",
   "designLinking.toast.syncedWithUnlink": "{synced}개 업데이트, {unlinked}개 연결 해제(맞지 않음)",
   "designLinking.toast.unknownDesign": "알 수 없는 디자인",

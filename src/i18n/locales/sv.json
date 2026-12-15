@@ -3581,6 +3581,8 @@
   "designLinking.toast.withExceptions": "{result}. {exceptions}",
   "designLinking.toast.refusedNoRoom_one": "{count} fack behöll sin gamla storlek eftersom det inte fanns plats",
   "designLinking.toast.refusedNoRoom_other": "{count} fack behöll sin gamla storlek eftersom det inte fanns plats",
+  "designLinking.toast.refusedShape_one": "{count} fack behöll sin gamla form eftersom det inte fanns plats",
+  "designLinking.toast.refusedShape_other": "{count} fack behöll sin gamla form eftersom det inte fanns plats",
   "designLinking.toast.synced_one": "Uppdaterade {count} fack",
   "designLinking.toast.synced_other": "Uppdaterade {count} fack",
   "designLinking.toast.syncedWithUnlink": "Uppdaterade {synced}, avlänkade {unlinked} (passade inte)",

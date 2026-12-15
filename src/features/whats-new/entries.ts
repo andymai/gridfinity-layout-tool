@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'shaped-bins-in-layouts',
+    date: '2026-12-15',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Put other bins in the gap of an L-shaped bin' },
+    body: {
+      en: 'A bin with a custom shape, such as an L, now covers only its own cells in a layout. Draw or move other bins into the cells that its shape leaves empty, or let the gap fill use them. Place in layout turns the shape when it must, to find a free spot for it. Save a new shape in the bin designer, and the linked bins take it.',
+    },
+    action: { kind: 'openTool', tool: 'layout' },
+  },
+  {
     id: 'printer-search',
     date: '2026-12-15',
     kind: 'improved',

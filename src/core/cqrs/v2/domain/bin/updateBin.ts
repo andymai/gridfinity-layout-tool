@@ -14,7 +14,7 @@ import { STAGING_ID, CONSTRAINTS } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
 import { layoutInvalidOperation, toPlacementError } from '@/core/result';
-import type { Bin, BinId } from '@/core/types';
+import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
 import {
   binId as toBinId,
   layerId as toLayerId,
@@ -27,7 +27,8 @@ import { defineCommand } from '../../defineCommand';
 import { binItemsSchema } from '../../../validation/binItems';
 import { slantSchema } from '../../../validation/slant';
 import { binCellMaskSchema } from '../../../validation/binCellMask';
-import { wellFormedCellMask } from '@/shared/utils/binShape';
+import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
+import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 /** Explicit per-placement overhang (mm). `null` clears it (inspector Reset). */
 const overhangSchema = z
@@ -135,6 +136,49 @@ function violatesLock(existing: Bin, changes: Partial<Bin>): boolean {
   );
 }
 
+function placement(bin: Bin): Parameters<typeof canPlaceBin>[0] {
+  return {
+    x: bin.x,
+    y: bin.y,
+    width: bin.width,
+    depth: bin.depth,
+    height: bin.height,
+    clearanceHeight: bin.clearanceHeight,
+    linkedDesignId: bin.linkedDesignId,
+    slant: bin.slant,
+    halfTurned: bin.halfTurned,
+    cellMask: bin.cellMask,
+    extendToMargin: bin.extendToMargin,
+    marginTaper: bin.marginTaper,
+    overhang: bin.overhang,
+  };
+}
+
+/**
+ * A link, or a resize of a linked bin, gives the bin its design's shape, unless
+ * the same update sets one. The shape stays as it was where the registry does
+ * not know the design, or where the design's shape does not fit, so a link is
+ * never refused for it.
+ */
+function linkedShape(
+  existing: Bin,
+  changes: Partial<Bin>,
+  setsShape: boolean,
+  layout: Layout
+): BinCellMask | null | undefined {
+  if (setsShape) return undefined;
+  const design = 'linkedDesignId' in changes ? changes.linkedDesignId : existing.linkedDesignId;
+  const resizes = 'width' in changes || 'depth' in changes;
+  if (design === undefined || (changes.linkedDesignId === undefined && !resizes)) return undefined;
+  const known = linkedCellMask(design);
+  if (known === undefined) return undefined;
+  const shape = wellFormedCellMask(known) ?? null;
+  if (sameCellMask(shape, existing.cellMask)) return undefined;
+  const next: Bin = { ...existing, ...changes, cellMask: shape ?? undefined };
+  if (next.layerId === STAGING_ID) return shape;
+  return canPlaceBin(placement(next), next.layerId, layout, existing.id).valid ? shape : undefined;
+}
+
 function capturePrevious(bin: Bin, changes: Partial<Bin>): Partial<Bin> {
   const previous: Partial<Bin> = {};
   for (const key of Object.keys(changes) as Array<keyof Bin>) {
@@ -190,6 +234,9 @@ export const updateBin = defineCommand({
       changes.overhang = undefined;
     }
 
+    const shape = linkedShape(existing, changes, 'cellMask' in payload.updates, ctx.aggregate);
+    if (shape !== undefined) changes.cellMask = shape ?? undefined;
+
     const merged: Bin = { ...existing, ...changes };
 
     // A new height or clearance moves every bin resting on this one, and a
@@ -207,25 +254,9 @@ export const updateBin = defineCommand({
       'cellMask' in changes;
 
     if ((spatial || restacks || reslants) && merged.layerId !== STAGING_ID) {
-      const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
-      const validationResult = canPlaceBin(
-        {
-          ...rect,
-          height: merged.height,
-          clearanceHeight: merged.clearanceHeight,
-          linkedDesignId: merged.linkedDesignId,
-          slant: merged.slant,
-          halfTurned: merged.halfTurned,
-          cellMask: merged.cellMask,
-          extendToMargin: merged.extendToMargin,
-          marginTaper: merged.marginTaper,
-          overhang: merged.overhang,
-        },
-        merged.layerId,
-        ctx.aggregate,
-        id
-      );
+      const validationResult = canPlaceBin(placement(merged), merged.layerId, ctx.aggregate, id);
       if (!validationResult.valid) {
+        const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
         return err(toPlacementError(validationResult.reason, rect));
       }
     }

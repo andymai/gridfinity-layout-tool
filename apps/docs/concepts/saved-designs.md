@@ -42,14 +42,15 @@ Many bins can link to one design. Ten screw bins, one design.
 
 ## What a link keeps in step
 
-A link keeps only the size in step: width, depth and height. Everything else belongs to the design, so all linked bins share it.
+A link keeps the size and the shape in step: width, depth, height and a custom shape. Everything else belongs to the design, so all linked bins share it.
 
 | You change                                               | What the Layout Tool does                                                  |
 | -------------------------------------------------------- | -------------------------------------------------------------------------- |
 | The size of a design, in the bin designer                | The linked bins take the new size                                          |
 | The size of a linked bin, in the layout                  | The design takes the new size, and the other linked bins follow            |
+| The shape of a design, in the bin designer               | The linked bins take the new shape, if they have room for it               |
 | Walls, compartments, labels or colors                    | Every linked bin shows the change, because the model belongs to the design |
-| The link, with <Ui k="designLinking.inspector.unlink" /> | The bin keeps its size, and the design stays in your library               |
+| The link, with <Ui k="designLinking.inspector.unlink" /> | The bin keeps its size and shape, and the design stays in your library     |
 
 <Screenshot id="concepts-saved-designs-size-sync" alt="Three bins, Screws, Nuts and Washers, are linked to one design. In the inspector, a click sets the depth of the Screws bin to 2. The design takes the new size, and all three bins become 2 by 2." spec="Clip. Layout editor, drawer 6 × 3. One saved design, 2 × 1 × 3u, linked to three bins in the front row, Screws selected. The grid, a close-up click on Depth plus in the inspector, then the grid with three 2 × 2 bins." />
 

@@ -6723,6 +6723,10 @@ const en: Record<string, string> = {
     '{count} bin kept its old size because there was no room',
   'designLinking.toast.refusedNoRoom_other':
     '{count} bins kept their old size because there was no room',
+  'designLinking.toast.refusedShape_one':
+    '{count} bin kept its old shape because there was no room',
+  'designLinking.toast.refusedShape_other':
+    '{count} bins kept their old shape because there was no room',
 
   // Blocked resize dialog
   'designLinking.blockedResize.title': 'Design not updated',
