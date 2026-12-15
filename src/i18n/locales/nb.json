@@ -3575,6 +3575,8 @@
   "designLinking.toast.withExceptions": "{result}. {exceptions}",
   "designLinking.toast.refusedNoRoom_one": "{count} beholder fikk ikke ny størrelse fordi det ikke var plass",
   "designLinking.toast.refusedNoRoom_other": "{count} beholdere fikk ikke ny størrelse fordi det ikke var plass",
+  "designLinking.toast.refusedShape_one": "{count} beholder fikk ikke ny form fordi det ikke var plass",
+  "designLinking.toast.refusedShape_other": "{count} beholdere fikk ikke ny form fordi det ikke var plass",
   "designLinking.toast.synced_one": "{count} bin oppdatert",
   "designLinking.toast.synced_other": "{count} bins oppdatert",
   "designLinking.toast.syncedWithUnlink": "{synced} oppdatert, {unlinked} frakoblet (passet ikke)",

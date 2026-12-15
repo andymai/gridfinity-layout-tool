@@ -92,6 +92,14 @@ export function placedCellMask(footprint: Footprint): CellMask | undefined {
  * A stored mask, copied, when it is a valid custom shape; undefined otherwise, so
  * a damaged mask leaves the bin a rectangle instead of costing the bin.
  */
+export function sameCellMask(
+  a: BinCellMask | null | undefined,
+  b: BinCellMask | null | undefined
+): boolean {
+  if (!a || !b) return !a && !b;
+  return a.cols === b.cols && a.rows === b.rows && a.cells.every((cell, i) => cell === b.cells[i]);
+}
+
 export function wellFormedCellMask(value: unknown): BinCellMask | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const { cols, rows, cells } = value as Record<string, unknown>;

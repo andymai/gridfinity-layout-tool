@@ -3513,6 +3513,7 @@
   "designLinking.toast.syncSkippedLocked_other": "サイズをロック中の{count}個のビンはそのままです",
   "designLinking.toast.withExceptions": "{result}。{exceptions}",
   "designLinking.toast.refusedNoRoom_other": "{count}個のビンはスペースがないため元のサイズのままです",
+  "designLinking.toast.refusedShape_other": "{count}個のビンはスペースがないため元の形のままです",
   "designLinking.toast.synced_other": "{count}個のビンを更新しました",
   "designLinking.toast.syncedWithUnlink": "{synced}個を更新、{unlinked}個のリンクを解除しました(合わなかったため)",
   "designLinking.toast.unknownDesign": "不明なデザイン",

@@ -500,4 +500,80 @@ describe('useDesignSavedListener', () => {
       );
     });
   });
+
+  describe("syncing the design's shape", () => {
+    const DESIGN = designId('design-1');
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const addToast = vi.fn();
+    const linked = (id: string, x: number, overrides: Partial<Bin> = {}) =>
+      createTestBin({
+        id: binId(id),
+        x: gridUnits(x),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        linkedDesignId: DESIGN,
+        ...overrides,
+      });
+    const saveDesign = (cellMask: typeof L | undefined): void => {
+      registerLinkedSlantResolver(() => ({ cellMask, width: 2, depth: 2, height: 3 }));
+      emitSyncEvent({
+        type: 'design-saved',
+        designId: DESIGN,
+        dimensions: { width: 2, depth: 2, height: 3 },
+      });
+    };
+
+    beforeEach(() => {
+      addToast.mockReset();
+      registerLinkedSlantResolver(null);
+      vi.mocked(UseCustomBins.useCustomBins).mockReturnValue([]);
+      vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
+      useToastStore.setState({ addToast, toasts: [] });
+    });
+
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    it('gives each linked bin a new shape that keeps the size', () => {
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [linked('a', 0), linked('b', 3)] }),
+      });
+      renderHook(() => useDesignSavedListener());
+
+      saveDesign(L);
+
+      for (const bin of useLayoutStore.getState().layout.bins) expect(bin.cellMask).toEqual(L);
+      expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('keeps the old shape of a bin with no room for the new one, and says so', () => {
+      const notch = createTestBin({
+        id: binId('notch'),
+        x: gridUnits(1),
+        y: gridUnits(1),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+      });
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [linked('a', 0, { cellMask: L }), notch] }),
+      });
+      renderHook(() => useDesignSavedListener());
+
+      saveDesign(undefined);
+
+      expect(useLayoutStore.getState().layout.bins[0].cellMask).toEqual(L);
+      expect(addToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'info',
+          message: '1 bin kept its old shape because there was no room',
+        })
+      );
+    });
+  });
 });

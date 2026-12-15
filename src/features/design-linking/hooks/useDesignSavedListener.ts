@@ -21,6 +21,9 @@ import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
 import { useCustomBins } from '@/features/bin-designer';
+import type { DesignId } from '@/core/types';
+import { sameCellMask } from '@/shared/utils/binShape';
+import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 import { onSyncEvent } from '../events';
 import type { DesignSavedEvent } from '../events';
 import { useLinkingStore } from '../store';
@@ -53,6 +56,34 @@ export function useDesignSavedListener(): void {
 
   useEffect(() => {
     function handleDesignSaved(event: Pick<DesignSavedEvent, 'designId' | 'dimensions'>): void {
+      syncSizes(event);
+      syncShapes(event.designId);
+    }
+
+    // A resize of a linked bin takes the design's shape in updateBin, so this
+    // pass reaches only the bins that kept their size.
+    function syncShapes(designId: DesignId): void {
+      const shape = linkedCellMask(designId);
+      if (shape === undefined) return;
+      const stale = getBinsLinkedToDesign(layoutRef.current.bins, designId).filter(
+        (bin) => !sameCellMask(bin.cellMask, shape)
+      );
+      if (stale.length === 0) return;
+      let refused = 0;
+      batch(() => {
+        for (const bin of stale) {
+          if (!isOk(updateBinRef.current(bin.id, { cellMask: shape }))) refused += 1;
+        }
+      });
+      if (refused === 0) return;
+      addToastRef.current({
+        message: tRef.current('designLinking.toast.refusedShape', { count: refused }),
+        type: 'info',
+        duration: 4000,
+      });
+    }
+
+    function syncSizes(event: Pick<DesignSavedEvent, 'designId' | 'dimensions'>): void {
       const layout = layoutRef.current;
       const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
       if (linkedBins.length === 0) return;

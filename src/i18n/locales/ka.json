@@ -5302,6 +5302,8 @@
   "designLinking.toast.withExceptions": "{result}. {exceptions}",
   "designLinking.toast.refusedNoRoom_one": "{count} ყუთმა ძველი ზომა შეინარჩუნა (ადგილი არ არის)",
   "designLinking.toast.refusedNoRoom_other": "{count} ყუთმა ძველი ზომა შეინარჩუნა (ადგილი არ არის)",
+  "designLinking.toast.refusedShape_one": "{count} ყუთმა ძველი ფორმა შეინარჩუნა (ადგილი არ არის)",
+  "designLinking.toast.refusedShape_other": "{count} ყუთმა ძველი ფორმა შეინარჩუნა (ადგილი არ არის)",
   "designLinking.blockedResize.title": "დიზაინი არ განახლებულა",
   "designLinking.blockedResize.description": "ყუთის ზომა შეიცვალა, თუმცა დაკავშირებულ დიზაინს „{name}“ აქვს ინდივიდუალური გეომეტრია, რომელზეც ეს შეიძლება აისახოს. ზომების განახლებისთვის დიზაინი ხელით შეცვალეთ.",
   "designLinking.blockedResize.reasons.inserts": "აქვს ძირის ჩასადებები",

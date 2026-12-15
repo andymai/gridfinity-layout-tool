@@ -108,6 +108,7 @@ const binAddSchema = z.object({
   pairId: z.string().min(1).optional(),
   pairRole: z.enum(['block', 'rest']).optional(),
   slant: slantSchema.optional(),
+  halfTurned: z.boolean().optional(),
   cellMask: binCellMaskSchema.optional(),
 });
 

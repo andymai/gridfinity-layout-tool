@@ -27,6 +27,8 @@ import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { wellFormedCellMask } from '@/shared/utils/binShape';
+import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
 import { isSocketlessBase } from '../types/base';
 import { migrateParams } from '../constants/paramMigration';
@@ -74,6 +76,12 @@ export interface CustomBinRef {
    * Optional — entries saved before this omit it until the design is re-saved.
    */
   readonly halfSockets?: boolean;
+  /**
+   * The design's custom shape, in its own frame. A bin linked to the design
+   * takes a copy (`Bin.cellMask`), so a layout can place it by its cells.
+   * Absent for a rectangle and on an entry saved before the field.
+   */
+  readonly cellMask?: CellMask;
   /**
    * Item kind of the design; absent = parametric bin (pre-kind registry
    * entries and every bin save omit it). `importedMesh` designs are immutable
@@ -178,6 +186,7 @@ export function registryEdgeFields(params: {
   readonly fractionalEdgeManualX?: boolean;
   readonly fractionalEdgeManualY?: boolean;
   readonly base?: { readonly halfSockets?: boolean };
+  readonly cellMask?: CellMask;
 }): Pick<
   CustomBinRef,
   | 'fractionalEdgeX'
@@ -185,13 +194,18 @@ export function registryEdgeFields(params: {
   | 'fractionalEdgeManualX'
   | 'fractionalEdgeManualY'
   | 'halfSockets'
+  | 'cellMask'
 > {
+  const mask = params.cellMask;
   return {
     fractionalEdgeX: params.fractionalEdgeX,
     fractionalEdgeY: params.fractionalEdgeY,
     fractionalEdgeManualX: params.fractionalEdgeManualX,
     fractionalEdgeManualY: params.fractionalEdgeManualY,
     halfSockets: params.base?.halfSockets,
+    cellMask: isPartialMask(mask)
+      ? { cols: mask.cols, rows: mask.rows, cells: [...mask.cells] }
+      : undefined,
   };
 }
 
@@ -421,6 +435,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     splitToFitBed,
     splitGrid,
     splitMode,
+    cellMask,
   } = raw as Record<string, unknown>;
   if (
     typeof id !== 'string' ||
@@ -471,6 +486,10 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       return facts ? { splitGrid: facts } : {};
     })(),
     ...(isSplitMode(splitMode) ? { splitMode } : {}),
+    ...(() => {
+      const mask = wellFormedCellMask(cellMask);
+      return isPartialMask(mask) ? { cellMask: mask } : {};
+    })(),
     ...(() => {
       if (typeof overhangMm !== 'object' || overhangMm === null) return {};
       const o = overhangMm as Record<string, unknown>;
@@ -642,6 +661,7 @@ function withCarriedFields(next: CustomBinRef, prev: CustomBinRef): CustomBinRef
       ? { knifeRest: prev.knifeRest }
       : {}),
     ...(!('slant' in next) && prev.slant !== undefined ? { slant: prev.slant } : {}),
+    ...(!('cellMask' in next) && prev.cellMask !== undefined ? { cellMask: prev.cellMask } : {}),
     ...(!('splitToFitBed' in next) && prev.splitToFitBed !== undefined
       ? { splitToFitBed: prev.splitToFitBed }
       : {}),

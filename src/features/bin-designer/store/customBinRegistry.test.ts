@@ -261,6 +261,48 @@ describe('customBinRegistry', () => {
     });
   });
 
+  describe("the design's shape", () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const FULL = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
+
+    it('records a copy of a custom shape, and nothing for a rectangle', () => {
+      const fields = registryEdgeFields({ cellMask: L });
+      expect(fields.cellMask).toEqual(L);
+      expect(fields.cellMask?.cells).not.toBe(L.cells);
+      expect(registryEdgeFields({ cellMask: FULL }).cellMask).toBeUndefined();
+    });
+
+    it('keeps the shape through storage and a writer that omits it, and clears it on a re-save', () => {
+      upsertRegistryEntry({ ...makeRef('d1'), ...registryEdgeFields({ cellMask: L }) });
+      upsertRegistryEntry(makeRef('d1', 'Renamed'));
+      expect(loadRegistry()[0]?.cellMask).toEqual(L);
+
+      upsertRegistryEntry({ ...makeRef('d1'), ...registryEdgeFields(DEFAULT_BIN_PARAMS) });
+      expect(loadRegistry()[0]?.cellMask).toBeUndefined();
+    });
+
+    it('drops a stored shape that is not a well-formed custom shape', () => {
+      for (const cellMask of [FULL, { cols: 4, rows: 4, cells: [1, 0] }, 'L']) {
+        localStorage.setItem(
+          'gridfinity-custom-bins-v1',
+          JSON.stringify([{ ...makeRef('d1'), cellMask }])
+        );
+        expect(loadRegistry()[0]).not.toHaveProperty('cellMask');
+      }
+    });
+
+    it('takes the shape from the stored design at startup', () => {
+      upsertRegistryEntry(makeRef('d1'));
+      refreshRegistrySlant('d1', { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: L });
+      expect(loadRegistry()[0]?.cellMask).toEqual(L);
+    });
+  });
+
   describe('geometry metadata', () => {
     // Thirteen call sites upsert this registry and most carry only a name or a
     // thumbnail. An upsert replaces the whole entry, so before the carry-forward

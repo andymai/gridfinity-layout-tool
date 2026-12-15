@@ -137,7 +137,10 @@ function placeBinFromUrl(t: TFunction): void {
     ...(ref === undefined ? {} : { linkedDesignId: ref.id }),
   };
 
-  const fit = findFirstFit(layout, layerId, width, depth, height, { linkedDesignId: ref?.id });
+  const fit = findFirstFit(layout, layerId, width, depth, height, {
+    linkedDesignId: ref?.id,
+    cellMask: ref?.cellMask,
+  });
   if (fit !== null) {
     const result = mutations.addBin({ ...common, layerId, ...fit });
     if (isOk(result)) {
