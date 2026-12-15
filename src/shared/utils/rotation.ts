@@ -99,7 +99,7 @@ export function validateRotation(bin: Bin, layout: Layout, maxSearchDistance = 3
  * turning the same way each time, without knowing how the design was drawn.
  */
 export function quarterTurnUpdates(
-  bin: Pick<Bin, 'width' | 'depth' | 'linkedDesignId' | 'pairId' | 'halfTurned'>
+  bin: Pick<Bin, 'width' | 'depth' | 'linkedDesignId' | 'pairId' | 'halfTurned' | 'cellMask'>
 ): Pick<Bin, 'width' | 'depth' | 'halfTurned'> {
   return {
     width: bin.depth,

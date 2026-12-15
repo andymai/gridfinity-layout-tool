@@ -49,6 +49,11 @@ describe('canHalfTurn', () => {
     expect(canHalfTurn({ ...linked, linkedDesignId: undefined })).toBe(false);
   });
 
+  it('is true for a custom shape with no design, which looks different turned round', () => {
+    const cellMask = { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 1, 0] as (0 | 1)[] };
+    expect(canHalfTurn({ ...linked, linkedDesignId: undefined, cellMask })).toBe(true);
+  });
+
   it('is false for half of a pair, which stands where its partner needs it', () => {
     expect(canHalfTurn({ ...linked, pairId: 'p1' })).toBe(false);
   });

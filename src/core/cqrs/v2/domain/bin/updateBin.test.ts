@@ -216,6 +216,57 @@ describe('v2 bin.update', () => {
     });
   });
 
+  describe('cell mask', () => {
+    const L_MASK = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const square = { width: gridUnits(2), depth: gridUnits(2) };
+
+    it('sets a shape and clears it with null, keeping the previous for undo', () => {
+      const layout = makeLayout({ bins: [makeBin('bin_1', square)] });
+      const set = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: L_MASK } },
+        { aggregate: layout }
+      );
+      expect(isOk(set) && set.value.event.payload.changes.cellMask).toEqual(L_MASK);
+      expect(isOk(set) && set.value.event.payload.previous.cellMask).toBeUndefined();
+
+      const shaped = makeLayout({ bins: [makeBin('bin_1', { ...square, cellMask: L_MASK })] });
+      const cleared = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: null } },
+        { aggregate: shaped }
+      );
+      expect(isOk(cleared) && 'cellMask' in cleared.value.event.payload.changes).toBe(true);
+      expect(isOk(cleared) && cleared.value.event.payload.changes.cellMask).toBeUndefined();
+    });
+
+    it('stores no shape for a mask that is not one', () => {
+      const layout = makeLayout({ bins: [makeBin('bin_1', square)] });
+      const full = { cols: 4, rows: 4, cells: new Array<0 | 1>(16).fill(1) };
+      const result = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: full } },
+        { aggregate: layout }
+      );
+      expect(isOk(result) && result.value.event.payload.changes.cellMask).toBeUndefined();
+    });
+
+    it('refuses to clear a shape where the whole rectangle would meet another bin', () => {
+      const layout = makeLayout({
+        bins: [
+          makeBin('bin_1', { ...square, cellMask: L_MASK }),
+          makeBin('in_notch', { x: gridUnits(1), y: gridUnits(1) }),
+        ],
+      });
+      const result = updateBin.handle(
+        { id: 'bin_1', updates: { cellMask: null } },
+        { aggregate: layout }
+      );
+      expect(isOk(result)).toBe(false);
+    });
+  });
+
   describe('slant', () => {
     const SLANT = { angleDeg: 40, side: 'back' as const, endSupport: true };
 

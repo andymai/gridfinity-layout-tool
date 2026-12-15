@@ -268,6 +268,32 @@ describe('resolveBinMarginOverhang', () => {
   });
 });
 
+describe('a custom shape', () => {
+  const bp = baseplate({ paddingLeft: mm(3), paddingFront: mm(2), overTile: true });
+  const cellMask = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+  const shaped = { ...bin(0, 0, 2, 2, true), cellMask };
+
+  it('takes no overhang, as the generator builds none on one', () => {
+    expect(resolveBinOverhang(shaped, DRAWER, bp)).toBeNull();
+    expect(
+      resolveBinOverhang(
+        { ...shaped, overhang: { left: 2, right: 0, front: 0, back: 0 } },
+        DRAWER,
+        bp
+      )
+    ).toBeNull();
+    expect(binCanExtendToMargin(shaped, DRAWER, bp)).toBe(false);
+  });
+
+  it('takes one again once the footprint no longer fits the mask', () => {
+    expect(resolveBinOverhang({ ...shaped, width: gridUnits(3) }, DRAWER, bp)?.left).toBe(3);
+  });
+});
+
 describe('binTouchesDrawerEdge', () => {
   it('is true on any drawer edge, padded or not, and false inside', () => {
     expect(binTouchesDrawerEdge(bin(0, 1, 1, 1), DRAWER)).toBe(true);

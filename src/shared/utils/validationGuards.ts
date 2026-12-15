@@ -35,6 +35,8 @@ export interface BinShape {
   linkedDesignId?: string;
   pairId?: string;
   pairRole?: 'block' | 'rest';
+  halfTurned?: unknown;
+  cellMask?: unknown;
 }
 
 export interface CategoryShape {

@@ -1,5 +1,6 @@
 import { isFractional } from '@/core/constants';
 import type { Bin, OverhangConfig, SlantSide } from '@/core/types';
+import { isPartialMask } from './cellMask';
 
 const EPS = 1e-6;
 
@@ -69,15 +70,15 @@ export function oppositeSide(side: SlantSide): SlantSide {
 }
 
 /**
- * Whether a bin can stand half a turn from its footprint. Only a linked bin has
- * a design that looks different turned round. A pair stands where its partner
+ * Whether a bin can stand half a turn from its footprint. Only a linked bin or
+ * a custom shape looks different turned round. A pair stands where its partner
  * needs it, and a half-unit footprint's whole feet would land off the grid.
  */
 export function canHalfTurn(
-  bin: Pick<Bin, 'linkedDesignId' | 'pairId' | 'width' | 'depth'>
+  bin: Pick<Bin, 'linkedDesignId' | 'pairId' | 'width' | 'depth' | 'cellMask'>
 ): boolean {
   return (
-    bin.linkedDesignId !== undefined &&
+    (bin.linkedDesignId !== undefined || isPartialMask(bin.cellMask)) &&
     bin.pairId === undefined &&
     !isFractional(bin.width) &&
     !isFractional(bin.depth)

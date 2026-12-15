@@ -13,6 +13,7 @@
 
 import type {
   Bin,
+  BinCellMask,
   BlockingInfo,
   DesignId,
   HeightUnits,
@@ -33,6 +34,7 @@ import {
   heightUnits,
 } from '@/core/types';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { footprintRects, type Footprint } from './binShape';
 import { footprintsOverlap } from './collision';
 import { placedSlant, slantConflicts } from './placedSlant';
 import type { RestingStack } from './restingStack';
@@ -53,7 +55,7 @@ function blockingInfoFor(bin: Bin, layers: Layout['layers']): BlockingInfo {
  * or on clearance is shown and fixed in the editor, not refused or stashed.
  */
 export function canPlaceFootprint(
-  rect: Rect,
+  rect: Rect & Pick<Footprint, 'cellMask' | 'halfTurned'>,
   layerId: LayerId,
   layout: Layout,
   excludeBinId?: BinId,
@@ -83,7 +85,7 @@ export function canPlaceFootprint(
   return { valid: true };
 }
 
-export function insideDrawer(rect: Rect, layout: Layout): ValidationResult {
+export function insideDrawer(rect: Footprint, layout: Layout): ValidationResult {
   const { drawer } = layout;
 
   // Bounds check
@@ -102,6 +104,7 @@ export function insideDrawer(rect: Rect, layout: Layout): ValidationResult {
   // interaction — draw, drag, resize, staging drop, paint, fill, import.
   // The outline is read through the shared grid↔perimeter frame so a
   // placeable cell here is exactly a socket the printed plate keeps.
+  // A custom shape needs only its own cells inside the outline.
   const frameOutline = drawerFrameOutline(
     drawer,
     layout.baseplateParams,
@@ -110,7 +113,9 @@ export function insideDrawer(rect: Rect, layout: Layout): ValidationResult {
   );
   if (
     frameOutline !== undefined &&
-    !isFootprintInsideOutline(rect, frameOutline, layout.gridUnitMm, effectiveGridUnitMmY(layout))
+    !footprintRects(rect).every((r) =>
+      isFootprintInsideOutline(r, frameOutline, layout.gridUnitMm, effectiveGridUnitMmY(layout))
+    )
   ) {
     return { valid: false, reason: 'outside_drawer' };
   }
@@ -136,6 +141,7 @@ export function canPlaceBin(
     linkedDesignId?: DesignId;
     slant?: SlantConfig;
     halfTurned?: boolean;
+    cellMask?: BinCellMask;
     extendToMargin?: boolean;
     marginTaper?: Bin['marginTaper'];
     /** Inherited only while the footprint stays put: a move or resize drops it. */
@@ -146,13 +152,11 @@ export function canPlaceBin(
   excludeBinId?: BinId,
   excludeBinIds?: Set<BinId>
 ): ValidationResult {
-  const footprint = canPlaceFootprint(rect, layerId, layout, excludeBinId, excludeBinIds);
-  if (!footprint.valid) return footprint;
-
   const { drawer, layers, bins } = layout;
 
   // A caller moving or resizing an existing bin usually passes only the new
-  // footprint and height; the bin's clearance, linked rise and slant travel with it.
+  // footprint and height; the bin's clearance, linked rise, slant and shape
+  // travel with it. A shape lapses where the new footprint no longer fits it.
   const existing = excludeBinId !== undefined ? bins.find((b) => b.id === excludeBinId) : undefined;
   const inherit = <
     K extends
@@ -160,11 +164,21 @@ export function canPlaceBin(
       | 'linkedDesignId'
       | 'slant'
       | 'halfTurned'
+      | 'cellMask'
       | 'extendToMargin'
       | 'marginTaper',
   >(
     key: K
   ): Bin[K] => (key in rect ? rect[key] : existing?.[key]) as Bin[K];
+
+  const footprint = canPlaceFootprint(
+    { ...rect, halfTurned: inherit('halfTurned'), cellMask: inherit('cellMask') },
+    layerId,
+    layout,
+    excludeBinId,
+    excludeBinIds
+  );
+  if (!footprint.valid) return footprint;
   const testBin: Bin = {
     id: excludeBinId ?? toBinId('__test__'),
     layerId,
@@ -177,6 +191,7 @@ export function canPlaceBin(
     linkedDesignId: inherit('linkedDesignId'),
     slant: inherit('slant'),
     halfTurned: inherit('halfTurned'),
+    cellMask: inherit('cellMask'),
     extendToMargin: inherit('extendToMargin'),
     marginTaper: inherit('marginTaper'),
     overhang:
@@ -295,6 +310,8 @@ export function maxPlaceableHeight(
             ? heightUnits(Math.max(0, total - height))
             : bin.clearanceHeight,
         linkedDesignId: bin.linkedDesignId,
+        halfTurned: bin.halfTurned,
+        cellMask: bin.cellMask,
       },
       bin.layerId,
       layout,
