@@ -65,6 +65,116 @@ describe('createTypeMeasurer', () => {
   });
 });
 
+describe('planTypeBlock fixed size on a short host', () => {
+  // Two lines at the floor are too tall for this host, and one line fits.
+  const tab = { width: 40, depth: 8 };
+  const fixed = (minFontSize: number) =>
+    planTypeBlock(
+      {
+        text: 'M4 SCREWS',
+        style: { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed', fixedSize: 9, minFontSize },
+        host: tab,
+      },
+      measurer
+    );
+
+  it('shrinks the one-line form when the wrapped form cannot reach the floor', () => {
+    const result = fixed(3.5);
+    expect(result).not.toBeNull();
+    expect(result?.lines).toHaveLength(1);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(3.5);
+  });
+
+  it('keeps the wrapped form when it fits larger than one line', () => {
+    const result = planTypeBlock(
+      {
+        text: 'M4 SCREWS',
+        style: { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed', fixedSize: 9, minFontSize: 2 },
+        host: { width: 14, depth: 30 },
+      },
+      measurer
+    );
+    expect(result?.wrapped).toBe(true);
+  });
+
+  it('wraps again at a smaller size when the wanted size needs too many lines', () => {
+    const at = (fixedSize: number, minFontSize: number) =>
+      planTypeBlock(
+        {
+          text: 'PHILLIPS PAN HEAD SCREWS',
+          style: { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed', fixedSize, minFontSize },
+          host: { width: 30, depth: 20 },
+        },
+        measurer
+      );
+    expect(at(3, 3)?.wrapped).toBe(true);
+    expect(at(9, 9)).toBeNull();
+    const result = at(9, 3);
+    expect(result?.wrapped).toBe(true);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('planTypeBlock fixed size that fits one line at the floor', () => {
+  it('breaks the lines at a size above the one-line fit, where two lines fit larger', () => {
+    const at = (fixedSize: number, minFontSize: number) =>
+      planTypeBlock(
+        {
+          text: 'M3 M4 M5 M6',
+          style: {
+            ...DEFAULT_TEXT_STYLE_DEFAULTS,
+            font: 'jetbrains-mono',
+            sizeMode: 'fixed',
+            fixedSize,
+            minFontSize,
+          },
+          host: { width: 24, depth: 20 },
+        },
+        measurer
+      );
+    const oneLine = at(3, 3);
+    expect(oneLine?.wrapped).toBe(false);
+    const twoLines = at(6, 6);
+    expect(twoLines?.lines).toHaveLength(2);
+    const result = at(9, 3);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(6);
+  });
+
+  const onShortHost = (fixedSize: number) =>
+    planTypeBlock(
+      {
+        text: 'M3 M4 M5 M6',
+        style: {
+          ...DEFAULT_TEXT_STYLE_DEFAULTS,
+          font: 'jetbrains-mono',
+          sizeMode: 'fixed',
+          fixedSize,
+          minFontSize: 3,
+        },
+        host: { width: 24, depth: 14 },
+      },
+      measurer
+    );
+
+  it('finds the two-line fit under a request far past it', () => {
+    const twoLines = onShortHost(5);
+    expect(twoLines?.lines).toHaveLength(2);
+    expect(twoLines?.fontSize).toBe(5);
+    const result = onShortHost(40);
+    expect(result?.lines).toHaveLength(2);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(5);
+  });
+
+  it('never prints smaller for a larger request', () => {
+    const sizes = [3, 4, 5, 6, 8, 12, 20, 40].map((size) => onShortHost(size)?.fontSize ?? 0);
+    // The size search stops within 0.01 mm, so two shrunk sizes can differ by that much.
+    for (let i = 1; i < sizes.length; i++) {
+      expect(sizes[i]).toBeGreaterThanOrEqual(sizes[i - 1] - 0.01);
+    }
+    expect(sizes[sizes.length - 1]).toBeGreaterThan(5.3);
+  });
+});
+
 describe('planTypeBlock anchoring', () => {
   it('flushes the INK to the margin on a bottom-left anchor, not the advance box', () => {
     const result = plan('HEX', {

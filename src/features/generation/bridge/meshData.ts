@@ -80,11 +80,23 @@ export interface TypeStem {
   readonly minStemMm: number;
   /** The rendered size that produced it, so the panel can say how far to go. */
   readonly fontSizeMm: number;
+  /** The largest size one line can take in that caption's host, in mm. */
+  readonly roomMm?: number;
+  /** The smallest such room over every host with a caption: the stroke fix must not raise the smallest size past it. */
+  readonly minRoomMm?: number;
+  /** That caption already fills its host, so a larger size cannot reach it. */
+  readonly atRoom?: true;
+  /** The tab depth at which the build, with the size limit raised, renders that caption one stroke-fix step larger. */
+  readonly deeperTabMm?: number;
 }
 
 export interface LabelTextOverflow {
   readonly scope: 'compartment' | 'row';
   readonly index: number;
+  /** The tab cannot hold one line at the smallest size, whatever the caption's length. */
+  readonly tooShort?: true;
+  /** The tab depth at which this caption fits, when a deeper tab holds it. */
+  readonly fitsAtDepthMm?: number;
 }
 
 /** One swappable label plate, meshed in plate-local coords. */

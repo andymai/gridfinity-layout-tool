@@ -14,7 +14,10 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
-import { minPrintableStemMm } from '@/shared/utils/typePlan';
+import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
+import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
+import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
+import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   matchTextPreset,
@@ -35,14 +38,10 @@ import type {
 } from '@/features/bin-designer/types';
 
 /**
- * How much to grow the type when neither a heavier cut nor open tracking is
- * available. Enough to clear the threshold in one step from any size that trips
- * it, rather than leaving the user to press the button repeatedly.
+ * Which move the one-click fix will make, so the button can name it. Null when
+ * no move is left: the caption fills a host that cannot grow.
  */
-const STEM_FIX_GROWTH = 1.5;
-
-/** Which move the one-click fix will make, so the button can name it. */
-export type StemFixAction = 'bold' | 'tracking' | 'size';
+export type StemFixAction = 'bold' | 'tracking' | 'size' | 'deeperTabs' | null;
 
 /** Shown only while the design carries no caption of its own. */
 const SPECIMEN_SAMPLE = 'M3 HEX NUTS\nDIN 934';
@@ -59,19 +58,37 @@ export const TYPE_BOUNDS = {
 
 export function useTypeSection() {
   const t = useTranslation();
-  const { textDefaults, setTextDefaults, typeStem, surfaceText, compartmentTexts } =
-    useDesignerStore(
-      useShallow((s) => ({
-        textDefaults: s.params.textDefaults,
-        setTextDefaults: s.setTextDefaults,
-        surfaceText: s.params.surfaceText,
-        compartmentTexts: s.params.compartments.compartmentTexts,
-        // Measured by the worker against the sizes it actually rendered; the
-        // panel cannot compute it, because the binding size depends on host
-        // boxes only the generator knows.
-        typeStem: s.generation.mesh?.typeStem,
-      }))
-    );
+  const {
+    textDefaults,
+    setTextDefaults,
+    label,
+    updateLabel,
+    startTransaction,
+    commitTransaction,
+    typeStem,
+    reportStale,
+    surfaceText,
+    compartmentTexts,
+  } = useDesignerStore(
+    useShallow((s) => ({
+      textDefaults: s.params.textDefaults,
+      setTextDefaults: s.setTextDefaults,
+      label: s.params.label,
+      updateLabel: s.updateLabel,
+      startTransaction: s.startTransaction,
+      commitTransaction: s.commitTransaction,
+      surfaceText: s.params.surfaceText,
+      compartmentTexts: s.params.compartments.compartmentTexts,
+      // Measured by the worker against the sizes it actually rendered; the
+      // panel cannot compute it, because the binding size depends on host
+      // boxes only the generator knows.
+      typeStem: s.generation.mesh?.typeStem,
+      // The measurement belongs to the last finished build, which an edit that
+      // has not built yet makes stale, so a fix that reads it waits.
+      reportStale:
+        s.generation.status !== 'complete' || s.generation.builtEpoch !== s.generation.epoch,
+    }))
+  );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const stemWarning = useMemo(() => {
     if (typeStem === undefined) return null;
@@ -138,14 +155,23 @@ export function useTypeSection() {
    * same family is the least invasive fix, because it thickens the strokes
    * without moving a single caption. Opening tracking is next: it keeps the
    * size the user chose and only stops adjacent letters merging. Growing the
-   * type is last, because that is the one change that can push a caption out
-   * of the space it was fitted to.
+   * type is last. A caption that already fills its host cannot grow, so a
+   * deeper tab gives it room, and a wall caption has no move left.
    */
+  // A measurement from a build of an earlier depth must not offer a shallower one.
+  const deeperTabMm =
+    typeStem?.deeperTabMm !== undefined && typeStem.deeperTabMm > label.depth
+      ? typeStem.deeperTabMm
+      : undefined;
   const stemFixAction: StemFixAction = TEXT_FONT_BOLD_OF[textDefaults.font]
     ? 'bold'
     : !textDefaults.autoTracking
       ? 'tracking'
-      : 'size';
+      : typeStem?.atRoom !== true
+        ? 'size'
+        : deeperTabMm !== undefined
+          ? 'deeperTabs'
+          : null;
 
   const fixStem = useCallback(() => {
     const bold = TEXT_FONT_BOLD_OF[textDefaults.font];
@@ -157,12 +183,57 @@ export function useTypeSection() {
       update({ autoTracking: true });
       return;
     }
+    if (typeStem?.atRoom === true) {
+      if (deeperTabMm === undefined || reportStale) return;
+      // The guard measured this depth with the same raised limit.
+      const limit = sizeLimitFor(
+        textDefaults,
+        label.textStyle,
+        STEM_FIX_GROWTH * typeStem.fontSizeMm
+      );
+      startTransaction();
+      try {
+        const { params } = useDesignerStore.getState();
+        const interiorHeightMm = labelShelfCeilingMm(
+          binDimensions(params).wallHeight,
+          params.base.stackingLip
+        );
+        updateLabel({
+          ...tabDepthPatch(params, interiorHeightMm, deeperTabMm),
+          ...(Object.keys(limit.label).length > 0
+            ? { textStyle: { ...label.textStyle, ...limit.label } }
+            : {}),
+        });
+        if (Object.keys(limit.textDefaults).length > 0) update(limit.textDefaults);
+      } finally {
+        commitTransaction();
+      }
+      return;
+    }
+    if (reportStale) return;
     const grown = Math.min(
       TYPE_BOUNDS.fixedSize.max,
       Math.max(textDefaults.fixedSize, textDefaults.minFontSize) * STEM_FIX_GROWTH
     );
-    update({ sizeMode: 'fixed', fixedSize: grown, minFontSize: grown });
-  }, [textDefaults, update]);
+    // The smallest size follows, or a fit could still settle below it. It stops
+    // at the tightest caption's room, past which that caption would drop.
+    const roomMm = typeStem?.minRoomMm;
+    const minFontSize =
+      roomMm === undefined
+        ? textDefaults.minFontSize
+        : Math.max(textDefaults.minFontSize, Math.min(grown, Math.floor(roomMm * 10) / 10));
+    update({ sizeMode: 'fixed', fixedSize: grown, minFontSize });
+  }, [
+    textDefaults,
+    typeStem,
+    deeperTabMm,
+    reportStale,
+    label,
+    update,
+    updateLabel,
+    startTransaction,
+    commitTransaction,
+  ]);
 
   return {
     t,
@@ -171,6 +242,8 @@ export function useTypeSection() {
       // Named so the button can say what it will do. "Fix it" leaves the user
       // to discover after the fact that their typeface changed.
       stemFixAction,
+      stemFixDisabled: (stemFixAction === 'deeperTabs' || stemFixAction === 'size') && reportStale,
+      deeperTabMm,
       specimenText,
       style: textDefaults,
       activePreset,

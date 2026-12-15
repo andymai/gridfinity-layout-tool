@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, InfoIcon, SegmentedControl, Select, XIcon } from '@/design-system';
 import type { SelectOption } from '@/design-system';
 import { labelPlateWidthMm } from '@/shared/constants/labelPlates';
@@ -32,6 +33,9 @@ export interface LabelTextRowModel {
   readonly value: string;
   /** The caption overflows its host and will not render. */
   readonly overflows: boolean;
+  /** The tab is too short for one line at the smallest size, however short the caption. */
+  readonly tooShort?: boolean;
+  readonly fitsDeeper?: boolean;
   /** The swappable plate this compartment hosts. Absent in text mode, and on
    *  row captions, whose full-width plate has no per-compartment size. */
   readonly plate?: {
@@ -67,9 +71,37 @@ interface LabelTextListProps {
   /** The design's one caption is blank, and each bin linked to it in the layout
    *  prints its own layout label there instead. */
   readonly layoutLabelFillsBlank?: boolean;
-  /** Raising `label.width` is the one auto-fix for an overflow; absent when the
-   *  tabs are already full width or the caption sits on a plate. */
+  /** Raising `label.width` is the fix for a caption too long for its tab;
+   *  absent when the tabs are already full width or the caption sits on a plate. */
   readonly onWiden?: () => void;
+  /** The tab depth that holds every caption a deeper tab can hold, in mm. */
+  readonly deeperTabsMm?: number;
+  readonly onDeepen?: () => void;
+  readonly deepenDisabled?: boolean;
+}
+
+function RowFix({
+  onClick,
+  disabled = false,
+  children,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      touchTarget={false}
+      disabled={disabled}
+      onClick={onClick}
+      className="shrink-0 px-0 font-medium text-accent hover:bg-transparent hover:text-accent/80"
+    >
+      {children}
+    </Button>
+  );
 }
 
 export function LabelTextList({
@@ -80,6 +112,9 @@ export function LabelTextList({
   onCommit,
   onClearAll,
   onWiden,
+  deeperTabsMm,
+  onDeepen,
+  deepenDisabled = false,
   focusIndex = null,
   onFocusChange,
   onPickOnGrid,
@@ -322,19 +357,24 @@ export function LabelTextList({
                     showNumbers ? 'pl-8' : ''
                   }`}
                 >
-                  <span className="flex-1">{t('binDesigner.labelTextTooLong')}</span>
-                  {onWiden && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      touchTarget={false}
-                      onClick={onWiden}
-                      className="shrink-0 px-0 font-medium text-accent hover:bg-transparent hover:text-accent/80"
-                    >
-                      {t('binDesigner.labelTextWidenTabs')}
-                    </Button>
-                  )}
+                  <span className="flex-1">
+                    {t(
+                      row.tooShort
+                        ? 'binDesigner.labelTextTooShort'
+                        : 'binDesigner.labelTextTooLong'
+                    )}
+                  </span>
+                  {row.tooShort
+                    ? row.fitsDeeper &&
+                      onDeepen &&
+                      deeperTabsMm !== undefined && (
+                        <RowFix onClick={onDeepen} disabled={deepenDisabled}>
+                          {t('binDesigner.labelTextDeeperTabs', { depth: deeperTabsMm })}
+                        </RowFix>
+                      )
+                    : onWiden && (
+                        <RowFix onClick={onWiden}>{t('binDesigner.labelTextWidenTabs')}</RowFix>
+                      )}
                 </p>
               )}
             </li>

@@ -253,58 +253,6 @@ export function planLabelPlateSeats(
   return seats;
 }
 
-/**
- * Which captions the build will drop for want of room, without building any
- * geometry.
- *
- * `buildTextSolid` returns null when a run overflows even at `minFontSize`, and
- * `resolveUniformTabTextSize` deliberately excludes that run from the group fit
- * rather than shrinking its neighbours — so the tab prints blank with nothing
- * left in the mesh to observe after the fact. Sharing `planLabelTabLayout` and
- * `fitTextToHost` with the build is what keeps this answer the one the build
- * will actually give.
- *
- * Text mode only: in socket mode the caption is engraved on the plate, whose
- * host is the plate face — see `planPlateTextOverflow`.
- */
-export function planTabTextOverflow(
-  params: BinParams,
-  innerW: number,
-  innerD: number,
-  wallHeight: number,
-  wallThickness: number
-): LabelTextOverflow[] {
-  if (!params.label.enabled) return [];
-  if ((params.label.mode ?? 'text') === 'socket') return [];
-
-  const layout = planLabelTabLayout(params, innerW, innerD, wallHeight, wallThickness);
-  if (!layout) return [];
-  const { dims, plannedRows, spansRows } = layout;
-
-  const scope: LabelTextOverflow['scope'] = spansRows ? 'row' : 'compartment';
-  const style = { ...params.textDefaults, ...params.label.textStyle };
-
-  // `edges: 'both'` plans a compartment at two anchors, and a lip or a divider
-  // can hide more of one shelf, so each is fitted and the compartment reported once.
-  const reported = new Set<number>();
-  const overflows: LabelTextOverflow[] = [];
-  for (const planned of plannedRows) {
-    for (const slot of planned.slots) {
-      if (!slot.text.trim() || reported.has(slot.cellId)) continue;
-      const fitted = fitTextSize({
-        text: slot.text,
-        style,
-        availW: slot.tabWidth,
-        availD: dims.tabDepth - planned.textInset,
-      });
-      if (fitted !== null) continue;
-      reported.add(slot.cellId);
-      overflows.push({ scope, index: slot.cellId });
-    }
-  }
-  return overflows;
-}
-
 function buildLabelTabsInScope(
   scope: DisposalScope,
   params: BinParams,

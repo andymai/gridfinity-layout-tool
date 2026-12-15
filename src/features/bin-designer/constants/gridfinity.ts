@@ -12,6 +12,7 @@ export { GRIDFINITY_SPEC as GRIDFINITY } from '@/shared/printSettings/gridfinity
 // The re-export above is not a local binding, so `minHeightUnits` needs its own
 // import to read the socket height it has to clear.
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { LABEL_TAB_DEPTH_MAX_MM } from '@/shared/constants/labelPlates';
 
 /** Dimension constraints for bin parameters */
 export const DESIGNER_CONSTRAINTS = {
@@ -82,7 +83,7 @@ export const DESIGNER_CONSTRAINTS = {
   // to actually retain springy contents. Runtime clamp in
   // the UI tightens the stepper to `min(50, innerD - 1)` so the tab can't
   // span past the opposite wall on small bins.
-  MAX_LABEL_TAB_DEPTH: 50, // mm
+  MAX_LABEL_TAB_DEPTH: LABEL_TAB_DEPTH_MAX_MM, // mm
   LABEL_TAB_DEPTH_STEP: 1, // mm
   MIN_LABEL_TAB_WIDTH: 10, // % of compartment column width
   MAX_LABEL_TAB_WIDTH: 100, // %
