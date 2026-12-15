@@ -462,30 +462,11 @@ describe('useDrawerSettings', () => {
     });
   });
 
-  describe('STL site toggle', () => {
-    it('toggleSTLSite toggles site enabled state', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      const initialSites = result.current.settings.stlSearchSites;
-      const firstSite = initialSites[0];
-      const initialEnabled = firstSite.enabled;
-
-      act(() => {
-        result.current.toggleSTLSite(firstSite.id);
-      });
-
-      const updatedSites = result.current.settings.stlSearchSites;
-      const updatedSite = updatedSites.find((s) => s.id === firstSite.id);
-      expect(updatedSite?.enabled).toBe(!initialEnabled);
-    });
-  });
-
   describe('settings', () => {
     it('returns settings from store', () => {
       const { result } = renderHook(() => useDrawerSettings());
 
-      expect(result.current.settings).toBeDefined();
-      expect(result.current.settings.stlSearchSites).toBeDefined();
+      expect(result.current.settings).toBe(useSettingsStore.getState().settings);
     });
 
     it('returns active layer height', () => {

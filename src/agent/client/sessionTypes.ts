@@ -117,6 +117,8 @@ export interface Exchange {
   notice: NoticeCode | null;
   /** The reader applied changes in this exchange, so asking its question again could repeat them. */
   applied: boolean;
+  /** Retry sent it again, which its trace records. */
+  retried?: true;
   traceId: string | null;
   feedback: 1 | -1 | null;
   stored: boolean;

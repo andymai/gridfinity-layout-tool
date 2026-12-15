@@ -153,13 +153,6 @@ export const SETTINGS_REGISTRY: SettingsRegistryEntry[] = [
     labelKey: 'settings.exportDestination',
     keywordsKey: 'settings.search.keywords.exportDestination',
   },
-  // Integrations
-  {
-    id: 'stl-search',
-    tabId: 'integrations',
-    labelKey: 'settings.stlSearch',
-    keywordsKey: 'settings.search.keywords.stl',
-  },
   // Labs
   {
     id: 'labs',

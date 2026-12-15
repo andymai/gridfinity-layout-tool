@@ -3,11 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FEATURE_FLAGS } from '@/core/labs';
 import type { FeatureId } from '@/core/labs';
-import {
-  DEFAULT_SETTINGS,
-  DEFAULT_STL_SEARCH_SITES,
-  START_IN_OPTIONS,
-} from '@/core/store/settings.types';
+import { DEFAULT_SETTINGS, START_IN_OPTIONS } from '@/core/store/settings.types';
 import type { UserSettings } from '@/core/store/settings.types';
 import { KERNEL_FEATURE_IDS } from '@/features/labs';
 import { SUPPORTED_LOCALES } from '@/i18n/types';
@@ -271,9 +267,6 @@ describe('the settings catalog', () => {
       ['accessibility', 'reduceMotion'],
       ['accessibility', 'highContrast'],
       ['accessibility', 'distinguishCategoriesByPattern'],
-      ['integrations', 'stlSearchSites.printables.enabled'],
-      ['integrations', 'stlSearchSites.makerworld.enabled'],
-      ['integrations', 'stlSearchSites.thangs.enabled'],
     ]);
     expect(outside.filter((entry) => isPreviewable(entry.path))).toEqual([]);
     expect(catalogEntry('measureUnit')).toMatchObject({ kind: 'enum', values: LENGTH_UNITS });
@@ -288,18 +281,6 @@ describe('the settings catalog', () => {
       previewable: false,
       valueNames: Object.fromEntries(SUPPORTED_LOCALES.map((info) => [info.code, info.nativeName])),
     });
-  });
-
-  it('holds one switch for each STL search site, by its id, under the name that the tab shows', () => {
-    const sites = SETTINGS_CATALOG.filter((entry) => entry.tab === 'integrations');
-    expect(sites.map((entry) => [entry.path, entry.kind, entry.previewable, entry.name])).toEqual(
-      DEFAULT_STL_SEARCH_SITES.map((site) => [
-        `stlSearchSites.${site.id}.enabled`,
-        'boolean',
-        false,
-        site.name,
-      ])
-    );
   });
 
   it.each([

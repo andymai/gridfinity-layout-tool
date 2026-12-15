@@ -95,7 +95,6 @@ describe('PrintModal', () => {
     useSettingsStore.setState({
       settings: {
         ...DEFAULT_SETTINGS,
-        stlSearchSites: [],
         printViewSettings: { ...DEFAULT_PRINT_VIEW_SETTINGS },
       },
     });
@@ -409,7 +408,6 @@ describe('PrintModal', () => {
       useSettingsStore.setState({
         settings: {
           ...DEFAULT_SETTINGS,
-          stlSearchSites: [],
           printViewSettings: { ...DEFAULT_PRINT_VIEW_SETTINGS, showHeader: false },
         },
       });
