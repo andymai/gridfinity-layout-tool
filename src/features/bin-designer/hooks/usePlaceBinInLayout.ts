@@ -23,7 +23,7 @@ import { STAGING_ID } from '@/core/constants';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
-import { dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
+import { dispatchSyntheticPopstate, isDesignerPath } from '@/shared/hooks/useDesignerRouting';
 import {
   loadRegistry,
   upsertRegistryEntry,
@@ -88,7 +88,10 @@ export function navigateToPlaceInLayout(design: SavedDesign): void {
   url.searchParams.set('placeBin', `${width}x${depth}x${height}`);
   url.searchParams.set('binName', design.name);
   url.searchParams.set('placeDesignId', design.id);
-  window.history.pushState(null, '', url.pathname + url.search);
+  // Off the designer's address, a layout switch just pushed the layout's own, so the
+  // planner's takes its place and one Back still returns to the design.
+  if (isDesignerPath()) window.history.pushState(null, '', url.pathname + url.search);
+  else window.history.replaceState(null, '', url.pathname + url.search);
   dispatchSyntheticPopstate();
 }
 

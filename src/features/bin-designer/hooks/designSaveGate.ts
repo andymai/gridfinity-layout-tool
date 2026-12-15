@@ -20,17 +20,22 @@ interface HeldEdit {
   readonly config: ExportFileNameConfig;
 }
 
-let flushOpenDesign: (() => void) | null = null;
+/** One for each kind of design, since each kind saves through its own hook. */
+const openDesignFlushes = new Set<() => void>();
 /** Each resolves false when its edit did not reach storage. */
 const pendingWrites = new Set<Promise<boolean>>();
 let heldEdit: HeldEdit | null = null;
 
 /** Starts a write of the open design's unsaved edit, through {@link trackDesignWrite}. */
 export function registerOpenDesignFlush(flush: () => void): () => void {
-  flushOpenDesign = flush;
+  openDesignFlushes.add(flush);
   return () => {
-    if (flushOpenDesign === flush) flushOpenDesign = null;
+    openDesignFlushes.delete(flush);
   };
+}
+
+function flushOpenDesign(): void {
+  for (const flush of openDesignFlushes) flush();
 }
 
 export function trackDesignWrite(write: Promise<boolean>): void {
@@ -48,7 +53,7 @@ export function holdUnsavedEdit(edit: HeldEdit): void {
   heldEdit = edit;
   // A designer already open on the edit retries it now; otherwise the next
   // one to open takes it.
-  flushOpenDesign?.();
+  flushOpenDesign();
 }
 
 export function takeUnsavedEdit(): HeldEdit | null {
@@ -69,7 +74,7 @@ export function takeUnsavedEdit(): HeldEdit | null {
 export async function settleDesignSaves(): Promise<boolean> {
   let saved = true;
   for (let round = 0; ; round += 1) {
-    flushOpenDesign?.();
+    flushOpenDesign();
     if (pendingWrites.size === 0) return saved;
     if (round === MAX_SETTLE_ROUNDS) return false;
     const results = await Promise.allSettled([...pendingWrites]);
@@ -80,6 +85,6 @@ export async function settleDesignSaves(): Promise<boolean> {
 /** @internal Test isolation: each test's unmount flush would otherwise land in the next. */
 export function _resetDesignSaveGate(): void {
   pendingWrites.clear();
-  flushOpenDesign = null;
+  openDesignFlushes.clear();
   heldEdit = null;
 }
