@@ -24,6 +24,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
 import { PlacementLoading } from './PlacementLoading';
+import { NewDesignBar } from '@/features/grid-editor/components/Grid/NewDesignBar';
 import { GridCanvas } from './GridCanvas';
 import { DrawerMargin, useDrawerMarginInsets } from './DrawerMargin';
 import { useOutlineOverhangInsets } from './DrawerOutlineOverlay';
@@ -88,6 +89,7 @@ export function Grid({
   const placing = useInteractionStore(
     (state) => state.placement !== null && state.placement.request.layoutId === activeLayoutId
   );
+  const newDesignDraw = useInteractionStore((state) => state.newDesignDraw);
 
   // View store - 3D preview state
   const showIsometricPreview = useViewStore((state) => state.showIsometricPreview);
@@ -337,6 +339,7 @@ export function Grid({
               <LazyPlacementBar />
             </Suspense>
           )}
+          {newDesignDraw && <NewDesignBar />}
 
           {/* Grid container with scroll - click background to deselect */}
           <div

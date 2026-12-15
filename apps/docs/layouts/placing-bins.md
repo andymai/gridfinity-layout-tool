@@ -229,6 +229,8 @@ To put in one bin, drag the design onto the grid and let go where you want it. I
 
 In the bin designer, <Ui k="binDesigner.addToLayout.button" /> opens the same ghost for the open design.
 
+To make a new custom bin in one step, click the first card, <Ui k="binDesigner.newDesign" />. The bar above the grid says <Ui k="designLinking.tray.newDesignHint" /> Drag over empty cells, or click one cell. The app adds a bin of that size and opens the bin designer on a new design that is linked to the bin. Click Back in the designer to return to the layout. If the spot is blocked, no bin is added, and you can drag again. To cancel, press Esc or click <Ui k="common.cancel" />. When you have no saved designs, the <Ui k="binDesigner.newDesign" /> button does the same.
+
 To give a bin that is already on the grid a design, drag the design onto that bin and let go. The bin must have no design yet, and the width and depth of the design, or the two swapped. If the bin has another size, the bar above the grid says so, and nothing links. To undo the link, click <Ui k="common.undo" /> in the message that follows.
 
 You can also right-click the bin and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.

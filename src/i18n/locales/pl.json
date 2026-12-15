@@ -3654,6 +3654,7 @@
   "designLinking.tray.noMatch": "Żaden projekt nie pasuje do \"{query}\".",
   "designLinking.tray.loadFailed": "Nie udało się wczytać twoich projektów.",
   "designLinking.tray.browseCommunity": "Przeglądaj projekty społeczności",
+  "designLinking.tray.newDesignHint": "Przeciągnij po pustych komórkach, aby ustalić rozmiar nowego binu. Esc anuluje.",
   "designLinking.tray.noRoom": "Na tej warstwie nie ma wolnego miejsca dla \"{name}\".",
   "designLinking.designerUpdated.title": "Kreator zaktualizowany",
   "designLinking.inspector.clickToEdit": "Kliknij, aby otworzyć w kreatorze",

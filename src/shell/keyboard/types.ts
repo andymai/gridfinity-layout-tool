@@ -36,6 +36,7 @@ export interface KeyboardContext {
 
   setInteraction: (interaction: null) => void;
   setPaintSize: (size: null) => void;
+  cancelNewDesignDraw: () => void;
 
   // View
   zoomIn: () => void;

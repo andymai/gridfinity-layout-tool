@@ -86,6 +86,9 @@ interface InteractionState {
   /** A design waiting to go onto the grid: a ghost follows the pointer, and each click drops a bin. */
   placement: Placement | null;
 
+  newDesignDraw: boolean;
+  newDesignBinId: BinId | null;
+
   // Keyboard modes
   keyboardDragMode: boolean;
   keyboardResizeMode: boolean;
@@ -116,6 +119,11 @@ interface InteractionActions {
   recordPlacementDrop: (binId: BinId, ghost: PlacementGhost) => void;
   endPlacement: () => void;
 
+  armNewDesignDraw: () => void;
+  cancelNewDesignDraw: () => void;
+  recordNewDesignBin: (binId: BinId) => void;
+  takeNewDesignBin: () => BinId | null;
+
   // Keyboard modes
   setKeyboardDragMode: (enabled: boolean) => void;
   setKeyboardResizeMode: (enabled: boolean) => void;
@@ -132,6 +140,8 @@ export const INITIAL_INTERACTION_STATE = {
   paintSize: null as PaintSize | null,
   paintSlant: null as SlantConfig | null,
   placement: null as Placement | null,
+  newDesignDraw: false,
+  newDesignBinId: null as BinId | null,
   keyboardDragMode: false,
   keyboardResizeMode: false,
   liveMessage: null as string | null,
@@ -160,14 +170,18 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
 
   setPaintSize: (size) => {
     if (size !== null) reportPlacement(get().placement);
-    set(size !== null ? { paintSize: size, placement: null } : { paintSize: null });
+    set(
+      size !== null
+        ? { paintSize: size, placement: null, newDesignDraw: false }
+        : { paintSize: null }
+    );
   },
   togglePaintSize: (size) => {
     reportPlacement(get().placement);
     set((state) => ({
       paintSize:
         state.paintSize?.width === size.width && state.paintSize.depth === size.depth ? null : size,
-      ...(state.paintSize === null ? { placement: null } : {}),
+      ...(state.paintSize === null ? { placement: null, newDesignDraw: false } : {}),
     }));
   },
 
@@ -183,6 +197,7 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
         ...(options?.drag === true ? { drag: true } : {}),
       },
       paintSize: null,
+      newDesignDraw: false,
     });
   },
   endPlacementDrag: () =>
@@ -225,6 +240,18 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
   endPlacement: () => {
     reportPlacement(get().placement);
     set({ placement: null });
+  },
+
+  armNewDesignDraw: () => {
+    reportPlacement(get().placement);
+    set({ newDesignDraw: true, paintSize: null, placement: null });
+  },
+  cancelNewDesignDraw: () => set({ newDesignDraw: false }),
+  recordNewDesignBin: (binId) => set({ newDesignDraw: false, newDesignBinId: binId }),
+  takeNewDesignBin: () => {
+    const id = get().newDesignBinId;
+    if (id !== null) set({ newDesignBinId: null });
+    return id;
   },
 
   // Keyboard mode actions

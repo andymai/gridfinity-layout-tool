@@ -139,10 +139,11 @@ export function useKeyboard({ disabled = false }: UseKeyboardOptions = {}) {
     }))
   );
 
-  const { setInteraction, setPaintSize } = useInteractionStore(
+  const { setInteraction, setPaintSize, cancelNewDesignDraw } = useInteractionStore(
     useShallow((state) => ({
       setInteraction: state.setInteraction,
       setPaintSize: state.setPaintSize,
+      cancelNewDesignDraw: state.cancelNewDesignDraw,
     }))
   );
 
@@ -196,6 +197,7 @@ export function useKeyboard({ disabled = false }: UseKeyboardOptions = {}) {
         showQuickLabel,
         setInteraction,
         setPaintSize,
+        cancelNewDesignDraw,
         zoomIn,
         zoomOut,
         setShowLayoutManager,
@@ -232,6 +234,7 @@ export function useKeyboard({ disabled = false }: UseKeyboardOptions = {}) {
       setFocusedBin,
       setInteraction,
       setPaintSize,
+      cancelNewDesignDraw,
       handleNavigationKey,
       activeLayerId,
       setActiveLayer,

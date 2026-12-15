@@ -6806,6 +6806,7 @@ const en: Record<string, string> = {
   'designLinking.tray.noMatch': 'No design matches "{query}".',
   'designLinking.tray.loadFailed': 'Your designs could not load.',
   'designLinking.tray.browseCommunity': 'Browse community designs',
+  'designLinking.tray.newDesignHint': 'Drag over empty cells to size the new bin. Esc cancels.',
   'designLinking.tray.noRoom': 'No free spot for "{name}" on this layer.',
   'designLinking.designerUpdated.title': 'Designer updated',
   'designLinking.designerUpdated.description':

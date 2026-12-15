@@ -363,6 +363,18 @@ describe('useKeyboard', () => {
       expect(useInteractionStore.getState().paintSize).toBeNull();
     });
 
+    it('disarms the new design draw on Escape', () => {
+      useInteractionStore.getState().armNewDesignDraw();
+
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey('Escape');
+      });
+
+      expect(useInteractionStore.getState().newDesignDraw).toBe(false);
+    });
+
     it('clears interaction on Escape', () => {
       useInteractionStore.getState().setInteraction({
         type: 'draw',

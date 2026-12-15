@@ -3654,6 +3654,7 @@
   "designLinking.tray.noMatch": "Жоден дизайн не відповідає \"{query}\".",
   "designLinking.tray.loadFailed": "Не вдалося завантажити ваші дизайни.",
   "designLinking.tray.browseCommunity": "Переглянути дизайни спільноти",
+  "designLinking.tray.newDesignHint": "Проведіть по порожніх клітинках, щоб задати розмір нового контейнера. Esc скасовує.",
   "designLinking.tray.noRoom": "На цьому шарі немає вільного місця для \"{name}\".",
   "designLinking.designerUpdated.title": "Дизайнер оновлено",
   "designLinking.inspector.clickToEdit": "Натисніть, щоб відкрити в дизайнері",

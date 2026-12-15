@@ -3540,6 +3540,7 @@
   "designLinking.tray.noMatch": "Ningún diseño coincide con \"{query}\".",
   "designLinking.tray.loadFailed": "No se pudieron cargar tus diseños.",
   "designLinking.tray.browseCommunity": "Explorar diseños de la comunidad",
+  "designLinking.tray.newDesignHint": "Arrastra sobre celdas vacías para dar tamaño al nuevo contenedor. Esc cancela.",
   "designLinking.tray.noRoom": "No hay espacio libre para \"{name}\" en esta capa.",
   "designLinking.designerUpdated.title": "Diseñador actualizado",
   "designLinking.inspector.clickToEdit": "Clic para abrir en diseñador",

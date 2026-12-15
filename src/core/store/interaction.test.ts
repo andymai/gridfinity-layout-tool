@@ -290,4 +290,64 @@ describe('interaction store', () => {
       expect(getState().placement).toBeNull();
     });
   });
+
+  describe('new design draw', () => {
+    const request = {
+      source: 'tray' as const,
+      layoutId: null,
+      name: 'Deep tray',
+      height: heightUnits(3),
+    };
+    const ghost = { x: gridUnits(1), y: gridUnits(2), width: gridUnits(2), depth: gridUnits(1) };
+
+    it('starts disarmed with no recorded bin', () => {
+      expect(getState().newDesignDraw).toBe(false);
+      expect(getState().newDesignBinId).toBeNull();
+    });
+
+    it('arming clears the paint size and ends placement', () => {
+      getState().setPaintSize({ width: 2, depth: 2 });
+      getState().armNewDesignDraw();
+      expect(getState().newDesignDraw).toBe(true);
+      expect(getState().paintSize).toBeNull();
+
+      getState().cancelNewDesignDraw();
+      getState().startPlacement(request, ghost);
+      getState().armNewDesignDraw();
+      expect(getState().newDesignDraw).toBe(true);
+      expect(getState().placement).toBeNull();
+    });
+
+    it('a paint size disarms the draw', () => {
+      getState().armNewDesignDraw();
+      getState().setPaintSize({ width: 1, depth: 1 });
+      expect(getState().newDesignDraw).toBe(false);
+
+      getState().armNewDesignDraw();
+      getState().togglePaintSize({ width: 1, depth: 1 });
+      expect(getState().newDesignDraw).toBe(false);
+    });
+
+    it('placement mode disarms the draw', () => {
+      getState().armNewDesignDraw();
+      getState().startPlacement(request, ghost);
+      expect(getState().newDesignDraw).toBe(false);
+    });
+
+    it('records the drawn bin, disarms, and hands the id out once', () => {
+      getState().armNewDesignDraw();
+      getState().recordNewDesignBin(binId('drawn'));
+      expect(getState().newDesignDraw).toBe(false);
+      expect(getState().newDesignBinId).toBe('drawn');
+      expect(getState().takeNewDesignBin()).toBe('drawn');
+      expect(getState().takeNewDesignBin()).toBeNull();
+      expect(getState().newDesignBinId).toBeNull();
+    });
+
+    it('cancel disarms the draw', () => {
+      getState().armNewDesignDraw();
+      getState().cancelNewDesignDraw();
+      expect(getState().newDesignDraw).toBe(false);
+    });
+  });
 });

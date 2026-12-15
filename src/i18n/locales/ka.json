@@ -5368,6 +5368,7 @@
   "designLinking.tray.noMatch": "\"{query}\"-ს არცერთი დიზაინი არ ემთხვევა.",
   "designLinking.tray.loadFailed": "თქვენი დიზაინების ჩატვირთვა ვერ მოხერხდა.",
   "designLinking.tray.browseCommunity": "საზოგადოების დიზაინების დათვალიერება",
+  "designLinking.tray.newDesignHint": "გადაათრიეთ ცარიელ უჯრებზე ახალი ყუთის ზომის დასაყენებლად. Esc აუქმებს.",
   "designLinking.tray.noRoom": "ამ ფენაზე \"{name}\"-ისთვის თავისუფალი ადგილი არ არის.",
   "designLinking.designerUpdated.title": "დიზაინერი განახლდა",
   "designLinking.designerUpdated.description": "დიზაინერში „{name}“-ის ზომები ყუთის ახალ ზომას შეუსაბამდა. ცვლილებების გადახედვა დიზაინერში შეგიძლიათ.",

@@ -3597,6 +3597,7 @@
   "designLinking.tray.noMatch": "Hledání \"{query}\" neodpovídá žádný návrh.",
   "designLinking.tray.loadFailed": "Tvoje návrhy se nepodařilo načíst.",
   "designLinking.tray.browseCommunity": "Procházet návrhy komunity",
+  "designLinking.tray.newDesignHint": "Táhněte přes prázdné buňky a určete velikost nového binu. Esc zruší.",
   "designLinking.tray.noRoom": "Pro \"{name}\" není v této vrstvě volné místo.",
   "designLinking.designerUpdated.title": "Návrhář aktualizován",
   "designLinking.inspector.clickToEdit": "Klikni pro otevření v návrháři",

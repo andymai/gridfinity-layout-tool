@@ -3483,6 +3483,7 @@
   "designLinking.tray.noMatch": "「{query}」に一致するデザインはありません。",
   "designLinking.tray.loadFailed": "デザインを読み込めませんでした。",
   "designLinking.tray.browseCommunity": "コミュニティのデザインを見る",
+  "designLinking.tray.newDesignHint": "空いているセルをドラッグして新しいビンのサイズを決めます。Escでキャンセル。",
   "designLinking.tray.noRoom": "このレイヤーには「{name}」を置く空きがありません。",
   "designLinking.designerUpdated.title": "デザイナーが更新されました",
   "designLinking.inspector.clickToEdit": "クリックでデザイナーを開く",
