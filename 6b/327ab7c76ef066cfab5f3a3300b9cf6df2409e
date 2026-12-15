@@ -1,0 +1,32 @@
+src/shared/events/revealBin.ts
+  s_c6f74ba3ee2837::t_78e419f585e203 28-29,31-35
+src/shell/layouts/LayoutStrip.test.tsx
+  s_c6f74ba3ee2837::t_76df434e6b9cb0 144,146-162,167
+  s_c6f74ba3ee2837::t_c612c41e6dbb66 10,13-24,46-47,102-143,145,163-166,168-172
+src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  s_c6f74ba3ee2837::t_558cefd72f2e9b 18,212
+src/shell/layouts/LayoutStrip.tsx
+  s_c6f74ba3ee2837::t_76df434e6b9cb0 73-78
+  s_c6f74ba3ee2837::t_7f08e6e4fab2fc 1,7,11,42-72,79-83,85-107
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_6cabf04b6f1470 12,416-444
+  s_c6f74ba3ee2837::t_b43b9d1e07a494 445-446
+src/shared/events/revealBin.test.ts
+  s_c6f74ba3ee2837::t_457b478fbe68f6 30-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6b327ab7c76ef066cfab5f3a3300b9cf6df2409e",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
