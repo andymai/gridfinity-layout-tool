@@ -2199,12 +2199,6 @@ const en: Record<string, string> = {
 
   // 3D Preview
 
-  // STL Search
-  'stlSearch.findSTL': 'Find STL',
-  'stlSearch.findOnSite': 'Find on {site}',
-  'stlSearch.searchFor': 'Search for {width}×{depth} bin',
-  'stlSearch.searchForSplit': 'Search for split bin generators',
-
   // Shared Export Dialog
   'export.format': 'Format',
   'export.fileName': 'File name',

@@ -23,7 +23,6 @@ import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { ExtendToMarginToggle } from '../ExtendToMarginToggle';
 import { ExpandedFootprint } from '../ExpandedFootprint';
 import { BinSlantSection } from '../BinSlantSection';
-import { STLSearchDropdown } from '@/shared/components/STLSearchDropdown';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
@@ -427,19 +426,6 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             variant={variant}
           />
         )}
-
-        {/* Find STL */}
-        <STLSearchDropdown
-          width={bin.width}
-          depth={bin.depth}
-          variant="button"
-          needsSplit={
-            constraints.maxGridUnits.keptWhole !== undefined ||
-            bin.width > constraints.maxGridUnits.width ||
-            bin.depth > constraints.maxGridUnits.depth
-          }
-          className="w-full justify-center py-2 rounded-lg bg-surface-elevated/50 hover:bg-surface-hover border border-stroke-subtle"
-        />
 
         {/* Linked Design */}
         <Suspense fallback={null}>

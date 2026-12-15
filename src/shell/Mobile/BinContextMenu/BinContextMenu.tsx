@@ -11,13 +11,11 @@ import { useMutations } from '@/shared/contexts';
 import { useResponsive, useExpandToFit } from '@/shared/hooks';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
 import { planBinRotation, getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
-import { useBinBedCapacity } from '@/shared/hooks/useBinBedCapacity';
 import {
   ContextMenuContainer,
   ContextMenuItem,
   ContextMenuDivider,
 } from '@/shared/components/ContextMenu';
-import { STLSearchDropdown } from '@/shared/components/STLSearchDropdown';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { findBinById } from '@/shared/utils/entity';
 import { isErr, isOk, getUserMessage } from '@/core/result';
@@ -58,7 +56,6 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { menuRef } = useContextMenu();
 
   const layout = useLayoutStore((state) => state.layout);
-  const bedCapacityFor = useBinBedCapacity();
   const { deleteBin, moveBinToStaging, moveBinFromStaging, duplicateBin, updateBin } =
     useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
@@ -170,11 +167,6 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   // On desktop, hide rotate for stash bins since the hover rotate button is available.
   // On mobile, the context menu is the only way to rotate stash bins.
   const showRotate = locationContext.canRotate && !(isInStash && isDesktop);
-
-  // Larger than the bed for STL search, whether or not its design splits it.
-  const maxGrid = bedCapacityFor(bin);
-  const needsSplit =
-    maxGrid.keptWhole !== undefined || bin.width > maxGrid.width || bin.depth > maxGrid.depth;
 
   return (
     <ContextMenuContainer
@@ -362,14 +354,6 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
             )}
           </div>
         )}
-
-        <STLSearchDropdown
-          width={bin.width}
-          depth={bin.depth}
-          variant="menu-item"
-          onClose={onClose}
-          needsSplit={needsSplit}
-        />
 
         <ContextMenuDivider />
 
