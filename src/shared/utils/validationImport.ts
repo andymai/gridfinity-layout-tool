@@ -241,9 +241,17 @@ export function validateImport(data: unknown): ImportValidationResult {
     errors: [],
     layout: normalizeDrawerOutline({
       ...typedLayout,
-      bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields))],
+      bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields).map(withCheckedShape))],
     }),
   };
+}
+
+/** A malformed shape reads as the bin's rectangle, as placement checked it. */
+function withCheckedShape(bin: Bin): Bin {
+  if (!('cellMask' in bin)) return bin;
+  const { cellMask: raw, ...rest } = bin;
+  const cellMask = wellFormedCellMask(raw);
+  return cellMask ? { ...rest, cellMask } : rest;
 }
 
 /**

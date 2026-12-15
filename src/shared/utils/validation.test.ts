@@ -560,6 +560,23 @@ describe('a shaped bin on import', () => {
     const shaped = broken.layout.bins.find((b) => b.id === 'shaped');
     expect(shaped && 'cellMask' in shaped).toBe(false);
   });
+
+  it.each([null, {}, { cols: 4, rows: 4, cells: [1, 0] }, 'L'])(
+    'returns a malformed mask %j as no mask, so a later edit reads a rectangle',
+    (cellMask) => {
+      const layout = createTestLayout();
+      layout.bins = [createTestBin({ id: binId('shaped'), cellMask: cellMask as typeof L_MASK })];
+      const result = validateImport(layout);
+      if (!result.valid) throw new Error('expected the import to pass');
+      expect('cellMask' in result.layout.bins[0]).toBe(false);
+    }
+  );
+
+  it('returns a good mask as it came', () => {
+    const result = validateImport(withBinInNotch(L_MASK));
+    if (!result.valid) throw new Error('expected the import to pass');
+    expect(result.layout.bins.find((b) => b.id === 'shaped')?.cellMask).toEqual(L_MASK);
+  });
 });
 
 describe('salvageImport', () => {
