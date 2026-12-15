@@ -13,7 +13,7 @@ const captionDropped = z
     /** A compartment index, or a row index when the label tabs span rows. */
     scope: z.enum(['compartment', 'row']),
     index: count,
-    /** The tab is too short for one line at the smallest text size; otherwise the caption is too long for it. */
+    /** The tab is too short for the caption's lines at the smallest text size; otherwise the caption is too long for it. */
     tooShort: z.boolean(),
     /** The tab depth in mm at which the caption prints, when the build found one. */
     fitsAtDepthMm: mm.nullable(),
@@ -75,7 +75,7 @@ function formatWarning(warning: DesignWarning): string {
           ? `label.rowTexts[${warning.index}]`
           : `compartments.compartmentTexts[${warning.index}]`;
       const why = warning.tooShort
-        ? 'the tab is too short for one line at the smallest text size'
+        ? "the tab is too short for the caption's lines at the smallest text size"
         : 'the caption is too long for its tab at the smallest text size';
       const fix =
         warning.fitsAtDepthMm === null
@@ -90,7 +90,7 @@ function formatWarning(warning: DesignWarning): string {
       return `- Thin strokes: the finest caption prints at ${warning.fontSizeMm.toFixed(1)} mm with strokes ${warning.minStemMm.toFixed(2)} mm wide, under the ${warning.printableStemMm.toFixed(2)} mm that the nozzle prints cleanly.${room}`;
     }
     case 'platesNotPreviewed':
-      return `- The preview shows ${warning.shown} of ${warning.total} label plates. The export prints all of them.`;
+      return `- The preview shows ${warning.shown} of ${warning.total} label plates.`;
   }
 }
 

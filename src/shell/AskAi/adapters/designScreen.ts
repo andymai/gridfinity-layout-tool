@@ -58,9 +58,10 @@ const noWarnings = (): Pick<DesignScreen, 'warnings' | 'moreWarnings'> => ({
 
 /**
  * What the bin designer shows about the open design, in the preview's order:
- * an engine that did not load, then a failed build. The warnings come from the
- * build of the current settings only, so an edit that has not built yet reads
- * as building.
+ * an engine that did not load, then a failed build. A failure and the warnings
+ * come from the build of the current settings only: an edit raises the epoch at
+ * once and keeps the last result until the next build lands, so it reads as
+ * building.
  */
 export function designScreenOf(state: ScreenState, nozzleSizeMm: number): DesignScreen {
   const { generation, wasmStatus } = state;
@@ -68,12 +69,14 @@ export function designScreenOf(state: ScreenState, nozzleSizeMm: number): Design
   if (engineFailure !== undefined) {
     return { build: 'failed', failure: { message: engineFailure, engine: true }, ...noWarnings() };
   }
-  if (generation.status === 'error') {
+  const settled = generation.builtEpoch === generation.epoch;
+  if (settled && generation.status === 'error') {
     const message = clip(generation.mesh?.error ?? '', DESIGN_SCREEN_LIMITS.MESSAGE);
     return { build: 'failed', failure: { message, engine: false }, ...noWarnings() };
   }
-  const current = generation.status === 'complete' && generation.builtEpoch === generation.epoch;
-  if (!current) return { build: 'building', failure: null, ...noWarnings() };
+  if (!settled || generation.status !== 'complete') {
+    return { build: 'building', failure: null, ...noWarnings() };
+  }
   const warnings = buildWarnings(state, nozzleSizeMm);
   return {
     build: 'built',

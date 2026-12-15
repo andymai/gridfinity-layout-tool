@@ -151,7 +151,7 @@ describe('the design reads', () => {
       '- Thin strokes: the finest caption prints at 3.7 mm with strokes 0.32 mm wide, under the 0.80 mm that the nozzle prints cleanly. The caption fills its host, so a larger size does not fit there.'
     );
     expect(text).toContain(
-      '- The label caption in label.rowTexts[1] does not print: the tab is too short for one line at the smallest text size. The label panel offers "Make tabs 16mm deep", which prints it.'
+      `- The label caption in label.rowTexts[1] does not print: the tab is too short for the caption's lines at the smallest text size. The label panel offers "Make tabs 16mm deep", which prints it.`
     );
   });
 

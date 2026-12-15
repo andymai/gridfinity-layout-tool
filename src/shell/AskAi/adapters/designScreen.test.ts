@@ -79,6 +79,15 @@ describe('designScreenOf', () => {
     });
   });
 
+  it('reads an edit after a failed build as building, not as the old failure', () => {
+    const state = failed('Fuse failed');
+    const edited = {
+      ...state,
+      generation: { ...state.generation, epoch: state.generation.epoch + 1 },
+    };
+    expect(designScreenOf(edited, NOZZLE)).toMatchObject({ build: 'building', failure: null });
+  });
+
   it('gives no warnings while the build of an edit waits, though the last build completed', () => {
     const state = built({ labelTextOverflow: [{ scope: 'compartment', index: 1 }] });
     const waiting = { ...state, generation: { ...state.generation, epoch: 5 } };
