@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Usar o corte negrito",
   "binDesigner.type.stemFix.size": "Aumentar o tamanho",
   "binDesigner.type.stemNoRoom": "Este texto já ocupa todo o seu espaço, então uma letra maior não cabe. Encurte o texto ou dê mais espaço a ele.",
+  "binDesigner.type.stemNoRoomOther": "Outro texto já ocupa todo o seu espaço, então uma letra maior o removeria. Encurte esse texto ou dê mais espaço a ele.",
   "binDesigner.type.stemFix.tracking": "Abrir o espaçamento",
   "binDesigner.type.stemMeasured": "Medido {stem} mm com texto de {size} mm; são necessários cerca de {min} mm.",
   "binDesigner.type.stemWarning": "Neste tamanho os traços são mais finos do que o bico imprime com nitidez, então as letras vão se juntar.",

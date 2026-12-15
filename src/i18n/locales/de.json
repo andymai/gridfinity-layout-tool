@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Fetten Schnitt verwenden",
   "binDesigner.type.stemFix.size": "Schrift vergrößern",
   "binDesigner.type.stemNoRoom": "Diese Beschriftung füllt ihren Platz bereits aus, daher passt keine größere Schrift. Kürzen Sie die Beschriftung oder geben Sie ihr mehr Platz.",
+  "binDesigner.type.stemNoRoomOther": "Eine andere Beschriftung füllt ihren Platz bereits aus, daher würde größere Schrift sie entfernen. Kürzen Sie diese Beschriftung oder geben Sie ihr mehr Platz.",
   "binDesigner.type.stemFix.tracking": "Laufweite öffnen",
   "binDesigner.type.stemMeasured": "Gemessen {stem} mm bei {size} mm Schrift; nötig sind etwa {min} mm.",
   "binDesigner.type.stemWarning": "Bei dieser Größe sind die Striche dünner, als die Düse sauber drucken kann, die Buchstaben laufen ineinander.",

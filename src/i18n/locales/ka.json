@@ -3734,6 +3734,7 @@
   "binDesigner.type.stemFix.tracking": "დაშორების გაზრდა",
   "binDesigner.type.stemFix.size": "ზომის გაზრდა",
   "binDesigner.type.stemNoRoom": "ეს წარწერა უკვე ავსებს თავის ადგილს, ამიტომ უფრო დიდი შრიფტი არ ეტევა. შეამოკლეთ წარწერა ან მიეცით მეტი ადგილი.",
+  "binDesigner.type.stemNoRoomOther": "სხვა წარწერა უკვე ავსებს თავის ადგილს, ამიტომ უფრო დიდი შრიფტი მას წაშლიდა. შეამოკლეთ ის წარწერა ან მიეცით მეტი ადგილი.",
   "binDesigner.walls.text.anchor": "კედლის ტექსტის მდებარეობა",
   "binDesigner.walls.text.heading": "კედლის ტექსტი",
   "binDesigner.walls.text.placeholder": "მაგ. კაბელები",

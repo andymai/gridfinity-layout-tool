@@ -2486,6 +2486,7 @@
   "binDesigner.type.stemFix.bold": "굵은 서체 사용",
   "binDesigner.type.stemFix.size": "크기 키우기",
   "binDesigner.type.stemNoRoom": "이 문구는 이미 공간을 가득 채워 더 큰 글자가 들어가지 않습니다. 문구를 줄이거나 공간을 더 확보하세요.",
+  "binDesigner.type.stemNoRoomOther": "다른 문구가 이미 공간을 가득 채워, 글자를 키우면 그 문구가 사라집니다. 그 문구를 줄이거나 공간을 더 확보하세요.",
   "binDesigner.type.stemFix.tracking": "자간 넓히기",
   "binDesigner.type.stemMeasured": "{size}mm 글자에서 {stem}mm로 측정되었습니다. 약 {min}mm가 필요합니다.",
   "binDesigner.type.stemWarning": "이 크기에서는 획이 노즐이 깨끗하게 뽑을 수 있는 굵기보다 얇아 글자가 붙습니다.",

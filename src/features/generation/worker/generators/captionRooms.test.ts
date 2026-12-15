@@ -17,7 +17,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
-import { sizeStepSizes } from '@/shared/utils/sizeStep';
+import { sizeStepFits, sizeStepSizes } from '@/shared/utils/sizeStep';
 import { STEM_FIX_GROWTH } from '@/shared/utils/typePlan';
 
 beforeAll(async () => {
@@ -191,21 +191,35 @@ describe('the size step of the stroke fix', () => {
     expect(kind.prints(kind.design)).toBe(true);
     const stepped = afterSizeStep(kind.design);
     expect(stepped.textDefaults.minFontSize).toBeGreaterThan(3);
+    expect(sizeStepFits(3, planTypeStem(kind.design)?.minRoomMm)).toBe(true);
     expect(kind.prints(stepped)).toBe(true);
   });
 
+  it('offers no step under auto defaults while a lid text element, which keeps a fixed size, prints in a room under the smallest size', () => {
+    const element = tight['lid text element'];
+    if (!element) throw new Error('missing fixture');
+    const auto: BinParams = {
+      ...element.design,
+      textDefaults: {
+        ...element.design.textDefaults,
+        sizeMode: 'auto',
+        minFontSize: 3 * STEM_FIX_GROWTH,
+      },
+    };
+    expect(element.prints(auto)).toBe(true);
+    expect(sizeStepFits(auto.textDefaults.minFontSize, planTypeStem(auto)?.minRoomMm)).toBe(false);
+  });
+
   it.each(Object.entries(tight))(
-    'keeps a %s caption that prints at a fixed size under the smallest size',
+    'offers no step while a %s caption prints in a room under the smallest size',
     (_, kind) => {
       const under: BinParams = {
         ...kind.design,
         textDefaults: { ...kind.design.textDefaults, minFontSize: 3 * STEM_FIX_GROWTH },
       };
       expect(kind.prints(under)).toBe(true);
-      const stepped = afterSizeStep(under);
-      expect(stepped.textDefaults.fixedSize).toBeGreaterThan(3);
-      expect(stepped.textDefaults.minFontSize).toBe(3 * STEM_FIX_GROWTH);
-      expect(kind.prints(stepped)).toBe(true);
+      const stem = planTypeStem(under);
+      expect(sizeStepFits(under.textDefaults.minFontSize, stem?.minRoomMm)).toBe(false);
     }
   );
 });

@@ -2486,6 +2486,7 @@
   "binDesigner.type.stemFix.bold": "改用粗体",
   "binDesigner.type.stemFix.size": "增大字号",
   "binDesigner.type.stemNoRoom": "此文字已占满其空间，更大的字号放不下。请缩短文字，或为它留出更多空间。",
+  "binDesigner.type.stemNoRoomOther": "另一段文字已占满其空间，更大的字号会使它消失。请缩短那段文字，或为它留出更多空间。",
   "binDesigner.type.stemFix.tracking": "加大字间距",
   "binDesigner.type.stemMeasured": "在 {size}mm 字号下实测 {stem}mm，大约需要 {min}mm。",
   "binDesigner.type.stemWarning": "在这个字号下，笔画比喷嘴能干净打印的最细线还细，字母会糊在一起。",

@@ -4677,6 +4677,8 @@ const en: Record<string, string> = {
   'binDesigner.type.stemFix.size': 'Increase the size',
   'binDesigner.type.stemNoRoom':
     'This caption fills its space, so larger type does not fit. Shorten it or add space.',
+  'binDesigner.type.stemNoRoomOther':
+    'Another caption fills its space, so larger type would remove it. Shorten it or add space.',
   'binDesigner.walls.text.anchor': 'Wall text position',
   'binDesigner.walls.text.anchorOutside': 'Outside wall text position',
   'binDesigner.walls.text.anchorInside': 'Inside wall text position',

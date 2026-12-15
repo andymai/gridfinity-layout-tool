@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Använd den feta skärningen",
   "binDesigner.type.stemFix.size": "Öka storleken",
   "binDesigner.type.stemNoRoom": "Den här texten fyller redan sitt utrymme, så större text får inte plats. Gör texten kortare eller ge den mer utrymme.",
+  "binDesigner.type.stemNoRoomOther": "En annan text fyller redan sitt utrymme, så större text skulle ta bort den. Gör den texten kortare eller ge den mer utrymme.",
   "binDesigner.type.stemFix.tracking": "Öka teckenavståndet",
   "binDesigner.type.stemMeasured": "Uppmätt {stem} mm vid {size} mm text; det behövs cirka {min} mm.",
   "binDesigner.type.stemWarning": "I den här storleken är strecken tunnare än munstycket kan skriva ut rent, så bokstäverna flyter ihop.",

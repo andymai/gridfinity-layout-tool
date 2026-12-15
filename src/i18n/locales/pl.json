@@ -2582,6 +2582,7 @@
   "binDesigner.type.stemFix.bold": "Użyj odmiany pogrubionej",
   "binDesigner.type.stemFix.size": "Zwiększ rozmiar",
   "binDesigner.type.stemNoRoom": "Ten napis wypełnia już swoje miejsce, więc większe pismo się nie zmieści. Skróć napis albo daj mu więcej miejsca.",
+  "binDesigner.type.stemNoRoomOther": "Inny napis wypełnia już swoje miejsce, więc większe pismo by go usunęło. Skróć ten napis albo daj mu więcej miejsca.",
   "binDesigner.type.stemFix.tracking": "Rozszerz odstępy",
   "binDesigner.type.stemMeasured": "Zmierzono {stem} mm przy piśmie {size} mm; potrzeba około {min} mm.",
   "binDesigner.type.stemWarning": "Przy tym rozmiarze kreski są cieńsze, niż dysza wydrukuje czysto, więc litery się zleją.",

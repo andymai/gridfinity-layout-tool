@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Usa il neretto",
   "binDesigner.type.stemFix.size": "Aumenta il corpo",
   "binDesigner.type.stemNoRoom": "Questa scritta riempie già il suo spazio, quindi un corpo più grande non ci sta. Accorcia la scritta o dalle più spazio.",
+  "binDesigner.type.stemNoRoomOther": "Un'altra scritta riempie già il suo spazio, quindi un corpo più grande la rimuoverebbe. Accorcia quella scritta o dalle più spazio.",
   "binDesigner.type.stemFix.tracking": "Allarga la spaziatura",
   "binDesigner.type.stemMeasured": "Misurato {stem} mm con corpo {size} mm; ne servono circa {min} mm.",
   "binDesigner.type.stemWarning": "A questa dimensione i tratti sono più sottili di quanto l’ugello possa stampare pulito e le lettere si fonderanno.",

@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Bruk den fete varianten",
   "binDesigner.type.stemFix.size": "Øk størrelsen",
   "binDesigner.type.stemNoRoom": "Denne teksten fyller allerede plassen sin, så større skrift får ikke plass. Gjør teksten kortere, eller gi den mer plass.",
+  "binDesigner.type.stemNoRoomOther": "En annen tekst fyller allerede plassen sin, så større skrift ville fjerne den. Gjør den teksten kortere, eller gi den mer plass.",
   "binDesigner.type.stemFix.tracking": "Øk bokstavavstanden",
   "binDesigner.type.stemMeasured": "Målt {stem} mm ved {size} mm skrift; det trengs omtrent {min} mm.",
   "binDesigner.type.stemWarning": "I denne størrelsen er strekene tynnere enn dysen kan skrive ut rent, så bokstavene flyter sammen.",
