@@ -84,7 +84,8 @@ export function GhostBin({
       {...{ [marker]: bin.id }}
       data-tone={tone}
       aria-hidden="true"
-      className="relative flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
+      // A shape's outline is centered on its edge, so clipping would halve it on the outer edges.
+      className={`relative flex items-center justify-center motion-safe:animate-fade-in ${shape ? 'overflow-visible' : 'overflow-hidden'}`}
       style={{
         ...style,
         zIndex: 45,

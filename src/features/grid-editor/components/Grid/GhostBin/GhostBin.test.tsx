@@ -56,6 +56,7 @@ describe('GhostBin', () => {
   it('strokes a shaped ghost along its outline in the tone colour', () => {
     const el = ghost('blocked', { ...bin, cellMask: L });
     expect(el.style.border).toBe('');
+    expect(el).toHaveClass('overflow-visible');
     expect(el.querySelector('[stroke="var(--color-error)"]')).not.toBeNull();
     const fill = el.querySelector('[data-testid="bin-shape-fill"]');
     expect(fill instanceof HTMLElement && fill.style.backgroundImage).toContain(
