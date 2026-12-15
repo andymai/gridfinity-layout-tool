@@ -829,7 +829,18 @@ describe('browser tool results', () => {
       'app'
     );
     expect(JSON.stringify(rebuilt[1])).toContain(
-      'The bin designer shows warnings on the open design now.'
+      'When the reader asked, the bin designer showed warnings on the open design.'
+    );
+  });
+
+  it('refuses a hint on a turn signed before the chain, as the old formula signed none', () => {
+    const old = { question: 'Why?', page: 'app/designer', locale: 'en', messages: [[answer]] };
+    const unchained = createHmac('sha256', KEY)
+      .update(JSON.stringify([old.question, old.page, old.locale, old.messages]))
+      .digest('hex');
+    expect(turnSigned(KEY, { ...old, signature: unchained }, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...old, onScreen: 'failedBuild', signature: unchained }, AT_0)).toBe(
+      false
     );
   });
 

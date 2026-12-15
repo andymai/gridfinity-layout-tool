@@ -101,11 +101,18 @@ describe('contextMessage', () => {
     const say = (page: string, shown?: 'failedBuild' | 'warnings'): string =>
       contextMessage(corpus, page, 'en', 'app', undefined, false, shown);
     const failed = say('app/designer/text', 'failedBuild');
-    expect(failed).toContain('The bin designer shows a failed build on the open design now.');
+    expect(failed).toContain(
+      'When the reader asked, the bin designer showed a failed build on the open design.'
+    );
     expect(failed).toContain('read the design with read_my_design before you answer');
-    expect(say('app/designer', 'warnings')).toContain('the read gives each warning');
-    expect(say('app/layout', 'warnings')).toContain('The tool on screen shows warnings now.');
-    expect(say('app/designer')).not.toContain('on the open design now');
+    // The read may come after an edit, and it may list only some warnings.
+    expect(failed).toContain('trust the read where it differs');
+    expect(failed).toContain('Do not guess a cause that the read does not give.');
+    expect(say('app/designer', 'warnings')).toContain('showed warnings on the open design');
+    expect(say('app/layout', 'warnings')).toContain(
+      'When the reader asked, the tool on screen showed warnings.'
+    );
+    expect(say('app/designer')).not.toContain('on the open design');
     // The docs door never words it.
     expect(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, false, 'warnings')

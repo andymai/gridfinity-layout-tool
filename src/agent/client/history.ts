@@ -388,6 +388,22 @@ export function sharedData(
   );
 }
 
+/** A new question shares the reader's data when it, or anything that goes back to the model with it, does. */
+export function askShares(
+  before: Conversation,
+  earlier: readonly { readonly personal: boolean }[],
+  command: unknown,
+  photo: unknown
+): boolean {
+  return (
+    photo !== undefined ||
+    commandShares(command) ||
+    before.turns.some(sharedData) ||
+    before.summary?.shared === true ||
+    earlier.some((one) => one.personal)
+  );
+}
+
 /** A /check whose findings name the reader's own things, such as bin labels. */
 export function commandShares(command: unknown): boolean {
   if (!isRecord(command) || command.name !== 'check' || !Array.isArray(command.findings)) {

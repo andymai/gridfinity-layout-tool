@@ -19,8 +19,7 @@ import {
   newConversation,
   restarted,
   saveConversation,
-  commandShares,
-  sharedData,
+  askShares,
   withTurn,
   withoutLastTurn,
   type Conversation,
@@ -334,6 +333,8 @@ export function createSession(host: SessionHost): Session {
   ): Promise<boolean> {
     const text = question.trim();
     if (!text || controller) return false;
+    // With the page, before any wait, so a tool switch meanwhile cannot pair them wrongly.
+    const onScreen = host.onScreen?.();
     const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
     const started = generation;
     if (full) await compact();
@@ -344,13 +345,7 @@ export function createSession(host: SessionHost): Session {
     if (retried) current.retried = true;
     const { analytics, locale } = host.settings();
     const before = chat();
-    // The server sends earlier turns back to the model, the reader's data with them.
-    current.personal =
-      photo !== undefined ||
-      commandShares(command) ||
-      before.turns.some(sharedData) ||
-      before.summary?.shared === true ||
-      state.exchanges.some((earlier) => earlier.personal);
+    current.personal = askShares(before, state.exchanges, command, photo);
     const abort = new AbortController();
     controller = abort;
     changed();
@@ -367,8 +362,8 @@ export function createSession(host: SessionHost): Session {
           turns: sendable(now.turns),
           ...(command === undefined ? {} : { command }),
           ...photoField(photo),
-          // Read for each request, so a Retry sends the screen as it is now. JSON drops it when undefined.
-          onScreen: host.onScreen?.(),
+          // JSON drops it when undefined. A Retry asks again, so it reads the screen as it is then.
+          onScreen,
           // Condensing moves the head that the envelope signed.
           ...(passed && now === before ? { passed: passed.request.pending } : {}),
           ...traced(analytics, current),

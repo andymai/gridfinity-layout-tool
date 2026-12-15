@@ -630,7 +630,7 @@ describe('createSession', () => {
     expect(bodyOf(2)).not.toHaveProperty('command');
   });
 
-  it('reads the screen for each request, so a Retry sends it as it is then', async () => {
+  it('reads the screen for each ask, so a Retry sends it as it is then', async () => {
     const shown: (OnScreen | undefined)[] = ['failedBuild', 'warnings', undefined];
     session = start({ onScreen: () => shown.shift() });
     fetchMock.mockResolvedValueOnce(pending());
@@ -1098,6 +1098,23 @@ describe('the chat size', () => {
     expect([bodyOf(6).op, bodyOf(7).op, bodyOf(8).op]).toEqual(['ask', 'compact', 'ask']);
     expect(bodyOf(6)).toHaveProperty('passed');
     expect(bodyOf(8)).not.toHaveProperty('passed');
+  });
+
+  it('sends the screen of the ask again after a 413, even when the screen changed during the compaction', async () => {
+    let shown: OnScreen | undefined;
+    session = start({ onScreen: () => shown });
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    shown = 'failedBuild';
+    fetchMock.mockResolvedValueOnce(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    fetchMock.mockImplementationOnce(() => {
+      shown = 'warnings';
+      return Promise.resolve(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    });
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'F?'));
+    await session.ask('F?', 'app/designer');
+    expect([bodyOf(5).op, bodyOf(6).op, bodyOf(7).op]).toEqual(['ask', 'compact', 'ask']);
+    expect(bodyOf(5)).toMatchObject({ page: 'app/designer', onScreen: 'failedBuild' });
+    expect(bodyOf(7)).toMatchObject({ page: 'app/designer', onScreen: 'failedBuild' });
   });
 
   it('asks one time when the compaction for a too-long chat fails', async () => {

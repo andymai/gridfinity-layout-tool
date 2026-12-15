@@ -77,6 +77,28 @@ describe('transcriptOf', () => {
       'Ask AI: Smoothed.',
     ]);
   });
+
+  it("writes what each turn's screen showed after its question, as data", () => {
+    const asked = (question: string, answer: string) => [
+      { role: 'user' as const, content: question },
+      { role: 'assistant' as const, content: [{ type: 'text' as const, text: answer }] },
+    ];
+    const transcript = transcriptOf(null, [
+      { messages: asked('Why did it fail?', 'A fillet failed.'), onScreen: 'failedBuild' },
+      { messages: asked('And the labels?', 'Two dropped.'), onScreen: 'warnings' },
+      { messages: asked('Thanks.', 'Glad to help.') },
+    ]);
+    expect(transcript.split('\n\n')).toEqual([
+      'Reader: Why did it fail?',
+      'When the reader asked, the tool on screen showed a failed build.',
+      'Ask AI: A fillet failed.',
+      'Reader: And the labels?',
+      'When the reader asked, the tool on screen showed warnings.',
+      'Ask AI: Two dropped.',
+      'Reader: Thanks.',
+      'Ask AI: Glad to help.',
+    ]);
+  });
 });
 
 describe('writeSummary', () => {

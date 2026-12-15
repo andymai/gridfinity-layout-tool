@@ -1058,7 +1058,7 @@ describe('docs-ask streaming', () => {
       });
       const { events } = await post(asked);
       expect(JSON.stringify((seen as AgentOptions | null)?.messages.at(-1))).toContain(
-        'The bin designer shows a failed build on the open design now.'
+        'When the reader asked, the bin designer showed a failed build on the open design.'
       );
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       const signed = { ...turn, messages: [content] };
@@ -1097,7 +1097,7 @@ describe('docs-ask streaming', () => {
       });
       expect((await resume(pending)).status).toBe(200);
       expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(
-        'The bin designer shows a failed build on the open design now.'
+        'When the reader asked, the bin designer showed a failed build on the open design.'
       );
     });
   });

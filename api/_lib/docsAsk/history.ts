@@ -266,12 +266,13 @@ function sameHex(given: string, expected: string): boolean {
 
 export function turnSigned(key: string, turn: StoredTurn, previous: string): boolean {
   if (turn.v === TURN_VERSION) return sameHex(turn.signature, turnSignature(key, turn, previous));
-  // The old formula signed no version, count, compact copy or photo, so a turn with any is forged.
+  // The old formula signed no version, count, compact copy, photo or screen hint, so a turn with any is forged.
   return (
     turn.v === undefined &&
     turn.tokens === undefined &&
     turn.compact === undefined &&
     turn.photo === undefined &&
+    turn.onScreen === undefined &&
     sameHex(turn.signature, unchainedSignature(key, turn))
   );
 }

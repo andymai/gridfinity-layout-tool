@@ -133,7 +133,11 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
   const earlier = turns.slice(0, cut);
   const transcript = transcriptOf(
     input.previous?.text ?? null,
-    earlier.map((turn) => ({ messages: rebuild([turn]), command: turn.command }))
+    earlier.map((turn) => ({
+      messages: rebuild([turn]),
+      command: turn.command,
+      onScreen: turn.onScreen,
+    }))
   );
   if (!(await input.budget.reserve(estimateTokens(transcript))))
     return { ok: false, reason: 'resting' };

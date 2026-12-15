@@ -122,12 +122,13 @@ const APP_RULES =
  * The panel says only that the tool shows a failed build or warnings, and the
  * read gives them under the reader's own choice to share.
  */
+// The hint is of the moment the reader asked; the read that it points to is of the moment it runs.
 function onScreenRules(shown: OnScreen, page: string): string {
   const failed = shown === 'failedBuild';
   const what = failed ? 'a failed build' : 'warnings';
-  if (!page.startsWith('app/designer')) return `The tool on screen shows ${what} now.`;
-  const named = failed ? 'the failure' : 'each warning';
-  return `The bin designer shows ${what} on the open design now. When the question may be about ${failed ? 'it' : 'them'}, read the design with read_my_design before you answer: the read gives ${named}. Do not guess the cause from the settings alone.`;
+  if (!page.startsWith('app/designer'))
+    return `When the reader asked, the tool on screen showed ${what}.`;
+  return `When the reader asked, the bin designer showed ${what} on the open design. When the question may be about ${failed ? 'it' : 'them'}, read the design with read_my_design before you answer. The read gives the design as it is now, so trust the read where it differs. Do not guess a cause that the read does not give.`;
 }
 
 const PHOTO_RULES =
