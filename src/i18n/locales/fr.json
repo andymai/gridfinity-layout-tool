@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Cliquez pour placer · R pivote · Échap le laisse dans la réserve",
   "grid.placement.touchHint": "Faites-le glisser en place, puis touchez Placer",
   "grid.placement.dragHint": "Relâchez pour placer · R pivote · Échap annule",
+  "grid.placement.linkHint": "Relâchez pour lier ce bac à « {name} »",
+  "grid.placement.linkMismatch": "Seul un bac {size} peut être lié à « {name} ». Ce bac fait {binSize}.",
   "grid.placement.rotate": "Pivoter",
   "grid.placement.place": "Placer",
   "grid.placement.placedCount": "Placés : {count}",

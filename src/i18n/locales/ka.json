@@ -1730,6 +1730,8 @@
   "grid.placement.clickHintWaiting": "დააწკაპუნეთ განსათავსებლად · R აბრუნებს · Esc ტოვებს დროებით საცავში",
   "grid.placement.touchHint": "გადაათრიეთ ადგილზე და შეეხეთ „განთავსებას“",
   "grid.placement.dragHint": "გაუშვით განსათავსებლად · R აბრუნებს · Esc აუქმებს",
+  "grid.placement.linkHint": "გაუშვით, რომ ეს ყუთი „{name}“-ს დაუკავშიროთ",
+  "grid.placement.linkMismatch": "„{name}“-ს მხოლოდ {size} ყუთი უკავშირდება. ეს ყუთი არის {binSize}.",
   "grid.placement.rotate": "მობრუნება",
   "grid.placement.place": "განთავსება",
   "grid.placement.placedCount": "განთავსებულია: {count}",

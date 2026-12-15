@@ -56,6 +56,13 @@ export interface PlacementRequest {
   readonly stashedBinId?: BinId;
 }
 
+/** A bin with no design under a drag's pointer. */
+export interface PlacementLink {
+  readonly binId: BinId;
+  /** The bin has the design's footprint, so a release links it to the design. */
+  readonly fits: boolean;
+}
+
 export interface Placement {
   readonly request: PlacementRequest;
   readonly ghost: PlacementGhost;
@@ -64,6 +71,7 @@ export interface Placement {
   readonly drag?: boolean;
   /** Where a drag was released over the grid before the placement layer loaded, as a fraction of the grid's size. */
   readonly release?: { readonly x: number; readonly y: number };
+  readonly link?: PlacementLink;
 }
 
 interface InteractionState {
@@ -107,6 +115,7 @@ interface InteractionActions {
   endPlacementDrag: () => void;
   /** Keeps a drag's release for the placement layer to take once it loads. */
   holdPlacementRelease: (at: { readonly x: number; readonly y: number }) => void;
+  setPlacementLink: (link: PlacementLink | null) => void;
   setPlacementGhost: (ghost: PlacementGhost) => void;
   recordPlacementDrop: (binId: BinId, ghost: PlacementGhost) => void;
   endPlacement: () => void;
@@ -184,8 +193,21 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
   endPlacementDrag: () =>
     set((state) => {
       if (state.placement?.drag !== true) return {};
-      const { drag: _drag, release: _release, ...rest } = state.placement;
+      const { drag: _drag, release: _release, link: _link, ...rest } = state.placement;
       return { placement: rest };
+    }),
+  setPlacementLink: (link) =>
+    set((state) => {
+      const { placement } = state;
+      if (placement === null) return {};
+      const now = placement.link;
+      if (link === null) {
+        if (now === undefined) return {};
+        const { link: _link, ...rest } = placement;
+        return { placement: rest };
+      }
+      if (now?.binId === link.binId && now.fits === link.fits) return {};
+      return { placement: { ...placement, link } };
     }),
   holdPlacementRelease: (at) =>
     set((state) =>

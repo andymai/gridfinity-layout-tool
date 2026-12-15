@@ -482,6 +482,44 @@ describe('startTrayPlacement', () => {
     expect(placement()?.ghost).toMatchObject({ x: 0.5, y: 0, width: 2, depth: 1 });
   });
 
+  it('starts a drag in a full drawer, so a bin of the design size can take it', () => {
+    const plain = (w: number, d: number) => ({
+      id: binId('plain'),
+      layerId: layer,
+      x: gridUnits(0),
+      y: gridUnits(0),
+      width: gridUnits(w),
+      depth: gridUnits(d),
+      height: heightUnits(4),
+      category: categoryId('cat'),
+      label: '',
+      notes: '',
+    });
+    const fill = (w: number, d: number) =>
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          drawer: { width: gridUnits(w), depth: gridUnits(d), height: heightUnits(12) },
+          bins: [plain(w, d)],
+        },
+      }));
+    const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1, height: 4 } });
+    fill(2, 1);
+    expect(startTrayPlacement(design, t)).toBe(false);
+    expect(startTrayPlacement(design, t, { drag: true })).toBe(true);
+    expect(placement()).toMatchObject({ drag: true, ghost: { x: 0, y: 0, width: 2, depth: 1 } });
+    useInteractionStore.getState().endPlacement();
+    fill(1, 2);
+    useToastStore.setState({ toasts: [] });
+    expect(startTrayPlacement(design, t, { drag: true })).toBe(true);
+    expect(placement()?.ghost).toMatchObject({ width: 1, depth: 2 });
+    expect(useToastStore.getState().toasts).toEqual([]);
+    useInteractionStore.getState().endPlacement();
+    const wide = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 1, height: 4 } });
+    expect(startTrayPlacement(wide, t, { drag: true })).toBe(false);
+    expect(placement()).toBeNull();
+  });
+
   it('says so, and starts nothing, when the layer has no room', () => {
     const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 3, height: 4 } });
     expect(startTrayPlacement(design, t)).toBe(false);

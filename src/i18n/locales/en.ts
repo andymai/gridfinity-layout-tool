@@ -2135,6 +2135,8 @@ const en: Record<string, string> = {
   'grid.placement.clickHintWaiting': 'Click to place · R rotates · Esc leaves it in the stash',
   'grid.placement.touchHint': 'Drag it into place, then tap Place',
   'grid.placement.dragHint': 'Release to place · R rotates · Esc cancels',
+  'grid.placement.linkHint': 'Release to link this bin to "{name}"',
+  'grid.placement.linkMismatch': 'Only a {size} bin can link to "{name}". This bin is {binSize}.',
   'grid.placement.rotate': 'Rotate',
   'grid.placement.place': 'Place',
   'grid.placement.placedCount': 'Placed: {count}',

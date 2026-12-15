@@ -23,6 +23,9 @@ function TurnIcon() {
   );
 }
 
+const footprintText = ({ width, depth }: { readonly width: number; readonly depth: number }) =>
+  `${width}×${depth}`;
+
 /** What placement mode does next, and the buttons that touch needs in place of keys. */
 export function PlacementBar() {
   const t = useTranslation();
@@ -44,19 +47,29 @@ export function PlacementBar() {
   const waiting =
     placed === 0 &&
     layout.bins.some((b) => b.id === request.stashedBinId && b.layerId === STAGING_ID);
+  const link = placement.drag === true ? placement.link : undefined;
+  const linkBin = link && layout.bins.find((b) => b.id === link.binId);
   const error =
-    check.valid || restsOnLastDrop(placement, layout)
-      ? null
-      : getPlacementErrorMessage(t, check.reason, check.blockingInfo);
+    linkBin && !link.fits
+      ? t('grid.placement.linkMismatch', {
+          name,
+          size: footprintText(placement.ghost),
+          binSize: footprintText(linkBin),
+        })
+      : link?.fits === true || check.valid || restsOnLastDrop(placement, layout)
+        ? null
+        : getPlacementErrorMessage(t, check.reason, check.blockingInfo);
   const hint =
     error ??
-    (placement.drag === true
-      ? t('grid.placement.dragHint')
-      : isTouchDevice
-        ? t('grid.placement.touchHint')
-        : waiting
-          ? t('grid.placement.clickHintWaiting')
-          : t('grid.placement.clickHint'));
+    (link?.fits === true
+      ? t('grid.placement.linkHint', { name })
+      : placement.drag === true
+        ? t('grid.placement.dragHint')
+        : isTouchDevice
+          ? t('grid.placement.touchHint')
+          : waiting
+            ? t('grid.placement.clickHintWaiting')
+            : t('grid.placement.clickHint'));
 
   return (
     <div

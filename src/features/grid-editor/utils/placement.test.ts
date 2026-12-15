@@ -6,6 +6,7 @@ import type { Placement, PlacementGhost } from '@/core/store/interaction';
 import {
   checkGhost,
   ghostUnderPointer,
+  linkTargetAt,
   nextFreeGhost,
   nudgeGhost,
   restsOnLastDrop,
@@ -191,5 +192,55 @@ describe('restsOnLastDrop', () => {
     expect(restsOnLastDrop(after(ghost(3, 1, 2, 1)), layout)).toBe(false);
     expect(restsOnLastDrop(after({ ...ghost(2, 1, 2, 1), halfTurned: true }), layout)).toBe(false);
     expect(restsOnLastDrop(placement(ghost(2, 1, 2, 1)), layout)).toBe(false);
+  });
+});
+
+describe('linkTargetAt', () => {
+  const cell = (x: number, y: number) => ({ x: gridUnits(x), y: gridUnits(y) });
+  const design = ghost(0, 0, 2, 1);
+
+  it('takes a bin with no design that has the design footprint, as designed or turned', () => {
+    const wide = bin(1, 1, 2, 1);
+    const tall = bin(4, 0, 1, 2);
+    const layout = layoutWith([wide, tall]);
+    expect(linkTargetAt(layout, LAYER, cell(2, 1), 1, design)).toEqual({
+      binId: wide.id,
+      fits: true,
+    });
+    expect(linkTargetAt(layout, LAYER, cell(4, 1), 1, design)).toEqual({
+      binId: tall.id,
+      fits: true,
+    });
+  });
+
+  it('marks a bin of another size, so the bar can say why', () => {
+    const square = bin(1, 1, 2, 2);
+    expect(linkTargetAt(layoutWith([square]), LAYER, cell(1, 2), 1, design)).toEqual({
+      binId: square.id,
+      fits: false,
+    });
+  });
+
+  it('skips linked bins, other layers, empty cells and the cells a shape leaves out', () => {
+    const linked = { ...bin(0, 0, 2, 1), linkedDesignId: designId('other') };
+    const below = { ...bin(0, 2, 2, 1), layerId: layerId('layer-0') };
+    // An L: the top right half-unit cells of the 2×2 box are empty.
+    const shaped: Bin = {
+      ...bin(3, 2, 2, 2),
+      cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+    };
+    const layout = layoutWith([linked, below, shaped]);
+    expect(linkTargetAt(layout, LAYER, cell(0, 0), 1, design)).toBeNull();
+    expect(linkTargetAt(layout, LAYER, cell(0, 2), 1, design)).toBeNull();
+    expect(linkTargetAt(layout, LAYER, cell(5, 0), 1, design)).toBeNull();
+    expect(linkTargetAt(layout, LAYER, cell(4, 3), 1, design)).toBeNull();
+    expect(linkTargetAt(layout, LAYER, cell(3, 3), 1, design)?.binId).toBe(shaped.id);
+  });
+
+  it('reads the half cell under the pointer in half-grid mode', () => {
+    const half = bin(1.5, 0, 2, 1);
+    const layout = layoutWith([half]);
+    expect(linkTargetAt(layout, LAYER, cell(1, 0), 0.5, design)).toBeNull();
+    expect(linkTargetAt(layout, LAYER, cell(1.5, 0), 0.5, design)?.fits).toBe(true);
   });
 });

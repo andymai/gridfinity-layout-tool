@@ -222,7 +222,21 @@ export function startTrayPlacement(
         linkedDesignId: design.id,
         cellMask: ref?.cellMask,
       });
-  if (fit === null) {
+  const { drawer } = layout;
+  const upright = width <= drawer.width && depth <= drawer.depth;
+  const turned = depth <= drawer.width && width <= drawer.depth;
+  // A full drawer can still take a drag: the drop links a bin of the design's size.
+  const ghost =
+    fit ??
+    (options?.drag === true && layerId && (upright || turned)
+      ? {
+          x: gridUnits(0),
+          y: gridUnits(0),
+          width: gridUnits(upright ? width : depth),
+          depth: gridUnits(upright ? depth : width),
+        }
+      : null);
+  if (ghost === null) {
     useToastStore.getState().addToast({
       message: t('designLinking.tray.noRoom', { name: design.name }),
       type: 'info',
@@ -240,11 +254,11 @@ export function startTrayPlacement(
       ...(ref?.cellMask === undefined ? {} : { cellMask: ref.cellMask }),
     },
     {
-      x: fit.x,
-      y: fit.y,
-      width: fit.width,
-      depth: fit.depth,
-      ...(fit.halfTurned === true ? { halfTurned: true } : {}),
+      x: ghost.x,
+      y: ghost.y,
+      width: ghost.width,
+      depth: ghost.depth,
+      ...(fit?.halfTurned === true ? { halfTurned: true } : {}),
     },
     options
   );

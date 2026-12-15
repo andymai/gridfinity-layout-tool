@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Klik om te plaatsen · R draait · Esc laat hem in staging",
   "grid.placement.touchHint": "Sleep hem op zijn plek en tik op Plaatsen",
   "grid.placement.dragHint": "Loslaten om te plaatsen · R draait · Esc annuleert",
+  "grid.placement.linkHint": "Loslaten om dit bakje te koppelen aan „{name}\"",
+  "grid.placement.linkMismatch": "Alleen een bakje van {size} kan worden gekoppeld aan „{name}\". Dit bakje is {binSize}.",
   "grid.placement.rotate": "Draaien",
   "grid.placement.place": "Plaatsen",
   "grid.placement.placedCount": "Geplaatst: {count}",

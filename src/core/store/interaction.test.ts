@@ -272,6 +272,22 @@ describe('interaction store', () => {
       expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
     });
 
+    it('keeps one link target, and drops it when the drag ends', () => {
+      const target = { binId: binId('a'), fits: true };
+      getState().setPlacementLink(target);
+      expect(getState().placement).toBeNull();
+      getState().startPlacement(request, ghost, { drag: true });
+      getState().setPlacementLink(target);
+      const first = getState().placement;
+      getState().setPlacementLink({ ...target });
+      expect(getState().placement).toBe(first);
+      getState().setPlacementLink(null);
+      expect(getState().placement?.link).toBeUndefined();
+      getState().setPlacementLink({ binId: binId('b'), fits: false });
+      getState().endPlacementDrag();
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+    });
+
     it('ignores ghost moves and drops with no placement', () => {
       getState().setPlacementGhost(ghost);
       getState().recordPlacementDrop(binId('a'), ghost);

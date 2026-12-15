@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Clique para colocar · R rotaciona · Esc deixa na área de espera",
   "grid.placement.touchHint": "Arraste-o até o lugar e toque em Colocar",
   "grid.placement.dragHint": "Solte para colocar · R rotaciona · Esc cancela",
+  "grid.placement.linkHint": "Solte para vincular este compartimento a \"{name}\"",
+  "grid.placement.linkMismatch": "Só um compartimento de {size} pode ser vinculado a \"{name}\". Este compartimento tem {binSize}.",
   "grid.placement.rotate": "Rotacionar",
   "grid.placement.place": "Colocar",
   "grid.placement.placedCount": "Colocados: {count}",
