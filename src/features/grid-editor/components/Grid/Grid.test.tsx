@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type * as SharedHooks from '@/shared/hooks';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
   useLayoutStore,
@@ -429,8 +429,13 @@ describe('Grid', () => {
       );
       rerender(<Grid />);
       expect(screen.queryByText('Click and drag to draw a bin')).not.toBeInTheDocument();
+      const loading = container.querySelector('[data-placement-loading]');
+      expect(loading).not.toBeNull();
+      if (loading !== null) fireEvent.pointerDown(loading);
+      expect(useInteractionStore.getState().interaction).toBeNull();
       expect(await screen.findByRole('toolbar', { name: 'Placing "Tray"' })).toBeInTheDocument();
       expect(container.querySelector('[data-placement-layer]')).not.toBeNull();
+      expect(container.querySelector('[data-placement-loading]')).toBeNull();
     });
 
     it('swaps the draw tutorial for the gap hint while armed, and brings it back after', () => {

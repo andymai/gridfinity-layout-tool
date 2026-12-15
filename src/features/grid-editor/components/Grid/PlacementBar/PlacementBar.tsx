@@ -33,6 +33,8 @@ export function PlacementBar() {
   const actions = usePlacementActions();
   if (placement === null) return null;
 
+  // A touch laptop has a fine primary pointer, but a touch press on the layer only moves the ghost.
+  const touch = isTouchDevice || window.matchMedia('(any-pointer: coarse)').matches;
   const { request, placedIds } = placement;
   const name = request.name || t('binDesigner.placeInLayout.defaultName');
   const check = checkGhost(placement, layout, activeLayerId);
@@ -82,22 +84,30 @@ export function PlacementBar() {
           variant="ghost"
           size="sm"
           leftIcon={<TurnIcon />}
+          touchTarget={touch}
           aria-keyshortcuts="R"
           onClick={actions.turn}
         >
           {t('grid.placement.rotate')}
         </Button>
-        {isTouchDevice && (
+        {touch && (
           <Button
             variant="primary"
             size="sm"
+            touchTarget
             disabled={!check.valid}
             onClick={() => actions.drop(undefined, 'next')}
           >
             {t('grid.placement.place')}
           </Button>
         )}
-        <Button variant="secondary" size="sm" aria-keyshortcuts="Escape" onClick={actions.finish}>
+        <Button
+          variant="secondary"
+          size="sm"
+          touchTarget={touch}
+          aria-keyshortcuts="Escape"
+          onClick={actions.finish}
+        >
           {t('common.done')}
         </Button>
       </div>

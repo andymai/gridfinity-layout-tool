@@ -22,6 +22,8 @@ import { getLayerBins } from '@/shared/utils';
 import type { GridUnits } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
+import { PlacementLoading } from './PlacementLoading';
 import { GridCanvas } from './GridCanvas';
 import { DrawerMargin, useDrawerMarginInsets } from './DrawerMargin';
 import { useOutlineOverhangInsets } from './DrawerOutlineOverlay';
@@ -41,13 +43,6 @@ import { useCollabPresence } from '@/shared/hooks/useCollabPresence';
 import { useTranslation } from '@/i18n';
 
 // Lazy load the 3D preview component (includes three.js, ~800KB) - with retry for chunk load failures
-const PlacementLayer = lazyWithRetry(() =>
-  import('./PlacementLayer').then(namedExport('PlacementLayer'))
-);
-const PlacementBar = lazyWithRetry(() =>
-  import('./PlacementBar').then(namedExport('PlacementBar'))
-);
-
 const IsometricPreview = lazyWithRetry(() =>
   import('./IsometricPreview').then(namedExport('IsometricPreview'))
 );
@@ -330,7 +325,7 @@ export function Grid({
           {/* Above the grid: the stash below collapses once its bin is placed, which would move the bar's buttons. */}
           {placing && (
             <Suspense fallback={null}>
-              <PlacementBar />
+              <LazyPlacementBar />
             </Suspense>
           )}
 
@@ -422,8 +417,8 @@ export function Grid({
                   />
                   <Overlay cellSize={cellSize} gap={gap} />
                   {placing && (
-                    <Suspense fallback={null}>
-                      <PlacementLayer gridRef={gridRef} cellSize={cellSize} gap={gap} />
+                    <Suspense fallback={<PlacementLoading />}>
+                      <LazyPlacementLayer gridRef={gridRef} cellSize={cellSize} gap={gap} />
                     </Suspense>
                   )}
                   {isCollaborative && collabOverlay && (

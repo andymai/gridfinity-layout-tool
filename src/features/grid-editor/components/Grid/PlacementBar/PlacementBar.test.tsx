@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import type * as SharedHooks from '@/shared/hooks';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { STAGING_ID, createDefaultLayout } from '@/core/constants';
@@ -68,6 +68,10 @@ describe('PlacementBar', () => {
     );
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('names the design and says that Esc leaves a waiting bin in the stash', () => {
     render(<PlacementBar />);
     expect(screen.getByRole('toolbar', { name: 'Placing "Deep tray"' })).toBeInTheDocument();
@@ -121,6 +125,16 @@ describe('PlacementBar', () => {
 
   it('shows no Place button where a click places', () => {
     expect(render(<PlacementBar />).queryByRole('button', { name: 'Place' })).toBeNull();
+  });
+
+  it('shows Place on a touch laptop, where a touch press only moves the ghost', () => {
+    const media = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      Object.assign(media(query), { matches: query === '(any-pointer: coarse)' })
+    );
+    render(<PlacementBar />);
+    expect(screen.getByRole('button', { name: 'Place' })).toBeInTheDocument();
+    expect(status()).toHaveTextContent('Click to place');
   });
 
   it('places the bin from the Place button on touch', () => {
