@@ -2,7 +2,7 @@ import type { BinId } from '@/core/types';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import { BinMesh } from '../BinMesh';
 import { LinkedBinMesh } from './LinkedBinMesh';
-import { designEntryFor } from './placement';
+import { designEntryFor, shapeBoxes } from './placement';
 import type { DesignGeometryEntry } from './useDesignGeometries';
 
 interface SelectedBinProps {
@@ -20,17 +20,20 @@ export function SelectedBin({ binData, designGeometries, gridUnitMm }: SelectedB
   return entry ? (
     <LinkedBinMesh binData={binData} entry={entry} gridUnitMm={gridUnitMm} isSelected={true} />
   ) : (
-    <BinMesh
-      bin={binData.bin}
-      x={binData.x}
-      y={binData.y}
-      z={binData.z}
-      height={binData.height}
-      color={binData.color}
-      opacity={binData.opacity}
-      isSelected={true}
-      dividers={binData.dividers}
-      shear={binData.shear}
-    />
+    shapeBoxes(binData).map((part, i) => (
+      <BinMesh
+        key={i}
+        bin={part.bin}
+        x={part.x}
+        y={part.y}
+        z={part.z}
+        height={part.height}
+        color={part.color}
+        opacity={part.opacity}
+        isSelected={true}
+        dividers={part.dividers}
+        shear={part.shear}
+      />
+    ))
   );
 }

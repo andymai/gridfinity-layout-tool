@@ -76,12 +76,14 @@ export function partitionByDesignMesh(
 /**
  * A custom shape with no design mesh to draw stands as one box per rectangle
  * of its cells, so the 3D view leaves its empty cells empty as the grid does.
+ * The design's dividers belong to the whole box, so the parts draw none.
  */
-function shapeBoxes(binData: BinRenderData): BinRenderData[] {
+export function shapeBoxes(binData: BinRenderData): BinRenderData[] {
   const { bin } = binData;
   if (!isShapedFootprint(bin)) return [binData];
   return footprintRects(bin).map((rect) => ({
     ...binData,
+    dividers: undefined,
     x: binData.x + rect.x - bin.x,
     y: binData.y + rect.y - bin.y,
     bin: {

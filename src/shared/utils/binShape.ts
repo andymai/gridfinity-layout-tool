@@ -23,6 +23,7 @@ export interface FootprintRect {
 type Turn = 0 | 1 | 2 | 3;
 
 const EPS = 1e-6;
+const largestByMask = new WeakMap<CellMask, FootprintRect>();
 
 function placedTurn(footprint: Footprint, mask: CellMask): Turn | undefined {
   const size = { width: mask.cols * MASK_CELL_SIZE, depth: mask.rows * MASK_CELL_SIZE };
@@ -164,8 +165,49 @@ export function footprintRects(footprint: Footprint): readonly FootprintRect[] {
 
 /** Whether a point lies strictly inside one of the footprint's cells. */
 export function footprintContains(footprint: Footprint, x: number, y: number): boolean {
-  const inside = (r: FootprintRect): boolean =>
-    x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.depth;
-  if (!inside(footprint)) return false;
-  return footprintRects(footprint).some(inside);
+  const { x: x0, y: y0, width, depth } = footprint;
+  if (!(x > x0 && x < x0 + width && y > y0 && y < y0 + depth)) return false;
+  const mask = placedCellMask(footprint);
+  if (!mask) return true;
+  const c = Math.min(mask.cols - 1, Math.floor((x - x0) / MASK_CELL_SIZE));
+  const r = Math.min(mask.rows - 1, Math.floor((y - y0) / MASK_CELL_SIZE));
+  return mask.cells[r * mask.cols + c] === 1;
+}
+
+/**
+ * The largest rectangle of filled cells in the shape, in grid units from the
+ * footprint's bottom-left corner. Unlike the pieces of {@link footprintRects},
+ * it can span rows of different widths.
+ */
+export function largestShapeRect(footprint: Footprint): FootprintRect {
+  const mask = placedCellMask(footprint);
+  if (!mask) return { x: 0, y: 0, width: footprint.width, depth: footprint.depth };
+  const cached = largestByMask.get(mask);
+  if (cached) return cached;
+  const { cols, rows, cells } = mask;
+  const heights = new Array<number>(cols).fill(0);
+  let best = { c0: 0, c1: 0, r0: 0, r1: 0, area: 0 };
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) heights[c] = cells[r * cols + c] === 1 ? heights[c] + 1 : 0;
+    const stack: number[] = [];
+    for (let c = 0; c <= cols; c++) {
+      const h = c === cols ? 0 : heights[c];
+      while (stack.length > 0 && heights[stack[stack.length - 1]] >= h) {
+        const top = stack[stack.length - 1];
+        stack.pop();
+        const left = stack.length > 0 ? stack[stack.length - 1] + 1 : 0;
+        const area = heights[top] * (c - left);
+        if (area > best.area) best = { c0: left, c1: c, r0: r - heights[top] + 1, r1: r + 1, area };
+      }
+      stack.push(c);
+    }
+  }
+  const rect = {
+    x: best.c0 * MASK_CELL_SIZE,
+    y: best.r0 * MASK_CELL_SIZE,
+    width: (best.c1 - best.c0) * MASK_CELL_SIZE,
+    depth: (best.r1 - best.r0) * MASK_CELL_SIZE,
+  };
+  largestByMask.set(mask, rect);
+  return rect;
 }

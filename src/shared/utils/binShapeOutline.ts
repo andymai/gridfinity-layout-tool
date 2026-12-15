@@ -1,4 +1,4 @@
-import { footprintRects, placedCellMask, type Footprint } from './binShape';
+import { largestShapeRect, placedCellMask, type Footprint } from './binShape';
 import { MASK_CELL_SIZE, maskToPolygon } from './cellMask';
 
 export interface BinShapeOutline {
@@ -43,10 +43,7 @@ export function binShapeOutline(bin: Footprint): BinShapeOutline | null {
       )
       .join(' ');
 
-  let largest = { x: 0, y: 0, width: 0, depth: 0 };
-  for (const rect of footprintRects({ ...bin, x: 0, y: 0 })) {
-    if (rect.width * rect.depth > largest.width * largest.depth) largest = rect;
-  }
+  const largest = largestShapeRect(bin);
   const content = {
     left: (largest.x / w) * 100,
     top: ((d - largest.y - largest.depth) / d) * 100,

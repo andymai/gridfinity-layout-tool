@@ -42,6 +42,20 @@ describe('binShapeOutline', () => {
     });
   });
 
+  it('finds the largest filled rectangle across rows of different widths', () => {
+    // 3u × 3u: the two front rows fill the left 2u, the back row fills all 3u.
+    const cells: (0 | 1)[] = [];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) cells.push(r >= 4 || c < 4 ? 1 : 0);
+    const shape = binShapeOutline({
+      x: 0,
+      y: 0,
+      width: 3,
+      depth: 3,
+      cellMask: { cols: 6, rows: 6, cells },
+    });
+    expect(shape?.content).toEqual({ left: 0, top: 0, width: (2 / 3) * 100, height: 100 });
+  });
+
   it('turns with the bin', () => {
     const shape = binShapeOutline({ ...L, halfTurned: true });
     const points = (shape?.path ?? '')
