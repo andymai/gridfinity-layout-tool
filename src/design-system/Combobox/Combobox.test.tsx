@@ -387,6 +387,54 @@ describe('Combobox', () => {
     });
   });
 
+  describe('list placement', () => {
+    const originalHeight = window.innerHeight;
+
+    function placeField(top: number, viewportHeight: number): void {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: viewportHeight });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 20, y: top, width: 200, height: 30 })
+      );
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
+    });
+
+    it('opens under a field with room below', () => {
+      placeField(100, 800);
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.top).toBe('134px');
+      expect(list.style.bottom).toBe('');
+      expect(list.style.maxHeight).toBe('288px');
+    });
+
+    it('opens above a field near the bottom of the window', () => {
+      placeField(740, 800);
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.bottom).toBe('64px');
+      expect(list.style.top).toBe('');
+      expect(list.style.maxHeight).toBe('288px');
+    });
+
+    it('fits the list to the larger side when neither side holds it whole', () => {
+      placeField(150, 400);
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.top).toBe('184px');
+      expect(list.style.maxHeight).toBe('208px');
+    });
+  });
+
   it('lets a label name the field through id', () => {
     render(
       <>

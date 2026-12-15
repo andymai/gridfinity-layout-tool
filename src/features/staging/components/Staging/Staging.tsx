@@ -142,6 +142,8 @@ export function Staging() {
       category: b.category,
       label: b.label,
       locked: b.locked,
+      cellMask: b.cellMask,
+      halfTurned: b.halfTurned,
     }));
     return packBins(bins, gridCols);
   }, [stagingBins, gridCols]);

@@ -151,4 +151,42 @@ describe('LayoutThumbnail', () => {
       expect(text?.getAttribute('fill')).toBe('var(--text-on-light)');
     });
   });
+
+  describe('a custom shape', () => {
+    // 3u × 2u with the back right grid unit left out: the largest rectangle is the left 2u × 2u.
+    const shaped = (m: string): LayoutPreview => ({
+      ...emptyPreview,
+      binCount: 1,
+      binMap: [
+        {
+          x: gridUnits(0),
+          y: gridUnits(0),
+          w: gridUnits(3),
+          d: gridUnits(2),
+          c: '#4a90d9',
+          l: 'Pliers',
+          m,
+        },
+      ],
+    });
+    const L = '111111111111111100111100';
+
+    it('draws one path for the shape, with its label in the largest rectangle', () => {
+      const plain = render(<LayoutThumbnail preview={shaped('')} size={400} showLabels />);
+      const plainX = Number(plain.getByText('Pliers').getAttribute('x'));
+      plain.unmount();
+      const { container, getByText } = render(
+        <LayoutThumbnail preview={shaped(L)} size={400} showLabels />
+      );
+      expect(container.querySelectorAll('path[fill="#4a90d9"]')).toHaveLength(1);
+      expect(container.querySelector('rect[fill="#4a90d9"]')).toBeNull();
+      expect(Number(getByText('Pliers').getAttribute('x'))).toBeLessThan(plainX - 20);
+    });
+
+    it('draws a rectangle for cells that do not match the size', () => {
+      const { container } = render(<LayoutThumbnail preview={shaped(L.slice(2))} />);
+      expect(container.querySelector('path[fill="#4a90d9"]')).toBeNull();
+      expect(container.querySelector('rect[fill="#4a90d9"]')).not.toBeNull();
+    });
+  });
 });
