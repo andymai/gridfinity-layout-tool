@@ -195,14 +195,13 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
       {/* Main content - responsive layout */}
       <DesignerMainContent
         dock={askAiDock}
+        canvasOverlay={showChooser ? <FirstVisitChooser onChoose={handleChoose} /> : undefined}
         isDesktop={isDesktop}
         isMobile={isMobile}
         isLandscape={isLandscape}
         cutoutEditorOpen={cutoutEditorOpen}
         bentoWorkspaceOpen={bentoWorkspaceOpen}
       />
-
-      {showChooser && <FirstVisitChooser onChoose={handleChoose} />}
 
       {/* First-run orientation card (desktop/tablet — mobile has no room for it) */}
       {shouldShowQuickstart && !isMobile && (chooserArm === 'none' || chooserArm === 'control') && (

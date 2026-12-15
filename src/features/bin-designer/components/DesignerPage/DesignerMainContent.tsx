@@ -28,6 +28,8 @@ import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign
 interface DesignerMainContentProps {
   /** Ask AI's desktop panel, at the right end of the main row. */
   dock?: ReactNode;
+  /** Floats over the desktop 3D preview, so a centered card centers on the preview. */
+  canvasOverlay?: ReactNode;
   isDesktop: boolean;
   isMobile: boolean;
   isLandscape: boolean;
@@ -37,6 +39,7 @@ interface DesignerMainContentProps {
 
 export function DesignerMainContent({
   dock,
+  canvasOverlay,
   isDesktop,
   isMobile,
   isLandscape,
@@ -90,6 +93,7 @@ export function DesignerMainContent({
             <DesignPreviewLayer />
             <ExperimentalKernelBadge />
             <PerfOverlay />
+            {canvasOverlay}
           </div>
         </div>
         {dock}
@@ -107,6 +111,7 @@ export function DesignerMainContent({
           <DesignPreviewLayer />
           <ExperimentalKernelBadge />
           <PerfOverlay />
+          {canvasOverlay}
         </div>
         {dock}
       </main>
