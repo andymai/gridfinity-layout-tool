@@ -19,6 +19,7 @@
  */
 
 import { useEffect, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
@@ -26,6 +27,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { buildLidColorGroups } from '@/features/bin-designer/utils/lidColorGroups';
+import { lidPreviewParts } from '@/features/bin-designer/utils/lidPreviewParts';
+import type { LidPreviewPart } from '@/features/bin-designer/utils/lidPreviewParts';
+import { explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
+import { useDividerBedFit } from '@/features/bin-designer/components/preview/GhostDividerPieces/useDividerBedFit';
 import { lidGroupPosition, lidHingePose } from './lidAnchorZ';
 
 /** Opacity bands for closed vs exploded views. */
@@ -59,18 +64,65 @@ interface LidMeshProps {
   wireframe?: boolean;
   /** When true, ghost the lid further so the bin interior is visible through it. */
   xray?: boolean;
+  showSplitPieces?: boolean;
 }
 
-export function LidMesh({ color, lidOffsetMm, wireframe = false, xray = false }: LidMeshProps) {
+interface LidPartMeshProps {
+  readonly part: LidPreviewPart;
+  readonly matProps: THREE.MeshStandardMaterialParameters;
+  readonly wireframe: boolean;
+  readonly edgeOpacity: number;
+}
+
+function LidPartMesh({ part, matProps, wireframe, edgeOpacity }: LidPartMeshProps) {
+  const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry({
+    vertices: part.positions,
+    normals: part.normals,
+    indices: null,
+    edgeVertices: null,
+  });
+  if (!geometry) return null;
+  return (
+    <group
+      position={[explodeOffsetMm(part.col, part.cols), explodeOffsetMm(part.row, part.rows), 0]}
+    >
+      <mesh geometry={geometry}>
+        <meshStandardMaterial {...matProps} flatShading={!hasPrecomputedNormals} />
+      </mesh>
+      {!wireframe && edgesGeometry && (
+        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+          <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={edgeOpacity} />
+        </lineSegments>
+      )}
+    </group>
+  );
+}
+
+export function LidMesh({
+  color,
+  lidOffsetMm,
+  wireframe = false,
+  xray = false,
+  showSplitPieces = false,
+}: LidMeshProps) {
   const { invalidate } = useThree();
 
-  const { lidMesh, params, featureColors } = useDisplayedDesigner(
+  const { lidMesh, params, featureColors, splitViewMode } = useDisplayedDesigner(
     useShallow((s) => ({
       lidMesh: s.generation.mesh?.lidMesh ?? null,
       featureColors: s.params.featureColors,
       params: s.params,
+      splitViewMode: s.ui.splitViewMode,
     }))
   );
+
+  const bedFit = useDividerBedFit();
+  const showParts = showSplitPieces && splitViewMode === 'exploded';
+  const parts = useMemo(
+    () => (showParts && lidMesh ? lidPreviewParts(lidMesh, bedFit) : []),
+    [showParts, lidMesh, bedFit]
+  );
+  const whole = parts.length === 0;
 
   // Seated placement AND the explode direction, in one call: a capping lid mates
   // its `anchorZ` onto the lip top and lifts straight off, a sliding one hangs
@@ -108,11 +160,12 @@ export function LidMesh({ color, lidOffsetMm, wireframe = false, xray = false }:
     [featureColors, lidMesh]
   );
 
+  const wholeMesh = whole ? lidMesh : null;
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry({
-    vertices: lidMesh?.vertices ?? null,
-    normals: lidMesh?.normals ?? null,
-    indices: lidMesh?.indices ?? null,
-    edgeVertices: lidMesh?.edgeVertices ?? null,
+    vertices: wholeMesh?.vertices ?? null,
+    normals: wholeMesh?.normals ?? null,
+    indices: wholeMesh?.indices ?? null,
+    edgeVertices: wholeMesh?.edgeVertices ?? null,
     faceGroups: lidColorData?.groups,
   });
 
@@ -165,36 +218,46 @@ export function LidMesh({ color, lidOffsetMm, wireframe = false, xray = false }:
   // Invalidate the R3F frame when any visual input changes.
   useEffect(() => {
     invalidate();
-  }, [geometry, lidOffsetMm, invalidate]);
+  }, [geometry, parts, lidOffsetMm, invalidate]);
 
-  if (!geometry) return null;
+  const edgeOpacity = Math.min(0.5, opacityForOffset(lidOffsetMm) + 0.2);
 
-  // Distinct keys force unmount/remount across the multi<->single switch, for
-  // the same reason BinMesh does it: reusing one <mesh> lets R3F's prop-diff
-  // clobber the attached material array.
-  const lidMeshNode = lidMaterials ? (
-    <mesh key="lid-multi-color" geometry={geometry} material={lidMaterials} />
-  ) : (
-    <mesh key="lid-single-color" geometry={geometry}>
-      <meshStandardMaterial {...matProps} />
-    </mesh>
-  );
+  let contents: ReactNode;
+  if (!whole) {
+    contents = parts.map((part) => (
+      <LidPartMesh
+        key={`${part.col}-${part.row}`}
+        part={part}
+        matProps={matProps}
+        wireframe={wireframe}
+        edgeOpacity={edgeOpacity}
+      />
+    ));
+  } else {
+    if (!geometry) return null;
 
-  const contents = (
-    <>
-      {lidMeshNode}
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
-          <lineBasicMaterial
-            color="#000000"
-            depthTest={true}
-            transparent
-            opacity={Math.min(0.5, opacityForOffset(lidOffsetMm) + 0.2)}
-          />
-        </lineSegments>
-      )}
-    </>
-  );
+    // Distinct keys force unmount/remount across the multi<->single switch, for
+    // the same reason BinMesh does it: reusing one <mesh> lets R3F's prop-diff
+    // clobber the attached material array.
+    const lidMeshNode = lidMaterials ? (
+      <mesh key="lid-multi-color" geometry={geometry} material={lidMaterials} />
+    ) : (
+      <mesh key="lid-single-color" geometry={geometry}>
+        <meshStandardMaterial {...matProps} />
+      </mesh>
+    );
+
+    contents = (
+      <>
+        {lidMeshNode}
+        {!wireframe && edgesGeometry && (
+          <lineSegments geometry={edgesGeometry} renderOrder={1}>
+            <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={edgeOpacity} />
+          </lineSegments>
+        )}
+      </>
+    );
+  }
 
   // Three nested groups, not one, and the nesting IS the pivot. A group turns
   // about its own origin, and the hinge axis is out at the wall — so the lid is
