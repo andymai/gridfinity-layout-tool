@@ -195,10 +195,13 @@ function shapeText(
   more: number | undefined
 ): string {
   if (parts === undefined || parts.length === 0) return '';
-  const listed = parts.map((part) => `${size(part.width, part.depth)} at ${part.x},${part.y}`);
-  const rest =
-    more !== undefined && more > 0 ? `, and ${more} more ${more === 1 ? 'part' : 'parts'}` : '';
-  return ` Custom shape: it covers only ${listed.join(', ')}${rest}. Other bins can stand in the rest of its rectangle.`;
+  const listed = parts
+    .map((part) => `${size(part.width, part.depth)} at ${part.x},${part.y}`)
+    .join(', ');
+  if (more === undefined || more === 0) {
+    return ` Custom shape: it covers only ${listed}. Other bins can stand in the rest of its rectangle.`;
+  }
+  return ` Custom shape: it covers ${listed}, and ${more} more ${more === 1 ? 'part' : 'parts'} that this read leaves out. Take no cell of its rectangle as free.`;
 }
 
 export function formatMyLayouts(data: MyLayoutsData): string {

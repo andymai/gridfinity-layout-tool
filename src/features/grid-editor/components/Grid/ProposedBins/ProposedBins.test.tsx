@@ -138,6 +138,21 @@ describe('ProposedBins', () => {
     expect(veil.querySelector('[data-testid="bin-shape-fill"]')).not.toBeNull();
   });
 
+  it("turns a shaped ghost's label to fit the shape's largest rectangle", () => {
+    // 2x2: the left 1x2 column and a half-unit strip at the front, so the largest rectangle is tall.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    showProposedBins({
+      bins: [ghost({ width: gridUnits(2), depth: gridUnits(2), label: 'Pliers', cellMask })],
+      leaving: [],
+    });
+    const { getByText } = render(<ProposedBins cellSize={40} gap={1} />);
+    expect(getByText('Pliers').closest('[style*="rotate(-90deg)"]')).not.toBeNull();
+  });
+
   it('skips a leaving id that the layout no longer holds', () => {
     showProposedBins({ bins: [], leaving: [binId('gone')] });
     expect(veils(draw())).toEqual([]);

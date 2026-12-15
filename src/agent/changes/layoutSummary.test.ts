@@ -220,6 +220,10 @@ describe('summarizeLayout custom shapes', () => {
     );
     expect(data.bins[0].shape).toHaveLength(8);
     expect(data.bins[0].moreShape).toBe(1);
-    expect(formatMyLayout(data)).toContain(', and 1 more part.');
+    const text = formatMyLayout(data);
+    expect(text).toContain(
+      ', and 1 more part that this read leaves out. Take no cell of its rectangle as free.'
+    );
+    expect(text).not.toContain('Other bins can stand in the rest of its rectangle');
   });
 });

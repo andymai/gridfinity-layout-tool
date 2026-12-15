@@ -65,23 +65,28 @@ function placed(at: Footprint, frame: Frame): { layout: BinLayoutResult; style: 
   };
 }
 
-function labelArea(layout: BinLayoutResult, shape: BinShapeOutline | null) {
-  if (!shape) return layout;
-  const width = (layout.binPixelWidth * shape.content.width) / 100;
-  const height = (layout.binPixelHeight * shape.content.height) / 100;
-  return { binPixelWidth: width, binPixelHeight: height, binPixelMin: Math.min(width, height) };
+function labelArea(bin: ProposedBin, layout: BinLayoutResult, shape: BinShapeOutline | null) {
+  const share = {
+    width: (shape?.content.width ?? 100) / 100,
+    depth: (shape?.content.height ?? 100) / 100,
+  };
+  const width = layout.binPixelWidth * share.width;
+  const height = layout.binPixelHeight * share.depth;
+  return {
+    binPixelWidth: width,
+    binPixelHeight: height,
+    binPixelMin: shape ? Math.min(width, height) : layout.binPixelMin,
+    binWidth: bin.width * share.width,
+    binDepth: bin.depth * share.depth,
+  };
 }
 
 function GhostBin({ bin, frame }: { readonly bin: ProposedBin; readonly frame: Frame }) {
   const { layout, style } = placed(bin, frame);
   const shape = binShapeOutline(bin);
-  const area = labelArea(layout, shape);
+  const area = labelArea(bin, layout, shape);
   const text = calculateBinText({
-    binPixelMin: area.binPixelMin,
-    binPixelWidth: area.binPixelWidth,
-    binPixelHeight: area.binPixelHeight,
-    binDepth: bin.depth,
-    binWidth: bin.width,
+    ...area,
     label: bin.label,
     dimensionsText: layout.dimensionsText,
   });
