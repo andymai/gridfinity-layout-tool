@@ -45,6 +45,34 @@ describe('computePreview', () => {
     expect(binMap[0].x).toBe(0);
   });
 
+  it('enters a custom shape as its rectangles, with the label on the largest', () => {
+    // 2u × 2u with the back right grid unit left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const layout = createTestLayout({
+      bins: [
+        createTestBin({
+          x: gridUnits(1),
+          y: gridUnits(1),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          label: 'L',
+          cellMask,
+        }),
+      ],
+    });
+    const preview = computePreview(layout);
+
+    expect(preview.binCount).toBe(1);
+    expect(preview.binMap?.map(({ x, y, w, d, l }) => [x, y, w, d, l])).toEqual([
+      [1, 1, 2, 1, 'L'],
+      [1, 2, 1, 1, undefined],
+    ]);
+  });
+
   it('maps category colors to bins', () => {
     const layout = createTestLayout({
       categories: [{ id: categoryId('cat-1'), name: 'Tools', color: '#FF0000' }],
