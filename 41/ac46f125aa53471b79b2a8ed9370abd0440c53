@@ -34,6 +34,7 @@ src/agent/client/sessionTypes.ts
 src/shell/AskAi/adapters/designScreen.ts
   s_37d1e98be2413d::t_11fcd900137f07 3,9-11,88-94,97-99
   s_37d1e98be2413d::t_0130025068cd64 100
+  s_37d1e98be2413d::t_9bf2e275a77ea3 79,95-96
 src/agent/client/history.ts
   s_37d1e98be2413d::t_80862a5dc02965 15-16,139
 src/shell/AskAi/adapters/designerAdapter.ts
