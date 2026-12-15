@@ -5,6 +5,7 @@ import type { DesignSummary } from '@/core/storage/designStorePort';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
 import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import {
@@ -228,6 +229,57 @@ describe('the design reads', () => {
     expect(plate.grid).toEqual({ width: 4, depth: 3 });
     expect(plate.plateMm).toEqual({ width: 4 * 42 + 10, depth: 3 * 42 });
     expect(formatReadMyBaseplate({ baseplate: plate })).toContain('Plate footprint: 178 x 126 mm.');
+  });
+
+  it('names the connector in use, with the defaults that the generator fills in', () => {
+    const read = (params: Partial<typeof DEFAULT_BASEPLATE_PARAMS>): string =>
+      formatReadMyBaseplate({
+        baseplate: summarizeBaseplate({
+          ...layout,
+          baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+        }),
+      });
+    expect(read({ connectorNubs: false })).toContain(
+      'Connectors: off (connectorNubs is not true).'
+    );
+    const plain = read({ connectorNubs: true });
+    expect(plain).toContain(
+      'Connectors: on, style dovetail (connectorStyle is not set, and dovetail is its default), fit offset 0 mm (connectorFitOffset is not set).'
+    );
+    expect(plain).toContain('The tongue, key or clip keeps its size.');
+    expect(plain).toContain(
+      'the gap on each side of this slot is 0.15 mm. It stops at 0 mm at a fit offset of -0.15 mm'
+    );
+    expect(plain).toContain('so the gap stops at 0 mm at a lower fit offset.');
+    expect(plain).not.toContain('as narrow as it gets');
+    const key = read({
+      connectorNubs: true,
+      connectorStyle: 'dovetailKey',
+      connectorFitOffset: -0.2,
+    });
+    expect(key).toContain('Connectors: on, style dovetailKey, fit offset -0.2 mm.');
+    expect(key).toContain(
+      'the gap on each side of this slot is 0 mm. It stops at 0 mm at a fit offset of -0.075 mm'
+    );
+    expect(key).toContain(
+      'so with a 0.4 mm nozzle setting the slot is as narrow as it gets. With a larger nozzle setting, a lower fit offset can still narrow it.'
+    );
+  });
+
+  it('reads a snap clip on a stacked plate as off, as the plate prints', () => {
+    const stored = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      connectorNubs: true,
+      connectorStyle: 'snapClip' as const,
+      stackPrint: { enabled: true, gapMm: mm(0.2) },
+    };
+    const plate = summarizeBaseplate({ ...layout, baseplateParams: stored });
+    expect(formatReadMyBaseplate({ baseplate: plate })).toContain(
+      'Connectors: off while stack printing is on, because snap clips do not stack.'
+    );
+    expect(buildFullParams(stored, 252, 168, 42, 'end', 'end')).toMatchObject({
+      connectorNubs: false,
+    });
   });
 
   it("reads a shaped drawer's plate at the size of its perimeter", () => {

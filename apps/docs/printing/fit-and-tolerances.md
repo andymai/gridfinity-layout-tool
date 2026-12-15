@@ -103,6 +103,25 @@ The print guide of a split baseplate gives these tips for a <Ui k="baseplate.con
 - Print the key flat, with 2 or more walls.
 - Does the key not go in? Raise <Ui k="baseplate.connectorFit.label" />. Is it loose? Lower it.
 
+### When a connector key is loose
+
+<Ui k="baseplate.connectorFit.label" /> changes only the slot in the plate pieces. The tongue, key or clip keeps its size, so a key that you print again at a lower value is the same key. To make the fit tighter:
+
+1. Print the connector fit test, and find the piece that clicks.
+2. Set <Ui k="baseplate.connectorFit.label" /> to the value on that piece. A lower value makes the slot narrower.
+3. Print the plate pieces again.
+
+A lower value narrows the slot only until the gap around the key is zero. Below that value, the slot does not change. With a 0.4 mm nozzle, the gap is zero at these values:
+
+| Connector                                       | Gap is zero at |
+| ----------------------------------------------- | -------------- |
+| <Ui k="baseplate.connectorStyle.dovetail" />    | −0.15 mm       |
+| <Ui k="baseplate.connectorStyle.puzzle" />      | −0.15 mm       |
+| <Ui k="baseplate.connectorStyle.dovetailKey" /> | −0.075 mm      |
+| <Ui k="baseplate.connectorStyle.snapClip" />    | −0.1 mm        |
+
+A larger nozzle in your print settings makes the gap wider, so the zero point is lower.
+
 ## Next steps
 
 - [Split for your print bed](../baseplates/splitting): choose a connector style for plate pieces.
