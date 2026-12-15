@@ -1468,6 +1468,11 @@ html[data-high-contrast='true'] :focus-visible {
     border: 1px solid CanvasText !important;
   }
 
+  .tool-switcher-glow {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+
   /* !important so the thicker bin ring wins over the generic focus rule above
      (which is also !important); specificity then breaks the tie in favor of
      these bin-specific selectors. */
