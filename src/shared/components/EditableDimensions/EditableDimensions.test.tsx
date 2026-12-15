@@ -343,6 +343,49 @@ describe('EditableDimensions', () => {
       expect(onCommit).toHaveBeenCalledWith(500, 400);
     });
 
+    it('commits the typed mm exactly after a switch to inches', () => {
+      const onCommit = vi.fn();
+      const props = { ...defaultProps, onCommit, onUnitChange: vi.fn(), initialEditing: true };
+      const { rerender } = render(<EditableDimensions {...props} />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '600' } });
+      fireEvent.change(screen.getByLabelText('Depth mm'), { target: { value: '450' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'in' }));
+      rerender(<EditableDimensions {...props} unit="in" />);
+
+      expect(screen.getByLabelText('Width mm')).toHaveValue(23.622);
+      fireEvent.keyDown(screen.getByLabelText('Width mm'), { key: 'Enter' });
+
+      expect(onCommit).toHaveBeenCalledWith(600, 450);
+    });
+
+    it('keeps the typed mm exact across two switches', () => {
+      const onCommit = vi.fn();
+      const props = { ...defaultProps, onCommit, onUnitChange: vi.fn(), initialEditing: true };
+      const { rerender } = render(<EditableDimensions {...props} />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '600' } });
+      fireEvent.change(screen.getByLabelText('Depth mm'), { target: { value: '450' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'in' }));
+      rerender(<EditableDimensions {...props} unit="in" />);
+      fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+      rerender(<EditableDimensions {...props} unit="cm" />);
+      fireEvent.keyDown(screen.getByLabelText('Width mm'), { key: 'Enter' });
+
+      expect(onCommit).toHaveBeenCalledWith(600, 450);
+    });
+
+    it('commits a value retyped after a switch as typed', () => {
+      const onCommit = vi.fn();
+      const props = { ...defaultProps, onCommit, onUnitChange: vi.fn(), initialEditing: true };
+      const { rerender } = render(<EditableDimensions {...props} />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '600' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+      rerender(<EditableDimensions {...props} unit="cm" />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '55' } });
+      fireEvent.keyDown(screen.getByLabelText('Width mm'), { key: 'Enter' });
+
+      expect(onCommit).toHaveBeenCalledWith(550, expect.any(Number));
+    });
+
     it('keeps the editor open without committing when a unit is picked', () => {
       const onCommit = vi.fn();
       render(

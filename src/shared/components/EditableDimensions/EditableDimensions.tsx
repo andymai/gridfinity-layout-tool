@@ -7,9 +7,15 @@ import { clamp as clampRange } from '@/shared/utils/math';
 import { formatLength, fromMm, toMm } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
 
-function convertTyped(typed: string, from: LengthUnit, to: LengthUnit): string {
-  const value = parseFloat(typed);
-  return Number.isNaN(value) ? typed : formatLength(toMm(value, from), to);
+interface SwitchedField {
+  readonly text: string;
+  readonly mm: number;
+}
+
+interface SwitchedFields {
+  readonly width?: SwitchedField;
+  readonly depth?: SwitchedField;
+  readonly height?: SwitchedField;
 }
 
 interface EditableDimensionsProps {
@@ -108,9 +114,11 @@ export function EditableDimensions({
   );
   const widthRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const switchedRef = useRef<SwitchedFields>({});
 
   // When entering edit mode, seed inputs with current rounded values
   const enterEditMode = useCallback(() => {
+    switchedRef.current = {};
     setLocalWidth(show(widthMm));
     setLocalDepth(show(depthMm));
     setLocalHeight(heightMm !== undefined ? show(heightMm) : '');
@@ -136,20 +144,27 @@ export function EditableDimensions({
     [minHeightMm, maxHeightMm, minMm, maxMm]
   );
 
-  const commit = useCallback(() => {
-    // A field unchanged at the shown precision keeps its exact mm: the seed is
-    // rounded, so converting it back would move a value the user did not edit.
-    const read = (typed: string, current: number): number => {
+  const readMm = useCallback(
+    (typed: string, current: number | undefined, switched: SwitchedField | undefined): number => {
+      if (switched !== undefined && switched.text === typed) {
+        return switched.mm;
+      }
       const mm = toMm(parseFloat(typed), unit);
-      return show(mm) === show(current) ? current : mm;
-    };
-    const w = read(localWidth, widthMm);
-    const d = read(localDepth, depthMm);
+      return current !== undefined && show(mm) === show(current) ? current : mm;
+    },
+    [unit, show]
+  );
+
+  const commit = useCallback(() => {
+    const switched = switchedRef.current;
+    const w = readMm(localWidth, widthMm, switched.width);
+    const d = readMm(localDepth, depthMm, switched.depth);
     if (Number.isNaN(w) || Number.isNaN(d)) {
       stopEditing();
       return;
     }
-    const typedHeight = heightMm === undefined ? undefined : read(localHeight, heightMm);
+    const typedHeight =
+      heightMm === undefined ? undefined : readMm(localHeight, heightMm, switched.height);
     const h = typedHeight === undefined || Number.isNaN(typedHeight) ? heightMm : typedHeight;
     // Committing runs the caller's snap-to-grid, which can drop a baseplate's
     // shape sync, so closing the field with no edit must not commit.
@@ -167,8 +182,7 @@ export function EditableDimensions({
     localWidth,
     localDepth,
     localHeight,
-    unit,
-    show,
+    readMm,
     widthMm,
     depthMm,
     heightMm,
@@ -210,16 +224,25 @@ export function EditableDimensions({
 
   const switchUnit = useCallback(
     (next: LengthUnit) => {
-      const convert = (typed: string, currentMm: number | undefined): string =>
-        currentMm !== undefined && typed === show(currentMm)
-          ? formatLength(currentMm, next)
-          : convertTyped(typed, unit, next);
-      setLocalWidth((typed) => convert(typed, widthMm));
-      setLocalDepth((typed) => convert(typed, depthMm));
-      setLocalHeight((typed) => convert(typed, heightMm));
+      const switched = switchedRef.current;
+      const convert = (
+        typed: string,
+        currentMm: number | undefined,
+        previous: SwitchedField | undefined
+      ): SwitchedField | undefined => {
+        const mm = readMm(typed, currentMm, previous);
+        return Number.isNaN(mm) ? undefined : { text: formatLength(mm, next), mm };
+      };
+      const width = convert(localWidth, widthMm, switched.width);
+      const depth = convert(localDepth, depthMm, switched.depth);
+      const height = convert(localHeight, heightMm, switched.height);
+      switchedRef.current = { width, depth, height };
+      setLocalWidth(width?.text ?? localWidth);
+      setLocalDepth(depth?.text ?? localDepth);
+      setLocalHeight(height?.text ?? localHeight);
       onUnitChange?.(next);
     },
-    [unit, show, widthMm, depthMm, heightMm, onUnitChange]
+    [readMm, localWidth, localDepth, localHeight, widthMm, depthMm, heightMm, onUnitChange]
   );
 
   const keepFieldFocus = useCallback((e: React.MouseEvent) => {
