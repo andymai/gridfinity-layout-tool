@@ -6,7 +6,6 @@ import {
   BoxIcon,
   LayerStackIcon,
   TagIcon,
-  PlugIcon,
   ShieldIcon,
   DatabaseIcon,
   UserIcon,
@@ -42,10 +41,7 @@ export const TAB_GROUPS: TabGroup[] = [
   },
   {
     labelKey: 'settings.groups.advanced',
-    tabs: [
-      { id: 'integrations', labelKey: 'settings.tabs.integrations', icon: PlugIcon },
-      { id: 'labs', labelKey: 'settings.tabs.labs', icon: SparklesIcon },
-    ],
+    tabs: [{ id: 'labs', labelKey: 'settings.tabs.labs', icon: SparklesIcon }],
   },
 ];
 

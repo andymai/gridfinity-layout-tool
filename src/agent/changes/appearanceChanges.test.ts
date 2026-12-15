@@ -31,9 +31,6 @@ const saved: AppearanceSettings = {
   'printSettings.nozzleSizeMm': 0.4,
   'printSettings.maxPrintHeightMm': 250,
   splitMode: 'equal',
-  'stlSearchSites.printables.enabled': true,
-  'stlSearchSites.makerworld.enabled': true,
-  'stlSearchSites.thangs.enabled': false,
   'labs.show_generation_perf': false,
   'labs.sliding_tray': false,
   'labs.places': false,
@@ -423,38 +420,13 @@ describe('prepareAppearanceChanges', () => {
     }
   });
 
-  it('turns an STL search site off by its id', () => {
+  it('refuses a change to an STL search site', () => {
+    const path = 'stlSearchSites.printables.enabled';
     const prepared = prepareAppearanceChanges(saved, {
       summary: 'Stop searching Printables',
-      set: [{ path: 'stlSearchSites.printables.enabled', value: false }],
+      set: [{ path, value: false }],
     });
-    expect(prepared).toEqual({
-      kind: 'preview',
-      next: { ...saved, 'stlSearchSites.printables.enabled': false },
-      changes: [{ path: 'stlSearchSites.printables.enabled', from: true, to: false }],
-    });
-  });
-
-  it.each(['stlSearchSites.cults.enabled', 'stlSearchSites.2.enabled', 'stlSearchSites'])(
-    'refuses the unknown site path %s',
-    (path) => {
-      const prepared = prepareAppearanceChanges(saved, {
-        summary: 'Change it',
-        set: [{ path, value: true }],
-      });
-      expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
-    }
-  );
-
-  it('refuses a site that the STL search on this device does not list', () => {
-    const prepared = prepareAppearanceChanges(
-      { ...saved, 'stlSearchSites.thangs.enabled': undefined },
-      { summary: 'Search Thangs', set: [{ path: 'stlSearchSites.thangs.enabled', value: true }] }
-    );
-    expect(prepared).toMatchObject({
-      kind: 'refused',
-      data: { path: 'stlSearchSites.thangs.enabled' },
-    });
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
   });
 });
 

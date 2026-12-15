@@ -638,6 +638,29 @@ describe('docs-ask streaming', () => {
     );
   });
 
+  it("gives the trace the panel's facts, and answers a question whose facts do not parse", async () => {
+    mocks.runAgent.mockResolvedValue(result('Layers stack bins.'));
+    const body = {
+      op: 'ask',
+      sessionId: 'abc12345-tab',
+      question: 'How do layers work?',
+      page: '/layouts/layers',
+      locale: 'en',
+      turns: [],
+      analytics: true,
+    };
+    const client = { load: 'load-0001', retry: true, shown: 2, stored: 2 };
+    expect((await post({ ...body, client })).status).toBe(200);
+    expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ chat: { sent: 0, dropped: 0, client } })
+    );
+    const { events } = await post({ ...body, client: { ...client, stored: -1 } });
+    expect(events.map((e) => e.event)).toContain('done');
+    expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ chat: { sent: 0, dropped: 0 } })
+    );
+  });
+
   // The model sees the system prompt with the page map, the tools and the
   // messages; runAgent builds its request from these alone. The hash pins the
   // docs request: only a change to the docs door's own prompt or tools may

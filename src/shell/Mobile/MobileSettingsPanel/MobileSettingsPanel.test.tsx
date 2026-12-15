@@ -11,7 +11,6 @@ vi.mock('@/core/store/settings', () => {
     settings: {
       analyticsEnabled: true,
       measureUnit: 'mm',
-      stlSearchSites: [],
       defaultDrawerWidth: 6,
       defaultDrawerDepth: 4,
       defaultDrawerHeight: 6,
@@ -64,7 +63,6 @@ vi.mock('@/shared/hooks/useDrawerSettings', () => ({
     printBedDepth: 256,
     halfGridMode: false,
     settings: {
-      stlSearchSites: [],
       defaultDrawerWidth: 6,
       defaultDrawerDepth: 4,
       defaultDrawerHeight: 6,
@@ -87,7 +85,6 @@ vi.mock('@/shared/hooks/useDrawerSettings', () => ({
     handleGridUnitChange: vi.fn(),
     setHeightUnitMm: vi.fn(),
     setPrintBedSize: vi.fn(),
-    toggleSTLSite: vi.fn(),
     showSaveDefaultsConfirm: false,
     setShowSaveDefaultsConfirm: vi.fn(),
   }),

@@ -31,7 +31,8 @@ import { claimNonce, nextTrace, pendingCheck, pendingSignature } from './_lib/do
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { noteOf, readPhoto, resumedPhoto } from './_lib/docsAsk/photo.js';
 import type { SentPhoto } from './_lib/docsAsk/photo.js';
-import { prepareChat, sentCount, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
+import { panelSent, prepareChat, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
+import type { PanelSent } from './_lib/docsAsk/prepare.js';
 import type { PreparedChat } from './_lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './_lib/docsAsk/prompt.js';
 import {
@@ -102,8 +103,7 @@ interface TurnRequest {
   readonly photo?: SentPhoto;
   /** The chat before this turn, as the server verified and rebuilt it. */
   readonly chat: Chat;
-  /** The summary and turns that the panel sent, before the server verified them. */
-  readonly sent: number;
+  readonly panel: PanelSent;
   readonly messages: Messages;
   /** The request's size as the handler counted it, a floor for each round's check. */
   readonly floor: number;
@@ -286,7 +286,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
-    chat: { sent: turn.sent, dropped },
+    chat: { ...turn.panel, dropped },
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),
     staff: turn.staff,
@@ -346,7 +346,7 @@ async function handleAsk(
     ...(command === undefined ? {} : { command }),
     ...(photo === undefined ? {} : { photo }),
     chat,
-    sent: sentCount(summary, turns),
+    panel: panelSent(body.data),
     messages: [...chat.history, ...asked],
     floor,
     giveBack,
@@ -424,7 +424,7 @@ async function handleResume(
     ...(pending.command === undefined ? {} : { command: pending.command }),
     ...(photo === undefined ? {} : { photo }),
     chat,
-    sent: sentCount(summary, turns),
+    panel: panelSent(body.data),
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.
     floor: Math.max(

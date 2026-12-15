@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef, useCallback } from 'react';
+import { memo, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
@@ -37,12 +37,14 @@ export interface GridToolbarProps {
   layers: Layer[];
   /** Currently active layer */
   activeLayer: Layer | undefined;
+  renderLeadingAction?: (narrow: boolean) => ReactNode;
 }
 
 export const GridToolbar = memo(function GridToolbar({
   zoomState,
   layers,
   activeLayer,
+  renderLeadingAction,
 }: GridToolbarProps) {
   const t = useTranslation();
   const { zoom, canZoomIn, canZoomOut, zoomIn, zoomOut, fitToScreen } = zoomState;
@@ -85,6 +87,7 @@ export const GridToolbar = memo(function GridToolbar({
       leftPanelCollapsed,
       keyboardDragMode,
       keyboardResizeMode,
+      renderLeadingAction !== undefined,
     ])
   );
   const isNarrowToolbar = fit === 'narrow';
@@ -145,6 +148,8 @@ export const GridToolbar = memo(function GridToolbar({
             {leftPanelCollapsed && <ChevronDownIcon className="w-3 h-3 text-content-tertiary" />}
           </Button>
         )}
+
+        {renderLeadingAction?.(isNarrowToolbar)}
 
         {/* Keyboard drag mode indicator */}
         {keyboardDragMode && (

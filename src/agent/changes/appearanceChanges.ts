@@ -17,7 +17,6 @@ import type { SettingDiff } from './settingsPatch';
 
 export type CatalogScalar = string | number | boolean | null;
 
-/** Undefined where this device lacks the setting, such as a site that its STL search list lacks. */
 export type AppearanceSettings = Readonly<Record<AppearanceSetting, CatalogScalar | undefined>>;
 
 const KEPT_OUT_SETTINGS: Readonly<Record<string, string>> = {

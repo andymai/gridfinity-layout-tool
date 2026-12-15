@@ -25,8 +25,8 @@ describe('useSettingsTab', () => {
 
   it('prefers initialTab over sessionStorage', () => {
     sessionStorage.setItem('gridfinity-settings-active-tab', 'privacy');
-    const { result } = renderHook(() => useSettingsTab('integrations'));
-    expect(result.current.activeTab).toBe('integrations');
+    const { result } = renderHook(() => useSettingsTab('labs'));
+    expect(result.current.activeTab).toBe('labs');
   });
 
   it('ignores invalid sessionStorage values', () => {

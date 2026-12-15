@@ -1150,8 +1150,6 @@ const en: Record<string, string> = {
   'settings.confirmSaveDefaults.title': 'Save as defaults',
   'settings.confirmSaveDefaults.message':
     'Save current settings as defaults for new layouts?\n\nDrawer: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm',
-  'settings.stlSearch': 'STL search',
-  'settings.stlSearchHint': 'Choose which sites to search for Gridfinity STL files:',
   'settings.privacy': 'Privacy',
   'settings.helpImprove': 'Help improve suggestions',
   'settings.helpImproveHint':
@@ -1224,7 +1222,6 @@ const en: Record<string, string> = {
   'settings.tabs.defaults': 'Layout defaults',
   'settings.tabs.print': 'Print & material',
   'settings.tabs.categories': 'Categories & bins',
-  'settings.tabs.integrations': 'STL search',
   'settings.tabs.privacy': 'Privacy',
   'settings.tabs.storage': 'Storage',
   'settings.tabs.exports': 'Exports',
@@ -1255,7 +1252,6 @@ const en: Record<string, string> = {
   'settings.search.keywords.privacy':
     'analytics, telemetry, tracking, data, photos, scan, trace, GPU server',
   'settings.search.keywords.storageDanger': 'clear data, reset, delete, wipe',
-  'settings.search.keywords.stl': 'printables, makerworld, thangs, model search',
   'settings.search.keywords.labs': 'experimental, beta, feature flags',
   'settings.search.keywords.spacemouse': '3dconnexion, 3d mouse, puck, navigation',
   'settings.search.keywords.exportDestination':
@@ -6791,6 +6787,7 @@ const en: Record<string, string> = {
   // Designer-updated dialog (shown when bin resize pushes to open designer)
   'designLinking.tray.tab': 'Designs',
   'designLinking.tray.stripLabel': 'Stash and designs',
+  'designLinking.tray.openHint': 'Show your saved designs below the grid',
   'designLinking.tray.place': 'Place "{name}"',
   'designLinking.tray.more': 'More for "{name}"',
   'designLinking.tray.openInDesigner': 'Open in designer',

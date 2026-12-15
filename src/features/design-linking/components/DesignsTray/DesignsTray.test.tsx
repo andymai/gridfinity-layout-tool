@@ -8,6 +8,10 @@ import { resetAllStores } from '@/test/testUtils';
 import { designId, gridUnits, heightUnits } from '@/core/types';
 import type * as RoutingModule from '@/shared/hooks/useDesignerRouting';
 import type { TrayDesign, TrayDesigns } from '../../hooks/useTrayDesigns';
+import {
+  requestTraySearchFocus,
+  takeTraySearchFocus,
+} from '@/features/design-linking/hooks/traySearchFocus';
 import { DesignsTray } from './DesignsTray';
 
 const state = vi.hoisted(() => ({
@@ -411,6 +415,34 @@ describe('DesignsTray', () => {
       unmount();
       expect(placement()).not.toBeNull();
       expect(placement()?.drag).toBeUndefined();
+    });
+  });
+
+  describe('a request for the search focus', () => {
+    beforeEach(() => {
+      takeTraySearchFocus();
+    });
+
+    it('focuses the search field once the designs load', () => {
+      state.value = listed(null);
+      requestTraySearchFocus();
+      const view = renderTray();
+      state.value = listed([tile('Bit tray')]);
+      view.rerender(<DesignsTray tabs={<div role="tablist" aria-label="Strip" />} />);
+      expect(screen.getByRole('textbox', { name: 'Search designs' })).toHaveFocus();
+      expect(takeTraySearchFocus()).toBe(false);
+    });
+
+    it('takes no focus without a request', () => {
+      renderTray();
+      expect(screen.getByRole('textbox', { name: 'Search designs' })).not.toHaveFocus();
+    });
+
+    it('drops the request when there is no search field', () => {
+      state.value = listed([]);
+      requestTraySearchFocus();
+      renderTray();
+      expect(takeTraySearchFocus()).toBe(false);
     });
   });
 });

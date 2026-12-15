@@ -215,6 +215,8 @@ To put a bin back, drag it from the stash to the grid. You can also right-click 
 
 Below the grid, next to the stash, the <Ui k="designLinking.tray.tab" /> tab lists your saved designs. The designs that are in the open layout come first, with the number of their bins. To find a design by name, type in the search field.
 
+On a desktop or tablet screen, the <Ui k="designLinking.tray.tab" /> button in the toolbar above the grid opens this tab and puts the cursor in the search field. Click it again to go back to the stash.
+
 Click a design, and a ghost of it follows the pointer. Click where you want each bin, and press Esc to finish. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) tells you how the ghost works.
 
 To put in one bin, drag the design onto the grid and let go where you want it. If the spot is blocked, the ghost stays, and you can click a free spot. To cancel, let go away from the grid, or press Esc. On a touch screen, drag the design up onto the grid. A swipe to the side scrolls the list.

@@ -10,7 +10,7 @@ import {
   overClientLimit,
   storedResultSchema,
 } from './clientTools.js';
-import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, askCommand } from '../agent/index.js';
+import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, askCommand, askFactsSchema } from '../agent/index.js';
 import type { AskCommand } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactServerResult } from './compact.js';
@@ -139,6 +139,9 @@ const pendingSchema = z.object({
 });
 export type PendingTurn = z.infer<typeof pendingSchema>;
 
+/** Facts for the trace alone, so a bad value drops them and never the question. */
+const clientField = askFactsSchema.optional().catch(undefined);
+
 export const askRequestSchema = z.object({
   op: z.literal('ask'),
   door: doorField,
@@ -155,6 +158,7 @@ export const askRequestSchema = z.object({
   passed: pendingSchema.optional(),
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
   analytics: z.boolean().default(false),
+  client: clientField,
 });
 
 export const resumeRequestSchema = z.object({
@@ -168,6 +172,7 @@ export const resumeRequestSchema = z.object({
   summary: summarySchema.optional(),
   turns: z.array(turnSchema),
   analytics: z.boolean().default(false),
+  client: clientField,
 });
 
 /**
