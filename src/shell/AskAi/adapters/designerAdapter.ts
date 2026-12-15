@@ -10,11 +10,13 @@ import {
 } from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { useSettingsStore } from '@/core/store/settings';
-import { designScreenOf } from './designScreen';
+import { designOnScreen, designScreenOf } from './designScreen';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignCheck from './designCheck';
 import type * as DesignerChanges from './designerChanges';
+
+const nozzleSizeMm = (): number => useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
 
 // The design changes load with the first one, so Bins loads without them.
 let changes: typeof DesignerChanges | null = null;
@@ -155,10 +157,11 @@ export const designerAdapter: AskAiAdapter = {
         // The generator fills the body on `base.solid`, not on the style.
         solid: state.params.base.solid,
       },
-      screen: designScreenOf(
-        state,
-        useSettingsStore.getState().settings.printSettings.nozzleSizeMm
-      ),
+      screen: designScreenOf(state, nozzleSizeMm()),
     };
+  },
+  onScreen: () => {
+    const state = useDesignerStore.getState();
+    return state.itemKind === 'bin' ? designOnScreen(state, nozzleSizeMm()) : undefined;
   },
 };

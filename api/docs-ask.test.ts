@@ -138,6 +138,9 @@ describe('docs-ask', () => {
     expect(
       (await handle('POST', { ...question, command: { ...plan, name: 'wipe' } }))._status
     ).toBe(400);
+    // So does the screen hint.
+    expect((await handle('POST', { ...question, onScreen: 'warnings' }))._status).toBe(400);
+    expect((await handle('POST', { ...question, onScreen: 'everything' }))._status).toBe(400);
   });
 
   it('limits each IP, a malformed question too', async () => {

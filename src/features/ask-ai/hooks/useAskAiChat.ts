@@ -53,6 +53,7 @@ export function useChatBridge(
         analytics: useSettingsStore.getState().settings.analyticsEnabled,
         locale,
       }),
+      onScreen: () => adapter?.onScreen?.(),
       prepareCalls: async (calls) => {
         // A change shows and applies only in its own tool, so the app goes there
         // first, and that tool's own code prepares the card.

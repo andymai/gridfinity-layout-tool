@@ -1,0 +1,24 @@
+import type { VercelResponse } from '@vercel/node';
+import { ErrorCode, sendError } from '../shared.js';
+
+export const tooLong = (res: VercelResponse): VercelResponse =>
+  sendError(
+    res,
+    413,
+    ErrorCode.SIZE_LIMIT,
+    'The conversation is too long. Condense it or start a new chat.'
+  );
+
+export const repeated = (res: VercelResponse): VercelResponse =>
+  sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
+
+// JSON.stringify leaves U+2028 and U+2029 raw. A reader that splits lines on
+// them loses the event, and its turn then fails its signature.
+const SEPARATORS = /[\u2028\u2029]/g;
+const escapeSeparator = (char: string): string => (char === '\u2028' ? '\\u2028' : '\\u2029');
+
+export function writeEvent(res: VercelResponse, event: string, data: unknown): void {
+  res.write(
+    `event: ${event}\ndata: ${JSON.stringify(data).replace(SEPARATORS, escapeSeparator)}\n\n`
+  );
+}

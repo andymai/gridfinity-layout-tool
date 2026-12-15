@@ -45,6 +45,7 @@ export function closedTurn(passed: PassedRequest): StoredTurn | null {
     locale: pending.locale,
     ...(pending.command === undefined ? {} : { command: pending.command }),
     ...(pending.photo === undefined ? {} : { photo: pending.photo }),
+    ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
     v: TURN_VERSION,
     messages: pending.messages,
     results,

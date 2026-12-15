@@ -53,4 +53,19 @@ describe('signedCopy', () => {
       tokens: 31_000,
     });
   });
+
+  it('keeps each field that the rebuild words, the screen hint too', () => {
+    const photo = { sha256: 'a'.repeat(64), width: 640, height: 480 };
+    const marked = {
+      ...turn,
+      command: { name: 'arrange' as const },
+      photo,
+      onScreen: 'warnings' as const,
+    };
+    expect(signedCopy(marked, 'app', run)).toMatchObject({
+      command: { name: 'arrange' },
+      photo,
+      onScreen: 'warnings',
+    });
+  });
 });

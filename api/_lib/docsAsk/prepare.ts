@@ -9,6 +9,8 @@ import {
 } from './history.js';
 import type { AskFacts } from '../agent/index.js';
 import type { ChatSummary, CheckedChain, StoredTurn } from './history.js';
+import { changesOn } from './access.js';
+import { turnKey } from './keys.js';
 import { appOrigin } from './origin.js';
 import { chatSize, requestTokens } from './size.js';
 import { docsSource } from './source.js';
@@ -136,6 +138,24 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     head: chainHead(sessionId, input.summary, input.turns, dropped),
     dropped,
   };
+}
+
+export function prepareFor(
+  door: Door,
+  sessionId: string,
+  summary: ChatSummary | undefined,
+  turns: readonly StoredTurn[],
+  locale: string
+): Promise<PreparedChat> {
+  return prepareChat({
+    turns,
+    summary,
+    locale,
+    door,
+    sessionId,
+    key: turnKey(door),
+    changes: changesOn(door),
+  });
 }
 
 /** The chat's size after a turn, counted the way the next question's check counts it. */

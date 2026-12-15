@@ -13,6 +13,8 @@ import {
   withTurn,
   withoutLastTurn,
   sharedData,
+  askShares,
+  newConversation,
 } from './history';
 import type { StoredTurn } from './history';
 
@@ -42,6 +44,31 @@ const turn = (question: string): StoredTurn => ({
       { type: 'text', text: ' Two.' },
     ],
   ],
+});
+
+describe('askShares', () => {
+  const empty = newConversation(() => 'session-1');
+  const named = {
+    name: 'check',
+    mode: 'layout',
+    findings: [{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] }],
+  };
+
+  it('shares for its own photo or named /check, or for anything that goes back with it', () => {
+    expect(askShares(empty, [], undefined, undefined)).toBe(false);
+    expect(askShares(empty, [], undefined, { data: 'x' })).toBe(true);
+    expect(askShares(empty, [], named, undefined)).toBe(true);
+    expect(askShares(empty, [{ personal: true }], undefined, undefined)).toBe(true);
+    const sharedTurn = {
+      ...empty,
+      turns: [
+        { question: 'Q?', page: '/', locale: 'en', messages: [], signature: 's', personal: true },
+      ],
+    };
+    expect(askShares(sharedTurn as typeof empty, [], undefined, undefined)).toBe(true);
+    const summarized = { ...empty, summary: { text: 'S', signature: 's', shared: true } };
+    expect(askShares(summarized as typeof empty, [], undefined, undefined)).toBe(true);
+  });
 });
 
 describe('sharedData', () => {
@@ -78,6 +105,19 @@ describe('the conversation store', () => {
     expect(loadConversation(storage, KEY, () => 'new').turns.map((t) => t.question)).toEqual([
       'A?',
     ]);
+  });
+
+  it('keeps the screen hint of a turn through a reload, and drops a turn whose hint is not a string', () => {
+    const storage = memory();
+    saveConversation(storage, KEY, {
+      sessionId: 'id-1',
+      turns: [
+        { ...turn('A?'), onScreen: 'warnings' },
+        { ...turn('B?'), onScreen: 5 },
+      ],
+    });
+    const { turns } = loadConversation(storage, KEY, () => 'new');
+    expect(turns.map((t) => [t.question, t.onScreen])).toEqual([['A?', 'warnings']]);
   });
 
   it('keeps every turn, since only its size limits a chat, and drops the last one for a retry', () => {

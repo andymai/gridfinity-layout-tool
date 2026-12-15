@@ -95,6 +95,17 @@ describe('Ask AI traces', () => {
     expect(withoutRead).not.toHaveProperty('docs_ask_photo_scale');
   });
 
+  it('records what the screen showed for a hinted question, and no field for one without', () => {
+    sendAskTrace({ ...trace, door: 'app', onScreen: 'failedBuild' });
+    sendAskTrace(trace);
+    const [hinted, plain] = bodies
+      .filter((body) => body.event === '$ai_trace')
+      .map((body) => body.properties);
+
+    expect(hinted?.docs_ask_on_screen).toBe('failedBuild');
+    expect(plain).not.toHaveProperty('docs_ask_on_screen');
+  });
+
   it('puts the reason and the note of a thumbs down on the trace, and never as a second vote', () => {
     sendAskFeedback('chat-1', 'trace-1', -1, { reason: 'too_long', note: 'Too many steps.' });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_metric', '$ai_feedback']);

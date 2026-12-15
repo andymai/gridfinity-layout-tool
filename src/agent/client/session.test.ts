@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AskCommand } from '@/agent/contract';
+import type { AskCommand, OnScreen } from '@/agent/contract';
 import { createSession } from './session';
 import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
 
@@ -630,6 +630,27 @@ describe('createSession', () => {
     expect(bodyOf(2)).not.toHaveProperty('command');
   });
 
+  it('reads the screen for each ask, so a Retry sends it as it is then', async () => {
+    const shown: (OnScreen | undefined)[] = ['failedBuild', 'warnings', undefined];
+    session = start({ onScreen: () => shown.shift() });
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Why did it fail?', 'app/designer');
+    expect(bodyOf(0)).toMatchObject({ onScreen: 'failedBuild' });
+    // A resume goes on with the envelope, which signed the hint of its ask.
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'A fuse failed.'));
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { reads: true });
+    expect(bodyOf(1)).toMatchObject({ op: 'resume' });
+    expect(bodyOf(1)).not.toHaveProperty('onScreen');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/designer');
+    expect(bodyOf(2)).toMatchObject({ op: 'ask', onScreen: 'warnings' });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', 'app/designer');
+    expect(bodyOf(3)).not.toHaveProperty('onScreen');
+  });
+
   it('sends a photo with its question and each resume of its turn, and never with a later question', async () => {
     const photo = { data: '/9j/AAAA', width: 640, height: 480 };
     const note = { sha256: 'b'.repeat(64), width: 640, height: 480 };
@@ -1077,6 +1098,23 @@ describe('the chat size', () => {
     expect([bodyOf(6).op, bodyOf(7).op, bodyOf(8).op]).toEqual(['ask', 'compact', 'ask']);
     expect(bodyOf(6)).toHaveProperty('passed');
     expect(bodyOf(8)).not.toHaveProperty('passed');
+  });
+
+  it('sends the screen of the ask again after a 413, even when the screen changed during the compaction', async () => {
+    let shown: OnScreen | undefined;
+    session = start({ onScreen: () => shown });
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    shown = 'failedBuild';
+    fetchMock.mockResolvedValueOnce(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    fetchMock.mockImplementationOnce(() => {
+      shown = 'warnings';
+      return Promise.resolve(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    });
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'F?'));
+    await session.ask('F?', 'app/designer');
+    expect([bodyOf(5).op, bodyOf(6).op, bodyOf(7).op]).toEqual(['ask', 'compact', 'ask']);
+    expect(bodyOf(5)).toMatchObject({ page: 'app/designer', onScreen: 'failedBuild' });
+    expect(bodyOf(7)).toMatchObject({ page: 'app/designer', onScreen: 'failedBuild' });
   });
 
   it('asks one time when the compaction for a too-long chat fails', async () => {

@@ -12,6 +12,8 @@ export interface StoredTurn {
   readonly command?: unknown;
   /** The hash and size of the photo that the turn asked with, as the server signed them. */
   readonly photo?: unknown;
+  /** What the tool on screen showed when the turn asked, as the server signed it. */
+  readonly onScreen?: unknown;
   /** Kept in this tab only, so the thumbs work after a reload; never sent back. */
   readonly traceId?: string;
   /** The plans the answer draws, by handle. Kept in this tab only; never sent back. */
@@ -134,6 +136,7 @@ export function isTurn(value: unknown): value is StoredTurn {
     (value.results === undefined || Array.isArray(value.results)) &&
     (value.command === undefined || isRecord(value.command)) &&
     (value.photo === undefined || isRecord(value.photo)) &&
+    (value.onScreen === undefined || typeof value.onScreen === 'string') &&
     (value.traceId === undefined || typeof value.traceId === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
     (value.personal === undefined || value.personal === true) &&
@@ -382,6 +385,22 @@ export function sharedData(
     turn.photo !== undefined ||
     (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared') ||
     commandShares(turn.command)
+  );
+}
+
+/** A new question shares the reader's data when it, or anything that goes back to the model with it, does. */
+export function askShares(
+  before: Conversation,
+  earlier: readonly { readonly personal: boolean }[],
+  command: unknown,
+  photo: unknown
+): boolean {
+  return (
+    photo !== undefined ||
+    commandShares(command) ||
+    before.turns.some(sharedData) ||
+    before.summary?.shared === true ||
+    earlier.some((one) => one.personal)
   );
 }
 

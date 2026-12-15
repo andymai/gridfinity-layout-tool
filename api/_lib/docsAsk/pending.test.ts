@@ -61,6 +61,25 @@ describe('the pending envelope', () => {
     );
   });
 
+  it('signs the screen hint of the turn only when there is one, so a resume cannot change it', () => {
+    expect(pendingSignature(KEY, { ...fields, onScreen: undefined }, SESSION)).toBe(
+      signed.signature
+    );
+    const hinted = {
+      ...fields,
+      onScreen: 'failedBuild' as const,
+      signature: pendingSignature(KEY, { ...fields, onScreen: 'failedBuild' }, SESSION),
+    };
+    expect(hinted.signature).not.toBe(signed.signature);
+    expect(pendingCheck(KEY, hinted, fields.issuedAt, SESSION)).toBe('ok');
+    expect(pendingCheck(KEY, { ...hinted, onScreen: 'warnings' }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
+    expect(pendingCheck(KEY, { ...hinted, onScreen: undefined }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
+  });
+
   it('signs an envelope without a trace as it did before traces existed', () => {
     expect(signed.signature).toBe(
       'd62743995e5bde593a2d147a8931d8ae2d8838ee1f1ed512785cd1ab6c20c62a'

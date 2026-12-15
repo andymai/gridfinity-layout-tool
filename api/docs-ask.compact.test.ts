@@ -372,6 +372,26 @@ describe('compaction in place', () => {
     expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(photoNoteText(note));
   });
 
+  it('keeps the screen hint of a kept turn, signed again with it, and gives a condensed one to the summary', async () => {
+    const turns: StoredTurn[] = [];
+    for (const [i, { signature: _old, ...fields }] of chat(6, APP_KEY).entries()) {
+      const next =
+        i === 0
+          ? { ...fields, onScreen: 'warnings' as const }
+          : i === 5
+            ? { ...fields, onScreen: 'failedBuild' as const }
+            : fields;
+      const previous = turns.at(-1)?.signature ?? SESSION;
+      turns.push({ ...next, signature: turnSignature(APP_KEY, next, previous) });
+    }
+    const body = (await compact({ door: 'app', turns })).body as Compacted;
+    expect(body.turns.at(-1)?.onScreen).toBe('failedBuild');
+    expect(checkChain(APP_KEY, SESSION, body.summary, body.turns)).toMatchObject({ dropped: 0 });
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(
+      'When the reader asked, the tool on screen showed warnings.'
+    );
+  });
+
   it('condenses a short chat whose signed count is over the share that kept turns may fill', async () => {
     const res = await compact({ turns: withCount(chat(2), 140_000) });
     expect(res.statusCode).toBe(200);

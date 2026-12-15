@@ -242,4 +242,6 @@ export { runBaseplateSetup } from './tools/baseplateSetup';
 export { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS } from './contract/feedback';
 export { askFactsSchema } from './contract/askFacts';
 export type { AskFacts } from './contract/askFacts';
+export { onScreen } from './contract/onScreen';
+export type { OnScreen } from './contract/onScreen';
 export type { FeedbackDetail, FeedbackReason } from './contract/feedback';

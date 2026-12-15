@@ -167,7 +167,7 @@ To limit cost, our API keeps a code made from your network address for about an 
 
 These docs have Ask AI, a chat that answers questions about the Layout Tool from these pages. When you ask a question, the Layout Tool's server sends it to Anthropic, the company that runs the Claude model that writes the answer. The server sends your question, the docs page you are on, your language and the chat so far. It doesn't send your name or your email address.
 
-The app has Ask AI too, beside your work in each tool. [Ask AI in the app](../getting-started/ask-ai) tells how to use it. It sends nothing to Anthropic until you ask a question. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin.
+The app has Ask AI too, beside your work in each tool. [Ask AI in the app](../getting-started/ask-ai) tells how to use it. It sends nothing to Anthropic until you ask a question. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin. When the bin designer shows a failed build or warnings, the question says that too, without the message or the warnings.
 
 When the app opens, it asks the Layout Tool's server whether Ask AI is on. That request holds no question and none of your work. With <Ui k="settings.askAi.show" /> off in Settings, Ask AI hides, and the app sends that request only when you open Settings.
 

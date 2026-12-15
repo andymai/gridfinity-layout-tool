@@ -97,6 +97,28 @@ describe('contextMessage', () => {
     );
   });
 
+  it('says only what the screen shows, and names the read that gives it in the bin designer', () => {
+    const say = (page: string, shown?: 'failedBuild' | 'warnings'): string =>
+      contextMessage(corpus, page, 'en', 'app', undefined, false, shown);
+    const failed = say('app/designer/text', 'failedBuild');
+    expect(failed).toContain(
+      'When the reader asked, the bin designer showed a failed build on the open design.'
+    );
+    expect(failed).toContain('read the design with read_my_design before you answer');
+    // The read may come after an edit, and it may list only some warnings.
+    expect(failed).toContain('trust the read where it differs');
+    expect(failed).toContain('Do not guess a cause that the read does not give.');
+    expect(say('app/designer', 'warnings')).toContain('showed warnings on the open design');
+    expect(say('app/layout', 'warnings')).toContain(
+      'When the reader asked, the tool on screen showed warnings.'
+    );
+    expect(say('app/designer')).not.toContain('on the open design');
+    // The docs door never words it.
+    expect(
+      contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, false, 'warnings')
+    ).not.toContain('shows warnings');
+  });
+
   it('tells the model to reply in the language of the question, not of the app', () => {
     expect(chinese).toContain(
       'Reply language: write the reply in the language of the question above, also when it is not the language of the app.'

@@ -236,6 +236,8 @@ export type { RenameItemData, RenameKind } from './renameItem';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';
+export { onScreen } from './onScreen';
+export type { OnScreen } from './onScreen';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,

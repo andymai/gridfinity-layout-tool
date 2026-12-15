@@ -803,6 +803,47 @@ describe('browser tool results', () => {
     expect(JSON.stringify(rebuilt[1])).toContain('The reader used the /plan command');
   });
 
+  it('signs what the screen showed into the turn, and gives its hint after the question again', () => {
+    const fields = {
+      question: 'Why is my label gone?',
+      page: 'app/designer',
+      locale: 'en',
+      messages: [[answer]],
+      v: 2 as const,
+    };
+    const plain = turnSignature(KEY, fields, AT_0);
+    const shown = turnSignature(KEY, { ...fields, onScreen: 'warnings' }, AT_0);
+    expect(turnSignature(KEY, { ...fields, onScreen: undefined }, AT_0)).toBe(plain);
+    expect(shown).not.toBe(plain);
+    expect(turnSignature(KEY, { ...fields, onScreen: 'failedBuild' }, AT_0)).not.toBe(shown);
+    // A client cannot change the hint of a signed turn.
+    const forged = { ...fields, onScreen: 'failedBuild' as const, signature: shown };
+    expect(checkChain(KEY, SESSION, undefined, [forged])).toMatchObject({ dropped: 1 });
+    const rebuilt = rebuildMessages(
+      corpus,
+      [{ ...fields, onScreen: 'warnings', signature: shown }],
+      run,
+      localeOf,
+      signed,
+      clientTools,
+      'app'
+    );
+    expect(JSON.stringify(rebuilt[1])).toContain(
+      'When the reader asked, the bin designer showed warnings on the open design.'
+    );
+  });
+
+  it('refuses a hint on a turn signed before the chain, as the old formula signed none', () => {
+    const old = { question: 'Why?', page: 'app/designer', locale: 'en', messages: [[answer]] };
+    const unchained = createHmac('sha256', KEY)
+      .update(JSON.stringify([old.question, old.page, old.locale, old.messages]))
+      .digest('hex');
+    expect(turnSigned(KEY, { ...old, signature: unchained }, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...old, onScreen: 'failedBuild', signature: unchained }, AT_0)).toBe(
+      false
+    );
+  });
+
   it('answers a browser call from its stored result, and a server call by running it', () => {
     run.mockClear();
     const messages = rebuildMessages(

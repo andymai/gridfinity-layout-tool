@@ -1038,6 +1038,70 @@ describe('docs-ask streaming', () => {
     });
   });
 
+  describe('a screen hint', () => {
+    const asked = {
+      ...questionFor('app'),
+      op: 'ask',
+      page: 'app/designer',
+      onScreen: 'failedBuild',
+    };
+    const turnKey = key('app-ask turn signature');
+    beforeEach(() => vi.stubEnv('APP_ASSISTANT_ENABLED', 'true'));
+
+    it('words its rule after the question, and signs it into the turn', async () => {
+      const content = [{ type: 'text', text: 'The build failed.' }];
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        options.send({ type: 'message', content } as never);
+        return Promise.resolve(result('The build failed.'));
+      });
+      const { events } = await post(asked);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages.at(-1))).toContain(
+        'When the reader asked, the bin designer showed a failed build on the open design.'
+      );
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      const signed = { ...turn, messages: [content] };
+      expect(signed.onScreen).toBe('failedBuild');
+      expect(turnSigned(turnKey, signed, SESSION)).toBe(true);
+      expect(turnSigned(turnKey, { ...signed, onScreen: 'warnings' }, SESSION)).toBe(false);
+    });
+
+    it('signs it into the envelope, so the resume words the same rule', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: [browserCall] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
+        });
+      });
+      const { events } = await post(asked);
+      const { pending } = events.find((e) => e.event === 'pending')?.data as {
+        pending: Record<string, unknown>;
+      };
+      expect(pending.onScreen).toBe('failedBuild');
+      const resume = (envelope: Record<string, unknown>) =>
+        post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending: envelope,
+          results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
+          turns: [],
+        });
+      expect((await resume({ ...pending, onScreen: 'warnings' })).status).toBe(400);
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        return Promise.resolve(result('Fixed.'));
+      });
+      expect((await resume(pending)).status).toBe(200);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(
+        'When the reader asked, the bin designer showed a failed build on the open design.'
+      );
+    });
+  });
+
   describe('the chat size', () => {
     const turnKey = key('docs-ask turn signature');
     const answer = [{ type: 'text', text: 'Fine.' }];

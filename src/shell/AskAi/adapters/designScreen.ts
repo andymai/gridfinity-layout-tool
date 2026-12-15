@@ -1,5 +1,6 @@
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
 import type { DesignScreen, DesignWarning } from '@/agent/contract/designScreen';
+import type { OnScreen } from '@/agent/contract/onScreen';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
 
@@ -82,4 +83,16 @@ export function designScreenOf(state: ScreenState, nozzleSizeMm: number): Design
     warnings: warnings.slice(0, DESIGN_SCREEN_LIMITS.WARNINGS),
     moreWarnings: Math.max(0, warnings.length - DESIGN_SCREEN_LIMITS.WARNINGS),
   };
+}
+
+/**
+ * The hint that goes with each question, from the same read: a failed build, or
+ * a warning that the print differs from the settings. The plates note is not
+ * one, because the preview's plate cap causes it most of the time.
+ */
+export function designOnScreen(state: ScreenState, nozzleSizeMm: number): OnScreen | undefined {
+  const { build, warnings } = designScreenOf(state, nozzleSizeMm);
+  if (build === 'failed') return 'failedBuild';
+  if (build === 'building') return undefined;
+  return warnings.some((w) => w.code !== 'platesNotPreviewed') ? 'warnings' : undefined;
 }

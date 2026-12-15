@@ -9,7 +9,7 @@ import type {
   SessionState,
 } from '@/agent/client/session';
 import type { Rest } from '@/agent/client/sessionTypes';
-import type { FeedbackDetail } from '@/agent/contract';
+import type { FeedbackDetail, OnScreen } from '@/agent/contract';
 
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
@@ -24,6 +24,7 @@ const CHAT_KEY = 'gridfinity:ask-ai';
 /** What the chat needs from the app at the moment it asks: React context, stores, language. */
 export interface ChatBridge {
   settings(): { readonly analytics: boolean; readonly locale: string };
+  onScreen?(): OnScreen | undefined;
   prepareCalls(calls: readonly BrowserCall[]): Promise<PreparedCall[]>;
   apply(call: PreparedCall): Promise<unknown>;
   declinedLabel(call: PreparedCall): string;
@@ -159,6 +160,7 @@ export function chatSession(): Session {
     kept: (conversation) => void keep(conversation),
     dropped: trackAskAiHistoryDropped,
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
+    onScreen: () => bridge?.onScreen?.(),
     prepareCalls: (calls) =>
       bridge ? bridge.prepareCalls(calls) : Promise.resolve(calls.map(unavailable)),
     apply: (call) =>
