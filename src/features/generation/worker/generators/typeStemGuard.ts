@@ -10,7 +10,7 @@
  * The narrowest stem is monotonic in size for a given face, so the binding case
  * is always the SMALLEST size the design renders. Walls and label tabs are
  * where that happens in practice: a wall caption shrinks to clear a handle, and
- * a tab is small to begin with. The lid is deliberately not walked, because its
+ * a tab is small to begin with. No stem is read on the lid, because its
  * host face is the largest in the design and its size can only be the binding
  * one if a wall or tab already tripped the warning.
  *
@@ -30,6 +30,7 @@ import { getTypeMeasurer, planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
 import { deeperTabDepth, textRoomMm } from './labelTabRoom';
 import { deriveDimensions } from './pipeline/context';
+import { otherCaptionRooms } from './captionRooms';
 
 /** A size within this of its room has none left to grow into. */
 const AT_ROOM_EPSILON_MM = 0.05;
@@ -103,7 +104,8 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
   const { plan, host, tabCell } = worst.caption;
   const roomMm = textRoomMm(host);
   const minRoomMm = Math.min(
-    ...captions.map((c) => (c === worst.caption ? roomMm : textRoomMm(c.host)))
+    ...captions.map((c) => (c === worst.caption ? roomMm : textRoomMm(c.host))),
+    ...otherCaptionRooms(params, dim)
   );
   const stem: TypeStem = { minStemMm: worst.stem, fontSizeMm: plan.fontSize, roomMm, minRoomMm };
   if (plan.fontSize < roomMm - AT_ROOM_EPSILON_MM) return stem;
