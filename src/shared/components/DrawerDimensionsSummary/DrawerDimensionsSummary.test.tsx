@@ -293,5 +293,15 @@ describe('DrawerDimensionsSummary', () => {
       fireEvent.keyDown(width, { key: 'Enter' });
       expect(defaultProps.onCommit).toHaveBeenCalledWith(450, 350, undefined);
     });
+
+    it('sets the measure unit when a unit is picked while editing', () => {
+      render(<DrawerDimensionsSummary {...defaultProps} measuredMm={{ width: 430, depth: 350 }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Edit measured drawer dimensions' }));
+
+      fireEvent.click(screen.getByRole('radio', { name: 'in' }));
+
+      expect(useSettingsStore.getState().settings.measureUnit).toBe('in');
+      expect(screen.getByLabelText('Measured width (in)')).toHaveValue(16.929);
+    });
   });
 });
