@@ -122,6 +122,34 @@ describe('the layout preview on the grid', () => {
     expect(shown()?.leaving).toEqual(['pliers']);
   });
 
+  it('gives a moved shaped bin its shape and its half turn', () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const shaped = createTestBin({
+      id: binId('shaped'),
+      label: 'L',
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      cellMask,
+      halfTurned: true,
+    });
+    open(createTestLayout({ bins: [shaped] }));
+    showLayoutPreview(
+      call([{ op: 'moveBin', bin: { id: 'shaped' }, layer: { id: 'layer1' }, x: 3, y: 1 }])
+    );
+    expect(shown()?.bins[0]).toMatchObject({
+      id: 'shaped',
+      x: 3,
+      y: 1,
+      cellMask,
+      halfTurned: true,
+    });
+  });
+
   it('marks a stashed bin and a deleted bin, with no ghost for either', () => {
     showLayoutPreview(
       call([

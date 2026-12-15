@@ -18,6 +18,8 @@ export const READER_LIMITS = {
   ITEMS_PER_BIN: 3,
   STASHED: 20,
   SELECTED: 20,
+  /** Rectangles that a custom shape covers. */
+  SHAPE_PARTS: 8,
   /** UTF-8 bytes of a layout's data, under the server's 32 KB result cap. */
   LAYOUT_BYTES: 30_000,
   /** The largest count that a read carries. */
@@ -94,6 +96,12 @@ const layoutBin = z
     moreItems: count,
     /** The id of the saved design that the bin links to. */
     design: entityId.optional(),
+    /** The rectangles of a custom shape, in drawer units. Other bins can use the rest of the bin's rectangle. */
+    shape: z
+      .array(z.object({ x: units, y: units, width: units, depth: units }).strict())
+      .max(READER_LIMITS.SHAPE_PARTS)
+      .optional(),
+    moreShape: count.optional(),
   })
   .strict();
 
@@ -182,6 +190,17 @@ const quote = (text: string): string => JSON.stringify(text);
 const withId = (id: string | undefined): string => (id === undefined ? '' : ` (id ${quote(id)})`);
 const size = (w: number, d: number): string => `${w} x ${d}`;
 
+function shapeText(
+  parts: readonly { x: number; y: number; width: number; depth: number }[] | undefined,
+  more: number | undefined
+): string {
+  if (parts === undefined || parts.length === 0) return '';
+  const listed = parts.map((part) => `${size(part.width, part.depth)} at ${part.x},${part.y}`);
+  const rest =
+    more !== undefined && more > 0 ? `, and ${more} more ${more === 1 ? 'part' : 'parts'}` : '';
+  return ` Custom shape: it covers only ${listed.join(', ')}${rest}. Other bins can stand in the rest of its rectangle.`;
+}
+
 export function formatMyLayouts(data: MyLayoutsData): string {
   if (data.layouts.length === 0) return `${FRAME}\nThe reader has no saved layouts.`;
   const more = data.total > data.layouts.length ? ` (the ${data.layouts.length} most recent)` : '';
@@ -231,7 +250,7 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
             ? ` Holds ${bin.moreItems} items, not listed here.`
             : '';
       lines.push(
-        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}.${items}`
+        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}.${shapeText(bin.shape, bin.moreShape)}${items}`
       );
     }
     if (data.moreBins > 0) lines.push(`- and ${data.moreBins} more bins.`);

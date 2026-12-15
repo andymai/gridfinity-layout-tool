@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { BinId, GridUnits } from '@/core/types';
+import type { BinCellMask, BinId, GridUnits } from '@/core/types';
 
 export interface ProposedBin {
   readonly id: string;
@@ -12,6 +12,8 @@ export interface ProposedBin {
   readonly label: string;
   /** The colour of the category that the bin ends up in. */
   readonly color: string;
+  readonly cellMask?: BinCellMask;
+  readonly halfTurned?: boolean;
 }
 
 export interface ProposedBins {
