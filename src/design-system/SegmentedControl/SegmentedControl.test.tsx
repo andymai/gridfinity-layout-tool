@@ -331,11 +331,12 @@ describe('SegmentedControl in a shrink-to-fit row', () => {
   // own box is wider as a grid than as a row.
   function stubSharedRow(
     gridWidth: () => number,
-    cellWidth: (label: string) => number = () => CELL_WIDTH
+    cellWidth: (label: string) => number = () => CELL_WIDTH,
+    rowWidth: () => number = () => ROW_WIDTH
   ): () => void {
     const widthOf = (element: HTMLElement): number => {
       if (element.getAttribute('role') === 'radiogroup') {
-        return element.className.includes('flex-col') ? gridWidth() : ROW_WIDTH;
+        return element.className.includes('flex-col') ? gridWidth() : rowWidth();
       }
       if (element.hasAttribute('data-measure')) return PROBE_WIDTH;
       return cellWidth(element.textContent);
@@ -396,18 +397,25 @@ describe('SegmentedControl in a shrink-to-fit row', () => {
     }
   });
 
-  it('goes back to one line when the control gets enough room', () => {
-    const utils = render(<SegmentedControl {...defaultProps} />);
-    const group = screen.getByRole('radiogroup');
-    const probe = group.querySelector('[data-measure]');
-    stubWidths(group, { offsetWidth: 90, clientWidth: 88 });
-    stubWidths(probe, { offsetWidth: PROBE_WIDTH });
-    utils.rerender(<SegmentedControl {...defaultProps} />);
-    expect(group.className).toContain('flex-col');
-
-    stubWidths(group, { offsetWidth: 200, clientWidth: 198 });
-    utils.rerender(<SegmentedControl {...defaultProps} />);
-    expect(group.className).not.toContain('flex-col');
+  it('goes back to one line from a settled grid when the control gets enough room', () => {
+    let rowWidth = ROW_WIDTH;
+    let gridWidth = 140;
+    const restore = stubSharedRow(
+      () => gridWidth,
+      undefined,
+      () => rowWidth
+    );
+    try {
+      const { rerender } = render(<SegmentedControl {...defaultProps} />);
+      // The grid at 140 px fits the probe, so this is the settled grid, not an overflowing one.
+      expect(screen.getByRole('radiogroup').className).toContain('flex-col');
+      rowWidth = 200;
+      gridWidth = 200;
+      rerender(<SegmentedControl {...defaultProps} value="grid" />);
+      expect(screen.getByRole('radiogroup').className).not.toContain('flex-col');
+    } finally {
+      restore();
+    }
   });
 });
 
