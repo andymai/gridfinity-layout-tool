@@ -2128,7 +2128,7 @@
   "binDesigner.textMode.emboss": "ამობურცვა",
   "binDesigner.textMode.through-cut": "გამჭოლი ჭრა",
   "binDesigner.textMode.flat": "ბრტყელი",
-  "binDesigner.captionStyle.shared": "საერთო იერსახე",
+  "binDesigner.captionStyle.shared": "დამუშავება და მდებარეობა",
   "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "ტექსტის ფერი",
   "binDesigner.textColor.hidden": "იგივე ფერია, რაც ზედაპირი, ამიტომ ბრტყელი ასოები არ გამოჩნდება.",

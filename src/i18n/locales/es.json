@@ -2392,7 +2392,7 @@
   "binDesigner.textMode.engrave": "Grabado",
   "binDesigner.textMode.through-cut": "Calado",
   "binDesigner.textMode.flat": "Plano",
-  "binDesigner.captionStyle.shared": "Aspecto compartido",
+  "binDesigner.captionStyle.shared": "Acabado y posición",
   "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Color del texto",
   "binDesigner.textColor.hidden": "Mismo color que la superficie donde está, así que las letras planas no se verán.",
