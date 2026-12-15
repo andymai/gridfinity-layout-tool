@@ -77,9 +77,10 @@ describe('PhysicalUnitsSection', () => {
 
   it('sets the bed from a printer pick, and undo takes it back', () => {
     render(<PhysicalUnitsSection />);
-    fireEvent.change(screen.getByLabelText('printBedInput.printerLabel'), {
-      target: { value: 'prusa-mk4s' },
-    });
+    const printer = screen.getByLabelText('printBedInput.printerLabel');
+    fireEvent.focus(printer);
+    fireEvent.change(printer, { target: { value: 'mk4s' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Prusa MK4S250 × 210' }));
     expect(useLayoutStore.getState().layout.printBedSize).toBe(250);
     expect(useLayoutStore.getState().layout.printBedDepth).toBe(210);
 
