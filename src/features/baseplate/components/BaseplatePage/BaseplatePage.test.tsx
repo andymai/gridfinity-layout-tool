@@ -473,4 +473,12 @@ describe('BaseplatePage export_opened', () => {
 
     expect(mocks.trackExportOpened.mock.calls).toEqual([['baseplate']]);
   });
+
+  it('records export_opened when it mounts with the export dialog already open', () => {
+    useBaseplatePageStore.setState({ exportDialogOpen: true });
+    const { rerender } = render(<BaseplatePage />);
+    rerender(<BaseplatePage />);
+
+    expect(mocks.trackExportOpened.mock.calls).toEqual([['baseplate']]);
+  });
 });

@@ -311,11 +311,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   // Re-opening the dialog always returns to the form, never a stale success view.
   const prevExportOpenRef = useRef(exportDialogOpen);
   useEffect(() => {
-    if (exportDialogOpen && !prevExportOpenRef.current) {
-      setExportSuccess(null);
-      trackExportOpened('baseplate');
-    }
+    if (exportDialogOpen && !prevExportOpenRef.current) setExportSuccess(null);
     prevExportOpenRef.current = exportDialogOpen;
+  }, [exportDialogOpen]);
+
+  useEffect(() => {
+    if (exportDialogOpen) trackExportOpened('baseplate');
   }, [exportDialogOpen]);
 
   const { paddingLeft, paddingRight, paddingFront, paddingBack } = baseplateParams;

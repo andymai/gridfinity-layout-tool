@@ -163,7 +163,6 @@ export function ExportDialog() {
     prevOpenRef.current = exportDialogOpen;
     // Re-opening the dialog always returns to the form, never a stale success view.
     if (!justOpened) return;
-    trackExportOpened('designer');
     session.current++;
     taken.current = { bin: false, plates: false };
     setJustExported(false);
@@ -174,6 +173,10 @@ export function ExportDialog() {
       setExportFileNameConfig({ ...exportFileNameConfig, format: 'stl' });
     }
   }, [exportDialogOpen, isMultiColor, hasImprints, exportFileNameConfig, setExportFileNameConfig]);
+
+  useEffect(() => {
+    if (exportDialogOpen) trackExportOpened('designer');
+  }, [exportDialogOpen]);
 
   const formatStates = useMemo(() => {
     if (!isMultiColor && !hasImprints) return undefined;

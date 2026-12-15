@@ -967,6 +967,14 @@ describe('ExportDialog — export_opened', () => {
     setOpen(true);
     expect(mockTrackExportOpened.mock.calls).toEqual([['designer'], ['designer']]);
   });
+
+  it('records export_opened when it mounts already open', () => {
+    setOpen(true);
+    const { rerender } = render(<ExportDialog />);
+    rerender(<ExportDialog />);
+
+    expect(mockTrackExportOpened.mock.calls).toEqual([['designer']]);
+  });
 });
 
 describe('ExportDialog — design JSON', () => {
