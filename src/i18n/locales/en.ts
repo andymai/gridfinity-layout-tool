@@ -2134,6 +2134,7 @@ const en: Record<string, string> = {
   'grid.placement.clickHint': 'Click to place · R rotates · Esc finishes',
   'grid.placement.clickHintWaiting': 'Click to place · R rotates · Esc leaves it in the stash',
   'grid.placement.touchHint': 'Drag it into place, then tap Place',
+  'grid.placement.dragHint': 'Release to place · R rotates · Esc cancels',
   'grid.placement.rotate': 'Rotate',
   'grid.placement.place': 'Place',
   'grid.placement.placedCount': 'Placed: {count}',

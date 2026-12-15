@@ -3815,6 +3815,7 @@
   "grid.placement.clickHint": "Clicca per posizionare · R ruota · Esc termina",
   "grid.placement.clickHintWaiting": "Clicca per posizionare · R ruota · Esc lo lascia nell'area di sosta",
   "grid.placement.touchHint": "Trascinalo in posizione, poi tocca Posiziona",
+  "grid.placement.dragHint": "Rilascia per posizionare · R ruota · Esc annulla",
   "grid.placement.rotate": "Ruota",
   "grid.placement.place": "Posiziona",
   "grid.placement.placedCount": "Posizionati: {count}",

@@ -125,6 +125,14 @@ describe('PlacementLayer', () => {
     expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
   });
 
+  it('adds nothing for a release when no drag is on', () => {
+    const { container } = render(<Harness />);
+    mockGetGridCoords.mockReturnValue({ x: gridUnits(2), y: gridUnits(1) });
+    fireEvent.pointerUp(layer(container), { isPrimary: true, pointerType: 'mouse' });
+    expect(bins()).toHaveLength(2);
+    expect(placement()?.placedIds).toEqual([]);
+  });
+
   it('adds nothing for a click on a blocked spot', () => {
     const { container } = render(<Harness />);
     press(layer(container), { x: 0, y: 0 });
@@ -226,5 +234,69 @@ describe('PlacementLayer', () => {
     expect(placement()).not.toBeNull();
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(placement()).toBeNull();
+  });
+
+  describe('a drag from the Designs tab', () => {
+    beforeEach(() => {
+      useInteractionStore.getState().startPlacement(
+        {
+          source: 'tray',
+          layoutId: null,
+          name: 'Tray',
+          height: heightUnits(3),
+          designId: designId('d1'),
+        },
+        ghost(1, 0),
+        { drag: true }
+      );
+    });
+
+    const pointer = (
+      type: 'pointerMove' | 'pointerUp' | 'pointerLeave',
+      el: HTMLElement,
+      at: { x: number; y: number } | null,
+      pointerType = 'mouse'
+    ) => {
+      mockGetGridCoords.mockReturnValue(at && { x: gridUnits(at.x), y: gridUnits(at.y) });
+      fireEvent[type](el, { isPrimary: true, pointerType, clientX: 1, clientY: 1 });
+    };
+
+    it('shows the ghost only while the pointer is on the grid', () => {
+      const { container } = render(<Harness />);
+      expect(ghostEl(container)).toBeNull();
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
+      expect(placement()?.ghost).toMatchObject({ x: 3, y: 1 });
+      pointer('pointerLeave', layer(container), null);
+      expect(ghostEl(container)).toBeNull();
+    });
+
+    it('drops one linked bin where the drag is released, and ends placement', () => {
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      pointer('pointerUp', layer(container), { x: 3, y: 1 });
+      expect(bins().filter((b) => b.layerId === LAYER && b.id !== 'blocker')).toEqual([
+        expect.objectContaining({ x: 3, y: 1, linkedDesignId: 'd1' }),
+      ]);
+      expect(placement()).toBeNull();
+    });
+
+    it('keeps placement open for clicks after a release on a blocked spot', () => {
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 0, y: 0 });
+      pointer('pointerUp', layer(container), { x: 0, y: 0 });
+      expect(bins()).toHaveLength(2);
+      expect(placement()).toMatchObject({ ghost: { x: 0, y: 0 } });
+      expect(placement()?.drag).toBeUndefined();
+      expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+    });
+
+    it('follows a finger that drags from the tab', () => {
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 2, y: 2 }, 'touch');
+      expect(placement()?.ghost).toMatchObject({ x: 2, y: 2 });
+      pointer('pointerUp', layer(container), { x: 2, y: 2 }, 'touch');
+      expect(bins().some((b) => b.x === 2 && b.y === 2 && b.layerId === LAYER)).toBe(true);
+    });
   });
 });

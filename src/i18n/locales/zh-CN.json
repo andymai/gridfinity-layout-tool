@@ -3744,6 +3744,7 @@
   "grid.placement.clickHint": "点击放置 · R 旋转 · Esc 结束",
   "grid.placement.clickHintWaiting": "点击放置 · R 旋转 · Esc 留在暂存区",
   "grid.placement.touchHint": "拖到合适位置，然后点按\"放置\"",
+  "grid.placement.dragHint": "松开放置 · R 旋转 · Esc 取消",
   "grid.placement.rotate": "旋转",
   "grid.placement.place": "放置",
   "grid.placement.placedCount": "已放置：{count}",

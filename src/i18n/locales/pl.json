@@ -3957,6 +3957,7 @@
   "grid.placement.clickHint": "Kliknij, aby umieścić · R obraca · Esc kończy",
   "grid.placement.clickHintWaiting": "Kliknij, aby umieścić · R obraca · Esc zostawia go w Stash",
   "grid.placement.touchHint": "Przeciągnij go na miejsce i stuknij Umieść",
+  "grid.placement.dragHint": "Puść, aby umieścić · R obraca · Esc anuluje",
   "grid.placement.rotate": "Obróć",
   "grid.placement.place": "Umieść",
   "grid.placement.placedCount": "Umieszczono: {count}",

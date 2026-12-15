@@ -3744,6 +3744,7 @@
   "grid.placement.clickHint": "클릭하여 배치 · R 회전 · Esc 종료",
   "grid.placement.clickHintWaiting": "클릭하여 배치 · R 회전 · Esc 누르면 보관함에 둡니다",
   "grid.placement.touchHint": "원하는 위치로 드래그한 다음 배치를 탭하세요",
+  "grid.placement.dragHint": "놓아서 배치 · R 회전 · Esc 취소",
   "grid.placement.rotate": "회전",
   "grid.placement.place": "배치",
   "grid.placement.placedCount": "배치됨: {count}",

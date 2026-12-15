@@ -251,6 +251,16 @@ describe('interaction store', () => {
       expect(getState().placement?.ghost).toEqual(next);
     });
 
+    it('marks a drag, and keeps the placement for clicks when the drag ends', () => {
+      getState().startPlacement(request, ghost, { drag: true });
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [], drag: true });
+      getState().endPlacementDrag();
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+      getState().endPlacement();
+      getState().endPlacementDrag();
+      expect(getState().placement).toBeNull();
+    });
+
     it('ignores ghost moves and drops with no placement', () => {
       getState().setPlacementGhost(ghost);
       getState().recordPlacementDrop(binId('a'), ghost);

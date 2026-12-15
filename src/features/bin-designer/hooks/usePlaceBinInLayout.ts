@@ -199,10 +199,14 @@ function placeBinFromUrl(t: TFunction): void {
 /**
  * Starts placement mode for `design` on the open layout, with the ghost at the
  * first free spot of the active layer. Nothing waits in the stash: placement
- * adds a linked bin at each drop. Returns false, with a toast, when the layer
- * has no free spot for it.
+ * adds a linked bin at each drop. With `drag`, the release drops one bin.
+ * Returns false, with a toast, when the layer has no free spot for it.
  */
-export function startTrayPlacement(design: SavedDesign, t: TFunction): boolean {
+export function startTrayPlacement(
+  design: SavedDesign,
+  t: TFunction,
+  options?: { readonly drag?: boolean }
+): boolean {
   registerPlaceableDesign(design);
   const footprint = designFootprint(design);
   const ref = loadRegistry().find((r) => r.id === design.id);
@@ -241,7 +245,8 @@ export function startTrayPlacement(design: SavedDesign, t: TFunction): boolean {
       width: fit.width,
       depth: fit.depth,
       ...(fit.halfTurned === true ? { halfTurned: true } : {}),
-    }
+    },
+    options
   );
   return true;
 }

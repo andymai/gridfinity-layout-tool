@@ -3815,6 +3815,7 @@
   "grid.placement.clickHint": "Klik om te plaatsen · R draait · Esc stopt",
   "grid.placement.clickHintWaiting": "Klik om te plaatsen · R draait · Esc laat hem in staging",
   "grid.placement.touchHint": "Sleep hem op zijn plek en tik op Plaatsen",
+  "grid.placement.dragHint": "Loslaten om te plaatsen · R draait · Esc annuleert",
   "grid.placement.rotate": "Draaien",
   "grid.placement.place": "Plaatsen",
   "grid.placement.placedCount": "Geplaatst: {count}",

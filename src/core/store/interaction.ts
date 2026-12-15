@@ -60,6 +60,8 @@ export interface Placement {
   readonly request: PlacementRequest;
   readonly ghost: PlacementGhost;
   readonly placedIds: readonly BinId[];
+  /** A drag from the Designs tab: the release drops one bin and ends placement. */
+  readonly drag?: boolean;
 }
 
 interface InteractionState {
@@ -94,7 +96,13 @@ interface InteractionActions {
 
   setGapSelectArmed: (armed: boolean) => void;
 
-  startPlacement: (request: PlacementRequest, ghost: PlacementGhost) => void;
+  startPlacement: (
+    request: PlacementRequest,
+    ghost: PlacementGhost,
+    options?: { readonly drag?: boolean }
+  ) => void;
+  /** Keeps placement open for clicks, after a drag that dropped nothing. */
+  endPlacementDrag: () => void;
   setPlacementGhost: (ghost: PlacementGhost) => void;
   recordPlacementDrop: (binId: BinId, ghost: PlacementGhost) => void;
   endPlacement: () => void;
@@ -158,8 +166,23 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
       armed ? { gapSelectArmed: true, paintSize: null, placement: null } : { gapSelectArmed: false }
     ),
 
-  startPlacement: (request, ghost) =>
-    set({ placement: { request, ghost, placedIds: [] }, paintSize: null, gapSelectArmed: false }),
+  startPlacement: (request, ghost, options) =>
+    set({
+      placement: {
+        request,
+        ghost,
+        placedIds: [],
+        ...(options?.drag === true ? { drag: true } : {}),
+      },
+      paintSize: null,
+      gapSelectArmed: false,
+    }),
+  endPlacementDrag: () =>
+    set((state) => {
+      if (state.placement?.drag !== true) return {};
+      const { drag: _drag, ...rest } = state.placement;
+      return { placement: rest };
+    }),
   setPlacementGhost: (ghost) =>
     set((state) => (state.placement ? { placement: { ...state.placement, ghost } } : {})),
   recordPlacementDrop: (binId, ghost) =>
