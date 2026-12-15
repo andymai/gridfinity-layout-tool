@@ -1,14 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  loadSettings,
   normalizeSortOrder,
   normalizeCategories,
-  normalizeSTLSearchSites,
   normalizeViewMode,
   normalizeExportDestination,
 } from './settings.normalize';
-import { DEFAULT_BIN_LIST_SORT_ORDER, DEFAULT_STL_SEARCH_SITES } from './settings.types';
+import { DEFAULT_BIN_LIST_SORT_ORDER } from './settings.types';
 import type { BinSortField } from './settings.types';
 import { categoryId } from '@/core/types';
+import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
+import { createIsolatedLocalStorageMock } from '@/test/testUtils';
 
 describe('normalizeSortOrder', () => {
   it('returns defaults when stored is undefined', () => {
@@ -84,38 +86,42 @@ describe('normalizeCategories', () => {
   });
 });
 
-describe('normalizeSTLSearchSites', () => {
-  it('returns defaults when stored is undefined', () => {
-    expect(normalizeSTLSearchSites(undefined)).toEqual(DEFAULT_STL_SEARCH_SITES);
+describe('loadSettings', () => {
+  let storage: ReturnType<typeof createIsolatedLocalStorageMock>;
+
+  beforeEach(() => {
+    storage = createIsolatedLocalStorageMock();
+    vi.stubGlobal('localStorage', storage.mock);
   });
 
-  it('adds missing default sites as disabled', () => {
-    // Provide only the first default site
-    const stored = [{ ...DEFAULT_STL_SEARCH_SITES[0] }];
-    const result = normalizeSTLSearchSites(stored);
-    // Should have all default sites
-    const resultIds = new Set(result.map((s) => s.id));
-    for (const defaultSite of DEFAULT_STL_SEARCH_SITES) {
-      expect(resultIds.has(defaultSite.id)).toBe(true);
-    }
+  afterEach(() => {
+    storage.cleanup();
+    vi.unstubAllGlobals();
   });
 
-  it('preserves custom sites', () => {
-    const stored = [
-      ...DEFAULT_STL_SEARCH_SITES,
-      { id: 'custom-1', name: 'Custom', urlTemplate: 'https://custom.com/{query}', enabled: true },
-    ];
-    const result = normalizeSTLSearchSites(stored);
-    expect(result.some((s) => s.id === 'custom-1')).toBe(true);
-  });
+  it('drops the STL search sites that an older version saved, and keeps the other settings', () => {
+    storage.mock.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        theme: 'light',
+        defaultDrawerWidth: 7,
+        stlSearchSites: [
+          {
+            id: 'printables',
+            name: 'Printables',
+            urlTemplate: 'https://www.printables.com/search/models?q={query}',
+            enabled: true,
+            isDefault: true,
+          },
+        ],
+      })
+    );
 
-  it('removes stale default sites that are no longer in defaults', () => {
-    const stored = [
-      { id: 'removed-default', name: 'Old', urlTemplate: '', enabled: true, isDefault: true },
-      ...DEFAULT_STL_SEARCH_SITES,
-    ];
-    const result = normalizeSTLSearchSites(stored);
-    expect(result.some((s) => s.id === 'removed-default')).toBe(false);
+    const settings = loadSettings();
+
+    expect(settings).not.toHaveProperty('stlSearchSites');
+    expect(settings.theme).toBe('light');
+    expect(settings.defaultDrawerWidth).toBe(7);
   });
 });
 

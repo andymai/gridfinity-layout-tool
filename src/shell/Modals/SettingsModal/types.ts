@@ -9,7 +9,6 @@ export type SettingsTabId =
   | 'privacy'
   | 'storage'
   | 'exports'
-  | 'integrations'
   | 'labs';
 
 export interface TabDefinition {

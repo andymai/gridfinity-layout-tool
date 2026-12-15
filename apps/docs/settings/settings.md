@@ -122,10 +122,9 @@ Back up your layouts before you click <Ui k="settings.storage.clearAllData" />. 
 
 ## Advanced
 
-| Tab                                   | What it holds                                               |
-| ------------------------------------- | ----------------------------------------------------------- |
-| <Ui k="settings.tabs.integrations" /> | The websites that STL search looks at for Gridfinity files. |
-| <Ui k="settings.tabs.labs" />         | Early features that you can turn on. See [Labs](./labs).    |
+| Tab                           | What it holds                                            |
+| ----------------------------- | -------------------------------------------------------- |
+| <Ui k="settings.tabs.labs" /> | Early features that you can turn on. See [Labs](./labs). |
 
 ## When it goes wrong
 

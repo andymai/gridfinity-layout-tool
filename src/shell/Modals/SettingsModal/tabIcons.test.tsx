@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { GlobeIcon, BoxIcon, PlugIcon, ShieldIcon, FolderArrowIcon } from './tabIcons';
+import { GlobeIcon, BoxIcon, ShieldIcon, FolderArrowIcon } from './tabIcons';
 import { resetAllStores } from '@/test/testUtils';
 
 describe('TabIcons', () => {
@@ -16,11 +16,6 @@ describe('TabIcons', () => {
 
   it('renders BoxIcon', () => {
     const { container } = render(<BoxIcon />);
-    expect(container.querySelector('svg')).toBeInTheDocument();
-  });
-
-  it('renders PlugIcon', () => {
-    const { container } = render(<PlugIcon />);
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 

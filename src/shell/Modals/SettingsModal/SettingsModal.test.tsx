@@ -44,9 +44,6 @@ vi.mock('./tabs/PrintTab/PrintTab', () => ({
 vi.mock('./tabs/CategoriesTab/CategoriesTab', () => ({
   CategoriesTab: () => <div data-testid="categories-tab">Categories</div>,
 }));
-vi.mock('./tabs/IntegrationsTab/IntegrationsTab', () => ({
-  IntegrationsTab: () => <div data-testid="integrations-tab">Integrations</div>,
-}));
 vi.mock('./tabs/PrivacyTab/PrivacyTab', () => ({
   PrivacyTab: () => <div data-testid="privacy-tab">Privacy</div>,
 }));

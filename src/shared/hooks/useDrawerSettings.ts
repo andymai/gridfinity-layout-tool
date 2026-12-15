@@ -16,7 +16,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateFloorDepth } from '@/shared/printSettings/baseplateHeight';
 import { drawerSizeFloors } from '@/shared/utils/drawerOutline';
 import { drawerHeightDisplayMm } from '@/shared/utils/drawerFit';
-import type { STLSearchSite, UserSettings } from '@/core/store/settings';
+import type { UserSettings } from '@/core/store/settings';
 import type { Category, GridUnits, HeightUnits, MeasuredDrawerMm } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, mm, mmToHeightUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
@@ -111,9 +111,6 @@ export interface UseDrawerSettingsReturn {
   setPrintBedSize: (value: number, depth?: number) => void;
   resetGridfinityStandard: () => void;
 
-  // STL site toggle
-  toggleSTLSite: (siteId: string) => void;
-
   showSaveDefaultsConfirm: boolean;
   setShowSaveDefaultsConfirm: (show: boolean) => void;
 
@@ -134,7 +131,6 @@ export interface UseDrawerSettingsReturn {
  * - Half-bin mode toggle
  * - Physical unit settings (grid unit, height unit, print bed)
  * - Save as defaults functionality
- * - STL search site toggle
  *
  * @example
  * ```tsx
@@ -206,15 +202,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const activeLayerId = useSelectionStore((state) => state.activeLayerId);
   const activeLayoutId = useLibraryStore((state) => state.library.activeLayoutId);
 
-  const { settings, saveCurrentAsDefaults, saveCategoriesAsDefaults, updateSetting } =
-    useSettingsStore(
-      useShallow((state) => ({
-        settings: state.settings,
-        saveCurrentAsDefaults: state.saveCurrentAsDefaults,
-        saveCategoriesAsDefaults: state.saveCategoriesAsDefaults,
-        updateSetting: state.updateSetting,
-      }))
-    );
+  const { settings, saveCurrentAsDefaults, saveCategoriesAsDefaults } = useSettingsStore(
+    useShallow((state) => ({
+      settings: state.settings,
+      saveCurrentAsDefaults: state.saveCurrentAsDefaults,
+      saveCategoriesAsDefaults: state.saveCategoriesAsDefaults,
+    }))
+  );
 
   const addToast = useToastStore((state) => state.addToast);
 
@@ -421,17 +415,6 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     addToast(t('toast.categoriesSavedAsDefaults'), 'success');
   }, [saveCategoriesAsDefaults, currentCategories, addToast, t]);
 
-  // STL search site toggle
-  const toggleSTLSite = useCallback(
-    (siteId: string) => {
-      const updatedSites = settings.stlSearchSites.map((site: STLSearchSite) =>
-        site.id === siteId ? { ...site, enabled: !site.enabled } : site
-      );
-      updateSetting('stlSearchSites', updatedSites);
-    },
-    [settings.stlSearchSites, updateSetting]
-  );
-
   return {
     // Drawer dimensions
     drawer: {
@@ -493,7 +476,6 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     setHeightUnitMm,
     setPrintBedSize,
     resetGridfinityStandard,
-    toggleSTLSite,
 
     showSaveDefaultsConfirm,
     setShowSaveDefaultsConfirm,
