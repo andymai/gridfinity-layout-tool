@@ -80,7 +80,6 @@ function linkAt(placement: Placement, cell: Coord): PlacementLink | null {
   return linkTargetAt(layout, activeLayerId, cell, stepNow(), placement.ghost);
 }
 
-/** A drag's release: link the bin under it, drop a bin there, or keep placement open for clicks. */
 function releaseDrag(cell: Coord | null, actions: PlacementActions): void {
   const now = useInteractionStore.getState().placement;
   if (now === null) return;
@@ -88,7 +87,9 @@ function releaseDrag(cell: Coord | null, actions: PlacementActions): void {
     const link = linkAt(now, cell);
     if (link?.fits === true && actions.link(link.binId)) return;
     const { drawer } = useLayoutStore.getState().layout;
-    if (actions.drop(ghostUnderPointer(cell, now.ghost, drawer, stepNow()))) {
+    const at = ghostUnderPointer(cell, now.ghost, drawer, stepNow());
+    // The bar said that this bin cannot take the design; a shape's empty cell over it would still drop.
+    if (link === null && actions.drop(at)) {
       actions.finish();
       return;
     }
@@ -189,7 +190,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
     placement.drag === true && placement.link?.fits === true
       ? layout.bins.find((b) => b.id === placement.link?.binId)
       : undefined;
-  // Over a bin it can link to, the design shows on that bin instead of at the pointer.
+  const ready = valid && !(placement.drag === true && placement.link?.fits === false);
   const shown =
     linkBin === undefined
       ? resting || (placement.drag === true && !pointerOn)
@@ -209,7 +210,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
         padding: `${gap}px`,
         zIndex: 50,
         touchAction: 'none',
-        cursor: linkBin ? 'alias' : valid ? 'copy' : resting ? 'default' : 'not-allowed',
+        cursor: linkBin ? 'alias' : ready ? 'copy' : resting ? 'default' : 'not-allowed',
       }}
       onPointerDown={(e) => {
         // The scroll container clears the selection on a press that reaches it.
@@ -256,7 +257,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
       {shown !== null && (
         <GhostBin
           marker="data-placement-ghost"
-          tone={linkBin ? 'proposed' : valid ? 'ready' : 'blocked'}
+          tone={linkBin ? 'proposed' : ready ? 'ready' : 'blocked'}
           frame={{ drawer: layout.drawer, cellSize, cellSizeY, gap }}
           bin={{
             id: request.designId ?? 'placement',
@@ -267,7 +268,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
             label: request.name || t('binDesigner.placeInLayout.defaultName'),
             color,
             ...(request.cellMask === undefined ? {} : { cellMask: request.cellMask }),
-            ...(linkBin === undefined && ghost.halfTurned === true ? { halfTurned: true } : {}),
+            ...((linkBin ?? ghost).halfTurned === true ? { halfTurned: true } : {}),
           }}
         />
       )}

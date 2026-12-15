@@ -33,7 +33,6 @@ export interface PlacementActions {
    * next free spot, for keys and touch, where no pointer moves it.
    */
   readonly drop: (at?: PlacementGhost, after?: 'stay' | 'next') => boolean;
-  /** Links a bin with no design to the design and ends placement. */
   readonly link: (binId: BinId) => boolean;
   readonly finish: () => void;
 }

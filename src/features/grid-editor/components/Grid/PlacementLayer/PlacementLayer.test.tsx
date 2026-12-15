@@ -12,6 +12,7 @@ import type { PlacementGhost } from '@/core/store/interaction';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { resetAllStores } from '@/test/testUtils';
 import { PlacementLayer } from './PlacementLayer';
 
@@ -396,6 +397,74 @@ describe('PlacementLayer', () => {
       expect(placement()).toMatchObject({ ghost: { x: 2, y: 2 } });
       expect(placement()?.drag).toBeUndefined();
       expect(placement()?.link).toBeUndefined();
+    });
+
+    // A 2×2 L whose front-left unit is empty: half-unit cells, row 0 at the front.
+    const L_MASK = {
+      cols: 4,
+      rows: 4,
+      cells: [0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] as (0 | 1)[],
+    };
+    const dragShaped = () =>
+      useInteractionStore.getState().startPlacement(
+        {
+          source: 'tray',
+          layoutId: null,
+          name: 'Tray',
+          height: heightUnits(3),
+          designId: designId('d1'),
+          cellMask: L_MASK,
+        },
+        ghost(2, 0, 2, 2),
+        { drag: true }
+      );
+
+    it('drops nothing on a bin that cannot take the design, even under an empty cell', () => {
+      addPlain('plain', 1, 1);
+      // The tray registers the design, so a placed bin takes its shape.
+      registerLinkedSlantResolver((id) => (id === 'd1' ? { cellMask: L_MASK } : undefined));
+      try {
+        dragShaped();
+        const { container } = render(<Harness />);
+        pointer('pointerMove', layer(container), { x: 1, y: 1 });
+        expect(placement()?.link).toEqual({ binId: 'plain', fits: false });
+        expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+        pointer('pointerUp', layer(container), { x: 1, y: 1 });
+        expect(bins()).toHaveLength(3);
+        expect(linkOf('plain')).toBeUndefined();
+        expect(placement()).toMatchObject({ ghost: { x: 1, y: 1 } });
+      } finally {
+        registerLinkedSlantResolver(null);
+      }
+    });
+
+    it('shows the design on a bin turned the way the bin stands', () => {
+      const square = (id: string, x: number, halfTurned: boolean) => {
+        const { linkedDesignId: _linked, ...plain } = bin(id, x, 1);
+        return {
+          ...plain,
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          ...(halfTurned ? { halfTurned: true } : {}),
+        };
+      };
+      useLayoutStore.setState((s) => ({
+        layout: {
+          ...s.layout,
+          bins: [...s.layout.bins, square('upright', 1, false), square('turned', 3, true)],
+        },
+      }));
+      dragShaped();
+      const { container } = render(<Harness />);
+      const outline = () => ghostEl(container)?.querySelector('path')?.getAttribute('d');
+      pointer('pointerMove', layer(container), { x: 1, y: 1 });
+      expect(placement()?.link).toEqual({ binId: 'upright', fits: true });
+      const upright = outline();
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      expect(placement()?.link).toEqual({ binId: 'turned', fits: true });
+      expect(upright).toBeTruthy();
+      expect(outline()).toBeTruthy();
+      expect(outline()).not.toBe(upright);
     });
 
     it('leaves a linked bin alone, and forgets the target off the grid', () => {
