@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog/init', () => ({
   getPosthogInstance: vi.fn(),
+  whenPosthogReady: vi.fn(() => Promise.resolve(null)),
 }));
 
-import { getPosthogInstance } from '@/shared/analytics/posthog/init';
+import { getPosthogInstance, whenPosthogReady } from '@/shared/analytics/posthog/init';
 import {
   _resetFirstVisitChooserFlagCache,
   getFirstVisitChooserVariant,
@@ -21,6 +22,7 @@ function posthogAnswering(value: unknown): void {
 describe('getFirstVisitChooserVariant', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.mocked(whenPosthogReady).mockResolvedValue(null);
     _resetFirstVisitChooserFlagCache();
   });
 
@@ -70,6 +72,66 @@ describe('getFirstVisitChooserVariant', () => {
     const promise = getFirstVisitChooserVariant();
     await vi.advanceTimersByTimeAsync(2000);
     await expect(promise).resolves.toBe('control');
+  });
+
+  it('waits for PostHog to load within the deadline', async () => {
+    vi.mocked(getPosthogInstance).mockReturnValue(null);
+    vi.mocked(whenPosthogReady).mockReturnValue(
+      new Promise((resolve) => {
+        setTimeout(() => {
+          resolve({
+            onFeatureFlags: (cb: () => void) => cb(),
+            getFeatureFlag: () => 'chooser',
+          } as unknown as ReturnType<typeof getPosthogInstance>);
+        }, 1000);
+      })
+    );
+
+    const promise = getFirstVisitChooserVariant();
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(promise).resolves.toBe('chooser');
+  });
+
+  it('does not read the flag when PostHog loads after the deadline', async () => {
+    const getFeatureFlag = vi.fn().mockReturnValue('chooser');
+    const onFeatureFlags = vi.fn((cb: () => void) => cb());
+    vi.mocked(getPosthogInstance).mockReturnValue(null);
+    vi.mocked(whenPosthogReady).mockReturnValue(
+      new Promise((resolve) => {
+        setTimeout(() => {
+          resolve({ onFeatureFlags, getFeatureFlag } as unknown as ReturnType<
+            typeof getPosthogInstance
+          >);
+        }, 3000);
+      })
+    );
+
+    const promise = getFirstVisitChooserVariant();
+    await vi.advanceTimersByTimeAsync(3000);
+    await expect(promise).resolves.toBe('control');
+    expect(onFeatureFlags).not.toHaveBeenCalled();
+    expect(getFeatureFlag).not.toHaveBeenCalled();
+  });
+
+  it('ignores a flag reply that arrives after the deadline', async () => {
+    let fire: () => void = () => {};
+    const unsubscribe = vi.fn();
+    const getFeatureFlag = vi.fn().mockReturnValue('chooser');
+    vi.mocked(getPosthogInstance).mockReturnValue({
+      onFeatureFlags: (cb: () => void) => {
+        fire = cb;
+        return unsubscribe;
+      },
+      getFeatureFlag,
+    } as unknown as ReturnType<typeof getPosthogInstance>);
+
+    const promise = getFirstVisitChooserVariant();
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(promise).resolves.toBe('control');
+    expect(unsubscribe).toHaveBeenCalled();
+
+    fire();
+    expect(getFeatureFlag).not.toHaveBeenCalled();
   });
 
   it('registers onFeatureFlags once for two calls', async () => {
