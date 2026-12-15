@@ -91,11 +91,11 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-4">
       <div
-        className="pointer-events-auto w-full max-w-sm rounded-xl border border-stroke-subtle bg-surface-elevated shadow-[var(--shadow-xl)] animate-slide-up duration-200"
+        className="pointer-events-auto flex max-h-full w-full max-w-sm flex-col rounded-xl border border-stroke-subtle bg-surface-elevated shadow-[var(--shadow-xl)] animate-slide-up duration-200"
         role="dialog"
         aria-labelledby={TITLE_ID}
       >
-        <div className="flex items-center justify-between gap-2 py-3 pl-5 pr-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 pb-2 pl-5 pr-3 pt-3">
           <h3 id={TITLE_ID} className="text-base font-semibold text-content">
             {t('binDesigner.chooser.title')}
           </h3>
@@ -108,7 +108,7 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
             <XIcon size="sm" />
           </IconButton>
         </div>
-        <div className="space-y-2 px-3">
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 py-1 scrollbar-thin">
           {CHOICES.map(({ value, labelKey, icon }, i) => (
             <Button
               key={value}
@@ -140,7 +140,7 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
             </Button>
           ))}
         </div>
-        <div className="flex justify-center px-3 pb-3 pt-2">
+        <div className="flex shrink-0 justify-center px-3 pb-3 pt-1">
           <Button
             type="button"
             variant="ghost"
