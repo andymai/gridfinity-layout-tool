@@ -1,5 +1,6 @@
 import { useId, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import type { DesignId } from '@/core/types';
 import {
   Badge,
@@ -12,7 +13,7 @@ import {
   SearchInput,
   Spinner,
 } from '@/design-system';
-import { LayoutGridIcon, MoreHorizontalIcon } from '@/design-system/Icon';
+import { LayoutGridIcon, MoreHorizontalIcon, SearchIcon } from '@/design-system/Icon';
 import { startTrayPlacement } from '@/features/bin-designer';
 import { useTranslation } from '@/i18n';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
@@ -45,6 +46,8 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
     if (design !== null) startTrayPlacement(design, t);
   };
 
+  const openCommunity = () => useBinExampleGalleryStore.getState().open('community');
+
   let body: ReactNode;
   if (failed) {
     body = (
@@ -64,6 +67,9 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
         <span>{t('designLinking.tray.empty')}</span>
         <Button variant="secondary" size="sm" onClick={navigateToDesigner}>
           {t('binDesigner.newDesign')}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={openCommunity}>
+          {t('designLinking.tray.browseCommunity')}
         </Button>
       </div>
     );
@@ -88,6 +94,21 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
             onMore={(x, y) => setMenuAt({ id: design.id, x, y })}
           />
         ))}
+        <li className="w-32 flex-shrink-0">
+          <Card
+            as="button"
+            interactive
+            surface="surface"
+            border="default"
+            padding="none"
+            radius="md"
+            onClick={openCommunity}
+            className="flex h-full w-full flex-col items-center justify-center gap-2 p-1.5 text-center text-sm text-content-secondary hover:border-accent hover:text-content"
+          >
+            <SearchIcon size="md" />
+            <span>{t('designLinking.tray.browseCommunity')}</span>
+          </Card>
+        </li>
       </ul>
     );
   }

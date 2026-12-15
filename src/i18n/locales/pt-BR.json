@@ -3535,6 +3535,7 @@
   "designLinking.tray.empty": "Crie o design de uma caixa própria e ela aparece aqui.",
   "designLinking.tray.noMatch": "Nenhum design corresponde a \"{query}\".",
   "designLinking.tray.loadFailed": "Não foi possível carregar seus designs.",
+  "designLinking.tray.browseCommunity": "Explorar designs da comunidade",
   "designLinking.tray.noRoom": "Não há espaço livre para \"{name}\" nesta camada.",
   "designLinking.designerUpdated.title": "Designer atualizado",
   "designLinking.inspector.clickToEdit": "Clique para abrir no designer",

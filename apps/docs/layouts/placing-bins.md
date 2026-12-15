@@ -201,6 +201,7 @@ To put in one bin, drag the design onto the grid and let go where you want it. I
 
 - A design that is larger than the drawer shows <Ui k="designLinking.tray.tooBig" />, and you can't place it.
 - To change a design, click its menu and choose <Ui k="designLinking.tray.openInDesigner" />.
+- The last card, <Ui k="designLinking.tray.browseCommunity" />, opens the community designs. When you have no saved designs, the same button shows next to <Ui k="binDesigner.newDesign" />.
 - The strip opens on the tab that you used last. When a bin goes into the stash, the strip shows the stash.
 - On a phone, the tab isn't there. Use <Ui k="binDesigner.placeInLayout.action" /> in the bin designer.
 

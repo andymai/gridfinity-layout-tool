@@ -3535,6 +3535,7 @@
   "designLinking.tray.empty": "Design en egen boks, så dukker den opp her.",
   "designLinking.tray.noMatch": "Ingen design samsvarer med \"{query}\".",
   "designLinking.tray.loadFailed": "Designene dine kunne ikke lastes inn.",
+  "designLinking.tray.browseCommunity": "Bla gjennom fellesskapets design",
   "designLinking.tray.noRoom": "Ingen ledig plass for \"{name}\" på dette laget.",
   "designLinking.designerUpdated.title": "Designer oppdatert",
   "designLinking.inspector.clickToEdit": "Klikk for å åpne i designeren",

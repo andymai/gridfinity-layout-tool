@@ -6808,6 +6808,7 @@ const en: Record<string, string> = {
   'designLinking.tray.empty': 'Design a custom bin and it shows up here.',
   'designLinking.tray.noMatch': 'No design matches "{query}".',
   'designLinking.tray.loadFailed': 'Your designs could not load.',
+  'designLinking.tray.browseCommunity': 'Browse community designs',
   'designLinking.tray.noRoom': 'No free spot for "{name}" on this layer.',
   'designLinking.designerUpdated.title': 'Designer updated',
   'designLinking.designerUpdated.description':

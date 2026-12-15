@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ok } from '@/core/result';
+import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useToastStore } from '@/core/store/toast';
 import { useInteractionStore } from '@/core/store/interaction';
+import { resetAllStores } from '@/test/testUtils';
 import { designId, gridUnits, heightUnits } from '@/core/types';
 import type * as RoutingModule from '@/shared/hooks/useDesignerRouting';
 import type { TrayDesign, TrayDesigns } from '../../hooks/useTrayDesigns';
@@ -61,6 +63,7 @@ const renderTray = () => render(<DesignsTray tabs={<div role="tablist" aria-labe
 describe('DesignsTray', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     useToastStore.setState({ toasts: [] });
     state.value = listed([tile('Pen cup', { inLayout: 2 }), tile('Bit tray')]);
   });
@@ -125,6 +128,74 @@ describe('DesignsTray', () => {
     expect(screen.queryByRole('textbox', { name: 'Search designs' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'New design' }));
     expect(routing.navigateToDesigner).toHaveBeenCalledOnce();
+  });
+
+  it('ends the list with a card that opens the community gallery', () => {
+    renderTray();
+    const items = within(screen.getByRole('list', { name: 'Designs' })).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    const last = items.at(-1);
+    if (last === undefined) throw new Error('empty list');
+    const card = within(last).getByRole('button', {
+      name: 'Browse community designs',
+    });
+    expect(card).toHaveTextContent('Browse community designs');
+    fireEvent.click(card);
+    expect(useBinExampleGalleryStore.getState()).toMatchObject({
+      isOpen: true,
+      requestedTab: 'community',
+    });
+  });
+
+  it('is a native button in the tab order, and does not drag the card', () => {
+    renderTray();
+    const card = screen.getByRole('button', { name: 'Browse community designs' });
+    expect(card.tagName).toBe('BUTTON');
+    expect(card).not.toHaveAttribute('tabindex', '-1');
+    fireEvent.pointerDown(card, {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      pointerType: 'mouse',
+      clientX: 10,
+      clientY: 10,
+    });
+    act(() => {
+      document.body.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId: 1,
+          pointerType: 'mouse',
+          buttons: 1,
+          clientX: 10,
+          clientY: 60,
+          bubbles: true,
+        })
+      );
+    });
+    expect(bin.loadDesign).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-tray-drag-chip]')).toBeNull();
+    expect(useInteractionStore.getState().placement).toBeNull();
+  });
+
+  it('shows no community card while a search matches nothing', () => {
+    state.value = listed([], 2);
+    renderTray();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search designs' }), {
+      target: { value: 'drawer' },
+    });
+    expect(screen.getByText('No design matches "drawer".')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Browse community designs' })).toBeNull();
+  });
+
+  it('offers the community gallery next to a new design when there are none', () => {
+    state.value = listed([]);
+    renderTray();
+    expect(screen.getByRole('button', { name: 'New design' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Browse community designs' }));
+    expect(useBinExampleGalleryStore.getState()).toMatchObject({
+      isOpen: true,
+      requestedTab: 'community',
+    });
   });
 
   it('says so when the designs could not load', () => {
