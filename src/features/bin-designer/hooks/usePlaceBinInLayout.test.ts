@@ -4,6 +4,7 @@ import { navigateToPlaceInLayout, usePlaceBinFromURL } from './usePlaceBinInLayo
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
+import { useInteractionStore } from '@/core/store/interaction';
 import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -133,11 +134,18 @@ describe('usePlaceBinFromURL', () => {
     });
     useSelectionStore.setState({ selectedBinIds: [], activeLayerId: layerId });
     useToastStore.setState({ toasts: [] });
+    useInteractionStore.setState({ placement: null });
   });
 
   afterEach(() => {
     window.history.replaceState(null, '', originalPathname);
   });
+
+  const lastBin = () => {
+    const bins = useLayoutStore.getState().layout.bins;
+    return bins[bins.length - 1];
+  };
+  const placement = () => useInteractionStore.getState().placement;
 
   it('does nothing when no placeBin param present', () => {
     window.history.replaceState(null, '', '/');
@@ -146,25 +154,26 @@ describe('usePlaceBinFromURL', () => {
     expect(useLayoutStore.getState().layout.bins.length).toBe(binsBefore);
   });
 
-  it('places bin with parsed dimensions from URL', () => {
+  it('stashes a bin of the URL size and starts placement mode for it', () => {
     window.history.replaceState(null, '', '/?placeBin=3x2x3');
-    const binsBefore = useLayoutStore.getState().layout.bins.length;
     renderHook(() => usePlaceBinFromURL());
     const bins = useLayoutStore.getState().layout.bins;
-    expect(bins.length).toBe(binsBefore + 1);
-    const placed = bins[bins.length - 1];
-    expect(placed.width).toBe(3);
-    expect(placed.depth).toBe(2);
-    expect(placed.height).toBe(3);
-    expect(placed.linkedDesignId).toBeUndefined();
+    expect(bins).toHaveLength(1);
+    expect(bins[0]).toMatchObject({ layerId: '__staging__', width: 3, depth: 2, height: 3 });
+    expect(bins[0].linkedDesignId).toBeUndefined();
+    expect(placement()?.request).toMatchObject({
+      source: 'designer',
+      stashedBinId: bins[0].id,
+      height: 3,
+    });
+    expect(placement()?.ghost).toEqual({ x: 0, y: 0, width: 3, depth: 2 });
   });
 
   it('sets label from binName param', () => {
     window.history.replaceState(null, '', '/?placeBin=2x2x3&binName=Custom%20Bin');
     renderHook(() => usePlaceBinFromURL());
-    const bins = useLayoutStore.getState().layout.bins;
-    const placed = bins[bins.length - 1];
-    expect(placed.label).toBe('Custom Bin');
+    expect(lastBin().label).toBe('Custom Bin');
+    expect(placement()?.request.name).toBe('Custom Bin');
   });
 
   it('cleans URL after placement', () => {
@@ -175,18 +184,11 @@ describe('usePlaceBinFromURL', () => {
     expect(window.location.search).not.toContain('placeDesignId');
   });
 
-  it('selects the placed bin', () => {
-    window.history.replaceState(null, '', '/?placeBin=2x2x3');
-    renderHook(() => usePlaceBinFromURL());
-    const selected = useSelectionStore.getState().selectedBinIds;
-    expect(selected).toHaveLength(1);
-  });
-
-  it('shows success toast after placement', () => {
+  it('shows no toast while placement waits for a drop', () => {
     window.history.replaceState(null, '', '/?placeBin=2x2x3&binName=My%20Bin');
     renderHook(() => usePlaceBinFromURL());
-    const toasts = useToastStore.getState().toasts;
-    expect(toasts.some((t) => t.message.includes('My Bin'))).toBe(true);
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+    expect(useSelectionStore.getState().selectedBinIds).toHaveLength(0);
   });
 
   it('ignores invalid dimensions', () => {
@@ -203,7 +205,7 @@ describe('usePlaceBinFromURL', () => {
     expect(useLayoutStore.getState().layout.bins.length).toBe(binsBefore);
   });
 
-  it('links the placed bin when placeDesignId resolves in the registry', () => {
+  it('links the bin when placeDesignId resolves in the registry', () => {
     upsertRegistryEntry({
       id: designId('design-1'),
       name: 'Screw Bin',
@@ -218,9 +220,8 @@ describe('usePlaceBinFromURL', () => {
       '/?placeBin=2x3x4&binName=Screw+Bin&placeDesignId=design-1'
     );
     renderHook(() => usePlaceBinFromURL());
-    const bins = useLayoutStore.getState().layout.bins;
-    const placed = bins[bins.length - 1];
-    expect(placed.linkedDesignId).toBe('design-1');
+    expect(lastBin().linkedDesignId).toBe('design-1');
+    expect(placement()?.request.designId).toBe('design-1');
   });
 
   it('uses registry dimensions over stale URL dimensions', () => {
@@ -234,24 +235,19 @@ describe('usePlaceBinFromURL', () => {
     });
     window.history.replaceState(null, '', '/?placeBin=2x3x4&placeDesignId=design-1');
     renderHook(() => usePlaceBinFromURL());
-    const bins = useLayoutStore.getState().layout.bins;
-    const placed = bins[bins.length - 1];
-    expect(placed.width).toBe(4);
-    expect(placed.depth).toBe(2);
-    expect(placed.height).toBe(6);
+    expect(lastBin()).toMatchObject({ width: 4, depth: 2, height: 6 });
+    expect(placement()?.ghost).toMatchObject({ width: 4, depth: 2 });
   });
 
-  it('places unlinked with URL dimensions when placeDesignId is unknown', () => {
+  it('stays unlinked with URL dimensions when placeDesignId is unknown', () => {
     window.history.replaceState(null, '', '/?placeBin=2x3x4&placeDesignId=missing');
     renderHook(() => usePlaceBinFromURL());
-    const bins = useLayoutStore.getState().layout.bins;
-    const placed = bins[bins.length - 1];
-    expect(placed.linkedDesignId).toBeUndefined();
-    expect(placed.width).toBe(2);
-    expect(placed.depth).toBe(3);
+    expect(lastBin().linkedDesignId).toBeUndefined();
+    expect(lastBin()).toMatchObject({ width: 2, depth: 3 });
+    expect(placement()?.request.designId).toBeUndefined();
   });
 
-  it('places on popstate after mount (in-app navigation from the designer)', () => {
+  it('starts on popstate after mount (in-app navigation from the designer)', () => {
     window.history.replaceState(null, '', '/');
     renderHook(() => usePlaceBinFromURL());
     expect(useLayoutStore.getState().layout.bins.length).toBe(0);
@@ -264,10 +260,11 @@ describe('usePlaceBinFromURL', () => {
     const bins = useLayoutStore.getState().layout.bins;
     expect(bins.length).toBe(1);
     expect(bins[0].label).toBe('Popstate Bin');
+    expect(placement()?.request.stashedBinId).toBe(bins[0].id);
     expect(window.location.search).not.toContain('placeBin');
   });
 
-  it('rotates the footprint when only the swapped orientation fits', () => {
+  it('turns the ghost when only the swapped orientation fits', () => {
     const state = useLayoutStore.getState();
     useLayoutStore.setState({
       layout: {
@@ -277,14 +274,10 @@ describe('usePlaceBinFromURL', () => {
     });
     window.history.replaceState(null, '', '/?placeBin=5x2x3');
     renderHook(() => usePlaceBinFromURL());
-    const bins = useLayoutStore.getState().layout.bins;
-    expect(bins.length).toBe(1);
-    expect(bins[0].width).toBe(2);
-    expect(bins[0].depth).toBe(5);
-    expect(bins[0].layerId).not.toBe('__staging__');
+    expect(placement()?.ghost).toEqual({ x: 0, y: 0, width: 2, depth: 5 });
   });
 
-  it('half-turns a shaped design to fit around a bin in its empty cells', () => {
+  it('half-turns the ghost of a shaped design to fit around a bin in its empty cells', () => {
     // A 2x2 L: its back-right 1x1 unit is empty.
     const L = {
       cols: 4,
@@ -331,11 +324,11 @@ describe('usePlaceBinFromURL', () => {
     renderHook(() => usePlaceBinFromURL());
     registerLinkedSlantResolver(null);
 
-    const placed = useLayoutStore.getState().layout.bins.find((b) => b.id !== 'front-left');
-    expect(placed).toMatchObject({ layerId, x: 0, y: 0, halfTurned: true, cellMask: L });
+    expect(placement()?.ghost).toEqual({ x: 0, y: 0, width: 2, depth: 2, halfTurned: true });
+    expect(placement()?.request.cellMask).toEqual(L);
   });
 
-  it('falls back to staging when grid placement fails', () => {
+  it('leaves the bin in the stash, selected, when no spot fits', () => {
     const state = useLayoutStore.getState();
     useLayoutStore.setState({
       layout: {
@@ -347,9 +340,10 @@ describe('usePlaceBinFromURL', () => {
     window.history.replaceState(null, '', '/?placeBin=5x5x3&binName=Big%20Bin');
     renderHook(() => usePlaceBinFromURL());
 
-    const bins = useLayoutStore.getState().layout.bins;
-    const placed = bins.find((b) => b.label === 'Big Bin');
-    expect(placed).toBeDefined();
+    const placed = useLayoutStore.getState().layout.bins.find((b) => b.label === 'Big Bin');
     expect(placed?.layerId).toBe('__staging__');
+    expect(placement()).toBeNull();
+    expect(useSelectionStore.getState().selectedBinIds).toEqual([placed?.id]);
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Big Bin'))).toBe(true);
   });
 });

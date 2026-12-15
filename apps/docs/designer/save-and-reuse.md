@@ -164,9 +164,16 @@ The same drop zone takes an STL file and imports it as a bin. See [Special bins]
 
 In the library, open the menu of the design and click <Ui k="binDesigner.placeInLayout.action" />.
 
-The layout editor opens and adds the bin as a linked bin. The bin goes to the first free spot on the active layer, turned if it fits only that way. If the layer has no room, the bin goes to the stash (the holding area off the grid). Drag it to the place you want.
+The layout editor opens, and a ghost of the bin follows the pointer. The ghost starts at the first free spot on the active layer, turned if it fits only that way. Click to put a linked bin where the ghost is. Each click puts one more, until you press Esc or click <Ui k="common.done" />.
 
-<Screenshot id="designer-save-and-reuse-place-in-layout" alt="In the Saved designs list, the menu of Battery caddy opens and Place in layout is clicked. The layout editor opens with Battery caddy placed and selected in the first free spot of the drawer." spec="Bin designer, a layout named Desk drawer with free space, and a library with Battery caddy. Open the menu of Battery caddy and click Place in layout. Then show the drawer grid with the placed bin." />
+- To turn the ghost, press R or click <Ui k="grid.placement.rotate" />.
+- A red ghost with stripes can't go where it is. The bar above the grid tells you why.
+- Enter puts a bin where the ghost is, and then moves the ghost to the next free spot. The arrow keys move the ghost one step.
+- On a touch screen, drag the ghost into place, then tap <Ui k="grid.placement.place" />.
+
+If you finish before you put a bin on the grid, the bin stays in the stash (the holding area off the grid). If the layer has no room, the bin goes to the stash at once. When you finish, a message has a button that takes you back to the design.
+
+<Screenshot id="designer-save-and-reuse-place-in-layout" alt="In the Saved designs list, the menu of Battery caddy opens and Place in layout is clicked. The layout editor opens with a ghost of Battery caddy at the first free spot. Over the Erasers bin the ghost turns red, a click on a free spot puts the bin there, and Done ends placing." spec="Bin designer, a layout named Desk drawer with free space, and a library with Battery caddy. Open the menu of Battery caddy and click Place in layout. Then show the drawer grid and the placing bar. Move the ghost over Erasers, click the free spot at the back right, and click Done." />
 
 From then on, the bin follows the design. When you change the design, the linked bin in the layout changes too. To give a design to a bin that is already on the grid, see [Place and edit bins](../layouts/placing-bins#drop-a-saved-design-into-the-drawer).
 

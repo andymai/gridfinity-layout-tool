@@ -3,16 +3,18 @@
  *
  * "Place in layout" navigates to the planner with
  * `?placeBin=WxDxH&binName=...&placeDesignId=...` query params. The App-level
- * hook detects those params, places the bin (linked to its design when the
- * registry can resolve it), and cleans up the URL. Detection runs on mount for
- * full page loads and on popstate for in-app navigation — App stays mounted
- * across the designer/planner route switch, so a mount-only effect would never
- * see params added by `navigateToPlaceInLayout`.
+ * hook detects those params, puts the bin in the stash (linked to its design
+ * when the registry can resolve it), starts placement mode for it, and cleans
+ * up the URL. Detection runs on mount for full page loads and on popstate for
+ * in-app navigation — App stays mounted across the designer/planner route
+ * switch, so a mount-only effect would never see params added by
+ * `navigateToPlaceInLayout`.
  */
 
 import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
+import { useInteractionStore } from '@/core/store/interaction';
 import { useToastStore } from '@/core/store/toast';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { isOk } from '@/core/result';
@@ -120,63 +122,70 @@ function placeBinFromUrl(t: TFunction): void {
   const depth = ref?.depth ?? dRaw;
   const height = heightUnits(ref?.height ?? hRaw);
 
-  const { layout } = useLayoutStore.getState();
+  const { layout, activeLayoutId } = useLayoutStore.getState();
   const selection = useSelectionStore.getState();
   const layerId = selection.activeLayerId || layout.layers[0]?.id;
   if (!layerId) return;
 
-  const addToast = useToastStore.getState().addToast;
-  const mutations = createCqrsMutations(commandBus);
   const name = binName ?? ref?.name ?? '';
-  const displayName = name || t('binDesigner.placeInLayout.defaultName');
-  const common = {
+  // The bin waits in the stash until placement mode drops it, so a send that
+  // is never placed is not lost.
+  const staged = createCqrsMutations(commandBus).addBin({
     height,
     category: selection.activeCategoryId,
     label: name,
     notes: '',
     ...(ref === undefined ? {} : { linkedDesignId: ref.id }),
-  };
-
-  const fit = findFirstFit(layout, layerId, width, depth, height, {
-    linkedDesignId: ref?.id,
-    cellMask: ref?.cellMask,
-  });
-  if (fit !== null) {
-    const result = mutations.addBin({ ...common, layerId, ...fit });
-    if (isOk(result)) {
-      useSelectionStore.getState().setSelectedBins([result.value]);
-      addToast({
-        message: t('binDesigner.placeInLayout.placed', { name: displayName }),
-        type: 'success',
-        duration: 3000,
-      });
-      return;
-    }
-  }
-
-  const stagingResult = mutations.addBin({
-    ...common,
     layerId: STAGING_ID,
     x: gridUnits(0),
     y: gridUnits(0),
     width: gridUnits(width),
     depth: gridUnits(depth),
   });
-  if (isOk(stagingResult)) {
-    useSelectionStore.getState().setSelectedBins([stagingResult.value]);
-    addToast({
-      message: t('binDesigner.placeInLayout.staged', { name: displayName }),
+  if (!isOk(staged)) return;
+
+  const fit = findFirstFit(layout, layerId, width, depth, height, {
+    linkedDesignId: ref?.id,
+    cellMask: ref?.cellMask,
+  });
+  if (fit === null) {
+    useSelectionStore.getState().setSelectedBins([staged.value]);
+    useToastStore.getState().addToast({
+      message: t('binDesigner.placeInLayout.staged', {
+        name: name || t('binDesigner.placeInLayout.defaultName'),
+      }),
       type: 'info',
       duration: 4000,
     });
+    return;
   }
+
+  useInteractionStore.getState().startPlacement(
+    {
+      source: 'designer',
+      layoutId: activeLayoutId,
+      name,
+      height,
+      stashedBinId: staged.value,
+      ...(ref === undefined ? {} : { designId: ref.id }),
+      ...(ref?.cellMask === undefined ? {} : { cellMask: ref.cellMask }),
+    },
+    {
+      x: fit.x,
+      y: fit.y,
+      width: fit.width,
+      depth: fit.depth,
+      ...(fit.halfTurned === true ? { halfTurned: true } : {}),
+    }
+  );
 }
 
 /**
- * Places the bin described by `?placeBin` query params into the current
- * layout: on the active layer at the first free position (either orientation),
- * else into staging. When `placeDesignId` resolves in the custom-bin registry,
- * the placed bin is linked to that design.
+ * Sends the bin described by `?placeBin` query params to the current layout:
+ * into the stash, then placement mode with the ghost at the first free spot of
+ * the active layer (either orientation). With no free spot it stays in the
+ * stash. When `placeDesignId` resolves in the custom-bin registry, the bin is
+ * linked to that design.
  */
 export function usePlaceBinFromURL(): void {
   const t = useTranslation();

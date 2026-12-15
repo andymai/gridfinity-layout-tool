@@ -1,0 +1,230 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { useRef } from 'react';
+import { act, fireEvent, render } from '@testing-library/react';
+import { STAGING_ID, createDefaultLayout } from '@/core/constants';
+import {
+  useInteractionStore,
+  useLayoutStore,
+  useSelectionStore,
+  useToastStore,
+} from '@/core/store';
+import type { PlacementGhost } from '@/core/store/interaction';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Bin } from '@/core/types';
+import { resetAllStores } from '@/test/testUtils';
+import { PlacementLayer } from './PlacementLayer';
+
+const mockGetGridCoords = vi.fn();
+
+vi.mock('@/features/grid-editor/hooks/useGridCoords', () => ({
+  useGridCoords: () => ({ getGridCoords: mockGetGridCoords }),
+}));
+
+const LAYER = layerId('layer-1');
+const SENT = binId('sent');
+
+function bin(id: string, x: number, y: number, layer = LAYER): Bin {
+  return {
+    id: binId(id),
+    layerId: layer,
+    x: gridUnits(x),
+    y: gridUnits(y),
+    width: gridUnits(1),
+    depth: gridUnits(1),
+    height: heightUnits(3),
+    category: categoryId('cat'),
+    label: 'Tray',
+    notes: '',
+    linkedDesignId: designId('d1'),
+  };
+}
+
+function ghost(x: number, y: number, width = 1, depth = 1): PlacementGhost {
+  return { x: gridUnits(x), y: gridUnits(y), width: gridUnits(width), depth: gridUnits(depth) };
+}
+
+function Harness({ onOuterDown }: { onOuterDown?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div data-testid="outer" onPointerDown={onOuterDown}>
+      <div ref={ref} data-testid="grid" className="relative">
+        <PlacementLayer gridRef={ref} cellSize={40} gap={1} />
+      </div>
+    </div>
+  );
+}
+
+const layer = (root: HTMLElement) => {
+  const el = root.querySelector('[data-placement-layer]');
+  if (!(el instanceof HTMLElement)) throw new Error('no placement layer');
+  return el;
+};
+const ghostEl = (root: HTMLElement) => root.querySelector('[data-placement-ghost]');
+const bins = () => useLayoutStore.getState().layout.bins;
+const placement = () => useInteractionStore.getState().placement;
+
+function press(el: HTMLElement, at: { x: number; y: number }, pointerType = 'mouse') {
+  mockGetGridCoords.mockReturnValue({ x: gridUnits(at.x), y: gridUnits(at.y) });
+  fireEvent.pointerDown(el, { isPrimary: true, button: 0, pointerType, clientX: 1, clientY: 1 });
+}
+
+describe('PlacementLayer', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetAllStores();
+    window.history.replaceState(null, '', '/');
+    const base = createDefaultLayout();
+    useLayoutStore.setState({
+      layout: {
+        ...base,
+        drawer: { ...base.drawer, width: gridUnits(5), depth: gridUnits(3) },
+        layers: [{ id: LAYER, name: 'Layer 1', height: heightUnits(3) }],
+        bins: [bin('blocker', 0, 0), bin('sent', 0, 0, STAGING_ID)],
+      },
+    });
+    useSelectionStore.setState({ activeLayerId: LAYER, selectedBinIds: [] });
+    useInteractionStore.getState().startPlacement(
+      {
+        source: 'designer',
+        layoutId: null,
+        name: 'Tray',
+        height: heightUnits(3),
+        designId: designId('d1'),
+        stashedBinId: SENT,
+      },
+      ghost(1, 0)
+    );
+  });
+
+  it('draws the ghost at its spot, green where it fits and red over a bin', () => {
+    const { container } = render(<Harness />);
+    expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
+    act(() => useInteractionStore.getState().setPlacementGhost(ghost(0, 0)));
+    expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+  });
+
+  it('moves the sent bin out of the stash on the first click, then adds linked copies', () => {
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 2, y: 1 });
+    expect(bins().find((b) => b.id === SENT)).toMatchObject({ layerId: LAYER, x: 2, y: 1 });
+
+    press(layer(container), { x: 4, y: 0 });
+    const copy = bins().find((b) => b.id !== SENT && b.id !== 'blocker');
+    expect(copy).toMatchObject({ layerId: LAYER, x: 4, y: 0, label: 'Tray', linkedDesignId: 'd1' });
+    expect(placement()?.placedIds).toEqual([SENT, copy?.id]);
+    expect(useSelectionStore.getState().selectedBinIds).toEqual([copy?.id]);
+  });
+
+  it('hides the ghost on the bin a click just placed, until the pointer moves on', () => {
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 2, y: 1 });
+    expect(ghostEl(container)).toBeNull();
+
+    mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
+    fireEvent.pointerMove(layer(container), { isPrimary: true, pointerType: 'mouse' });
+    expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
+  });
+
+  it('adds nothing for a click on a blocked spot', () => {
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 0, y: 0 });
+    expect(bins()).toHaveLength(2);
+    expect(bins().find((b) => b.id === SENT)?.layerId).toBe(STAGING_ID);
+    expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+  });
+
+  it('keeps the press from the scroll container, which would clear the selection', () => {
+    const outer = vi.fn();
+    const { container } = render(<Harness onOuterDown={outer} />);
+    press(layer(container), { x: 2, y: 1 });
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('leaves the sent bin in the stash when Esc ends placement before a drop', () => {
+    render(<Harness />);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(placement()).toBeNull();
+    expect(bins().find((b) => b.id === SENT)?.layerId).toBe(STAGING_ID);
+    const toast = useToastStore.getState().toasts.at(-1);
+    expect(toast?.message).toContain('Tray');
+    expect(toast?.action).toBeUndefined();
+  });
+
+  it('names one placed bin with no count', () => {
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 2, y: 1 });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Placed "Tray"');
+  });
+
+  it('offers the way back to the design when Esc ends placement after drops', () => {
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 2, y: 1 });
+    press(layer(container), { x: 4, y: 2 });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    const toast = useToastStore.getState().toasts.at(-1);
+    expect(toast?.message).toContain('× 2');
+    expect(toast?.action?.label).toBe('Back to Tray');
+    act(() => void toast?.action?.onClick());
+    expect(window.location.pathname + window.location.search).toBe('/designer?id=d1');
+  });
+
+  it('rotates with R, moves with the arrows, and drops with Enter onto the next free spot', () => {
+    useInteractionStore.getState().setPlacementGhost(ghost(1, 0, 2, 1));
+    render(<Harness />);
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(placement()?.ghost).toMatchObject({ width: 1, depth: 2 });
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' });
+    expect(placement()?.ghost).toMatchObject({ x: 2, y: 1 });
+
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(bins().find((b) => b.id === SENT)).toMatchObject({ x: 2, y: 1, width: 1, depth: 2 });
+    expect(placement()?.ghost).toMatchObject({ x: 1, y: 0, width: 1, depth: 2 });
+  });
+
+  it('leaves keys alone while the focus is in a text field', () => {
+    render(
+      <>
+        <Harness />
+        <input data-testid="field" />
+      </>
+    );
+    const field = document.querySelector('[data-testid="field"]');
+    if (!(field instanceof HTMLElement)) throw new Error('no field');
+    fireEvent.keyDown(field, { key: 'r' });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(placement()?.ghost).toMatchObject({ width: 1, depth: 1 });
+  });
+
+  it('takes focus out of a text field on a press, so R then rotates', () => {
+    const { container, getByTestId } = render(
+      <>
+        <Harness />
+        <input data-testid="field" />
+      </>
+    );
+    useInteractionStore.getState().setPlacementGhost(ghost(3, 0, 2, 1));
+    getByTestId('field').focus();
+    press(layer(container), { x: 3, y: 2 }, 'touch');
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(placement()?.ghost).toMatchObject({ width: 1, depth: 2 });
+  });
+
+  it('moves the ghost to a touch without placing a bin', () => {
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 3, y: 2 }, 'touch');
+    expect(placement()?.ghost).toMatchObject({ x: 3, y: 2 });
+    expect(bins().find((b) => b.id === SENT)?.layerId).toBe(STAGING_ID);
+  });
+
+  it('ends placement when the layer unmounts for good', async () => {
+    const { unmount } = render(<Harness />);
+    unmount();
+    expect(placement()).not.toBeNull();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(placement()).toBeNull();
+  });
+});

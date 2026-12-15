@@ -31,7 +31,7 @@ Your library lives in this browser. Sign in to sync it to your other devices.
 
 You can start from either end:
 
-- **From the design.** In <Ui k="binDesigner.savedDesigns" />, use <Ui k="binDesigner.placeInLayout.action" />. The layout editor opens and puts a linked bin in the first free space. When there's no free space, the bin goes to the stash.
+- **From the design.** In <Ui k="binDesigner.savedDesigns" />, use <Ui k="binDesigner.placeInLayout.action" />. The layout editor opens with a ghost of the bin, and a click puts a linked bin where the ghost is. When there's no free space, the bin goes to the stash.
 - **From the layout.** Select a bin and look at <Ui k="designLinking.inspector.linkedDesign" /> in the inspector. <Ui k="designLinking.inspector.createDesign" /> makes a design from the bin and opens it in the bin designer. <Ui k="designLinking.inspector.linkExisting" /> lists the saved designs with the same footprint.
 
 <Screenshot id="concepts-saved-designs-link-inspector" alt="The Linked design section in the inspector for a bin with no design, with the Create and Link buttons." spec="Layout editor, WORKBENCH sample, Washers bin selected. Crop the inspector to the Linked design label and its two buttons." />

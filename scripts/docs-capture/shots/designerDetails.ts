@@ -6,7 +6,7 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { designerReady, openDesigner, partBox, setDesign } from './apps';
-import { gridArea } from './layoutEditor';
+import { cellCenter, gridArea } from './layoutEditor';
 import type { Params } from './apps';
 
 /** The designer's settings panel, below the app header. */
@@ -1854,15 +1854,26 @@ const placeInLayout: Shot = {
       CLIP_WIDTH / area.width
     );
     await s.ui.hideCursor();
-    const placed = page.locator('[data-bin-id]', { hasText: 'Battery caddy' }).first();
-    await s.until(placed);
+    await s.until(page.locator('[data-placement-ghost]'));
     await page.waitForTimeout(800);
     await s.ui.warm(30);
     const view = windowOf(s);
     const grid = pad(await gridArea(s, DESK_DRAWER.width, DESK_DRAWER.depth), 16, view);
-    await s.take(frameAround(grid, 0, 4 / 3, view), async () => {
+    const bar = await s.box(page.locator('[data-placement-bar]'));
+    // Battery caddy is 2x2: its first free spot is columns 5 and 6, and Erasers blocks column 3.
+    const start = await cellCenter(s, 5, 1);
+    const blocked = await cellCenter(s, 3, 2);
+    const free = await cellCenter(s, 5, 3);
+    await s.ui.park(...start);
+    await s.take(frameAround(union(grid, bar), 0, 4 / 3, view), async () => {
+      await s.ui.hold(0.8);
+      await s.ui.moveTo(...blocked);
+      await s.ui.hold(1);
+      await s.ui.clickAt(...free);
       s.poster();
-      await s.ui.hold(2.2);
+      await s.ui.hold(1.2);
+      await s.ui.click(page.getByRole('button', { name: label('common.done'), exact: true }));
+      await s.ui.hold(1.6);
     });
   },
 };
