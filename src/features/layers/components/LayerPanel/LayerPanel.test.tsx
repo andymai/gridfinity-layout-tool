@@ -413,5 +413,33 @@ describe('LayerPanel', () => {
       // 5×4 = 20 cells out of 10×8 = 80 cells = 25%
       expect(screen.getByText(/25% filled/)).toBeInTheDocument();
     });
+
+    it('counts only the cells of a custom shape', () => {
+      const layout = useLayoutStore.getState().layout;
+      const layerId = layout.layers[0].id;
+      // A 4x4 bin with its back-right 2x2 unit empty: 12 cells of the 80.
+      const cells: (0 | 1)[] = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) cells.push(r >= 4 && c >= 4 ? 0 : 1);
+
+      useLayoutStore.setState({
+        layout: {
+          ...layout,
+          bins: [
+            createTestBin({
+              id: binId('bin-1'),
+              width: gridUnits(4),
+              depth: gridUnits(4),
+              layerId,
+              category: layout.categories[0].id,
+              cellMask: { cols: 8, rows: 8, cells },
+            }),
+          ],
+        },
+      });
+
+      render(<LayerPanel />);
+
+      expect(screen.getByText(/15% filled/)).toBeInTheDocument();
+    });
   });
 });

@@ -97,6 +97,12 @@ If the turned bin has no room where it is, the Layout Tool moves it to the neare
 
 A bin that uses a saved design has a front and a back, so the Layout Tool also tracks which way it faces. Each press of <kbd>R</kbd> turns it a quarter, through all four directions. A square bin, or a bin with no room for a quarter turn, turns 180 degrees where it stands. Look at the 3D preview to see which way it faces.
 
+## Bins with a custom shape
+
+A bin from a design with a custom shape, such as an L, covers only its own cells. You can draw or move other bins into the cells that its shape leaves empty, and the gap fill uses them too. In the bin designer, <Ui k="binDesigner.placeInLayout.action" /> turns the shape when it must, to find a free spot for it.
+
+A shaped bin has no resize handles. Change its size or its shape in the bin designer, and the linked bins follow. Press <kbd>R</kbd> to turn it, as with other bins that use a saved design.
+
 ## Use half units
 
 Need a bin between two sizes? Turn on <Ui k="sidebar.halfBinMode" /> in the left panel, or press <kbd>H</kbd>. Bins can then have sizes and positions in half grid units, and a faint dashed line marks the middle of each cell. The arrow keys move a bin with a half-unit size or position by half a unit.

@@ -3513,6 +3513,7 @@
   "designLinking.toast.syncSkippedLocked_other": "{count} 个已锁定尺寸的收纳盒保持不变",
   "designLinking.toast.withExceptions": "{result}。{exceptions}",
   "designLinking.toast.refusedNoRoom_other": "{count} 个收纳盒因空间不足保持原尺寸",
+  "designLinking.toast.refusedShape_other": "{count} 个收纳盒因空间不足保持原形状",
   "designLinking.toast.synced_other": "已更新 {count} 个收纳盒",
   "designLinking.toast.syncedWithUnlink": "已更新 {synced} 个，取消关联 {unlinked} 个（放不下）",
   "designLinking.toast.unknownDesign": "未知设计",

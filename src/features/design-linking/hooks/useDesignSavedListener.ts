@@ -13,14 +13,18 @@
  * unmounted (e.g. during navigation to the bin designer route).
  */
 
-import { useEffect } from 'react';
-import { useToastStore } from '@/core/store';
+import { useEffect, useRef } from 'react';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore, useToastStore } from '@/core/store';
 import { isOk } from '@/core/result';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
 import { useCustomBins } from '@/features/bin-designer';
+import type { BinCellMask, LayoutId } from '@/core/types';
+import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
+import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { onSyncEvent } from '../events';
 import type { DesignSavedEvent } from '../events';
 import { useLinkingStore } from '../store';
@@ -34,6 +38,14 @@ import {
   resizeOrder,
   syncDeclineKey,
 } from '../domain';
+
+interface ShapesSeen {
+  readonly layoutId: LayoutId | null;
+  readonly masks: ReadonlyMap<string, string>;
+}
+
+const maskKey = (mask: BinCellMask | undefined): string =>
+  mask === undefined ? '' : `${mask.cols}x${mask.rows}:${mask.cells.join('')}`;
 
 export function useDesignSavedListener(): void {
   const t = useTranslation();
@@ -50,6 +62,40 @@ export function useDesignSavedListener(): void {
   const showSyncDialogRef = useLatestRef(showSyncDialog);
   const declinedSyncsRef = useLatestRef(declinedSyncs);
   const registryRef = useLatestRef(registry);
+  const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
+  const shapesSeen = useRef<ShapesSeen | null>(null);
+
+  // The shapes follow the registry, not the design-saved event: the startup
+  // refresh fills in masks and sends no event. A bin that is not on the
+  // design's footprint keeps its shape, since the new mask would not apply to it.
+  useEffect(() => {
+    const masks = new Map(registry.map((ref) => [ref.id, maskKey(ref.cellMask)]));
+    const seen = shapesSeen.current;
+    shapesSeen.current = { layoutId: activeLayoutId, masks };
+    if (activeLayoutId === SHARED_PREVIEW_ID) return;
+    const opened = seen === null || seen.layoutId !== activeLayoutId;
+    const refs = new Map(registry.map((ref) => [ref.id, ref]));
+    const stale = layoutRef.current.bins.flatMap((bin) => {
+      const ref = bin.linkedDesignId === undefined ? undefined : refs.get(bin.linkedDesignId);
+      if (ref === undefined || !hasDesignFootprint(bin, ref)) return [];
+      if (!opened && seen.masks.get(ref.id) === masks.get(ref.id)) return [];
+      const shape = wellFormedCellMask(ref.cellMask) ?? null;
+      return sameCellMask(wellFormedCellMask(bin.cellMask), shape) ? [] : [{ id: bin.id, shape }];
+    });
+    if (stale.length === 0) return;
+    let refused = 0;
+    batch(() => {
+      for (const { id, shape } of stale) {
+        if (!isOk(updateBinRef.current(id, { cellMask: shape }))) refused += 1;
+      }
+    });
+    if (refused === 0) return;
+    addToastRef.current({
+      message: tRef.current('designLinking.toast.refusedShape', { count: refused }),
+      type: 'info',
+      duration: 4000,
+    });
+  }, [registry, activeLayoutId, layoutRef, updateBinRef, addToastRef, tRef]);
 
   useEffect(() => {
     function handleDesignSaved(event: Pick<DesignSavedEvent, 'designId' | 'dimensions'>): void {

@@ -22,6 +22,7 @@ import { binItemsSchema } from '../../../validation/binItems';
 import { slantSchema } from '../../../validation/slant';
 import { binCellMaskSchema } from '../../../validation/binCellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
+import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 const payloadSchema = z.object({
   layerId: z.string().min(1),
@@ -40,6 +41,7 @@ const payloadSchema = z.object({
   pairId: z.string().min(1).optional(),
   pairRole: z.enum(['block', 'rest']).optional(),
   slant: slantSchema.optional(),
+  halfTurned: z.boolean().optional(),
   cellMask: binCellMaskSchema.optional(),
 });
 
@@ -68,7 +70,12 @@ export const addBin = defineCommand({
       payload.clearanceHeight !== undefined ? heightUnits(payload.clearanceHeight) : undefined;
     const linkedDesignId =
       payload.linkedDesignId !== undefined ? toDesignId(payload.linkedDesignId) : undefined;
-    const cellMask = wellFormedCellMask(payload.cellMask);
+    // A link takes the design's shape, which only frees cells of the rectangle.
+    const cellMask = wellFormedCellMask(
+      payload.cellMask === undefined && linkedDesignId !== undefined
+        ? linkedCellMask(linkedDesignId)
+        : payload.cellMask
+    );
 
     if (layerId !== STAGING_ID) {
       const layer = ctx.aggregate.layers.find((l) => l.id === layerId);
@@ -78,7 +85,15 @@ export const addBin = defineCommand({
 
       const rect = { x, y, width, depth };
       const validationResult = canPlaceBin(
-        { ...rect, height, clearanceHeight, linkedDesignId, slant: payload.slant, cellMask },
+        {
+          ...rect,
+          height,
+          clearanceHeight,
+          linkedDesignId,
+          slant: payload.slant,
+          halfTurned: payload.halfTurned,
+          cellMask,
+        },
         layerId,
         ctx.aggregate
       );

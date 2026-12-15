@@ -3575,6 +3575,8 @@
   "designLinking.toast.withExceptions": "{result}. {exceptions}",
   "designLinking.toast.refusedNoRoom_one": "{count} bac a gardé son ancienne taille faute de place",
   "designLinking.toast.refusedNoRoom_other": "{count} bacs ont gardé leur ancienne taille faute de place",
+  "designLinking.toast.refusedShape_one": "{count} bac a gardé son ancienne forme faute de place",
+  "designLinking.toast.refusedShape_other": "{count} bacs ont gardé leur ancienne forme faute de place",
   "designLinking.toast.synced_one": "{count} bin mis à jour",
   "designLinking.toast.synced_other": "{count} bins mis à jour",
   "designLinking.toast.syncedWithUnlink": "{synced} mis à jour, {unlinked} dissociés (ne rentraient pas)",

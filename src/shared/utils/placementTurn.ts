@@ -22,16 +22,28 @@ export function isTurnedPlacement(
 
 const same = (a: number, b: number): boolean => Math.abs(a - b) < EPS;
 
+/** True when the bin stands on the design's footprint, as designed or a quarter turn of it. */
+export function hasDesignFootprint(
+  bin: { readonly width: number; readonly depth: number },
+  design: { readonly width?: number; readonly depth?: number }
+): boolean {
+  const { width, depth } = design;
+  if (width === undefined || depth === undefined) return false;
+  return (
+    (same(bin.width, width) && same(bin.depth, depth)) || isTurnedPlacement(bin, { width, depth })
+  );
+}
+
 /** The bin has the design's size, as placed or as a quarter turn of it. */
 export function hasDesignSize(
   bin: { readonly width: number; readonly depth: number; readonly height: number },
   design: { readonly width?: number; readonly depth?: number; readonly height?: number }
 ): boolean {
-  const { width, depth, height } = design;
-  if (width === undefined || depth === undefined || height === undefined) return false;
-  const footprint =
-    (same(bin.width, width) && same(bin.depth, depth)) || isTurnedPlacement(bin, { width, depth });
-  return footprint && same(bin.height, height);
+  return (
+    hasDesignFootprint(bin, design) &&
+    design.height !== undefined &&
+    same(bin.height, design.height)
+  );
 }
 
 const COUNTERCLOCKWISE: Record<SlantSide, SlantSide> = {

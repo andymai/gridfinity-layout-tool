@@ -3575,6 +3575,8 @@
   "designLinking.toast.withExceptions": "{result}. {exceptions}",
   "designLinking.toast.refusedNoRoom_one": "{count} bin conservó su tamaño anterior porque no había espacio",
   "designLinking.toast.refusedNoRoom_other": "{count} bins conservaron su tamaño anterior porque no había espacio",
+  "designLinking.toast.refusedShape_one": "{count} bin conservó su forma anterior porque no había espacio",
+  "designLinking.toast.refusedShape_other": "{count} bins conservaron su forma anterior porque no había espacio",
   "designLinking.toast.synced_one": "Actualizado {count} bin",
   "designLinking.toast.synced_other": "Actualizados {count} bins",
   "designLinking.toast.syncedWithUnlink": "Actualizados {synced}, desvinculados {unlinked} (no cabían)",

@@ -91,6 +91,7 @@ registerLinkedSlantResolver((designId) => {
     flatBase: ref.socketless === true,
     fractionalEdgeX: ref.fractionalEdgeX,
     fractionalEdgeY: ref.fractionalEdgeY,
+    cellMask: ref.cellMask,
   };
 });
 
