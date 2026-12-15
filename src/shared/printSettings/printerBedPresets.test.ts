@@ -1,6 +1,43 @@
 import { describe, it, expect } from 'vitest';
 import { CONSTRAINTS } from '@/core/constants';
-import { PRINTER_BED_PRESETS, findPrinterBedPreset } from './printerBedPresets';
+import {
+  PRINTER_BED_PRESETS,
+  filterPrinterPresets,
+  findPrinterBedPreset,
+} from './printerBedPresets';
+
+const idsFor = (query: string): string[] =>
+  filterPrinterPresets(query, PRINTER_BED_PRESETS).map((preset) => preset.id);
+
+describe('filterPrinterPresets', () => {
+  it('finds a printer by its model, with or without the brand', () => {
+    expect(idsFor('x2d')).toEqual(['bambu-x2d']);
+    expect(idsFor('Bambu X2D')).toEqual(['bambu-x2d']);
+  });
+
+  it('ignores spaces, hyphens and slashes in the printer name', () => {
+    expect(idsFor('x1c')).toEqual(['bambu-x1-carbon']);
+    expect(idsFor('h2c')).toEqual(['bambu-h2d']);
+    expect(idsFor('ender3')).toEqual(['creality-ender-3-v3-se']);
+  });
+
+  it('finds every printer with a bed size', () => {
+    const expected = PRINTER_BED_PRESETS.filter(
+      (preset) => preset.widthMm === 256 || preset.depthMm === 256
+    ).map((preset) => preset.id);
+    expect(expected.length).toBeGreaterThan(1);
+    expect(idsFor('256')).toEqual(expected);
+  });
+
+  it('returns every printer in table order for a blank query', () => {
+    expect(filterPrinterPresets('   ', PRINTER_BED_PRESETS)).toEqual(PRINTER_BED_PRESETS);
+    expect(filterPrinterPresets('', PRINTER_BED_PRESETS)).toEqual(PRINTER_BED_PRESETS);
+  });
+
+  it('returns nothing when no printer matches', () => {
+    expect(idsFor('zzz')).toEqual([]);
+  });
+});
 
 describe('PRINTER_BED_PRESETS', () => {
   it('gives every printer a unique id', () => {
