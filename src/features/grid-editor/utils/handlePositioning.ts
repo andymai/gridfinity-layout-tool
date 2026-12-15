@@ -11,6 +11,8 @@ const TOUCH_TARGET_SIZE = 44;
 /** Half of touch target for centering */
 const TOUCH_TARGET_HALF = TOUCH_TARGET_SIZE / 2;
 
+export const INTERNAL_HANDLE_REACH = TOUCH_TARGET_HALF;
+
 /** Offset for internal handles (centers target on edge) */
 const INTERNAL_OFFSET = -TOUCH_TARGET_HALF;
 

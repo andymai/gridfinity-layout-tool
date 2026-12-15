@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject, PointerEvent, MouseEvent, JSX } from 'react';
+import type { CSSProperties, RefObject, PointerEvent, MouseEvent, JSX, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
@@ -14,9 +14,10 @@ import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { getLayerBins } from '@/shared/utils/bins';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import type { Coord, ResizeHandle, BinId, LayerId } from '@/core/types';
+import type { Bin as BinData, Coord, ResizeHandle, BinId, LayerId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { DrawerOutlineOverlay } from '../DrawerOutlineOverlay';
+import { SelectedBinAction } from '../SelectedBinAction';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 
@@ -76,6 +77,7 @@ interface GridCanvasProps {
     swapMode?: boolean
   ) => void;
   onStartResize: (binId: BinId, handle: ResizeHandle, pointerId?: number) => void;
+  renderSelectedBinAction?: (bin: BinData) => ReactNode;
 }
 
 /**
@@ -89,6 +91,7 @@ export function GridCanvas({
   onStartDraw,
   onStartDrag,
   onStartResize,
+  renderSelectedBinAction,
 }: GridCanvasProps) {
   const t = useTranslation();
   const { drawer, bins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
@@ -471,6 +474,10 @@ export function GridCanvas({
             onStartResize={onStartResize}
           />
         ))}
+
+        {renderSelectedBinAction && (
+          <SelectedBinAction cellSize={cellSize} gap={gap} render={renderSelectedBinAction} />
+        )}
 
         {/* Brush footprint preview that follows the cursor in paint mode */}
         <BrushHoverGhost gridRef={gridRef} cellSize={cellSize} gap={gap} />
