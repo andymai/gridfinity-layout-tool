@@ -4,6 +4,9 @@ import { resetAllStores } from '@/test/testUtils';
 import type { Interaction } from '@/core/types';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 
+const handoff = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/handoffEvents', () => ({ trackDesignHandoff: handoff }));
+
 const getState = () => useInteractionStore.getState();
 
 describe('interaction store', () => {
@@ -240,6 +243,44 @@ describe('interaction store', () => {
       getState().startPlacement(request, ghost);
       getState().setGapSelectArmed(true);
       expect(getState().placement).toBeNull();
+    });
+
+    it('reports the bins that a placement dropped when it ends', () => {
+      handoff.mockReset();
+      getState().startPlacement(request, ghost);
+      getState().endPlacement();
+      expect(handoff).not.toHaveBeenCalled();
+
+      getState().startPlacement(request, ghost);
+      getState().recordPlacementDrop(binId('a'), ghost);
+      getState().recordPlacementDrop(binId('b'), ghost);
+      getState().endPlacement();
+      getState().endPlacement();
+      expect(handoff.mock.calls).toEqual([['placed', 2]]);
+    });
+
+    it('reports a placement that another placement, paint or gap select ends', () => {
+      handoff.mockReset();
+      const drop = (id: string) => getState().recordPlacementDrop(binId(id), ghost);
+      getState().startPlacement({ ...request, source: 'tray' }, ghost);
+      drop('a');
+      getState().startPlacement(request, ghost);
+      drop('b');
+      getState().setPaintSize({ width: 1, depth: 1 });
+      getState().setPaintSize(null);
+      getState().startPlacement(request, ghost);
+      drop('c');
+      getState().togglePaintSize({ width: 1, depth: 1 });
+      getState().togglePaintSize({ width: 1, depth: 1 });
+      getState().startPlacement(request, ghost);
+      drop('d');
+      getState().setGapSelectArmed(true);
+      expect(handoff.mock.calls).toEqual([
+        ['tray_placed', 1],
+        ['placed', 1],
+        ['placed', 1],
+        ['placed', 1],
+      ]);
     });
 
     it('records each drop with the ghost that follows it', () => {

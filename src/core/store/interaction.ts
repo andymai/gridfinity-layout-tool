@@ -9,6 +9,7 @@ import type {
   LayoutId,
   SlantConfig,
 } from '@/core/types';
+import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
 
 /**
  * Interaction Store
@@ -142,11 +143,18 @@ export const INITIAL_INTERACTION_STATE = {
   liveMessage: null as string | null,
 } as const;
 
+/** Each path that clears or replaces a placement passes through here. */
+function reportPlacement(placement: Placement | null): void {
+  if (placement === null || placement.placedIds.length === 0) return;
+  const action = placement.request.source === 'designer' ? 'placed' : 'tray_placed';
+  trackDesignHandoff(action, placement.placedIds.length);
+}
+
 /**
  * Interaction store — current pointer interaction state (draw, drag, resize, paint).
  * Also manages drop targets, layer view mode (focus/stack/all), and paint size.
  */
-export const useInteractionStore = create<InteractionStore>((set) => ({
+export const useInteractionStore = create<InteractionStore>((set, get) => ({
   ...INITIAL_INTERACTION_STATE,
 
   // Interaction actions
@@ -158,13 +166,16 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
 
   // Paint, gap select and placement are mutually exclusive: each claims the
   // next press on the grid, so entering one exits the others.
-  setPaintSize: (size) =>
+  setPaintSize: (size) => {
+    if (size !== null) reportPlacement(get().placement);
     set(
       size !== null
         ? { paintSize: size, gapSelectArmed: false, placement: null }
         : { paintSize: null }
-    ),
+    );
+  },
   togglePaintSize: (size) => {
+    reportPlacement(get().placement);
     set((state) => ({
       paintSize:
         state.paintSize?.width === size.width && state.paintSize.depth === size.depth ? null : size,
@@ -174,12 +185,15 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
 
   setPaintSlant: (slant) => set({ paintSlant: slant }),
 
-  setGapSelectArmed: (armed) =>
+  setGapSelectArmed: (armed) => {
+    if (armed) reportPlacement(get().placement);
     set(
       armed ? { gapSelectArmed: true, paintSize: null, placement: null } : { gapSelectArmed: false }
-    ),
+    );
+  },
 
-  startPlacement: (request, ghost, options) =>
+  startPlacement: (request, ghost, options) => {
+    reportPlacement(get().placement);
     set({
       placement: {
         request,
@@ -189,7 +203,8 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
       },
       paintSize: null,
       gapSelectArmed: false,
-    }),
+    });
+  },
   endPlacementDrag: () =>
     set((state) => {
       if (state.placement?.drag !== true) return {};
@@ -227,7 +242,10 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
           }
         : {}
     ),
-  endPlacement: () => set({ placement: null }),
+  endPlacement: () => {
+    reportPlacement(get().placement);
+    set({ placement: null });
+  },
 
   // Keyboard mode actions
   setKeyboardDragMode: (enabled) =>

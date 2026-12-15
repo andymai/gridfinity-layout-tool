@@ -25,6 +25,7 @@ import { findFirstFit } from '@/shared/utils/findFirstFit';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { dispatchSyntheticPopstate, isDesignerPath } from '@/shared/hooks/useDesignerRouting';
+import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
 import {
   loadRegistry,
   upsertRegistryEntry,
@@ -105,6 +106,7 @@ export function navigateToPlaceInLayout(design: SavedDesign): void {
   if (isDesignerPath()) window.history.pushState(null, '', url.pathname + url.search);
   else window.history.replaceState(null, '', url.pathname + url.search);
   dispatchSyntheticPopstate();
+  trackDesignHandoff('sent');
 }
 
 function placeBinFromUrl(t: TFunction): void {
