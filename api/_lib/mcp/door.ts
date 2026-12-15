@@ -8,7 +8,7 @@ import { logger } from '../logger.js';
 import { accountInstructions } from './accountInstructions.js';
 import { sessionTokenFor, trackServer, withMcpAnalytics } from './analytics.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
-import { mcpCallsKey } from '../redisKeys.js';
+import { mcpCallsKey, mcpOtherEventsKey, mcpToolEventsKey } from '../redisKeys.js';
 import { accountOf, syncSource } from './accountSource.js';
 import type { McpAccount } from './accountSource.js';
 import { syncStore } from './accountStore.js';
@@ -29,9 +29,8 @@ import { callWeight } from './telemetry.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const DEFAULT_DAILY_CAP = 20_000;
-// Events stop after this many requests in a day, so abuse cannot spend the
-// PostHog event budget.
-const EVENT_CEILING = 2_000;
+const TOOL_CALL_EVENT_CEILING = 2_000;
+const OTHER_EVENT_CEILING = 3_000;
 
 const TOOL_NAMES: ReadonlySet<string> = new Set([
   ...MCP_TOOL_NAMES,
@@ -153,7 +152,7 @@ export function mcpDoor(door: McpDoor) {
       if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
         return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
       }
-      const recorded = count <= EVENT_CEILING;
+      const recorded = await underEventCeiling(message);
       const sessionHeader = req.headers['mcp-session-id'];
       const sessionToken = recorded ? sessionTokenFor(message, sessionHeader) : null;
       const serve = async () => {
@@ -185,4 +184,18 @@ export function mcpDoor(door: McpDoor) {
 // A 2025-03-26 client can wrap its one message in an array.
 function single(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function methodOf(message: unknown): string {
+  if (typeof message !== 'object' || message === null || !('method' in message)) return '';
+  return typeof message.method === 'string' ? message.method : '';
+}
+
+async function underEventCeiling(message: unknown): Promise<boolean> {
+  const method = methodOf(message);
+  if (method === 'ping' || method.startsWith('notifications/')) return false;
+  if (method === 'tools/call') {
+    return (await countToday(mcpToolEventsKey, 'MCP tool events')) <= TOOL_CALL_EVENT_CEILING;
+  }
+  return (await countToday(mcpOtherEventsKey, 'MCP events')) <= OTHER_EVENT_CEILING;
 }

@@ -15,6 +15,7 @@ import { holdPostHogBatches } from './_lib/mcp/testing/postHogBatches.js';
 const mocks = vi.hoisted(() => ({
   allowed: true,
   count: 0,
+  counts: {} as Record<string, number>,
   redisFails: false,
 }));
 
@@ -28,19 +29,30 @@ vi.mock('./_lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.9',
   getRedis: () => ({
     multi: () => {
+      let counter = '';
+      let added = 0;
       const chain = {
-        incrby: (_key: string, uses: number) => {
-          mocks.count += uses - 1;
+        incrby: (key: string, uses: number) => {
+          counter = key.slice(0, key.lastIndexOf(':'));
+          added = uses;
           return chain;
         },
         expire: () => chain,
-        exec: () =>
-          mocks.redisFails
-            ? Promise.reject(new Error('redis down'))
-            : Promise.resolve([
-                [null, ++mocks.count],
-                [null, 1],
-              ]),
+        exec: () => {
+          if (mocks.redisFails) return Promise.reject(new Error('redis down'));
+          let count: number;
+          if (counter === 'mcp:calls') {
+            mocks.count += added;
+            count = mocks.count;
+          } else {
+            count = (mocks.counts[counter] ?? 0) + added;
+            mocks.counts[counter] = count;
+          }
+          return Promise.resolve([
+            [null, count],
+            [null, 1],
+          ]);
+        },
       };
       return chain;
     },
@@ -80,6 +92,7 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 beforeEach(() => {
   mocks.allowed = true;
   mocks.count = 0;
+  mocks.counts = {};
   mocks.redisFails = false;
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
@@ -304,10 +317,10 @@ describe('the MCP server', () => {
     await client.close();
   });
 
-  it('sends no events past the daily event ceiling', async () => {
-    vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
-    const sent = holdPostHogBatches();
+  describe('the daily event ceilings', () => {
+    const TOOL_EVENTS = 'mcp:events:tools';
+    const OTHER_EVENTS = 'mcp:events:other';
+
     const callFit = async () => {
       const client = await connect();
       await client.callTool({
@@ -316,13 +329,59 @@ describe('the MCP server', () => {
       });
       await client.close();
     };
-    mocks.count = 2_000;
-    await callFit();
-    // A call under the ceiling flushes after the one above, so its event is the only one.
-    mocks.count = 0;
-    await callFit();
-    await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
-    expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
+
+    beforeEach(() => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+    });
+
+    it('records a tool call after other requests pass their ceiling', async () => {
+      const sent = holdPostHogBatches();
+      mocks.count = 2_500;
+      mocks.counts[OTHER_EVENTS] = 3_001;
+      await callFit();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
+    });
+
+    it('sends no tool-call event past the tool-call ceiling', async () => {
+      const sent = holdPostHogBatches();
+      mocks.counts[TOOL_EVENTS] = 2_000;
+      await callFit();
+      mocks.counts[TOOL_EVENTS] = 0;
+      await callFit();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      expect(sent.filter((e) => e.event === '$mcp_tool_call')).toHaveLength(1);
+    });
+
+    it('sends no list event past the other-event ceiling', async () => {
+      const sent = holdPostHogBatches();
+      mocks.counts[OTHER_EVENTS] = 3_001;
+      const client = await connect();
+      await client.listTools();
+      await client.callTool({
+        name: 'drawer_fit',
+        arguments: { widthMm: 300, depthMm: 200 },
+      });
+      await client.close();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      expect(sent.map((e) => e.event)).not.toContain('$mcp_tools_list');
+    });
+
+    it('counts no event for a notification', async () => {
+      mocks.counts[TOOL_EVENTS] = 7;
+      mocks.counts[OTHER_EVENTS] = 11;
+      await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+      });
+      expect(mocks.count).toBe(1);
+      expect(mocks.counts).toEqual({ [TOOL_EVENTS]: 7, [OTHER_EVENTS]: 11 });
+    });
   });
 
   it.each([
