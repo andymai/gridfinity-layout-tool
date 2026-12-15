@@ -14,6 +14,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
+import { sizeStepMinFontSize } from '@/shared/utils/sizeStep';
 import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
 import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
@@ -215,13 +216,7 @@ export function useTypeSection() {
       TYPE_BOUNDS.fixedSize.max,
       Math.max(textDefaults.fixedSize, textDefaults.minFontSize) * STEM_FIX_GROWTH
     );
-    // The smallest size follows, or a fit could still settle below it. It stops
-    // at the tightest caption's room, past which that caption would drop.
-    const roomMm = typeStem?.minRoomMm;
-    const minFontSize =
-      roomMm === undefined
-        ? textDefaults.minFontSize
-        : Math.max(textDefaults.minFontSize, Math.min(grown, Math.floor(roomMm * 10) / 10));
+    const minFontSize = sizeStepMinFontSize(textDefaults, grown, typeStem?.minRoomMm);
     update({ sizeMode: 'fixed', fixedSize: grown, minFontSize });
   }, [
     textDefaults,

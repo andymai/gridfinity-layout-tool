@@ -113,6 +113,16 @@ describe('useTypeSection stem fix', () => {
     expect(after.minFontSize).toBe(4.8);
   });
 
+  it('lowers a smallest size that a fixed size under it keeps from use, to the tightest room', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 3, minFontSize: 5 });
+    stem({ roomMm: 12, minRoomMm: 4 });
+    const { result } = renderHook(() => useTypeSection());
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState().params.textDefaults;
+    expect(after.fixedSize).toBe(7.5);
+    expect(after.minFontSize).toBe(4);
+  });
+
   it('never lowers a smallest size the user set', () => {
     setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 6, minFontSize: 5 });
     stem({ roomMm: 12, minRoomMm: 4 });
