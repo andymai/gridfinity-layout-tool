@@ -36,7 +36,10 @@ export function SettingsRow({
   const gapClass = isMobile ? 'gap-2' : 'gap-1';
 
   return (
-    <div className="flex items-center justify-between" {...showLabelProps(label, 'row')}>
+    <div
+      className="flex flex-wrap items-center justify-between gap-y-1"
+      {...showLabelProps(label, 'row')}
+    >
       <div className="flex items-center gap-1.5">
         {htmlFor ? (
           <label htmlFor={htmlFor} className={labelClass}>
@@ -47,7 +50,7 @@ export function SettingsRow({
         )}
         {info !== undefined && <LabelInfo label={label}>{info}</LabelInfo>}
       </div>
-      <div className={`flex items-center ${gapClass}`}>
+      <div className={`ml-auto flex items-center ${gapClass}`}>
         {children}
         {unit && <span className="text-content-tertiary">{unit}</span>}
       </div>

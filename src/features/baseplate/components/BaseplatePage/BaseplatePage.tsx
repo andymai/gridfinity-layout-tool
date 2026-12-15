@@ -17,7 +17,7 @@ import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
-import { trackEvent } from '@/shared/analytics/posthog';
+import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
@@ -313,6 +313,10 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   useEffect(() => {
     if (exportDialogOpen && !prevExportOpenRef.current) setExportSuccess(null);
     prevExportOpenRef.current = exportDialogOpen;
+  }, [exportDialogOpen]);
+
+  useEffect(() => {
+    if (exportDialogOpen) trackExportOpened('baseplate');
   }, [exportDialogOpen]);
 
   const { paddingLeft, paddingRight, paddingFront, paddingBack } = baseplateParams;

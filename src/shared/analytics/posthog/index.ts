@@ -35,7 +35,12 @@ export type {
 export type { BinExportProperties } from './binExportEvents';
 export { trackBinExportSucceeded, trackBinExportFailure } from './binExportEvents';
 export type { ToolSurface, ToolConvertedProperties } from './conversionEvents';
-export { trackPlanLinkSaved, trackToolActivated, trackToolConverted } from './conversionEvents';
+export {
+  trackExportOpened,
+  trackPlanLinkSaved,
+  trackToolActivated,
+  trackToolConverted,
+} from '@/shared/analytics/posthog/conversionEvents';
 export {
   getDeviceType,
   trackLayoutSnapshot,

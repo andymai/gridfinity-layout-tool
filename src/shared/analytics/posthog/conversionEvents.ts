@@ -68,6 +68,14 @@ export function trackToolConverted(surface: ToolSurface, props: ToolConvertedPro
   }
 }
 
+export function trackExportOpened(surface: ToolSurface): void {
+  try {
+    trackEvent('export_opened', { surface });
+  } catch {
+    return;
+  }
+}
+
 /**
  * A plan link from an AI agent became a saved layout: the conversion that the
  * agent tools aim at. Fires on Save to My Layouts in a plan's preview.

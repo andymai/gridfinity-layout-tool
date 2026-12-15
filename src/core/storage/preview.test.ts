@@ -45,6 +45,35 @@ describe('computePreview', () => {
     expect(binMap[0].x).toBe(0);
   });
 
+  it('gives a custom shape one entry with its cells as placed', () => {
+    // 2u × 2u with the back right grid unit left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const layout = createTestLayout({
+      bins: [
+        createTestBin({
+          x: gridUnits(1),
+          y: gridUnits(1),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          label: 'L',
+          cellMask,
+        }),
+      ],
+    });
+    const preview = computePreview(layout);
+
+    expect(preview.binCount).toBe(1);
+    expect(preview.binMap).toEqual([
+      expect.objectContaining({ x: 1, y: 1, w: 2, d: 2, l: 'L', m: '1111111111001100' }),
+    ]);
+    const plain = computePreview(createTestLayout({ bins: [createTestBin()] }));
+    expect(plain.binMap?.[0]).not.toHaveProperty('m');
+  });
+
   it('maps category colors to bins', () => {
     const layout = createTestLayout({
       categories: [{ id: categoryId('cat-1'), name: 'Tools', color: '#FF0000' }],
