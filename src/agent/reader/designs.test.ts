@@ -18,6 +18,8 @@ import {
 } from '@/agent/contract';
 import { runDesignReaderTool, summarizeBaseplate, summarizeDesign } from './designs';
 import type { DesignReaderSource, OpenDesign } from './designs';
+import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreen';
+import type { DesignScreen } from '@/agent/contract/designScreen';
 
 const summary = (
   id: string,
@@ -119,6 +121,110 @@ describe('the design reads', () => {
     expect(await read({ id: null, name: 'Untitled', params: { width: 1 } })).toMatchObject({
       design: { id: null, open: true, linkedBins: 0 },
     });
+  });
+
+  it('gives what the designer shows with the open design only, and words it for the model', async () => {
+    const screen: DesignScreen = {
+      build: 'built',
+      failure: null,
+      warnings: [
+        {
+          code: 'thinStrokes',
+          minStemMm: 0.32,
+          printableStemMm: 0.8,
+          fontSizeMm: 3.7,
+          atRoom: true,
+        },
+        { code: 'captionDropped', scope: 'row', index: 1, tooShort: true, fitsAtDepthMm: 16 },
+      ],
+      moreWarnings: 0,
+      locked: [
+        {
+          feature: 'base.halfSockets',
+          reason: 'A flat base has no sockets to halve.',
+          blockedBy: ['base.flat'],
+          enabled: true,
+        },
+      ],
+    };
+    const open: OpenDesign = { id: 'screws', name: 'Screw bin', params: { width: 2 }, screen };
+    const current = await read(open);
+    expect(current.design?.screen).toEqual(screen);
+    expect((await read(open, 'tray')).design).not.toHaveProperty('screen');
+
+    const text = formatReadMyDesign(current);
+    expect(text).toContain('What the bin designer shows now:');
+    expect(text).toContain('- The preview shows the current settings.');
+    expect(text).toContain(
+      '- Thin strokes: the finest caption prints at 3.7 mm with strokes 0.32 mm wide, under the 0.80 mm that the nozzle prints cleanly. The caption fills its host, so a larger size does not fit there.'
+    );
+    expect(text).toContain(
+      '- The label caption in label.rowTexts[1] does not print: the tab is too short for one line at the smallest text size. The label panel offers "Make tabs 16mm deep", which prints it.'
+    );
+    expect(text).toContain(
+      '- Greyed out: base.halfSockets (on in the settings), because "A flat base has no sockets to halve.". Turned off by: base.flat.'
+    );
+  });
+
+  it('keeps the largest screen block that the schema takes inside the byte budget', () => {
+    const L = DESIGN_SCREEN_LIMITS;
+    const key = 'k'.repeat(L.KEY);
+    const screen: DesignScreen = {
+      build: 'built',
+      failure: null,
+      warnings: Array.from({ length: L.WARNINGS }, (_, index) => ({
+        code: 'captionDropped' as const,
+        scope: 'compartment' as const,
+        index,
+        tooShort: false,
+        fitsAtDepthMm: 999.99,
+      })),
+      moreWarnings: 100_000,
+      locked: Array.from({ length: L.LOCKED }, () => ({
+        feature: key,
+        reason: 'r'.repeat(L.REASON),
+        blockedBy: Array.from({ length: L.BLOCKERS }, () => key),
+        enabled: true,
+      })),
+    };
+    const params = Object.fromEntries(
+      Array.from({ length: 40 }, (_, i) => [`s${i}`, 'x'.repeat(DESIGN_READER_LIMITS.STRING)])
+    );
+    const design = summarizeDesign(
+      { id: 'd', name: 'n'.repeat(64), params, screen },
+      { open: true, layout: null }
+    );
+    expect(design.screen).toEqual(screen);
+    expect(design.omitted.length).toBeGreaterThan(0);
+    const data = { design, missing: null };
+    expect(readMyDesignData.safeParse(data).success).toBe(true);
+    expect(new TextEncoder().encode(JSON.stringify(data)).length).toBeLessThanOrEqual(
+      DESIGN_READER_LIMITS.BYTES
+    );
+  });
+
+  it('says that a failed build failed, and that a running one has no warnings yet', () => {
+    const base = { build: 'failed' as const, warnings: [], moreWarnings: 0, locked: [] };
+    const words = (screen: DesignScreen): string =>
+      formatReadMyDesign({
+        design: summarizeDesign(
+          { id: 'd', name: 'D', params: { width: 1 }, screen },
+          { open: true, layout: null }
+        ),
+        missing: null,
+      });
+    expect(words({ ...base, failure: { message: 'Fuse failed', engine: false } })).toContain(
+      '- The build failed with the message "Fuse failed".'
+    );
+    expect(words({ ...base, failure: { message: 'WASM', engine: true } })).toContain(
+      'The 3D engine did not load, so no setting causes it.'
+    );
+    const bare = words({ ...base, failure: null });
+    expect(bare).toContain('- The build failed.');
+    expect(bare).not.toContain('The preview shows the current settings.');
+    expect(words({ ...base, build: 'building', failure: null })).toContain(
+      'A build of the current settings runs, so its warnings are not known yet.'
+    );
   });
 
   it('says why there is no design', async () => {

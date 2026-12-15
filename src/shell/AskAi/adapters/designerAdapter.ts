@@ -9,6 +9,8 @@ import {
   onDesignerStartupEnd,
 } from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { useSettingsStore } from '@/core/store/settings';
+import { designScreenOf } from './designScreen';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignCheck from './designCheck';
@@ -153,6 +155,10 @@ export const designerAdapter: AskAiAdapter = {
         // The generator fills the body on `base.solid`, not on the style.
         solid: state.params.base.solid,
       },
+      screen: designScreenOf(
+        state,
+        useSettingsStore.getState().settings.printSettings.nozzleSizeMm
+      ),
     };
   },
 };
