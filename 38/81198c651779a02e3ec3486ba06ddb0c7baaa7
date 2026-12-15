@@ -1,0 +1,85 @@
+apps/docs/recipes/trading-card-drawer.md
+  s_c6f74ba3ee2837::t_5bcbeff3a20377 82-83
+apps/docs/recipes/electronics-craft-organizer.md
+  s_c6f74ba3ee2837::t_27815dc57447df 73
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3483
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3483
+apps/docs/designer/save-and-reuse.md
+  s_c6f74ba3ee2837::t_27815dc57447df 139
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_95cbe33d8dbdfc 6646
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3654
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+scripts/docs-capture/shots/gettingStarted.ts
+  s_c6f74ba3ee2837::t_25fd8aeadcc3d3 549,588-589,593,611
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx
+  s_c6f74ba3ee2837::t_95cbe33d8dbdfc 6-7,26,147-149,152,157,344,347
+apps/docs/media/getting-started-first-drawer-export.json
+  s_c6f74ba3ee2837::t_beac26b9eb5121 4
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+apps/docs/recipes/deep-tool-drawer.md
+  s_c6f74ba3ee2837::t_5bcbeff3a20377 70
+apps/docs/concepts/saved-designs.md
+  s_c6f74ba3ee2837::t_5bcbeff3a20377 35,37,114
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3483
+src/features/design-linking/hooks/useBinLinking.ts
+  s_c6f74ba3ee2837::t_a845e602ed0b22 58,79,266-270,274,284-294,300,406
+src/features/design-linking/store/linkingStore.test.ts
+  s_c6f74ba3ee2837::t_bf7a4f6115f22a 12,22,185,206,212,217,220
+apps/docs/recipes/screw-drawer.md
+  s_c6f74ba3ee2837::t_5bcbeff3a20377 68-69,97
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3597
+src/i18n/locales/nb.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+src/shell/Mobile/BinContextMenuDesignSection/BinContextMenuDesignSection.tsx
+  s_c6f74ba3ee2837::t_5426081e852230 20,31
+src/i18n/locales/es.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+apps/docs/index.md
+  s_c6f74ba3ee2837::t_7a5b589ad1d633 61
+apps/docs/getting-started/first-drawer.md
+  s_c6f74ba3ee2837::t_5bcbeff3a20377 117-118,120,122-123
+  s_c6f74ba3ee2837::t_6132d169f779d1 125
+src/shell/Mobile/BinContextMenuDesignSection/BinContextMenuDesignSection.test.tsx
+  s_c6f74ba3ee2837::t_5426081e852230 1-2,6-11,13-15,21,33,37-39
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3540
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 3654
+src/features/design-linking/hooks/useBinLinking.test.ts
+  s_c6f74ba3ee2837::t_4812ede4578ca7 592-597,599-600,604-615,618-627,629-630,634,637,641-642,663,666,676,679,683,687,690
+src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.test.tsx
+  s_c6f74ba3ee2837::t_0a1cdc9378d002 57,86,89-92,100-102,105,107
+  s_c6f74ba3ee2837::t_ad91a2b4213661 144-147
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_4b436018fff6db 5260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3881198c651779a02e3ec3486ba06ddb0c7baaa7",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
