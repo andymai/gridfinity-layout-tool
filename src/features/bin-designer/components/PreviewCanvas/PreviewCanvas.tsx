@@ -599,6 +599,7 @@ function BinPreviewCanvas({
                 lidOffsetMm={lidOffsetMm}
                 wireframe={wireframe}
                 xray={xray}
+                showSplitPieces={showSplitPieces}
               />
               {/* Separate stack-grid baseplate (renders only when
                 params.lid.separateStackPlate produced a mesh) — floats above

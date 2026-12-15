@@ -22,10 +22,8 @@ import {
   splitPieceInBinFrame,
 } from '@/features/bin-designer/utils/splitPieceFrame';
 import type { SplitPieceBinFrameMesh } from '@/features/bin-designer/utils/splitPieceFrame';
+import { explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
 import type { SplitPieceMeshEntry } from '../../../types';
-
-/** Gap between pieces in exploded mode (mm) */
-const EXPLODE_GAP_MM = 10;
 
 /** Small Z offset so split pieces render above the grid floor */
 const PIECE_Z_OFFSET = 0.1;
@@ -188,9 +186,8 @@ export function SplitBinMeshes({
   return (
     <>
       {pieces.map(({ entry, center, mesh }) => {
-        // Center the explosion: offset relative to midpoint so pieces spread symmetrically
-        const explodeX = isExploded ? (entry.col - (maxCol + 1) / 2) * EXPLODE_GAP_MM : 0;
-        const explodeY = isExploded ? (entry.row - (maxRow + 1) / 2) * EXPLODE_GAP_MM : 0;
+        const explodeX = isExploded ? explodeOffsetMm(entry.col, maxCol + 1) : 0;
+        const explodeY = isExploded ? explodeOffsetMm(entry.row, maxRow + 1) : 0;
 
         return (
           <PieceMesh
