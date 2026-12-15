@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BinCellMask, SlantSide } from '@/core/types';
 import {
+  footprintArea,
   footprintContains,
   footprintRects,
   isShapedFootprint,
@@ -152,5 +153,24 @@ describe('footprintContains', () => {
     expect(footprintContains({ ...fp, halfTurned: true }, 2.75, 1.75)).toBe(true);
     expect(footprintContains(fp, 0.9, 1.5)).toBe(false);
     expect(footprintContains(at({ x: 1, y: 1 }), 2.75, 1.75)).toBe(true);
+  });
+});
+
+describe('footprintArea', () => {
+  // A 2x2 L: its back-right 1x1 unit is empty.
+  const L: BinCellMask = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0],
+  };
+
+  it('counts the cells of a shape, however it stands', () => {
+    expect(footprintArea({ width: 2, depth: 2 })).toBe(4);
+    expect(footprintArea({ width: 2, depth: 2, cellMask: L })).toBe(3);
+    expect(footprintArea({ width: 2, depth: 2, cellMask: L, halfTurned: true })).toBe(3);
+  });
+
+  it('counts the rectangle when the shape does not fit the footprint', () => {
+    expect(footprintArea({ width: 3, depth: 2, cellMask: L })).toBe(6);
   });
 });

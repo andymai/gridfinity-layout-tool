@@ -171,6 +171,16 @@ export function footprintRects(footprint: Footprint): readonly FootprintRect[] {
   }));
 }
 
+/** The grid area that a footprint covers: its rectangle, or the cells of its shape. */
+export function footprintArea(
+  footprint: Pick<Footprint, 'width' | 'depth' | 'cellMask' | 'halfTurned'>
+): number {
+  const mask = placedCellMask({ x: 0, y: 0, ...footprint });
+  if (!mask) return footprint.width * footprint.depth;
+  const filled = mask.cells.reduce<number>((sum, cell) => sum + cell, 0);
+  return filled * MASK_CELL_SIZE * MASK_CELL_SIZE;
+}
+
 /** Whether a point lies strictly inside one of the footprint's cells. */
 export function footprintContains(footprint: Footprint, x: number, y: number): boolean {
   const { x: x0, y: y0, width, depth } = footprint;

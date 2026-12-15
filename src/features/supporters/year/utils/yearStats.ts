@@ -1,4 +1,5 @@
 import type { Bin, Layout } from '@/core/types';
+import { footprintArea } from '@/shared/utils/binShape';
 import { isFractional } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import {
@@ -104,7 +105,7 @@ function bottomLayerFill(layout: Layout, bins: readonly Bin[]): number | null {
   if (!bottom || capacity <= 0) return null;
   const covered = bins
     .filter((bin) => bin.layerId === bottom.id)
-    .reduce((sum, bin) => sum + bin.width * bin.depth, 0);
+    .reduce((sum, bin) => sum + footprintArea(bin), 0);
   return Math.min(1, covered / capacity);
 }
 
