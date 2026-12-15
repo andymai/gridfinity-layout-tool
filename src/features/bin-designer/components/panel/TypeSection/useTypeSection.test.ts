@@ -154,6 +154,38 @@ describe('useTypeSection stem fix', () => {
     expect(undone.textDefaults.fixedSize).toBe(5);
   });
 
+  it("raises the label's own size ceiling with the depth, and leaves the design's sizes", () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: {
+        ...s.params,
+        label: { ...s.params.label, depth: 8, textStyle: { fontSizeOverride: 5 } },
+      },
+    }));
+    const defaults = useDesignerStore.getState().params.textDefaults;
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const { result } = renderHook(() => useTypeSection());
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState().params;
+    expect(after.label.depth).toBe(12);
+    expect(after.label.textStyle).toEqual({ fontSizeOverride: 6 });
+    expect(after.textDefaults).toEqual(defaults);
+  });
+
+  it('holds the deeper tab while a build runs, whose measurement may differ', () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    act(() => useDesignerStore.getState().setGenerationStatus('generating'));
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBe('deeperTabs');
+    expect(result.current.state.stemFixDisabled).toBe(true);
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.label.depth).toBe(8);
+  });
+
   it('never offers a depth the tabs already reach, from a measurement of an older build', () => {
     setStyle({ ...exhausted });
     useDesignerStore.setState((s) => ({

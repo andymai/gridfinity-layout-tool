@@ -115,6 +115,26 @@ describe('LabelTextList', () => {
     expect(onDeepen).toHaveBeenCalled();
   });
 
+  it('keeps the deeper tab in place but off while a build runs', () => {
+    const onDeepen = vi.fn();
+    renderList({
+      rows: [
+        {
+          index: 0,
+          displayNumber: 1,
+          value: 'M4',
+          overflows: true,
+          tooShort: true,
+          fitsDeeper: true,
+        },
+      ],
+      deeperTabsMm: 12,
+      onDeepen,
+      deepenDisabled: true,
+    });
+    expect(screen.getByRole('button', { name: 'Make tabs 12mm deep' })).toBeDisabled();
+  });
+
   it('offers no deeper tab for a caption that no tab depth holds', () => {
     renderList({
       rows: [{ index: 0, displayNumber: 1, value: 'M4', overflows: true, tooShort: true }],

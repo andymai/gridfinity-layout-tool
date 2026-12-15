@@ -145,6 +145,53 @@ describe('planLabelTextOverflow on a tab too short for the smallest size', () =>
     expect(unequal(1)).toEqual([{ scope: 'compartment', index: 1, tooShort: true }]);
   });
 
+  it('never offers a depth whose wider margin drops a caption that prints now', () => {
+    // The margin grows with the tab until it reaches the style's, so a deeper
+    // tab can leave a long word less width than it has now.
+    const wide = (depth: number) =>
+      planLabelTextOverflow(
+        params({
+          width: 2,
+          depth: 2,
+          height: 6,
+          compartments: {
+            cols: 2,
+            rows: 1,
+            thickness: 1.2,
+            cells: [0, 1],
+            compartmentTexts: ['AB\nCD', 'W'.repeat(14)],
+          },
+          textDefaults: { ...DEFAULT_TEXT_STYLE_DEFAULTS, margin: 3 },
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth },
+        })
+      );
+    expect(wide(14).map((o) => o.index)).toEqual([1]);
+    expect(wide(8)).toEqual([{ scope: 'compartment', index: 0, tooShort: true }]);
+  });
+
+  it('gives every short caption one depth at which all of them print', () => {
+    const shorts = planLabelTextOverflow(
+      params({
+        width: 2,
+        depth: 2,
+        height: 6,
+        compartments: {
+          cols: 2,
+          rows: 1,
+          thickness: 1.2,
+          cells: [0, 1],
+          compartmentTexts: ['AB\nCD', 'A\nB\nC'],
+        },
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+      })
+    );
+    const depths = new Set(shorts.map((o) => o.fitsAtDepthMm));
+    expect(shorts).toHaveLength(2);
+    expect(depths.size).toBe(1);
+    const [depth] = [...depths];
+    expect(depth).toBeDefined();
+  });
+
   it('does not call a caption too short when only its width is the problem', () => {
     const [overflow] = planLabelTextOverflow(
       params({

@@ -12,7 +12,6 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { STEM_FIX_GROWTH, sizeLimitFor } from '@/shared/utils/typePlan';
-import { resolveTextStyle } from '@/shared/types/bin';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -102,8 +101,35 @@ describe('planTypeStem', () => {
     const deeper = stem?.deeperTabMm ?? 0;
     expect(deeper).toBeGreaterThan(8);
     expect(planTypeStem(tabbed(deeper, { textDefaults: style }))?.fontSizeMm).toBe(5);
-    const limit = sizeLimitFor(resolveTextStyle(style, undefined), target);
-    const fixed = planTypeStem(tabbed(deeper, { textDefaults: { ...style, ...limit } }));
+    const limit = sizeLimitFor(style, undefined, target);
+    expect(limit.label).toEqual({});
+    const fixed = planTypeStem(
+      tabbed(deeper, { textDefaults: { ...style, ...limit.textDefaults } })
+    );
+    expect(fixed?.fontSizeMm ?? 0).toBeGreaterThanOrEqual(target - 0.05);
+  });
+
+  it("offers a depth past the label's own size ceiling, which the fix raises with it", () => {
+    const room = planTypeStem(tabbed(8))?.fontSizeMm ?? 0;
+    const ceiling = room * 1.2;
+    const params = (depth: number, fontSizeOverride: number) =>
+      tabbed(depth, {
+        label: {
+          ...DEFAULT_BIN_PARAMS.label,
+          enabled: true,
+          depth,
+          textStyle: { fontSizeOverride },
+        },
+      });
+    const stem = planTypeStem(params(8, ceiling));
+    expect(stem?.atRoom).toBe(true);
+    const target = STEM_FIX_GROWTH * (stem?.fontSizeMm ?? Infinity);
+    expect(target).toBeGreaterThan(ceiling);
+    const deeper = stem?.deeperTabMm ?? 0;
+    expect(deeper).toBeGreaterThan(8);
+    const limit = sizeLimitFor(DEFAULT_TEXT_STYLE_DEFAULTS, { fontSizeOverride: ceiling }, target);
+    expect(limit).toEqual({ textDefaults: {}, label: { fontSizeOverride: target } });
+    const fixed = planTypeStem(params(deeper, target));
     expect(fixed?.fontSizeMm ?? 0).toBeGreaterThanOrEqual(target - 0.05);
   });
 

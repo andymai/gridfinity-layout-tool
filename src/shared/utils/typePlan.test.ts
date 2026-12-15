@@ -115,6 +115,32 @@ describe('planTypeBlock fixed size on a short host', () => {
   });
 });
 
+describe('planTypeBlock fixed size that fits one line at the floor', () => {
+  it('breaks the lines at a size above the one-line fit, where two lines fit larger', () => {
+    const at = (fixedSize: number, minFontSize: number) =>
+      planTypeBlock(
+        {
+          text: 'M3 M4 M5 M6',
+          style: {
+            ...DEFAULT_TEXT_STYLE_DEFAULTS,
+            font: 'jetbrains-mono',
+            sizeMode: 'fixed',
+            fixedSize,
+            minFontSize,
+          },
+          host: { width: 24, depth: 20 },
+        },
+        measurer
+      );
+    const oneLine = at(3, 3);
+    expect(oneLine?.wrapped).toBe(false);
+    const twoLines = at(6, 6);
+    expect(twoLines?.lines).toHaveLength(2);
+    const result = at(9, 3);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(6);
+  });
+});
+
 describe('planTypeBlock anchoring', () => {
   it('flushes the INK to the margin on a bottom-left anchor, not the advance box', () => {
     const result = plan('HEX', {

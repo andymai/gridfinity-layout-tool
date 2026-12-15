@@ -5,11 +5,13 @@
  * can offer a deeper tab or limit the stroke fix without its own text metrics.
  */
 
+import { resolveTextStyle, splitTextLines, TEXT_MAX_LINES } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { hostMarginMm } from '@/shared/utils/typePlan';
 import { planLabelTabLayout, tabDepthPatch } from '@/shared/utils/labelTabPlan';
 import type { PlannedTabRow, TabLayout, TabSlot } from '@/shared/utils/labelTabPlan';
 import { LABEL_TAB_DEPTH_MAX_MM } from '@/shared/constants/labelPlates';
-import { planTextForHost } from './textBuilder';
+import { fitTextSize, planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
 
 const ROOM_FLOOR_MM = 0.5;
@@ -53,15 +55,22 @@ export function textRoomMm(host: TextHostOptions): number {
 }
 
 /**
- * Whether a host is too short for one line at the style's smallest size,
- * however short the caption. A fit reserves the font's whole ascent and
- * descent whatever the letters, so one letter on an unbounded width tests the
- * height alone.
+ * Whether a host is too short for the caption's lines at the style's smallest
+ * size, however short they are. A fit reserves the font's whole ascent and
+ * descent whatever the letters, so one letter a line, on an unbounded width
+ * with the host's own margin, tests the height alone.
  */
 export function tooShortForLine(host: TextHostOptions): boolean {
-  const { sharedSizeMm: _shared, ...rest } = host;
+  const { sharedSizeMm: _shared, style, ...rest } = host;
+  const lines = Math.max(1, Math.min(TEXT_MAX_LINES, splitTextLines(host.text.trim()).length));
   return (
-    planTextForHost({ ...rest, text: 'M', availW: UNBOUNDED_WIDTH_MM, allowWrap: false }) === null
+    planTextForHost({
+      ...rest,
+      style: { ...style, margin: hostMarginMm(style.margin, host.availW, host.availD) },
+      text: Array.from({ length: lines }, () => 'M').join('\n'),
+      availW: UNBOUNDED_WIDTH_MM,
+      allowWrap: false,
+    }) === null
   );
 }
 
@@ -75,22 +84,42 @@ export interface TabHostDims {
 const slotCount = (layout: TabLayout): number =>
   layout.plannedRows.reduce((sum, row) => sum + row.slots.length, 0);
 
+/** A tab depth to offer, and the compartments (or rows) it serves. */
+export interface DeeperTabs {
+  readonly depthMm: number;
+  readonly cells: ReadonlySet<number>;
+}
+
+interface Shelf {
+  readonly slot: TabSlot;
+  readonly row: PlannedTabRow;
+  readonly availD: number;
+}
+
+const shelvesOf = (layout: TabLayout, cellId: number): Shelf[] =>
+  layout.plannedRows.flatMap((row) =>
+    row.slots
+      .filter((slot) => slot.cellId === cellId)
+      .map((slot) => ({ slot, row, availD: layout.dims.tabDepth - row.textInset }))
+  );
+
 /**
- * For each compartment (or row) in `cellIds`, the shallowest whole-mm tab
- * depth deeper than the current one at which every shelf it has passes
- * `holds`. A cell no accepted depth serves is absent from the result.
+ * The one whole-mm tab depth, deeper than the current one, that serves the
+ * most compartments (or rows) in `cellIds`, the shallowest on a tie. A cell is
+ * served when every shelf it has passes `holds`. Undefined when no depth
+ * serves one.
  *
- * A depth that drops any tab the current depth builds is never offered. Each
- * guard that drops one drops it at every deeper depth too, so the search ends
- * at the first such depth.
+ * A depth that drops a tab, or a caption that prints now, is never offered: a
+ * deeper tab can take a larger margin, which leaves a long word less width.
+ * Each guard that drops a tab drops it at every deeper depth too, so the
+ * search ends at the first such depth.
  */
-export function deeperTabDepthsMm(
+export function deeperTabDepth(
   params: BinParams,
   dims: TabHostDims,
   cellIds: readonly number[],
   holds: (slot: TabSlot, availD: number, row: PlannedTabRow) => boolean
-): Map<number, number> {
-  const found = new Map<number, number>();
+): DeeperTabs | undefined {
   const plan = (depth: number): TabLayout | null =>
     planLabelTabLayout(
       { ...params, label: { ...params.label, ...tabDepthPatch(params.label, depth) } },
@@ -100,27 +129,42 @@ export function deeperTabDepthsMm(
       dims.wallThickness
     );
   const current = plan(params.label.depth);
-  if (!current) return found;
+  if (!current) return undefined;
+  const style = resolveTextStyle(params.textDefaults, params.label.textStyle);
+  const prints = (shelf: Shelf): boolean =>
+    fitTextSize({
+      text: shelf.slot.text,
+      style,
+      availW: shelf.slot.tabWidth,
+      availD: shelf.availD,
+    }) !== null;
+  const wanted = new Set(cellIds);
+  const printing = [
+    ...new Set(current.plannedRows.flatMap((row) => row.slots.map((slot) => slot.cellId))),
+  ].filter((cellId) => {
+    if (wanted.has(cellId)) return false;
+    const shelves = shelvesOf(current, cellId).filter((shelf) => shelf.slot.text.trim());
+    return shelves.length > 0 && shelves.every(prints);
+  });
+
   const slots = slotCount(current);
   const ceiling = Math.min(LABEL_TAB_DEPTH_MAX_MM, Math.floor(dims.innerD - 1));
+  let best: DeeperTabs | undefined;
   for (let depth = Math.floor(params.label.depth) + 1; depth <= ceiling; depth++) {
-    if (found.size === cellIds.length) break;
     const layout = plan(depth);
     if (!layout || slotCount(layout) < slots) break;
-    for (const cellId of cellIds) {
-      if (found.has(cellId)) continue;
-      const shelves = layout.plannedRows.flatMap((row) =>
-        row.slots
-          .filter((slot) => slot.cellId === cellId)
-          .map((slot) => ({ slot, row, availD: layout.dims.tabDepth - row.textInset }))
-      );
-      if (
-        shelves.length > 0 &&
-        shelves.every(({ slot, availD, row }) => holds(slot, availD, row))
-      ) {
-        found.set(cellId, depth);
-      }
-    }
+    const served = new Set(
+      cellIds.filter((cellId) => {
+        const shelves = shelvesOf(layout, cellId);
+        return (
+          shelves.length > 0 && shelves.every(({ slot, availD, row }) => holds(slot, availD, row))
+        );
+      })
+    );
+    if (served.size <= (best?.cells.size ?? 0)) continue;
+    if (!printing.every((cellId) => shelvesOf(layout, cellId).every(prints))) continue;
+    best = { depthMm: depth, cells: served };
+    if (served.size === wanted.size) break;
   }
-  return found;
+  return best;
 }

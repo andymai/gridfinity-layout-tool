@@ -196,7 +196,12 @@ export function TypeSection() {
             {state.stemFixAction === null ? (
               <p className="text-label leading-relaxed">{t('binDesigner.type.stemNoRoom')}</p>
             ) : (
-              <Button size="sm" variant="secondary" onClick={handlers.fixStem}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={state.stemFixDisabled}
+                onClick={handlers.fixStem}
+              >
                 {state.stemFixAction === 'deeperTabs'
                   ? t('binDesigner.labelTextDeeperTabs', { depth: state.deeperTabMm ?? 0 })
                   : t(`binDesigner.type.stemFix.${state.stemFixAction}`)}

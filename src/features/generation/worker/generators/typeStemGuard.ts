@@ -28,7 +28,7 @@ import { resolveUniformTabTextSize } from './labelTabBuilder';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { getTypeMeasurer, planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
-import { deeperTabDepthsMm, textRoomMm } from './labelTabRoom';
+import { deeperTabDepth, textRoomMm } from './labelTabRoom';
 import { deriveDimensions } from './pipeline/context';
 
 /** A size within this of its room has none left to grow into. */
@@ -112,15 +112,17 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
   // the fix raises the style's size limit with it, so the depth offered is the
   // first at which the build sizes the caption, row and limit included, grown.
   const target = STEM_FIX_GROWTH * plan.fontSize;
+  const limit = sizeLimitFor(params.textDefaults, params.label.textStyle, target);
   const grown: BinParams = {
     ...params,
-    textDefaults: { ...params.textDefaults, ...sizeLimitFor(labelStyle, target) },
+    textDefaults: { ...params.textDefaults, ...limit.textDefaults },
+    label: { ...params.label, textStyle: { ...params.label.textStyle, ...limit.label } },
   };
-  const grownStyle = resolveTextStyle(grown.textDefaults, params.label.textStyle);
+  const grownStyle = resolveTextStyle(grown.textDefaults, grown.label.textStyle);
   const deeperTabMm =
     tabCell === undefined
       ? undefined
-      : deeperTabDepthsMm(params, tabDims, [tabCell], (slot, availD, row) => {
+      : deeperTabDepth(params, tabDims, [tabCell], (slot, availD, row) => {
           const shared = resolveUniformTabTextSize(grown, row.slots, availD);
           const next = planTextForHost({
             text: slot.text,
@@ -131,6 +133,6 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
             ...(shared !== undefined ? { sharedSizeMm: shared } : {}),
           });
           return next !== null && next.fontSize >= target - AT_ROOM_EPSILON_MM;
-        }).get(tabCell);
+        })?.depthMm;
   return { ...stem, atRoom: true, ...(deeperTabMm === undefined ? {} : { deeperTabMm }) };
 }

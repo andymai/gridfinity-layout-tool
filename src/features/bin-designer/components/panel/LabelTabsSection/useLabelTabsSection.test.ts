@@ -1071,15 +1071,32 @@ describe('useLabelTabsSection', () => {
       expect(result.current.state.textRows.every((r) => !r.overflows)).toBe(true);
     });
 
-    it('offers the deepest depth any short tab needs, since one depth serves them all', () => {
+    it('offers the one depth that the build names for every short tab', () => {
       const { result } = withOverflow([
-        { scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 11 },
+        { scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 13 },
         { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 13 },
       ]);
       expect(result.current.state.deeperTabsMm).toBe(13);
       expect(result.current.state.textRows.map((r) => r.fitsDeeper)).toEqual([true, true]);
       act(() => result.current.handlers.deepenTabs());
       expect(useDesignerStore.getState().params.label.depth).toBe(13);
+    });
+
+    it('writes no depth while a build runs, because the report belongs to the last build', () => {
+      useDesignerStore.setState((prev) => ({
+        params: { ...prev.params, label: { ...prev.params.label, depth: 8 } },
+      }));
+      const { result } = withOverflow([
+        { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 12 },
+      ]);
+      act(() => useDesignerStore.getState().setGenerationStatus('generating'));
+      expect(result.current.state.building).toBe(true);
+      expect(result.current.state.deeperTabsMm).toBe(12);
+      act(() => result.current.handlers.deepenTabs());
+      expect(useDesignerStore.getState().params.label.depth).toBe(8);
+      act(() => useDesignerStore.getState().setGenerationStatus('complete'));
+      act(() => result.current.handlers.deepenTabs());
+      expect(useDesignerStore.getState().params.label.depth).toBe(12);
     });
 
     it('never offers a depth the tabs already reach, from a report of an older build', () => {

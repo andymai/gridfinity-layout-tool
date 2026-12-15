@@ -5,7 +5,7 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { deriveDimensions } from './pipeline/context';
-import { deeperTabDepthsMm, fitsAtMm, textRoomMm, tooShortForLine } from './labelTabRoom';
+import { deeperTabDepth, fitsAtMm, textRoomMm, tooShortForLine } from './labelTabRoom';
 import type { TextHostOptions } from './textBuilder';
 
 beforeAll(async () => {
@@ -45,6 +45,25 @@ describe('tooShortForLine', () => {
     expect(tooShortForLine(host({ text: 'A', style: floor9 }))).toBe(true);
   });
 
+  it('keeps the margin of a tab narrower than it is deep', () => {
+    const wide = { ...DEFAULT_TEXT_STYLE_DEFAULTS, margin: 3 };
+    const narrow = host({ text: 'I', style: wide, availW: 10, availD: 12 });
+    // A wider probe of the same tab takes a larger margin from its depth.
+    const room = textRoomMm(narrow);
+    const probeRoom = textRoomMm({ ...narrow, availW: 1e4 });
+    expect(probeRoom).toBeLessThan(room - 0.1);
+    const between = { ...wide, minFontSize: (room + probeRoom) / 2 };
+    expect(tooShortForLine({ ...narrow, style: between })).toBe(false);
+  });
+
+  it('holds every line that the caption sets', () => {
+    const oneLine = textRoomMm(host({ text: 'M' }));
+    const twoLines = textRoomMm(host({ text: 'M\nM' }));
+    const between = { ...DEFAULT_TEXT_STYLE_DEFAULTS, minFontSize: (oneLine + twoLines) / 2 };
+    expect(tooShortForLine(host({ text: 'M4\nSCREWS', style: between }))).toBe(true);
+    expect(tooShortForLine(host({ text: 'M4 SCREWS', style: between }))).toBe(false);
+  });
+
   it('is clear when only the width refuses the caption', () => {
     expect(tooShortForLine(host({ text: 'A VERY LONG CAPTION', availW: 5, availD: 30 }))).toBe(
       false
@@ -52,7 +71,7 @@ describe('tooShortForLine', () => {
   });
 });
 
-describe('deeperTabDepthsMm', () => {
+describe('deeperTabDepth', () => {
   it('names no depth for a compartment that has no tab', () => {
     const params = {
       ...DEFAULT_BIN_PARAMS,
@@ -61,7 +80,7 @@ describe('deeperTabDepthsMm', () => {
       label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
     };
     const dim = deriveDimensions(params, false);
-    const depths = deeperTabDepthsMm(
+    const deeper = deeperTabDepth(
       params,
       {
         innerW: dim.innerW,
@@ -72,6 +91,6 @@ describe('deeperTabDepthsMm', () => {
       [99],
       () => true
     );
-    expect(depths.size).toBe(0);
+    expect(deeper).toBeUndefined();
   });
 });

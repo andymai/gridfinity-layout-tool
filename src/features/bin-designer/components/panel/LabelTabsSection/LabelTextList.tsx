@@ -77,15 +77,25 @@ interface LabelTextListProps {
   /** The tab depth that holds every caption a deeper tab can hold, in mm. */
   readonly deeperTabsMm?: number;
   readonly onDeepen?: () => void;
+  readonly deepenDisabled?: boolean;
 }
 
-function RowFix({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+function RowFix({
+  onClick,
+  disabled = false,
+  children,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Button
       type="button"
       variant="ghost"
       size="sm"
       touchTarget={false}
+      disabled={disabled}
       onClick={onClick}
       className="shrink-0 px-0 font-medium text-accent hover:bg-transparent hover:text-accent/80"
     >
@@ -104,6 +114,7 @@ export function LabelTextList({
   onWiden,
   deeperTabsMm,
   onDeepen,
+  deepenDisabled = false,
   focusIndex = null,
   onFocusChange,
   onPickOnGrid,
@@ -357,7 +368,7 @@ export function LabelTextList({
                     ? row.fitsDeeper &&
                       onDeepen &&
                       deeperTabsMm !== undefined && (
-                        <RowFix onClick={onDeepen}>
+                        <RowFix onClick={onDeepen} disabled={deepenDisabled}>
                           {t('binDesigner.labelTextDeeperTabs', { depth: deeperTabsMm })}
                         </RowFix>
                       )

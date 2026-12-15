@@ -355,8 +355,13 @@ function anchorZones(
 /** Most of a host's smaller dimension the margin may consume, per side. */
 const MAX_MARGIN_FRACTION = 0.25;
 
+/** The inset of a caption from its host's edges: the style's margin, capped by the host's size. */
+export const hostMarginMm = (margin: number, width: number, depth: number): number =>
+  Math.min(margin, Math.min(width, depth) * MAX_MARGIN_FRACTION);
+
 const SIZE_SEARCH_STEPS = 16;
 const SIZE_SEARCH_EPSILON = 0.01;
+const REFLOW_SAMPLES = 12;
 
 /** Largest size at or below `hi` whose block fits, or null when even `lo` overflows. */
 function searchSize(
@@ -407,7 +412,7 @@ export function planTypeBlock(
   // against the host it is actually being applied to. The cap only ever fires
   // where honouring the margin would have shrunk the caption to nothing, so a
   // set of walls still shares its datum exactly.
-  const margin = Math.min(style.margin, Math.min(host.width, host.depth) * MAX_MARGIN_FRACTION);
+  const margin = hostMarginMm(style.margin, host.width, host.depth);
   const availW = host.width - 2 * margin;
   const availD = host.depth - 2 * margin;
   if (availW <= 0 || availD <= 0) return null;
@@ -433,15 +438,23 @@ export function planTypeBlock(
   };
   // Lines broken at one size can be too many, or too long, at another, so this
   // breaks them again at each size it tries: the largest such fit up to `hi`.
+  // Below some size the caption fits on one line and breaks nothing, so the
+  // search starts at the largest sampled size whose own lines fit.
   const reflowedUpTo = (lo: number, hi: number): Sized | null => {
     const brokenAt = (size: number): Candidate | null => {
       const wrapped = wrappedAt(size);
       return wrapped && fitsAt(wrapped, size) ? wrapped : null;
     };
-    let best = brokenAt(lo);
-    if (!best) return null;
+    const samples = hi > lo ? REFLOW_SAMPLES : 0;
+    const step = samples > 0 ? (hi - lo) / samples : 0;
+    let best: Candidate | null = null;
     let low = lo;
-    let high = hi;
+    for (let i = samples; i >= 0 && !best; i--) {
+      low = lo + step * i;
+      best = brokenAt(low);
+    }
+    if (!best) return null;
+    let high = Math.min(hi, low + step);
     for (let i = 0; i < SIZE_SEARCH_STEPS && high - low > SIZE_SEARCH_EPSILON; i++) {
       const mid = (low + high) / 2;
       const wrapped = brokenAt(mid);
@@ -654,15 +667,36 @@ export function minPrintableStemMm(nozzleSizeMm: number): number {
  */
 export const STEM_FIX_GROWTH = 1.5;
 
+type SizeField = 'fixedSize' | 'maxFontSize' | 'fontSizeOverride';
+
+/** Size limits raised in the layer of the style that sets them. */
+export interface SizeLimit {
+  readonly textDefaults: Partial<Record<SizeField, number>>;
+  readonly label: Partial<Record<SizeField, number>>;
+}
+
 /**
- * The size limit that a caption of this style needs to render at `targetMm`,
- * or nothing when the style already allows it. Auto-fit keeps its mode, so
- * captions that fill their hosts do not shrink to one fixed size.
+ * The size limits that a label caption needs to render at `targetMm`, each
+ * raised in the layer that sets it now: the label's own style wins over the
+ * design's, and only the label holds a size ceiling. Auto-fit keeps its mode,
+ * so captions that fill their hosts do not shrink to one fixed size.
  */
 export function sizeLimitFor(
-  style: TextStyleDefaults,
+  defaults: TextStyleDefaults,
+  label: (Partial<TextStyleDefaults> & { readonly fontSizeOverride?: number }) | undefined,
   targetMm: number
-): Partial<TextStyleDefaults> {
-  if (style.sizeMode === 'fixed') return style.fixedSize < targetMm ? { fixedSize: targetMm } : {};
-  return style.maxFontSize < targetMm ? { maxFontSize: targetMm } : {};
+): SizeLimit {
+  const fields: readonly SizeField[] =
+    (label?.sizeMode ?? defaults.sizeMode) === 'fixed'
+      ? ['fixedSize']
+      : ['maxFontSize', 'fontSizeOverride'];
+  const textDefaults: Partial<Record<SizeField, number>> = {};
+  const labelLimit: Partial<Record<SizeField, number>> = {};
+  for (const field of fields) {
+    const own = label?.[field];
+    const value = own ?? (field === 'fontSizeOverride' ? undefined : defaults[field]);
+    if (value === undefined || value >= targetMm) continue;
+    (own === undefined ? textDefaults : labelLimit)[field] = targetMm;
+  }
+  return { textDefaults, label: labelLimit };
 }

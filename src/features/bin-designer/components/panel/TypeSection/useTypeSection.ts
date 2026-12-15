@@ -19,7 +19,6 @@ import { tabDepthPatch } from '@/shared/utils/labelTabPlan';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   matchTextPreset,
-  resolveTextStyle,
   TEXT_FONT_BOLD_OF,
   TEXT_PRESETS,
   MIN_TEXT_DRAFT_DEG,
@@ -65,6 +64,7 @@ export function useTypeSection() {
     startTransaction,
     commitTransaction,
     typeStem,
+    building,
     surfaceText,
     compartmentTexts,
   } = useDesignerStore(
@@ -81,6 +81,8 @@ export function useTypeSection() {
       // panel cannot compute it, because the binding size depends on host
       // boxes only the generator knows.
       typeStem: s.generation.mesh?.typeStem,
+      // The measured depth belongs to the last build, so it waits for the next.
+      building: s.generation.status === 'generating',
     }))
   );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
@@ -178,16 +180,22 @@ export function useTypeSection() {
       return;
     }
     if (typeStem?.atRoom === true) {
-      if (deeperTabMm === undefined) return;
+      if (deeperTabMm === undefined || building) return;
       // The guard measured this depth with the same raised limit.
       const limit = sizeLimitFor(
-        resolveTextStyle(textDefaults, label.textStyle),
+        textDefaults,
+        label.textStyle,
         STEM_FIX_GROWTH * typeStem.fontSizeMm
       );
       startTransaction();
       try {
-        updateLabel(tabDepthPatch(label, deeperTabMm));
-        if (Object.keys(limit).length > 0) update(limit);
+        updateLabel({
+          ...tabDepthPatch(label, deeperTabMm),
+          ...(Object.keys(limit.label).length > 0
+            ? { textStyle: { ...label.textStyle, ...limit.label } }
+            : {}),
+        });
+        if (Object.keys(limit.textDefaults).length > 0) update(limit.textDefaults);
       } finally {
         commitTransaction();
       }
@@ -209,6 +217,7 @@ export function useTypeSection() {
     textDefaults,
     typeStem,
     deeperTabMm,
+    building,
     label,
     update,
     updateLabel,
@@ -223,6 +232,7 @@ export function useTypeSection() {
       // Named so the button can say what it will do. "Fix it" leaves the user
       // to discover after the fact that their typeface changed.
       stemFixAction,
+      stemFixDisabled: stemFixAction === 'deeperTabs' && building,
       deeperTabMm,
       specimenText,
       style: textDefaults,

@@ -58,6 +58,7 @@ export function useLabelTabsSection() {
     setLabelRowText,
     labelPlates,
     labelTextOverflow,
+    building,
     clearLabelText,
     labelFocusCompartmentId,
     setLabelFocusCompartmentId,
@@ -76,6 +77,8 @@ export function useLabelTabsSection() {
       setLabelRowText: s.setLabelRowText,
       labelPlates: s.generation.mesh?.labelPlates ?? null,
       labelTextOverflow: s.generation.mesh?.labelTextOverflow ?? null,
+      // The report belongs to the last build, so its depth waits for the next.
+      building: s.generation.status === 'generating',
       clearLabelText: s.clearLabelText,
       labelFocusCompartmentId: s.ui.labelFocusCompartmentId,
       setLabelFocusCompartmentId: s.setLabelFocusCompartmentId,
@@ -654,8 +657,7 @@ export function useLabelTabsSection() {
     return map;
   }, [labelTextOverflow, spanning]);
 
-  // One depth for every caption a deeper tab holds: the depth is shared, and a
-  // deeper tab only adds room, so the deepest of them holds the rest too.
+  // The build names one depth for every short caption that it serves.
   const deeperTabsMm = useMemo(() => {
     const depths = [...overflowByIndex.values()].flatMap((o) =>
       o.fitsAtDepthMm === undefined ? [] : [o.fitsAtDepthMm]
@@ -768,8 +770,8 @@ export function useLabelTabsSection() {
   );
 
   const deepenTabs = useCallback(() => {
-    if (deeperTabsMm !== undefined) updateLabel(tabDepthPatch(label, deeperTabsMm));
-  }, [deeperTabsMm, label, updateLabel]);
+    if (deeperTabsMm !== undefined && !building) updateLabel(tabDepthPatch(label, deeperTabsMm));
+  }, [deeperTabsMm, building, label, updateLabel]);
 
   // Warnings carry the group that owns their control so the section can render
   // them at top level while that group is collapsed. Progressive disclosure
@@ -815,6 +817,7 @@ export function useLabelTabsSection() {
       textRows,
       canWidenTabs,
       deeperTabsMm,
+      building,
       warnings,
       binNameSuggestion,
       layoutLabelFillsBlank,
