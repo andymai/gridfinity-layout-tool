@@ -446,6 +446,30 @@ describe('the design reads', () => {
     expect(isOk(none) && none.value).toEqual({ baseplate: null });
   });
 
+  it('adds what the baseplate tool shows, only when the source gives it', async () => {
+    const screen = {
+      build: 'failed' as const,
+      failure: { message: 'Fuse failed', engine: false },
+      findings: [{ code: 'paddingIgnored' as const, severity: 'warning' as const }],
+    };
+    const shown = await runDesignReaderTool(
+      { ...source(null), baseplateScreen: () => screen },
+      'read_my_baseplate',
+      {}
+    );
+    if (!isOk(shown)) throw new Error('read failed');
+    expect(readMyBaseplateData.parse(shown.value).baseplate?.screen).toEqual(screen);
+    for (const baseplateScreen of [undefined, () => null]) {
+      const plain = await runDesignReaderTool(
+        { ...source(null), ...(baseplateScreen ? { baseplateScreen } : {}) },
+        'read_my_baseplate',
+        {}
+      );
+      if (!isOk(plain)) throw new Error('read failed');
+      expect(readMyBaseplateData.parse(plain.value).baseplate).not.toHaveProperty('screen');
+    }
+  });
+
   it('adds the split of the source, and reads on without one when it fails', async () => {
     const split = {
       outcome: 'split' as const,

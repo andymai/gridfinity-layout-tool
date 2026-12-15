@@ -504,6 +504,20 @@ describe('the design and baseplate reads', () => {
     }
     const [plain] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
     expect(plain.data).toMatchObject({ baseplate: { layout: 'Desk' } });
+    const screen = { build: 'building' as const, failure: null, findings: [] };
+    const [shown] = await prepareCalls(
+      [{ id: 'b', name: 'read_my_baseplate', input: {} }],
+      t,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => screen
+    );
+    expect(shown).toMatchObject({ data: { baseplate: { layout: 'Desk', screen } } });
+    expect(shown.preview).toContain('What the baseplate tool shows now:');
     expect((plain.data as { baseplate: Record<string, unknown> }).baseplate).not.toHaveProperty(
       'split'
     );

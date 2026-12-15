@@ -33,7 +33,7 @@ import { gridUnits, mm, effectiveGridUnitMmY } from '@/core/types';
 import { isMarginSeamStyle } from '@/shared/types/bin';
 import { cornerCutsMatchVertices } from '@/shared/utils/cornerCutOutline';
 import { fitAxisUnits, halfUnitUpgrade } from '@/shared/utils/drawerFit';
-import { padOutline } from '@/shared/utils/padOutline';
+import { shapedPaddingIgnored } from '../../utils/plateWarnings';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import {
   finishBaseplateParamsDrag,
@@ -139,21 +139,14 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
     updateParam('overTileHalfGridSolidLeftover', mode === 'solid' ? true : undefined);
   }, []);
 
-  // Mirror buildFullParams: the shape composes only while the padding stays
-  // valid. Padding large enough to fold the loop (a collapsed notch/slot) makes
-  // the resolver drop it, so the panel must say the padding is ignored rather
-  // than present it as applied.
-  const shapedPaddingComposes =
-    !freeformShaped ||
-    // freeformShaped implies an active outline; the explicit check re-narrows
-    // what the extracted hook boundary hides from the compiler.
-    drawerOutline === undefined ||
-    padOutline(drawerOutline, {
-      left: baseplateParams.paddingLeft,
-      right: baseplateParams.paddingRight,
-      front: baseplateParams.paddingFront,
-      back: baseplateParams.paddingBack,
-    }) !== null;
+  // Padding that folds the loop (a collapsed notch or slot) makes the resolver
+  // drop it, so the panel must say the padding is ignored.
+  const shapedPaddingComposes = !shapedPaddingIgnored(
+    { width: effectiveWidth, depth: effectiveDepth, outline: drawerOutline },
+    baseplateParams,
+    gridUnitMm,
+    gridUnitMmY
+  );
   const canDetach =
     baseplateParams.paddingLeft >= MARGIN_MIN_DETACH_MM ||
     baseplateParams.paddingRight >= MARGIN_MIN_DETACH_MM ||

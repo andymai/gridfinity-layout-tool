@@ -9,6 +9,7 @@ import {
   readMyDesignInput,
 } from '@/agent/contract';
 import { readMyCutoutsInput } from '@/agent/contract/cutoutReader';
+import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { DesignScreen } from '@/agent/contract/designScreen';
 import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { summarizeBaseplate } from '../changes/baseplateSummary';
@@ -65,6 +66,8 @@ export interface DesignReaderSource {
   openPlan(): boolean;
   /** The pieces that the baseplate page prints for this layout, or null where the app cannot plan them. */
   plateSplit?(layout: Layout): Promise<PlateSplit | null>;
+  /** What the baseplate tool shows for the open layout, or null outside that tool. */
+  baseplateScreen?(): BaseplateScreen | null;
 }
 
 async function readBaseplate(source: DesignReaderSource, layout: Layout): Promise<MyBaseplateData> {
@@ -75,7 +78,12 @@ async function readBaseplate(source: DesignReaderSource, layout: Layout): Promis
   } catch {
     // A split that fails leaves the rest of the read.
   }
-  return split === null ? plate : { ...plate, split };
+  const screen = source.baseplateScreen?.() ?? null;
+  return {
+    ...plate,
+    ...(split === null ? {} : { split }),
+    ...(screen === null ? {} : { screen }),
+  };
 }
 
 const linkedTo = (layout: Layout | null, id: string | null): number =>

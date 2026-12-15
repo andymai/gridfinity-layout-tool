@@ -59,11 +59,12 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
+import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
 import {
-  marginSeamsHaveKeyRoom,
-  someSplitSeamHasNoRoom,
-  splitSeamsHaveNoRoom,
-} from '../../utils/connectorKeys';
+  mountMagnetsTooDeep,
+  seatedStyleHasNoRoom as seatedStyleLacksRoom,
+  snapClipTooThin as snapClipTooThinFor,
+} from '../../utils/plateWarnings';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
   MountMagnetParams,
@@ -212,12 +213,15 @@ export function BaseSection() {
   };
   // A seated style stays on while some seam has a boundary, but a one-cell seam
   // still gets no key or clip, so the warning names that seam too.
-  const seatedStyleHasNoRoom =
-    tiling?.isSplit === true &&
-    someSplitSeamHasNoRoom(tiling) &&
-    baseplateParams.connectorNubs === true &&
-    (baseplateParams.connectorStyle === 'dovetailKey' ||
-      (baseplateParams.connectorStyle === 'snapClip' && !stackEnabled && snapClipFits));
+  const seatedStyleHasNoRoom = seatedStyleLacksRoom(
+    baseplateParams,
+    tiling,
+    stackEnabled,
+    snapClipFits
+  );
+  const snapClipTooThin = snapClipTooThinFor(baseplateParams, tiling, stackEnabled, snapClipFits);
+  const mountMagnetsOverDepth =
+    mountMagnetsTooDeep(baseplateParams, lowProfileBase, screwPadMm) !== null;
 
   const summaryParts: string[] = [];
   if (!stackEnabled && baseplateParams.magnetHoles) {
@@ -343,15 +347,11 @@ export function BaseSection() {
         {/* A floor the clip relied on can be taken away after the clip was
             chosen; the plate then prints with no clip pockets, so say so where
             the choice still shows as selected. */}
-        {tiling?.isSplit &&
-          !stackEnabled &&
-          baseplateParams.connectorNubs === true &&
-          baseplateParams.connectorStyle === 'snapClip' &&
-          !snapClipFits && (
-            <p className="text-label leading-relaxed text-warning">
-              {t('baseplate.connectors.snapClipTooThin')}
-            </p>
-          )}
+        {snapClipTooThin && (
+          <p className="text-label leading-relaxed text-warning">
+            {t('baseplate.connectors.snapClipTooThin')}
+          </p>
+        )}
         {seatedStyleHasNoRoom && (
           <p className="text-label leading-relaxed text-warning">
             {t('baseplate.connectors.noRoom')}
@@ -644,7 +644,7 @@ export function BaseSection() {
                   unit="mm"
                   info={t('baseplate.mountMagnets.depth.info')}
                 />
-                {mountMagnetDepth > mountMagnetMaxDepth + 1e-9 && (
+                {mountMagnetsOverDepth && (
                   <p className="text-label leading-relaxed text-warning">
                     {mountMagnetMaxDepth > 0
                       ? t('baseplate.mountMagnets.tooDeep', {

@@ -18,9 +18,9 @@ import { isPreviewShowing, useBaseplatePageStore } from '../../store/baseplatePa
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams, DrawerOutline, FractionalEdge, Layout } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
-import { cornerCutsMatchVertices } from '@/shared/utils/cornerCutOutline';
 import { drawerFrameExtent } from '@/shared/utils/outlineFrame';
 import { hasEffectivePerimeter } from '../../utils/buildFullParams';
+import { plateOutlineKind } from '../../utils/plateWarnings';
 import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents';
 import { dismissBaseplateQuickstartOnEdit } from '../../hooks/useBaseplateFirstRun';
 
@@ -232,21 +232,18 @@ export function useBaseplatePanelDerived(): BaseplatePanelDerived {
   // those controls hide behind the notice. Stacking keeps the shape now:
   // the shaped tiles dedupe and stack, so a stacked shaped drawer IS shaped and
   // the panel must say so — for every export format, not just STEP.
-  const outlineActive = drawerOutline !== undefined && synced;
-  const cornerShaped =
-    outlineActive &&
-    drawerOutline.authoring?.kind === 'corners' &&
-    drawerOutline.authoring.corners !== undefined &&
-    cornerCutsMatchVertices(
-      drawerOutline.vertices,
-      gridWidthMm,
-      gridDepthMm,
-      drawerOutline.authoring.corners
-    );
+  const outlineKind = plateOutlineKind(
+    { width: drawerWidth, depth: drawerDepth, outline: drawerOutline },
+    baseplateParams,
+    gridUnitMm,
+    gridUnitMmY
+  );
+  const outlineActive = outlineKind !== 'none';
+  const cornerShaped = outlineKind === 'corners';
   // Every freeform shape (painted cells, traced footprint, pen shape) composes
   // with padding edge-by-edge in buildFullParams, so its padding controls stay
   // live — only corner rounding and detached margins (both outline-unaware) hide.
-  const freeformShaped = outlineActive && !cornerShaped;
+  const freeformShaped = outlineKind === 'freeform';
 
   // A corner radius past the plain-rounding limit is converted to a radius-cut
   // outline in buildFullParams, so the plate really does get a curved perimeter

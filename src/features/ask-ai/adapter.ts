@@ -7,6 +7,7 @@ import type {
   OnScreen,
   PlateSplit,
 } from '@/agent/contract';
+import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
@@ -63,6 +64,8 @@ export interface AskAiAdapter {
   openDesign(): OpenDesign | null;
   /** What the tool shows that its read names, with no content, for the hint with each question. */
   onScreen?(): OnScreen | undefined;
+  /** What the baseplate tool shows, for read_my_baseplate; absent in the other tools. */
+  baseplateScreen?(): BaseplateScreen | null;
   /** Shows a proposed change in the tool until `clearPreview`; nothing is stored. */
   preview?(call: PreparedCall): void;
   clearPreview?(): void;

@@ -56,6 +56,19 @@ describe('lazyAdapter', () => {
     expect(adapter.onScreen?.()).toBe('failedBuild');
   });
 
+  it("reads no baseplate screen until its code loads, then the tool's own", async () => {
+    const screen = { build: 'built' as const, failure: null, findings: [] };
+    const real = {
+      place: () => 'app/baseplate',
+      openDesign: () => null,
+      baseplateScreen: () => screen,
+    };
+    const adapter = lazyAdapter(() => Promise.resolve(real), 'app/baseplate');
+    expect(adapter.baseplateScreen?.()).toBeNull();
+    await adapter.ready?.();
+    expect(adapter.baseplateScreen?.()).toBe(screen);
+  });
+
   it("says default until its code loads, then follows the tool's situation", async () => {
     const { real, listeners, state } = situated('pockets');
     let finish: (adapter: AskAiAdapter) => void = () => undefined;

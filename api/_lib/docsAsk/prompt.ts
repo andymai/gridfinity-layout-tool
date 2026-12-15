@@ -122,13 +122,37 @@ const APP_RULES =
  * The panel says only that the tool shows a failed build or warnings, and the
  * read gives them under the reader's own choice to share.
  */
+// The pages whose read names what the hint points at.
+const SCREEN_READS: readonly {
+  page: string;
+  tool: string;
+  item: string;
+  read: string;
+  gives: string;
+}[] = [
+  {
+    page: 'app/designer',
+    tool: 'the bin designer',
+    item: 'the open design',
+    read: 'read the design with read_my_design',
+    gives: 'the design',
+  },
+  {
+    page: 'app/baseplate',
+    tool: 'the baseplate tool',
+    item: "the open layout's plate",
+    read: 'read the baseplate with read_my_baseplate',
+    gives: 'the plate',
+  },
+];
+
 // The hint is of the moment the reader asked; the read that it points to is of the moment it runs.
 function onScreenRules(shown: OnScreen, page: string): string {
   const failed = shown === 'failedBuild';
   const what = failed ? 'a failed build' : 'warnings';
-  if (!page.startsWith('app/designer'))
-    return `When the reader asked, the tool on screen showed ${what}.`;
-  return `When the reader asked, the bin designer showed ${what} on the open design. When the question may be about ${failed ? 'it' : 'them'}, read the design with read_my_design before you answer. The read gives the design as it is now, so trust the read where it differs. Do not guess a cause that the read does not give.`;
+  const reads = SCREEN_READS.find((one) => page.startsWith(one.page));
+  if (reads === undefined) return `When the reader asked, the tool on screen showed ${what}.`;
+  return `When the reader asked, ${reads.tool} showed ${what} on ${reads.item}. When the question may be about ${failed ? 'it' : 'them'}, ${reads.read} before you answer. The read gives ${reads.gives} as it is now, so trust the read where it differs. Do not guess a cause that the read does not give.`;
 }
 
 const PHOTO_RULES =

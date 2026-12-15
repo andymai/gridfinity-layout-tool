@@ -45,6 +45,7 @@ import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import type { DesignCallData } from './designCalls';
+import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
@@ -114,7 +115,10 @@ const isReaderTool = (name: string): name is ReaderToolName =>
 const isDesignReaderTool = (name: string): name is DesignReaderToolName =>
   (DESIGN_READER_TOOL_NAMES as readonly string[]).includes(name);
 
-function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
+function designSource(
+  openDesign: () => OpenDesign | null,
+  baseplateScreen?: () => BaseplateScreen | null
+): DesignReaderSource {
   return {
     designs: async () => {
       const port = getDesignStorePort();
@@ -138,6 +142,7 @@ function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
       const splitOf = await loadPlateSplit();
       return splitOf === null ? null : splitOf(layout);
     },
+    baseplateScreen,
   };
 }
 
@@ -319,7 +324,8 @@ async function prepareCall(
   photo: () => AskPhoto | null = () => null,
   gone?: (photo: AskPhoto) => AbortSignal,
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
-  checkBaseplate?: BaseplateCheck
+  checkBaseplate?: BaseplateCheck,
+  baseplateScreen?: () => BaseplateScreen | null
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -371,7 +377,7 @@ async function prepareCall(
   try {
     const run: Result<unknown, unknown> = isReaderTool(name)
       ? await runReaderTool(source, name, call.input)
-      : await runDesignReaderTool(designSource(openDesign), name, call.input);
+      : await runDesignReaderTool(designSource(openDesign, baseplateScreen), name, call.input);
     if (!isOk(run)) return unavailable;
     return {
       id: call.id,
@@ -393,7 +399,8 @@ export function prepareCalls(
   photo?: () => AskPhoto | null,
   gone?: (photo: AskPhoto) => AbortSignal,
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
-  checkBaseplate?: BaseplateCheck
+  checkBaseplate?: BaseplateCheck,
+  baseplateScreen?: () => BaseplateScreen | null
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -439,7 +446,8 @@ export function prepareCalls(
             photo,
             gone,
             loadLayoutCheck,
-            checkBaseplate
+            checkBaseplate,
+            baseplateScreen
           )
     )
   );

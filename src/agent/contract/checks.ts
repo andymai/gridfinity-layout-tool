@@ -23,6 +23,11 @@ export const CHECK_CODES = [
   'partOverBed',
   'pieceOverBed',
   'plateOverDrawer',
+  'paddingIgnored',
+  'stackPrintBlocked',
+  'snapClipTooThin',
+  'seamsWithoutConnector',
+  'mountMagnetsTooDeep',
   'pocketsMeet',
   'pocketThinWall',
   'pocketInWall',
@@ -118,6 +123,24 @@ const it = (count: number | undefined): string => (count === 1 ? 'it' : 'them');
 const bed = (finding: CheckFinding): string =>
   `the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed`;
 
+// The key is the panel's stack status.
+function formatStackPrintBlocked(finding: CheckFinding): string {
+  const height =
+    finding.mm === undefined ? 'the build height' : `the ${finding.mm} mm build height`;
+  switch (finding.key) {
+    case 'singlePlate':
+      return 'Vertical stack (stackPrint) is on, but the baseplate is one plate, so there is nothing to stack. More complete sets (stackPrint.copies) stack copies of it.';
+    case 'incompatibleFootprints':
+      return 'Vertical stack (stackPrint) is on, but no plate can rest safely on another with the current margins and outlines, so each plate prints as its own file.';
+    case 'buildHeightCapped':
+      return `Vertical stack (stackPrint) is on, but at its gap ${height} in the print settings fits only one plate per stack.`;
+    case 'plateTooTall':
+      return `One plate is taller than ${height} in the print settings, so it does not print.`;
+    default:
+      return 'Vertical stack (stackPrint) is on, but it stacks no plates.';
+  }
+}
+
 /** One finding in a sentence, with the reader's names quoted as data. */
 export function formatCheckFinding(finding: CheckFinding): string {
   const level = finding.severity === 'problem' ? 'Problem' : 'Warning';
@@ -151,6 +174,18 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${finding.count === 1 ? '1 baseplate piece is' : `${finding.count ?? 'Some'} baseplate pieces are`} larger than the print bed${names}.`;
       case 'plateOverDrawer':
         return `The plate is ${finding.mm ?? 'some'} mm larger than the measured drawer.`;
+      case 'paddingIgnored':
+        return "The Padding is too large for the drawer's shape, so the plate ignores it. Less padding makes it fit the outline.";
+      case 'stackPrintBlocked':
+        return formatStackPrintBlocked(finding);
+      case 'snapClipTooThin':
+        return 'The Snap clip connectors are on, but the low-profile plate is too thin for clips, so it prints with no clip pockets. Magnets or a solid floor give the clips room.';
+      case 'seamsWithoutConnector':
+        return 'A seam of the split plate is one cell long, so it gets no key or clip. A key or clip needs a seam longer than one cell.';
+      case 'mountMagnetsTooDeep':
+        return finding.mm === undefined || finding.mm === 0
+          ? 'The Underside magnets (mountMagnets) are too wide to fit between the pockets of this plate, so no holes are cut.'
+          : `The Underside magnets (mountMagnets) are deeper than the ${finding.mm} mm that this plate holds at their diameter, so the holes that do not fit are skipped.`;
       case 'pocketsMeet':
         return `${pockets(finding.count)} ${verb(finding.count, 'runs', 'run')} into another pocket, so the cuts join${names}.`;
       case 'pocketThinWall':
