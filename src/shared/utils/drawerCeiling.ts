@@ -17,6 +17,7 @@
 
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, BinId, Layer } from '@/core/types';
+import { footprintsOverlap } from './collision';
 import {
   baseplateFloorDepth,
   baseplateTotalHeight,
@@ -81,10 +82,6 @@ export interface DrawerCeilingInput {
   readonly ceilingMm: number | undefined;
   /** Registry-resolved rise per linked design. Absent = measure as a plain bin. */
   readonly linkedRise?: (bin: Bin) => LinkedDesignRise | undefined;
-}
-
-function footprintsOverlap(a: Bin, b: Bin): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.depth && b.y < a.y + a.depth;
 }
 
 /**

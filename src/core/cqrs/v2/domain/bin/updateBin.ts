@@ -26,6 +26,8 @@ import {
 import { defineCommand } from '../../defineCommand';
 import { binItemsSchema } from '../../../validation/binItems';
 import { slantSchema } from '../../../validation/slant';
+import { binCellMaskSchema } from '../../../validation/binCellMask';
+import { wellFormedCellMask } from '@/shared/utils/binShape';
 
 /** Explicit per-placement overhang (mm). `null` clears it (inspector Reset). */
 const overhangSchema = z
@@ -73,6 +75,7 @@ const updatesSchema = z
     pairRole: z.enum(['block', 'rest']).nullable(),
     slant: slantSchema.nullable(),
     halfTurned: z.boolean(),
+    cellMask: binCellMaskSchema.nullable(),
   })
   .partial();
 
@@ -113,6 +116,7 @@ function brandUpdates(updates: z.infer<typeof updatesSchema>): Partial<Bin> {
   if (updates.pairRole !== undefined) result.pairRole = updates.pairRole ?? undefined;
   if (updates.slant !== undefined) result.slant = updates.slant ?? undefined;
   if (updates.halfTurned !== undefined) result.halfTurned = updates.halfTurned;
+  if (updates.cellMask !== undefined) result.cellMask = wellFormedCellMask(updates.cellMask);
   return result;
 }
 
@@ -199,7 +203,8 @@ export const updateBin = defineCommand({
       'overhang' in changes ||
       'extendToMargin' in changes ||
       'marginTaper' in changes ||
-      'halfTurned' in changes;
+      'halfTurned' in changes ||
+      'cellMask' in changes;
 
     if ((spatial || restacks || reslants) && merged.layerId !== STAGING_ID) {
       const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
@@ -211,6 +216,7 @@ export const updateBin = defineCommand({
           linkedDesignId: merged.linkedDesignId,
           slant: merged.slant,
           halfTurned: merged.halfTurned,
+          cellMask: merged.cellMask,
           extendToMargin: merged.extendToMargin,
           marginTaper: merged.marginTaper,
           overhang: merged.overhang,

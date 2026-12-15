@@ -829,3 +829,94 @@ describe('canPlaceBin with slanted bins', () => {
     expect(canPlaceBin(at(0, 7, 5), LAYER_1, layout, binId('slanted'))).toEqual({ valid: true });
   });
 });
+
+describe('canPlaceBin with a custom shape', () => {
+  // A 2u × 2u L: the back right grid unit is left out.
+  const L_MASK = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+  const shaped = (overrides: Partial<Bin> = {}): Bin =>
+    createTestBin({
+      id: binId('shaped'),
+      layerId: LAYER_1,
+      x: gridUnits(2),
+      y: gridUnits(2),
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      cellMask: L_MASK,
+      ...overrides,
+    });
+  const inNotch = (overrides: Partial<Bin> = {}): Bin =>
+    createTestBin({
+      id: binId('in-notch'),
+      layerId: LAYER_1,
+      x: gridUnits(3),
+      y: gridUnits(3),
+      ...overrides,
+    });
+
+  it('places a bin in the cells the shape leaves empty, and nowhere on its cells', () => {
+    const layout = makeSingleLayerLayout();
+    layout.bins = [shaped()];
+    const at = (x: number, y: number) => placementRect({ x, y, width: 1, depth: 1, height: 3 });
+    expect(canPlaceBin(at(3, 3), LAYER_1, layout)).toEqual({ valid: true });
+    expect(canPlaceBin(at(3, 2.5), LAYER_1, layout)).toMatchObject({ reason: 'collision' });
+  });
+
+  it('moves a shaped bin with its shape, around a bin in its notch', () => {
+    const layout = makeSingleLayerLayout();
+    layout.bins = [shaped({ x: gridUnits(0), y: gridUnits(0) }), inNotch()];
+    const move = placementRect({ x: 2, y: 2, width: 2, depth: 2, height: 3 });
+    expect(canPlaceBin(move, LAYER_1, layout, binId('shaped'))).toEqual({ valid: true });
+  });
+
+  it('turns the shape with the bin, so a turn can meet the bin in the notch', () => {
+    const layout = makeSingleLayerLayout();
+    layout.bins = [shaped(), inNotch()];
+    const where = placementRect({ x: 2, y: 2, width: 2, depth: 2, height: 3 });
+    expect(
+      canPlaceBin({ ...where, halfTurned: true }, LAYER_1, layout, binId('shaped'))
+    ).toMatchObject({ valid: false, reason: 'collision' });
+  });
+
+  it('reads a rectangle once the footprint no longer fits the mask', () => {
+    const layout = makeSingleLayerLayout();
+    layout.bins = [shaped(), inNotch({ x: gridUnits(4), y: gridUnits(3) })];
+    const wider = placementRect({ x: 2, y: 2, width: 3, depth: 2, height: 3 });
+    expect(canPlaceBin(wider, LAYER_1, layout, binId('shaped'))).toMatchObject({
+      reason: 'collision',
+    });
+  });
+
+  it('needs only its own cells inside the drawer outline', () => {
+    const U = 42;
+    const layout = makeSingleLayerLayout();
+    // The back right 4u × 4u of the drawer is outside it.
+    layout.drawer.outline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 10 * U, y: 0 },
+        { x: 10 * U, y: 4 * U },
+        { x: 6 * U, y: 4 * U },
+        { x: 6 * U, y: 8 * U },
+        { x: 0, y: 8 * U },
+      ],
+    };
+    const corner = placementRect({ x: 5, y: 3, width: 2, depth: 2, height: 3 });
+    expect(canPlaceBin({ ...corner, cellMask: L_MASK }, LAYER_1, layout)).toEqual({
+      valid: true,
+    });
+    expect(canPlaceBin(corner, LAYER_1, layout)).toMatchObject({ reason: 'outside_drawer' });
+  });
+
+  it('lets a bin on the layer above rest on the plate through the notch', () => {
+    const layout = makeTwoLayerLayout();
+    layout.bins = [shaped({ height: heightUnits(3) })];
+    const above = placementRect({ x: 3, y: 3, width: 1, depth: 1, height: 10 });
+    expect(canPlaceBin(above, LAYER_2, layout)).toEqual({ valid: true });
+    const onTheShape = placementRect({ x: 2, y: 2, width: 1, depth: 1, height: 10 });
+    expect(canPlaceBin(onTheShape, LAYER_2, layout)).toMatchObject({ reason: 'exceeds_height' });
+  });
+});

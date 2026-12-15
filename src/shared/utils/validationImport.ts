@@ -34,6 +34,7 @@ import {
   type DrawerShape,
 } from './validationGuards';
 import { canPlaceFootprint } from './validationPlacement';
+import { wellFormedCellMask } from './binShape';
 import { validateCustomProperties } from './validationProperties';
 
 /** Human-readable suffixes for placement failure reasons. */
@@ -160,6 +161,8 @@ export function validateImport(data: unknown): ImportValidationResult {
           y: gridUnits(bin.y),
           width: gridUnits(bin.width),
           depth: gridUnits(bin.depth),
+          cellMask: wellFormedCellMask(bin.cellMask),
+          halfTurned: bin.halfTurned === true,
         },
         toLayerId(bin.layerId),
         partialLayout
@@ -192,6 +195,8 @@ export function validateImport(data: unknown): ImportValidationResult {
       linkedDesignId: bin.linkedDesignId ? toDesignId(bin.linkedDesignId) : undefined,
       pairId: bin.pairId,
       pairRole: bin.pairRole,
+      cellMask: wellFormedCellMask(bin.cellMask),
+      halfTurned: bin.halfTurned === true,
     });
 
     // Validate custom properties if present
@@ -236,9 +241,17 @@ export function validateImport(data: unknown): ImportValidationResult {
     errors: [],
     layout: normalizeDrawerOutline({
       ...typedLayout,
-      bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields))],
+      bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields).map(withCheckedShape))],
     }),
   };
+}
+
+/** A malformed shape reads as the bin's rectangle, as placement checked it. */
+function withCheckedShape(bin: Bin): Bin {
+  if (!('cellMask' in bin)) return bin;
+  const { cellMask: raw, ...rest } = bin;
+  const cellMask = wellFormedCellMask(raw);
+  return cellMask ? { ...rest, cellMask } : rest;
 }
 
 /**

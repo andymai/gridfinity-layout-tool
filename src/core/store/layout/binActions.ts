@@ -60,7 +60,8 @@ export function createBinActions(setLocal: SetLocal, get: GetState) {
           'overhang' in updates ||
           'extendToMargin' in updates ||
           'marginTaper' in updates ||
-          'halfTurned' in updates)
+          'halfTurned' in updates ||
+          'cellMask' in updates)
       ) {
         const rect = { x: merged.x, y: merged.y, width: merged.width, depth: merged.depth };
         const validationResult = canPlaceBin(
@@ -71,6 +72,7 @@ export function createBinActions(setLocal: SetLocal, get: GetState) {
             linkedDesignId: merged.linkedDesignId,
             slant: merged.slant,
             halfTurned: merged.halfTurned,
+            cellMask: merged.cellMask,
             extendToMargin: merged.extendToMargin,
             marginTaper: merged.marginTaper,
             overhang: merged.overhang,

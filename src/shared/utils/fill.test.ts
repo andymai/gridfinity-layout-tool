@@ -121,6 +121,34 @@ describe('fillAllWithSize', () => {
   });
 });
 
+describe('fill around a custom shape', () => {
+  it('fills the cells the shape leaves empty, and none of its own', () => {
+    const layout = createTestLayout();
+    layout.bins = [
+      {
+        id: binId('shaped'),
+        layerId: layerId('layer1'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        category: categoryId('cat1'),
+        label: '',
+        notes: '',
+        cellMask: {
+          cols: 4,
+          rows: 4,
+          cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+        },
+      },
+    ];
+    const result = fillAllWithSize(layout, layerId('layer1'), 1, 1, categoryId('cat1'));
+    expect(result.bins).toHaveLength(36 - 3);
+    expect(result.bins.some((b) => b.x === 1 && b.y === 1)).toBe(true);
+  });
+});
+
 describe('fillGaps', () => {
   it('fills gaps with optimal sizes', () => {
     const layout = createTestLayout();

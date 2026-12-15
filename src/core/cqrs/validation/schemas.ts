@@ -13,6 +13,7 @@ import { WALL_TAPER_PROFILES } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { CONSTRAINTS } from '@/core/constants';
 import { binItemsSchema } from './binItems';
+import { binCellMaskSchema } from './binCellMask';
 import {
   CORNER_RADIUS_MAX_MM,
   SOLID_FLOOR_MIN_MM,
@@ -107,6 +108,7 @@ const binAddSchema = z.object({
   pairId: z.string().min(1).optional(),
   pairRole: z.enum(['block', 'rest']).optional(),
   slant: slantSchema.optional(),
+  cellMask: binCellMaskSchema.optional(),
 });
 
 /** Partial bin fields for updates */
@@ -153,6 +155,7 @@ const binPartialSchema = z
     pairRole: z.enum(['block', 'rest']).nullable(),
     slant: slantSchema.nullable(),
     halfTurned: z.boolean(),
+    cellMask: binCellMaskSchema.nullable(),
     id: binIdSchema,
   })
   .partial();

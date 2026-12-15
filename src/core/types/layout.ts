@@ -191,6 +191,18 @@ export interface Bin {
   // Which piece of the pair this bin is — drives which part mesh the linked
   // preview renders and which piece the export planner emits for it.
   pairRole?: 'block' | 'rest';
+  // The cells of a custom shape, as the linked design's `params.cellMask` holds
+  // them: in the design's own frame, half-unit cells, row 0 at the bottom. The
+  // placed shape turns with the bin (`placedCellMask`), and it applies only
+  // while the footprint is the mask's size or its transpose.
+  cellMask?: BinCellMask;
+}
+
+/** Structurally the `CellMask` of `@/shared/utils/cellMask`, which core cannot import. */
+export interface BinCellMask {
+  readonly cols: number;
+  readonly rows: number;
+  readonly cells: (0 | 1)[];
 }
 /**
  * Update payload for a bin.
@@ -201,8 +213,9 @@ export interface Bin {
  * indistinguishable from omission once it crosses the command boundary.
  */
 export type BinUpdates = Partial<
-  Omit<Bin, 'overhang' | 'slant' | 'pairId' | 'pairRole' | 'linkedDesignId'>
+  Omit<Bin, 'overhang' | 'slant' | 'pairId' | 'pairRole' | 'linkedDesignId' | 'cellMask'>
 > & {
+  cellMask?: BinCellMask | null;
   overhang?: OverhangConfig | null;
   slant?: SlantConfig | null;
   pairId?: string | null;

@@ -104,6 +104,7 @@ function fitInTurn(layout: Layout, placed: readonly Bin[], restored: readonly Bi
         linkedDesignId: bin.linkedDesignId,
         slant: bin.slant,
         halfTurned: bin.halfTurned,
+        cellMask: bin.cellMask,
         extendToMargin: bin.extendToMargin,
         marginTaper: bin.marginTaper,
         overhang: bin.overhang,

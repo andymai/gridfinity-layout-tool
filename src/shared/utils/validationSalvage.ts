@@ -30,6 +30,7 @@ import {
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { isValidDrawer, isValidLayer, isValidBin, isValidCategory } from './validationGuards';
 import { canPlaceFootprint } from './validationPlacement';
+import { wellFormedCellMask } from './binShape';
 import { validateImport, PLACEMENT_REASON_MESSAGE } from './validationImport';
 import { migrateSlant } from './slantPlan';
 
@@ -46,6 +47,7 @@ const CHECKED_FIELDS = [
   'items',
   'slant',
   'halfTurned',
+  'cellMask',
 ] as const satisfies readonly (keyof Bin)[];
 
 type CheckedFields = Pick<Bin, (typeof CHECKED_FIELDS)[number]>;
@@ -114,6 +116,7 @@ function wellFormedCheckedFields(bin: object): Partial<CheckedFields> {
   const overhang = wellFormedOverhang(raw.overhang);
   const items = sanitizeBinItems(raw.items);
   const slant = migrateSlant(raw.slant);
+  const cellMask = wellFormedCellMask(raw.cellMask);
   return {
     ...(isNonNegative(raw.clearanceHeight)
       ? { clearanceHeight: heightUnits(raw.clearanceHeight) }
@@ -125,6 +128,7 @@ function wellFormedCheckedFields(bin: object): Partial<CheckedFields> {
     ...(items ? { items } : {}),
     ...(slant ? { slant } : {}),
     ...(raw.halfTurned === true ? { halfTurned: true } : {}),
+    ...(cellMask ? { cellMask } : {}),
   };
 }
 
@@ -262,6 +266,8 @@ export function salvageImport(data: unknown): SalvageResult {
         y: gridUnits(bin.y),
         width: gridUnits(bin.width),
         depth: gridUnits(bin.depth),
+        cellMask: typedBin.cellMask,
+        halfTurned: typedBin.halfTurned,
       },
       toLayerId(bin.layerId),
       partialLayout
