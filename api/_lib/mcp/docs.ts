@@ -5,6 +5,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { pageAt } from '../docsAsk/corpus.js';
 import type { DocsSource } from '../docsAsk/source.js';
 import { searchFor } from '../docsAsk/tools.js';
+import { toolFailure } from './toolFailure.js';
 
 export type DocsLoader = () => Promise<DocsSource>;
 
@@ -73,7 +74,6 @@ export const docsReadData = z.object({
 });
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
-const refusal = (value: string) => ({ content: [text(value)], isError: true as const });
 
 const SCHEMAS = [
   {
@@ -108,7 +108,7 @@ export function registerDocs(server: McpServer, origin: string, load: DocsLoader
     },
     async ({ query }) => {
       const source = await load().catch(() => null);
-      if (source === null) return refusal(UNAVAILABLE);
+      if (source === null) return toolFailure('unavailable', UNAVAILABLE);
       const { corpus } = source;
       const hits = searchFor(corpus)(query, SEARCH_LIMIT).map((hit) => ({
         link: hit.link,
@@ -140,9 +140,10 @@ export function registerDocs(server: McpServer, origin: string, load: DocsLoader
     },
     async ({ link }) => {
       const source = await load().catch(() => null);
-      if (source === null) return refusal(UNAVAILABLE);
+      if (source === null) return toolFailure('unavailable', UNAVAILABLE);
       const page = pageAt(source.corpus, link);
-      if (!page) return refusal('Unknown page. Pass a link from docs_search or the docs index.');
+      if (!page)
+        return toolFailure('gone', 'Unknown page. Pass a link from docs_search or the docs index.');
       const markdown = plainMarkdown(page.markdown);
       return {
         content: [text(`${markdown}\n\nSource: ${page.url}`)],

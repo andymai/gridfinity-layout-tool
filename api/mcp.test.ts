@@ -10,6 +10,7 @@ import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.j
 import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as AgentModule from './_lib/agent/index.js';
 import { holdPostHogBatches } from './_lib/mcp/testing/postHogBatches.js';
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +18,19 @@ const mocks = vi.hoisted(() => ({
   count: 0,
   counts: {} as Record<string, number>,
   redisFails: false,
+  binSizeThrows: false,
 }));
+
+vi.mock('./_lib/agent/index.js', async (actual) => {
+  const agent = await actual<typeof AgentModule>();
+  return {
+    ...agent,
+    runBinSizeFor: (...args: Parameters<typeof agent.runBinSizeFor>) => {
+      if (mocks.binSizeThrows) throw new Error('bin sizes broke at redis.internal:6379');
+      return agent.runBinSizeFor(...args);
+    },
+  };
+});
 
 vi.mock('./_lib/serverEvents.js', () => ({
   captureServerEvent: () => undefined,
@@ -94,6 +107,7 @@ beforeEach(() => {
   mocks.count = 0;
   mocks.counts = {};
   mocks.redisFails = false;
+  mocks.binSizeThrows = false;
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
 });
@@ -481,6 +495,52 @@ describe('the MCP server', () => {
       });
     }
     expect(JSON.stringify(sent)).not.toMatch(/alice|external/);
+  });
+
+  describe('the reason of a failed call', () => {
+    const callAndRecord = async (name: string, args: Record<string, unknown>) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const sent = holdPostHogBatches();
+      const client = await connect();
+      const result = await client.callTool({ name, arguments: args });
+      await client.close();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      const text = (result.content as { type: string; text?: string }[])
+        .map((part) => part.text ?? '')
+        .join('');
+      return { sent, result, text, call: sent.find((e) => e.event === '$mcp_tool_call') };
+    };
+
+    it('records crash as the reason of a tool that throws', async () => {
+      mocks.binSizeThrows = true;
+      const { sent, result, text, call } = await callAndRecord('bin_size_for', {
+        labels: ['brass grommets'],
+      });
+      expect(result.isError).toBe(true);
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'bin_size_for',
+        $mcp_is_error: true,
+        $mcp_error_type: 'crash',
+      });
+      expect(text).not.toBe('');
+      expect(JSON.stringify(sent)).not.toContain(text);
+      expect(JSON.stringify(sent)).not.toMatch(/redis\.internal|brass grommets/);
+    });
+
+    it('records no reason for a call that works', async () => {
+      const { sent, result, text, call } = await callAndRecord('drawer_fit', {
+        widthMm: 300,
+        depthMm: 200,
+      });
+      expect(result.isError).toBeFalsy();
+      expect(call?.properties).toMatchObject({
+        $mcp_tool_name: 'drawer_fit',
+        $mcp_is_error: false,
+      });
+      expect(call?.properties).not.toHaveProperty('$mcp_error_type');
+      expect(JSON.stringify(sent)).not.toContain(text);
+    });
   });
 
   it('refuses a batch, so one request is at most one tool call', async () => {
