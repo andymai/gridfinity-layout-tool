@@ -124,9 +124,69 @@ describe('lidPreviewParts', () => {
     }
     expect(cells.size).toBe(4);
 
+    const seamPlanes = seams.x.length + seams.y.length;
+    const capArea = seamPlanes * 2 * size * 6;
     const inputArea = totalArea(indexedPositions(mesh));
     const partsArea = parts.reduce((a, p) => a + totalArea(p.positions), 0);
-    expect(Math.abs(partsArea - inputArea) / inputArea).toBeLessThan(1e-6);
+    expect(Math.abs(partsArea - (inputArea + capArea)) / inputArea).toBeLessThan(1e-6);
+  });
+
+  it('closes each cut with a flat face that points out of its part', () => {
+    const size = 7 * GRID_MM - 2 * LID_FIT_CLEARANCE;
+    const h = 6;
+    const parts = lidPreviewParts(boxMesh(size, size, h, 3, -2), BED);
+    expect(parts).toHaveLength(4);
+
+    for (const part of parts) {
+      const b = bounds(part.positions);
+      const partW = b.xMax - b.xMin;
+      const partD = b.yMax - b.yMin;
+      const facing = { px: 0, nx: 0, py: 0, ny: 0 };
+      for (let i = 0; i < part.positions.length; i += 9) {
+        const nx = part.normals[i];
+        const ny = part.normals[i + 1];
+        const area = triArea(part.positions, i);
+        if (nx > 0.99) facing.px += area;
+        if (nx < -0.99) facing.nx += area;
+        if (ny > 0.99) facing.py += area;
+        if (ny < -0.99) facing.ny += area;
+      }
+      expect(facing.px).toBeCloseTo(partD * h, 4);
+      expect(facing.nx).toBeCloseTo(partD * h, 4);
+      expect(facing.py).toBeCloseTo(partW * h, 4);
+      expect(facing.ny).toBeCloseTo(partW * h, 4);
+    }
+  });
+
+  it('caps a lid with a hole as a ring, leaving the hole open', () => {
+    const size = 7 * GRID_MM - 2 * LID_FIT_CLEARANCE;
+    const h = 6;
+    const hole = 20;
+    const outer = boxMesh(size, size, h);
+    const inner = boxMesh(hole, hole, h);
+    const innerIdx = Array.from(inner.indices);
+    const flipped: number[] = [];
+    for (let i = 0; i < innerIdx.length; i += 3) {
+      flipped.push(innerIdx[i] + 8, innerIdx[i + 2] + 8, innerIdx[i + 1] + 8);
+    }
+    const mesh = {
+      vertices: new Float32Array([...outer.vertices, ...inner.vertices]),
+      indices: new Uint32Array([...outer.indices, ...flipped]),
+    };
+    const parts = lidPreviewParts(mesh, BED);
+    expect(parts).toHaveLength(4);
+
+    let capArea = 0;
+    for (const part of parts) {
+      for (let i = 0; i < part.positions.length; i += 9) {
+        const n = Math.abs(part.normals[i]) + Math.abs(part.normals[i + 1]);
+        const cx = (part.positions[i] + part.positions[i + 3] + part.positions[i + 6]) / 3;
+        const cy = (part.positions[i + 1] + part.positions[i + 4] + part.positions[i + 7]) / 3;
+        const onSeam = Math.abs(cx) < 1e-4 || Math.abs(cy) < 1e-4;
+        if (n > 0.99 && onSeam) capArea += triArea(part.positions, i);
+      }
+    }
+    expect(capArea).toBeCloseTo(2 * 2 * (size - hole) * h, 3);
   });
 
   it('keeps a lid that fits the bed whole', () => {
