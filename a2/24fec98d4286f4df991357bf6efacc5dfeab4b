@@ -1,66 +1,66 @@
-src/i18n/locales/fr.json
+src/features/design-linking/components/DesignsTray/DesignsTray.test.tsx
+  s_c6f74ba3ee2837::t_f88a9d8e1f74b9 2,247-248,250
+  s_c6f74ba3ee2837::t_dd29c132106c12 242-246,249,251-254
+  s_c6f74ba3ee2837::t_147f3606b76925 5-6,135-241,255-271
+  s_c6f74ba3ee2837::t_48e58f447ae799 272
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3960
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 1732
+src/i18n/locales/nb.json
   s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
-src/core/store/interaction.test.ts
-  s_c6f74ba3ee2837::t_1f67637cf4cd88 254-263
 src/features/bin-designer/hooks/usePlaceBinInLayout.ts
   s_c6f74ba3ee2837::t_7439e45da805a8 202-203,205-209,248-249
-src/i18n/locales/de.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
-src/i18n/locales/ja.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3747
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
+  s_c6f74ba3ee2837::t_5a3e711dbbd15a 1
+  s_c6f74ba3ee2837::t_3740c492ec4fcf 96-97,180-181,183-185,187-188,190-193,200
 src/i18n/locales/nl.json
   s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
-src/i18n/locales/sv.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
-src/features/design-linking/components/DesignsTray/DesignsTray.test.tsx
-  s_c6f74ba3ee2837::t_147f3606b76925 5-6,135-241,255-271
-  s_c6f74ba3ee2837::t_dd29c132106c12 242-246,249,251-254
-  s_c6f74ba3ee2837::t_f88a9d8e1f74b9 2,247-248,250
-  s_c6f74ba3ee2837::t_86d3edf8921a39 272
-src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.tsx
-  s_c6f74ba3ee2837::t_393caaf02df16e 53-59
-src/i18n/locales/pt-BR.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3960
 src/i18n/locales/zh-CN.json
   s_c6f74ba3ee2837::t_c2aa36b8c5a714 3747
+src/core/store/interaction.ts
+  s_c6f74ba3ee2837::t_c73c1ceaf689ae 63-64,99-105,169-185
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_393caaf02df16e 2137
+src/features/design-linking/components/DesignsTray/DesignsTray.tsx
+  s_c6f74ba3ee2837::t_b4229c86f10162 1-2,16,20,41-42,44-45,83-87,125-137,144-145,150,167,175-176,188-193
 src/features/design-linking/hooks/useTrayCardDrag.ts
   s_c6f74ba3ee2837::t_97406466b17a56 18,20-23,25-30,97-98,134-136
   s_c6f74ba3ee2837::t_f88a9d8e1f74b9 119-124
   s_c6f74ba3ee2837::t_1ca77579d53f3e 1-17,19,24,31-96,99-118,125-133,137-178
-src/i18n/locales/nb.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
-src/i18n/locales/en.ts
-  s_c6f74ba3ee2837::t_393caaf02df16e 2137
-src/i18n/locales/uk.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3960
-src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.test.tsx
-  s_c6f74ba3ee2837::t_3c26f388619bc8 81-93
-src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
-  s_c6f74ba3ee2837::t_67f88d5e278e20 442-447
-src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
-  s_c6f74ba3ee2837::t_ef65ba543364ca 128-135
-  s_c6f74ba3ee2837::t_d139dd2062e76c 238-301
-src/i18n/locales/it.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.tsx
+  s_c6f74ba3ee2837::t_393caaf02df16e 53-59
 src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3747
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/i18n/locales/ja.json
   s_c6f74ba3ee2837::t_c2aa36b8c5a714 3747
 apps/docs/layouts/placing-bins.md
   s_c6f74ba3ee2837::t_3eb9b2a4260e68 200-201
-src/core/store/interaction.ts
-  s_c6f74ba3ee2837::t_c73c1ceaf689ae 63-64,99-105,169-185
-src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
-  s_c6f74ba3ee2837::t_5a3e711dbbd15a 1
-  s_c6f74ba3ee2837::t_3740c492ec4fcf 96-97,180-181,183-185,187-188,190-193,200
-src/i18n/locales/es.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
-src/i18n/locales/ka.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 1732
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
+  s_c6f74ba3ee2837::t_ef65ba543364ca 128-135
+  s_c6f74ba3ee2837::t_d139dd2062e76c 238-301
+src/core/store/interaction.test.ts
+  s_c6f74ba3ee2837::t_1f67637cf4cd88 254-263
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_67f88d5e278e20 442-447
 src/i18n/locales/cs.json
   s_c6f74ba3ee2837::t_c2aa36b8c5a714 3889
-src/i18n/locales/pl.json
-  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3960
-src/features/design-linking/components/DesignsTray/DesignsTray.tsx
-  s_c6f74ba3ee2837::t_b4229c86f10162 1-2,16,20,41-42,44-45,83-87,125-137,144-145,150,167,175-176,188-193
+src/i18n/locales/es.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.test.tsx
+  s_c6f74ba3ee2837::t_3c26f388619bc8 81-93
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_c2aa36b8c5a714 3818
 ---
 {
   "schema_version": "authorship/3.0.0",
