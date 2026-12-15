@@ -5,11 +5,14 @@ import { useDesignerStore } from '../store/designer';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
+import { setDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { STAGING_ID } from '@/core/constants';
-import { binId, gridUnits } from '@/core/types';
+import { binId, gridUnits, layoutId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import * as DesignerStorage from '../storage/DesignerStorage';
+import { ok } from '@/core/result';
 import { DEFAULT_FOOT_LATTICE } from '../types/base';
 
 // Mock the translation hook
@@ -463,6 +466,27 @@ describe('useCreateFromBin', () => {
 
     await waitFor(() => {
       expect(useDesignerStore.getState().designName).toBe('10% resistors & caps #1');
+    });
+  });
+
+  it('gives the trip back to the bin the id of the new design', async () => {
+    vi.spyOn(DesignerStorage, 'saveDesign').mockResolvedValue(
+      ok({ id: 'deep', name: 'Deep tray', updatedAt: new Date().toISOString() } as never)
+    );
+    setDesignOrigin({ layoutId: layoutId('kitchen'), binId: binId('bin-origin'), designId: null });
+    setUrlParams({
+      createFrom: 'bin',
+      linkBin: 'bin-origin',
+      name: 'Deep tray',
+      width: '2',
+      depth: '3',
+      height: '4',
+    });
+
+    renderHook(() => useCreateFromBin());
+
+    await waitFor(() => {
+      expect(useDesignOriginStore.getState().origin?.designId).toBe('deep');
     });
   });
 });

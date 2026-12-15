@@ -10,6 +10,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useDesignSavedListener } from './useDesignSavedListener';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
+import { useBinPulseStore } from '@/core/store/binPulse';
 import { useLinkingStore } from '../store';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
@@ -112,9 +113,12 @@ function setupStores(bins: Bin[], registryEntries: CustomBinRef[] = []) {
   return { mockUpdateBin, mockExecute, mockAddToast, mockShowSyncDialog };
 }
 
+const pulsing = (): string[] => [...useBinPulseStore.getState().pulsing];
+
 describe('useDesignSavedListener', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useBinPulseStore.setState({ pulsing: new Set() });
   });
 
   afterEach(() => {
@@ -143,7 +147,10 @@ describe('useDesignSavedListener', () => {
         'bin-1',
         expect.objectContaining({ width: 3, depth: 3, height: 5 })
       );
-      expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'success', message: 'Updated 1 bin from "Test Design"' })
+      );
+      expect(pulsing()).toEqual(['bin-1']);
     });
 
     it('does nothing when bin dimensions already match registry', () => {
@@ -501,9 +508,10 @@ describe('useDesignSavedListener', () => {
         expect.objectContaining({
           type: 'info',
           message:
-            'Auto-synced 1 bin from design. 1 bin kept its old size because there was no room',
+            'Updated 1 bin from "Unknown design". 1 bin kept its old size because there was no room',
         })
       );
+      expect(pulsing()).toEqual(['behind']);
     });
   });
 
@@ -557,6 +565,7 @@ describe('useDesignSavedListener', () => {
 
       expect(shapes()).toEqual([L, L]);
       expect(addToast).not.toHaveBeenCalled();
+      expect(pulsing()).toEqual(['a', 'b']);
     });
 
     it('keeps the shape of a bin that kept its old size when the design grows', () => {

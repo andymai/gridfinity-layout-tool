@@ -8,7 +8,7 @@ import type { LayoutId } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 
 const focusBin = vi.fn<(layout: LayoutId, bin: string) => Promise<void>>(() => Promise.resolve());
-vi.mock('./useFocusBin', () => ({ useFocusBin: () => focusBin }));
+vi.mock('@/shared/hooks/useFocusBin', () => ({ useFocusBin: () => focusBin }));
 
 let placesOn = true;
 vi.mock('@/shared/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => placesOn }));

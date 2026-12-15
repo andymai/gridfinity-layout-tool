@@ -7,6 +7,8 @@ import { renderHook, act } from '@testing-library/react';
 import { useBinLinking } from './useBinLinking';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
+import { useBinPulseStore } from '@/core/store/binPulse';
+import { clearDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLinkingStore } from '../store';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import * as CustomBinRegistry from '@/features/bin-designer/store/customBinRegistry';
@@ -14,7 +16,16 @@ import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import * as UseCustomBins from '@/features/bin-designer/hooks/useCustomBins';
 import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Bin, Layout } from '@/core/types';
-import { binId, designId, layerId, categoryId, gridUnits, heightUnits, mm } from '@/core/types';
+import {
+  binId,
+  designId,
+  layerId,
+  layoutId,
+  categoryId,
+  gridUnits,
+  heightUnits,
+  mm,
+} from '@/core/types';
 import type { BinParams } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 
@@ -48,6 +59,7 @@ let pushStateSpy: ReturnType<typeof vi.spyOn>;
 let dispatchEventSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  useBinPulseStore.setState({ pulsing: new Set() });
   pushStateSpy = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
   dispatchEventSpy = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true);
 });
@@ -262,6 +274,38 @@ describe('useBinLinking', () => {
       });
 
       expect(mockUpdateBin).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the trip back to the bin', () => {
+    const origin = () => useDesignOriginStore.getState().origin;
+
+    beforeEach(() => {
+      clearDesignOrigin();
+      setupStores([makeBin({ id: binId('bin-1') })]);
+      useLayoutStore.setState({ activeLayoutId: layoutId('kitchen') });
+    });
+
+    it('records the bin that opened its design', () => {
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.editLinkedDesign(designId('deep'), binId('bin-1')));
+      expect(origin()).toEqual({ layoutId: 'kitchen', binId: 'bin-1', designId: 'deep' });
+    });
+
+    it('records the bin that a new design is made for, before the design has an id', () => {
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.createDesignFromBin(binId('bin-1')));
+      expect(origin()).toEqual({ layoutId: 'kitchen', binId: 'bin-1', designId: null });
+    });
+
+    it('records nothing for a design opened with no bin, or from an unsaved layout', () => {
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.editLinkedDesign(designId('deep')));
+      expect(origin()).toBeNull();
+
+      useLayoutStore.setState({ activeLayoutId: null });
+      act(() => result.current.editLinkedDesign(designId('deep'), binId('bin-1')));
+      expect(origin()).toBeNull();
     });
   });
 
@@ -498,6 +542,7 @@ describe('useBinLinking', () => {
       );
       expect(syncResult!.synced).toContain('bin-1');
       expect(syncResult!.unlinked).toHaveLength(0);
+      expect([...useBinPulseStore.getState().pulsing]).toEqual(['bin-1']);
     });
 
     it('unlinks bins that cannot sync due to collision', async () => {
@@ -537,6 +582,7 @@ describe('useBinLinking', () => {
       expect(mockUpdateBin).toHaveBeenCalledWith('bin-1', { linkedDesignId: null });
       expect(syncResult.unlinked).toContain('bin-1');
       expect(syncResult.synced).toHaveLength(0);
+      expect(useBinPulseStore.getState().pulsing.size).toBe(0);
     });
 
     it('returns empty result if design fails to load', async () => {

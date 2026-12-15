@@ -13,6 +13,7 @@ interface BinShapeFillProps {
   dashed?: boolean;
   /** Off while the bin is a ghost or is being dragged, as on a plain bin. */
   interactive: boolean;
+  pulse?: boolean;
 }
 
 /**
@@ -30,6 +31,7 @@ export function BinShapeFill({
   glow,
   dashed = false,
   interactive,
+  pulse = false,
 }: BinShapeFillProps) {
   const clipId = `bin-shape-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const fill: CSSProperties = {
@@ -48,6 +50,13 @@ export function BinShapeFill({
         </defs>
       </svg>
       <div data-testid="bin-shape-fill" className="absolute inset-0" style={fill} />
+      {pulse && (
+        <div
+          data-bin-pulse
+          className="pointer-events-none absolute inset-0 animate-bin-pulse"
+          style={{ clipPath: fill.clipPath }}
+        />
+      )}
       <svg
         className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
         viewBox={shape.viewBox}

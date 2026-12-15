@@ -1,7 +1,7 @@
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useFindBins } from '../../hooks/useFindBins';
-import { useFocusBin } from '../../hooks/useFocusBin';
+import { useFocusBin } from '@/shared/hooks/useFocusBin';
 
 const PATH_SEPARATOR = ' › ';
 

@@ -7,11 +7,9 @@ import type { Layout, LayoutId } from '@/core/types';
 import { binId, layerId, layoutId } from '@/core/types';
 import { __resetRevealForTests, onRevealBin } from '@/shared/events/revealBin';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import type * as SharedHooks from '@/shared/hooks';
 
 const switchLayout = vi.fn();
-vi.mock('@/shared/hooks', async (orig) => ({
-  ...(await orig<typeof SharedHooks>()),
+vi.mock('./useLayoutSwitcher', () => ({
   useLayoutSwitcher: () => ({ switchLayout }),
 }));
 

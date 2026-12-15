@@ -36,6 +36,8 @@ You can start from either end:
 
 <Screenshot id="concepts-saved-designs-link-inspector" alt="The Linked design section in the inspector for a bin with no design, with the Design this bin and Link buttons." spec="Layout editor, WORKBENCH sample, Washers bin selected. Crop the inspector to the Linked design label and its two buttons." />
 
+When you open a design from a bin, the header of the bin designer shows a back arrow with the name of your layout. On a tablet, it shows the arrow only. The arrow takes you back to the layout, with the bin selected. It stays until you open another design.
+
 A design also matches a bin that has its width and depth swapped. The layout then shows the design turned 90°.
 
 Many bins can link to one design. Ten screw bins, one design.
@@ -53,6 +55,8 @@ A link keeps the size and the shape in step: width, depth, height and a custom s
 | The link, with <Ui k="designLinking.inspector.unlink" /> | The bin keeps its size and shape, and the design stays in your library     |
 
 <Screenshot id="concepts-saved-designs-size-sync" alt="Three bins, Screws, Nuts and Washers, are linked to one design. In the inspector, a click sets the depth of the Screws bin to 2. The design takes the new size, and all three bins become 2 by 2." spec="Clip. Layout editor, drawer 6 × 3. One saved design, 2 × 1 × 3u, linked to three bins in the front row, Screws selected. The grid, a close-up click on Depth plus in the inspector, then the grid with three 2 × 2 bins." />
+
+When you go back to the layout, each bin that changed glows once. For a new size, a message also tells you how many bins changed, and from which design.
 
 Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue.
 

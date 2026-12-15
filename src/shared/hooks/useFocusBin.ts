@@ -4,7 +4,7 @@ import { isErr } from '@/core/result';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import type { BinId, LayoutId } from '@/core/types';
 import { revealBin } from '@/shared/events/revealBin';
-import { useLayoutSwitcher } from '@/shared/hooks';
+import { useLayoutSwitcher } from './useLayoutSwitcher';
 
 /**
  * Opens the bin's layout if it is not the active one, then selects the bin on
