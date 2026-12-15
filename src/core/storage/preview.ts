@@ -7,8 +7,7 @@
  */
 
 import { getGridBins } from '@/shared/utils/bins';
-import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
-import { gridUnits } from '@/core/types';
+import { isShapedFootprint, placedCellMask } from '@/shared/utils/binShape';
 import type { Layout, LayoutPreview, ThumbnailBin } from '@/core/types';
 
 /**
@@ -25,21 +24,17 @@ export function computePreview(layout: Layout): LayoutPreview {
     categoryColors.set(cat.id, cat.color);
   }
 
-  const binMap: ThumbnailBin[] = getGridBins(layout.bins).flatMap((bin) => {
-    const c = categoryColors.get(bin.category) || '#6B7280';
-    const l = bin.label || undefined;
-    if (!isShapedFootprint(bin)) return [{ x: bin.x, y: bin.y, w: bin.width, d: bin.depth, c, l }];
-    // A custom shape enters as its rectangles, and its label goes on the largest.
-    const rects = footprintRects(bin);
-    const largest = rects.reduce((a, b) => (b.width * b.depth > a.width * a.depth ? b : a));
-    return rects.map((r) => ({
-      x: gridUnits(r.x),
-      y: gridUnits(r.y),
-      w: gridUnits(r.width),
-      d: gridUnits(r.depth),
-      c,
-      l: r === largest ? l : undefined,
-    }));
+  const binMap: ThumbnailBin[] = getGridBins(layout.bins).map((bin) => {
+    const shape = isShapedFootprint(bin) ? placedCellMask(bin) : undefined;
+    return {
+      x: bin.x,
+      y: bin.y,
+      w: bin.width,
+      d: bin.depth,
+      c: categoryColors.get(bin.category) || '#6B7280',
+      l: bin.label || undefined, // Include label if present
+      ...(shape ? { m: shape.cells.join('') } : {}),
+    };
   });
 
   return {

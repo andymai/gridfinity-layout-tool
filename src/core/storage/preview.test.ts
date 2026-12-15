@@ -45,7 +45,7 @@ describe('computePreview', () => {
     expect(binMap[0].x).toBe(0);
   });
 
-  it('enters a custom shape as its rectangles, with the label on the largest', () => {
+  it('gives a custom shape one entry with its cells as placed', () => {
     // 2u × 2u with the back right grid unit left out.
     const cellMask = {
       cols: 4,
@@ -67,10 +67,11 @@ describe('computePreview', () => {
     const preview = computePreview(layout);
 
     expect(preview.binCount).toBe(1);
-    expect(preview.binMap?.map(({ x, y, w, d, l }) => [x, y, w, d, l])).toEqual([
-      [1, 1, 2, 1, 'L'],
-      [1, 2, 1, 1, undefined],
+    expect(preview.binMap).toEqual([
+      expect.objectContaining({ x: 1, y: 1, w: 2, d: 2, l: 'L', m: '1111111111001100' }),
     ]);
+    const plain = computePreview(createTestLayout({ bins: [createTestBin()] }));
+    expect(plain.binMap?.[0]).not.toHaveProperty('m');
   });
 
   it('maps category colors to bins', () => {

@@ -446,6 +446,27 @@ describe('StagingBin', () => {
       expect(getByText('Tools').closest('[style*="top: 50%"]')).not.toBeNull();
     });
 
+    it('fits the label to the largest rectangle, not to the whole bin', () => {
+      // 3u × 2u with the back right grid unit left out: the largest rectangle is 2u × 2u.
+      const wide = {
+        cols: 6,
+        rows: 4,
+        cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0] as (
+          | 0
+          | 1
+        )[],
+      };
+      const bin = { width: 3, depth: 2, label: 'Storage supplies' };
+      const plain = renderInGrid(<StagingBin {...defaultProps({ bin })} />);
+      expect(plain.queryByText('Storage supplies')).not.toBeNull();
+      plain.unmount();
+      const shaped = renderInGrid(
+        <StagingBin {...defaultProps({ bin: { ...bin, cellMask: wide } })} />
+      );
+      expect(shaped.queryByText('Storage supplies')).toBeNull();
+      expect(shaped.queryByText('3×2')).not.toBeNull();
+    });
+
     it('draws a plain rectangle when the shape does not fit the size', () => {
       const { container, queryByTestId } = renderInGrid(
         <StagingBin {...defaultProps({ bin: { width: 3, depth: 2, cellMask } })} />

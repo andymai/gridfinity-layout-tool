@@ -154,19 +154,23 @@ export const StagingBin = memo(function StagingBin({
   const dimensionsText = `${formatDim(bin.width)}×${formatDim(bin.depth)}`;
   const hasLabel = !!bin.label;
 
+  const labelShare = {
+    width: (shape?.content.width ?? 100) / 100,
+    height: (shape?.content.height ?? 100) / 100,
+  };
+  const labelPixelWidth = actualBinPixelWidth * labelShare.width;
+  const labelPixelHeight = actualBinPixelHeight * labelShare.height;
+
   // Smart rotation: use taller dimension for text if significantly taller
-  const shouldRotate = bin.depth > bin.width * 1.5;
+  const shouldRotate = bin.depth * labelShare.height > bin.width * labelShare.width * 1.5;
 
   // Font size constraints based on bin pixel size
-  const binPixelMin = Math.min(
-    actualBinPixelWidth * ((shape?.content.width ?? 100) / 100),
-    actualBinPixelHeight * ((shape?.content.height ?? 100) / 100)
-  );
+  const binPixelMin = Math.min(labelPixelWidth, labelPixelHeight);
   const maxFontSize = clamp(Math.round(binPixelMin * 0.28), 9, 20);
   const minFontSize = 9;
 
   // Available width for text (75% of bin width to account for padding)
-  const rawAvailableWidth = shouldRotate ? actualBinPixelHeight : actualBinPixelWidth;
+  const rawAvailableWidth = shouldRotate ? labelPixelHeight : labelPixelWidth;
   const effectiveAvailableWidth = rawAvailableWidth * 0.75;
 
   // Calculate if label fits and at what font size
@@ -189,7 +193,7 @@ export const StagingBin = memo(function StagingBin({
 
   // Visibility thresholds
   const showAnyText = binPixelMin >= 24;
-  const rawAvailableHeight = shouldRotate ? actualBinPixelWidth : actualBinPixelHeight;
+  const rawAvailableHeight = shouldRotate ? labelPixelWidth : labelPixelHeight;
   const hasSpaceForSecondary = rawAvailableHeight * 0.75 >= primaryFontSize * 2.5;
 
   // Show label if it fits, otherwise show dimensions

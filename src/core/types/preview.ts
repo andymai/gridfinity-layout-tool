@@ -10,6 +10,8 @@ export interface ThumbnailBin {
   d: GridUnits; // Depth in grid units
   c: string; // Category color (hex)
   l?: string; // Optional label (truncated if needed)
+  /** A custom shape as placed: '1' or '0' for each half-unit cell, row 0 at the front, `w * 2` cells to a row. */
+  m?: string;
 }
 
 /**

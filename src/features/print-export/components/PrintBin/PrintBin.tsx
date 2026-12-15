@@ -58,7 +58,6 @@ export function PrintBin({ bin, category, drawer, cellSize, gap, settings }: Pri
     bin.customProperties &&
     Object.keys(bin.customProperties).length > 0;
 
-  // A custom shape prints its outline, and its text fits the shape's largest rectangle.
   const shape = binShapeOutline(bin);
   const binPixelWidth =
     (pixelWidth ?? bin.width * cellSize + (bin.width - 1) * gap) *
