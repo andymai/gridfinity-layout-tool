@@ -132,10 +132,6 @@ interface Upload {
   readonly server: TraceServer;
 }
 
-/**
- * A token for one photo of an open scan, counted against the caller's address,
- * the scan and the day. Throws when Redis does.
- */
 interface UploadRefusal {
   readonly reason: McpFailure;
   readonly text: string;
@@ -143,6 +139,10 @@ interface UploadRefusal {
 
 const refused = (reason: McpFailure, text: string) => err<UploadRefusal>({ reason, text });
 
+/**
+ * A token for one photo of an open scan, counted against the caller's address,
+ * the scan and the day. Throws when Redis does.
+ */
 async function uploadToken(scan: string, address: string): Promise<Result<Upload, UploadRefusal>> {
   const server = traceServer();
   const redis = getRedis();
