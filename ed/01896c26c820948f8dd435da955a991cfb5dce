@@ -1,0 +1,64 @@
+src/shared/utils/sizeStep.test.ts
+  s_37d1e98be2413d::t_a9c76a3a3022bf 2,5-7,11-15,17,19-23,26-27
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2585
+src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
+  s_37d1e98be2413d::t_9ba95e6664ca1d 197-201
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2489
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2489
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
+  s_37d1e98be2413d::t_9ba95e6664ca1d 17,167,173-175,217,228,244-245
+src/shared/utils/sizeStep.ts
+  s_37d1e98be2413d::t_1751571dc3a04a 9-17,24,28-32
+  s_37d1e98be2413d::t_3abb2d9eea4326 8
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2553
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 3737
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2489
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_9ba95e6664ca1d 4680
+  s_37d1e98be2413d::t_7d67dd643ed422 4681
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2585
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
+  s_37d1e98be2413d::t_a9c76a3a3022bf 116,120-122,124,243
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_9ba95e6664ca1d 2521
+src/features/generation/worker/generators/captionRooms.test.ts
+  s_37d1e98be2413d::t_a9c76a3a3022bf 20,194,214,221-222
+  s_37d1e98be2413d::t_89c356dd045cf5 198-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed01896c26c820948f8dd435da955a991cfb5dce",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
