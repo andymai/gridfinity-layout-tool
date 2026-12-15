@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.584.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.583.0...gridfinity-layout-tool-v4.584.0) (2026-12-15)
+
+
+### Features
+
+* **designer:** show where to switch tools when the first-visit card closes ([#6147](https://github.com/andymai/gridfinity-layout-tool/issues/6147)) ([62fa22f](https://github.com/andymai/gridfinity-layout-tool/commit/62fa22f05380f3a558a1b991eebdbf2626eb3374))
+
 ## [4.583.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.582.0...gridfinity-layout-tool-v4.583.0) (2026-12-15)
 
 
