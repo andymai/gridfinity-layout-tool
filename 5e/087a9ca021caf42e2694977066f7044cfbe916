@@ -1,41 +1,39 @@
-api/_lib/docsAsk/summary.test.ts
-  s_37d1e98be2413d::t_e7c1948d0e6448 80-101
-api/_lib/docsAsk/condense.ts
-  s_37d1e98be2413d::t_a7dab09bb1750a 136-140
-src/agent/client/history.test.ts
-  s_37d1e98be2413d::t_736cc019bf2d53 16-17,49-71
-  s_37d1e98be2413d::t_bdaf3da8c95290 72-73
+api/docs-ask.stream.test.ts
+  s_37d1e98be2413d::t_a7dab09bb1750a 1061,1100
 api/docs-ask.compact.test.ts
-  s_37d1e98be2413d::t_b341af06237ddd 375,390-392
   s_37d1e98be2413d::t_b500316dfda5c1 378-383
+  s_37d1e98be2413d::t_b341af06237ddd 375,390-392
+api/_lib/docsAsk/history.ts
+  s_37d1e98be2413d::t_15fa9dd48738b2 269,275
 api/_lib/docsAsk/summary.ts
   s_37d1e98be2413d::t_a7dab09bb1750a 3,42,65,70-74
+src/agent/client/session.test.ts
+  s_37d1e98be2413d::t_9873420258889b 633,1103-1117
+  s_37d1e98be2413d::t_b131b4fd7e43de 1118-1119
+api/_lib/docsAsk/condense.ts
+  s_37d1e98be2413d::t_a7dab09bb1750a 136-140
 api/_lib/docsAsk/history.test.ts
+  s_37d1e98be2413d::t_b341af06237ddd 842-843
   s_37d1e98be2413d::t_a7dab09bb1750a 832
   s_37d1e98be2413d::t_15fa9dd48738b2 836-841
-  s_37d1e98be2413d::t_b341af06237ddd 842-843
-  s_37d1e98be2413d::t_e4279fc3d1b9da 833-835
-src/agent/client/history.ts
-  s_37d1e98be2413d::t_550c2273fe9688 391-406
+  s_37d1e98be2413d::t_d5ac672a1f5f36 833-835
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_b341af06237ddd 129-130
+  s_37d1e98be2413d::t_a7dab09bb1750a 125,131
+src/agent/client/history.test.ts
+  s_37d1e98be2413d::t_736cc019bf2d53 16-17,49-71
+  s_37d1e98be2413d::t_7c17ca6d0f3a31 72-73
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_1f79a2e9e18f62 170
 src/agent/client/session.ts
   s_37d1e98be2413d::t_550c2273fe9688 22,348
   s_37d1e98be2413d::t_9873420258889b 336-337,365-366
-api/_lib/docsAsk/prompt.ts
-  s_37d1e98be2413d::t_a7dab09bb1750a 125,131
-  s_37d1e98be2413d::t_b341af06237ddd 129-130
-src/agent/client/session.test.ts
-  s_37d1e98be2413d::t_9873420258889b 633,1103-1117
-  s_37d1e98be2413d::t_57659aacfc5bae 1118-1119
-api/_lib/docsAsk/history.ts
-  s_37d1e98be2413d::t_15fa9dd48738b2 269,275
-api/docs-ask.stream.test.ts
-  s_37d1e98be2413d::t_a7dab09bb1750a 1061,1100
-apps/docs/introduction/your-data.md
-  s_37d1e98be2413d::t_1f79a2e9e18f62 170
+src/agent/client/history.ts
+  s_37d1e98be2413d::t_550c2273fe9688 391-406
 api/_lib/docsAsk/prompt.test.ts
   s_37d1e98be2413d::t_a7dab09bb1750a 104-106,108-115
-scripts/doc-budget.json
-  s_37d1e98be2413d::t_867d180422dc9b 62
+api/_lib/docsAsk/summary.test.ts
+  s_37d1e98be2413d::t_e7c1948d0e6448 80-101
 ---
 {
   "schema_version": "authorship/3.0.0",
