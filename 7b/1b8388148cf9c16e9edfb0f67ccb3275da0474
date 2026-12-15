@@ -1,0 +1,69 @@
+src/shared/components/BinShapeFill/BinShapeFill.test.tsx
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-48
+src/shared/components/BinShapeFill/BinShapeFill.tsx
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-72
+src/features/grid-editor/components/Grid/Overlay/Overlay.tsx
+  s_c6f74ba3ee2837::t_cefeca5820c6d1 13-14,337,349,351,353-363,498,510,512,514-525
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
+  s_c6f74ba3ee2837::t_55737080c6a50f 96
+  s_c6f74ba3ee2837::t_538dcabd1d64e6 2-3,70,75-95
+src/shared/utils/binShapeOutline.test.ts
+  s_c6f74ba3ee2837::t_8343ad6516e01a 1-53
+src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
+  s_c6f74ba3ee2837::t_532fc8163d0e30 48
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
+  s_c6f74ba3ee2837::t_b59ff554b2f55e 1-79
+src/shared/utils/restingStack.test.ts
+  s_c6f74ba3ee2837::t_d7ad9b9529065e 534-536
+  s_c6f74ba3ee2837::t_3c616fdb479466 523-533,537-538
+src/shared/utils/binShapeOutline.ts
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-16,25-26,29-32,35-49,57-59,67-68,71
+  s_c6f74ba3ee2837::t_c49d40508e7747 17-24,50-55,60-66
+  s_c6f74ba3ee2837::t_cefeca5820c6d1 27-28,33-34,56,69-70
+src/shared/components/BinShapeFill/index.ts
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
+  s_c6f74ba3ee2837::t_8343ad6516e01a 1-49
+src/features/grid-editor/components/Grid/Overlay/Overlay.test.tsx
+  s_c6f74ba3ee2837::t_a4e23d130541fd 79-125
+src/shell/DragPreview/DragPreview.test.tsx
+  s_c6f74ba3ee2837::t_2512f4f2b40817 192-213
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_9a9a3a92aecdc1 167-170
+  s_c6f74ba3ee2837::t_4afbf6258cbd6d 164-166,171
+src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
+  s_c6f74ba3ee2837::t_b28349c9f4da38 245-253
+  s_c6f74ba3ee2837::t_5d179daaf4381b 227-241,243-244,254-255
+  s_c6f74ba3ee2837::t_033e6eb91634d6 242
+src/features/grid-editor/components/Grid/Bin/Bin.tsx
+  s_c6f74ba3ee2837::t_412cf05535f1d6 273-274,390-496,498-502,510,527
+  s_c6f74ba3ee2837::t_aa2889db358f00 260,264-265,270
+  s_c6f74ba3ee2837::t_51e1909139ebf3 178-180,184,196-200,204-214,238,240-241
+  s_c6f74ba3ee2837::t_b59ff554b2f55e 23,271
+  s_c6f74ba3ee2837::t_c49d40508e7747 181-183,497
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 22,24
+src/shared/utils/restingStack.ts
+  s_c6f74ba3ee2837::t_4afbf6258cbd6d 16,393,399
+src/shell/DragPreview/DragPreview.tsx
+  s_c6f74ba3ee2837::t_b9242867ad5270 7-8,100,111,113,117-125
+  s_c6f74ba3ee2837::t_dee54ab0a28b2a 138-143
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.test.ts
+  s_c6f74ba3ee2837::t_00aa14d89ac8f7 99-107,115-126
+  s_c6f74ba3ee2837::t_f33e7999eff135 108-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7b1b8388148cf9c16e9edfb0f67ccb3275da0474",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
