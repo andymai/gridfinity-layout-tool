@@ -14,7 +14,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
-import { sizeStepMinFontSize } from '@/shared/utils/sizeStep';
+import { sizeStepSizes } from '@/shared/utils/sizeStep';
 import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
 import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
@@ -216,8 +216,7 @@ export function useTypeSection() {
       TYPE_BOUNDS.fixedSize.max,
       Math.max(textDefaults.fixedSize, textDefaults.minFontSize) * STEM_FIX_GROWTH
     );
-    const minFontSize = sizeStepMinFontSize(textDefaults, grown, typeStem?.minRoomMm);
-    update({ sizeMode: 'fixed', fixedSize: grown, minFontSize });
+    update({ sizeMode: 'fixed', ...sizeStepSizes(textDefaults, grown, typeStem?.minRoomMm) });
   }, [
     textDefaults,
     typeStem,

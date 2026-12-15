@@ -17,7 +17,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
-import { sizeStepMinFontSize } from '@/shared/utils/sizeStep';
+import { sizeStepSizes } from '@/shared/utils/sizeStep';
 import { STEM_FIX_GROWTH } from '@/shared/utils/typePlan';
 
 beforeAll(async () => {
@@ -151,10 +151,13 @@ const afterSizeStep = (params: BinParams): BinParams => {
   const stem = planTypeStem(params);
   const { textDefaults } = params;
   const grown = Math.max(textDefaults.fixedSize, textDefaults.minFontSize) * STEM_FIX_GROWTH;
-  const minFontSize = sizeStepMinFontSize(textDefaults, grown, stem?.minRoomMm);
   return {
     ...params,
-    textDefaults: { ...textDefaults, sizeMode: 'fixed', fixedSize: grown, minFontSize },
+    textDefaults: {
+      ...textDefaults,
+      sizeMode: 'fixed',
+      ...sizeStepSizes(textDefaults, grown, stem?.minRoomMm),
+    },
   };
 };
 
@@ -199,7 +202,10 @@ describe('the size step of the stroke fix', () => {
         textDefaults: { ...kind.design.textDefaults, minFontSize: 3 * STEM_FIX_GROWTH },
       };
       expect(kind.prints(under)).toBe(true);
-      expect(kind.prints(afterSizeStep(under))).toBe(true);
+      const stepped = afterSizeStep(under);
+      expect(stepped.textDefaults.fixedSize).toBeGreaterThan(3);
+      expect(stepped.textDefaults.minFontSize).toBe(3 * STEM_FIX_GROWTH);
+      expect(kind.prints(stepped)).toBe(true);
     }
   );
 });
