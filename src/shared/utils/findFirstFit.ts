@@ -23,6 +23,8 @@ export interface FirstFitOptions {
   /** A further check on a position that `canPlaceBin` accepts. */
   readonly accept?: (rect: FitRect) => boolean;
   readonly turn?: boolean;
+  /** With `turn` false, search the shape at this half turn in place of the shape as authored. */
+  readonly halfTurned?: boolean;
 }
 
 /**
@@ -37,7 +39,15 @@ export function findFirstFit(
   width: number,
   depth: number,
   height: HeightUnits,
-  { step = 1, linkedDesignId, cellMask, prefilter, accept, turn = true }: FirstFitOptions = {}
+  {
+    step = 1,
+    linkedDesignId,
+    cellMask,
+    prefilter,
+    accept,
+    turn = true,
+    halfTurned = false,
+  }: FirstFitOptions = {}
 ): FitRect | null {
   const sizes =
     width === depth || !turn
@@ -46,16 +56,16 @@ export function findFirstFit(
           { width, depth },
           { width: depth, depth: width },
         ];
-  const halves =
-    turn &&
-    cellMask !== undefined &&
-    canHalfTurn({
-      linkedDesignId,
-      pairId: undefined,
-      width: gridUnits(width),
-      depth: gridUnits(depth),
-      cellMask,
-    })
+  const halves = !turn
+    ? [halfTurned]
+    : cellMask !== undefined &&
+        canHalfTurn({
+          linkedDesignId,
+          pairId: undefined,
+          width: gridUnits(width),
+          depth: gridUnits(depth),
+          cellMask,
+        })
       ? [false, true]
       : [false];
   const orientations = halves.flatMap((halfTurned) =>

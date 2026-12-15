@@ -156,6 +156,19 @@ describe('nextFreeGhost', () => {
     expect(nextFreeGhost(turned, layout, LAYER, 1)).toBeNull();
   });
 
+  it('finds a spot where only the half-turned shape fits', () => {
+    // Half turned, the L leaves its front-left unit empty for the bin at 0,0.
+    const layout = layoutWith([bin(0, 0)], 2, 2);
+    const turned = placement({ ...ghost(1, 1, 2, 2), halfTurned: true }, { cellMask: L });
+    expect(nextFreeGhost(turned, layout, LAYER, 1)).toEqual({
+      ...ghost(0, 0, 2, 2),
+      halfTurned: true,
+    });
+    expect(
+      nextFreeGhost(placement(ghost(1, 1, 2, 2), { cellMask: L }), layout, LAYER, 1)
+    ).toBeNull();
+  });
+
   it('returns null when nothing is free', () => {
     const layout = layoutWith([bin(0, 0, 6, 4)]);
     expect(nextFreeGhost(placement(ghost(0, 0, 1, 1)), layout, LAYER, 1)).toBeNull();

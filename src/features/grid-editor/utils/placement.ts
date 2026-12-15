@@ -93,10 +93,7 @@ export function nextFreeGhost(
     linkedDesignId: request.designId,
     cellMask: request.cellMask,
     turn: false,
-    // The search checks the shape as authored; a half-turned ghost covers other cells.
-    accept: (rect) =>
-      checkGhost({ ...placement, ghost: { ...ghost, x: rect.x, y: rect.y } }, layout, layerId)
-        .valid,
+    halfTurned: ghost.halfTurned === true,
   });
   return fit === null ? null : { ...ghost, x: fit.x, y: fit.y };
 }
