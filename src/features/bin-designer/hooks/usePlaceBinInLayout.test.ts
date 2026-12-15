@@ -4,7 +4,8 @@ import { navigateToPlaceInLayout, usePlaceBinFromURL } from './usePlaceBinInLayo
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
-import { designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry, upsertRegistryEntry } from '../store/customBinRegistry';
 import type { SavedDesign } from '../types';
@@ -281,6 +282,57 @@ describe('usePlaceBinFromURL', () => {
     expect(bins[0].width).toBe(2);
     expect(bins[0].depth).toBe(5);
     expect(bins[0].layerId).not.toBe('__staging__');
+  });
+
+  it('half-turns a shaped design to fit around a bin in its empty cells', () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const L = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    registerLinkedSlantResolver((id) => {
+      const ref = loadRegistry().find((r) => r.id === id);
+      return ref ? { cellMask: ref.cellMask } : undefined;
+    });
+    upsertRegistryEntry({
+      id: designId('design-1'),
+      name: 'L Bin',
+      width: 2,
+      depth: 2,
+      height: 3,
+      cellMask: L,
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    });
+    const state = useLayoutStore.getState();
+    const layerId = state.layout.layers[0].id;
+    useLayoutStore.setState({
+      layout: {
+        ...state.layout,
+        drawer: { width: gridUnits(2), depth: gridUnits(2), height: heightUnits(12) },
+        bins: [
+          {
+            id: binId('front-left'),
+            layerId,
+            x: gridUnits(0),
+            y: gridUnits(0),
+            width: gridUnits(1),
+            depth: gridUnits(1),
+            height: heightUnits(3),
+            category: categoryId('cat'),
+            label: '',
+            notes: '',
+          },
+        ],
+      },
+    });
+
+    window.history.replaceState(null, '', '/?placeBin=2x2x3&placeDesignId=design-1');
+    renderHook(() => usePlaceBinFromURL());
+    registerLinkedSlantResolver(null);
+
+    const placed = useLayoutStore.getState().layout.bins.find((b) => b.id !== 'front-left');
+    expect(placed).toMatchObject({ layerId, x: 0, y: 0, halfTurned: true, cellMask: L });
   });
 
   it('falls back to staging when grid placement fails', () => {
