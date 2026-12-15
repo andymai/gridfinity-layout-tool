@@ -72,7 +72,7 @@ export const MAX_PREVIEW_LABEL_PLATES = 12;
  * so putting it first would preview tabs the build never cuts while hiding
  * the board's real plates.
  */
-function planPlateSeats(
+export function planPlateSeats(
   params: BinParams,
   dim: ReturnType<typeof deriveDimensions>
 ): PreviewPlateSeat[] {

@@ -7,7 +7,9 @@ import { otherCaptionRooms } from './captionRooms';
 import { planTypeStem } from './typeStemGuard';
 import { deriveDimensions } from './pipeline/context';
 import { computeFloorTextLayout } from './floorTextLayout';
-import { planLabelTextOverflow } from './labelTextFit';
+import { planLabelTextOverflow, plateFitOptions } from './labelTextFit';
+import { plateTextFits } from './labelPlateBuilder';
+import { planPlateSeats } from './labelPlateGenerator';
 import { lidElementCaption, lidTextElements, pocketCaption } from './captionHosts';
 import { lidTextHost } from './lidTextBuilder';
 import { fitTextSize } from './textBuilder';
@@ -82,6 +84,32 @@ const tight: Record<string, { design: BinParams; prints: (p: BinParams) => boole
       },
     },
     prints: (p) => planLabelTextOverflow(p).length === 0,
+  },
+  'board plate': {
+    design: {
+      ...walled,
+      base: { ...walled.base, solid: true },
+      cutouts: [
+        makeCutout({
+          x: 40,
+          y: 10,
+          width: 25,
+          depth: 20,
+          cutDepth: 8,
+          label: words(8),
+          labelMode: 'socket',
+          textAnchor: 'top',
+        }),
+      ],
+    },
+    prints: (p) => {
+      const seats = planPlateSeats(p, deriveDimensions(p, false));
+      const opts = plateFitOptions(p);
+      return (
+        seats.length > 0 &&
+        seats.every((seat) => plateTextFits({ widthU: seat.plateWidthU, text: seat.text }, opts))
+      );
+    },
   },
   floor: {
     design: { ...small, surfaceText: { walls: { front: 'AB' }, floorText: words(10) } },

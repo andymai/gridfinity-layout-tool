@@ -1,6 +1,7 @@
 /**
  * How much room each plate, floor, lid and pocket caption has, for the ones
- * that print now.
+ * that fit their host now. A builder can still skip one that fits, such as a
+ * pocket caption over a through-cut; its room only holds the step lower.
  *
  * These captions take their smallest size from the design's text style, as
  * the wall and tab captions do. The stroke fix raises that size for all of
@@ -18,7 +19,7 @@ import {
 } from './captionHosts';
 import { computeFloorTextLayout, floorTextHosts } from './floorTextLayout';
 import { plateTextHost } from './labelPlateBuilder';
-import { planLabelPlateSeats } from './labelTabBuilder';
+import { planPlateSeats } from './labelPlateGenerator';
 import { textRoomMm } from './labelTabRoom';
 import { plateFitOptions } from './labelTextFit';
 import { lidTextHost } from './lidTextBuilder';
@@ -32,24 +33,17 @@ export function otherCaptionRooms(params: BinParams, dim: BinDimensions): number
     if (host && fitTextSize(host) !== null) printed.push(host);
   };
 
-  if (params.label.enabled && params.label.mode === 'socket') {
-    const opts = plateFitOptions(params);
-    const seats = planLabelPlateSeats(
-      params,
-      dim.innerW,
-      dim.innerD,
-      dim.interiorHeight,
-      params.wallThickness
-    );
-    for (const seat of seats) {
-      if (seat.text.trim() === '') continue;
-      const spec = {
-        widthU: seat.plateWidthU,
-        text: seat.text,
-        ...(seat.icon ? { icon: seat.icon } : {}),
-      };
-      keep(plateTextHost(spec, opts));
-    }
+  // The plate generator's own seats: a shadow board's sockets print plates
+  // whether or not its label tabs are on.
+  const plateOpts = plateFitOptions(params);
+  for (const seat of planPlateSeats(params, dim)) {
+    if (seat.text.trim() === '') continue;
+    const spec = {
+      widthU: seat.plateWidthU,
+      text: seat.text,
+      ...(seat.icon ? { icon: seat.icon } : {}),
+    };
+    keep(plateTextHost(spec, plateOpts));
   }
 
   // Only a solid bin cuts pockets.
