@@ -236,9 +236,6 @@ export function LidMesh({
   } else {
     if (!geometry) return null;
 
-    // Distinct keys force unmount/remount across the multi<->single switch, for
-    // the same reason BinMesh does it: reusing one <mesh> lets R3F's prop-diff
-    // clobber the attached material array.
     const lidMeshNode = lidMaterials ? (
       <mesh key="lid-multi-color" geometry={geometry} material={lidMaterials} />
     ) : (

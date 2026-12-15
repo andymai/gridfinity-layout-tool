@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EXPLODE_GAP_MM, explodeOffsetMm } from './explodeOffset';
+import { EXPLODE_GAP_MM, explodeOffsetMm } from '@/features/bin-designer/utils/explodeOffset';
 
 describe('explodeOffsetMm', () => {
   it('spreads two pieces to -5 mm and +5 mm', () => {

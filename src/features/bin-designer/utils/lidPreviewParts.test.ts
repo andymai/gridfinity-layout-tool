@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planFlatPartSeams } from '@/shared/utils/flatPartSeams';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
 import { LID_FIT_CLEARANCE } from '@/features/bin-designer/types';
-import { lidPreviewParts } from './lidPreviewParts';
+import { lidPreviewParts } from '@/features/bin-designer/utils/lidPreviewParts';
 
 const GRID_MM = 42;
 const BED: DividerBedFit = { printBed: { widthMm: 256, depthMm: 256 }, nozzleSizeMm: 0.4 };

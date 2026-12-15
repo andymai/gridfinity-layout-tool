@@ -1,6 +1,6 @@
 import { planFlatPartSeams } from '@/shared/utils/flatPartSeams';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
-import { faceNormals, splitByPlane } from './lipSeamSplitter';
+import { faceNormals, splitByPlane } from '@/features/bin-designer/utils/lipSeamSplitter';
 
 export interface LidPreviewMesh {
   readonly vertices: Float32Array;
