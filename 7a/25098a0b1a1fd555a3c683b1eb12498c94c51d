@@ -1,0 +1,49 @@
+src/features/generation/worker/generators/captionRooms.ts
+  s_37d1e98be2413d::t_f8c3e9b4efe9cc 1-78
+  s_37d1e98be2413d::t_49980e38bd4181 79-81
+  s_37d1e98be2413d::t_e9b7daa3cdc25f 82-83
+src/features/generation/worker/generators/labelPlateBuilder.ts
+  s_37d1e98be2413d::t_09203de4a049cc 168-178
+  s_37d1e98be2413d::t_e954bd20b3c16c 57-62
+src/features/generation/worker/generators/lidTextBuilder.ts
+  s_37d1e98be2413d::t_d78152932cec8c 129-130,132,141-144
+  s_37d1e98be2413d::t_8e6105d5e65414 24,98-115
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_1302220045de99 33,107-108
+  s_37d1e98be2413d::t_c11016f5351df5 13
+src/features/generation/worker/generators/floorTextLayout.ts
+  s_37d1e98be2413d::t_c3df1503c1f2a0 39,270-278,280
+  s_37d1e98be2413d::t_f666e6deda95c0 279,320-348,351
+src/features/generation/worker/generators/captionHosts.ts
+  s_37d1e98be2413d::t_447fbd2b4b2da7 1-147
+src/features/generation/worker/generators/labelTextFit.ts
+  s_37d1e98be2413d::t_c9fc0ae0ceb31b 21,25-34,50
+src/features/generation/worker/generators/lidCutoutBuilder.ts
+  s_37d1e98be2413d::t_176b58feea7de9 264-292,294-298
+  s_37d1e98be2413d::t_ad73bb3f5a1a34 31
+  s_37d1e98be2413d::t_ad69613ace0d4d 257,260,263
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_37d1e98be2413d::t_4d5e001ae2efea 2497-2500
+  s_37d1e98be2413d::t_f48adceada8186 41,1857-1886
+  s_37d1e98be2413d::t_8c5ec39ff44d60 2522-2525,2532
+  s_37d1e98be2413d::t_1f0f6595b1011b 87-88
+  s_37d1e98be2413d::t_e290885cb3de68 1853-1856,2504,2511
+src/features/generation/worker/generators/captionRooms.test.ts
+  s_37d1e98be2413d::t_cfc49aeeea9b2f 1-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a25098a0b1a1fd555a3c683b1eb12498c94c51d",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
