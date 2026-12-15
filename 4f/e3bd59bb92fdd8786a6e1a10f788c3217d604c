@@ -1,0 +1,58 @@
+src/core/store/interaction.ts
+  s_c6f74ba3ee2837::t_9f1e3f4fcc7ace 2-8,10-11,37-48,51-64,76-78,97-101,118,138-139,141-145,150,157,159-177
+  s_c6f74ba3ee2837::t_064ac802d7d6e2 9,49-50
+  s_c6f74ba3ee2837::t_551688cac1c7ad 158
+src/shared/utils/rotation.ts
+  s_c6f74ba3ee2837::t_714cd2e17f1d1a 154-163
+  s_c6f74ba3ee2837::t_fa44ef4e1e1a94 153
+src/features/grid-editor/utils/placement.ts
+  s_c6f74ba3ee2837::t_125596fda264f5 103-118
+  s_c6f74ba3ee2837::t_f8f4c72d9155f2 2-6,8-80,102
+  s_c6f74ba3ee2837::t_09a1ec7485045d 1
+  s_c6f74ba3ee2837::t_a7e50da9f8a50f 7,81-101
+src/features/grid-editor/components/Grid/GhostBin/index.ts
+  s_c6f74ba3ee2837::t_a67ee08bd3dff7 2
+  s_c6f74ba3ee2837::t_5044c7d979a0cb 1
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.tsx
+  s_c6f74ba3ee2837::t_0aaeb9ca7b675d 5
+  s_c6f74ba3ee2837::t_15e45576e9b160 10-11
+src/features/grid-editor/components/Grid/GhostBin/ghostFrame.ts
+  s_c6f74ba3ee2837::t_a67ee08bd3dff7 1-19,24-56
+  s_c6f74ba3ee2837::t_551688cac1c7ad 20-23
+src/features/grid-editor/components/Grid/GhostBin/GhostBin.test.tsx
+  s_c6f74ba3ee2837::t_d34e6a3d8352d2 47-53,60-63
+  s_c6f74ba3ee2837::t_2ebe15aafb2f36 1-46,54-59,64-75
+src/core/store/interaction.test.ts
+  s_c6f74ba3ee2837::t_e4035f3bbea14e 5,212-258
+  s_c6f74ba3ee2837::t_3f8764a675efc3 259
+src/features/grid-editor/components/Grid/GhostBin/GhostBin.tsx
+  s_c6f74ba3ee2837::t_a67ee08bd3dff7 2,4-5
+  s_c6f74ba3ee2837::t_5044c7d979a0cb 3,6-47,54-90,98-103,105-137
+  s_c6f74ba3ee2837::t_a77f19383f0de0 1,48-53,91-97,104
+src/shared/utils/rotation.test.ts
+  s_c6f74ba3ee2837::t_e4562ceebc68b7 563
+  s_c6f74ba3ee2837::t_e8df6f50eb05d3 564-565
+  s_c6f74ba3ee2837::t_eb8a15129d43ba 3,537-562
+  s_c6f74ba3ee2837::t_7989c6ce9d8c0f 566-567
+src/features/grid-editor/utils/placement.test.ts
+  s_c6f74ba3ee2837::t_b71e614aaa5adc 1-5,14-64,68-70,74-76,83-87,89-125,127-161,181-182
+  s_c6f74ba3ee2837::t_e71511da0edd4a 65-67,71-73,77-82,88
+  s_c6f74ba3ee2837::t_7f4ccc4a7cdeb9 6-13,162-180
+  s_c6f74ba3ee2837::t_e4562ceebc68b7 126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4fe3bd59bb92fdd8786a6e1a10f788c3217d604c",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
