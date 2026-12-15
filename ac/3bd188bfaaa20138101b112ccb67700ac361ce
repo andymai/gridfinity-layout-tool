@@ -1,0 +1,31 @@
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_8ec6c00dbfc356 656-668
+apps/docs/designer/labels-and-text.md
+  s_37d1e98be2413d::t_740eb59cac3dba 101
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
+  s_37d1e98be2413d::t_89c7fc61705842 139-157
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
+  s_37d1e98be2413d::t_707099fcaca282 17,22,65-66,76-77,181-193,208-217
+src/features/generation/worker/generators/labelTabRoom.ts
+  s_37d1e98be2413d::t_f524624165ffa0 10,91,115,117-120
+src/features/generation/worker/generators/typeStemGuard.test.ts
+  s_37d1e98be2413d::t_2cd163b195ae2f 14-15,97-111
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_cce9f3e34dc83a 23,31,111-113,115-119,123-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ac3bd188bfaaa20138101b112ccb67700ac361ce",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
