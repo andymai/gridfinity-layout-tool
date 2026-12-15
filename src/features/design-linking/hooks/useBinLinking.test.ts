@@ -7,6 +7,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useBinLinking } from './useBinLinking';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
+import { clearDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLinkingStore } from '../store';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import * as CustomBinRegistry from '@/features/bin-designer/store/customBinRegistry';
@@ -14,7 +15,16 @@ import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import * as UseCustomBins from '@/features/bin-designer/hooks/useCustomBins';
 import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Bin, Layout } from '@/core/types';
-import { binId, designId, layerId, categoryId, gridUnits, heightUnits, mm } from '@/core/types';
+import {
+  binId,
+  designId,
+  layerId,
+  layoutId,
+  categoryId,
+  gridUnits,
+  heightUnits,
+  mm,
+} from '@/core/types';
 import type { BinParams } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 
@@ -262,6 +272,38 @@ describe('useBinLinking', () => {
       });
 
       expect(mockUpdateBin).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the trip back to the bin', () => {
+    const origin = () => useDesignOriginStore.getState().origin;
+
+    beforeEach(() => {
+      clearDesignOrigin();
+      setupStores([makeBin({ id: binId('bin-1') })]);
+      useLayoutStore.setState({ activeLayoutId: layoutId('kitchen') });
+    });
+
+    it('records the bin that opened its design', () => {
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.editLinkedDesign(designId('deep'), binId('bin-1')));
+      expect(origin()).toEqual({ layoutId: 'kitchen', binId: 'bin-1', designId: 'deep' });
+    });
+
+    it('records the bin that a new design is made for, before the design has an id', () => {
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.createDesignFromBin(binId('bin-1')));
+      expect(origin()).toEqual({ layoutId: 'kitchen', binId: 'bin-1', designId: null });
+    });
+
+    it('records nothing for a design opened with no bin, or from an unsaved layout', () => {
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.editLinkedDesign(designId('deep')));
+      expect(origin()).toBeNull();
+
+      useLayoutStore.setState({ activeLayoutId: null });
+      act(() => result.current.editLinkedDesign(designId('deep'), binId('bin-1')));
+      expect(origin()).toBeNull();
     });
   });
 

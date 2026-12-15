@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { Bin } from '@/features/grid-editor/components/Grid/Bin';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
+import { useBinPulseStore } from '@/core/store/binPulse';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
@@ -309,6 +310,42 @@ describe('Bin', () => {
       render(<Bin {...defaultProps} bin={bigBin} isGhost={true} />);
       // Ghost bins should not show dimensions text
       expect(screen.queryByText('4×4')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('design pulse', () => {
+    const pulses = (container: HTMLElement) => container.querySelectorAll('[data-bin-pulse]');
+
+    it('pulses only the bins that took a change', () => {
+      useBinPulseStore.setState({ pulsing: new Set([binId('other')]) });
+      const { container } = render(<Bin {...defaultProps} />);
+      expect(pulses(container)).toHaveLength(0);
+
+      useBinPulseStore.setState({ pulsing: new Set([defaultBin.id]) });
+      render(<Bin {...defaultProps} />, { container });
+      expect(pulses(container)).toHaveLength(1);
+    });
+
+    it('does not pulse a ghost', () => {
+      useBinPulseStore.setState({ pulsing: new Set([defaultBin.id]) });
+      const { container } = render(<Bin {...defaultProps} isGhost={true} />);
+      expect(pulses(container)).toHaveLength(0);
+    });
+
+    it('pulses a shaped bin inside its shape', () => {
+      useBinPulseStore.setState({ pulsing: new Set([defaultBin.id]) });
+      const shaped = {
+        ...defaultBin,
+        cellMask: {
+          cols: 4,
+          rows: 4,
+          cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+        },
+      };
+      const { container } = render(<Bin {...defaultProps} bin={shaped} />);
+      const [pulse] = pulses(container);
+      expect(pulses(container)).toHaveLength(1);
+      expect((pulse as HTMLElement).style.clipPath).toContain('#bin-shape-');
     });
   });
 

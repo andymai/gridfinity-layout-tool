@@ -1002,6 +1002,25 @@ input[type='range']:hover::-moz-range-thumb {
   animation: settleIn var(--transition-spring) forwards;
 }
 
+/* A bin that took a change from its design glows once. BIN_PULSE_MS matches.
+   The wash shows on dark and saturated bins, the ring on light ones. */
+@keyframes binPulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.animate-bin-pulse {
+  background-color: rgb(255 255 255 / 0.4);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+  opacity: 0;
+  animation: binPulse 1.2s var(--ease-out-quart);
+}
+
 /* Bento: a compartment that just landed settles into place, matching the drop
    feedback layout bins get. transform-box/transform-origin are required — an
    SVG transform is otherwise measured from the viewport origin, so the rect

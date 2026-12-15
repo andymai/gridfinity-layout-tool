@@ -5,7 +5,7 @@ import { binId } from '@/core/types';
 import type { BinId } from '@/core/types';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { parseLayoutFromURL } from '@/shared/utils/url';
-import { useFocusBin } from './useFocusBin';
+import { useFocusBin } from '@/shared/hooks/useFocusBin';
 
 interface BinLink {
   readonly layoutId: string;

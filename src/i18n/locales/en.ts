@@ -4957,6 +4957,7 @@ const en: Record<string, string> = {
   'binDesigner.columns': 'Columns',
   'binDesigner.compartments': 'compartments',
   'binDesigner.designName': 'Design name',
+  'binDesigner.backToLayout': 'Back to {name}',
   'binDesigner.designs': 'Designs',
   'binDesigner.dismissTouchHints': 'Dismiss touch hints',
   'binDesigner.downloadFormat': 'Download {format}',
@@ -6717,8 +6718,8 @@ const en: Record<string, string> = {
   'designLinking.toast.exportFailed': 'Failed to export bin design',
   'designLinking.toast.deleted': 'Deleted "{name}"',
   'designLinking.toast.deleteFailed': 'Failed to delete bin design',
-  'designLinking.toast.autoSynced_one': 'Auto-synced {count} bin from design',
-  'designLinking.toast.autoSynced_other': 'Auto-synced {count} bins from design',
+  'designLinking.toast.updatedFrom_one': 'Updated {count} bin from "{name}"',
+  'designLinking.toast.updatedFrom_other': 'Updated {count} bins from "{name}"',
   'designLinking.toast.designUpdated': 'Updated design "{name}"',
   'designLinking.toast.designUpdateFailed': 'Failed to update linked design',
   'designLinking.toast.resizePastSizeLimit':

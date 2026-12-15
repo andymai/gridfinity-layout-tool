@@ -28,6 +28,7 @@ import {
   registryKnifeRestFields,
 } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
+import { claimDesignOrigin } from '@/core/store/designOrigin';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import { withSyncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
@@ -241,6 +242,7 @@ export function useCreateFromBin(): void {
       if (isOk(result)) {
         const design = result.value;
 
+        claimDesignOrigin(binId(urlParams.linkBin), design.id);
         // Set currentDesignId so auto-save works for subsequent changes
         useDesignerStore.getState().setCurrentDesignId(design.id);
         setActiveDesignId(design.id);

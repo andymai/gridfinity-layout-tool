@@ -1,6 +1,7 @@
 import { memo, useState, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useInteractionStore, useSettingsStore } from '@/core/store';
+import { useBinPulsing } from '@/core/store/binPulse';
 import { useResponsive } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
 import { getCellSizeY, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
@@ -125,6 +126,7 @@ function BinComponent({
   );
   const restingHeight = formatHeightUnits(restingZ);
   const slantSide = useLayoutStore((s) => (isGhost ? null : placedSlant(bin, s.layout)?.plan.side));
+  const pulsing = useBinPulsing(bin.id) && !isGhost;
   const slantNeedsAttention = useLayoutStore(
     (state) => !isGhost && getSlantIssues(state.layout, riseKey).has(bin.id)
   );
@@ -474,6 +476,14 @@ function BinComponent({
           strokeWidth={shapeStroke.width}
           glow={shapeStroke.glow}
           interactive={!isGhost && !isBeingDragged}
+          pulse={pulsing}
+        />
+      )}
+      {pulsing && !shape && (
+        <div
+          aria-hidden="true"
+          data-bin-pulse
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] animate-bin-pulse"
         />
       )}
 

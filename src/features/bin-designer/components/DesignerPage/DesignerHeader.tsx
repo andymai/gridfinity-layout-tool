@@ -20,6 +20,7 @@ import { useTranslation } from '@/i18n';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { LayoutDesignSwitch } from '../LayoutDesignSwitch';
 import { AddToLayoutButton } from '../AddToLayoutButton';
+import { BackToLayoutButton } from '../BackToLayoutButton';
 import type { DesignNameEditor } from './useDesignNameEditor';
 
 /** Platform modifier key for keyboard shortcut hints */
@@ -134,6 +135,8 @@ export function DesignerHeader({
         <>
           <div className="flex items-center gap-3 min-w-0">
             <ToolSwitcher labelsFromXl />
+
+            <BackToLayoutButton />
 
             {/* Design name (click to rename inline) */}
             {isEditingName ? (
@@ -296,6 +299,7 @@ export function DesignerHeader({
         /* ---- Mobile/Tablet action bar ---- */
         <>
           <ToolSwitcher compact iconOnly />
+          {!isMobile && <BackToLayoutButton compact />}
 
           {/* Design name - center, tap opens design list, long-press/context-menu renames */}
           {isEditingName ? (

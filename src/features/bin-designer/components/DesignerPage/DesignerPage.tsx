@@ -39,6 +39,7 @@ import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useCallback, useEffect } from 'react';
+import { useDesignOriginTracking } from '../../hooks/useDesignOriginTracking';
 import { DesignerHeader } from './DesignerHeader';
 import { DesignerQuickstartCard } from './DesignerQuickstartCard';
 import { FirstVisitChooser } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
@@ -129,6 +130,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   const hasEdited = useDesignerStore((s) => s.history.past.length > 0);
   const { navigateToPlanner } = useDesignerRouting();
   const { navigateToBaseplate } = useBaseplateRouting();
+  useDesignOriginTracking();
 
   const handleChoose = useCallback(
     (choice: FirstVisitChoice) => {

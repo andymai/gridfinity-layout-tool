@@ -3,7 +3,7 @@ import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import { PRE_RANKED_VALUE_PREFIX } from '@/shared/utils/commandPaletteFilter';
 import { useFindBins } from '../../hooks/useFindBins';
-import { useFocusBin } from '../../hooks/useFocusBin';
+import { useFocusBin } from '@/shared/hooks/useFocusBin';
 
 const PATH_SEPARATOR = ' › ';
 

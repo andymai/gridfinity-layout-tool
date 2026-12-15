@@ -7,6 +7,7 @@
 
 import { useCallback } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
+import { setDesignOrigin } from '@/core/store/designOrigin';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useShallow } from 'zustand/react/shallow';
@@ -70,6 +71,11 @@ interface UseBinLinkingReturn {
 /**
  * Hook providing all bin-design linking operations.
  */
+function leaveFromBin(binId: BinId, designId: DesignId | null): void {
+  const { activeLayoutId } = useLayoutStore.getState();
+  if (activeLayoutId !== null) setDesignOrigin({ layoutId: activeLayoutId, binId, designId });
+}
+
 export function useBinLinking(): UseBinLinkingReturn {
   const t = useTranslation();
   const layout = useLayoutStore(useShallow((state) => state.layout));
@@ -133,6 +139,7 @@ export function useBinLinking(): UseBinLinkingReturn {
 
   // Navigate to designer to edit a design
   const editLinkedDesign = useCallback((designId: DesignId, fromBinId?: BinId) => {
+    if (fromBinId !== undefined) leaveFromBin(fromBinId, designId);
     window.history.pushState({ designId }, '', buildDesignerUrl(designId, fromBinId));
     dispatchSyntheticPopstate();
   }, []);
@@ -294,6 +301,7 @@ export function useBinLinking(): UseBinLinkingReturn {
         );
       }
 
+      leaveFromBin(binId, null);
       window.history.pushState(null, '', `/designer?${params.toString()}`);
       dispatchSyntheticPopstate();
     },

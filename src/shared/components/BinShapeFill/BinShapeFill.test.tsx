@@ -45,4 +45,15 @@ describe('BinShapeFill', () => {
     );
     expect(screen.getByTestId('bin-shape-fill').style.pointerEvents).toBe('none');
   });
+
+  it('pulses inside the shape only', () => {
+    if (!shape) throw new Error('expected a shape');
+    const props = { shape, color: '#ff0000', stroke: '#000', strokeWidth: 1, interactive: true };
+    const { container, rerender } = render(<BinShapeFill {...props} />);
+    expect(container.querySelector('[data-bin-pulse]')).toBeNull();
+
+    rerender(<BinShapeFill {...props} pulse />);
+    const pulse = container.querySelector<HTMLElement>('[data-bin-pulse]');
+    expect(pulse?.style.clipPath).toBe(screen.getByTestId('bin-shape-fill').style.clipPath);
+  });
 });
