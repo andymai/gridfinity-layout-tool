@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, CheckboxRow, IconButton, cn } from '@/design-system';
 import { ChevronDownIcon, XIcon } from '@/design-system/Icon';
-import { useGapFitStore } from '@/core/store/gapFit';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -218,12 +217,8 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
       ? filters.author.name
       : t('community.gallery.authorFallback');
 
-  // Clearing the gap ends the whole fits-gap context, core handoff included:
-  // browsing returns to normal and the detail view's "Place in layout" action
-  // disappears with it.
   const clearFitsGap = () => {
     setFitsGapContext(null);
-    useGapFitStore.getState().clear();
   };
 
   const viewingRow = (label: string, ariaLabel: string, onClear: () => void, testId: string) => (

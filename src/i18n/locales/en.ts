@@ -6382,13 +6382,6 @@ const en: Record<string, string> = {
   'community.detail.editOriginalMissing':
     'No local copy of this design was found on this device. Creating a new design from the published version instead.',
   'community.detail.editOriginalFailed': "Couldn't open the original design.",
-  'community.detail.placeInLayout': 'Place in layout',
-  'community.detail.openInDesigner': 'Open in designer',
-  'community.detail.placedInLayout': 'Placed in your layout.',
-  'community.detail.placeNoFit': "This design doesn't fit the selected gap.",
-  'community.detail.placeFailed': "Couldn't place this design in the layout.",
-  'community.detail.placeFailedCopySaved':
-    "Couldn't place this design, but a copy was saved to your library.",
   'community.detail.report': 'Report',
   'community.detail.moreActions': 'More actions',
   'community.detail.similarTitle': 'Similar designs',

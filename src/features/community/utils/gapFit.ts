@@ -47,8 +47,6 @@ export function gapFitVerdict(
   const upright = dims.width <= context.widthMax && dims.depth <= context.depthMax;
   if (upright) return 'fits';
 
-  // Placement probes both orientations (placeCommunityDesignInLayout), so a
-  // 1x3 design does fit a 3x1 gap and saying otherwise would be wrong.
   const rotated = dims.depth <= context.widthMax && dims.width <= context.depthMax;
   return rotated ? 'fits-rotated' : 'too-large';
 }

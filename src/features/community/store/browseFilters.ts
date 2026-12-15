@@ -33,11 +33,6 @@ export interface FitsGapContext {
   readonly widthMax: number;
   readonly depthMax: number;
   readonly maxHeight: number | null;
-  /**
-   * The layout's mm-per-unit scales, mirrored from the gapFit handoff:
-   * placement hard-rejects scale mismatches, so the gap filter must exclude
-   * cards the placement path could never place.
-   */
   readonly gridUnitMm: number;
   readonly gridUnitMmY: number;
   readonly heightUnitMm: number;

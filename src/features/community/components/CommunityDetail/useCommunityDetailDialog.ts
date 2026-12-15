@@ -6,7 +6,6 @@ import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import { useCommunityDetailStore } from '@/core/store/communityDetail';
 import type { CommunityDetailRequest } from '@/core/store/communityDetail';
-import { useGapFitStore } from '@/core/store/gapFit';
 import { useToastStore } from '@/core/store/toast';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -31,7 +30,7 @@ type DetailPhase = 'loading' | 'ready' | 'gone' | 'error';
 /** Stable empty reference so the media memo does not churn every render. */
 const EMPTY_PRINTS: readonly CommunityPrint[] = [];
 
-type BusyAction = 'remix' | 'edit' | 'duplicate' | 'place' | null;
+type BusyAction = 'remix' | 'edit' | 'duplicate' | null;
 
 /** Detail-payload stats fallback for designs the capped browse index lacks. */
 interface DetailStats {
@@ -57,7 +56,6 @@ export function useCommunityDetailDialog({
   onRequestCloseGallery,
   onRemixDesign,
   onEditOriginal,
-  onPlaceInLayout,
   surface = 'tab',
 }: CommunityDetailDialogProps) {
   const t = useTranslation();
@@ -328,42 +326,6 @@ export function useCommunityDetailDialog({
     }
   }, [addToast, busy, design, onEditOriginal, runDuplicate, switchToDesignerAndClose, t]);
 
-  // Fits-gap context: active only while the layout editor's handoff is live
-  // AND the host wired the placement bridge (the /community route does not).
-  const gapConstraintActive = useGapFitStore((s) => s.constraint !== null);
-  const placeAvailable = gapConstraintActive && onPlaceInLayout !== undefined;
-
-  const handlePlaceInLayout = useCallback(async () => {
-    if (design === null || busy !== null || onPlaceInLayout === undefined) return;
-    setBusy('place');
-    try {
-      const outcome = await onPlaceInLayout(design);
-      if (outcome === 'placed') {
-        trackEvent('community_place_in_layout');
-        addToast(t('community.detail.placedInLayout'), 'success');
-        // Stay on the layout canvas with the placed bin selected: close both
-        // the detail and the whole gallery, but never switch-to-designer.
-        close();
-        onRequestCloseGallery();
-        return;
-      }
-      if (outcome === 'no-fit') {
-        // Gallery and detail stay open so the user can pick another design.
-        addToast(t('community.detail.placeNoFit'), 'error');
-        return;
-      }
-      if (outcome === 'error-copy-saved') {
-        // The remix copy was already saved before placement failed; the
-        // message must own that side effect.
-        addToast(t('community.detail.placeFailedCopySaved'), 'error');
-        return;
-      }
-      addToast(t('community.detail.placeFailed'), 'error');
-    } finally {
-      setBusy(null);
-    }
-  }, [addToast, busy, close, design, onPlaceInLayout, onRequestCloseGallery, t]);
-
   // The caller's own print decides whether the CTA posts or edits. The list
   // response carries it even when it is not on the first page, so this is one
   // request rather than a walk.
@@ -504,8 +466,6 @@ export function useCommunityDetailDialog({
     handleRemix,
     handleDuplicate,
     handleEditOriginal,
-    placeAvailable,
-    handlePlaceInLayout,
     myPrint,
     printSummary,
     images,

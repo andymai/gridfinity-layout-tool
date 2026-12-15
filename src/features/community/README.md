@@ -108,7 +108,7 @@ Swapping `og:image` also strips the shell's `og:image:width`/`height`: those des
 
   **The grid's scroll offset is banked on scroll, not when the overlay opens.** Opening it collapses the grid's scroll height, and the browser clamps the offset to 0 as a native consequence — there is no assignment to intercept, and by the time an effect runs the offset is already gone. `CommunityGalleryTab` therefore records it from the grid's own `onScroll`, and only while no detail is open, since the clamp fires a scroll event of its own that would otherwise bank the 0 over it. Desktop streams the GLB immediately; mobile is deliberately tap-to-load ("View in 3D") to spare cellular data, a planned deviation from always-instant 3D.
 
-  **The design-acting buttons live in the rail, not the dialog footer.** Remix, Place in layout and Edit original sit under the author line, beside the design they act on. The footer keeps what acts on the _record_ rather than on the decision: share, report, and the owner's Duplicate as new.
+  **The design-acting buttons live in the rail, not the dialog footer.** Remix and Edit original sit under the author line, beside the design they act on. The footer keeps what acts on the _record_ rather than on the decision: share, report, and the owner's Duplicate as new.
 
 - `utils/displayName.ts`: explicit localStorage persistence of the chosen public display name (this repo has no zustand persist middleware).
 - `@/shared/utils/communityPendingAction`: sessionStorage stash of a pending publish intent (plus form draft) across the OAuth redirect. Lives in shared, not here, because the designer reads it on mount to resume the flow (the callback always lands on `/`).
@@ -185,8 +185,8 @@ Zoom is deliberately fit-to-screen only: `printPhoto.ts` caps uploads at 1200px,
 
 It encodes three things that are easy to get wrong:
 
-- **Rotation counts.** Placement probes both orientations, so a 2x3 design does fit a 3x2 gap. The verdict distinguishes `fits` from `fits-rotated` so the detail can say which.
-- **Scale is checked first.** Comparing footprints across different `gridUnitMm` compares numbers that do not mean the same thing, and placement hard-rejects the mismatch anyway.
+- **Rotation counts.** A 2x3 design does fit a 3x2 gap turned. The verdict distinguishes `fits` from `fits-rotated` so the detail can say which.
+- **Scale is checked first.** Comparing footprints across different `gridUnitMm` compares numbers that do not mean the same thing.
 - **Height is checked before footprint**, so a design that fails both reports the ceiling as the reason.
 
 An explicit toolbar bound overrides the corresponding gap dimension while keeping the rest of the context (notably the grid scale), so precedence stays one comparison rather than two competing ones.

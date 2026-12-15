@@ -2,7 +2,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { useGapFitStore } from '@/core/store/gapFit';
 import type { CommunityCard } from '@/shared/types/community';
 import { INITIAL_BROWSE_STATE, useBrowseStore } from '../../store/browseStore';
 import { FilterPanel } from './FilterPanel';
@@ -55,7 +54,6 @@ function signIn(): void {
 
 beforeEach(() => {
   useBrowseStore.setState({ ...INITIAL_BROWSE_STATE, items: ITEMS });
-  useGapFitStore.setState({ constraint: null });
   useSessionStore.setState({ status: 'anonymous', user: null });
   // The folded-section preference outlives a render, so a leftover from an
   // earlier case would decide the next one's starting state.
@@ -177,7 +175,7 @@ describe('FilterPanel viewing context', () => {
     expect(useBrowseStore.getState().filters.author).toBeNull();
   });
 
-  it('clears the gap context out of both stores', () => {
+  it('clears the gap context', () => {
     useBrowseStore.getState().setFitsGapContext({
       widthMax: 2,
       depthMax: 3,
@@ -190,7 +188,6 @@ describe('FilterPanel viewing context', () => {
     expect(screen.getByTestId('community-viewing-fits-gap')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'community.gallery.clearFitsGap' }));
     expect(useBrowseStore.getState().fitsGapContext).toBeNull();
-    expect(useGapFitStore.getState().constraint).toBeNull();
   });
 });
 
