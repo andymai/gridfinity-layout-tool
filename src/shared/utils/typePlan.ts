@@ -609,3 +609,9 @@ export function planMinStemMm(plan: TypeBlockPlan, measurer: TypeMeasurer): numb
 export function minPrintableStemMm(nozzleSizeMm: number): number {
   return 2 * nozzleSizeMm;
 }
+
+/**
+ * How much the stroke fix grows the type, or a tab's room for it, when neither a
+ * heavier cut nor open tracking is available.
+ */
+export const STEM_FIX_GROWTH = 1.5;

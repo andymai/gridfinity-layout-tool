@@ -47,6 +47,92 @@ const params = (over: Partial<BinParams> = {}): BinParams => ({
   ...over,
 });
 
+describe('planLabelTextOverflow on a tab too short for the smallest size', () => {
+  // The size step of the stroke fix once set the smallest size to 1.5 x the
+  // fixed size: 6 mm became 9 mm, which no line fits on an 8 mm tab.
+  const tall = (depth: number): BinParams =>
+    params({
+      width: 2,
+      depth: 2,
+      height: 6,
+      compartments: {
+        cols: 2,
+        rows: 1,
+        thickness: 1.2,
+        cells: [0, 1],
+        compartmentTexts: ['M4', 'A'],
+      },
+      textDefaults: {
+        ...DEFAULT_TEXT_STYLE_DEFAULTS,
+        sizeMode: 'fixed',
+        fixedSize: 9,
+        minFontSize: 9,
+      },
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth },
+    });
+
+  it('says the tab is too short, and names the depth that holds each caption', () => {
+    const overflow = planLabelTextOverflow(tall(8));
+    expect(overflow.map((o) => o.index)).toEqual([0, 1]);
+    for (const o of overflow) {
+      expect(o.tooShort).toBe(true);
+      expect(o.fitsAtDepthMm).toBeGreaterThan(8);
+    }
+  });
+
+  it('names a depth at which the caption then fits', () => {
+    const depth = planLabelTextOverflow(tall(8))[0]?.fitsAtDepthMm ?? 0;
+    expect(planLabelTextOverflow(tall(depth)).map((o) => o.index)).not.toContain(0);
+    expect(planLabelTextOverflow(tall(depth - 1)).map((o) => o.index)).toContain(0);
+  });
+
+  it('never offers a depth that drops the tab of a shallower compartment', () => {
+    // Compartment 1 needs a 14 mm tab. Compartment 0 is a third of the bin deep.
+    const unequal = (depth: number) =>
+      planLabelTextOverflow(
+        params({
+          width: 2,
+          depth,
+          height: 6,
+          compartments: {
+            cols: 1,
+            rows: 3,
+            thickness: 1.2,
+            cells: [0, 1, 1],
+            compartmentTexts: ['', 'A'],
+          },
+          textDefaults: {
+            ...DEFAULT_TEXT_STYLE_DEFAULTS,
+            sizeMode: 'fixed',
+            fixedSize: 9,
+            minFontSize: 9,
+          },
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+        })
+      );
+    expect(unequal(1.5)).toEqual([
+      { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 14 },
+    ]);
+    expect(unequal(1)).toEqual([{ scope: 'compartment', index: 1, tooShort: true }]);
+  });
+
+  it('does not call a caption too short when only its width is the problem', () => {
+    const [overflow] = planLabelTextOverflow(
+      params({
+        compartments: {
+          cols: 2,
+          rows: 1,
+          thickness: 1.2,
+          cells: [0, 1],
+          compartmentTexts: ['M3', 'PHILLIPSPANHEADSTAINLESS114'],
+        },
+      })
+    );
+    expect(overflow?.tooShort).toBeUndefined();
+    expect(overflow?.fitsAtDepthMm).toBeUndefined();
+  });
+});
+
 describe('planLabelTextOverflow', () => {
   it('reports nothing when labels are disabled', () => {
     expect(
@@ -96,7 +182,9 @@ describe('planLabelTextOverflow', () => {
         })
       );
     expect(shallow(false)).toEqual([]);
-    expect(shallow(true)).toEqual([{ scope: 'compartment', index: 0 }]);
+    expect(shallow(true)).toEqual([
+      { scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 8 },
+    ]);
   });
 
   it('reports a caption that fits the shelf on the divider but not the one under the lip', () => {
@@ -115,9 +203,10 @@ describe('planLabelTextOverflow', () => {
           label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 7, edges },
         })
       );
+    const underLip = [{ scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 8 }];
     expect(twoRows('back')).toEqual([]);
-    expect(twoRows('front')).toEqual([{ scope: 'compartment', index: 0 }]);
-    expect(twoRows('both')).toEqual([{ scope: 'compartment', index: 0 }]);
+    expect(twoRows('front')).toEqual(underLip);
+    expect(twoRows('both')).toEqual(underLip);
   });
 
   it('does not report a caption that wraps to fit, which used to print blank', () => {

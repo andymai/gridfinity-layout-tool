@@ -98,7 +98,7 @@ Below the presets are a preview of your own caption, the <Ui k="binDesigner.text
 - **<Ui k="binDesigner.type.margin" />:** the space between the text and the edge of its surface, from 0 to 12 mm. At an edge or a corner position, the text sits at this inset, so text on many bins lines up.
 - **<Ui k="binDesigner.type.depth" />** and **<Ui k="binDesigner.type.profile" />:** <Ui k="binDesigner.type.profile.drafted" /> slopes the sides of each letter by the <Ui k="binDesigner.type.draftAngle" />, from 3 to 30 degrees. An engraving then catches a shadow, and raised text gets a wider base.
 
-If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />.
+If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />. When a tab caption already fills its tab, larger text can't fit, so the fix makes the tabs deeper.
 
 The <Ui k="binDesigner.tabTextGroup" /> group in the label section sets only a maximum size for label tabs. Their finish and depth come from the <Ui k="binDesigner.type.sharedLook" /> section. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
 
@@ -162,6 +162,10 @@ One design for many bins? If the design has only one caption, leave that caption
 Click <Ui k="binDesigner.labelTextWidenTabs" /> under the row, or make the text shorter. In narrow compartments, <Ui k="binDesigner.labelTextPerRow" /> gives each row one full-width tab.
 
 Each caption must print at a size that you can read. A long caption on a narrow tab can't, so its row shows a warning.
+
+### A tab is too short for its caption
+
+The row says <Ui k="binDesigner.labelTextTooShort" /> when one line of text can't fit on the tab, however short the caption. Click the button under the row to make the tabs deeper. It picks the smallest depth that holds every caption. A preset in <Ui k="binDesigner.type.sharedLook" /> also sets the smallest text size back to its default.
 
 ### You can't turn on label tabs
 

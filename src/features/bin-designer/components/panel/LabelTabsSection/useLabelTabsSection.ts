@@ -19,10 +19,15 @@ import {
 } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
-import { labelShelfCollarMm, labelShelfCollarRoomMm } from '@/shared/utils/labelTabPlan';
+import {
+  labelShelfCollarMm,
+  labelShelfCollarRoomMm,
+  tabDepthPatch,
+} from '@/shared/utils/labelTabPlan';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 import { getCompartmentBounds, getCompartmentReadingOrder } from '../../../utils/compartments';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
+import type { LabelTextOverflow } from '@/shared/types/generation';
 import type {
   LabelTabAlignment,
   LabelTabEdges,
@@ -640,14 +645,41 @@ export function useLabelTabsSection() {
   // Matched on SCOPE as well as index: the report is compartment-indexed by
   // default and row-indexed when the tabs span rows, so keying on index alone
   // would let a report from one scheme light up an entry in the other.
-  const overflowIndices = useMemo(() => {
+  const overflowByIndex = useMemo(() => {
     const wanted = spanning ? 'row' : 'compartment';
-    const set = new Set<number>();
+    const map = new Map<number, LabelTextOverflow>();
     for (const o of labelTextOverflow ?? []) {
-      if (o.scope === wanted) set.add(o.index);
+      if (o.scope === wanted) map.set(o.index, o);
     }
-    return set;
+    return map;
   }, [labelTextOverflow, spanning]);
+
+  // One depth for every caption a deeper tab holds: the depth is shared, and a
+  // deeper tab only adds room, so the deepest of them holds the rest too.
+  const deeperTabsMm = useMemo(() => {
+    const depths = [...overflowByIndex.values()].flatMap((o) =>
+      o.fitsAtDepthMm === undefined ? [] : [o.fitsAtDepthMm]
+    );
+    if (depths.length === 0) return undefined;
+    const depth = Math.max(...depths);
+    // A report from a build of an earlier depth must not offer a shallower one.
+    return depth > label.depth && depth <= tabDepthMax ? depth : undefined;
+  }, [overflowByIndex, tabDepthMax, label.depth]);
+
+  const rowOverflow = useCallback(
+    (index: number) => {
+      const o = overflowByIndex.get(index);
+      if (!o) return { overflows: false };
+      return {
+        overflows: true,
+        ...(o.tooShort ? { tooShort: true } : {}),
+        ...(o.fitsAtDepthMm !== undefined && deeperTabsMm !== undefined
+          ? { fitsDeeper: true }
+          : {}),
+      };
+    },
+    [overflowByIndex, deeperTabsMm]
+  );
 
   // One row per compartment carrying EVERYTHING about that compartment's label.
   // Text and plate hardware were two lists over the same compartments, in
@@ -659,7 +691,7 @@ export function useLabelTabsSection() {
         index: r.row,
         displayNumber: r.row + 1,
         value: r.value,
-        overflows: overflowIndices.has(r.row),
+        ...rowOverflow(r.row),
       }));
     }
     const plateById = new Map(plateWidthRows.map((p) => [p.id, p]));
@@ -669,7 +701,7 @@ export function useLabelTabsSection() {
         index: r.id,
         displayNumber: r.displayNumber,
         value: r.value,
-        overflows: overflowIndices.has(r.id),
+        ...rowOverflow(r.id),
         ...(plate
           ? {
               plate: {
@@ -682,7 +714,7 @@ export function useLabelTabsSection() {
           : {}),
       };
     });
-  }, [spanning, rowTextRows, compartmentTextRows, overflowIndices, plateWidthRows]);
+  }, [spanning, rowTextRows, compartmentTextRows, rowOverflow, plateWidthRows]);
 
   const commitText = spanning ? setLabelRowText : setCompartmentText;
 
@@ -735,6 +767,10 @@ export function useLabelTabsSection() {
     [updateLabel]
   );
 
+  const deepenTabs = useCallback(() => {
+    if (deeperTabsMm !== undefined) updateLabel(tabDepthPatch(label, deeperTabsMm));
+  }, [deeperTabsMm, label, updateLabel]);
+
   // Warnings carry the group that owns their control so the section can render
   // them at top level while that group is collapsed. Progressive disclosure
   // hides options; it must never hide an active problem, and both of these
@@ -778,6 +814,7 @@ export function useLabelTabsSection() {
       spanning,
       textRows,
       canWidenTabs,
+      deeperTabsMm,
       warnings,
       binNameSuggestion,
       layoutLabelFillsBlank,
@@ -835,6 +872,7 @@ export function useLabelTabsSection() {
       commitText,
       clearAllText,
       widenTabs,
+      deepenTabs,
       setLabelFocusCompartmentId,
       pickLabelOnGrid,
       applyBinNameSuggestion,

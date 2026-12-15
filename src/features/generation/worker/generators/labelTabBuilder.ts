@@ -48,6 +48,7 @@ import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
 import { sketch } from './meshUtils';
 import { buildFilletProfile } from './filletProfile';
 import { buildTextSolid, fitTextSize } from './textBuilder';
+import { deeperTabDepthsMm, tooShortForLine } from './labelTabRoom';
 import type { LabelTextOverflow } from '../../bridge/types';
 export {
   planSpanningDividerClips,
@@ -288,20 +289,41 @@ export function planTabTextOverflow(
   // can hide more of one shelf, so each is fitted and the compartment reported once.
   const reported = new Set<number>();
   const overflows: LabelTextOverflow[] = [];
+  const short: number[] = [];
   for (const planned of plannedRows) {
     for (const slot of planned.slots) {
       if (!slot.text.trim() || reported.has(slot.cellId)) continue;
-      const fitted = fitTextSize({
+      const host = {
         text: slot.text,
         style,
         availW: slot.tabWidth,
         availD: dims.tabDepth - planned.textInset,
-      });
-      if (fitted !== null) continue;
+      };
+      if (fitTextSize(host) !== null) continue;
       reported.add(slot.cellId);
-      overflows.push({ scope, index: slot.cellId });
+      if (tooShortForLine(host)) short.push(slot.cellId);
+      else overflows.push({ scope, index: slot.cellId });
     }
   }
+  if (short.length === 0) return overflows;
+
+  const deeper = deeperTabDepthsMm(
+    params,
+    { innerW, innerD, wallHeight, wallThickness },
+    short,
+    (slot, availD) =>
+      fitTextSize({ text: slot.text, style, availW: slot.tabWidth, availD }) !== null
+  );
+  for (const index of short) {
+    const fitsAtDepthMm = deeper.get(index);
+    overflows.push({
+      scope,
+      index,
+      tooShort: true,
+      ...(fitsAtDepthMm === undefined ? {} : { fitsAtDepthMm }),
+    });
+  }
+  overflows.sort((a, b) => a.index - b.index);
   return overflows;
 }
 

@@ -313,6 +313,9 @@ export const LABEL_TAB_LIP_HEIGHT_DEFAULT_MM = 1;
 export const LABEL_TAB_LIP_HEIGHT_MIN_MM = 0.4;
 export const LABEL_TAB_LIP_HEIGHT_MAX_MM = 5;
 
+/** Deepest label tab the designer offers; the worker searches no deeper. */
+export const LABEL_TAB_DEPTH_MAX_MM = 50;
+
 /** Label-tab config fields the shelf-plane resolvers need (structural
  * subset of `LabelTabConfig`, kept inline so this shared module doesn't
  * depend on feature types). */

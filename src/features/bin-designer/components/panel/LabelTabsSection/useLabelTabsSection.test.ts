@@ -9,6 +9,7 @@ import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designe
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { LABEL_SOCKET_STACK_RELIEF_MM } from '@/shared/constants/labelPlates';
 import en from '@/i18n/locales/en';
+import type { LabelTextOverflow } from '@/shared/types/generation';
 
 /**
  * Default 3u lipped socketed bin's interior ceiling: wall (3×7 − SOCKET_HEIGHT)
@@ -1043,10 +1044,7 @@ describe('useLabelTabsSection', () => {
   });
 
   describe('overflow report scoping', () => {
-    const withOverflow = (
-      overflow: { scope: 'compartment' | 'row'; index: number }[],
-      span = false
-    ) => {
+    const withOverflow = (overflow: LabelTextOverflow[], span = false) => {
       useDesignerStore.setState((prev) => ({
         params: {
           ...prev.params,
@@ -1071,6 +1069,36 @@ describe('useLabelTabsSection', () => {
       // and row-indexed under `span`, so row 1 must not light up compartment 1.
       const { result } = withOverflow([{ scope: 'row', index: 1 }]);
       expect(result.current.state.textRows.every((r) => !r.overflows)).toBe(true);
+    });
+
+    it('offers the deepest depth any short tab needs, since one depth serves them all', () => {
+      const { result } = withOverflow([
+        { scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 11 },
+        { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 13 },
+      ]);
+      expect(result.current.state.deeperTabsMm).toBe(13);
+      expect(result.current.state.textRows.map((r) => r.fitsDeeper)).toEqual([true, true]);
+      act(() => result.current.handlers.deepenTabs());
+      expect(useDesignerStore.getState().params.label.depth).toBe(13);
+    });
+
+    it('never offers a depth the tabs already reach, from a report of an older build', () => {
+      useDesignerStore.setState((prev) => ({
+        params: { ...prev.params, label: { ...prev.params.label, depth: 14 } },
+      }));
+      const { result } = withOverflow([
+        { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 12 },
+      ]);
+      expect(result.current.state.deeperTabsMm).toBeUndefined();
+    });
+
+    it('offers no depth past the stepper', () => {
+      const { result } = withOverflow([
+        { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 500 },
+      ]);
+      expect(result.current.state.deeperTabsMm).toBeUndefined();
+      expect(result.current.state.textRows[1]).toMatchObject({ tooShort: true });
+      expect(result.current.state.textRows[1]?.fitsDeeper).toBeUndefined();
     });
   });
 

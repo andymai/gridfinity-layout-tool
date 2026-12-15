@@ -20,58 +20,101 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { resolveTextStyle } from '@/shared/types/bin';
-import { planMinStemMm } from '@/shared/utils/typePlan';
+import { STEM_FIX_GROWTH, planMinStemMm } from '@/shared/utils/typePlan';
 import type { TypeBlockPlan } from '@/shared/utils/typePlan';
 import type { TypeStem } from '../../bridge/types';
 import { computeWallTextLayouts } from './wallTextLayout';
 import { resolveUniformTabTextSize } from './labelTabBuilder';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { getTypeMeasurer, planTextForHost } from './textBuilder';
+import type { TextHostOptions } from './textBuilder';
+import { deeperTabDepthsMm, fitsAtMm, textRoomMm } from './labelTabRoom';
 import { deriveDimensions } from './pipeline/context';
+
+/** A size within this of its room has none left to grow into. */
+const AT_ROOM_EPSILON_MM = 0.05;
+
+interface Caption {
+  readonly plan: TypeBlockPlan;
+  readonly host: TextHostOptions;
+  /** The compartment (or row) of a tab caption; absent on a wall. */
+  readonly tabCell?: number;
+}
 
 export function planTypeStem(params: BinParams): TypeStem | undefined {
   const dim = deriveDimensions(params, false);
-  const plans: TypeBlockPlan[] = [];
+  const captions: Caption[] = [];
 
-  for (const layout of computeWallTextLayouts(params, dim)) plans.push(layout.plan);
+  for (const layout of computeWallTextLayouts(params, dim)) {
+    captions.push({
+      plan: layout.plan,
+      host: {
+        text: layout.text,
+        style: layout.style,
+        availW: layout.availW,
+        availD: layout.availD,
+      },
+    });
+  }
 
+  const tabDims = {
+    innerW: dim.innerW,
+    innerD: dim.innerD,
+    wallHeight: dim.interiorHeight,
+    wallThickness: params.wallThickness,
+  };
+  const labelStyle = resolveTextStyle(params.textDefaults, params.label.textStyle);
   if (params.label.enabled && (params.label.mode ?? 'text') !== 'socket') {
-    const style = resolveTextStyle(params.textDefaults, params.label.textStyle);
     const layout = planLabelTabLayout(
       params,
-      dim.innerW,
-      dim.innerD,
-      dim.interiorHeight,
-      params.wallThickness
+      tabDims.innerW,
+      tabDims.innerD,
+      tabDims.wallHeight,
+      tabDims.wallThickness
     );
     for (const row of layout?.plannedRows ?? []) {
       const depth = row.dims.tabDepth - row.textInset;
       const shared = resolveUniformTabTextSize(params, row.slots, depth);
       for (const slot of row.slots) {
         if (!slot.text.trim()) continue;
-        const plan = planTextForHost({
+        const host: TextHostOptions = {
           text: slot.text,
-          style,
+          style: labelStyle,
           availW: slot.tabWidth,
           availD: depth,
           hostKind: 'plaque',
           ...(shared !== undefined ? { sharedSizeMm: shared } : {}),
-        });
-        if (plan) plans.push(plan);
+        };
+        const plan = planTextForHost(host);
+        if (plan) captions.push({ plan, host, tabCell: slot.cellId });
       }
     }
   }
 
-  if (plans.length === 0) return undefined;
-
   const measurer = getTypeMeasurer();
-  let worst: { stem: number; plan: TypeBlockPlan } | null = null;
-  for (const plan of plans) {
-    const stem = planMinStemMm(plan, measurer);
+  let worst: { stem: number; caption: Caption } | null = null;
+  for (const caption of captions) {
+    const stem = planMinStemMm(caption.plan, measurer);
     if (stem === null) continue;
-    if (!worst || stem < worst.stem) worst = { stem, plan };
+    if (!worst || stem < worst.stem) worst = { stem, caption };
   }
   if (!worst) return undefined;
 
-  return { minStemMm: worst.stem, fontSizeMm: worst.plan.fontSize };
+  const { plan, host, tabCell } = worst.caption;
+  const roomMm = textRoomMm(host);
+  const minRoomMm = Math.min(
+    ...captions.map((c) => (c === worst.caption ? roomMm : textRoomMm(c.host)))
+  );
+  const stem: TypeStem = { minStemMm: worst.stem, fontSizeMm: plan.fontSize, roomMm, minRoomMm };
+  if (plan.fontSize < roomMm - AT_ROOM_EPSILON_MM) return stem;
+
+  // The host, not the style, holds this caption back. Only a tab can grow.
+  const target = STEM_FIX_GROWTH * plan.fontSize;
+  const deeperTabMm =
+    tabCell === undefined
+      ? undefined
+      : deeperTabDepthsMm(params, tabDims, [tabCell], (slot, availD) =>
+          fitsAtMm({ ...host, text: slot.text, availW: slot.tabWidth, availD }, target)
+        ).get(tabCell);
+  return { ...stem, atRoom: true, ...(deeperTabMm === undefined ? {} : { deeperTabMm }) };
 }

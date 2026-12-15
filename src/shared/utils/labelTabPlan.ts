@@ -115,6 +115,20 @@ export interface TabLayout {
 }
 
 /**
+ * The label change that sets a tab depth. An explicit shelf height must stay
+ * above the depth, so it is lifted with it. The worker plans a deeper tab with
+ * this patch, and the panel writes the same one.
+ */
+export function tabDepthPatch(
+  label: Pick<BinParams['label'], 'height'>,
+  depth: number
+): Pick<BinParams['label'], 'depth' | 'height'> {
+  return label.height !== undefined && label.height <= depth
+    ? { depth, height: depth + 1 }
+    : { depth };
+}
+
+/**
  * Resolve tab dimensions and slot placement.
  *
  * Pure, and separate from the build because label tabs are a CACHED pipeline

@@ -114,6 +114,8 @@ export function LabelTabsSection() {
       onCommit={handlers.commitText}
       onClearAll={handlers.clearAllText}
       onWiden={state.canWidenTabs ? handlers.widenTabs : undefined}
+      deeperTabsMm={state.deeperTabsMm}
+      onDeepen={handlers.deepenTabs}
       focusIndex={state.spanning ? null : state.labelFocusCompartmentId}
       onFocusChange={state.spanning ? undefined : handlers.setLabelFocusCompartmentId}
       onPickOnGrid={state.spanning ? undefined : handlers.pickLabelOnGrid}

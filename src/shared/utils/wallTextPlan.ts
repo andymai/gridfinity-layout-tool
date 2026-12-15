@@ -90,6 +90,7 @@ type Rect = WallRect;
 export interface WallTextLayout {
   readonly side: WallTextSide;
   readonly face: WallTextFace;
+  readonly text: string;
   readonly mode: TextMode;
   /** Effective depth after the per-mode clamp (unused for through-cut). */
   readonly depth: number;
@@ -477,6 +478,7 @@ function toLayout(input: SideInput, candidate: Candidate): WallTextLayout {
   return {
     side: input.side,
     face: input.face,
+    text: input.text,
     mode: input.style.mode,
     depth: input.depth,
     style: input.style,
