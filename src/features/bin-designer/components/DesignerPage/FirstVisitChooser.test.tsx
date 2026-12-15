@@ -27,6 +27,34 @@ describe('FirstVisitChooser', () => {
     expect(screen.getByRole('button', { name: 'A drawer layout' })).toHaveFocus();
   });
 
+  function Host({ open }: { readonly open: boolean }) {
+    return (
+      <>
+        <button type="button">Before</button>
+        <button type="button">Elsewhere</button>
+        {open && <FirstVisitChooser onChoose={vi.fn()} />}
+      </>
+    );
+  }
+
+  it('gives focus back to the element focused before it opened when it closes', () => {
+    const { rerender } = render(<Host open={false} />);
+    screen.getByRole('button', { name: 'Before' }).focus();
+    rerender(<Host open />);
+    expect(screen.getByRole('button', { name: 'A drawer layout' })).toHaveFocus();
+    rerender(<Host open={false} />);
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+  });
+
+  it('leaves focus alone when it moved outside the card before closing', () => {
+    const { rerender } = render(<Host open={false} />);
+    screen.getByRole('button', { name: 'Before' }).focus();
+    rerender(<Host open />);
+    screen.getByRole('button', { name: 'Elsewhere' }).focus();
+    rerender(<Host open={false} />);
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+  });
+
   it.each(CHOICES)('"%s" chooses %s', (label, value) => {
     const onChoose = vi.fn();
     render(<FirstVisitChooser onChoose={onChoose} />);

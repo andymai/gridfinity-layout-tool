@@ -30,7 +30,13 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
   const firstChoiceRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const previous = document.activeElement;
     firstChoiceRef.current?.focus();
+    return () => {
+      const current = document.activeElement;
+      if (current !== null && current !== document.body) return;
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
   }, []);
 
   useEffect(() => {
