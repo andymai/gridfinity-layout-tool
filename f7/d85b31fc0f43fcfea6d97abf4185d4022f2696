@@ -1,0 +1,108 @@
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_226613a024d786 3931-3940
+src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  s_c6f74ba3ee2837::t_09833c09f6d00a 6-11,17,125,131-133,145-156,160,162-180,184-188
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_226613a024d786 3721-3730
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_c6f74ba3ee2837::t_21a4dd1e71014d 330-334
+  s_c6f74ba3ee2837::t_f9884da7793af6 44-46,50,88-92,323,424-428,436
+  s_c6f74ba3ee2837::t_551688cac1c7ad 47-49
+  s_c6f74ba3ee2837::t_d2a4b7bc20278e 335-336
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_226613a024d786 3721-3730
+src/features/grid-editor/components/Grid/Grid.test.tsx
+  s_c6f74ba3ee2837::t_95dd84a4395830 408-411,417-419,426-428
+  s_c6f74ba3ee2837::t_a67ee08bd3dff7 2,145
+  s_c6f74ba3ee2837::t_7d31badebfc94f 144
+  s_c6f74ba3ee2837::t_e4562ceebc68b7 13
+  s_c6f74ba3ee2837::t_97175c80a572bf 407,412-416,420-425,429-433
+  s_c6f74ba3ee2837::t_5a5f6bfa521ab4 434-435
+src/i18n/locales/es.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_226613a024d786 3861-3870
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_226613a024d786 3721-3730
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_226613a024d786 2133-2142
+apps/docs/concepts/saved-designs.md
+  s_c6f74ba3ee2837::t_01a71de7788e0e 34
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
+  s_c6f74ba3ee2837::t_294bda3e5c64e9 201-215
+  s_c6f74ba3ee2837::t_7f4ccc4a7cdeb9 118-127
+  s_c6f74ba3ee2837::t_5365f15120ff32 1-117,128-152,160-169,171-200,216-230
+  s_c6f74ba3ee2837::t_9412d967189c00 170
+  s_c6f74ba3ee2837::t_753b03743c3c53 153-159
+src/features/grid-editor/hooks/usePlacementActions.ts
+  s_c6f74ba3ee2837::t_830ebafc681c86 130-134,145,159,176,182
+  s_c6f74ba3ee2837::t_753b03743c3c53 169-172
+  s_c6f74ba3ee2837::t_b3d3f96e737754 1-129,135-144,146-158,160-168,173-175,177-181,183
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.test.tsx
+  s_c6f74ba3ee2837::t_eb7296df7a0853 1,3-14,16-80,84-91,107-121,123-134
+  s_c6f74ba3ee2837::t_a67ee08bd3dff7 2,15
+  s_c6f74ba3ee2837::t_2ebe15aafb2f36 81-83,122
+  s_c6f74ba3ee2837::t_7f4ccc4a7cdeb9 92-106
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.tsx
+  s_c6f74ba3ee2837::t_21a4dd1e71014d 62
+  s_c6f74ba3ee2837::t_034a6ba640b193 8,45-51,55,70
+  s_c6f74ba3ee2837::t_f9884da7793af6 3
+  s_c6f74ba3ee2837::t_a77f19383f0de0 64
+  s_c6f74ba3ee2837::t_91673ea8c1ee1e 31,100
+  s_c6f74ba3ee2837::t_226613a024d786 88,101
+  s_c6f74ba3ee2837::t_1f2707c05a8ba4 1-2,4-7,9-30,32-44,52-54,56-61,63,65-69,71-87,89-99,102-106
+src/i18n/locales/nb.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_7e62a50a3b279b 7,137,144-149,157,161-169,175-176,187,190-191,208,223-224,238-239,242,245-247,250,263,267,277,280,327-328,331,343,345-347
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_226613a024d786 1728-1737
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/features/grid-editor/components/Grid/PlacementBar/index.ts
+  s_c6f74ba3ee2837::t_64c9e317c2fa19 1
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
+  s_c6f74ba3ee2837::t_034a6ba640b193 192-206
+  s_c6f74ba3ee2837::t_294bda3e5c64e9 163-165
+  s_c6f74ba3ee2837::t_63cf602658e7dd 1-17,19-124,130-156,158-162,166-189,208-210
+  s_c6f74ba3ee2837::t_09a1ec7485045d 18,125-129,157,190-191,207
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+scripts/docs-capture/shots/designerDetails.ts
+  s_c6f74ba3ee2837::t_4d251512bee3ef 9,1857,1862-1872,1874-1876
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_226613a024d786 3931-3940
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/features/bin-designer/README.md
+  s_c6f74ba3ee2837::t_72f01c743dd990 893
+apps/docs/designer/save-and-reuse.md
+  s_c6f74ba3ee2837::t_01a71de7788e0e 167,169,171-176
+  s_c6f74ba3ee2837::t_7f7ad1798d3d66 170
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_226613a024d786 3791-3800
+src/features/grid-editor/components/Grid/PlacementLayer/index.ts
+  s_c6f74ba3ee2837::t_64c9e317c2fa19 1
+apps/docs/layouts/placing-bins.md
+  s_c6f74ba3ee2837::t_130764c3a4b3ca 196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7d85b31fc0f43fcfea6d97abf4185d4022f2696",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
