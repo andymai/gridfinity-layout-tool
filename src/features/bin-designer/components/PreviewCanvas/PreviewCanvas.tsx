@@ -91,6 +91,7 @@ import {
   usePresetTransition,
   SceneLighting,
   framingDistance,
+  framingCenter,
   CAMERA_FOV,
 } from './previewCanvasCamera';
 import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
@@ -284,8 +285,11 @@ function BinPreviewCanvas({
   const width = envelope?.width ?? params.width;
   const depth = envelope?.depth ?? params.depth;
   const height = params.height;
-  const totalH = height * params.heightUnitMm;
   const framingBox = useMemo(() => previewFramingBox(params, width, depth), [params, width, depth]);
+  const framingTarget = useMemo<readonly [number, number, number]>(() => {
+    const c = framingCenter(framingBox);
+    return [c.x, c.y, c.z];
+  }, [framingBox]);
   const presetFramingBox = useMemo(() => previewFramingBox(params), [params]);
   const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
@@ -538,7 +542,7 @@ function BinPreviewCanvas({
               <CameraRig
                 projection={projection}
                 initialPosition={[100, -100, 80]}
-                target={[0, 0, totalH / 2]}
+                target={framingTarget}
                 // The default 2000mm far plane sits INSIDE the framing
                 // distance for the largest bins (a 16x16x50 frames at
                 // ~2040mm), clipping the rear half and the target itself.
@@ -746,7 +750,7 @@ function BinPreviewCanvas({
               <OrbitControls
                 ref={controlsRef}
                 makeDefault
-                target={[0, 0, totalH / 2]}
+                target={framingTarget}
                 enableDamping
                 dampingFactor={0.12}
                 rotateSpeed={isTouchDevice ? 1.0 : 0.8}
