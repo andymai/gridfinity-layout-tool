@@ -67,7 +67,6 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Work in layers', link: '/layouts/layers' },
       { text: 'Categories and colors', link: '/layouts/categories' },
       { text: 'Organize your layouts', link: '/layouts/organizing-layouts' },
-      { text: 'Find bins that fit', link: '/layouts/find-bins-that-fit' },
     ],
   },
   {

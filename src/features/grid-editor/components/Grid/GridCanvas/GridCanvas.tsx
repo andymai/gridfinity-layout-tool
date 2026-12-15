@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject, PointerEvent, MouseEvent, JSX, ReactNode } from 'react';
+import type { CSSProperties, RefObject, PointerEvent, JSX, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSelectionStore, useViewStore, useInteractionStore } from '@/core/store';
@@ -67,7 +67,7 @@ interface GridCanvasProps {
   gridRef: RefObject<HTMLDivElement | null>;
   cellSize: number;
   gap: number;
-  onStartDraw: (coord: Coord, pointerId?: number, fitsGap?: boolean) => void;
+  onStartDraw: (coord: Coord, pointerId?: number) => void;
   onStartDrag: (
     binId: BinId,
     clientX: number,
@@ -123,7 +123,6 @@ export function GridCanvas({
   const hasProposedGrid = useProposedBins((state) => state.proposal?.grid !== undefined);
 
   const paintSize = useInteractionStore((state) => state.paintSize);
-  const gapSelectArmed = useInteractionStore((state) => state.gapSelectArmed);
 
   const { getGridCoords } = useGridCoords(gridRef);
 
@@ -183,17 +182,8 @@ export function GridCanvas({
 
     const coords = getGridCoords(e.clientX, e.clientY);
     if (coords) {
-      if (gapSelectArmed) {
-        onStartDraw(coords, e.pointerId, true);
-      } else {
-        onStartDraw(coords, e.pointerId);
-      }
+      onStartDraw(coords, e.pointerId);
     }
-  };
-
-  const handleContextMenu = (e: MouseEvent<HTMLDivElement>) => {
-    // Long-press context menus would interrupt an armed touch selection.
-    if (gapSelectArmed) e.preventDefault();
   };
 
   const handleBlockedZoneClick = (id: BinId, layer: LayerId) => {
@@ -310,7 +300,6 @@ export function GridCanvas({
       className="absolute inset-0"
       onPointerDownCapture={handlePointerDownCapture}
       onPointerDown={handlePointerDown}
-      onContextMenu={handleContextMenu}
       style={{
         cursor: paintSize ? BRUSH_CURSOR : 'crosshair',
         // Always disable native touch actions on the grid canvas.

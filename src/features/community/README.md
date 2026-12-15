@@ -183,8 +183,6 @@ Zoom is deliberately fit-to-screen only: `printPhoto.ts` caps uploads at 1200px,
 
 `utils/gapFit.ts` answers whether a design fits the gap the viewer picked in the layout editor. It is the **single** implementation: the browse filter and the detail view both call it, because filtering a card out of the grid and telling someone "this will not fit" are the same question and must never disagree.
 
-**The gap picker is a one-shot mode.** `Find bins that fit` arms it: the next drag or tap on empty cells picks the gap and opens the gallery. It lives in the desktop toolbar, in that toolbar's overflow menu when narrow with several layers, and in Layers > Tools on phones, where the toolbar shows it only while armed so it can be cancelled.
-
 It encodes three things that are easy to get wrong:
 
 - **Rotation counts.** Placement probes both orientations, so a 2x3 design does fit a 3x2 gap. The verdict distinguishes `fits` from `fits-rotated` so the detail can say which.

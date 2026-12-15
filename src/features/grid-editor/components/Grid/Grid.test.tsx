@@ -409,19 +409,6 @@ describe('Grid', () => {
       expect(screen.queryByText(/emptyHint/i)).not.toBeInTheDocument();
     });
 
-    it('tells an empty grid to pick a gap while Find bins that fit is armed', () => {
-      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
-
-      const { rerender } = render(<Grid />);
-      expect(screen.getByText('Click and drag to draw a bin')).toBeInTheDocument();
-
-      act(() => useInteractionStore.setState({ gapSelectArmed: true }));
-      rerender(<Grid />);
-
-      expect(screen.getByText('Drag across empty cells to pick the gap')).toBeInTheDocument();
-      expect(screen.queryByText('Click and drag to draw a bin')).not.toBeInTheDocument();
-    });
-
     it('hides the draw hint and mounts the placement layer while placing a bin in this layout', async () => {
       useLayoutStore.setState({
         layout: createTestLayout({ bins: [] }),
@@ -454,25 +441,6 @@ describe('Grid', () => {
       expect(await screen.findByRole('toolbar', { name: 'Placing "Tray"' })).toBeInTheDocument();
       expect(container.querySelector('[data-placement-layer]')).not.toBeNull();
       expect(container.querySelector('[data-placement-loading]')).toBeNull();
-    });
-
-    it('swaps the draw tutorial for the gap hint while armed, and brings it back after', () => {
-      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
-      const tutorial = (container: HTMLElement) =>
-        container.querySelector('.animate-draw-hint-cursor');
-
-      const { container, rerender } = render(<Grid shouldShowDrawTutorial={true} />);
-      expect(tutorial(container)).toBeInTheDocument();
-
-      act(() => useInteractionStore.setState({ gapSelectArmed: true }));
-      rerender(<Grid shouldShowDrawTutorial={true} />);
-      expect(tutorial(container)).not.toBeInTheDocument();
-      expect(screen.getByText('Drag across empty cells to pick the gap')).toBeInTheDocument();
-
-      act(() => useInteractionStore.setState({ gapSelectArmed: false }));
-      rerender(<Grid shouldShowDrawTutorial={true} />);
-      expect(tutorial(container)).toBeInTheDocument();
-      expect(screen.queryByText('Drag across empty cells to pick the gap')).not.toBeInTheDocument();
     });
   });
 

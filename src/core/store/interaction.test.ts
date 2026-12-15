@@ -125,41 +125,6 @@ describe('interaction store', () => {
     });
   });
 
-  describe('gap-select mode', () => {
-    it('setGapSelectArmed toggles the armed flag', () => {
-      getState().setGapSelectArmed(true);
-      expect(getState().gapSelectArmed).toBe(true);
-      getState().setGapSelectArmed(false);
-      expect(getState().gapSelectArmed).toBe(false);
-    });
-
-    it('arming exits paint mode', () => {
-      getState().setPaintSize({ width: 2, depth: 2 });
-      getState().setGapSelectArmed(true);
-      expect(getState().paintSize).toBeNull();
-      expect(getState().gapSelectArmed).toBe(true);
-    });
-
-    it('entering paint mode disarms gap selection', () => {
-      getState().setGapSelectArmed(true);
-      getState().setPaintSize({ width: 2, depth: 2 });
-      expect(getState().gapSelectArmed).toBe(false);
-      expect(getState().paintSize).toEqual({ width: 2, depth: 2 });
-    });
-
-    it('toggling paint on disarms gap selection, toggling off keeps it off', () => {
-      getState().setGapSelectArmed(true);
-      getState().togglePaintSize({ width: 2, depth: 2 });
-      expect(getState().gapSelectArmed).toBe(false);
-      expect(getState().paintSize).toEqual({ width: 2, depth: 2 });
-    });
-
-    it('clearing paint mode does not arm gap selection', () => {
-      getState().setPaintSize(null);
-      expect(getState().gapSelectArmed).toBe(false);
-    });
-  });
-
   describe('keyboard modes', () => {
     it('setKeyboardDragMode enables drag mode', () => {
       getState().setKeyboardDragMode(true);
@@ -222,26 +187,20 @@ describe('interaction store', () => {
     };
     const ghost = { x: gridUnits(1), y: gridUnits(2), width: gridUnits(2), depth: gridUnits(1) };
 
-    it('starts with no placement and exits paint and gap select', () => {
+    it('starts with no placement and exits paint', () => {
       getState().setPaintSize({ width: 1, depth: 1 });
-      getState().setGapSelectArmed(true);
       getState().startPlacement(request, ghost);
       expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
       expect(getState().paintSize).toBeNull();
-      expect(getState().gapSelectArmed).toBe(false);
     });
 
-    it('ends when paint mode or gap select starts', () => {
+    it('ends when paint mode starts', () => {
       getState().startPlacement(request, ghost);
       getState().setPaintSize({ width: 1, depth: 1 });
       expect(getState().placement).toBeNull();
 
       getState().startPlacement(request, ghost);
       getState().togglePaintSize({ width: 2, depth: 2 });
-      expect(getState().placement).toBeNull();
-
-      getState().startPlacement(request, ghost);
-      getState().setGapSelectArmed(true);
       expect(getState().placement).toBeNull();
     });
 
@@ -259,7 +218,7 @@ describe('interaction store', () => {
       expect(handoff.mock.calls).toEqual([['placed', 2]]);
     });
 
-    it('reports a placement that another placement, paint or gap select ends', () => {
+    it('reports a placement that another placement or paint ends', () => {
       handoff.mockReset();
       const drop = (id: string) => getState().recordPlacementDrop(binId(id), ghost);
       getState().startPlacement({ ...request, source: 'tray' }, ghost);
@@ -272,12 +231,8 @@ describe('interaction store', () => {
       drop('c');
       getState().togglePaintSize({ width: 1, depth: 1 });
       getState().togglePaintSize({ width: 1, depth: 1 });
-      getState().startPlacement(request, ghost);
-      drop('d');
-      getState().setGapSelectArmed(true);
       expect(handoff.mock.calls).toEqual([
         ['tray_placed', 1],
-        ['placed', 1],
         ['placed', 1],
         ['placed', 1],
       ]);

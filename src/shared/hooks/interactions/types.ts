@@ -112,11 +112,7 @@ export interface ModeHandlers<TStart extends unknown[] = []> {
   handleUp: () => void;
 }
 
-/**
- * Draw mode start parameters. `fitsGap` marks a gap selection for the
- * community "find bins that fit" flow instead of a bin-creating draw.
- */
-export type DrawStartArgs = [coord: Coord, pointerId?: number, fitsGap?: boolean];
+export type DrawStartArgs = [coord: Coord, pointerId?: number];
 
 /**
  * Drag mode start parameters.

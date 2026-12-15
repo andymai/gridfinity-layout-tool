@@ -20,11 +20,10 @@ Need a bin for a tool that you own? Look in the community gallery first. It hold
 
 ## Open the gallery
 
-There are three ways in:
+There are two ways in:
 
 - In the bin designer, click <Ui k="binExamples.sidebarEntry" /> in the panel. The gallery opens on its <Ui k="binExamples.gallery.tabs.community" /> tab. The <Ui k="binExamples.gallery.tabs.examples" /> tab next to it holds the built-in examples.
 - Open [the community page](https://gridfinitylayouttool.com/community) in your browser.
-- In the layout editor, pick an empty area of the drawer to see the designs that fit it. See [Find bins that fit](../layouts/find-bins-that-fit).
 
 <Screenshot id="sharing-community-open-gallery" alt="In the bin designer panel, the pointer clicks Community designs. The gallery opens on its Community tab, with a grid of design cards." spec="Clip. Bin designer, desktop, with the community API routed to made-up designs. A close-up of the Community designs entry in the panel, then a cut to the gallery dialog on its Community tab." />
 
@@ -174,7 +173,6 @@ The Layout Tool shrinks each photo before upload. A very large or very detailed 
 
 ## Next steps
 
-- [Find bins that fit](../layouts/find-bins-that-fit): see the community designs that fit an empty area of a drawer.
 - [Save and reuse designs](../designer/save-and-reuse): keep a remixed design in your library.
 - [Accounts and sync](./accounts-and-sync): sign in to publish, like and post prints.
 - [Share a layout](./share-links): send a whole layout instead of one design.

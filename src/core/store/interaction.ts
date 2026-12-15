@@ -83,9 +83,6 @@ interface InteractionState {
   paintSize: PaintSize | null;
   paintSlant: SlantConfig | null;
 
-  /** One-shot "find bins that fit" mode: the next draw on empty space selects a gap for the community gallery instead of creating a bin. */
-  gapSelectArmed: boolean;
-
   /** A design waiting to go onto the grid: a ghost follows the pointer, and each click drops a bin. */
   placement: Placement | null;
 
@@ -104,8 +101,6 @@ interface InteractionActions {
   setPaintSize: (size: PaintSize | null) => void;
   togglePaintSize: (size: PaintSize) => void;
   setPaintSlant: (slant: SlantConfig | null) => void;
-
-  setGapSelectArmed: (armed: boolean) => void;
 
   startPlacement: (
     request: PlacementRequest,
@@ -136,7 +131,6 @@ export const INITIAL_INTERACTION_STATE = {
   dropTarget: null as DropTarget,
   paintSize: null as PaintSize | null,
   paintSlant: null as SlantConfig | null,
-  gapSelectArmed: false,
   placement: null as Placement | null,
   keyboardDragMode: false,
   keyboardResizeMode: false,
@@ -164,33 +158,20 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
     set(interaction ? { interaction } : { interaction: null, dropTarget: null }),
   setDropTarget: (target) => set({ dropTarget: target }),
 
-  // Paint, gap select and placement are mutually exclusive: each claims the
-  // next press on the grid, so entering one exits the others.
   setPaintSize: (size) => {
     if (size !== null) reportPlacement(get().placement);
-    set(
-      size !== null
-        ? { paintSize: size, gapSelectArmed: false, placement: null }
-        : { paintSize: null }
-    );
+    set(size !== null ? { paintSize: size, placement: null } : { paintSize: null });
   },
   togglePaintSize: (size) => {
     reportPlacement(get().placement);
     set((state) => ({
       paintSize:
         state.paintSize?.width === size.width && state.paintSize.depth === size.depth ? null : size,
-      ...(state.paintSize === null ? { gapSelectArmed: false, placement: null } : {}),
+      ...(state.paintSize === null ? { placement: null } : {}),
     }));
   },
 
   setPaintSlant: (slant) => set({ paintSlant: slant }),
-
-  setGapSelectArmed: (armed) => {
-    if (armed) reportPlacement(get().placement);
-    set(
-      armed ? { gapSelectArmed: true, paintSize: null, placement: null } : { gapSelectArmed: false }
-    );
-  },
 
   startPlacement: (request, ghost, options) => {
     reportPlacement(get().placement);
@@ -202,7 +183,6 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
         ...(options?.drag === true ? { drag: true } : {}),
       },
       paintSize: null,
-      gapSelectArmed: false,
     });
   },
   endPlacementDrag: () =>

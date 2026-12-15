@@ -464,9 +464,6 @@ const en: Record<string, string> = {
   // Grid Toolbar
   'toolbar.showLayersPanel': 'Show layers panel',
   'toolbar.exitPaintMode': 'Exit paint mode',
-  'toolbar.findBins': 'Find bins that fit',
-  'toolbar.findBinsHint': 'Select an empty area of the grid to browse community bins that fit it',
-  'toolbar.findBinsArmedHint': 'Drag across empty cells to pick the gap (Esc to cancel)',
   'toolbar.moveMode': 'Move mode',
   'toolbar.toMove': 'to move',
   'toolbar.toPlace': 'to place',
@@ -2144,7 +2141,6 @@ const en: Record<string, string> = {
   'grid.placement.finished': 'Placed "{name}" × {count}',
   'grid.placement.backToDesign': 'Back to {name}',
   'grid.emptyHint.tapToDraw': 'Tap and drag to draw a bin',
-  'grid.emptyHint.pickGap': 'Drag across empty cells to pick the gap',
   'grid.expand': 'Expand',
   'grid.explodedView.label': 'Explode',
   'grid.explodedView.toggle': 'Exploded view: Separate layers vertically (E)',

@@ -69,7 +69,7 @@ Need more room for the grid? Click <Ui k="sidebar.collapseLeftPanel" /> (the dou
 
 The grid in the middle is your drawer. Drag across empty cells to draw a bin.
 
-The toolbar above the grid has the zoom buttons and <Ui k="toolbar.fit" />. It also has <Ui k="toolbar.findBins" /> and <Ui k="toolbar.3dView" />. With more than one layer, you also get <Ui k="toolbar.showLayersBelow" />.
+The toolbar above the grid has the zoom buttons and <Ui k="toolbar.fit" />. It also has <Ui k="toolbar.3dView" />. With more than one layer, you also get <Ui k="toolbar.showLayersBelow" />.
 
 Below the grid is the <Ui k="staging.stash" />, a holding area beside the drawer. Drag a bin there to keep it off the grid without deleting it. When you make the drawer smaller, bins that no longer fit go to the stash, so you don't lose them.
 

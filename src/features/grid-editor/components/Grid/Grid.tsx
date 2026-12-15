@@ -74,12 +74,11 @@ export function Grid({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Interaction store - paint mode
-  const { interaction, paintSize, setPaintSize, gapSelectArmed } = useInteractionStore(
+  const { interaction, paintSize, setPaintSize } = useInteractionStore(
     useShallow((state) => ({
       interaction: state.interaction,
       paintSize: state.paintSize,
       setPaintSize: state.setPaintSize,
-      gapSelectArmed: state.gapSelectArmed,
     }))
   );
 
@@ -441,7 +440,7 @@ export function Grid({
                           className="flex flex-col items-center p-6 rounded-xl max-w-xs text-center bg-surface"
                           style={{ opacity: 0.95, backdropFilter: 'blur(4px)' }}
                         >
-                          {isFirstLayer && shouldShowDrawTutorial && !gapSelectArmed ? (
+                          {isFirstLayer && shouldShowDrawTutorial ? (
                             <>
                               {/* Animated draw gesture */}
                               <div
@@ -499,11 +498,9 @@ export function Grid({
                                 </svg>
                               </div>
                               <p className="font-medium mb-1 text-sm text-content-secondary">
-                                {gapSelectArmed
-                                  ? t('grid.emptyHint.pickGap')
-                                  : isMobile
-                                    ? t('grid.emptyHint.tapToDraw')
-                                    : t('grid.emptyHint.clickToDraw')}
+                                {isMobile
+                                  ? t('grid.emptyHint.tapToDraw')
+                                  : t('grid.emptyHint.clickToDraw')}
                               </p>
                               {!isFirstLayer && (
                                 <p className="text-xs text-content-disabled">
