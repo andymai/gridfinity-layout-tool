@@ -23,10 +23,6 @@ vi.mock('@/shared/components/ContextMenu', () => ({
   ContextMenuDivider: () => <div data-testid="divider" />,
 }));
 
-vi.mock('@/shared/components/STLSearchDropdown', () => ({
-  STLSearchDropdown: () => <div data-testid="stl-search" />,
-}));
-
 vi.mock('@/shared/hooks/useContextMenu', () => ({
   useContextMenu: () => ({ menuRef: { current: null } }),
 }));
@@ -85,11 +81,11 @@ describe('BinContextMenu', () => {
     expect(screen.getByTestId('context-menu')).toBeInTheDocument();
   });
 
-  it('renders STL search dropdown', () => {
+  it('offers no Find STL item', () => {
     const bin = createTestBin();
-    const onClose = vi.fn();
-    render(<BinContextMenu bin={bin} position={{ x: 0, y: 0 }} onClose={onClose} />);
-    expect(screen.getByTestId('stl-search')).toBeInTheDocument();
+    render(<BinContextMenu bin={bin} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    expect(screen.queryByText('stlSearch.findSTL')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'stlSearch.searchFor' })).not.toBeInTheDocument();
   });
 
   it('renders divider', () => {

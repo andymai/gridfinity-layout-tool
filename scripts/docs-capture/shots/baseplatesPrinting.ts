@@ -1121,42 +1121,6 @@ const splitRow: Shot = {
   },
 };
 
-/** The menu opens where the button is clicked, so a still would hide the button. */
-const findModels: Shot = {
-  id: 'printing-print-list-find-models',
-  kind: 'clip',
-  async take(s) {
-    await openLayouts(s, WORKBENCH);
-    await s.ui.preClick(s.page.locator('[data-bin-id]', { hasText: 'Screwdrivers' }).first());
-    await s.dismissToasts();
-    const find = s.page
-      .getByRole('button', { name: label('stlSearch.searchFor', { width: 4, depth: 2 }) })
-      .first();
-    await s.ui.preReveal(find);
-    const right = await s.box(s.page.locator('aside').last());
-    const f = await s.box(find);
-    const area: Rect = {
-      x: right.x,
-      y: f.y - 8,
-      width: right.width,
-      height: (right.width * 3) / 4,
-    };
-    await s.ui.park(area.x + area.width * 0.9, f.y + f.height + 22);
-    await s.take(
-      area,
-      async () => {
-        await s.ui.hold(0.6);
-        await s.ui.click(find);
-        // Past the click ring, so the poster shows the open menu alone.
-        await s.ui.hold(0.4);
-        s.poster();
-        await s.ui.hold(1.8);
-      },
-      CLIP_WIDTH / area.width
-    );
-  },
-};
-
 const paperPrint: Shot = {
   id: 'printing-print-list-paper',
   kind: 'still',
@@ -1640,7 +1604,6 @@ export const BASEPLATES_PRINTING: readonly Shot[] = [
   filamentMap,
   connectorTest,
   splitRow,
-  findModels,
   paperPrint,
   labelMakerPaste,
   labelMakerDialog,

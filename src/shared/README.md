@@ -45,7 +45,6 @@ graph TB
 | `SupporterBadge`           | Accent pill marking a Ko-fi supporter beside an author name; links to `/supporters`    |
 | `PanelErrorBoundary`       | Panel-level error boundary with inline retry                                           |
 | `LayoutThumbnail`          | SVG mini preview of layout bins                                                        |
-| `STLSearchDropdown`        | STL search site selection menu                                                         |
 
 ## Key Hooks (`hooks/`)
 

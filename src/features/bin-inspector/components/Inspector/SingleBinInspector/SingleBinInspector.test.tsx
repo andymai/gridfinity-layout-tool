@@ -102,6 +102,34 @@ describe('SingleBinInspector', () => {
     vi.clearAllMocks();
   });
 
+  describe('find STL', () => {
+    it('offers no Find STL button', () => {
+      render(<SingleBinInspector inspector={createMockInspector()} variant="desktop" />);
+      expect(screen.queryByText('Find STL')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /search for/i })).not.toBeInTheDocument();
+    });
+
+    it('offers no Find STL button for a bin larger than the print bed', () => {
+      const bin = { ...mockBin, width: gridUnits(8), depth: gridUnits(8) };
+      const inspector = createMockInspector({ bin, selectedBins: [bin] });
+      render(
+        <SingleBinInspector
+          inspector={{
+            ...inspector,
+            constraints: {
+              ...inspector.constraints,
+              maxGridUnits: { width: 6, depth: 6 },
+              needsSplit: true,
+            },
+          }}
+          variant="desktop"
+        />
+      );
+      expect(screen.queryByText('Find STL')).not.toBeInTheDocument();
+      expect(screen.queryByText(/split bin generators/i)).not.toBeInTheDocument();
+    });
+  });
+
   describe('contents', () => {
     it('lists what the bin holds while the places flag is on', () => {
       useLabsStore.getState().enableFeature('places');
