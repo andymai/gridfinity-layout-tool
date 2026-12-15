@@ -4545,6 +4545,12 @@ const en: Record<string, string> = {
     'Add compartments, label tabs, scoops, lids, and cutouts from the panel',
   'binDesigner.quickstart.export': 'Export a print-ready STL or 3MF when it looks right',
   'binDesigner.quickstart.dismiss': 'Got it',
+  'binDesigner.chooser.title': 'What did you come here to make?',
+  'binDesigner.chooser.layout': 'A drawer layout',
+  'binDesigner.chooser.bin': 'A custom bin',
+  'binDesigner.chooser.baseplate': 'A baseplate',
+  'binDesigner.chooser.pockets': 'Pockets shaped to my tools',
+  'binDesigner.chooser.explore': 'Nothing yet, I want to explore',
   'binDesigner.plannerBridge.message': 'Bin exported! Organizing a whole drawer?',
   'binDesigner.plannerBridge.action': 'Open the layout editor',
   'binDesigner.cutoutDesktopOnly':

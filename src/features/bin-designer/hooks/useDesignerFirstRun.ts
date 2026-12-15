@@ -11,7 +11,7 @@ import { trackEvent } from '@/shared/analytics/posthog';
 import { createLocalStorageFlagStore } from '@/shared/hooks/createLocalStorageFlagStore';
 import { isDevRuntime } from '@/shared/utils/devRuntime';
 
-export type QuickstartDismissMethod = 'got_it' | 'first_edit' | 'escape';
+export type QuickstartDismissMethod = 'got_it' | 'first_edit' | 'escape' | 'chooser';
 
 const store = createLocalStorageFlagStore({
   quickstartSeen: 'gridfinity-designer-quickstart-seen',

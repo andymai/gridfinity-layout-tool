@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
+import { trackEvent } from '@/shared/analytics/posthog';
+import type * as Posthog from '@/shared/analytics/posthog';
+import type * as DesignerRouting from '@/shared/hooks/useDesignerRouting';
+import type * as BaseplateRouting from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerInit } from '@/features/bin-designer/hooks/useDesignerInit';
 import { useFirstVisitChooser } from '@/features/bin-designer/hooks/useFirstVisitChooser';
 import { syncDesignerFirstRunFlags } from '@/features/bin-designer/hooks/useDesignerFirstRun';
@@ -71,6 +76,32 @@ vi.mock('@/shared/hooks/useResponsive', () => ({
 
 vi.mock('@/features/bin-designer/hooks/useFirstVisitChooser', () => ({
   useFirstVisitChooser: vi.fn(() => ({ arm: 'none', markChooserSeen: vi.fn() })),
+}));
+
+const { navigateToPlanner, navigateToBaseplate } = vi.hoisted(() => ({
+  navigateToPlanner: vi.fn(),
+  navigateToBaseplate: vi.fn(),
+}));
+
+vi.mock('@/shared/hooks/useDesignerRouting', async (importOriginal) => {
+  const actual = await importOriginal<typeof DesignerRouting>();
+  return {
+    ...actual,
+    useDesignerRouting: () => ({ ...actual.useDesignerRouting(), navigateToPlanner }),
+  };
+});
+
+vi.mock('@/shared/hooks/useBaseplateRouting', async (importOriginal) => {
+  const actual = await importOriginal<typeof BaseplateRouting>();
+  return {
+    ...actual,
+    useBaseplateRouting: () => ({ ...actual.useBaseplateRouting(), navigateToBaseplate }),
+  };
+});
+
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<typeof Posthog>()),
+  trackEvent: vi.fn(),
 }));
 
 // Mock HeaderSupportLinks to avoid deep dependency tree (LanguageSelector, analytics, etc.)
@@ -255,6 +286,106 @@ describe('DesignerPage — the first-visit chooser arm', () => {
     vi.mocked(useFirstVisitChooser).mockReturnValue({ arm, markChooserSeen: vi.fn() });
     render(<DesignerPage />);
     expect(screen.queryByRole('region', { name: /design a custom bin/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('DesignerPage — the first-visit chooser', () => {
+  const markChooserSeen = vi.fn();
+
+  beforeEach(() => {
+    resetAllStores();
+    vi.clearAllMocks();
+    localStorage.removeItem('gridfinity-designer-quickstart-seen');
+    syncDesignerFirstRunFlags();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+    vi.mocked(useFirstVisitChooser).mockImplementation(() => {
+      const [seen, setSeen] = useState(false);
+      return {
+        arm: seen ? 'none' : 'chooser',
+        markChooserSeen: () => {
+          markChooserSeen();
+          setSeen(true);
+        },
+      };
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.mocked(useFirstVisitChooser).mockReturnValue({ arm: 'none', markChooserSeen: vi.fn() });
+    localStorage.removeItem('gridfinity-designer-quickstart-seen');
+    syncDesignerFirstRunFlags();
+  });
+
+  const quickstartSeen = (): boolean =>
+    localStorage.getItem('gridfinity-designer-quickstart-seen') !== null;
+
+  it('renders the chooser and not the quick-start', () => {
+    render(<DesignerPage />);
+    expect(
+      screen.getByRole('dialog', { name: 'What did you come here to make?' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /design a custom bin/i })).not.toBeInTheDocument();
+  });
+
+  it('"A drawer layout" marks the chooser seen, records the choice and opens the planner', () => {
+    render(<DesignerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'A drawer layout' }));
+    expect(markChooserSeen).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'layout' });
+    expect(navigateToPlanner).toHaveBeenCalledTimes(1);
+    expect(navigateToBaseplate).not.toHaveBeenCalled();
+  });
+
+  it('"A baseplate" opens the Baseplate page', () => {
+    render(<DesignerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'A baseplate' }));
+    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'baseplate' });
+    expect(navigateToBaseplate).toHaveBeenCalledTimes(1);
+    expect(navigateToPlanner).not.toHaveBeenCalled();
+  });
+
+  it('"Pockets shaped to my tools" marks the quick-start seen and opens the cutout editor', () => {
+    render(<DesignerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pockets shaped to my tools' }));
+    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'pockets' });
+    expect(trackEvent).toHaveBeenCalledWith('designer_quickstart_dismissed', {
+      method: 'chooser',
+    });
+    expect(trackEvent).not.toHaveBeenCalledWith('first_visit_choice', { choice: 'edited' });
+    expect(quickstartSeen()).toBe(true);
+    expect(useDesignerStore.getState().ui.cutoutEditorOpen).toBe(true);
+    expect(screen.getByTestId('cutout-workspace')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /design a custom bin/i })).not.toBeInTheDocument();
+  });
+
+  it('"A custom bin" records the choice and does not navigate', () => {
+    render(<DesignerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'A custom bin' }));
+    expect(markChooserSeen).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'bin' });
+    expect(navigateToPlanner).not.toHaveBeenCalled();
+    expect(navigateToBaseplate).not.toHaveBeenCalled();
+    expect(quickstartSeen()).toBe(false);
+  });
+
+  it('a first edit while the chooser shows records edited and marks the quick-start seen', () => {
+    render(<DesignerPage />);
+    act(() => {
+      useDesignerStore.setState({
+        history: { past: [{ params: DEFAULT_BIN_PARAMS, mesh: null }], future: [] },
+      });
+    });
+    expect(markChooserSeen).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'edited' });
+    expect(trackEvent).toHaveBeenCalledWith('designer_quickstart_dismissed', {
+      method: 'chooser',
+    });
+    expect(trackEvent).not.toHaveBeenCalledWith('designer_quickstart_dismissed', {
+      method: 'first_edit',
+    });
+    expect(quickstartSeen()).toBe(true);
   });
 });
 
