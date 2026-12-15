@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import type { Redis } from 'ioredis';
 import { docsAskResumeKey } from '../redisKeys.js';
 import type { ClientResult } from './clientTools.js';
-import type { AskCommand } from '../agent/index.js';
+import type { AskCommand, OnScreen } from '../agent/index.js';
 import { signedPhoto } from './photo.js';
 import type { PhotoNote } from './photo.js';
 
@@ -30,6 +30,7 @@ export interface PendingFields {
   readonly command?: AskCommand;
   /** The turn's photo, as its hash and size: each resume must send the same image again. */
   readonly photo?: PhotoNote;
+  readonly onScreen?: OnScreen;
   /** The trace of the question so far, over each request that it took. */
   readonly trace?: PendingTrace;
 }
@@ -104,6 +105,7 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         ...(pending.photo === undefined ? [] : [signedPhoto(pending.photo)]),
         // A list, so the key order of the object that the panel sends back does not matter.
         ...(pending.trace === undefined ? [] : [{ trace: signedTrace(pending.trace) }]),
+        ...(pending.onScreen === undefined ? [] : [{ onScreen: pending.onScreen }]),
       ])
     )
     .digest('hex');

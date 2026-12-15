@@ -44,6 +44,18 @@ describe('lazyAdapter', () => {
     expect(adapter.loaded?.()).toBe(real);
   });
 
+  it("gives no screen hint until its code loads, then the tool's own", async () => {
+    const real = {
+      place: () => 'app/designer/shape',
+      openDesign: () => null,
+      onScreen: () => 'failedBuild' as const,
+    };
+    const adapter = lazyAdapter(() => Promise.resolve(real), 'app/designer');
+    expect(adapter.onScreen?.()).toBeUndefined();
+    await adapter.ready?.();
+    expect(adapter.onScreen?.()).toBe('failedBuild');
+  });
+
   it("says default until its code loads, then follows the tool's situation", async () => {
     const { real, listeners, state } = situated('pockets');
     let finish: (adapter: AskAiAdapter) => void = () => undefined;

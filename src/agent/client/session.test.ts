@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AskCommand } from '@/agent/contract';
+import type { AskCommand, OnScreen } from '@/agent/contract';
 import { createSession } from './session';
 import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
 
@@ -628,6 +628,27 @@ describe('createSession', () => {
     fetchMock.mockResolvedValueOnce(answer());
     await session.ask('Q?', 'app/layout');
     expect(bodyOf(2)).not.toHaveProperty('command');
+  });
+
+  it('reads the screen for each request, so a Retry sends it as it is then', async () => {
+    const shown: (OnScreen | undefined)[] = ['failedBuild', 'warnings', undefined];
+    session = start({ onScreen: () => shown.shift() });
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Why did it fail?', 'app/designer');
+    expect(bodyOf(0)).toMatchObject({ onScreen: 'failedBuild' });
+    // A resume goes on with the envelope, which signed the hint of its ask.
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'A fuse failed.'));
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { reads: true });
+    expect(bodyOf(1)).toMatchObject({ op: 'resume' });
+    expect(bodyOf(1)).not.toHaveProperty('onScreen');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/designer');
+    expect(bodyOf(2)).toMatchObject({ op: 'ask', onScreen: 'warnings' });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', 'app/designer');
+    expect(bodyOf(3)).not.toHaveProperty('onScreen');
   });
 
   it('sends a photo with its question and each resume of its turn, and never with a later question', async () => {

@@ -68,6 +68,7 @@ function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
     locale: turn.locale,
     ...(turn.command === undefined ? {} : { command: turn.command }),
     ...(turn.photo === undefined ? {} : { photo: turn.photo }),
+    ...(turn.onScreen === undefined ? {} : { onScreen: turn.onScreen }),
     v: TURN_VERSION,
     messages: withoutThinking(compact?.messages ?? turn.messages),
     ...(results !== undefined && results.length > 0 ? { results } : {}),

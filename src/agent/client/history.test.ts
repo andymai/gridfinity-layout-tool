@@ -80,6 +80,19 @@ describe('the conversation store', () => {
     ]);
   });
 
+  it('keeps the screen hint of a turn through a reload, and drops a turn whose hint is not a string', () => {
+    const storage = memory();
+    saveConversation(storage, KEY, {
+      sessionId: 'id-1',
+      turns: [
+        { ...turn('A?'), onScreen: 'warnings' },
+        { ...turn('B?'), onScreen: 5 },
+      ],
+    });
+    const { turns } = loadConversation(storage, KEY, () => 'new');
+    expect(turns.map((t) => [t.question, t.onScreen])).toEqual([['A?', 'warnings']]);
+  });
+
   it('keeps every turn, since only its size limits a chat, and drops the last one for a retry', () => {
     let chat = { sessionId: 'id', turns: [] as readonly StoredTurn[] };
     for (let i = 0; i < 30; i++) chat = withTurn(chat, turn(`Q${i}?`));

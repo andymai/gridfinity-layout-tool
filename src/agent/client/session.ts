@@ -367,6 +367,8 @@ export function createSession(host: SessionHost): Session {
           turns: sendable(now.turns),
           ...(command === undefined ? {} : { command }),
           ...photoField(photo),
+          // Read for each request, so a Retry sends the screen as it is now. JSON drops it when undefined.
+          onScreen: host.onScreen?.(),
           // Condensing moves the head that the envelope signed.
           ...(passed && now === before ? { passed: passed.request.pending } : {}),
           ...traced(analytics, current),

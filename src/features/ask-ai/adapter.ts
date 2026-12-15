@@ -1,6 +1,12 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { Mutations } from '@/shared/contexts';
-import type { ChangeChecks, ChangeFinding, CheckFinding, PlateSplit } from '@/agent/contract';
+import type {
+  ChangeChecks,
+  ChangeFinding,
+  CheckFinding,
+  OnScreen,
+  PlateSplit,
+} from '@/agent/contract';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
@@ -55,6 +61,8 @@ export interface AskAiAdapter {
   place(): string;
   /** The design that the bin designer shows, for read_my_design; null in the other tools. */
   openDesign(): OpenDesign | null;
+  /** What the tool shows that its read names, with no content, for the hint with each question. */
+  onScreen?(): OnScreen | undefined;
   /** Shows a proposed change in the tool until `clearPreview`; nothing is stored. */
   preview?(call: PreparedCall): void;
   clearPreview?(): void;

@@ -1,4 +1,4 @@
-import type { AskCommand, FeedbackDetail, PlanView } from '@/agent/contract';
+import type { AskCommand, FeedbackDetail, OnScreen, PlanView } from '@/agent/contract';
 import type { Conversation, Decided } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
@@ -173,6 +173,8 @@ export interface SessionHost {
   /** Called with the count of the summary and turns that the server could not verify, which the chat loses. */
   readonly dropped?: (count: number) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
+  /** What the tool on screen shows, with no content. Absent for the docs panel. */
+  readonly onScreen?: () => OnScreen | undefined;
   /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
   readonly prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;
   /** Applies a change that the reader approved, and gives the data that goes back. */

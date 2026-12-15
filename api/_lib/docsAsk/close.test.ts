@@ -77,6 +77,16 @@ describe('closedTurn', () => {
     expect(chain).toMatchObject({ repeated: false, dropped: 0 });
   });
 
+  it('keeps the screen hint of the passed turn on the turn that it signs', () => {
+    const earlier = earlierTurn();
+    const pending = envelope(earlier.signature, { onScreen: 'warnings' });
+    const closed = closedTurn(passed(pending, [earlier]));
+    expect(closed?.onScreen).toBe('warnings');
+    if (closed === null) return;
+    const chain = checkChain(keyOf(turnKey('app')), SESSION, undefined, [earlier, closed]);
+    expect(chain).toMatchObject({ dropped: 0 });
+  });
+
   it('closes an expired envelope, because closing makes no model call', () => {
     const pending = envelope(SESSION, { issuedAt: NOW - PENDING_TTL_MS - 1 });
     expect(closedTurn(passed(pending))).not.toBeNull();

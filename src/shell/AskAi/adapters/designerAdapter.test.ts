@@ -81,6 +81,18 @@ describe('designerAdapter', () => {
     expect(designerAdapter.openDesign()).not.toHaveProperty('params');
     expect(designerAdapter.openDesign()).not.toHaveProperty('board');
   });
+
+  it('hints what the designer shows for a bin only', () => {
+    const { generation } = useDesignerStore.getState();
+    useDesignerStore.setState({
+      itemKind: 'bin',
+      wasmStatus: 'ready',
+      generation: { ...generation, status: 'error', builtEpoch: generation.epoch },
+    });
+    expect(designerAdapter.onScreen?.()).toBe('failedBuild');
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    expect(designerAdapter.onScreen?.()).toBeUndefined();
+  });
 });
 
 describe('the board of the open design', () => {

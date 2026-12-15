@@ -10,8 +10,8 @@ import {
   overClientLimit,
   storedResultSchema,
 } from './clientTools.js';
-import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, askCommand, askFactsSchema } from '../agent/index.js';
-import type { AskCommand } from '../agent/index.js';
+import { askCommand, askFactsSchema, onScreen } from '../agent/index.js';
+import type { AskCommand, OnScreen } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
@@ -40,15 +40,16 @@ const MAX_BLOCK_CHARS = 200_000;
 // Control bytes have no meaning in a question; a newline or a tab can.
 // oxlint-disable-next-line no-control-regex -- stripping control bytes is the point
 const CONTROL = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
-const clean = <T extends z.ZodType>(schema: T) =>
+export const clean = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (typeof value === 'string' ? value.replace(CONTROL, '') : value), schema);
 
-const sessionIdField = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
+export const sessionIdField = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 /** The panel that asks. Each door signs with its own key, so a turn cannot cross doors. */
 const doorField = z.enum(['docs', 'app']).default('docs');
 const pageField = clean(z.string().max(200));
 const localeField = clean(z.string().max(10));
 const commandField = askCommand.optional();
+const onScreenField = onScreen.optional();
 
 const storedBlock = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), text: z.string().max(MAX_BLOCK_CHARS) }),
@@ -95,6 +96,8 @@ const turnSchema = z.object({
   command: commandField,
   /** The photo that the reader sent with the question, as its hash and size. */
   photo: photoNoteSchema.optional(),
+  /** What the tool on screen showed when the reader asked, with no content. */
+  onScreen: onScreenField,
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type StoredTurn = z.infer<typeof turnSchema>;
@@ -132,6 +135,7 @@ const pendingSchema = z.object({
   tokens: z.number().int().min(0).max(10_000_000),
   command: commandField,
   photo: photoNoteSchema.optional(),
+  onScreen: onScreenField,
   trace: pendingTraceSchema.optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
@@ -154,6 +158,8 @@ export const askRequestSchema = z.object({
   command: commandField,
   /** A photo with the question, from the app panel. */
   photo: photoSchema.optional(),
+  /** What the tool on screen shows, from the app panel. */
+  onScreen: onScreenField,
   /** The envelope of a request that the reader passed with this question, for the server to close. */
   passed: pendingSchema.optional(),
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
@@ -199,19 +205,6 @@ export const titleRequestSchema = z.object({
   turn: turnSchema,
 });
 
-export const feedbackRequestSchema = z
-  .object({
-    op: z.literal('feedback'),
-    sessionId: sessionIdField,
-    traceId: z.uuid(),
-    value: z.union([z.literal(1), z.literal(-1)]),
-    analytics: z.boolean().default(false),
-    reason: z.enum(FEEDBACK_REASONS).optional(),
-    /** The reader's own words. They go to the trace, and never to a model. */
-    note: clean(z.string().trim().max(FEEDBACK_NOTE_MAX)).optional(),
-  })
-  .refine((body) => body.value === -1 || (body.reason === undefined && body.note === undefined));
-
 export const TURN_VERSION = 2;
 
 export interface TurnFields {
@@ -225,6 +218,7 @@ export interface TurnFields {
   readonly tokens?: number;
   readonly command?: AskCommand;
   readonly photo?: PhotoNote;
+  readonly onScreen?: OnScreen;
 }
 
 /**
@@ -250,6 +244,7 @@ export function turnSignature(key: string, turn: TurnFields, previous: string): 
   if (turn.photo !== undefined) fields.push(signedPhoto(turn.photo));
   if (turn.compact === true) fields.push({ compact: true });
   if (turn.tokens !== undefined) fields.push({ tokens: turn.tokens });
+  if (turn.onScreen !== undefined) fields.push({ onScreen: turn.onScreen });
   return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
 }
 
@@ -545,13 +540,14 @@ export function userTurn(
   locale: string,
   door: Door = 'docs',
   command?: AskCommand,
-  photo?: PhotoNote | SentPhoto
+  photo?: PhotoNote | SentPhoto,
+  shown?: OnScreen
 ): MessageParam[] {
   return [
     { role: 'user', content: questionContent(question, photo) },
     {
       role: 'system',
-      content: contextMessage(corpus, page, locale, door, command, photo !== undefined),
+      content: contextMessage(corpus, page, locale, door, command, photo !== undefined, shown),
     },
   ];
 }
@@ -578,7 +574,16 @@ export function rebuildMessages(
     const answer = turnMessages(turn, run, locale, clientTools);
     if (answer.length === 0) continue;
     messages.push(
-      ...userTurn(corpus, turn.question, turn.page, locale, door, turn.command, turn.photo),
+      ...userTurn(
+        corpus,
+        turn.question,
+        turn.page,
+        locale,
+        door,
+        turn.command,
+        turn.photo,
+        turn.onScreen
+      ),
       ...answer
     );
   }
@@ -632,7 +637,8 @@ export function pendingMessages(
       pending.locale,
       door,
       pending.command,
-      photo ?? pending.photo
+      photo ?? pending.photo,
+      pending.onScreen
     ),
     ...answer,
   ];

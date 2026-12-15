@@ -3,7 +3,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { designScreen, DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreen';
-import { designScreenOf } from './designScreen';
+import { designOnScreen, designScreenOf } from './designScreen';
 
 type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus'>;
 
@@ -38,6 +38,12 @@ const failed = (error: string, wasmStatus: ScreenState['wasmStatus'] = 'ready'):
   return { ...state, wasmStatus, generation: { ...state.generation, status: 'error' } };
 };
 
+// An engine state before any build: the preview shows it alone.
+const fresh = (wasmStatus: ScreenState['wasmStatus']): ScreenState => {
+  const state = built({}, { wasmStatus });
+  return { ...state, generation: { ...state.generation, status: 'idle', builtEpoch: -1 } };
+};
+
 describe('designScreenOf', () => {
   it('reads a current build with no warnings as built', () => {
     const screen = designScreenOf(built({}), NOZZLE);
@@ -52,11 +58,6 @@ describe('designScreenOf', () => {
   });
 
   describe('an engine that does not load, which the preview shows before any build', () => {
-    const fresh = (wasmStatus: ScreenState['wasmStatus']): ScreenState => {
-      const state = built({}, { wasmStatus });
-      return { ...state, generation: { ...state.generation, status: 'idle', builtEpoch: -1 } };
-    };
-
     it('reads an engine that failed to load as a failed build that no setting causes', () => {
       expect(designScreenOf(fresh('error'), NOZZLE)).toMatchObject({
         build: 'failed',
@@ -159,5 +160,39 @@ describe('designScreenOf', () => {
     expect(screen.warnings[0]?.code).toBe('thinStrokes');
     expect(screen.moreWarnings).toBe(41 - DESIGN_SCREEN_LIMITS.WARNINGS);
     expect(designScreen.safeParse(screen).success).toBe(true);
+  });
+});
+
+describe('designOnScreen', () => {
+  it('hints a failed build, also from an engine that did not load', () => {
+    expect(designOnScreen(failed('Fuse failed'), NOZZLE)).toBe('failedBuild');
+    expect(designOnScreen(fresh('unsupported'), NOZZLE)).toBe('failedBuild');
+    expect(designOnScreen(fresh('error'), NOZZLE)).toBe('failedBuild');
+  });
+
+  it('hints the warnings of the current build only', () => {
+    const dropped = built({ labelTextOverflow: [{ scope: 'row', index: 0 }] });
+    expect(designOnScreen(dropped, NOZZLE)).toBe('warnings');
+    const waiting = { ...dropped, generation: { ...dropped.generation, epoch: 5 } };
+    expect(designOnScreen(waiting, NOZZLE)).toBeUndefined();
+    expect(designOnScreen(fresh('loading'), NOZZLE)).toBeUndefined();
+  });
+
+  it('gives no hint for an edit after a failed build, which reads as building', () => {
+    const state = failed('Fuse failed');
+    const edited = {
+      ...state,
+      generation: { ...state.generation, epoch: state.generation.epoch + 1 },
+    };
+    expect(designOnScreen(edited, NOZZLE)).toBeUndefined();
+  });
+
+  it('gives no hint for plates that only the preview leaves out, nor for a clean build', () => {
+    const plates = built({ labelPlates: { plates: [], omittedCount: 3 } });
+    expect(designScreenOf(plates, NOZZLE).warnings).toEqual([
+      { code: 'platesNotPreviewed', shown: 0, total: 3 },
+    ]);
+    expect(designOnScreen(plates, NOZZLE)).toBeUndefined();
+    expect(designOnScreen(built({}), NOZZLE)).toBeUndefined();
   });
 });

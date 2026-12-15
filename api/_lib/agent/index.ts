@@ -72,6 +72,7 @@ export {
   FEEDBACK_REASONS,
   askCommand,
   askFactsSchema,
+  onScreen,
   checkLayoutData,
   planDrawersData,
   planDrawersInput,
@@ -233,6 +234,7 @@ export type {
   ReaderToolName,
   FeedbackDetail,
   AskFacts,
+  OnScreen,
   ToolContext,
   ToolOutput,
 } from './_generated/server.js';
