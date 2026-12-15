@@ -3584,6 +3584,7 @@
   "designLinking.designerUpdated.description": "Rozměry „{name}“ v návrháři byly aktualizovány tak, aby odpovídaly změně velikosti binu. Změny můžeš zkontrolovat v návrháři.",
   "designLinking.tray.tab": "Návrhy",
   "designLinking.tray.stripLabel": "Stash a návrhy",
+  "designLinking.tray.openHint": "Zobrazit uložené návrhy pod mřížkou",
   "designLinking.tray.place": "Umístit \"{name}\"",
   "designLinking.tray.more": "Další pro \"{name}\"",
   "designLinking.tray.openInDesigner": "Otevřít v designeru",

@@ -36,6 +36,10 @@ graph TB
 | Link existing      | Select unlinked bin → "Link Existing" → pick compatible design → linked                 |
 | Sync dimensions    | Design changed → "Sync" → eligible bins update, ineligible bins unlink                  |
 | Quick export       | Select linked bin → "Export" → one STL, or a ZIP when it has companion parts            |
+| Open the tray      | Toolbar "Designs" (`DesignsTrayButton`) → toggles `lastLayoutStripTab` → search focused |
+
+The button's focus request is a one-shot flag (`traySearchFocus.ts`), taken
+once the lazy tray loads, so the strip's own tab never steals focus.
 
 ## Make Bento
 

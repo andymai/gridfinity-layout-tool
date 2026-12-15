@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "Las dimensiones de \"{name}\" en el diseñador se han actualizado para coincidir con el redimensionado del contenedor. Puedes revisar los cambios en el diseñador.",
   "designLinking.tray.tab": "Diseños",
   "designLinking.tray.stripLabel": "Stash y diseños",
+  "designLinking.tray.openHint": "Mostrar tus diseños guardados debajo de la cuadrícula",
   "designLinking.tray.place": "Colocar \"{name}\"",
   "designLinking.tray.more": "Más para \"{name}\"",
   "designLinking.tray.openInDesigner": "Abrir en el diseñador",

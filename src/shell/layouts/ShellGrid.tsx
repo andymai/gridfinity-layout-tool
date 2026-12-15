@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { DesignsTrayButton } from '@/features/design-linking/components/DesignsTrayButton';
 import { Grid } from '@/features/grid-editor';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { CollabGridOverlay } from '@/shell/Collab/CollabGridOverlay';
@@ -12,6 +13,8 @@ const BinDesignButton = lazyWithRetry(() =>
     namedExport('BinDesignButton')
   )
 );
+
+const renderToolbarAction = (narrow: boolean) => <DesignsTrayButton narrow={narrow} />;
 
 interface ShellGridProps {
   shouldShowDrawTutorial: boolean;
@@ -29,6 +32,7 @@ export function ShellGrid({ shouldShowDrawTutorial }: ShellGridProps) {
           <BinDesignButton bin={bin} />
         </Suspense>
       )}
+      renderToolbarAction={renderToolbarAction}
     />
   );
 }

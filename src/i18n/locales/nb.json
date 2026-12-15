@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "Dimensjonene til \"{name}\" i designeren er oppdatert for å matche beholderendringen. Du kan se over endringene i designeren.",
   "designLinking.tray.tab": "Design",
   "designLinking.tray.stripLabel": "Stash og design",
+  "designLinking.tray.openHint": "Vis de lagrede designene dine under rutenettet",
   "designLinking.tray.place": "Plasser \"{name}\"",
   "designLinking.tray.more": "Mer for \"{name}\"",
   "designLinking.tray.openInDesigner": "Åpne i designeren",

@@ -3472,6 +3472,7 @@
   "designLinking.designerUpdated.description": "设计器中“{name}”的尺寸已更新以匹配收纳盒的尺寸调整。你可以在设计器中查看更改。",
   "designLinking.tray.tab": "设计",
   "designLinking.tray.stripLabel": "暂存区和设计",
+  "designLinking.tray.openHint": "在网格下方显示你保存的设计",
   "designLinking.tray.place": "放置\"{name}\"",
   "designLinking.tray.more": "\"{name}\"的更多操作",
   "designLinking.tray.openInDesigner": "在设计器中打开",

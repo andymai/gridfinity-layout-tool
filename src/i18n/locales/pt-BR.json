@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "As dimensões de \"{name}\" no designer foram atualizadas para corresponder ao redimensionamento do compartimento. Você pode revisar as alterações no designer.",
   "designLinking.tray.tab": "Designs",
   "designLinking.tray.stripLabel": "Stash e designs",
+  "designLinking.tray.openHint": "Mostrar seus designs salvos abaixo da grade",
   "designLinking.tray.place": "Posicionar \"{name}\"",
   "designLinking.tray.more": "Mais para \"{name}\"",
   "designLinking.tray.openInDesigner": "Abrir no designer",

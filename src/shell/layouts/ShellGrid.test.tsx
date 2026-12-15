@@ -14,6 +14,7 @@ vi.mock('@/features/grid-editor', () => ({
     renderMobileToolbar,
     collabOverlay,
     renderSelectedBinAction,
+    renderToolbarAction,
   }: GridProps) => (
     <div
       data-testid="grid"
@@ -22,7 +23,13 @@ vi.mock('@/features/grid-editor', () => ({
       data-has-overlay={String(collabOverlay !== undefined)}
     >
       {renderSelectedBinAction?.(createTestBin({ id: binId('bin-1') }))}
+      {renderToolbarAction?.(true)}
     </div>
+  ),
+}));
+vi.mock('@/features/design-linking/components/DesignsTrayButton', () => ({
+  DesignsTrayButton: ({ narrow }: { narrow: boolean }) => (
+    <div data-testid="designs-button" data-narrow={String(narrow)} />
   ),
 }));
 vi.mock('@/features/design-linking/components/BinDesignButton', () => ({
@@ -48,5 +55,11 @@ describe('ShellGrid', () => {
     render(<ShellGrid shouldShowDrawTutorial={false} />);
 
     expect((await screen.findByTestId('design-button')).textContent).toBe('bin-1');
+  });
+
+  it('puts the Designs button in the toolbar, with the toolbar narrow state', () => {
+    render(<ShellGrid shouldShowDrawTutorial={false} />);
+
+    expect(screen.getByTestId('designs-button').dataset.narrow).toBe('true');
   });
 });

@@ -60,6 +60,7 @@ interface GridProps {
   collabOverlay?: ReactNode;
   /** Shell-owned button on the one selected bin; phones use the bin menu instead */
   renderSelectedBinAction?: (bin: Bin) => ReactNode;
+  renderToolbarAction?: (narrow: boolean) => ReactNode;
 }
 
 export function Grid({
@@ -67,6 +68,7 @@ export function Grid({
   renderMobileToolbar,
   collabOverlay,
   renderSelectedBinAction,
+  renderToolbarAction,
 }: GridProps) {
   const t = useTranslation();
   const { isMobile, viewportWidth } = useResponsive();
@@ -321,7 +323,12 @@ export function Grid({
         >
           {/* Desktop toolbar */}
           {!isMobile && (
-            <GridToolbar zoomState={zoomState} layers={layers} activeLayer={activeLayer} />
+            <GridToolbar
+              zoomState={zoomState}
+              layers={layers}
+              activeLayer={activeLayer}
+              renderLeadingAction={renderToolbarAction}
+            />
           )}
 
           {/* Above the grid: the stash below collapses once its bin is placed, which would move the bar's buttons. */}

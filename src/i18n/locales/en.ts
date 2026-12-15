@@ -6794,6 +6794,7 @@ const en: Record<string, string> = {
   // Designer-updated dialog (shown when bin resize pushes to open designer)
   'designLinking.tray.tab': 'Designs',
   'designLinking.tray.stripLabel': 'Stash and designs',
+  'designLinking.tray.openHint': 'Show your saved designs below the grid',
   'designLinking.tray.place': 'Place "{name}"',
   'designLinking.tray.more': 'More for "{name}"',
   'designLinking.tray.openInDesigner': 'Open in designer',

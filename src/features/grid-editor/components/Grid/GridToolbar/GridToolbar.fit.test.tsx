@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { GridToolbar } from './GridToolbar';
 import { useInteractionStore } from '@/core/store';
+import { Button } from '@/design-system';
 import { resetAllStores } from '@/test/testUtils';
 import { heightUnits, layerId } from '@/core/types';
 import type { Layer } from '@/core/types';
@@ -25,8 +26,11 @@ function groupWidth(group: Element): number {
     return (wide ? 404 : 216) + menuInFlow;
   }
   const note = group.querySelector('[role="status"]') ? 400 : 0;
-  const layerButton = (group.querySelector('button')?.textContent ?? '').length * 7;
-  return (wide ? 180 : 60) + layerButton + note;
+  const buttonText = Array.from(group.querySelectorAll('button')).reduce(
+    (sum, button) => sum + (button.textContent ?? '').length * 7,
+    0
+  );
+  return (wide ? 180 : 60) + buttonText + note;
 }
 
 const zoomState: GridZoomState = {
@@ -92,6 +96,47 @@ describe('GridToolbar fit', () => {
 
     named('Top');
     expect(toolbar()).not.toHaveAttribute('data-narrow');
+  });
+
+  describe('the Designs button from the slot', () => {
+    const designsButton = (narrow: boolean): React.ReactElement => (
+      <Button variant="ghost" aria-label={narrow ? 'Designs' : undefined}>
+        {narrow ? '' : 'Designs'}
+      </Button>
+    );
+
+    it('counts the width of its label in the wide layout', () => {
+      room.toolbar = 680;
+      const view = render(
+        <GridToolbar zoomState={zoomState} layers={layers} activeLayer={layers[0]} />
+      );
+      expect(toolbar()).not.toHaveAttribute('data-narrow');
+
+      view.rerender(
+        <GridToolbar
+          zoomState={zoomState}
+          layers={layers}
+          activeLayer={layers[0]}
+          renderLeadingAction={designsButton}
+        />
+      );
+      expect(toolbar()).toHaveAttribute('data-narrow');
+      expect(screen.getByRole('button', { name: 'Designs' })).toHaveTextContent('');
+    });
+
+    it('shows its label when the toolbar has room for it', () => {
+      room.toolbar = 720;
+      render(
+        <GridToolbar
+          zoomState={zoomState}
+          layers={layers}
+          activeLayer={layers[0]}
+          renderLeadingAction={designsButton}
+        />
+      );
+      expect(toolbar()).not.toHaveAttribute('data-narrow');
+      expect(screen.getByRole('button', { name: 'Designs' })).toHaveTextContent('Designs');
+    });
   });
 
   describe('a measure of the wide layout while the toolbar is narrow', () => {

@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "Les dimensions de \"{name}\" dans le concepteur ont été mises à jour pour correspondre au redimensionnement du bac. Vous pouvez vérifier les changements dans le concepteur.",
   "designLinking.tray.tab": "Designs",
   "designLinking.tray.stripLabel": "Réserve et designs",
+  "designLinking.tray.openHint": "Afficher vos designs enregistrés sous la grille",
   "designLinking.tray.place": "Placer \"{name}\"",
   "designLinking.tray.more": "Plus pour \"{name}\"",
   "designLinking.tray.openInDesigner": "Ouvrir dans l'éditeur",

@@ -3640,6 +3640,7 @@
   "designLinking.designerUpdated.description": "Wymiary \"{name}\" w kreatorze zostały zaktualizowane, aby pasowały do zmiany rozmiaru bina. Możesz przejrzeć zmiany w kreatorze.",
   "designLinking.tray.tab": "Projekty",
   "designLinking.tray.stripLabel": "Stash i projekty",
+  "designLinking.tray.openHint": "Pokaż zapisane projekty pod siatką",
   "designLinking.tray.place": "Umieść \"{name}\"",
   "designLinking.tray.more": "Więcej dla \"{name}\"",
   "designLinking.tray.openInDesigner": "Otwórz w projektancie",

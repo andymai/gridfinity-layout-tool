@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "Le dimensioni di \"{name}\" nel designer sono state aggiornate per corrispondere al ridimensionamento del bin. Puoi rivedere le modifiche nel designer.",
   "designLinking.tray.tab": "Design",
   "designLinking.tray.stripLabel": "Area di sosta e design",
+  "designLinking.tray.openHint": "Mostra i tuoi design salvati sotto la griglia",
   "designLinking.tray.place": "Posiziona \"{name}\"",
   "designLinking.tray.more": "Altro per \"{name}\"",
   "designLinking.tray.openInDesigner": "Apri nel designer",
