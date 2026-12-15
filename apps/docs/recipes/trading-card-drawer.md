@@ -79,8 +79,8 @@ Bins on the first layer start at 3u. In the <Ui k="common.layers" /> panel, set 
 
 ## Step 3: Design the card bin once
 
-1. Select the 2 × 3 bin. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.createDesign" />.
-2. Name it "Card bin", and click <Ui k="designLinking.createDialog.create" />. The bin designer opens with a 2 × 3 × 6u design.
+1. Select the 2 × 3 bin. In the right panel, under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.designThisBin" />. The bin designer opens with a 2 × 3 × 6u design.
+2. Click the name of the design in the header, and type "Card bin".
 3. In the <Ui k="binDesigner.group.interior" /> group, turn on <Ui k="binDesigner.labelTabs" />. Leave the text box empty. It reads <Ui k="binDesigner.labelTextLayoutLabelPlaceholder" />.
 4. Open <Ui k="binDesigner.labelPlacementGroup" />, and set <Ui k="binDesigner.tabEdges" /> to <Ui k="binDesigner.tabEdges.front" />.
 

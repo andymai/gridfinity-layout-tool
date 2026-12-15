@@ -6643,7 +6643,7 @@ const en: Record<string, string> = {
   'designLinking.inspector.designDeleted': 'Design deleted',
   'designLinking.inspector.editDesign': 'Edit design',
   'designLinking.inspector.unlink': 'Unlink',
-  'designLinking.inspector.createDesign': 'Create',
+  'designLinking.inspector.designThisBin': 'Design this bin',
   'designLinking.inspector.linkExisting': 'Link',
   'designLinking.inspector.linkExistingTooltip': 'Link to an existing saved design',
   'designLinking.inspector.clickToEdit': 'Click to open in designer',
@@ -6676,16 +6676,6 @@ const en: Record<string, string> = {
   'designLinking.linkDialog.noResults': 'No designs match your search',
   'designLinking.linkDialog.rotated': 'Placed rotated 90°',
   'designLinking.linkDialog.loading': 'Loading designs...',
-
-  // Create design dialog
-  'designLinking.createDialog.title': 'Create design from bin',
-  'designLinking.createDialog.nameLabel': 'Design name',
-  'designLinking.createDialog.namePlaceholder': 'Enter design name',
-  'designLinking.createDialog.useLabel': 'Use bin label',
-  'designLinking.createDialog.dimensions': 'Dimensions: {width}×{depth}×{height}',
-  'designLinking.createDialog.create': 'Create & open designer',
-  'designLinking.createDialog.useLabelTooltip': 'Use "{label}"',
-  'designLinking.createDialog.gridUnits': '{dimensions} grid units',
 
   // Sync dialog
   'designLinking.syncDialog.title': 'Sync dimensions',

@@ -67,7 +67,7 @@ The two bins in a stack don't need the same height. Here's why. Each unit adds 7
 
 1. In the <Ui k="common.layers" /> panel, set the height stepper of the layer to 14. New bins on this layer are now 14u.
 2. Draw a 5 × 4 bin in the bottom-left corner.
-3. Under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.createDesign" />, then <Ui k="designLinking.createDialog.create" />. A plain bin is fine, so go back with <Ui k="toolSwitcher.layout" />.
+3. Under <Ui k="designLinking.inspector.linkedDesign" />, click <Ui k="designLinking.inspector.designThisBin" />. A plain bin is fine, so go back with <Ui k="toolSwitcher.layout" />.
 4. Select the bin and press <kbd>Ctrl</kbd>+<kbd>D</kbd> (<kbd>Cmd</kbd>+<kbd>D</kbd> on a Mac) three times. The copies fill the other three spots, and each one keeps the link.
 
 <Screenshot id="recipes-deep-tool-drawer-bottom-layer" alt="The plus button of Layer 1 raises its height from 3u to 14u. A drag draws a 5 by 4 bin in the front left corner. With the bin linked to a design, Ctrl D three times fills the other three spots, and each copy shows the link mark." spec="Clip. Layout editor, desktop 1440 px. Layout with a 10 x 8 grid, measured size 440 x 345 x 150 mm, one layer at 3u, no bins. In a close-up of the Layers group, click the plus button of Layer 1 eleven times. Cut to the grid and draw a 5 x 4 bin from column 1 row 1. Off camera, link it to a saved design named Tool bin. Press Ctrl+D three times with a keycap. Crop to the grid." />

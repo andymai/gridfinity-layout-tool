@@ -449,11 +449,11 @@ describe('useCreateFromBin', () => {
     });
   });
 
-  it('should decode URL-encoded name', async () => {
+  it('keeps a name with percent signs and other URL characters as written', async () => {
     setUrlParams({
       createFrom: 'bin',
       linkBin: 'bin-123',
-      name: 'Test%20Bin%20%231',
+      name: '10% resistors & caps #1',
       width: '2',
       depth: '3',
       height: '4',
@@ -462,8 +462,7 @@ describe('useCreateFromBin', () => {
     renderHook(() => useCreateFromBin());
 
     await waitFor(() => {
-      const state = useDesignerStore.getState();
-      expect(state.designName).toBe('Test Bin #1');
+      expect(useDesignerStore.getState().designName).toBe('10% resistors & caps #1');
     });
   });
 });

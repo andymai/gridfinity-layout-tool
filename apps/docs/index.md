@@ -58,7 +58,7 @@ Each recipe takes one real drawer or box from the tape measure to the print file
 
 The three tools share their data, so you never type the same size twice.
 
-**Linked bins.** A bin that you draw in the layout editor starts as a plain box. It has a size, a height, a label and a category, but no print file yet. To get one, you link the bin to a saved design from the bin designer. Select the bin, then click <Ui k="designLinking.inspector.createDesign" /> in the right panel, under <Ui k="designLinking.inspector.linkedDesign" />. The bin designer opens with a new design at the size of the bin, and the bin links to it. Many bins can link to the same design.
+**Linked bins.** A bin that you draw in the layout editor starts as a plain box. It has a size, a height, a label and a category, but no print file yet. To get one, you link the bin to a saved design from the bin designer. Select the bin, then click <Ui k="designLinking.inspector.designThisBin" /> in the right panel, under <Ui k="designLinking.inspector.linkedDesign" />. The bin designer opens with a new design at the size of the bin, and the bin links to it. Many bins can link to the same design.
 
 **The baseplate follows the drawer.** The baseplate generator reads the drawer size from your active layout. Change the drawer in the layout editor, and the plate changes too. To give the plate a size of its own, turn off <Ui k="baseplate.syncWithLayout" />.
 

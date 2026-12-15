@@ -546,7 +546,7 @@ const view3d: Shot = {
 
 const createButton = (s: DocsSession): Locator =>
   s.page
-    .getByRole('button', { name: label('designLinking.inspector.createDesign'), exact: true })
+    .getByRole('button', { name: label('designLinking.inspector.designThisBin'), exact: true })
     .first();
 
 async function waitDesigner(s: DocsSession): Promise<void> {
@@ -585,25 +585,12 @@ const createDesign: Shot = {
       await s.ui.hold(0.4);
       await s.ui.clickAt(b.x + b.width / 2, b.y + b.height * 0.7);
       await s.ui.hold(0.6);
-      await s.ui.click(createButton(s));
-      await s.ui.hold(0.4);
-    });
-    const dialog = s.page.getByRole('dialog').first();
-    const open = dialog
-      .getByRole('button', { name: label('designLinking.createDialog.create') })
-      .first();
-    await s.take(frameAround(await s.box(dialog), 30, 4 / 3, WINDOW), async () => {
+      const c = await s.box(createButton(s));
+      await s.ui.moveTo(c.x + c.width / 2, c.y + c.height / 2);
       await s.ui.hold(0.3);
-      await s.ui.click(
-        dialog.getByRole('button', { name: label('designLinking.createDialog.useLabel') }).first()
-      );
-      await s.ui.hold(0.6);
-      const o = await s.box(open);
-      await s.ui.moveTo(o.x + o.width / 2, o.y + o.height / 2);
-      await s.ui.hold(0.2);
     });
     // The click loads the designer page: a take cannot run across a page load.
-    await open.click({ force: true });
+    await createButton(s).click({ force: true });
     await waitDesigner(s);
     await s.ui.hideCursor();
     const canvas = await s.box(s.page.locator('canvas').first());
@@ -621,15 +608,7 @@ const drawerExport: Shot = {
   async take(s) {
     await openLayouts(s, FIRST_DRAWER);
     await selectBin(s, binOnGrid(s, 'Drill bits'));
-    await s.ui.preClick(createButton(s));
-    const dialog = s.page.getByRole('dialog').first();
-    await s.ui.preClick(
-      dialog.getByRole('button', { name: label('designLinking.createDialog.useLabel') }).first()
-    );
-    await dialog
-      .getByRole('button', { name: label('designLinking.createDialog.create') })
-      .first()
-      .click({ force: true });
+    await createButton(s).click({ force: true });
     await waitDesigner(s);
     await s.page
       .getByRole('tab', { name: label('toolSwitcher.layout') })

@@ -26,7 +26,6 @@ export type {
   LinkingEntryPoint,
   PendingSyncState,
   PendingDeleteWarningState,
-  PendingCreateDesignState,
   PendingLinkDesignState,
   DesignLinkedBinsSummary,
 } from './types';
@@ -71,7 +70,6 @@ export { useBinLinking, useLinkedDesign, useLinkedBins } from './hooks';
 export { useBento } from './hooks/useBento';
 
 export {
-  CreateDesignDialog,
   SyncDimensionsDialog,
   DeleteDesignWarningDialog,
   LinkedDesignSection,

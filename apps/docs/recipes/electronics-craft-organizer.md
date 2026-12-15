@@ -70,7 +70,7 @@ A new layout has five categories. In the <Ui k="common.categories" /> group, ren
 
 ## Step 3: Design a parts tray with plates
 
-1. Select a parts tray, and click <Ui k="designLinking.inspector.createDesign" /> under <Ui k="designLinking.inspector.linkedDesign" />.
+1. Select a parts tray, and click <Ui k="designLinking.inspector.designThisBin" /> under <Ui k="designLinking.inspector.linkedDesign" />.
 2. In the <Ui k="binDesigner.group.interior" /> group, set <Ui k="binDesigner.columns" /> to 3 and <Ui k="binDesigner.rows" /> to 2.
 3. Turn on <Ui k="binDesigner.labelTabs" />, and pick <Ui k="binDesigner.tabMode.socket" /> under <Ui k="binDesigner.tabMode" />.
 4. Type a caption for each compartment in the <Ui k="binDesigner.labelText" /> list, for example LED 5mm red.

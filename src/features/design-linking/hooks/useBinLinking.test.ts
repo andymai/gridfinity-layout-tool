@@ -100,15 +100,12 @@ function setupStores(bins: Bin[]) {
   useToastStore.setState({ addToast: mockAddToast, toasts: [] });
   useLinkingStore.setState({
     showSyncDialog: vi.fn(),
-    showCreateDesignDialog: vi.fn(),
-    hideCreateDesignDialog: vi.fn(),
     hideSyncDialog: vi.fn(),
     showDeleteWarning: vi.fn(),
     hideDeleteWarning: vi.fn(),
     showLinkDesignDialog: vi.fn(),
     hideLinkDesignDialog: vi.fn(),
     pendingSync: null,
-    pendingCreateDesign: null,
     pendingLinkDesign: null,
     pendingDeleteWarning: null,
   });
@@ -316,68 +313,6 @@ describe('useBinLinking', () => {
         '',
         '/designer?id=design-1&bin=bin%207'
       );
-    });
-  });
-
-  describe('showCreateDesignDialog', () => {
-    it('shows create dialog with bin dimensions', () => {
-      setupStores([
-        makeBin({
-          id: binId('bin-1'),
-          width: gridUnits(2),
-          depth: gridUnits(3),
-          height: heightUnits(4),
-          label: 'Test Bin',
-        }),
-      ]);
-      const mockShowCreateDialog = vi.fn();
-      useLinkingStore.setState({ showCreateDesignDialog: mockShowCreateDialog });
-
-      const { result } = renderHook(() => useBinLinking());
-
-      act(() => {
-        result.current.showCreateDesignDialog(binId('bin-1'));
-      });
-
-      expect(mockShowCreateDialog).toHaveBeenCalledWith(
-        'bin-1',
-        expect.any(String), // Generated name
-        { width: 2, depth: 3, height: 4 },
-        'Test Bin'
-      );
-    });
-
-    it('passes undefined label when bin has no label', () => {
-      setupStores([makeBin({ id: binId('bin-1'), label: '' })]);
-      const mockShowCreateDialog = vi.fn();
-      useLinkingStore.setState({ showCreateDesignDialog: mockShowCreateDialog });
-
-      const { result } = renderHook(() => useBinLinking());
-
-      act(() => {
-        result.current.showCreateDesignDialog(binId('bin-1'));
-      });
-
-      expect(mockShowCreateDialog).toHaveBeenCalledWith(
-        'bin-1',
-        expect.any(String),
-        expect.any(Object),
-        undefined
-      );
-    });
-
-    it('does nothing if bin not found', () => {
-      setupStores([]);
-      const mockShowCreateDialog = vi.fn();
-      useLinkingStore.setState({ showCreateDesignDialog: mockShowCreateDialog });
-
-      const { result } = renderHook(() => useBinLinking());
-
-      act(() => {
-        result.current.showCreateDesignDialog(binId('nonexistent-bin'));
-      });
-
-      expect(mockShowCreateDialog).not.toHaveBeenCalled();
     });
   });
 
@@ -654,44 +589,57 @@ describe('useBinLinking', () => {
     });
   });
 
-  describe('navigateToCreateDesign', () => {
-    it('navigates to designer with create params', () => {
-      setupStores([]);
-      const mockHideCreateDialog = vi.fn();
-      useLinkingStore.setState({ hideCreateDesignDialog: mockHideCreateDialog });
+  describe('createDesignFromBin', () => {
+    const opened = () => {
+      const url = String(pushStateSpy.mock.calls[0][2]);
+      expect(url.startsWith('/designer?')).toBe(true);
+      return new URLSearchParams(url.slice(url.indexOf('?') + 1));
+    };
 
+    it('opens the designer on a design named after the bin label, with no dialog', () => {
+      setupStores([makeBin({ id: binId('bin-1'), label: '  Drill bits ' })]);
       const { result } = renderHook(() => useBinLinking());
 
       act(() => {
-        result.current.navigateToCreateDesign(binId('bin-1'), 'Test Design', 2, 3, 4);
+        result.current.createDesignFromBin(binId('bin-1'));
       });
 
-      expect(mockHideCreateDialog).toHaveBeenCalled();
-      expect(pushStateSpy).toHaveBeenCalledWith(null, '', expect.stringContaining('/designer?'));
-      const callArg = pushStateSpy.mock.calls[0][2];
-      expect(callArg).toContain('createFrom=bin');
-      expect(callArg).toContain('linkBin=bin-1');
-      expect(callArg).toContain('name=Test+Design');
-      expect(callArg).toContain('width=2');
-      expect(callArg).toContain('depth=3');
-      expect(callArg).toContain('height=4');
-    });
-
-    it('dispatches popstate event after navigation', () => {
-      setupStores([]);
-
-      const { result } = renderHook(() => useBinLinking());
-
-      act(() => {
-        result.current.navigateToCreateDesign(binId('bin-1'), 'Test', 2, 3, 4);
+      expect(Object.fromEntries(opened())).toEqual({
+        createFrom: 'bin',
+        linkBin: 'bin-1',
+        name: 'Drill bits',
+        width: '2',
+        depth: '3',
+        height: '4',
       });
-
       expect(dispatchEventSpy).toHaveBeenCalledWith(expect.any(PopStateEvent));
     });
 
+    it('names the design after its size when the bin has no label', () => {
+      setupStores([makeBin({ id: binId('bin-1'), label: ' ' })]);
+      const { result } = renderHook(() => useBinLinking());
+
+      act(() => {
+        result.current.createDesignFromBin(binId('bin-1'));
+      });
+
+      expect(opened().get('name')).toBe('2×3×4 Bin');
+    });
+
+    it('does nothing for a bin that is gone', () => {
+      setupStores([]);
+      const { result } = renderHook(() => useBinLinking());
+
+      act(() => {
+        result.current.createDesignFromBin(binId('nonexistent-bin'));
+      });
+
+      expect(pushStateSpy).not.toHaveBeenCalled();
+    });
+
     /** Place `bin-1` at `x` in a drawer of `drawerWidth`, half column on the left. */
-    function withPlacedBin(x: number, drawerWidth: number) {
-      setupStores([makeBin({ id: binId('bin-1'), x: gridUnits(x), width: gridUnits(1.5) })]);
+    function withPlacedBin(x: number, drawerWidth: number, width = 1.5) {
+      setupStores([makeBin({ id: binId('bin-1'), x: gridUnits(x), width: gridUnits(width) })]);
       const layout = useLayoutStore.getState().layout;
       useLayoutStore.setState({
         layout: {
@@ -712,10 +660,10 @@ describe('useBinLinking', () => {
       const { result } = renderHook(() => useBinLinking());
 
       act(() => {
-        result.current.navigateToCreateDesign(binId('bin-1'), 'Half', 1.5, 3, 4);
+        result.current.createDesignFromBin(binId('bin-1'));
       });
 
-      expect(pushStateSpy.mock.calls[0][2]).toContain('fractionalEdgeX=start');
+      expect(opened().get('fractionalEdgeX')).toBe('start');
     });
 
     it('reads the position, not the drawer edge, in a whole-number drawer (#3070)', () => {
@@ -725,21 +673,21 @@ describe('useBinLinking', () => {
       const { result } = renderHook(() => useBinLinking());
 
       act(() => {
-        result.current.navigateToCreateDesign(binId('bin-1'), 'Half', 1.5, 3, 4);
+        result.current.createDesignFromBin(binId('bin-1'));
       });
 
-      expect(pushStateSpy.mock.calls[0][2]).toContain('fractionalEdgeX=end');
+      expect(opened().get('fractionalEdgeX')).toBe('end');
     });
 
     it('omits the edge for an integer dimension', () => {
-      withPlacedBin(0, 10.5);
+      withPlacedBin(0, 10.5, 2);
       const { result } = renderHook(() => useBinLinking());
 
       act(() => {
-        result.current.navigateToCreateDesign(binId('bin-1'), 'Whole', 2, 3, 4);
+        result.current.createDesignFromBin(binId('bin-1'));
       });
 
-      expect(pushStateSpy.mock.calls[0][2]).not.toContain('fractionalEdgeX');
+      expect(opened().has('fractionalEdgeX')).toBe(false);
     });
   });
 

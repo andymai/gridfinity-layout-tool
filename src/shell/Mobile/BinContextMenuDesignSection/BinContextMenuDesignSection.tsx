@@ -17,7 +17,7 @@ export function BinContextMenuDesignSection({ bin, onClose }: BinContextMenuDesi
 
   // Design linking hooks
   const { linkedDesign, hasLink } = useLinkedDesign(bin.linkedDesignId);
-  const { editLinkedDesign, showCreateDesignDialog, unlinkBin } = useBinLinking();
+  const { editLinkedDesign, createDesignFromBin, unlinkBin } = useBinLinking();
   const showLinkDesignDialog = useLinkingStore((state) => state.showLinkDesignDialog);
 
   const handleEditDesign = () => {
@@ -28,7 +28,7 @@ export function BinContextMenuDesignSection({ bin, onClose }: BinContextMenuDesi
   };
 
   const handleCreateDesign = () => {
-    showCreateDesignDialog(bin.id);
+    createDesignFromBin(bin.id);
     onClose();
   };
 

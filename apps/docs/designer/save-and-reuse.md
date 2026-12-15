@@ -136,7 +136,7 @@ The default keeps the size and almost all the settings of the bin. It doesn't ke
 Your default applies to two kinds of new bins:
 
 - A design that you start with <Ui k="binDesigner.newDesign" />.
-- A design that you make from a layout bin with <Ui k="designLinking.inspector.createDesign" />. The design takes its size from the layout bin and its <Ui k="common.physicalUnits" /> from the layout. All other settings come from your default.
+- A design that you make from a layout bin with <Ui k="designLinking.inspector.designThisBin" />. The design takes its size from the layout bin and its <Ui k="common.physicalUnits" /> from the layout. All other settings come from your default.
 
 A plain bin that you draw in a layout has no design, so the default doesn't apply to it. The default also doesn't change the designs that you have. It stays in this browser, so each browser has its own default.
 
