@@ -250,7 +250,8 @@ describe('the design reads', () => {
     expect(plain).toContain(
       'the gap on each side of this slot is 0.15 mm. It stops at 0 mm at a fit offset of -0.15 mm'
     );
-    expect(plain).not.toContain('as narrow as this setting makes it');
+    expect(plain).toContain('so the gap stops at 0 mm at a lower fit offset.');
+    expect(plain).not.toContain('as narrow as it gets');
     const key = read({
       connectorNubs: true,
       connectorStyle: 'dovetailKey',
@@ -260,7 +261,9 @@ describe('the design reads', () => {
     expect(key).toContain(
       'the gap on each side of this slot is 0 mm. It stops at 0 mm at a fit offset of -0.075 mm'
     );
-    expect(key).toContain('so the slot is as narrow as this setting makes it.');
+    expect(key).toContain(
+      'so with a 0.4 mm nozzle setting the slot is as narrow as it gets. With a larger nozzle setting, a lower fit offset can still narrow it.'
+    );
   });
 
   it('reads a snap clip on a stacked plate as off, as the plate prints', () => {

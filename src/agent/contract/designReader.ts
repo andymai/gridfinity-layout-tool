@@ -375,9 +375,9 @@ function formatConnectors(settings: Record<string, unknown>): string {
       : '0 mm (connectorFitOffset is not set)';
   const atFloor =
     offset <= -base
-      ? ' The fit offset is at that point or below it, so the slot is as narrow as this setting makes it.'
+      ? ' The fit offset is at that point or below it, so with a 0.4 mm nozzle setting the slot is as narrow as it gets. With a larger nozzle setting, a lower fit offset can still narrow it.'
       : '';
-  return `Connectors: on, style ${named}, fit offset ${offsetText}. The fit offset (Tolerance in the app) moves only the slot that a tongue, key or clip goes in: a higher value widens it for a looser fit, and a lower value narrows it for a tighter fit. The tongue, key or clip keeps its size. With a 0.4 mm nozzle setting, the gap on each side of this slot is ${mmText(effectiveClearance(base, offset, NOZZLE_BASELINE))} mm. It stops at 0 mm at a fit offset of ${mmText(-base)} mm, and a lower value does not narrow the slot more. A larger nozzle setting adds to the gap.${atFloor}`;
+  return `Connectors: on, style ${named}, fit offset ${offsetText}. The fit offset (Tolerance in the app) moves only the slot that a tongue, key or clip goes in: a higher value widens it for a looser fit, and a lower value narrows it for a tighter fit. The tongue, key or clip keeps its size. With a 0.4 mm nozzle setting, the gap on each side of this slot is ${mmText(effectiveClearance(base, offset, NOZZLE_BASELINE))} mm. It stops at 0 mm at a fit offset of ${mmText(-base)} mm, and a lower value does not narrow the slot more. A larger nozzle setting adds to the gap, so the gap stops at 0 mm at a lower fit offset.${atFloor}`;
 }
 
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
