@@ -653,3 +653,16 @@ export function minPrintableStemMm(nozzleSizeMm: number): number {
  * heavier cut nor open tracking is available.
  */
 export const STEM_FIX_GROWTH = 1.5;
+
+/**
+ * The size limit that a caption of this style needs to render at `targetMm`,
+ * or nothing when the style already allows it. Auto-fit keeps its mode, so
+ * captions that fill their hosts do not shrink to one fixed size.
+ */
+export function sizeLimitFor(
+  style: TextStyleDefaults,
+  targetMm: number
+): Partial<TextStyleDefaults> {
+  if (style.sizeMode === 'fixed') return style.fixedSize < targetMm ? { fixedSize: targetMm } : {};
+  return style.maxFontSize < targetMm ? { maxFontSize: targetMm } : {};
+}

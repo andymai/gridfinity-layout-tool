@@ -20,7 +20,7 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { resolveTextStyle } from '@/shared/types/bin';
-import { STEM_FIX_GROWTH, planMinStemMm } from '@/shared/utils/typePlan';
+import { STEM_FIX_GROWTH, planMinStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
 import type { TypeBlockPlan } from '@/shared/utils/typePlan';
 import type { TypeStem } from '../../bridge/types';
 import { computeWallTextLayouts } from './wallTextLayout';
@@ -28,7 +28,7 @@ import { resolveUniformTabTextSize } from './labelTabBuilder';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { getTypeMeasurer, planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
-import { deeperTabDepthsMm, fitsAtMm, textRoomMm } from './labelTabRoom';
+import { deeperTabDepthsMm, textRoomMm } from './labelTabRoom';
 import { deriveDimensions } from './pipeline/context';
 
 /** A size within this of its room has none left to grow into. */
@@ -108,13 +108,29 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
   const stem: TypeStem = { minStemMm: worst.stem, fontSizeMm: plan.fontSize, roomMm, minRoomMm };
   if (plan.fontSize < roomMm - AT_ROOM_EPSILON_MM) return stem;
 
-  // The host, not the style, holds this caption back. Only a tab can grow.
+  // The host, not the style, holds this caption back. Only a tab can grow, and
+  // the fix raises the style's size limit with it, so the depth offered is the
+  // first at which the build sizes the caption, row and limit included, grown.
   const target = STEM_FIX_GROWTH * plan.fontSize;
+  const grown: BinParams = {
+    ...params,
+    textDefaults: { ...params.textDefaults, ...sizeLimitFor(labelStyle, target) },
+  };
+  const grownStyle = resolveTextStyle(grown.textDefaults, params.label.textStyle);
   const deeperTabMm =
     tabCell === undefined
       ? undefined
-      : deeperTabDepthsMm(params, tabDims, [tabCell], (slot, availD) =>
-          fitsAtMm({ ...host, text: slot.text, availW: slot.tabWidth, availD }, target)
-        ).get(tabCell);
+      : deeperTabDepthsMm(params, tabDims, [tabCell], (slot, availD, row) => {
+          const shared = resolveUniformTabTextSize(grown, row.slots, availD);
+          const next = planTextForHost({
+            text: slot.text,
+            style: grownStyle,
+            availW: slot.tabWidth,
+            availD,
+            hostKind: 'plaque',
+            ...(shared !== undefined ? { sharedSizeMm: shared } : {}),
+          });
+          return next !== null && next.fontSize >= target - AT_ROOM_EPSILON_MM;
+        }).get(tabCell);
   return { ...stem, atRoom: true, ...(deeperTabMm === undefined ? {} : { deeperTabMm }) };
 }

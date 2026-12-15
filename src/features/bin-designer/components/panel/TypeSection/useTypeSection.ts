@@ -14,11 +14,12 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
-import { STEM_FIX_GROWTH, minPrintableStemMm } from '@/shared/utils/typePlan';
+import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
 import { tabDepthPatch } from '@/shared/utils/labelTabPlan';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   matchTextPreset,
+  resolveTextStyle,
   TEXT_FONT_BOLD_OF,
   TEXT_PRESETS,
   MIN_TEXT_DRAFT_DEG,
@@ -61,6 +62,8 @@ export function useTypeSection() {
     setTextDefaults,
     label,
     updateLabel,
+    startTransaction,
+    commitTransaction,
     typeStem,
     surfaceText,
     compartmentTexts,
@@ -70,6 +73,8 @@ export function useTypeSection() {
       setTextDefaults: s.setTextDefaults,
       label: s.params.label,
       updateLabel: s.updateLabel,
+      startTransaction: s.startTransaction,
+      commitTransaction: s.commitTransaction,
       surfaceText: s.params.surfaceText,
       compartmentTexts: s.params.compartments.compartmentTexts,
       // Measured by the worker against the sizes it actually rendered; the
@@ -173,7 +178,19 @@ export function useTypeSection() {
       return;
     }
     if (typeStem?.atRoom === true) {
-      if (deeperTabMm !== undefined) updateLabel(tabDepthPatch(label, deeperTabMm));
+      if (deeperTabMm === undefined) return;
+      // The guard measured this depth with the same raised limit.
+      const limit = sizeLimitFor(
+        resolveTextStyle(textDefaults, label.textStyle),
+        STEM_FIX_GROWTH * typeStem.fontSizeMm
+      );
+      startTransaction();
+      try {
+        updateLabel(tabDepthPatch(label, deeperTabMm));
+        if (Object.keys(limit).length > 0) update(limit);
+      } finally {
+        commitTransaction();
+      }
       return;
     }
     const grown = Math.min(
@@ -188,7 +205,16 @@ export function useTypeSection() {
         ? textDefaults.minFontSize
         : Math.max(textDefaults.minFontSize, Math.min(grown, Math.floor(roomMm * 10) / 10));
     update({ sizeMode: 'fixed', fixedSize: grown, minFontSize });
-  }, [textDefaults, typeStem, deeperTabMm, label, update, updateLabel]);
+  }, [
+    textDefaults,
+    typeStem,
+    deeperTabMm,
+    label,
+    update,
+    updateLabel,
+    startTransaction,
+    commitTransaction,
+  ]);
 
   return {
     t,

@@ -136,6 +136,25 @@ describe('useTypeSection stem fix', () => {
     expect(after.textDefaults).toEqual(before);
   });
 
+  it('raises a fixed size below the grown caption with the depth, in one undo step', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 5 });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const { result } = renderHook(() => useTypeSection());
+    const past = useDesignerStore.getState().history.past.length;
+    act(() => result.current.handlers.fixStem());
+    const after = useDesignerStore.getState();
+    expect(after.params.label.depth).toBe(12);
+    expect(after.params.textDefaults.fixedSize).toBe(6);
+    expect(after.history.past).toHaveLength(past + 1);
+    act(() => useDesignerStore.getState().undo());
+    const undone = useDesignerStore.getState().params;
+    expect(undone.label.depth).toBe(8);
+    expect(undone.textDefaults.fixedSize).toBe(5);
+  });
+
   it('never offers a depth the tabs already reach, from a measurement of an older build', () => {
     setStyle({ ...exhausted });
     useDesignerStore.setState((s) => ({

@@ -11,7 +11,8 @@ import { planTypeStem } from './typeStemGuard';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { STEM_FIX_GROWTH } from '@/shared/utils/typePlan';
+import { STEM_FIX_GROWTH, sizeLimitFor } from '@/shared/utils/typePlan';
+import { resolveTextStyle } from '@/shared/types/bin';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -91,6 +92,21 @@ describe('planTypeStem', () => {
     expect(deeper).toBeGreaterThan(8);
     const grown = planTypeStem(tabbed(deeper));
     expect(grown?.roomMm ?? 0).toBeGreaterThanOrEqual(STEM_FIX_GROWTH * (stem?.roomMm ?? Infinity));
+  });
+
+  it('offers the depth at which the next build renders the caption grown, past a fixed size', () => {
+    const style = { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed' as const, fixedSize: 5 };
+    const stem = planTypeStem(tabbed(8, { textDefaults: style }));
+    expect(stem?.atRoom).toBe(true);
+    const target = STEM_FIX_GROWTH * (stem?.fontSizeMm ?? Infinity);
+    expect(target).toBeGreaterThan(style.fixedSize);
+    const deeper = stem?.deeperTabMm ?? 0;
+    expect(deeper).toBeGreaterThan(8);
+    // Depth alone leaves the caption at the fixed size, which the fix raises with it.
+    expect(planTypeStem(tabbed(deeper, { textDefaults: style }))?.fontSizeMm).toBe(5);
+    const limit = sizeLimitFor(resolveTextStyle(style, undefined), target);
+    const fixed = planTypeStem(tabbed(deeper, { textDefaults: { ...style, ...limit } }));
+    expect(fixed?.fontSizeMm ?? 0).toBeGreaterThanOrEqual(target - 0.05);
   });
 
   it('measures the room of a caption that wraps, which no smaller one-line size shows', () => {

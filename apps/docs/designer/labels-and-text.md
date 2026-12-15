@@ -98,7 +98,7 @@ Below the presets are a preview of your own caption, the <Ui k="binDesigner.text
 - **<Ui k="binDesigner.type.margin" />:** the space between the text and the edge of its surface, from 0 to 12 mm. At an edge or a corner position, the text sits at this inset, so text on many bins lines up.
 - **<Ui k="binDesigner.type.depth" />** and **<Ui k="binDesigner.type.profile" />:** <Ui k="binDesigner.type.profile.drafted" /> slopes the sides of each letter by the <Ui k="binDesigner.type.draftAngle" />, from 3 to 30 degrees. An engraving then catches a shadow, and raised text gets a wider base.
 
-If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />. When a tab caption already fills its tab, larger text can't fit, so the fix makes the tabs deeper.
+If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />. When a tab caption already fills its tab, larger text can't fit, so the fix makes the tabs deeper and the text larger.
 
 The <Ui k="binDesigner.tabTextGroup" /> group in the label section sets only a maximum size for label tabs. Their finish and depth come from the <Ui k="binDesigner.type.sharedLook" /> section. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
 

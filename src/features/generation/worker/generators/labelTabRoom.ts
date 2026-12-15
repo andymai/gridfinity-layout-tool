@@ -7,7 +7,7 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { planLabelTabLayout, tabDepthPatch } from '@/shared/utils/labelTabPlan';
-import type { TabLayout, TabSlot } from '@/shared/utils/labelTabPlan';
+import type { PlannedTabRow, TabLayout, TabSlot } from '@/shared/utils/labelTabPlan';
 import { LABEL_TAB_DEPTH_MAX_MM } from '@/shared/constants/labelPlates';
 import { planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
@@ -88,7 +88,7 @@ export function deeperTabDepthsMm(
   params: BinParams,
   dims: TabHostDims,
   cellIds: readonly number[],
-  holds: (slot: TabSlot, availD: number) => boolean
+  holds: (slot: TabSlot, availD: number, row: PlannedTabRow) => boolean
 ): Map<number, number> {
   const found = new Map<number, number>();
   const plan = (depth: number): TabLayout | null =>
@@ -112,9 +112,12 @@ export function deeperTabDepthsMm(
       const shelves = layout.plannedRows.flatMap((row) =>
         row.slots
           .filter((slot) => slot.cellId === cellId)
-          .map((slot) => ({ slot, availD: layout.dims.tabDepth - row.textInset }))
+          .map((slot) => ({ slot, row, availD: layout.dims.tabDepth - row.textInset }))
       );
-      if (shelves.length > 0 && shelves.every(({ slot, availD }) => holds(slot, availD))) {
+      if (
+        shelves.length > 0 &&
+        shelves.every(({ slot, availD, row }) => holds(slot, availD, row))
+      ) {
         found.set(cellId, depth);
       }
     }
