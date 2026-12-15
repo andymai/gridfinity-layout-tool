@@ -4,6 +4,7 @@ import { getCellSizeY } from '@/core/constants';
 import { useInteractionStore, useLayoutStore, useSelectionStore } from '@/core/store';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { useResponsive } from '@/shared/hooks';
 import { useLinkedRiseKey } from '@/shared/hooks/useLinkedRiseKey';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { footprintContains } from '@/shared/utils/binShape';
@@ -14,10 +15,34 @@ import { INTERNAL_HANDLE_REACH, shouldUseExternalHandles } from '../../../utils/
 import { placed } from '../GhostBin';
 
 const BUTTON_PX = 24;
+// BinDesignButton's press area on a touch device reaches this far past its chip.
+const TOUCH_REACH = 10;
 const EDGE_INSET = 4;
 const RESTING_CHIP_CLEARANCE = 20;
 const ROOM_TO_GRAB = 8;
-const CORNER_PROBE = 0.01;
+const PROBE_STEP = 8;
+const PROBE_EDGE = 0.01;
+
+interface PressArea {
+  readonly top: number;
+  readonly right: number;
+  readonly size: number;
+}
+
+function shapeHolds(bin: Bin, width: number, height: number, area: PressArea): boolean {
+  const left = width - area.right - area.size;
+  const steps = Math.ceil(area.size / PROBE_STEP);
+  const along = (i: number): number =>
+    Math.min(Math.max((i / steps) * area.size, PROBE_EDGE), area.size - PROBE_EDGE);
+  for (let i = 0; i <= steps; i++) {
+    for (let j = 0; j <= steps; j++) {
+      const x = bin.x + ((left + along(i)) / width) * bin.width;
+      const y = bin.y + bin.depth - ((area.top + along(j)) / height) * bin.depth;
+      if (!footprintContains(bin, x, y)) return false;
+    }
+  }
+  return true;
+}
 
 interface SelectedBinActionProps {
   readonly cellSize: number;
@@ -26,6 +51,7 @@ interface SelectedBinActionProps {
 }
 
 export function SelectedBinAction({ cellSize, gap, render }: SelectedBinActionProps) {
+  const { isTouchDevice } = useResponsive();
   const riseKey = useLinkedRiseKey();
   const { selectedId, activeLayerId } = useSelectionStore(
     useShallow((s) => ({
@@ -56,22 +82,16 @@ export function SelectedBinAction({ cellSize, gap, render }: SelectedBinActionPr
   if (bin === null || bin.layerId !== activeLayerId || busy || hasProposal) return null;
 
   const shaped = binShapeOutline(bin) !== null;
-  // The action sits in the top-right corner, so that cell of a shape must hold the bin.
-  if (
-    shaped &&
-    !footprintContains(bin, bin.x + bin.width - CORNER_PROBE, bin.y + bin.depth - CORNER_PROBE)
-  ) {
-    return null;
-  }
-
+  const reach = isTouchDevice ? TOUCH_REACH : 0;
+  const edge = Math.max(EDGE_INSET, reach);
   const handlesInside =
     !isBinLocked(bin) && !shaped && !shouldUseExternalHandles(bin.width, bin.depth);
-  const right = handlesInside ? INTERNAL_HANDLE_REACH + 2 : EDGE_INSET;
+  const right = handlesInside ? INTERNAL_HANDLE_REACH + 2 : edge;
   const top = handlesInside
     ? INTERNAL_HANDLE_REACH + 2
     : restingZ > 0
       ? RESTING_CHIP_CLEARANCE
-      : EDGE_INSET;
+      : edge;
 
   const { layout, style } = placed(bin, {
     drawer,
@@ -81,6 +101,17 @@ export function SelectedBinAction({ cellSize, gap, render }: SelectedBinActionPr
   });
   const needed = BUTTON_PX + ROOM_TO_GRAB;
   if (layout.binPixelWidth < right + needed || layout.binPixelHeight < top + needed) return null;
+  // An empty cell of a shape can hold another bin, and that bin keeps its clicks.
+  if (
+    shaped &&
+    !shapeHolds(bin, layout.binPixelWidth, layout.binPixelHeight, {
+      top: top - reach,
+      right: right - reach,
+      size: BUTTON_PX + 2 * reach,
+    })
+  ) {
+    return null;
+  }
 
   return (
     <div

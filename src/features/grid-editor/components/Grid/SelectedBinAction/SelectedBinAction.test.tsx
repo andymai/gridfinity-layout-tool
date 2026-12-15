@@ -7,6 +7,12 @@ import { clearProposedBins, showProposedBins } from '@/features/grid-editor/stor
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { SelectedBinAction } from './SelectedBinAction';
 
+const responsive = vi.hoisted(() => ({ isTouchDevice: false }));
+vi.mock('@/shared/hooks', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useResponsive: () => ({ isTouchDevice: responsive.isTouchDevice }),
+}));
+
 const CELL = 80;
 
 const big = createTestBin({
@@ -53,6 +59,7 @@ beforeEach(() => {
   resetAllStores();
   clearProposedBins();
   renderAction.mockClear();
+  responsive.isTouchDevice = false;
   useBins([big, narrow, upper]);
   useSelectionStore.setState({ activeLayerId: layerId('layer1') });
 });
@@ -161,5 +168,43 @@ describe('SelectedBinAction', () => {
     };
     useBins([{ ...shaped, cellMask: frontRightEmpty }]);
     expect(slot(draw())?.style).toMatchObject({ top: '4px', right: '4px' });
+  });
+
+  // A 2×2 bin whose back rows keep only their right column: half-unit cells, row 0 at the front.
+  const thinArm = {
+    ...big,
+    width: gridUnits(2),
+    cellMask: {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1] as (0 | 1)[],
+    },
+  };
+
+  it('shows nothing when the action would reach past a thin arm of the shape', () => {
+    useBins([thinArm]);
+    select(big.id);
+    expect(slot(draw(32))).toBeNull();
+    expect(slot(draw(CELL))?.style).toMatchObject({ top: '4px', right: '4px' });
+  });
+
+  it('keeps the larger touch press area inside the bin', () => {
+    responsive.isTouchDevice = true;
+    select(narrow.id);
+    expect(slot(draw())?.style).toMatchObject({ top: '10px', right: '10px' });
+  });
+
+  it('tests the whole touch press area against the shape', () => {
+    responsive.isTouchDevice = true;
+    useBins([thinArm]);
+    select(big.id);
+    expect(slot(draw(CELL))).toBeNull();
+  });
+
+  it('shows on a touch device when the arm holds the whole press area', () => {
+    responsive.isTouchDevice = true;
+    useBins([thinArm]);
+    select(big.id);
+    expect(slot(draw(92))?.style).toMatchObject({ top: '10px', right: '10px' });
   });
 });
