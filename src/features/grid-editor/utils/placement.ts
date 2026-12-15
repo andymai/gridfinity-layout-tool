@@ -1,7 +1,9 @@
 import { STAGING_ID } from '@/core/constants';
 import { gridUnits } from '@/core/types';
 import type { Coord, Drawer, LayerId, Layout, ValidationResult } from '@/core/types';
-import type { Placement, PlacementGhost } from '@/core/store/interaction';
+import type { Placement, PlacementGhost, PlacementLink } from '@/core/store/interaction';
+import { footprintContains } from '@/shared/utils/binShape';
+import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { freeTurnUpdates } from '@/shared/utils/rotation';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
@@ -112,4 +114,24 @@ export function restsOnLastDrop(placement: Placement, layout: Layout): boolean {
     bin.depth === ghost.depth &&
     (bin.halfTurned === true) === (ghost.halfTurned === true)
   );
+}
+
+/**
+ * The bin with no design whose cells hold the pointer's cell, on the active
+ * layer. It takes the design when it has the design's footprint, as designed
+ * or turned a quarter: the rule of the Link design dialog.
+ */
+export function linkTargetAt(
+  layout: Layout,
+  layerId: LayerId,
+  cell: Coord,
+  step: number,
+  ghost: PlacementGhost
+): PlacementLink | null {
+  const x = cell.x + step / 2;
+  const y = cell.y + step / 2;
+  const bin = layout.bins.find(
+    (b) => b.layerId === layerId && b.linkedDesignId === undefined && footprintContains(b, x, y)
+  );
+  return bin === undefined ? null : { binId: bin.id, fits: hasDesignFootprint(bin, ghost) };
 }

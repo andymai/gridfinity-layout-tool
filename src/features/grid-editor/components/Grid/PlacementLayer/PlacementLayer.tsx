@@ -8,14 +8,21 @@ import {
   useLayoutStore,
   useSelectionStore,
 } from '@/core/store';
+import type { Placement, PlacementLink } from '@/core/store/interaction';
 import { effectiveGridUnitMmY } from '@/core/types';
+import type { Coord } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useGridTemplate } from '@/shared/hooks';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { useGridCoords } from '../../../hooks/useGridCoords';
 import { usePlacementActions } from '../../../hooks/usePlacementActions';
 import type { PlacementActions } from '../../../hooks/usePlacementActions';
-import { checkGhost, ghostUnderPointer, restsOnLastDrop } from '../../../utils/placement';
+import {
+  checkGhost,
+  ghostUnderPointer,
+  linkTargetAt,
+  restsOnLastDrop,
+} from '../../../utils/placement';
 import { GhostBin } from '../GhostBin';
 
 // StrictMode unmounts and mounts again at once, so an unmount ends placement
@@ -64,6 +71,29 @@ function handleKey(e: KeyboardEvent, actions: PlacementActions): boolean {
     default:
       return false;
   }
+}
+
+function linkAt(placement: Placement, cell: Coord): PlacementLink | null {
+  if (placement.drag !== true || placement.request.designId === undefined) return null;
+  const { layout } = useLayoutStore.getState();
+  const { activeLayerId } = useSelectionStore.getState();
+  return linkTargetAt(layout, activeLayerId, cell, stepNow(), placement.ghost);
+}
+
+/** A drag's release: link the bin under it, drop a bin there, or keep placement open for clicks. */
+function releaseDrag(cell: Coord | null, actions: PlacementActions): void {
+  const now = useInteractionStore.getState().placement;
+  if (now === null) return;
+  if (cell !== null) {
+    const link = linkAt(now, cell);
+    if (link?.fits === true && actions.link(link.binId)) return;
+    const { drawer } = useLayoutStore.getState().layout;
+    if (actions.drop(ghostUnderPointer(cell, now.ghost, drawer, stepNow()))) {
+      actions.finish();
+      return;
+    }
+  }
+  useInteractionStore.getState().endPlacementDrag();
 }
 
 interface PlacementLayerProps {
@@ -130,11 +160,11 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
     const held = now?.release;
     if (now === null || held === undefined) return;
     const box = gridRef.current?.getBoundingClientRect();
-    const cell = box && getGridCoords(box.left + held.x * box.width, box.top + held.y * box.height);
-    const at = cell && ghostUnderPointer(cell, now.ghost, layout.drawer, stepNow());
-    if (at && actions.drop(at)) actions.finish();
-    else useInteractionStore.getState().endPlacementDrag();
-  }, [heldRelease, gridRef, getGridCoords, layout.drawer, actions]);
+    const cell = box
+      ? getGridCoords(box.left + held.x * box.width, box.top + held.y * box.height)
+      : null;
+    releaseDrag(cell, actions);
+  }, [heldRelease, gridRef, getGridCoords, actions]);
 
   const { valid, resting } = useMemo(
     () => ({
@@ -155,6 +185,17 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
   const { ghost, request } = placement;
   const color =
     layout.categories.find((c) => c.id === activeCategoryId)?.color ?? 'var(--color-accent)';
+  const linkBin =
+    placement.drag === true && placement.link?.fits === true
+      ? layout.bins.find((b) => b.id === placement.link?.binId)
+      : undefined;
+  // Over a bin it can link to, the design shows on that bin instead of at the pointer.
+  const shown =
+    linkBin === undefined
+      ? resting || (placement.drag === true && !pointerOn)
+        ? null
+        : ghost
+      : { x: linkBin.x, y: linkBin.y, width: linkBin.width, depth: linkBin.depth };
   return (
     <div
       data-placement-layer
@@ -168,7 +209,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
         padding: `${gap}px`,
         zIndex: 50,
         touchAction: 'none',
-        cursor: valid ? 'copy' : resting ? 'default' : 'not-allowed',
+        cursor: linkBin ? 'alias' : valid ? 'copy' : resting ? 'default' : 'not-allowed',
       }}
       onPointerDown={(e) => {
         // The scroll container clears the selection on a press that reaches it.
@@ -191,39 +232,42 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
         if (!e.isPrimary) return;
         const drag = useInteractionStore.getState().placement?.drag === true;
         if (e.pointerType === 'touch' && !dragging.current && !drag) return;
-        const at = ghostAt(e);
-        if (at === null) return;
+        const now = useInteractionStore.getState().placement;
+        const cell = getGridCoords(e.clientX, e.clientY);
+        if (now === null || cell === null) return;
         setPointerOn(true);
-        actions.move(at);
+        actions.move(ghostUnderPointer(cell, now.ghost, layout.drawer, stepNow()));
+        useInteractionStore.getState().setPlacementLink(linkAt(now, cell));
       }}
-      onPointerLeave={() => setPointerOn(false)}
+      onPointerLeave={() => {
+        setPointerOn(false);
+        useInteractionStore.getState().setPlacementLink(null);
+      }}
       onPointerUp={(e) => {
         dragging.current = false;
         if (!e.isPrimary || useInteractionStore.getState().placement?.drag !== true) return;
-        const at = ghostAt(e);
-        if (at !== null && actions.drop(at)) actions.finish();
-        else useInteractionStore.getState().endPlacementDrag();
+        releaseDrag(getGridCoords(e.clientX, e.clientY), actions);
       }}
       onPointerCancel={() => {
         dragging.current = false;
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {!resting && (placement.drag !== true || pointerOn) && (
+      {shown !== null && (
         <GhostBin
           marker="data-placement-ghost"
-          tone={valid ? 'ready' : 'blocked'}
+          tone={linkBin ? 'proposed' : valid ? 'ready' : 'blocked'}
           frame={{ drawer: layout.drawer, cellSize, cellSizeY, gap }}
           bin={{
             id: request.designId ?? 'placement',
-            x: ghost.x,
-            y: ghost.y,
-            width: ghost.width,
-            depth: ghost.depth,
+            x: shown.x,
+            y: shown.y,
+            width: shown.width,
+            depth: shown.depth,
             label: request.name || t('binDesigner.placeInLayout.defaultName'),
             color,
             ...(request.cellMask === undefined ? {} : { cellMask: request.cellMask }),
-            ...(ghost.halfTurned === true ? { halfTurned: true } : {}),
+            ...(linkBin === undefined && ghost.halfTurned === true ? { halfTurned: true } : {}),
           }}
         />
       )}

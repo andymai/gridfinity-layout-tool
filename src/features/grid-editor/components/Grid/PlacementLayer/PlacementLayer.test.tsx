@@ -11,10 +11,16 @@ import {
 import type { PlacementGhost } from '@/core/store/interaction';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { resetAllStores } from '@/test/testUtils';
 import { PlacementLayer } from './PlacementLayer';
 
 const mockGetGridCoords = vi.fn();
+const collab = vi.hoisted(() => ({ value: false }));
+
+vi.mock('@/shared/hooks/useCollabMode', () => ({
+  getCollabMode: () => ({ isCollaborative: collab.value, canEdit: true, shareId: null }),
+}));
 
 vi.mock('@/features/grid-editor/hooks/useGridCoords', () => ({
   useGridCoords: () => ({ getGridCoords: mockGetGridCoords }),
@@ -71,6 +77,7 @@ function press(el: HTMLElement, at: { x: number; y: number }, pointerType = 'mou
 describe('PlacementLayer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    collab.value = false;
     resetAllStores();
     window.history.replaceState(null, '', '/');
     const base = createDefaultLayout();
@@ -123,6 +130,16 @@ describe('PlacementLayer', () => {
     mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
     fireEvent.pointerMove(layer(container), { isPrimary: true, pointerType: 'mouse' });
     expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
+  });
+
+  it('links nothing in click mode', () => {
+    const { linkedDesignId: _linked, ...plain } = bin('plain', 3, 1);
+    useLayoutStore.setState((s) => ({ layout: { ...s.layout, bins: [...s.layout.bins, plain] } }));
+    const { container } = render(<Harness />);
+    mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
+    fireEvent.pointerMove(layer(container), { isPrimary: true, pointerType: 'mouse' });
+    expect(placement()?.link).toBeUndefined();
+    expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
   });
 
   it('adds nothing for a release when no drag is on', () => {
@@ -315,6 +332,90 @@ describe('PlacementLayer', () => {
       expect(placement()?.drag).toBeUndefined();
       expect(placement()?.release).toBeUndefined();
       expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+    });
+
+    const addPlain = (id: string, x: number, y: number, width = 1) => {
+      const { linkedDesignId: _linked, ...plain } = bin(id, x, y);
+      useLayoutStore.setState((s) => ({
+        layout: { ...s.layout, bins: [...s.layout.bins, { ...plain, width: gridUnits(width) }] },
+      }));
+    };
+    const linkOf = (id: string) => bins().find((b) => b.id === id)?.linkedDesignId;
+
+    it('links a bin with no design of its size, with an undoable toast', () => {
+      addPlain('plain', 3, 1);
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      expect(placement()?.link).toEqual({ binId: 'plain', fits: true });
+      expect(ghostEl(container)?.getAttribute('data-tone')).toBe('proposed');
+      pointer('pointerUp', layer(container), { x: 3, y: 1 });
+      expect(linkOf('plain')).toBe('d1');
+      expect(bins()).toHaveLength(3);
+      expect(placement()).toBeNull();
+      expect(useSelectionStore.getState().selectedBinIds).toEqual(['plain']);
+      const toast = useToastStore.getState().toasts.at(-1);
+      expect(toast?.message).toBe('Linked to "Tray"');
+      act(() => void toast?.action?.onClick());
+      expect(linkOf('plain')).toBeUndefined();
+    });
+
+    it('undoes nothing from the toast once a later change is on top', () => {
+      addPlain('plain', 3, 1);
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      pointer('pointerUp', layer(container), { x: 3, y: 1 });
+      const top = useHistoryStore.getState().past.at(-1);
+      if (top === undefined) throw new Error('the link made no history step');
+      useHistoryStore.setState((h) => ({
+        past: [...h.past, { ...top, layout: { ...useLayoutStore.getState().layout } }],
+      }));
+      const steps = useHistoryStore.getState().past.length;
+      act(() => void useToastStore.getState().toasts.at(-1)?.action?.onClick());
+      expect(useHistoryStore.getState().past).toHaveLength(steps);
+      expect(linkOf('plain')).toBe('d1');
+    });
+
+    it('offers no Undo button in a shared layout', () => {
+      collab.value = true;
+      addPlain('plain', 3, 1);
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      pointer('pointerUp', layer(container), { x: 3, y: 1 });
+      expect(linkOf('plain')).toBe('d1');
+      expect(useToastStore.getState().toasts.at(-1)?.action).toBeUndefined();
+    });
+
+    it('links nothing on a bin of another size, and keeps placement open for clicks', () => {
+      addPlain('wide', 2, 2, 2);
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 2, y: 2 });
+      expect(placement()?.link).toEqual({ binId: 'wide', fits: false });
+      expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+      pointer('pointerUp', layer(container), { x: 2, y: 2 });
+      expect(linkOf('wide')).toBeUndefined();
+      expect(placement()).toMatchObject({ ghost: { x: 2, y: 2 } });
+      expect(placement()?.drag).toBeUndefined();
+      expect(placement()?.link).toBeUndefined();
+    });
+
+    it('leaves a linked bin alone, and forgets the target off the grid', () => {
+      addPlain('plain', 3, 1);
+      const { container } = render(<Harness />);
+      pointer('pointerMove', layer(container), { x: 0, y: 0 });
+      expect(placement()?.link).toBeUndefined();
+      pointer('pointerMove', layer(container), { x: 3, y: 1 });
+      expect(placement()?.link?.binId).toBe('plain');
+      pointer('pointerLeave', layer(container), null);
+      expect(placement()?.link).toBeUndefined();
+    });
+
+    it('links on a release that came before the layer loaded', () => {
+      addPlain('plain', 3, 1);
+      mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
+      useInteractionStore.getState().holdPlacementRelease({ x: 0.7, y: 0.5 });
+      render(<Harness />);
+      expect(linkOf('plain')).toBe('d1');
+      expect(placement()).toBeNull();
     });
 
     it('follows a finger that drags from the tab', () => {

@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Klicken zum Platzieren · R dreht · Esc lässt ihn in der Ablage",
   "grid.placement.touchHint": "Ziehe ihn an seinen Platz und tippe auf Platzieren",
   "grid.placement.dragHint": "Loslassen zum Platzieren · R dreht · Esc bricht ab",
+  "grid.placement.linkHint": "Loslassen, um diesen Bin mit „{name}\" zu verknüpfen",
+  "grid.placement.linkMismatch": "Nur ein {size}-Bin lässt sich mit „{name}\" verknüpfen. Dieser Bin ist {binSize}.",
   "grid.placement.rotate": "Drehen",
   "grid.placement.place": "Platzieren",
   "grid.placement.placedCount": "Platziert: {count}",

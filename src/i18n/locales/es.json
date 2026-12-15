@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Haz clic para colocar · R rota · Esc lo deja en la reserva",
   "grid.placement.touchHint": "Arrástralo a su sitio y toca Colocar",
   "grid.placement.dragHint": "Suelta para colocar · R rota · Esc cancela",
+  "grid.placement.linkHint": "Suelta para vincular este contenedor a \"{name}\"",
+  "grid.placement.linkMismatch": "Solo un contenedor de {size} puede vincularse a \"{name}\". Este contenedor es de {binSize}.",
   "grid.placement.rotate": "Rotar",
   "grid.placement.place": "Colocar",
   "grid.placement.placedCount": "Colocados: {count}",

@@ -3745,6 +3745,8 @@
   "grid.placement.clickHintWaiting": "点击放置 · R 旋转 · Esc 留在暂存区",
   "grid.placement.touchHint": "拖到合适位置，然后点按\"放置\"",
   "grid.placement.dragHint": "松开放置 · R 旋转 · Esc 取消",
+  "grid.placement.linkHint": "松开即可将此收纳盒关联到“{name}”",
+  "grid.placement.linkMismatch": "只有 {size} 的收纳盒可以关联到“{name}”。此收纳盒为 {binSize}。",
   "grid.placement.rotate": "旋转",
   "grid.placement.place": "放置",
   "grid.placement.placedCount": "已放置：{count}",

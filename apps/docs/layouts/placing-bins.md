@@ -206,7 +206,9 @@ To put in one bin, drag the design onto the grid and let go where you want it. I
 
 In the bin designer, <Ui k="binDesigner.addToLayout.button" /> opens the same ghost for the open design.
 
-To give a bin that is already on the grid a design, right-click it and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.
+To give a bin that is already on the grid a design, drag the design onto that bin and let go. The bin must have no design yet, and the width and depth of the design, or the two swapped. If the bin has another size, the bar above the grid says so, and nothing links. To undo the link, click <Ui k="common.undo" /> in the message that follows.
+
+You can also right-click the bin and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.
 
 ## Delete and undo
 

@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Clicca per posizionare · R ruota · Esc lo lascia nell'area di sosta",
   "grid.placement.touchHint": "Trascinalo in posizione, poi tocca Posiziona",
   "grid.placement.dragHint": "Rilascia per posizionare · R ruota · Esc annulla",
+  "grid.placement.linkHint": "Rilascia per collegare questo contenitore a \"{name}\"",
+  "grid.placement.linkMismatch": "Solo un contenitore {size} può essere collegato a \"{name}\". Questo è {binSize}.",
   "grid.placement.rotate": "Ruota",
   "grid.placement.place": "Posiziona",
   "grid.placement.placedCount": "Posizionati: {count}",

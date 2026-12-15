@@ -3958,6 +3958,8 @@
   "grid.placement.clickHintWaiting": "Клацніть, щоб розмістити · R обертає · Esc залишає його у сховку",
   "grid.placement.touchHint": "Перетягніть його на місце й торкніться «Розмістити»",
   "grid.placement.dragHint": "Відпустіть, щоб розмістити · R обертає · Esc скасовує",
+  "grid.placement.linkHint": "Відпустіть, щоб пов’язати цей контейнер із «{name}»",
+  "grid.placement.linkMismatch": "Із «{name}» можна пов’язати лише контейнер {size}. Цей контейнер має {binSize}.",
   "grid.placement.rotate": "Обернути",
   "grid.placement.place": "Розмістити",
   "grid.placement.placedCount": "Розміщено: {count}",

@@ -91,6 +91,37 @@ describe('PlacementBar', () => {
     expect(status()).toHaveTextContent('Release to place · R rotates · Esc cancels');
   });
 
+  describe('over a bin with no design during a drag', () => {
+    beforeEach(() => {
+      useLayoutStore.setState((s) => ({
+        layout: { ...s.layout, bins: [...s.layout.bins, bin('plain', 3)] },
+      }));
+      useInteractionStore
+        .getState()
+        .startPlacement(
+          { source: 'tray', layoutId: null, name: 'Deep tray', height: heightUnits(3) },
+          ghost(1, 2),
+          { drag: true }
+        );
+    });
+
+    it('says that a release links a bin of the design size', () => {
+      useInteractionStore.getState().setPlacementLink({ binId: binId('plain'), fits: true });
+      render(<PlacementBar />);
+      expect(status()).toHaveTextContent('Release to link this bin to "Deep tray"');
+      expect(status()).not.toHaveClass('text-error');
+    });
+
+    it('says why a bin of another size cannot link', () => {
+      useInteractionStore.getState().setPlacementLink({ binId: binId('plain'), fits: false });
+      render(<PlacementBar />);
+      expect(status()).toHaveTextContent(
+        'Only a 2×1 bin can link to "Deep tray". This bin is 1×1.'
+      );
+      expect(status()).toHaveClass('text-error');
+    });
+  });
+
   it('counts the bins placed and drops the stash note once the sent bin is out', () => {
     useLayoutStore.setState((s) => ({
       layout: {

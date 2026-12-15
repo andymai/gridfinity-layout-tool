@@ -3816,6 +3816,8 @@
   "grid.placement.clickHintWaiting": "Klikk for å plassere · R roterer · Esc lar den bli i oppstillingen",
   "grid.placement.touchHint": "Dra den på plass, og trykk på Plasser",
   "grid.placement.dragHint": "Slipp for å plassere · R roterer · Esc avbryter",
+  "grid.placement.linkHint": "Slipp for å koble denne binsen til «{name}»",
+  "grid.placement.linkMismatch": "Bare en {size}-bin kan kobles til «{name}». Denne binsen er {binSize}.",
   "grid.placement.rotate": "Roter",
   "grid.placement.place": "Plasser",
   "grid.placement.placedCount": "Plassert: {count}",

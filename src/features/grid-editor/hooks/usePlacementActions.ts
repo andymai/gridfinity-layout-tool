@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { batch } from '@/core/cqrs';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import {
@@ -13,6 +14,7 @@ import type { PlacementGhost } from '@/core/store/interaction';
 import type { BinId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
+import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { checkGhost, nextFreeGhost, nudgeGhost, turnGhost } from '../utils/placement';
 
@@ -31,6 +33,8 @@ export interface PlacementActions {
    * next free spot, for keys and touch, where no pointer moves it.
    */
   readonly drop: (at?: PlacementGhost, after?: 'stay' | 'next') => boolean;
+  /** Links a bin with no design to the design and ends placement. */
+  readonly link: (binId: BinId) => boolean;
   readonly finish: () => void;
 }
 
@@ -179,5 +183,44 @@ export function usePlacementActions(): PlacementActions {
     });
   }, [navigateToDesign, t]);
 
-  return useMemo(() => ({ move, nudge, turn, drop, finish }), [move, nudge, turn, drop, finish]);
+  const link = useCallback(
+    (binId: BinId): boolean => {
+      const { placement, endPlacement } = useInteractionStore.getState();
+      const designId = placement?.request.designId;
+      if (placement === null || designId === undefined) return false;
+      const linked = batch(() => updateBin(binId, { linkedDesignId: designId }));
+      if (!isOk(linked)) return false;
+      endPlacement();
+      useSelectionStore.getState().setSelectedBins([binId]);
+      const step = useHistoryStore.getState().past.at(-1)?.layout;
+      // Other people edit a shared layout too, so its Undo stays with the keys.
+      const undo =
+        step === undefined || getCollabMode().isCollaborative
+          ? {}
+          : {
+              action: {
+                label: t('common.undo'),
+                onClick: () => {
+                  const history = useHistoryStore.getState();
+                  if (history.past.at(-1)?.layout === step) history.undo();
+                },
+              },
+            };
+      useToastStore.getState().addToast({
+        message: t('designLinking.toast.linked', {
+          name: placement.request.name || t('binDesigner.placeInLayout.defaultName'),
+        }),
+        type: 'success',
+        duration: 6000,
+        ...undo,
+      });
+      return true;
+    },
+    [updateBin, t]
+  );
+
+  return useMemo(
+    () => ({ move, nudge, turn, drop, link, finish }),
+    [move, nudge, turn, drop, link, finish]
+  );
 }
