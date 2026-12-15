@@ -1,0 +1,27 @@
+src/shared/utils/sizeStep.test.ts
+  s_37d1e98be2413d::t_aa099d26e639d7 2,4-15,18-21,24-26
+src/shared/utils/sizeStep.ts
+  s_37d1e98be2413d::t_4607a2baaa49ef 3-7,9-11,13-14,17-18,20-37
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
+  s_37d1e98be2413d::t_aa099d26e639d7 116,122-123
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
+  s_37d1e98be2413d::t_4607a2baaa49ef 17,219
+src/features/generation/worker/generators/captionRooms.test.ts
+  s_37d1e98be2413d::t_aa099d26e639d7 20,156-160,205-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "85288b788684b1fad921e053adc880e07f06b732",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
