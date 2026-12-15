@@ -49,6 +49,19 @@ describe('navigateToPlaceInLayout', () => {
     expect(window.location.pathname).toBe('/');
   });
 
+  it('adds a history entry from the designer, and takes the place of a layout address', () => {
+    window.history.replaceState(null, '', '/designer?id=design-1');
+    const start = window.history.length;
+    navigateToPlaceInLayout(makeDesign());
+    expect(window.history.length).toBe(start + 1);
+
+    window.history.pushState(null, '', '/l/abc/kitchen-drawer');
+    const switched = window.history.length;
+    navigateToPlaceInLayout(makeDesign());
+    expect(window.history.length).toBe(switched);
+    expect(window.location.pathname).toBe('/');
+  });
+
   it('dispatches popstate event for routing sync', () => {
     const listener = vi.fn();
     window.addEventListener('popstate', listener);
