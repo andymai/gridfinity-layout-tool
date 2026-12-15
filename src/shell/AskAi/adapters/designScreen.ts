@@ -1,0 +1,85 @@
+import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
+import type { DesignScreen, DesignWarning } from '@/agent/contract/designScreen';
+import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import { minPrintableStemMm } from '@/shared/utils/typePlan';
+
+type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus'>;
+
+const clip = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+function buildWarnings(state: ScreenState, nozzleSizeMm: number): DesignWarning[] {
+  const mesh = state.generation.mesh;
+  if (mesh === null) return [];
+  // One warning of each other kind at most, so they come before the caption list that the cap cuts.
+  const warnings: DesignWarning[] = [];
+  const stem = mesh.typeStem;
+  const printable = minPrintableStemMm(nozzleSizeMm);
+  if (stem !== undefined && stem.minStemMm < printable) {
+    warnings.push({
+      code: 'thinStrokes',
+      minStemMm: stem.minStemMm,
+      printableStemMm: printable,
+      fontSizeMm: stem.fontSizeMm,
+      atRoom: stem.atRoom === true,
+    });
+  }
+  const plates = mesh.labelPlates;
+  if (plates !== undefined && plates.omittedCount > 0) {
+    const shown = plates.plates.length;
+    warnings.push({ code: 'platesNotPreviewed', shown, total: shown + plates.omittedCount });
+  }
+  const host = (state.params.label.mode ?? 'text') === 'socket' ? 'plate' : 'tab';
+  for (const o of mesh.labelTextOverflow ?? []) {
+    warnings.push({
+      code: 'captionDropped',
+      scope: o.scope,
+      index: o.index,
+      host,
+      tooShort: o.tooShort === true,
+      fitsAtDepthMm: o.fitsAtDepthMm ?? null,
+    });
+  }
+  return warnings;
+}
+
+// The preview puts these ahead of the build, and a build never starts after them.
+const ENGINE_FAILURES: Partial<Record<DesignerState['wasmStatus'], string>> = {
+  unsupported: 'This browser cannot run the 3D engine.',
+  error: 'The 3D engine failed to load.',
+};
+
+const noWarnings = (): Pick<DesignScreen, 'warnings' | 'moreWarnings'> => ({
+  warnings: [],
+  moreWarnings: 0,
+});
+
+/**
+ * What the bin designer shows about the open design, in the preview's order:
+ * an engine that did not load, then a failed build. A failure and the warnings
+ * come from the build of the current settings only: an edit raises the epoch at
+ * once and keeps the last result until the next build lands, so it reads as
+ * building.
+ */
+export function designScreenOf(state: ScreenState, nozzleSizeMm: number): DesignScreen {
+  const { generation, wasmStatus } = state;
+  const engineFailure = ENGINE_FAILURES[wasmStatus];
+  if (engineFailure !== undefined) {
+    return { build: 'failed', failure: { message: engineFailure, engine: true }, ...noWarnings() };
+  }
+  const settled = generation.builtEpoch === generation.epoch;
+  if (settled && generation.status === 'error') {
+    const message = clip(generation.mesh?.error ?? '', DESIGN_SCREEN_LIMITS.MESSAGE);
+    return { build: 'failed', failure: { message, engine: false }, ...noWarnings() };
+  }
+  if (!settled || generation.status !== 'complete') {
+    return { build: 'building', failure: null, ...noWarnings() };
+  }
+  const warnings = buildWarnings(state, nozzleSizeMm);
+  return {
+    build: 'built',
+    failure: null,
+    warnings: warnings.slice(0, DESIGN_SCREEN_LIMITS.WARNINGS),
+    moreWarnings: Math.max(0, warnings.length - DESIGN_SCREEN_LIMITS.WARNINGS),
+  };
+}

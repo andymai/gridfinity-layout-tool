@@ -9,6 +9,7 @@ import {
   readMyDesignInput,
 } from '@/agent/contract';
 import { readMyCutoutsInput } from '@/agent/contract/cutoutReader';
+import type { DesignScreen } from '@/agent/contract/designScreen';
 import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { summarizeBaseplate } from '../changes/baseplateSummary';
 import { clip, day, footprint, settingsOf, withinBudget } from '../changes/designSummary';
@@ -38,6 +39,7 @@ export interface OpenDesign {
     /** Only a solid bin cuts its pockets. */
     readonly solid: boolean;
   };
+  readonly screen?: DesignScreen;
 }
 
 /** One saved design, as the design store loads it. */
@@ -95,6 +97,7 @@ export function summarizeDesign(
     settings,
     cut,
     omitted: [],
+    ...(options.open && design.screen ? { screen: design.screen } : {}),
   });
 }
 

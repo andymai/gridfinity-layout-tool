@@ -9,6 +9,7 @@ import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wal
 import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 import { formatGridShift, gridShiftData } from './gridShift';
 import { formatLowProfileBase } from './lowProfileBase';
+import { designScreen, formatDesignScreen } from './designScreen';
 
 /**
  * Reads that only the app door lists: the reader's bin designs and the
@@ -140,6 +141,8 @@ export const myDesignData = z
     settings,
     cut: cutList,
     omitted: z.array(z.string().max(DESIGN_READER_LIMITS.KEY)).max(DESIGN_READER_LIMITS.KEYS),
+    /** Only on the design open in the bin designer. */
+    screen: designScreen.optional(),
   })
   .strict();
 export type MyDesignData = z.infer<typeof myDesignData>;
@@ -312,6 +315,7 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
   if (design.omitted.length > 0) {
     lines.push(`Left out for size: ${design.omitted.join(', ')}.`);
   }
+  if (design.screen) lines.push(...formatDesignScreen(design.screen));
   lines.push(JSON.stringify(design.settings));
   return lines.join('\n');
 }
