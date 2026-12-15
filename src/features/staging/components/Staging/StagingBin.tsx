@@ -3,6 +3,8 @@ import type { PackedBin } from '@/features/staging/utils/packing';
 import { clamp, getBinTextColors } from '@/shared/utils';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { useTranslation } from '@/i18n';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+import { BinShapeFill } from '@/shared/components/BinShapeFill';
 
 /** Format dimension for display - show decimal only if fractional */
 const formatDim = (val: number): string => (val % 1 === 0 ? val.toString() : val.toFixed(1));
@@ -110,6 +112,7 @@ export const StagingBin = memo(function StagingBin({
 }: StagingBinProps) {
   const t = useTranslation();
   const textColors = getBinTextColors(categoryColor);
+  const shape = binShapeOutline(bin);
 
   // Check if bin has fractional dimensions
   const hasFractionalBin = bin.width % 1 !== 0 || bin.depth % 1 !== 0;
@@ -155,7 +158,10 @@ export const StagingBin = memo(function StagingBin({
   const shouldRotate = bin.depth > bin.width * 1.5;
 
   // Font size constraints based on bin pixel size
-  const binPixelMin = Math.min(actualBinPixelWidth, actualBinPixelHeight);
+  const binPixelMin = Math.min(
+    actualBinPixelWidth * ((shape?.content.width ?? 100) / 100),
+    actualBinPixelHeight * ((shape?.content.height ?? 100) / 100)
+  );
   const maxFontSize = clamp(Math.round(binPixelMin * 0.28), 9, 20);
   const minFontSize = 9;
 
@@ -197,6 +203,45 @@ export const StagingBin = memo(function StagingBin({
   // Elevate z-index when hovered/selected so rotate button appears above other bins
   const isElevated = isHovered || isSelected;
 
+  const label = (
+    <div
+      className="text-center pointer-events-none select-none flex flex-col items-center justify-center px-1"
+      style={{
+        transform: shouldRotate ? 'rotate(-90deg)' : 'none',
+        width: shouldRotate ? `${(bin.depth / bin.width) * 90}%` : 'auto',
+      }}
+    >
+      {/* Primary text (label if set, otherwise dimensions) */}
+      <div
+        className="flex items-center justify-center gap-0.5 leading-tight whitespace-nowrap font-mono"
+        style={{
+          color: textColors.primary,
+          fontSize: `${primaryFontSize}px`,
+          fontWeight: showLabel ? 500 : 600,
+          textShadow: `0 1px 2px ${textColors.shadow}`,
+          letterSpacing,
+        }}
+      >
+        {primaryText}
+      </div>
+      {/* Secondary text (dimensions when label is primary) */}
+      {secondaryText && (
+        <div
+          className="leading-tight font-mono"
+          style={{
+            color: textColors.secondary,
+            fontSize: `${secondaryFontSize}px`,
+            fontWeight: 'normal',
+            textShadow: `0 1px 1px ${textColors.shadow}`,
+            marginTop: 1,
+          }}
+        >
+          {secondaryText}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div
       data-staging-bin-id={bin.id}
@@ -207,9 +252,11 @@ export const StagingBin = memo(function StagingBin({
       } ${
         isDragging
           ? 'bg-transparent border-2 border-dashed border-accent pointer-events-none'
-          : isSelected
-            ? 'border border-[var(--border-on-color)] shadow-sm ring-2 ring-selection-ring'
-            : 'border border-[var(--border-on-color)] shadow-sm'
+          : shape
+            ? ''
+            : isSelected
+              ? 'border border-[var(--border-on-color)] shadow-sm ring-2 ring-selection-ring'
+              : 'border border-[var(--border-on-color)] shadow-sm'
       }`}
       style={{
         gridColumn: `${bin.x + 1} / span ${gridColSpan}`,
@@ -218,7 +265,7 @@ export const StagingBin = memo(function StagingBin({
         // grid Y = bin.y. Without this, the explicit pixel height + default start
         // alignment would push the bin upward inside its (ceiled) row span.
         alignSelf: bin.depth % 1 !== 0 ? 'end' : undefined,
-        ...(!isDragging && { backgroundColor: categoryColor }),
+        ...(!isDragging && !shape && { backgroundColor: categoryColor }),
         // Override size for fractional bins
         ...(cssWidthOverride !== undefined && { width: cssWidthOverride }),
         ...(cssHeightOverride !== undefined && { height: cssHeightOverride }),
@@ -244,45 +291,28 @@ export const StagingBin = memo(function StagingBin({
         height: bin.height,
       })}
     >
-      {/* Adaptive label: primary (label or dimensions) + optional secondary */}
-      {!isDragging && showAnyText && (
-        <div
-          className="text-center pointer-events-none select-none flex flex-col items-center justify-center px-1"
-          style={{
-            transform: shouldRotate ? 'rotate(-90deg)' : 'none',
-            width: shouldRotate ? `${(bin.depth / bin.width) * 90}%` : 'auto',
-          }}
-        >
-          {/* Primary text (label if set, otherwise dimensions) */}
-          <div
-            className="flex items-center justify-center gap-0.5 leading-tight whitespace-nowrap font-mono"
-            style={{
-              color: textColors.primary,
-              fontSize: `${primaryFontSize}px`,
-              fontWeight: showLabel ? 500 : 600,
-              textShadow: `0 1px 2px ${textColors.shadow}`,
-              letterSpacing,
-            }}
-          >
-            {primaryText}
-          </div>
-          {/* Secondary text (dimensions when label is primary) */}
-          {secondaryText && (
-            <div
-              className="leading-tight font-mono"
-              style={{
-                color: textColors.secondary,
-                fontSize: `${secondaryFontSize}px`,
-                fontWeight: 'normal',
-                textShadow: `0 1px 1px ${textColors.shadow}`,
-                marginTop: 1,
-              }}
-            >
-              {secondaryText}
-            </div>
-          )}
-        </div>
+      {shape && !isDragging && (
+        <BinShapeFill
+          shape={shape}
+          color={categoryColor}
+          stroke={isSelected ? 'var(--selection-ring)' : 'var(--border-on-color)'}
+          strokeWidth={isSelected ? 2 : 1}
+          interactive={false}
+        />
       )}
+
+      {!isDragging &&
+        showAnyText &&
+        (shape ? (
+          <div
+            className="flex items-center justify-center pointer-events-none"
+            style={shape.contentBox}
+          >
+            {label}
+          </div>
+        ) : (
+          label
+        ))}
 
       {/* Rotate button - desktop only, visible on hover or selection.
           Withheld from a size-locked bin: rotation is a resize. */}

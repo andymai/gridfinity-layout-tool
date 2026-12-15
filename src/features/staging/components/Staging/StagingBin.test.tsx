@@ -424,4 +424,34 @@ describe('StagingBin', () => {
     const styleAttr = binElement.getAttribute('style') ?? '';
     expect(styleAttr).toContain('width');
   });
+
+  describe('a custom shape', () => {
+    // 2u × 2u with the back right grid unit left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+
+    it('draws the shape, not the whole rectangle, and keeps the label in it', () => {
+      const { container, getByTestId, getByText } = renderInGrid(
+        <StagingBin
+          {...defaultProps({ bin: { width: 2, depth: 2, cellMask }, isSelected: true })}
+        />
+      );
+      const box = getBinElement(container, 'bin-1');
+      expect(box.style.backgroundColor).toBe('');
+      expect(box.className).not.toContain('ring-2');
+      expect(getByTestId('bin-shape-fill').style.backgroundColor).toBe('rgb(59, 130, 246)');
+      expect(getByText('Tools').closest('[style*="top: 50%"]')).not.toBeNull();
+    });
+
+    it('draws a plain rectangle when the shape does not fit the size', () => {
+      const { container, queryByTestId } = renderInGrid(
+        <StagingBin {...defaultProps({ bin: { width: 3, depth: 2, cellMask } })} />
+      );
+      expect(queryByTestId('bin-shape-fill')).toBeNull();
+      expect(getBinElement(container, 'bin-1').style.backgroundColor).toBe('rgb(59, 130, 246)');
+    });
+  });
 });
