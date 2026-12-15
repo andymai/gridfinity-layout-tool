@@ -135,7 +135,22 @@ describe('the design reads', () => {
           fontSizeMm: 3.7,
           atRoom: true,
         },
-        { code: 'captionDropped', scope: 'row', index: 1, tooShort: true, fitsAtDepthMm: 16 },
+        {
+          code: 'captionDropped',
+          scope: 'row',
+          index: 1,
+          host: 'tab',
+          tooShort: true,
+          fitsAtDepthMm: 16,
+        },
+        {
+          code: 'captionDropped',
+          scope: 'compartment',
+          index: 3,
+          host: 'plate',
+          tooShort: false,
+          fitsAtDepthMm: null,
+        },
       ],
       moreWarnings: 0,
     };
@@ -153,6 +168,9 @@ describe('the design reads', () => {
     expect(text).toContain(
       `- The label caption in label.rowTexts[1] does not print: the tab is too short for the caption's lines at the smallest text size. The label panel offers "Make tabs 16mm deep", which prints it.`
     );
+    expect(text).toContain(
+      '- The label caption in compartments.compartmentTexts[3] does not print: the caption is too long for its label plate at the smallest text size.'
+    );
   });
 
   it('keeps the largest screen block that the schema takes inside the byte budget', () => {
@@ -164,6 +182,7 @@ describe('the design reads', () => {
         code: 'captionDropped' as const,
         scope: 'compartment' as const,
         index,
+        host: 'plate' as const,
         tooShort: false,
         fitsAtDepthMm: 999.99,
       })),

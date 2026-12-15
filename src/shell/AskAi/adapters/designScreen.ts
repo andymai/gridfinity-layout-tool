@@ -8,10 +8,6 @@ type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus'>;
 const clip = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
-/**
- * The build's warnings, as the panels show them: a caption that drops, strokes
- * finer than the nozzle prints, and plates that the preview leaves out.
- */
 function buildWarnings(state: ScreenState, nozzleSizeMm: number): DesignWarning[] {
   const mesh = state.generation.mesh;
   if (mesh === null) return [];
@@ -33,11 +29,13 @@ function buildWarnings(state: ScreenState, nozzleSizeMm: number): DesignWarning[
     const shown = plates.plates.length;
     warnings.push({ code: 'platesNotPreviewed', shown, total: shown + plates.omittedCount });
   }
+  const host = (state.params.label.mode ?? 'text') === 'socket' ? 'plate' : 'tab';
   for (const o of mesh.labelTextOverflow ?? []) {
     warnings.push({
       code: 'captionDropped',
       scope: o.scope,
       index: o.index,
+      host,
       tooShort: o.tooShort === true,
       fitsAtDepthMm: o.fitsAtDepthMm ?? null,
     });

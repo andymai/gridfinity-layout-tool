@@ -105,14 +105,34 @@ describe('designScreenOf', () => {
       NOZZLE
     );
     expect(screen.warnings).toEqual([
-      { code: 'captionDropped', scope: 'compartment', index: 0, tooShort: true, fitsAtDepthMm: 16 },
+      {
+        code: 'captionDropped',
+        scope: 'compartment',
+        index: 0,
+        host: 'tab',
+        tooShort: true,
+        fitsAtDepthMm: 16,
+      },
       {
         code: 'captionDropped',
         scope: 'compartment',
         index: 2,
+        host: 'tab',
         tooShort: false,
         fitsAtDepthMm: null,
       },
+    ]);
+  });
+
+  it('names a label plate as the host of a dropped caption in socket mode', () => {
+    const { params } = useDesignerStore.getState();
+    const socket = { ...params, label: { ...params.label, mode: 'socket' as const } };
+    const screen = designScreenOf(
+      built({ labelTextOverflow: [{ scope: 'compartment', index: 1 }] }, { params: socket }),
+      NOZZLE
+    );
+    expect(screen.warnings).toEqual([
+      expect.objectContaining({ code: 'captionDropped', index: 1, host: 'plate' }),
     ]);
   });
 

@@ -13,6 +13,8 @@ const captionDropped = z
     /** A compartment index, or a row index when the label tabs span rows. */
     scope: z.enum(['compartment', 'row']),
     index: count,
+    /** plate: the label mode is socket, and the caption prints on the plate that the tab holds. */
+    host: z.enum(['tab', 'plate']),
     /** The tab is too short for the caption's lines at the smallest text size; otherwise the caption is too long for it. */
     tooShort: z.boolean(),
     /** The tab depth in mm at which the caption prints, when the build found one. */
@@ -74,9 +76,12 @@ function formatWarning(warning: DesignWarning): string {
         warning.scope === 'row'
           ? `label.rowTexts[${warning.index}]`
           : `compartments.compartmentTexts[${warning.index}]`;
-      const why = warning.tooShort
-        ? "the tab is too short for the caption's lines at the smallest text size"
-        : 'the caption is too long for its tab at the smallest text size';
+      const why =
+        warning.host === 'plate'
+          ? 'the caption is too long for its label plate at the smallest text size'
+          : warning.tooShort
+            ? "the tab is too short for the caption's lines at the smallest text size"
+            : 'the caption is too long for its tab at the smallest text size';
       const fix =
         warning.fitsAtDepthMm === null
           ? ''
@@ -94,7 +99,6 @@ function formatWarning(warning: DesignWarning): string {
   }
 }
 
-/** The lines of the design read that say what the designer shows. */
 export function formatDesignScreen(screen: DesignScreen): string[] {
   const lines = ['What the bin designer shows now:'];
   if (screen.build === 'failed') {
