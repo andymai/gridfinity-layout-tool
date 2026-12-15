@@ -24,7 +24,6 @@ import { useSharePopoverStore, INITIAL_SHARE_POPOVER_STATE } from '@/core/store/
 import { useLayoutConflictStore, INITIAL_LAYOUT_CONFLICT_STATE } from '@/core/store/layoutConflict';
 import { useSharedWithMeStore, INITIAL_SHARED_WITH_ME_STATE } from '@/core/store/sharedWithMe';
 import { useSnapshotStore, INITIAL_SNAPSHOT_STATE } from '@/core/store/snapshots';
-import { useGapFitStore, INITIAL_GAP_FIT_STATE } from '@/core/store/gapFit';
 import {
   useDrawerFitOfferStore,
   INITIAL_DRAWER_FIT_OFFER_STATE,
@@ -128,8 +127,6 @@ export function resetAllStores(): void {
   });
 
   useSnapshotStore.setState(INITIAL_SNAPSHOT_STATE);
-
-  useGapFitStore.setState(INITIAL_GAP_FIT_STATE);
 
   useDrawerFitOfferStore.setState(INITIAL_DRAWER_FIT_OFFER_STATE);
 

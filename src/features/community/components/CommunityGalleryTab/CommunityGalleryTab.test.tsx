@@ -10,9 +10,6 @@ import {
 import { useToastStore } from '@/core/store/toast';
 import type { CommunityCard } from '@/shared/types/community';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { useGapFitStore } from '@/core/store/gapFit';
-import { gridUnits, heightUnits, layerId } from '@/core/types';
-import type { Mm } from '@/core/types';
 import { fetchCommunityIndex, fetchMineIndex } from '../../api/client';
 import { INITIAL_BROWSE_STATE, useBrowseStore } from '../../store/browseStore';
 import { INITIAL_MINE_STATE, useMineStore } from '../../store/mineStore';
@@ -79,7 +76,6 @@ beforeEach(() => {
   useBrowseStore.setState({ ...INITIAL_BROWSE_STATE });
   useMineStore.setState({ ...INITIAL_MINE_STATE });
   useCommunityDetailStore.setState({ ...INITIAL_COMMUNITY_DETAIL_STATE });
-  useGapFitStore.setState({ constraint: null });
   useToastStore.setState({ toasts: [] });
   useSessionStore.setState({ status: 'anonymous', user: null });
 });
@@ -870,51 +866,19 @@ describe('CommunityGalleryTab results header', () => {
   });
 });
 
-describe('CommunityGalleryTab fits-gap sync', () => {
-  const setConstraint = () => {
-    useGapFitStore.getState().setConstraint({
-      maxWidth: gridUnits(2.5),
-      maxDepth: gridUnits(3),
-      maxHeight: heightUnits(6),
-      gridUnitMm: 42 as Mm,
-      gridUnitMmY: 42 as Mm,
-      heightUnitMm: 7 as Mm,
-      targetPosition: { x: gridUnits(1), y: gridUnits(1), layerId: layerId('layer_1') },
-    });
-  };
-
-  it('pre-applies the gap bounds and the best-fit sort from the core handoff', async () => {
-    indexMock.mockResolvedValue(ok({ items: [card('design001')], capped: false }));
-    setConstraint();
-    render(<CommunityGalleryTab onRequestClose={vi.fn()} surface="fits_gap" />);
-
-    await waitFor(() => {
-      expect(useBrowseStore.getState().fitsGapContext).toEqual({
-        widthMax: 2.5,
-        depthMax: 3,
-        maxHeight: 6,
-        gridUnitMm: 42,
-        gridUnitMmY: 42,
-        heightUnitMm: 7,
-      });
-    });
-    expect(useBrowseStore.getState().filters.sort).toBe('best-fit');
-    expect(trackEvent).toHaveBeenCalledWith('community_gallery_opened', { surface: 'fits_gap' });
-  });
-
+describe('CommunityGalleryTab fits-gap context', () => {
   it('shows a gap-specific empty state whose action clears the gap context', async () => {
     // Default card is 2x3: nothing fits a 1x1 gap in either orientation.
     indexMock.mockResolvedValue(ok({ items: [card('design001')], capped: false }));
-    useGapFitStore.getState().setConstraint({
-      maxWidth: gridUnits(1),
-      maxDepth: gridUnits(1),
-      maxHeight: heightUnits(6),
-      gridUnitMm: 42 as Mm,
-      gridUnitMmY: 42 as Mm,
-      heightUnitMm: 7 as Mm,
-      targetPosition: { x: gridUnits(1), y: gridUnits(1), layerId: layerId('layer_1') },
+    useBrowseStore.getState().setFitsGapContext({
+      widthMax: 1,
+      depthMax: 1,
+      maxHeight: 6,
+      gridUnitMm: 42,
+      gridUnitMmY: 42,
+      heightUnitMm: 7,
     });
-    render(<CommunityGalleryTab onRequestClose={vi.fn()} surface="fits_gap" />);
+    render(<CommunityGalleryTab onRequestClose={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByText('community.gallery.fitsGapEmpty.title')).toBeInTheDocument();
@@ -925,28 +889,8 @@ describe('CommunityGalleryTab fits-gap sync', () => {
 
     fireEvent.click(screen.getByTestId('community-fits-gap-empty-clear'));
     expect(useBrowseStore.getState().fitsGapContext).toBeNull();
-    expect(useGapFitStore.getState().constraint).toBeNull();
     await waitFor(() => {
       expect(screen.getByText('Bin design001')).toBeInTheDocument();
     });
-  });
-
-  it('drops a stale gap context when the handoff has been cleared', async () => {
-    indexMock.mockResolvedValue(ok({ items: [card('design001')], capped: false }));
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2,
-      depthMax: 2,
-      maxHeight: 6,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    render(<CommunityGalleryTab onRequestClose={vi.fn()} />);
-
-    await waitFor(() => {
-      expect(useBrowseStore.getState().fitsGapContext).toBeNull();
-    });
-    // Nothing to score against once the context drops.
-    expect(useBrowseStore.getState().filters.sort).toBe('newest');
   });
 });
