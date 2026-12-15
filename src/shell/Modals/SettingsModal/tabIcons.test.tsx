@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { GlobeIcon, BoxIcon, ShieldIcon, FolderArrowIcon } from './tabIcons';
+import {
+  GlobeIcon,
+  BoxIcon,
+  ShieldIcon,
+  FolderArrowIcon,
+} from '@/shell/Modals/SettingsModal/tabIcons';
 import { resetAllStores } from '@/test/testUtils';
 
 describe('TabIcons', () => {

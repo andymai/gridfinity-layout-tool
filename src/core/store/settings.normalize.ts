@@ -1,11 +1,15 @@
-import type { BinListSortOrder, PrintViewSettings, UserSettings } from './settings.types';
+import type {
+  BinListSortOrder,
+  PrintViewSettings,
+  UserSettings,
+} from '@/core/store/settings.types';
 import {
   DEFAULT_BIN_LIST_SORT_ORDER,
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_SETTINGS,
   LABEL_SHEET_MODES,
   START_IN_OPTIONS,
-} from './settings.types';
+} from '@/core/store/settings.types';
 import type { Category } from '@/core/types';
 import type { PrintSettings } from '@/shared/printSettings';
 import { DEFAULT_PRINT_SETTINGS, isCurrencyCode, savedCost } from '@/shared/printSettings';

@@ -5,9 +5,9 @@ import {
   normalizeCategories,
   normalizeViewMode,
   normalizeExportDestination,
-} from './settings.normalize';
-import { DEFAULT_BIN_LIST_SORT_ORDER } from './settings.types';
-import type { BinSortField } from './settings.types';
+} from '@/core/store/settings.normalize';
+import { DEFAULT_BIN_LIST_SORT_ORDER } from '@/core/store/settings.types';
+import type { BinSortField } from '@/core/store/settings.types';
 import { categoryId } from '@/core/types';
 import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { createIsolatedLocalStorageMock } from '@/test/testUtils';
