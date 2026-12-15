@@ -296,4 +296,85 @@ describe('EditableDimensions', () => {
       expect(onCommit).not.toHaveBeenCalled();
     });
   });
+
+  describe('with a unit switch', () => {
+    it('renders no unit control without onUnitChange', () => {
+      render(<EditableDimensions {...defaultProps} initialEditing />);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Edit dimensions' })).toHaveTextContent('mm');
+    });
+
+    it('shows the units as a group named Measure in, with the current one selected', () => {
+      render(
+        <EditableDimensions {...defaultProps} unit="cm" onUnitChange={vi.fn()} initialEditing />
+      );
+      const group = screen.getByRole('radiogroup', { name: 'Measure in' });
+      expect(group).toBeInTheDocument();
+      const options = screen.getAllByRole('radio');
+      expect(options.map((option) => option.textContent)).toEqual(['mm', 'cm', 'in']);
+      expect(screen.getByRole('radio', { name: 'cm' })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('radio', { name: 'mm' })).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('converts the typed values to the picked unit and reports it', () => {
+      const onUnitChange = vi.fn();
+      render(<EditableDimensions {...defaultProps} onUnitChange={onUnitChange} initialEditing />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '500' } });
+      fireEvent.change(screen.getByLabelText('Depth mm'), { target: { value: '400' } });
+
+      fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+
+      expect(onUnitChange).toHaveBeenCalledWith('cm');
+      expect(screen.getByLabelText('Width mm')).toHaveValue(50);
+      expect(screen.getByLabelText('Depth mm')).toHaveValue(40);
+    });
+
+    it('commits the switched values in mm once the unit follows', () => {
+      const onCommit = vi.fn();
+      const props = { ...defaultProps, onCommit, onUnitChange: vi.fn(), initialEditing: true };
+      const { rerender } = render(<EditableDimensions {...props} />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '500' } });
+      fireEvent.change(screen.getByLabelText('Depth mm'), { target: { value: '400' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+
+      rerender(<EditableDimensions {...props} unit="cm" />);
+      fireEvent.keyDown(screen.getByLabelText('Width mm'), { key: 'Enter' });
+
+      expect(onCommit).toHaveBeenCalledWith(500, 400);
+    });
+
+    it('keeps the editor open without committing when a unit is picked', () => {
+      const onCommit = vi.fn();
+      render(
+        <EditableDimensions
+          {...defaultProps}
+          onCommit={onCommit}
+          onUnitChange={vi.fn()}
+          initialEditing
+        />
+      );
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '500' } });
+      const inches = screen.getByRole('radio', { name: 'in' });
+      fireEvent.blur(screen.getByLabelText('Width mm'), { relatedTarget: inches });
+      fireEvent.click(inches);
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Width mm')).toBeInTheDocument();
+    });
+
+    it('keeps focus in the field when a unit is pressed', () => {
+      render(<EditableDimensions {...defaultProps} onUnitChange={vi.fn()} initialEditing />);
+      expect(fireEvent.mouseDown(screen.getByRole('radio', { name: 'cm' }))).toBe(false);
+    });
+
+    it('leaves a blank width blank after a switch', () => {
+      render(<EditableDimensions {...defaultProps} onUnitChange={vi.fn()} initialEditing />);
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '' } });
+
+      fireEvent.click(screen.getByRole('radio', { name: 'in' }));
+
+      expect(screen.getByLabelText('Width mm')).toHaveValue(null);
+      expect(screen.getByLabelText('Depth mm')).toHaveValue(14.055);
+    });
+  });
 });

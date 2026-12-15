@@ -22,7 +22,7 @@ import { PanelSection } from '@/shared/components/PanelSection';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { SegmentedControl } from '@/design-system';
 import { EditableDimensions } from '@/shared/components/EditableDimensions';
-import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { setMeasureUnit, useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { MeasuredDrawerOverflow } from './MeasuredDrawerOverflow';
 import { PaddingSchematic } from './PaddingSchematic';
 import { GridDimensionStepper } from './GridDimensionStepper';
@@ -420,6 +420,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
               depthLabel={t('baseplate.editDimensionsDepth', { unit: symbol })}
               unit={unit}
               unitSymbol={symbol}
+              onUnitChange={setMeasureUnit}
               variant="secondary"
             />
           </div>

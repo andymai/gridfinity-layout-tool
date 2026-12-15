@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Input } from '@/design-system';
+import { Button, Input, SegmentedControl } from '@/design-system';
+import type { SegmentedControlOption } from '@/design-system';
 import { PencilIcon } from '@/design-system/Icon';
+import { useTranslation } from '@/i18n';
 import { clamp as clampRange } from '@/shared/utils/math';
 import { formatLength, fromMm, toMm } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
+
+function convertTyped(typed: string, from: LengthUnit, to: LengthUnit): string {
+  const value = parseFloat(typed);
+  return Number.isNaN(value) ? typed : formatLength(toMm(value, from), to);
+}
 
 interface EditableDimensionsProps {
   /** Total width in mm (grid + padding) when hasPadding, or grid-only mm otherwise. */
@@ -41,6 +48,7 @@ interface EditableDimensionsProps {
   readonly unit?: LengthUnit;
   /** Symbol shown after the values, in the reader's language. */
   readonly unitSymbol?: string;
+  readonly onUnitChange?: (unit: LengthUnit) => void;
 }
 
 /**
@@ -69,7 +77,9 @@ export function EditableDimensions({
   onEditingChange,
   unit = 'mm',
   unitSymbol = unit,
+  onUnitChange,
 }: EditableDimensionsProps) {
+  const t = useTranslation();
   const show = useCallback((mm: number) => formatLength(mm, unit), [unit]);
   const restClass =
     variant === 'secondary'
@@ -198,12 +208,35 @@ export function EditableDimensions({
     [commit]
   );
 
+  const switchUnit = useCallback(
+    (next: LengthUnit) => {
+      setLocalWidth((typed) => convertTyped(typed, unit, next));
+      setLocalDepth((typed) => convertTyped(typed, unit, next));
+      setLocalHeight((typed) => convertTyped(typed, unit, next));
+      onUnitChange?.(next);
+    },
+    [unit, onUnitChange]
+  );
+
+  const keepFieldFocus = useCallback((e: React.MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest('[role="radiogroup"]') !== null) {
+      e.preventDefault();
+    }
+  }, []);
+
   if (editing) {
+    const unitOptions: SegmentedControlOption<LengthUnit>[] = [
+      { value: 'mm', label: t('units.symbol.mm') },
+      { value: 'cm', label: t('units.symbol.cm') },
+      { value: 'in', label: t('units.symbol.in') },
+    ];
     return (
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Safari does not focus a clicked button, so a unit press would blur the field and commit
       <div
         ref={containerRef}
         className={`inline-flex items-baseline gap-1 ${className ?? ''}`}
         onBlur={handleBlur}
+        onMouseDown={keepFieldFocus}
         role="group"
         aria-label={ariaLabel}
       >
@@ -256,7 +289,18 @@ export function EditableDimensions({
             />
           </>
         )}
-        <span className={suffixClass}>{unitSymbol}</span>
+        {onUnitChange === undefined ? (
+          <span className={suffixClass}>{unitSymbol}</span>
+        ) : (
+          <SegmentedControl
+            size="sm"
+            className="self-center"
+            options={unitOptions}
+            value={unit}
+            onChange={switchUnit}
+            aria-label={t('settings.measureUnit')}
+          />
+        )}
       </div>
     );
   }
