@@ -2486,6 +2486,7 @@
   "binDesigner.type.stemFix.bold": "ボールドを使う",
   "binDesigner.type.stemFix.size": "文字を大きくする",
   "binDesigner.type.stemNoRoom": "この文字はすでにスペースいっぱいなので、これ以上大きくできません。文字を短くするか、スペースを広げてください。",
+  "binDesigner.type.stemNoRoomOther": "別の文字がすでにスペースいっぱいなので、文字を大きくするとその文字が消えます。その文字を短くするか、スペースを広げてください。",
   "binDesigner.type.stemFix.tracking": "字間を広げる",
   "binDesigner.type.stemMeasured": "文字サイズ{size}mmで{stem}mmでした。約{min}mm必要です。",
   "binDesigner.type.stemWarning": "このサイズでは線幅がノズルの限界より細く、文字がつぶれてつながります。",

@@ -2550,6 +2550,7 @@
   "binDesigner.type.stemFix.bold": "Použít tučný řez",
   "binDesigner.type.stemFix.size": "Zvětšit písmo",
   "binDesigner.type.stemNoRoom": "Tento popisek už vyplňuje svůj prostor, takže větší písmo se nevejde. Zkraťte popisek, nebo mu dejte více místa.",
+  "binDesigner.type.stemNoRoomOther": "Jiný popisek už vyplňuje svůj prostor, takže větší písmo by ho odstranilo. Zkraťte ten popisek, nebo mu dejte více místa.",
   "binDesigner.type.stemFix.tracking": "Rozšířit prostrkání",
   "binDesigner.type.stemMeasured": "Naměřeno {stem} mm při písmu {size} mm; potřeba je asi {min} mm.",
   "binDesigner.type.stemWarning": "Při této velikosti jsou tahy tenčí, než dokáže tryska čistě vytisknout, takže se písmena slijí.",

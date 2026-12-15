@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Vette snede gebruiken",
   "binDesigner.type.stemFix.size": "Grootte vergroten",
   "binDesigner.type.stemNoRoom": "Dit opschrift vult zijn ruimte al, dus grotere tekst past niet. Maak het opschrift korter of geef het meer ruimte.",
+  "binDesigner.type.stemNoRoomOther": "Een ander opschrift vult zijn ruimte al, dus grotere tekst zou het verwijderen. Maak dat opschrift korter of geef het meer ruimte.",
   "binDesigner.type.stemFix.tracking": "Letterafstand vergroten",
   "binDesigner.type.stemMeasured": "Gemeten {stem} mm bij {size} mm tekst; er is ongeveer {min} mm nodig.",
   "binDesigner.type.stemWarning": "Bij deze grootte zijn de stokken dunner dan de nozzle netjes kan printen, waardoor de letters aan elkaar lopen.",

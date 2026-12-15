@@ -28,14 +28,7 @@ import {
 } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
 import type { Cutout } from '@/shared/types/bin';
-import { resolveTextStyle, ZERO_TEXT_OFFSET } from '@/shared/types/bin';
-import {
-  cutoutLabelPlacement,
-  expandBandToInterior,
-  withCenteredTextPlacement,
-} from '@/shared/utils/cutoutLabel';
-import { isCutoutEngraveMode } from '@/shared/utils/cutoutLabelSocketPlan';
-import { labelledInstances } from '@/shared/utils/cutoutArray';
+import { lidElementCaption, lidTextElements } from './captionHosts';
 import {
   buildArrayUngroupedCutouts,
   buildGroupedCutouts,
@@ -261,72 +254,48 @@ function applyLidTextElements(
   originToTag: Map<number, number> | undefined,
   holesCut: boolean
 ): Shape3D {
-  const texts = cutouts.shapes.filter(
-    (c) => c.shape === 'text' && c.hidden !== true && isCutoutEngraveMode(c)
-  );
+  const texts = lidTextElements(cutouts);
   if (texts.length === 0) return body;
 
-  const { window, topZ, thickness, textDefaults } = cutouts;
-  const originX = -window.spanW / 2;
-  const originY = -window.spanD / 2;
+  const { topZ, thickness } = cutouts;
 
   let current = body;
-  for (const master of texts) {
-    for (const instance of labelledInstances(master)) {
-      const label = instance.label.trim();
-      if (label === '') continue;
-      // Stray anchor/offset fields must not shift a lid caption either.
-      const placement = cutoutLabelPlacement(
-        withCenteredTextPlacement(instance),
-        window.spanW,
-        window.spanD,
-        originX,
-        originY
-      );
-      if (!placement) continue;
-      // A text element always carries an explicit size, so the band is the
-      // room around the caption's center inside the window — never the
-      // element's own estimated box.
-      const band = expandBandToInterior(placement, window.spanW, window.spanD, originX, originY);
-      // Forced onto the fixed path like the bin engraver: a text element's
-      // size is explicit by nature, whatever a hand-authored style says.
-      const resolved = resolveTextStyle(textDefaults, instance.textStyle);
-      const style =
-        resolved.sizeMode !== 'fixed' ? { ...resolved, sizeMode: 'fixed' as const } : resolved;
-      // Through-cut would stencil the plate; like bin-top captions it degrades
-      // to engrave, and the engrave keeps a floor so it cannot pierce.
-      const mode = style.mode === 'emboss' || style.mode === 'flat' ? style.mode : 'engrave';
-      let depth = style.depth;
-      if (mode === 'engrave') {
-        depth = Math.min(depth, thickness - LID_TEXT_ENGRAVE_FLOOR);
-        if (depth < MIN_ENGRAVE_DEPTH) continue;
-      }
-      const result = buildTextSolid(scope, {
-        text: label,
-        style: { ...style, mode, anchor: 'center', offset: ZERO_TEXT_OFFSET },
-        availW: band.availW,
-        availD: band.availD,
-        centerX: placement.centerX + window.offsetX,
-        centerY: placement.centerY + window.offsetY,
-        topZ,
-        depth,
-        hostThickness: thickness,
-        angleDeg: instance.rotation,
-      });
-      if (!result) continue;
-      // The holes are already cut, so a flat caption must not refill them.
-      const solid =
-        mode === 'flat' && holesCut ? clipFlatPrism(scope, result.solid, current) : result.solid;
-      if (!solid) continue;
-      if (originToTag) {
-        collectOrigins(solid, FeatureTag.TEXT, originToTag);
-      }
-      scope.register(current);
-      current =
-        result.op === 'fuse'
-          ? unwrap(fuse(current as ValidSolid, solid as ValidSolid))
-          : unwrap(cut(current as ValidSolid, solid as ValidSolid));
+  for (const { instance, label } of texts) {
+    const caption = lidElementCaption(instance, label, cutouts);
+    if (!caption) continue;
+    const { host, mode } = caption;
+    // Through-cut would stencil the plate; like bin-top captions it degrades
+    // to engrave, and the engrave keeps a floor so it cannot pierce.
+    let depth = host.style.depth;
+    if (mode === 'engrave') {
+      depth = Math.min(depth, thickness - LID_TEXT_ENGRAVE_FLOOR);
+      if (depth < MIN_ENGRAVE_DEPTH) continue;
     }
+    const result = buildTextSolid(scope, {
+      text: host.text,
+      style: host.style,
+      availW: host.availW,
+      availD: host.availD,
+      centerX: caption.centerX,
+      centerY: caption.centerY,
+      topZ,
+      depth,
+      hostThickness: thickness,
+      angleDeg: instance.rotation,
+    });
+    if (!result) continue;
+    // The holes are already cut, so a flat caption must not refill them.
+    const solid =
+      mode === 'flat' && holesCut ? clipFlatPrism(scope, result.solid, current) : result.solid;
+    if (!solid) continue;
+    if (originToTag) {
+      collectOrigins(solid, FeatureTag.TEXT, originToTag);
+    }
+    scope.register(current);
+    current =
+      result.op === 'fuse'
+        ? unwrap(fuse(current as ValidSolid, solid as ValidSolid))
+        : unwrap(cut(current as ValidSolid, solid as ValidSolid));
   }
   return current;
 }

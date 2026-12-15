@@ -21,6 +21,7 @@
 import { unwrap, fuse, cut } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
 import { buildTextSolid, clipFlatPrism } from './textBuilder';
+import type { TextHostOptions } from './textBuilder';
 import { pocketCornerRadius } from './generatorConstants';
 import { LID_MIN_CORNER_RADIUS } from './lidConstants';
 import { STACK_INSET_BOT } from './lidStackGrid';
@@ -95,6 +96,24 @@ function resolveTextHostFace(inputs: LidInputs): TextHostFace {
 }
 
 /**
+ * The lid caption's box and style, or null when the lid has no caption. The
+ * caption is fitted in the reading frame and the frame is turned about the face
+ * centre, so a quarter turn plans against the swapped sides.
+ */
+export function lidTextHost(inputs: LidInputs): TextHostOptions | null {
+  const text = inputs.text;
+  if (!text) return null;
+  const { availW, availD } = resolveTextHostFace(inputs);
+  const sideways = text.rotation === 90 || text.rotation === 270;
+  return {
+    text: text.value,
+    style: text.style,
+    availW: sideways ? availD : availW,
+    availD: sideways ? availW : availD,
+  };
+}
+
+/**
  * Apply the resolved lid text to the built lid body. Returns the new body
  * (caller-owned via `scope`); returns the input unchanged when the text
  * doesn't fit (auto-fit floor exceeded) or the font isn't loaded — the
@@ -107,12 +126,10 @@ export function applyLidText(
   originToTag?: Map<number, number>
 ): Shape3D {
   const text = inputs.text;
-  if (!text) return body;
+  const host = lidTextHost(inputs);
+  if (!text || !host) return body;
 
-  const { availW, availD, centerX, centerY, topZ, hostThickness } = resolveTextHostFace(inputs);
-  // The caption is fitted in the reading frame and the frame is turned about
-  // the face centre, so a quarter turn plans against the swapped sides.
-  const sideways = text.rotation === 90 || text.rotation === 270;
+  const { centerX, centerY, topZ, hostThickness } = resolveTextHostFace(inputs);
 
   let depth = text.style.depth;
   if (text.style.mode === 'engrave') {
@@ -121,10 +138,10 @@ export function applyLidText(
   }
 
   const result = buildTextSolid(scope, {
-    text: text.value,
-    style: text.style,
-    availW: sideways ? availD : availW,
-    availD: sideways ? availW : availD,
+    text: host.text,
+    style: host.style,
+    availW: host.availW,
+    availD: host.availD,
     centerX,
     centerY,
     topZ,

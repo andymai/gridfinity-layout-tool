@@ -18,8 +18,18 @@ import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { fitTextSize } from './textBuilder';
 import { deeperTabDepth, tooShortForLine } from './labelTabRoom';
 import { plateTextFits } from './labelPlateBuilder';
+import type { LabelPlateBuildOptions } from './labelPlateBuilder';
 import { LABEL_PLATE_V1_CHANNELS, labelPlateTextMode } from '@/shared/constants/labelPlates';
 import { deriveDimensions } from './pipeline/context';
+
+export function plateFitOptions(params: BinParams): LabelPlateBuildOptions {
+  return {
+    textMode: labelPlateTextMode(params.textDefaults.mode),
+    textDepthMm: params.textDefaults.depth,
+    textDefaults: params.textDefaults,
+    v1Channels: LABEL_PLATE_V1_CHANNELS,
+  };
+}
 
 export function planLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
   if (!params.label.enabled) return [];
@@ -36,12 +46,7 @@ export function planLabelTextOverflow(params: BinParams): LabelTextOverflow[] {
     );
   }
 
-  const opts = {
-    textMode: labelPlateTextMode(params.textDefaults.mode),
-    textDepthMm: params.textDefaults.depth,
-    textDefaults: params.textDefaults,
-    v1Channels: LABEL_PLATE_V1_CHANNELS,
-  };
+  const opts = plateFitOptions(params);
 
   // Every planned seat, not just the previewed ones: a caption past the preview
   // ceiling still prints blank on the exported sheet.

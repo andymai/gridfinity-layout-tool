@@ -2518,6 +2518,7 @@
   "binDesigner.type.stemFix.bold": "Utiliser le gras",
   "binDesigner.type.stemFix.size": "Augmenter la taille",
   "binDesigner.type.stemNoRoom": "Ce texte remplit déjà son espace, une taille plus grande n'y tient donc pas. Raccourcissez le texte ou donnez-lui plus de place.",
+  "binDesigner.type.stemNoRoomOther": "Un autre texte remplit déjà son espace, une taille plus grande le supprimerait donc. Raccourcissez ce texte ou donnez-lui plus de place.",
   "binDesigner.type.stemFix.tracking": "Élargir l’interlettrage",
   "binDesigner.type.stemMeasured": "Mesuré {stem} mm pour un corps de {size} mm ; il en faut environ {min} mm.",
   "binDesigner.type.stemWarning": "À cette taille, les traits sont plus fins que ce que la buse peut imprimer proprement : les lettres vont se rejoindre.",

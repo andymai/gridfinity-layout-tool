@@ -14,6 +14,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
+import { sizeStepFits, sizeStepSizes } from '@/shared/utils/sizeStep';
 import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
 import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
@@ -163,12 +164,15 @@ export function useTypeSection() {
     typeStem?.deeperTabMm !== undefined && typeStem.deeperTabMm > label.depth
       ? typeStem.deeperTabMm
       : undefined;
+  const sizeFits = sizeStepFits(textDefaults.minFontSize, typeStem?.minRoomMm);
   const stemFixAction: StemFixAction = TEXT_FONT_BOLD_OF[textDefaults.font]
     ? 'bold'
     : !textDefaults.autoTracking
       ? 'tracking'
       : typeStem?.atRoom !== true
-        ? 'size'
+        ? sizeFits
+          ? 'size'
+          : null
         : deeperTabMm !== undefined
           ? 'deeperTabs'
           : null;
@@ -210,24 +214,18 @@ export function useTypeSection() {
       }
       return;
     }
-    if (reportStale) return;
+    if (reportStale || !sizeFits) return;
     const grown = Math.min(
       TYPE_BOUNDS.fixedSize.max,
       Math.max(textDefaults.fixedSize, textDefaults.minFontSize) * STEM_FIX_GROWTH
     );
-    // The smallest size follows, or a fit could still settle below it. It stops
-    // at the tightest caption's room, past which that caption would drop.
-    const roomMm = typeStem?.minRoomMm;
-    const minFontSize =
-      roomMm === undefined
-        ? textDefaults.minFontSize
-        : Math.max(textDefaults.minFontSize, Math.min(grown, Math.floor(roomMm * 10) / 10));
-    update({ sizeMode: 'fixed', fixedSize: grown, minFontSize });
+    update({ sizeMode: 'fixed', ...sizeStepSizes(textDefaults, grown, typeStem?.minRoomMm) });
   }, [
     textDefaults,
     typeStem,
     deeperTabMm,
     reportStale,
+    sizeFits,
     label,
     update,
     updateLabel,
@@ -243,6 +241,8 @@ export function useTypeSection() {
       // to discover after the fact that their typeface changed.
       stemFixAction,
       stemFixDisabled: (stemFixAction === 'deeperTabs' || stemFixAction === 'size') && reportStale,
+      // The caption that holds the size back is another one, not the one warned of.
+      stemOtherCaptionFull: stemFixAction === null && typeStem?.atRoom !== true,
       deeperTabMm,
       specimenText,
       style: textDefaults,

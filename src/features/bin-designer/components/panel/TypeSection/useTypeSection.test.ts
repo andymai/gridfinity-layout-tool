@@ -113,6 +113,17 @@ describe('useTypeSection stem fix', () => {
     expect(after.minFontSize).toBe(4.8);
   });
 
+  it('offers no size step while another caption prints in a room under the smallest size', () => {
+    setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 3, minFontSize: 5 });
+    stem({ roomMm: 12, minRoomMm: 4 });
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixAction).toBeNull();
+    expect(result.current.state.stemOtherCaptionFull).toBe(true);
+    const before = useDesignerStore.getState().params;
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
   it('never lowers a smallest size the user set', () => {
     setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 6, minFontSize: 5 });
     stem({ roomMm: 12, minRoomMm: 4 });
@@ -229,6 +240,7 @@ describe('useTypeSection stem fix', () => {
     stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true });
     const { result } = renderHook(() => useTypeSection());
     expect(result.current.state.stemFixAction).toBeNull();
+    expect(result.current.state.stemOtherCaptionFull).toBe(false);
     const before = useDesignerStore.getState().params;
     act(() => result.current.handlers.fixStem());
     expect(useDesignerStore.getState().params).toBe(before);

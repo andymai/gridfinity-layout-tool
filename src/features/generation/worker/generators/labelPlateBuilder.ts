@@ -54,7 +54,12 @@ import type { ExportFormat, FaceGroupData } from '../../bridge/types';
 import { COPLANAR_MARGIN } from './generatorConstants';
 import { FeatureTag } from './featureTags';
 import { sketch } from './meshUtils';
-import { buildTextSolid, fitTextSize, type ResolvedTextStyle } from './textBuilder';
+import {
+  buildTextSolid,
+  fitTextSize,
+  type ResolvedTextStyle,
+  type TextHostOptions,
+} from './textBuilder';
 import { buildIconSolid, measureIconBox } from './labelPlateIcons';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { dropCollapsedTriangles } from '../../export/collapsedTriangles';
@@ -160,14 +165,16 @@ function plateTextHostWidthMm(
  */
 export function plateTextFits(spec: LabelPlateSpec, opts: LabelPlateBuildOptions): boolean {
   if (!spec.text.trim()) return true;
-  return (
-    fitTextSize({
-      text: spec.text,
-      style: plateTextStyle(opts),
-      availW: plateTextHostWidthMm(spec.widthU, spec.icon),
-      availD: TEXT_BAND_MM,
-    }) !== null
-  );
+  return fitTextSize(plateTextHost(spec, opts)) !== null;
+}
+
+export function plateTextHost(spec: LabelPlateSpec, opts: LabelPlateBuildOptions): TextHostOptions {
+  return {
+    text: spec.text,
+    style: plateTextStyle(opts),
+    availW: plateTextHostWidthMm(spec.widthU, spec.icon),
+    availD: TEXT_BAND_MM,
+  };
 }
 
 /**

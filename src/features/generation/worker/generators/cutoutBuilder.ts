@@ -38,15 +38,7 @@ import {
 } from 'brepjs';
 import type { TransformOp, Bounds3D } from 'brepjs';
 import type { Shape3D, ValidSolid, Edge, Dimension, DisposalScope, Drawing, Sketch } from 'brepjs';
-import type {
-  BinParams,
-  Cutout,
-  CutoutArrayConfig,
-  CutoutEntryProfile,
-  PathPoint,
-  GroupOp,
-  TextMode,
-} from '@/shared/types/bin';
+import type { BinParams, Cutout, CutoutEntryProfile, PathPoint, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
 import {
   effectiveOpenSides,
@@ -83,13 +75,6 @@ import {
   planCutoutCuts,
 } from '@/shared/utils/cutoutCutPlan';
 import { pointInPolyline } from '@/shared/utils/drawerOutlineGeometry';
-import {
-  cutoutLabelPlacement,
-  expandBandToInterior,
-  fitLabelRoom,
-  hasExplicitLabelSize,
-  withCenteredTextPlacement,
-} from '@/shared/utils/cutoutLabel';
 import { combineGroupSolids } from './cutoutGroupOps';
 import {
   resolveScoop,
@@ -99,7 +84,8 @@ import {
 } from '@/shared/utils/cutoutScoopHelpers';
 import { sketch } from './meshUtils';
 import { buildTextSolid, flatTextPrismDepth } from './textBuilder';
-import { resolveTextStyle, ZERO_TEXT_OFFSET } from '@/shared/types/bin';
+import { labelledCaptions, pocketCaption } from './captionHosts';
+import type { PlacedCaption } from './captionHosts';
 import {
   pathCutoutCut,
   pathCutoutOutline,
@@ -1864,54 +1850,40 @@ export function buildCutoutCuts(
   }
 
   const rawFuseShapes: Shape3D[] = [];
-  for (const master of labelable) {
-    if (!isCutoutEngraveMode(master)) continue;
-    // A repeat with a label list engraves once per instance, each with its own
-    // word; without one it engraves once beside the master, which is what every
-    // design stored before the list existed already prints.
-    for (const cutout of labelledInstances(master)) {
-      const label = cutout.label.trim();
-      if (label === '') continue;
-      // Non-union groups (subtract/intersect/exclude) can hollow a member's
-      // footprint out of the final cavity, so a member-footprint floor guess may
-      // point at solid material. Only union cavities keep member floors intact.
-      // A leaned pocket's floor is tilted and laterally shifted, and a
-      // cradle's is an arc, so the flat recess-floor Z guess is wrong for both:
-      // their labels stay on the top.
-      const floor: LabelFloor = isThroughCut(cutout, params)
-        ? 'open'
-        : (cutout.groupId === null || groupOps.get(cutout.groupId) === 'union') &&
-            resolveCutoutLeanDeg(cutout) === 0 &&
-            !isCradle(cutout)
-          ? 'recess'
-          : 'top';
-      const textShape = buildCutoutLabel(
-        cutout,
-        label,
-        params.textDefaults,
-        solidSurfaceZ,
-        originX,
-        originY,
-        innerW,
-        innerD,
-        floor,
-        master.array,
-        pocketFloorZ
-      );
-      if (!textShape) continue;
-      // Label text is its own color zone — tag it TEXT so an engraved label
-      // sharing the cut pile doesn't inherit its cutout's cavity color.
-      // Cavity lookup stays on the MASTER id: every instance's tool registers
-      // under it, and `carveLabelFromCavities` filters the list by bounds so
-      // these glyphs only carve the cavity they actually sit over.
-      if (textShape.op === 'fuse') rawFuseShapes.push(textShape.solid);
-      else if (textShape.op === 'carve')
-        carveLabelFromCavities(textShape.solid, cavityIndices.get(master.id), rawShapes, cut);
-      else if (textShape.op === 'imprint') {
-        setShapeOrigin(textShape.solid, FeatureTag.TEXT);
-        carveLabelFromCavities(textShape.solid, cavityIndices.get(master.id), rawShapes, fuse);
-      } else pushRaw(textShape.solid, FeatureTag.TEXT);
-    }
+  // A repeat with a label list engraves once per instance, each with its own
+  // word; without one it engraves once beside the master, which is what every
+  // design stored before the list existed already prints.
+  for (const { master, instance: cutout, label } of labelledCaptions(labelable)) {
+    // Non-union groups (subtract/intersect/exclude) can hollow a member's
+    // footprint out of the final cavity, so a member-footprint floor guess may
+    // point at solid material. Only union cavities keep member floors intact.
+    // A leaned pocket's floor is tilted and laterally shifted, and a
+    // cradle's is an arc, so the flat recess-floor Z guess is wrong for both:
+    // their labels stay on the top.
+    const floor: LabelFloor = isThroughCut(cutout, params)
+      ? 'open'
+      : (cutout.groupId === null || groupOps.get(cutout.groupId) === 'union') &&
+          resolveCutoutLeanDeg(cutout) === 0 &&
+          !isCradle(cutout)
+        ? 'recess'
+        : 'top';
+    const caption = pocketCaption(cutout, label, params.textDefaults, innerW, innerD, master.array);
+    const textShape =
+      caption &&
+      buildCutoutLabel(cutout, caption, solidSurfaceZ, originX, originY, floor, pocketFloorZ);
+    if (!textShape) continue;
+    // Label text is its own color zone — tag it TEXT so an engraved label
+    // sharing the cut pile doesn't inherit its cutout's cavity color.
+    // Cavity lookup stays on the MASTER id: every instance's tool registers
+    // under it, and `carveLabelFromCavities` filters the list by bounds so
+    // these glyphs only carve the cavity they actually sit over.
+    if (textShape.op === 'fuse') rawFuseShapes.push(textShape.solid);
+    else if (textShape.op === 'carve')
+      carveLabelFromCavities(textShape.solid, cavityIndices.get(master.id), rawShapes, cut);
+    else if (textShape.op === 'imprint') {
+      setShapeOrigin(textShape.solid, FeatureTag.TEXT);
+      carveLabelFromCavities(textShape.solid, cavityIndices.get(master.id), rawShapes, fuse);
+    } else pushRaw(textShape.solid, FeatureTag.TEXT);
   }
 
   if (rawShapes.length === 0 && rawFuseShapes.length === 0 && throughRaw.length === 0) {
@@ -2503,11 +2475,6 @@ function carveLabelFromCavities(
   }
 }
 
-/** Through-cut would punch the floor, so it engraves. */
-function cutoutLabelMode(mode: TextMode): 'engrave' | 'emboss' | 'flat' {
-  return mode === 'emboss' || mode === 'flat' ? mode : 'engrave';
-}
-
 /**
  * Label text for a cutout: on the bin top beside it (outer anchors) or on the
  * recess floor inside it (`center` anchor, see {@link labelOverCavity}).
@@ -2527,53 +2494,23 @@ function cutoutLabelMode(mode: TextMode): 'engrave' | 'emboss' | 'flat' {
  * on a recess floor) or `flat` (`op: 'fuse'`, bin top only). See
  * {@link cutoutLabelMode} for the fallbacks.
  *
- * Placement (side gap + rotation-aware AABB) is delegated to
- * `cutoutLabelPlacement` so the 2D editor preview tracks this engraving.
- * Returns `null` when there's no room or the minimum font size won't fit —
- * better a silent skip than a visually broken engraving.
+ * The caption's box comes from {@link pocketCaption}, through
+ * `cutoutLabelPlacement`, so the 2D editor preview tracks this engraving.
+ * Returns `null` when the minimum font size won't fit — better a silent skip
+ * than a visually broken engraving.
  */
 function buildCutoutLabel(
   cutout: Cutout,
-  label: string,
-  textDefaults: BinParams['textDefaults'],
+  caption: PlacedCaption,
   solidSurfaceZ: number,
   originX: number,
   originY: number,
-  innerW: number,
-  innerD: number,
   floor: LabelFloor,
-  repeat: CutoutArrayConfig | undefined,
   pocketFloorZ: number
 ): CutoutLabelShape | null {
-  // A text element's caption centers on its own box regardless of stray
-  // anchor/offset fields in a hand-authored file — the editor offers neither.
-  const placed = withCenteredTextPlacement(cutout);
-  const placement = cutoutLabelPlacement(placed, innerW, innerD, originX, originY);
-  if (!placement) return null;
-  const { centerX, centerY } = placement;
-  // An explicit per-cutout size is a target: the band widens to the interior
-  // and skips the repeat pitch cap, so the label prints at the asked-for size
-  // (overlapping neighbours if it must — the editor warns) and shrinks only
-  // when the bin itself cannot hold it. Auto-fit keeps the anchor band, capped
-  // to the room one copy of a repeat owns so captions meet rather than print
-  // over each other.
-  const { availW, availD } = hasExplicitLabelSize(cutout)
-    ? expandBandToInterior(placement, innerW, innerD, originX, originY)
-    : fitLabelRoom(placement.availW, placement.availD, repeat);
-
-  // Per-cutout style layers over the design-wide defaults, in step with the
-  // label tab's own override handling. A text element is forced onto the fixed
-  // path: its size is explicit by nature, and a hand-authored one that dropped
-  // its style must not auto-fill the widened band.
-  const resolved = resolveTextStyle(textDefaults, cutout.textStyle);
-  const style =
-    cutout.shape === 'text' && resolved.sizeMode !== 'fixed'
-      ? { ...resolved, sizeMode: 'fixed' as const }
-      : resolved;
-
+  const { host, mode, centerX, centerY } = caption;
   const overCavity = labelOverCavity(cutout, centerX, centerY, originX, originY);
   if (floor === 'open' && overCavity) return null;
-  const mode = cutoutLabelMode(style.mode);
   const labelAt = (surfaceZ: number): CutoutLabelShape | null => {
     const onRecessFloor = surfaceZ < solidSurfaceZ;
     // A recess down to the pocket floor leaves only the plastic that protects
@@ -2582,24 +2519,17 @@ function buildCutoutLabel(
 
     return withScope((scope: DisposalScope): CutoutLabelShape | null => {
       const result = buildTextSolid(scope, {
-        text: label,
-        // A cutout label's position is decided by `cutoutLabelPlacement`, which
-        // already resolved this cutout's own anchor and offset into the band
-        // handed over as the host box. Letting the design-wide anchor apply again
-        // would push the caption into a corner of that band and double-count the
-        // nudge. The typographic fields (face, tracking, case, cut profile) DO
-        // apply: a design's type reads the same everywhere, only the placement
-        // mechanism differs.
-        style: { ...style, mode, anchor: 'center', offset: ZERO_TEXT_OFFSET },
-        availW,
-        availD,
+        text: host.text,
+        style: host.style,
+        availW: host.availW,
+        availD: host.availD,
         centerX,
         centerY,
         // A flat label on a recess floor rides the cavity tool rather than the
         // body, so its prism stands on the floor inside the tool: lifted by its
         // own depth, its bottom face is the one that meets the floor.
         topZ: mode === 'flat' && onRecessFloor ? surfaceZ + flatTextPrismDepth(surfaceZ) : surfaceZ,
-        depth: style.depth,
+        depth: host.style.depth,
         hostThickness: surfaceZ,
         // A text element IS its text, so the element's rotation turns the
         // glyphs; other shapes rotate their cavity and carry a separate angle.

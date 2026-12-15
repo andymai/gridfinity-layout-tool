@@ -194,7 +194,11 @@ export function TypeSection() {
               })}
             </p>
             {state.stemFixAction === null ? (
-              <p className="text-label leading-relaxed">{t('binDesigner.type.stemNoRoom')}</p>
+              <p className="text-label leading-relaxed">
+                {state.stemOtherCaptionFull
+                  ? t('binDesigner.type.stemNoRoomOther')
+                  : t('binDesigner.type.stemNoRoom')}
+              </p>
             ) : (
               <Button
                 size="sm"
