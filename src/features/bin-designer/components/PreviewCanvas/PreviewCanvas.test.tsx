@@ -7,6 +7,9 @@ import { useDesignerStore } from '../../store';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../../constants';
 import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
+import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
+import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { shouldGenerateLid } from '../../utils/lidCompatibility';
 import { LID_OFFSET_DEFAULT } from '../preview';
 
@@ -64,8 +67,16 @@ vi.mock('@react-three/fiber', () => ({
 // Its listeners need a real canvas, which the useThree stub above does not give.
 vi.mock('@/shared/webgl/WebGLContextLossGuard', () => ({ WebGLContextLossGuard: () => null }));
 
+vi.mock('@/shared/components/preview/CameraRig', () => ({
+  CameraRig: ({ target }: { target?: readonly number[] }) => (
+    <div data-testid="camera-rig" data-target={JSON.stringify(target)} />
+  ),
+}));
+
 vi.mock('@react-three/drei', () => ({
-  OrbitControls: () => <div data-testid="orbit-controls" />,
+  OrbitControls: ({ target }: { target?: readonly number[] }) => (
+    <div data-testid="orbit-controls" data-target={JSON.stringify(target)} />
+  ),
   ContactShadows: () => <div data-testid="contact-shadows" />,
   Line: () => <div data-testid="line" />,
   Text: ({ children }: { children: ReactNode }) => <div data-testid="text">{children}</div>,
@@ -282,6 +293,7 @@ vi.mock('../preview', async (importOriginal) => ({
     slideTrayOffsets.push(lidOffsetMm);
     return null;
   },
+  LidGuideLine: () => null,
 }));
 
 vi.mock('../preview/MeasureTool', () => ({
@@ -638,6 +650,33 @@ describe('PreviewCanvas', () => {
       });
       render(<PreviewCanvas />);
     }
+
+    it('aims the camera rig and the orbit controls at the hinged lid framing centre', () => {
+      const params: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        depth: 2,
+        height: 3,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'hinge',
+          hinge: { ...DEFAULT_LID_HINGE_CONFIG, side: 'back' },
+        },
+      };
+      renderWithMesh(params);
+      const c = framingCenter(previewFramingBox(params));
+      const expected = [c.x, c.y, c.z];
+      const rigTarget: unknown = JSON.parse(
+        screen.getByTestId('camera-rig').getAttribute('data-target') ?? 'null'
+      );
+      const controlsTarget: unknown = JSON.parse(
+        screen.getByTestId('orbit-controls').getAttribute('data-target') ?? 'null'
+      );
+      expect(c.z).toBeGreaterThan((params.height * params.heightUnitMm) / 2);
+      expect(rigTarget).toEqual(expected);
+      expect(controlsTarget).toEqual(expected);
+    });
 
     it('offers the slider for a flush sliding lid, which is built with no stacking lip', () => {
       const params = flushSlideLid(false);

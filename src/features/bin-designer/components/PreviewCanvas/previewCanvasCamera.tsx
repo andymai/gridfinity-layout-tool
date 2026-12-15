@@ -16,6 +16,8 @@ import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 import { distanceToOrthoZoom, orthoZoomToDistance } from '@/shared/utils/cameraProjection';
 import type { CameraPreset, Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
+import { binFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
+import type { FramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 
 /** Mutation happens outside any hook closure to satisfy react-hooks immutability. */
 function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
@@ -85,6 +87,19 @@ export function calculateBinCenter(
   return new Vector3(0, 0, totalH / 2);
 }
 
+export function framingDistance({ min, max }: FramingBox, fov: number): number {
+  const halfW = (max[0] - min[0]) / 2;
+  const halfD = (max[1] - min[1]) / 2;
+  const halfH = (max[2] - min[2]) / 2;
+  const boundingRadius = Math.sqrt(halfW * halfW + halfD * halfD + halfH * halfH);
+  const halfFovRad = (fov / 2) * (Math.PI / 180);
+  return (boundingRadius / Math.sin(halfFovRad)) * (1 / FRAME_FILL);
+}
+
+export function framingCenter({ min, max }: FramingBox): Vector3 {
+  return new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+}
+
 /** The pose of `controls`' camera, with an orthographic zoom folded into the eye distance. */
 export function readCameraPose(controls: OrbitControlsType, viewportHeight: number): CameraPose {
   const camera = controls.object;
@@ -148,6 +163,7 @@ export function CameraController({
   heightUnitMm,
   initialView,
   stopFramingRef,
+  framingBox,
 }: {
   controlsRef: React.RefObject<OrbitControlsType | null>;
   invalidateRef: React.RefObject<(() => void) | null>;
@@ -170,6 +186,7 @@ export function CameraController({
    * on toward a framing computed before it.
    */
   stopFramingRef?: React.RefObject<(() => void) | null>;
+  framingBox?: FramingBox;
 }) {
   const { camera, invalidate, size } = useThree();
 
@@ -210,14 +227,12 @@ export function CameraController({
   const prevProjectionRef = useRef<Projection>(projection);
 
   const fov = CAMERA_FOV;
-  const binCenter = useMemo(
-    () => calculateBinCenter(width, depth, height, heightUnitMm),
-    [width, depth, height, heightUnitMm]
+  const box = useMemo(
+    () => framingBox ?? binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY),
+    [framingBox, width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY]
   );
-  const idealDistance = useMemo(
-    () => calculateIdealDistance(width, depth, height, fov, gridUnitMm, heightUnitMm, gridUnitMmY),
-    [width, depth, height, fov, gridUnitMm, gridUnitMmY, heightUnitMm]
-  );
+  const binCenter = useMemo(() => framingCenter(box), [box]);
+  const idealDistance = useMemo(() => framingDistance(box, fov), [box, fov]);
 
   // Auto-frame: when bin dimensions change, smoothly adjust framing.
   // Perspective animates position along the current direction; ortho animates
@@ -374,7 +389,8 @@ export function usePresetTransition(
   height: number,
   gridUnitMm: number,
   heightUnitMm: number,
-  gridUnitMmY?: number
+  gridUnitMmY?: number,
+  framingBox?: FramingBox
 ) {
   const animFrameRef = useRef<number | null>(null);
 
@@ -384,17 +400,10 @@ export function usePresetTransition(
       if (!controls) return;
 
       const camera = controls.object;
-      const fov = CAMERA_FOV;
-      const binCenter = calculateBinCenter(width, depth, height, heightUnitMm);
-      const idealDistance = calculateIdealDistance(
-        width,
-        depth,
-        height,
-        fov,
-        gridUnitMm,
-        heightUnitMm,
-        gridUnitMmY
-      );
+      const box =
+        framingBox ?? binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
+      const binCenter = framingCenter(box);
+      const idealDistance = framingDistance(box, CAMERA_FOV);
 
       // Calculate target position from preset direction
       const direction = new Vector3(...CAMERA_PRESETS[preset]).normalize();
@@ -445,7 +454,17 @@ export function usePresetTransition(
 
       animate();
     },
-    [controlsRef, invalidateRef, width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY]
+    [
+      controlsRef,
+      invalidateRef,
+      width,
+      depth,
+      height,
+      gridUnitMm,
+      heightUnitMm,
+      gridUnitMmY,
+      framingBox,
+    ]
   );
 
   // Cleanup on unmount

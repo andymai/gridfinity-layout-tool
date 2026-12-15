@@ -1,0 +1,105 @@
+import { Euler, Matrix4 } from 'three';
+import type { BinParams } from '@/features/bin-designer/types';
+import {
+  LID_FIT_CLEARANCE,
+  lidWallBottomZ,
+  resolveLidCavityExtraMm,
+} from '@/features/bin-designer/types/lid';
+import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
+import { planHingeLid } from '@/shared/utils/hingeLidPlan';
+import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
+
+type Point = readonly [number, number, number];
+
+export interface FramingBox {
+  readonly min: Point;
+  readonly max: Point;
+}
+
+const HINGE_SAMPLE_STEP_DEG = 15;
+
+export function binFramingBox(
+  width: number,
+  depth: number,
+  height: number,
+  gridUnitMm: number,
+  heightUnitMm: number,
+  gridUnitMmY: number = gridUnitMm
+): FramingBox {
+  const halfW = (width * gridUnitMm) / 2;
+  const halfD = (depth * gridUnitMmY) / 2;
+  return { min: [-halfW, -halfD, 0], max: [halfW, halfD, height * heightUnitMm] };
+}
+
+function lidLocalCorners(params: BinParams): Point[] {
+  const overhang = resolveOverhang(params.overhang);
+  const expansion = hasOverhang(overhang) ? overhangExpansion(overhang) : null;
+  const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
+  const halfW =
+    (params.width * params.gridUnitMm - 2 * LID_FIT_CLEARANCE + (expansion?.addW ?? 0)) / 2;
+  const halfD = (params.depth * gridUnitMmY - 2 * LID_FIT_CLEARANCE + (expansion?.addD ?? 0)) / 2;
+  const cx = expansion?.offsetX ?? 0;
+  const cy = expansion?.offsetY ?? 0;
+  const bottom = lidWallBottomZ(
+    params.heightUnitMm,
+    LID_FIT_CLEARANCE,
+    resolveLidCavityExtraMm(params)
+  );
+  const corners: Point[] = [];
+  for (const x of [cx - halfW, cx + halfW])
+    for (const y of [cy - halfD, cy + halfD]) for (const z of [bottom, 0]) corners.push([x, y, z]);
+  return corners;
+}
+
+function hingeSampleAngles(stopAngleDeg: number): number[] {
+  const angles: number[] = [];
+  for (let a = 0; a < stopAngleDeg; a += HINGE_SAMPLE_STEP_DEG) angles.push(a);
+  angles.push(stopAngleDeg);
+  return angles;
+}
+
+function transform(m: Matrix4, [x, y, z]: Point): Point {
+  const e = m.elements;
+  return [
+    e[0] * x + e[4] * y + e[8] * z + e[12],
+    e[1] * x + e[5] * y + e[9] * z + e[13],
+    e[2] * x + e[6] * y + e[10] * z + e[14],
+  ];
+}
+
+export function previewFramingBox(
+  params: BinParams,
+  width: number = params.width,
+  depth: number = params.depth
+): FramingBox {
+  const box = binFramingBox(
+    width,
+    depth,
+    params.height,
+    params.gridUnitMm,
+    params.heightUnitMm,
+    params.gridUnitMmY ?? params.gridUnitMm
+  );
+  const { geometry } = planHingeLid(params);
+  if (!geometry) return box;
+
+  const min = [...box.min];
+  const max = [...box.max];
+  const corners = lidLocalCorners(params);
+  for (const angle of hingeSampleAngles(geometry.stopAngleDeg)) {
+    const pose = lidHingePose(params, angle);
+    if (!pose) continue;
+    const matrix = new Matrix4()
+      .makeTranslation(...pose.pivot)
+      .multiply(new Matrix4().makeRotationFromEuler(new Euler(...pose.rotation)))
+      .multiply(new Matrix4().makeTranslation(...pose.inner));
+    for (const corner of corners) {
+      const p = transform(matrix, corner);
+      for (let i = 0; i < 3; i++) {
+        min[i] = Math.min(min[i], p[i]);
+        max[i] = Math.max(max[i], p[i]);
+      }
+    }
+  }
+  return { min: [min[0], min[1], min[2]], max: [max[0], max[1], max[2]] };
+}
