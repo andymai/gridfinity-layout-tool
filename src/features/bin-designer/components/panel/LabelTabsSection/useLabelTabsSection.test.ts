@@ -10,6 +10,7 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { LABEL_SOCKET_STACK_RELIEF_MM } from '@/shared/constants/labelPlates';
 import en from '@/i18n/locales/en';
 import type { LabelTextOverflow } from '@/shared/types/generation';
+import { labelTabInteriorDims, planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 
 /**
  * Default 3u lipped socketed bin's interior ceiling: wall (3×7 − SOCKET_HEIGHT)
@@ -1053,6 +1054,8 @@ describe('useLabelTabsSection', () => {
         },
         generation: {
           ...prev.generation,
+          status: 'complete',
+          builtEpoch: prev.generation.epoch,
           mesh: { ...(prev.generation.mesh ?? {}), labelTextOverflow: overflow },
         },
       }));
@@ -1090,13 +1093,65 @@ describe('useLabelTabsSection', () => {
         { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 12 },
       ]);
       act(() => useDesignerStore.getState().setGenerationStatus('generating'));
-      expect(result.current.state.building).toBe(true);
+      expect(result.current.state.reportStale).toBe(true);
       expect(result.current.state.deeperTabsMm).toBe(12);
       act(() => result.current.handlers.deepenTabs());
       expect(useDesignerStore.getState().params.label.depth).toBe(8);
       act(() => useDesignerStore.getState().setGenerationStatus('complete'));
       act(() => result.current.handlers.deepenTabs());
       expect(useDesignerStore.getState().params.label.depth).toBe(12);
+    });
+
+    it('writes no depth after an edit that has not built yet, though the last build completed', () => {
+      useDesignerStore.setState((prev) => ({
+        params: { ...prev.params, label: { ...prev.params.label, depth: 8 } },
+      }));
+      const { result } = withOverflow([
+        { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 12 },
+      ]);
+      const built = useDesignerStore.getState().generation.epoch;
+      act(() =>
+        useDesignerStore.setState((prev) => ({
+          generation: { ...prev.generation, epoch: built + 1 },
+        }))
+      );
+      expect(useDesignerStore.getState().generation.status).toBe('complete');
+      expect(result.current.state.reportStale).toBe(true);
+      act(() => result.current.handlers.deepenTabs());
+      expect(useDesignerStore.getState().params.label.depth).toBe(8);
+      act(() => useDesignerStore.getState().setBuiltEpoch(built + 1));
+      act(() => result.current.handlers.deepenTabs());
+      expect(useDesignerStore.getState().params.label.depth).toBe(12);
+    });
+
+    it('lifts a set shelf height with the depth no higher than the planner keeps a tab', () => {
+      useDesignerStore.setState((prev) => ({
+        params: {
+          ...prev.params,
+          height: 3,
+          label: { ...prev.params.label, depth: 8, height: 8 },
+        },
+      }));
+      const { result } = withOverflow([
+        { scope: 'compartment', index: 1, tooShort: true, fitsAtDepthMm: 15 },
+      ]);
+      act(() => result.current.handlers.deepenTabs());
+      const params = useDesignerStore.getState().params;
+      expect(params.label.depth).toBe(15);
+      // A 3u lipped bin has 15.55 mm inside, below the 16 mm a plain lift asks for.
+      expect(params.label.height ?? Infinity).toBeLessThan(16);
+      const dims = labelTabInteriorDims(params);
+      expect(dims).not.toBeNull();
+      if (dims === null) return;
+      expect(
+        planLabelTabLayout(
+          params,
+          dims.innerW,
+          dims.innerD,
+          dims.interiorHeight,
+          params.wallThickness
+        )
+      ).not.toBeNull();
     });
 
     it('never offers a depth the tabs already reach, from a report of an older build', () => {

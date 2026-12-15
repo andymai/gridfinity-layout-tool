@@ -84,6 +84,8 @@ describe('useTypeSection stem fix', () => {
     useDesignerStore.setState({
       generation: {
         ...useDesignerStore.getState().generation,
+        status: 'complete',
+        builtEpoch: useDesignerStore.getState().generation.epoch,
         mesh: { typeStem: { minStemMm: 0.3, fontSizeMm: 4, ...typeStem } },
       },
     } as never);
@@ -184,6 +186,32 @@ describe('useTypeSection stem fix', () => {
     expect(result.current.state.stemFixDisabled).toBe(true);
     act(() => result.current.handlers.fixStem());
     expect(useDesignerStore.getState().params.label.depth).toBe(8);
+  });
+
+  it('holds the measured fixes after an edit that has not built yet', () => {
+    setStyle({ ...exhausted });
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, depth: 8 } },
+    }));
+    stem({ roomMm: 4, minRoomMm: 4, fontSizeMm: 4, atRoom: true, deeperTabMm: 12 });
+    const built = useDesignerStore.getState().generation.epoch;
+    act(() =>
+      useDesignerStore.setState((s) => ({ generation: { ...s.generation, epoch: built + 1 } }))
+    );
+    const { result } = renderHook(() => useTypeSection());
+    expect(result.current.state.stemFixDisabled).toBe(true);
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.label.depth).toBe(8);
+
+    setStyle({ ...exhausted, sizeMode: 'auto', fixedSize: 4 });
+    stem({ roomMm: 12, minRoomMm: 12 });
+    act(() =>
+      useDesignerStore.setState((s) => ({ generation: { ...s.generation, epoch: built + 2 } }))
+    );
+    expect(result.current.state.stemFixAction).toBe('size');
+    expect(result.current.state.stemFixDisabled).toBe(true);
+    act(() => result.current.handlers.fixStem());
+    expect(useDesignerStore.getState().params.textDefaults.sizeMode).toBe('auto');
   });
 
   it('never offers a depth the tabs already reach, from a measurement of an older build', () => {

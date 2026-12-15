@@ -116,7 +116,7 @@ export function LabelTabsSection() {
       onWiden={state.canWidenTabs ? handlers.widenTabs : undefined}
       deeperTabsMm={state.deeperTabsMm}
       onDeepen={handlers.deepenTabs}
-      deepenDisabled={state.building}
+      deepenDisabled={state.reportStale}
       focusIndex={state.spanning ? null : state.labelFocusCompartmentId}
       onFocusChange={state.spanning ? undefined : handlers.setLabelFocusCompartmentId}
       onPickOnGrid={state.spanning ? undefined : handlers.pickLabelOnGrid}

@@ -19,11 +19,8 @@ import {
 } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
-import {
-  labelShelfCollarMm,
-  labelShelfCollarRoomMm,
-  tabDepthPatch,
-} from '@/shared/utils/labelTabPlan';
+import { labelShelfCollarMm, labelShelfCollarRoomMm } from '@/shared/utils/labelTabPlan';
+import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 import { getCompartmentBounds, getCompartmentReadingOrder } from '../../../utils/compartments';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
@@ -58,7 +55,7 @@ export function useLabelTabsSection() {
     setLabelRowText,
     labelPlates,
     labelTextOverflow,
-    building,
+    reportStale,
     clearLabelText,
     labelFocusCompartmentId,
     setLabelFocusCompartmentId,
@@ -77,8 +74,10 @@ export function useLabelTabsSection() {
       setLabelRowText: s.setLabelRowText,
       labelPlates: s.generation.mesh?.labelPlates ?? null,
       labelTextOverflow: s.generation.mesh?.labelTextOverflow ?? null,
-      // The report belongs to the last build, so its depth waits for the next.
-      building: s.generation.status === 'generating',
+      // The report belongs to the last finished build, which an edit that has
+      // not built yet makes stale, so its depth waits for the next one.
+      reportStale:
+        s.generation.status !== 'complete' || s.generation.builtEpoch !== s.generation.epoch,
       clearLabelText: s.clearLabelText,
       labelFocusCompartmentId: s.ui.labelFocusCompartmentId,
       setLabelFocusCompartmentId: s.setLabelFocusCompartmentId,
@@ -108,6 +107,7 @@ export function useLabelTabsSection() {
   // clamp, and silent-drop check below must use these, not `wallHeightMm`,
   // or the UI permits heights the builder rejects.
   const stackingLip = params.base.stackingLip;
+  const interiorHeightMm = labelShelfCeilingMm(wallHeightMm, stackingLip);
   const shelfCollarMm = labelShelfCollarMm(params);
   const shelfCeilingMm = useMemo(
     () => labelShelfCeilingMm(wallHeightMm, stackingLip, shelfCollarMm),
@@ -154,22 +154,9 @@ export function useLabelTabsSection() {
 
   const setTabDepth = useCallback(
     (depth: number) => {
-      // Height (when explicitly set) must stay above `depth` so the gusset
-      // has at least 1mm of clearance above the floor. If raising depth
-      // would invalidate the current height, lift height in lockstep — and
-      // cap at the stepper's own ceiling. Without the cap, pushing depth up on
-      // a short bin would store height = depth + 1 > ceiling; subsequently
-      // lowering depth wouldn't re-trigger the clamp (`currentHeight <= depth`
-      // is false), and the now-out-of-range height would silently make the
-      // builder drop the tab.
-      const currentHeight = label.height;
-      if (currentHeight !== undefined && currentHeight <= depth) {
-        updateLabel({ depth, height: Math.min(depth + 1, followedShelfTopMm) });
-      } else {
-        updateLabel({ depth });
-      }
+      updateLabel(tabDepthPatch(params, interiorHeightMm, depth));
     },
-    [label.height, updateLabel, followedShelfTopMm]
+    [params, interiorHeightMm, updateLabel]
   );
 
   const toggleSpan = useCallback(
@@ -770,8 +757,9 @@ export function useLabelTabsSection() {
   );
 
   const deepenTabs = useCallback(() => {
-    if (deeperTabsMm !== undefined && !building) updateLabel(tabDepthPatch(label, deeperTabsMm));
-  }, [deeperTabsMm, building, label, updateLabel]);
+    if (deeperTabsMm === undefined || reportStale) return;
+    updateLabel(tabDepthPatch(params, interiorHeightMm, deeperTabsMm));
+  }, [deeperTabsMm, reportStale, params, interiorHeightMm, updateLabel]);
 
   // Warnings carry the group that owns their control so the section can render
   // them at top level while that group is collapsed. Progressive disclosure
@@ -817,7 +805,7 @@ export function useLabelTabsSection() {
       textRows,
       canWidenTabs,
       deeperTabsMm,
-      building,
+      reportStale,
       warnings,
       binNameSuggestion,
       layoutLabelFillsBlank,

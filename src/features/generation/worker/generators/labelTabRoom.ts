@@ -8,7 +8,8 @@
 import { resolveTextStyle, splitTextLines, TEXT_MAX_LINES } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { hostMarginMm } from '@/shared/utils/typePlan';
-import { planLabelTabLayout, tabDepthPatch } from '@/shared/utils/labelTabPlan';
+import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
+import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import type { PlannedTabRow, TabLayout, TabSlot } from '@/shared/utils/labelTabPlan';
 import { LABEL_TAB_DEPTH_MAX_MM } from '@/shared/constants/labelPlates';
 import { fitTextSize, planTextForHost } from './textBuilder';
@@ -122,7 +123,7 @@ export function deeperTabDepth(
 ): DeeperTabs | undefined {
   const plan = (depth: number): TabLayout | null =>
     planLabelTabLayout(
-      { ...params, label: { ...params.label, ...tabDepthPatch(params.label, depth) } },
+      { ...params, label: { ...params.label, ...tabDepthPatch(params, dims.wallHeight, depth) } },
       dims.innerW,
       dims.innerD,
       dims.wallHeight,

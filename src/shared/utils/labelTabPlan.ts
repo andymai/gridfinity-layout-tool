@@ -114,19 +114,6 @@ export interface TabLayout {
   readonly spansRows: boolean;
 }
 
-type LabelPatch = Partial<BinParams['label']>;
-
-/**
- * The label change that sets a tab depth. An explicit shelf height must stay
- * above the depth, so it is lifted with it, and a written height follows the
- * wall height as `updateLabel` makes it. The worker plans a deeper tab with
- * this patch, and the panel writes the same one.
- */
-export function tabDepthPatch(label: LabelPatch, depth: number): LabelPatch {
-  const lifts = label.height !== undefined && label.height <= depth;
-  return lifts ? { depth, height: depth + 1, followsExtraWallHeight: true } : { depth };
-}
-
 /**
  * Resolve tab dimensions and slot placement.
  *

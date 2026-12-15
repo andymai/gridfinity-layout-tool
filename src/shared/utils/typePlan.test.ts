@@ -139,6 +139,40 @@ describe('planTypeBlock fixed size that fits one line at the floor', () => {
     const result = at(9, 3);
     expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(6);
   });
+
+  const onShortHost = (fixedSize: number) =>
+    planTypeBlock(
+      {
+        text: 'M3 M4 M5 M6',
+        style: {
+          ...DEFAULT_TEXT_STYLE_DEFAULTS,
+          font: 'jetbrains-mono',
+          sizeMode: 'fixed',
+          fixedSize,
+          minFontSize: 3,
+        },
+        host: { width: 24, depth: 14 },
+      },
+      measurer
+    );
+
+  it('finds the two-line fit under a request far past it', () => {
+    const twoLines = onShortHost(5);
+    expect(twoLines?.lines).toHaveLength(2);
+    expect(twoLines?.fontSize).toBe(5);
+    const result = onShortHost(40);
+    expect(result?.lines).toHaveLength(2);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(5);
+  });
+
+  it('never prints smaller for a larger request', () => {
+    const sizes = [3, 4, 5, 6, 8, 12, 20, 40].map((size) => onShortHost(size)?.fontSize ?? 0);
+    // The size search stops within 0.01 mm, so two shrunk sizes can differ by that much.
+    for (let i = 1; i < sizes.length; i++) {
+      expect(sizes[i]).toBeGreaterThanOrEqual(sizes[i - 1] - 0.01);
+    }
+    expect(sizes[sizes.length - 1]).toBeGreaterThan(5.3);
+  });
 });
 
 describe('planTypeBlock anchoring', () => {

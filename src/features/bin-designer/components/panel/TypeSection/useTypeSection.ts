@@ -15,7 +15,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
 import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
-import { tabDepthPatch } from '@/shared/utils/labelTabPlan';
+import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
+import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
+import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   matchTextPreset,
@@ -64,7 +66,7 @@ export function useTypeSection() {
     startTransaction,
     commitTransaction,
     typeStem,
-    building,
+    reportStale,
     surfaceText,
     compartmentTexts,
   } = useDesignerStore(
@@ -81,8 +83,10 @@ export function useTypeSection() {
       // panel cannot compute it, because the binding size depends on host
       // boxes only the generator knows.
       typeStem: s.generation.mesh?.typeStem,
-      // The measured depth belongs to the last build, so it waits for the next.
-      building: s.generation.status === 'generating',
+      // The measurement belongs to the last finished build, which an edit that
+      // has not built yet makes stale, so a fix that reads it waits.
+      reportStale:
+        s.generation.status !== 'complete' || s.generation.builtEpoch !== s.generation.epoch,
     }))
   );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
@@ -180,7 +184,7 @@ export function useTypeSection() {
       return;
     }
     if (typeStem?.atRoom === true) {
-      if (deeperTabMm === undefined || building) return;
+      if (deeperTabMm === undefined || reportStale) return;
       // The guard measured this depth with the same raised limit.
       const limit = sizeLimitFor(
         textDefaults,
@@ -189,8 +193,13 @@ export function useTypeSection() {
       );
       startTransaction();
       try {
+        const { params } = useDesignerStore.getState();
+        const interiorHeightMm = labelShelfCeilingMm(
+          binDimensions(params).wallHeight,
+          params.base.stackingLip
+        );
         updateLabel({
-          ...tabDepthPatch(label, deeperTabMm),
+          ...tabDepthPatch(params, interiorHeightMm, deeperTabMm),
           ...(Object.keys(limit.label).length > 0
             ? { textStyle: { ...label.textStyle, ...limit.label } }
             : {}),
@@ -201,6 +210,7 @@ export function useTypeSection() {
       }
       return;
     }
+    if (reportStale) return;
     const grown = Math.min(
       TYPE_BOUNDS.fixedSize.max,
       Math.max(textDefaults.fixedSize, textDefaults.minFontSize) * STEM_FIX_GROWTH
@@ -217,7 +227,7 @@ export function useTypeSection() {
     textDefaults,
     typeStem,
     deeperTabMm,
-    building,
+    reportStale,
     label,
     update,
     updateLabel,
@@ -232,7 +242,7 @@ export function useTypeSection() {
       // Named so the button can say what it will do. "Fix it" leaves the user
       // to discover after the fact that their typeface changed.
       stemFixAction,
-      stemFixDisabled: stemFixAction === 'deeperTabs' && building,
+      stemFixDisabled: (stemFixAction === 'deeperTabs' || stemFixAction === 'size') && reportStale,
       deeperTabMm,
       specimenText,
       style: textDefaults,

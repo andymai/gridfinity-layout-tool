@@ -361,7 +361,6 @@ export const hostMarginMm = (margin: number, width: number, depth: number): numb
 
 const SIZE_SEARCH_STEPS = 16;
 const SIZE_SEARCH_EPSILON = 0.01;
-const REFLOW_SAMPLES = 12;
 
 /** Largest size at or below `hi` whose block fits, or null when even `lo` overflows. */
 function searchSize(
@@ -436,36 +435,46 @@ export function planTypeBlock(
     const m = measureBlock(candidate, size, style, measurer, family);
     return m !== null && m.width <= availW && m.height <= availD;
   };
-  // Lines broken at one size can be too many, or too long, at another, so this
-  // breaks them again at each size it tries: the largest such fit up to `hi`.
-  // Below some size the caption fits on one line and breaks nothing, so the
-  // search starts at the largest sampled size whose own lines fit.
-  const reflowedUpTo = (lo: number, hi: number): Sized | null => {
-    const brokenAt = (size: number): Candidate | null => {
-      const wrapped = wrappedAt(size);
-      return wrapped && fitsAt(wrapped, size) ? wrapped : null;
+  // A greedy break moves with the size, so a search over sizes meets holes
+  // where no break fits between two sizes that do. One break only grows with
+  // its size, so each line count shrinks its narrowest break, and no candidate
+  // depends on the wanted size: a larger request never prints smaller.
+  const narrowestBreaks = (): Candidate[] => {
+    if (!allowWrap) return [];
+    const words = authored[0].split(/\s+/u).filter((w) => w !== '');
+    const trackingEm =
+      style.tracking + (style.autoTracking ? autoTrackingEm(style.minFontSize) : 0);
+    const widths = new Map<string, number>();
+    const widthEm = (from: number, to: number): number => {
+      const key = `${from}:${to}`;
+      const known = widths.get(key);
+      if (known !== undefined) return known;
+      const run = measurer.run(words.slice(from, to).join(' '), family);
+      const width = run ? run.advance + trackingEm * Math.max(0, run.chars.length - 1) : Infinity;
+      widths.set(key, width);
+      return width;
     };
-    const samples = hi > lo ? REFLOW_SAMPLES : 0;
-    const step = samples > 0 ? (hi - lo) / samples : 0;
-    let best: Candidate | null = null;
-    let low = lo;
-    for (let i = samples; i >= 0 && !best; i--) {
-      low = lo + step * i;
-      best = brokenAt(low);
+    const cutsOf = (count: number, start: number): number[][] =>
+      count === 0
+        ? [[]]
+        : Array.from({ length: words.length - count - start + 1 }, (_, i) => start + i).flatMap(
+            (cut) => cutsOf(count - 1, cut + 1).map((rest) => [cut, ...rest])
+          );
+    const found: Candidate[] = [];
+    for (let count = 2; count <= Math.min(TEXT_MAX_LINES, words.length); count++) {
+      const { edges } = cutsOf(count - 1, 1)
+        .map((cuts) => [0, ...cuts, words.length])
+        .map((at) => ({
+          edges: at,
+          widest: Math.max(...at.slice(1).map((end, i) => widthEm(at[i], end))),
+        }))
+        .reduce((a, b) => (b.widest < a.widest ? b : a));
+      found.push({
+        lines: edges.slice(1).map((end, i) => words.slice(edges[i], end).join(' ')),
+        wrapped: true,
+      });
     }
-    if (!best) return null;
-    let high = Math.min(hi, low + step);
-    for (let i = 0; i < SIZE_SEARCH_STEPS && high - low > SIZE_SEARCH_EPSILON; i++) {
-      const mid = (low + high) / 2;
-      const wrapped = brokenAt(mid);
-      if (wrapped) {
-        low = mid;
-        best = wrapped;
-      } else {
-        high = mid;
-      }
-    }
-    return { candidate: best, size: low };
+    return found;
   };
 
   let candidate = plain;
@@ -498,15 +507,14 @@ export function planTypeBlock(
           );
           return size === null ? null : { candidate: c, size };
         };
-        const best = [
-          searched(wrappedCandidate),
-          reflowedUpTo(style.minFontSize, wanted),
-          searched(plain),
-        ].reduce<Sized | null>((a, b) => (b && (!a || b.size > a.size) ? b : a), null);
+        const best = [...narrowestBreaks().map(searched), searched(plain)].reduce<Sized | null>(
+          (a, b) => (b && (!a || b.size > a.size) ? b : a),
+          null
+        );
         if (!best) return null;
         candidate = best.candidate;
         fontSize = best.size;
-        shrunk = true;
+        shrunk = best.size < wanted;
       }
     }
   } else {
