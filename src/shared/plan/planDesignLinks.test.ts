@@ -15,6 +15,13 @@ const FACTS: Readonly<Record<string, LinkedSlantFacts>> = {
   tape: { width: 1, depth: 2, height: 3 },
   tall: { width: 1, depth: 1, height: 6 },
   rack: { blocked: true },
+  // A 2x2 L: its back-right 1x1 unit is empty.
+  lshape: {
+    width: 2,
+    depth: 2,
+    height: 3,
+    cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+  },
   leaning: {
     width: 2,
     depth: 1,
@@ -65,6 +72,26 @@ describe('linkPlanDesigns', () => {
     expect(linkOf(layout, 'Tape')).toBe('tape');
     expect(linkOf(layout, 'Plain')).toBeUndefined();
     expect(unlinked).toBe(0);
+  });
+
+  it("gives a linked bin the design's custom shape, and a plain design none", () => {
+    registerLinkedSlantResolver((id) => FACTS[id]);
+    const { layout } = linkPlanDesigns(
+      planned({
+        grid: { width: 6, depth: 4 },
+        bins: [
+          { label: 'L', width: 2, depth: 2, height: 3, design: 'lshape' },
+          { label: 'Pens', width: 2, depth: 1, height: 3, design: 'pens' },
+        ],
+      }),
+      planDesigns([
+        { label: 'L', width: 2, depth: 2, height: 3, design: 'lshape' },
+        { label: 'Pens', width: 2, depth: 1, height: 3, design: 'pens' },
+      ])
+    );
+    const byLabel = (label: string) => layout.bins.find((bin) => bin.label === label);
+    expect(byLabel('L')?.cellMask).toEqual(FACTS.lshape.cellMask);
+    expect(byLabel('Pens')).not.toHaveProperty('cellMask');
   });
 
   it('keeps a bin plain when its design is missing, another size or not a bin', () => {

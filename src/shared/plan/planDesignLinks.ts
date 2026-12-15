@@ -2,6 +2,7 @@ import { STAGING_ID } from '@/core/constants';
 import { binId, designId } from '@/core/types';
 import type { BinId, DesignId, Layout } from '@/core/types';
 import { linkedDesignFacts } from '@/shared/utils/placedSlant';
+import { wellFormedCellMask } from '@/shared/utils/binShape';
 import { hasDesignSize } from '@/shared/utils/placementTurn';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { PlanBin } from './planInput';
@@ -23,7 +24,7 @@ export function planDesigns(bins: readonly PlanBin[]): ReadonlyMap<BinId, Design
 /**
  * Links each planned bin to the design that it names, where this device holds
  * that design at the bin's size and the layout takes the bin with the
- * design's own facts, such as a slant. Each other bin stays a plain bin.
+ * design's own facts, such as a slant or a custom shape. Each other bin stays a plain bin.
  */
 export function linkPlanDesigns(
   layout: Layout,
@@ -35,16 +36,15 @@ export function linkPlanDesigns(
     const bin = bins.find((candidate) => candidate.id === id);
     if (bin === undefined) continue;
     const facts = linkedDesignFacts(design);
+    const shape = wellFormedCellMask(facts?.cellMask);
+    const linked = { ...bin, linkedDesignId: design, ...(shape ? { cellMask: shape } : {}) };
     const takes =
       facts !== undefined &&
       hasDesignSize(bin, facts) &&
       (bin.layerId === STAGING_ID ||
-        canPlaceBin({ ...bin, linkedDesignId: design }, bin.layerId, { ...layout, bins }, bin.id)
-          .valid);
+        canPlaceBin(linked, bin.layerId, { ...layout, bins }, bin.id).valid);
     if (takes) {
-      bins = bins.map((candidate) =>
-        candidate.id === id ? { ...candidate, linkedDesignId: design } : candidate
-      );
+      bins = bins.map((candidate) => (candidate.id === id ? linked : candidate));
     } else unlinked += 1;
   }
   return { layout: bins === layout.bins ? layout : { ...layout, bins }, unlinked };

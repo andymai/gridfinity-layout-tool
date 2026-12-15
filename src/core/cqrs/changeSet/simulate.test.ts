@@ -575,6 +575,13 @@ describe('a link from a bin to a design', () => {
     long: { width: 1, depth: 2, height: 3 },
     tall: { width: 2, depth: 2, height: 6 },
     model: { blocked: true },
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    lshape: {
+      width: 2,
+      depth: 2,
+      height: 3,
+      cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+    },
   };
   beforeEach(() => {
     registerLinkedSlantResolver((id) => (Object.hasOwn(designs, id) ? designs[id] : undefined));
@@ -600,6 +607,15 @@ describe('a link from a bin to a design', () => {
 
     const unlinked = simulateChangeSet(applied, { ...set([link(null)]), baseRev: 'x' });
     expect(linkOf(unlinked)).toBeUndefined();
+  });
+
+  it("gives a linked bin the design's shape, in the preview and in what Apply writes", () => {
+    const linked = simulateChangeSet(layout, set([link('lshape')]));
+    if (!isOk(linked)) throw new Error('refused');
+    const shape = designs.lshape.cellMask;
+    expect(linked.value.layout.bins.find((b) => b.id === 'a')?.cellMask).toEqual(shape);
+    const applied = produce(layout, (draft) => applyChangeSetEvents(draft, linked.value.events));
+    expect(applied.bins.find((b) => b.id === 'a')?.cellMask).toEqual(shape);
   });
 
   it('takes a design whose footprint is a quarter turn of the bin', () => {
