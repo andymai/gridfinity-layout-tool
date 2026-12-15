@@ -1,0 +1,72 @@
+api/_lib/docsAsk/history.ts
+  s_37d1e98be2413d::t_3d561a793446d6 13,43,46
+  s_37d1e98be2413d::t_22398bb863986c 14,52,99-100,138,161-162,221,247,543-544,550,577-586,640-641
+api/_lib/docsAsk/condense.ts
+  s_37d1e98be2413d::t_e705831aef76bd 71
+api/docs-ask.ts
+  s_37d1e98be2413d::t_e705831aef76bd 83,165,274-276,279,323,402
+  s_37d1e98be2413d::t_00fc9318a176ca 4,277-278,297-306
+  s_37d1e98be2413d::t_88ba60af60d032 34-35,288,376
+  s_37d1e98be2413d::t_61cb9758fa1e04 28
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_37d1e98be2413d::t_87924085502170 56
+api/_lib/agent/index.ts
+  s_37d1e98be2413d::t_54bbf024b44094 75,237
+api/_lib/docsAsk/replies.ts
+  s_37d1e98be2413d::t_88ba60af60d032 1-24
+src/features/ask-ai/adapter.ts
+  s_37d1e98be2413d::t_87924085502170 3-9,64-65
+api/_lib/docsAsk/close.ts
+  s_37d1e98be2413d::t_e705831aef76bd 48
+src/shell/AskAi/adapters/lazyAdapter.ts
+  s_37d1e98be2413d::t_87924085502170 38
+api/_lib/docsAsk/prepare.ts
+  s_37d1e98be2413d::t_88ba60af60d032 12-13,143-158
+  s_37d1e98be2413d::t_55cea8d9d44f94 159-160
+api/_lib/docsAsk/feedback.ts
+  s_37d1e98be2413d::t_3d561a793446d6 4-6,9-20
+  s_37d1e98be2413d::t_b029252c4d9564 21
+src/agent/server.ts
+  s_37d1e98be2413d::t_54bbf024b44094 245-246
+src/agent/client/sessionTypes.ts
+  s_37d1e98be2413d::t_fc5de263e401f0 1
+  s_37d1e98be2413d::t_80862a5dc02965 176-177
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_11fcd900137f07 3,11-13,95-96,106-116
+  s_37d1e98be2413d::t_0130025068cd64 117
+src/agent/client/history.ts
+  s_37d1e98be2413d::t_80862a5dc02965 15-16,139
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_37d1e98be2413d::t_cb87254f20432c 19
+  s_37d1e98be2413d::t_11fcd900137f07 13,160,163-165
+  s_37d1e98be2413d::t_6bbe645de21b85 20,166
+src/agent/client/session.ts
+  s_37d1e98be2413d::t_2b299536555e97 370-371
+src/features/ask-ai/utils/askAiChat.ts
+  s_37d1e98be2413d::t_87924085502170 27,163
+  s_37d1e98be2413d::t_67cb6d28194c2e 12
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_5442fe578103d3 2,121-132,189-190,212
+src/agent/contract/onScreen.ts
+  s_37d1e98be2413d::t_47b07cbeb7f0f6 1-9
+api/_lib/docsAsk/pending.ts
+  s_37d1e98be2413d::t_22398bb863986c 5,33,108
+src/agent/contract/index.ts
+  s_37d1e98be2413d::t_54bbf024b44094 239-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2585c8f169f1ff01e6fa9c48c8ac296b4061376f",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
