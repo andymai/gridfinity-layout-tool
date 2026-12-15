@@ -12,7 +12,6 @@ const EMPTY_COUNTS = computeFacetCounts({
   items: [],
   filters: INITIAL_BROWSE_STATE.filters,
   recentIds: [],
-  fitsGapContext: null,
 });
 
 beforeEach(() => {

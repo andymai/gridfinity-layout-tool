@@ -6285,11 +6285,6 @@ const en: Record<string, string> = {
   'community.gallery.authorEmpty.subtitle':
     'This creator has no published designs to show right now.',
   'community.gallery.showAllDesigns': 'Show all designs',
-  'community.gallery.fitsGapBanner': 'Showing bins that fit your {width}×{depth} gap',
-  'community.gallery.clearFitsGap': 'Clear gap filter',
-  'community.gallery.fitsGapEmpty.title': 'Nothing fits your {width}×{depth} gap yet',
-  'community.gallery.fitsGapEmpty.subtitle':
-    'Try selecting a larger gap, or clear the gap filter to browse everything.',
   'community.gallery.clearFeaturedFilter': 'Clear the Featured filter',
   'community.gallery.sort.bestFit': 'Best fit',
   'community.gallery.widthLabel': 'Width (grid units)',
@@ -6588,13 +6583,6 @@ const en: Record<string, string> = {
   'community.featured.reason.clever': 'Clever solution',
   'community.featured.reason.versatile': 'Useful for lots of things',
   'community.featured.reason.beginnerFriendly': 'A good first print',
-
-  // Gap-fit verdict on the detail view, for the "find bins that fit" flow.
-  'community.gapFit.fits': 'Fits the gap you picked',
-  'community.gapFit.fitsRotated': 'Fits the gap you picked, turned sideways',
-  'community.gapFit.tooLarge': 'Too big for the gap you picked',
-  'community.gapFit.tooTall': 'Too tall for the space above that layer',
-  'community.gapFit.scaleMismatch': 'Built for a different grid size than your layout',
 
   // Post-remix continuation banner (bin designer)
   'binDesigner.remixBanner.text':

@@ -38,7 +38,6 @@ function counts(items: readonly CommunityCard[], filters: Partial<BrowseFilters>
     items,
     filters: { ...INITIAL_BROWSE_FILTERS, ...filters },
     recentIds: [],
-    fitsGapContext: null,
   });
 }
 
@@ -114,7 +113,6 @@ describe('computeFacetCounts', () => {
       items,
       filters: INITIAL_BROWSE_FILTERS,
       recentIds: ['b'],
-      fitsGapContext: null,
     });
     expect(result.liked).toBe(2);
     expect(result.featured).toBe(2);

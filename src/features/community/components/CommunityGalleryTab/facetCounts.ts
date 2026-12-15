@@ -1,7 +1,7 @@
 import type { CommunityCard, CommunityCategory } from '@/shared/types/community';
 import { COMMUNITY_CATEGORIES } from '@/shared/types/community';
 import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
-import type { BrowseFilters, FitsGapContext } from '../../store/browseStore';
+import type { BrowseFilters } from '@/features/community/store/browseStore';
 import { createCardMatcher } from '../../store/browseStore';
 import { cardDepthRank, cardHeightRank, cardWidthRank } from './galleryFilterOptions';
 
@@ -37,7 +37,6 @@ export interface FacetCountInput {
   readonly filters: BrowseFilters;
   readonly searchLabels?: (card: CommunityCard) => string;
   readonly recentIds: readonly string[];
-  readonly fitsGapContext: FitsGapContext | null;
 }
 
 function windowOf(
@@ -72,10 +71,9 @@ export function computeFacetCounts({
   filters,
   searchLabels,
   recentIds,
-  fitsGapContext,
 }: FacetCountInput): FacetCounts {
   const matcherFor = (overrides: Partial<BrowseFilters>): ((card: CommunityCard) => boolean) =>
-    createCardMatcher({ ...filters, ...overrides }, searchLabels, recentIds, fitsGapContext);
+    createCardMatcher({ ...filters, ...overrides }, searchLabels, recentIds);
 
   const total = items.filter(matcherFor({})).length;
 

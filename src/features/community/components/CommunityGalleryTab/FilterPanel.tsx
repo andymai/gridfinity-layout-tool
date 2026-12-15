@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { Button, CheckboxRow, IconButton, cn } from '@/design-system';
 import { ChevronDownIcon, XIcon } from '@/design-system/Icon';
 import { useSessionStore } from '@/core/sync/session/useSession';
@@ -11,7 +10,6 @@ import { COMMUNITY_CATEGORIES } from '@/shared/types/community';
 import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import { hasActiveBrowseFilters, useBrowseStore } from '../../store/browseStore';
 import { CATEGORY_LABEL_KEYS } from '../../utils/categoryLabels';
-import { formatUnits } from '../CommunityCard/cardDims';
 import { CommunitySignInPrompt } from '../SignInPrompt';
 import { CommunityTechniquePills } from './CommunityTechniquePills';
 import { DimensionFilters } from './DimensionFilters';
@@ -125,9 +123,7 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
   const t = useTranslation();
   const [likedSignInOpen, setLikedSignInOpen] = useState(false);
 
-  const { filters, fitsGapContext } = useBrowseStore(
-    useShallow((s) => ({ filters: s.filters, fitsGapContext: s.fitsGapContext }))
-  );
+  const filters = useBrowseStore((s) => s.filters);
   const setCategory = useBrowseStore((s) => s.setCategory);
   const setTechnique = useBrowseStore((s) => s.setTechnique);
   const setAuthor = useBrowseStore((s) => s.setAuthor);
@@ -135,7 +131,6 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
   const setRecentOnly = useBrowseStore((s) => s.setRecentOnly);
   const setFeaturedOnly = useBrowseStore((s) => s.setFeaturedOnly);
   const setMineOnly = useBrowseStore((s) => s.setMineOnly);
-  const setFitsGapContext = useBrowseStore((s) => s.setFitsGapContext);
   const clearFilters = useBrowseStore((s) => s.clearFilters);
   const signedIn = useSessionStore((s) => s.status) === 'authenticated';
 
@@ -217,10 +212,6 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
       ? filters.author.name
       : t('community.gallery.authorFallback');
 
-  const clearFitsGap = () => {
-    setFitsGapContext(null);
-  };
-
   const viewingRow = (label: string, ariaLabel: string, onClear: () => void, testId: string) => (
     <div
       className="flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent-muted px-2 py-1.5 text-sm text-content"
@@ -233,7 +224,7 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
     </div>
   );
 
-  const hasViewingContext = filters.author !== null || fitsGapContext !== null;
+  const hasViewingContext = filters.author !== null;
 
   const viewingRows: ReactNode[] = [];
   if (filters.author !== null) {
@@ -243,19 +234,6 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
         t('community.gallery.clearAuthorFilter'),
         () => setAuthor(null),
         'community-viewing-author'
-      )
-    );
-  }
-  if (fitsGapContext !== null) {
-    viewingRows.push(
-      viewingRow(
-        t('community.gallery.fitsGapBanner', {
-          width: formatUnits(fitsGapContext.widthMax),
-          depth: formatUnits(fitsGapContext.depthMax),
-        }),
-        t('community.gallery.clearFitsGap'),
-        clearFitsGap,
-        'community-viewing-fits-gap'
       )
     );
   }
@@ -397,11 +375,8 @@ export function FilterPanel({ items, counts, touchSize = false }: FilterPanelPro
       <div className="border-t border-stroke-subtle pt-3">
         <Button
           variant="ghost"
-          disabled={!hasActiveBrowseFilters(filters) && fitsGapContext === null}
-          onClick={() => {
-            clearFilters();
-            clearFitsGap();
-          }}
+          disabled={!hasActiveBrowseFilters(filters)}
+          onClick={clearFilters}
           className={cn('w-full justify-center text-sm', touchSize && 'min-h-11')}
           data-testid="community-filter-clear-all"
         >

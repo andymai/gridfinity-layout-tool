@@ -190,43 +190,6 @@ describe('GalleryToolbar active filter chips', () => {
     expect(useBrowseStore.getState().filters.featuredOnly).toBe(false);
   });
 
-  it('shows the fits-gap chip with the gap size while the context is active', () => {
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2.5,
-      depthMax: 3,
-      maxHeight: 6,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    renderToolbar();
-    // i18nEcho returns the key; the size rides in as interpolation params.
-    expect(screen.getByTestId('community-fits-gap-chip')).toHaveTextContent(
-      'community.gallery.fitsGapBanner'
-    );
-  });
-
-  it('clearing the gap chip ends the context and restores normal browsing', () => {
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2.5,
-      depthMax: 3,
-      maxHeight: 6,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    useBrowseStore.getState().setSort('best-fit');
-    renderToolbar();
-
-    fireEvent.click(screen.getByRole('button', { name: 'community.gallery.clearFitsGap' }));
-
-    expect(useBrowseStore.getState().fitsGapContext).toBeNull();
-    // best-fit has nothing to score against once the gap clears, so the sort
-    // falls back and browsing is fully back to normal.
-    expect(useBrowseStore.getState().filters).toEqual(INITIAL_BROWSE_FILTERS);
-    expect(screen.queryByTestId('community-fits-gap-chip')).not.toBeInTheDocument();
-  });
-
   it('shows no chips and no clear-all while nothing is filtered', () => {
     renderToolbar();
     expect(screen.queryByTestId('community-category-chip')).toBeNull();

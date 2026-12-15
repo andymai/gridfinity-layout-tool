@@ -66,22 +66,6 @@ describe('ResultsHeader', () => {
     expect(useBrowseStore.getState().filters.sort).toBe('best-fit');
   });
 
-  it('offers best-fit while a fits-gap context is set without panel constraints', () => {
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: null,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    renderHeader();
-    const sortSelect = screen.getByLabelText('community.gallery.sortLabel');
-    expect(Array.from(sortSelect.querySelectorAll('option')).map((o) => o.value)).toContain(
-      'best-fit'
-    );
-  });
-
   it('sticks above the cards rather than under them', () => {
     renderHeader();
     // A card's author button and stat row are z-10 in this same stacking

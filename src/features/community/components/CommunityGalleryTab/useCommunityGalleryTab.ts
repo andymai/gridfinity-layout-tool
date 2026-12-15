@@ -42,14 +42,13 @@ export function useCommunityGalleryTab({
   // are each an h2, so the gallery's own sections nest one level under them.
   const sectionHeadingLevel = 3 as const;
 
-  const { status, items, capped, error, filters, fitsGapContext, visibleCount } = useBrowseStore(
+  const { status, items, capped, error, filters, visibleCount } = useBrowseStore(
     useShallow((s) => ({
       status: s.status,
       items: s.items,
       capped: s.capped,
       error: s.error,
       filters: s.filters,
-      fitsGapContext: s.fitsGapContext,
       visibleCount: s.visibleCount,
     }))
   );
@@ -58,7 +57,6 @@ export function useCommunityGalleryTab({
   const clearFilters = useBrowseStore((s) => s.clearFilters);
   const setAuthor = useBrowseStore((s) => s.setAuthor);
   const setMineOnly = useBrowseStore((s) => s.setMineOnly);
-  const setFitsGapContext = useBrowseStore((s) => s.setFitsGapContext);
   const showMore = useBrowseStore((s) => s.showMore);
   const {
     status: mineStatus,
@@ -272,8 +270,8 @@ export function useCommunityGalleryTab({
   // The toolbar's search/category/technique filters still apply within Mine;
   // mineOnly itself is not a predicate (the source switch above handles it).
   const filtered = useMemo(
-    () => filterAndSortCards(activeItems, filters, searchLabels, recentIds, fitsGapContext),
-    [activeItems, filters, searchLabels, recentIds, fitsGapContext]
+    () => filterAndSortCards(activeItems, filters, searchLabels, recentIds),
+    [activeItems, filters, searchLabels, recentIds]
   );
   const visible = filtered.slice(0, visibleCount);
 
@@ -288,9 +286,8 @@ export function useCommunityGalleryTab({
         filters,
         searchLabels,
         recentIds,
-        fitsGapContext,
       }),
-    [activeItems, filters, searchLabels, recentIds, fitsGapContext]
+    [activeItems, filters, searchLabels, recentIds]
   );
 
   // The landing is for an undirected visit to the public index: it stands down
@@ -300,20 +297,14 @@ export function useCommunityGalleryTab({
     !mineActive &&
     status === 'ready' &&
     items.length >= SHELF_LANDING_MIN_DESIGNS &&
-    fitsGapContext === null &&
     !hasActiveBrowseFilters(filters);
 
   const isInitialLoading = activeStatus === 'loading' && activeItems.length === 0;
   const isEmptyLibrary = !mineActive && status === 'ready' && items.length === 0;
   const isMineEmpty = mineActive && mineStatus === 'ready' && mineItems.length === 0;
   const isNoMatches = activeStatus === 'ready' && activeItems.length > 0 && filtered.length === 0;
-  // The ambient gap bound is the likeliest cause of an empty result while it
-  // is active, and clearFilters deliberately preserves it, so it needs its
-  // own empty state whose action actually clears the gap.
-  const isFitsGapEmpty = isNoMatches && fitsGapContext !== null;
-  const isLikedEmpty = isNoMatches && !isFitsGapEmpty && filters.likedOnly;
-  const isAuthorEmpty =
-    isNoMatches && !isFitsGapEmpty && !filters.likedOnly && filters.author !== null;
+  const isLikedEmpty = isNoMatches && filters.likedOnly;
+  const isAuthorEmpty = isNoMatches && !filters.likedOnly && filters.author !== null;
   const isBlockingError = activeStatus === 'error' && activeItems.length === 0;
   const isOffline =
     isBlockingError &&
@@ -327,11 +318,9 @@ export function useCommunityGalleryTab({
     items,
     capped,
     filters,
-    fitsGapContext,
     visibleCount,
     clearFilters,
     setAuthor,
-    setFitsGapContext,
     showMore,
     mineActive,
     mineEditBusy,
@@ -357,7 +346,6 @@ export function useCommunityGalleryTab({
     isEmptyLibrary,
     isMineEmpty,
     isNoMatches,
-    isFitsGapEmpty,
     isLikedEmpty,
     isAuthorEmpty,
     isBlockingError,

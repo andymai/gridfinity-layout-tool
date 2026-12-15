@@ -1,4 +1,3 @@
-import { useShallow } from 'zustand/react/shallow';
 import { Select } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { hasDimensionConstraints, useBrowseStore } from '../../store/browseStore';
@@ -27,12 +26,10 @@ export function ResultsHeader({ count, title, headingLevel }: ResultsHeaderProps
   const t = useTranslation();
   const Heading = `h${headingLevel}` as const;
 
-  const { filters, fitsGapContext } = useBrowseStore(
-    useShallow((s) => ({ filters: s.filters, fitsGapContext: s.fitsGapContext }))
-  );
+  const filters = useBrowseStore((s) => s.filters);
   const setSort = useBrowseStore((s) => s.setSort);
 
-  const bestFitAvailable = hasDimensionConstraints(filters) || fitsGapContext !== null;
+  const bestFitAvailable = hasDimensionConstraints(filters);
 
   return (
     // z-20, not z-10: a card's author button and stat row are z-10 within this
