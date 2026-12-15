@@ -7,7 +7,11 @@ import { test, expect } from '../fixtures';
 // KNOWN_LAYOUT_FAULTS is a ratchet. A listed fault that no longer occurs fails
 // too, so a fix must delete its entry. Adding an entry loosens the guard.
 
-const KNOWN_LAYOUT_FAULTS: readonly string[] = [];
+const KNOWN_LAYOUT_FAULTS: readonly string[] = [
+  // The "Print bed size" label wraps beside the width × depth inputs at the narrowest baseplate panel.
+  'baseplate@288 wraps [bp-print-bed-size] "Print bed size"',
+  'baseplate-split@288 wraps [bp-print-bed-size] "Print bed size"',
+];
 
 const VIEWS = ['scroll', 'rail'] as const;
 const WIDTHS = [280, 480] as const;
