@@ -4,6 +4,8 @@ import { encodeSessionId, instrument, newSessionId, PostHog } from '@posthog/mcp
 import type { BeforeSendFn, McpAnalytics, MCPAnalyticsOptions } from '@posthog/mcp';
 import { waitUntil } from '@vercel/functions';
 import { clientToken, record } from './telemetry.js';
+import { withFailureNote } from './toolFailure.js';
+import type { FailureNote, McpFailure } from './toolFailure.js';
 
 const POSTHOG_HOST = 'https://us.i.posthog.com';
 const SEND_TIMEOUT_MS = 5_000;
@@ -24,6 +26,7 @@ const OPTIONS: MCPAnalyticsOptions = {
 interface RequestAnalytics {
   readonly handles: McpAnalytics[];
   readonly session: string | undefined;
+  readonly failure: FailureNote;
 }
 
 const requestAnalytics = new AsyncLocalStorage<RequestAnalytics>();
@@ -45,9 +48,18 @@ function analyticsClient(): PostHog | null {
 // A name that the server does not serve is caller input, so it goes out as
 // `unknown`. Only a read that worked names a served resource. A User-Agent keeps
 // its product token and drops the rest.
-function redact(knownTools: ReadonlySet<string>): BeforeSendFn {
+function redact(knownTools: ReadonlySet<string>, failure: FailureNote): BeforeSendFn {
   return (event) => {
     const properties = event.properties;
+    if (event.event === '$mcp_tool_call') {
+      if (properties.$mcp_is_error !== true) {
+        delete properties.$mcp_error_type;
+      } else if (failure.reason) {
+        properties.$mcp_error_type = failure.reason;
+      } else if (properties.$mcp_error_type === 'validation') {
+        properties.$mcp_error_type = 'input' satisfies McpFailure;
+      }
+    }
     const tool = properties.$mcp_tool_name;
     if (typeof tool === 'string' && !knownTools.has(tool)) {
       properties.$mcp_tool_name = 'unknown';
@@ -94,7 +106,7 @@ export function trackServer(
         // also send, so one connection stays one session.
         sessionId: () => request.session,
         eventProperties: eventProperties(access),
-        beforeSend: redact(knownTools),
+        beforeSend: redact(knownTools, request.failure),
       })
     );
   }
@@ -110,9 +122,10 @@ export async function withMcpAnalytics<T>(
   const request: RequestAnalytics = {
     handles: [],
     session: typeof session === 'string' ? session : undefined,
+    failure: {},
   };
   try {
-    return await requestAnalytics.run(request, serve);
+    return await requestAnalytics.run(request, () => withFailureNote(request.failure, serve));
   } finally {
     try {
       waitUntil(Promise.all(request.handles.map((handle) => handle.flush())));

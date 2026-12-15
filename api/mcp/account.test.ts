@@ -189,6 +189,65 @@ describe('the account door of the MCP server', () => {
     expect(sent.map((e) => e.properties.mcp_access)).toEqual(sent.map(() => 'account'));
   });
 
+  describe('the reason of a failed call', () => {
+    const renameAndRecord = async (args: Record<string, unknown>) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      mocks.scopes = ['library:read', 'library:write', 'library:edit'];
+      const sent = holdPostHogBatches();
+      const client = new Client(
+        { name: 'test-client', version: '1.0.0' },
+        { versionNegotiation: { mode: 'auto' } }
+      );
+      await client.connect(
+        new StreamableHTTPClientTransport(url, {
+          requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+        })
+      );
+      const result = (await client.callTool({ name: 'rename_item', arguments: args })) as {
+        isError?: boolean;
+        content: { type: string; text?: string }[];
+      };
+      await client.close();
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
+      const text = result.content.map((part) => part.text ?? '').join('');
+      return { sent, result, text };
+    };
+
+    it('records input as the reason of a rename with a blank name', async () => {
+      const { sent, result, text } = await renameAndRecord({
+        kind: 'layout',
+        id: 'not an id',
+        name: '   ',
+      });
+      expect(result.isError).toBe(true);
+      expect(sent.find((e) => e.event === '$mcp_tool_call')?.properties).toMatchObject({
+        $mcp_tool_name: 'rename_item',
+        $mcp_is_error: true,
+        $mcp_error_type: 'input',
+      });
+      expect(text).not.toBe('');
+      expect(JSON.stringify(sent)).not.toContain(text);
+    });
+
+    it('records gone as the reason of a rename of an unknown id', async () => {
+      const { sent, result, text } = await renameAndRecord({
+        kind: 'layout',
+        id: 'not an id',
+        name: 'Desk drawer',
+      });
+      expect(result.isError).toBe(true);
+      expect(sent.find((e) => e.event === '$mcp_tool_call')?.properties).toMatchObject({
+        $mcp_tool_name: 'rename_item',
+        $mcp_is_error: true,
+        $mcp_error_type: 'gone',
+      });
+      expect(text).toContain('no layout with this id');
+      expect(JSON.stringify(sent)).not.toContain(text);
+      expect(JSON.stringify(sent)).not.toContain('Desk drawer');
+    });
+  });
+
   it('lists each account tool for a grant of any scope', async () => {
     mocks.scopes = ['library:write'];
     const client = new Client(

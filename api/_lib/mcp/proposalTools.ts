@@ -15,6 +15,7 @@ import {
 import type { AccountSource, McpAccount } from './accountSource.js';
 import type { ProposalStore } from './proposalStore.js';
 import { registerForScope } from './scopeGate.js';
+import { toolFailure } from './toolFailure.js';
 
 export const ACCOUNT_PROPOSAL_TOOL_NAMES = [
   'propose_changes',
@@ -27,7 +28,7 @@ const SEND = { readOnlyHint: false, idempotentHint: false } as const;
 const CLOSED = { destructiveHint: false, openWorldHint: false } as const;
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
-const failed = (message: string) => ({ content: [text(message)], isError: true as const });
+const UNAVAILABLE = 'The account is not available at this time.';
 
 export function registerProposalTools(
   server: McpServer,
@@ -61,12 +62,14 @@ function proposalTools(
     },
     async (input) => {
       const stored = await source.layout(account.userId, input.layoutId);
-      if (stored === 'unavailable') return failed('The account is not available at this time.');
+      if (stored === 'unavailable') return toolFailure('unavailable', UNAVAILABLE);
       const prepared = prepareLayoutProposal(stored, input);
-      if (!isOk(prepared)) return failed(prepared.error);
+      if (!isOk(prepared)) return toolFailure(stored === null ? 'gone' : 'input', prepared.error);
       const { name, changeSet, bins } = prepared.value;
       const added = await proposals.add(account.userId, { kind: 'layout', name, changeSet });
-      if (!isOk(added)) return failed(`The proposal was not sent. ${added.error.message}`);
+      if (!isOk(added)) {
+        return toolFailure(added.error.reason, `The proposal was not sent. ${added.error.message}`);
+      }
       const proposal = describeProposal(added.value);
       return {
         content: [
@@ -90,9 +93,9 @@ function proposalTools(
     },
     async (input) => {
       const stored = await source.design(account.userId, input.designId);
-      if (stored === 'unavailable') return failed('The account is not available at this time.');
+      if (stored === 'unavailable') return toolFailure('unavailable', UNAVAILABLE);
       const prepared = prepareDesignProposal(stored, input);
-      if (!isOk(prepared)) return failed(prepared.error);
+      if (!isOk(prepared)) return toolFailure(stored === null ? 'gone' : 'input', prepared.error);
       const { name, set, pockets, effect } = prepared.value;
       const added = await proposals.add(account.userId, {
         kind: 'design',
@@ -102,7 +105,9 @@ function proposalTools(
         set,
         pockets,
       });
-      if (!isOk(added)) return failed(`The proposal was not sent. ${added.error.message}`);
+      if (!isOk(added)) {
+        return toolFailure(added.error.reason, `The proposal was not sent. ${added.error.message}`);
+      }
       const proposal = describeProposal(added.value);
       return {
         content: [
@@ -131,7 +136,7 @@ function proposalTools(
     },
     async () => {
       const listed = await proposals.list(account.userId);
-      if (listed === null) return failed('The account is not available at this time.');
+      if (listed === null) return toolFailure('unavailable', UNAVAILABLE);
       const data = {
         proposals: listed.map(describeProposal),
         pendingMax: PROPOSAL_LIMITS.PENDING_MAX,

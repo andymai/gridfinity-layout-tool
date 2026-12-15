@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { logger } from '../logger.js';
+import { toolFailure } from './toolFailure.js';
 
 export const TOOL_FAILED = 'The server failed during this call. Try again later.';
 export const WRITE_FAILED =
@@ -30,8 +31,7 @@ export function guardTools(server: McpServer): void {
           tool: name,
           error: error instanceof Error ? error.message : String(error),
         });
-        const text = reads(config) ? TOOL_FAILED : WRITE_FAILED;
-        return { content: [{ type: 'text', text }], isError: true };
+        return toolFailure('crash', reads(config) ? TOOL_FAILED : WRITE_FAILED);
       }
     });
 }
