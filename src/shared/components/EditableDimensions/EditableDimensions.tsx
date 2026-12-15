@@ -210,12 +210,16 @@ export function EditableDimensions({
 
   const switchUnit = useCallback(
     (next: LengthUnit) => {
-      setLocalWidth((typed) => convertTyped(typed, unit, next));
-      setLocalDepth((typed) => convertTyped(typed, unit, next));
-      setLocalHeight((typed) => convertTyped(typed, unit, next));
+      const convert = (typed: string, currentMm: number | undefined): string =>
+        currentMm !== undefined && typed === show(currentMm)
+          ? formatLength(currentMm, next)
+          : convertTyped(typed, unit, next);
+      setLocalWidth((typed) => convert(typed, widthMm));
+      setLocalDepth((typed) => convert(typed, depthMm));
+      setLocalHeight((typed) => convert(typed, heightMm));
       onUnitChange?.(next);
     },
-    [unit, onUnitChange]
+    [unit, show, widthMm, depthMm, heightMm, onUnitChange]
   );
 
   const keepFieldFocus = useCallback((e: React.MouseEvent) => {
@@ -237,6 +241,7 @@ export function EditableDimensions({
         className={`inline-flex items-baseline gap-1 ${className ?? ''}`}
         onBlur={handleBlur}
         onMouseDown={keepFieldFocus}
+        onKeyDown={handleKeyDown}
         role="group"
         aria-label={ariaLabel}
       >
@@ -247,7 +252,6 @@ export function EditableDimensions({
           step={0.1}
           value={localWidth}
           onChange={(e) => setLocalWidth(e.target.value)}
-          onKeyDown={handleKeyDown}
           min={fromMm(minMm, unit)}
           max={fromMm(maxMm, unit)}
           size="sm"
@@ -262,7 +266,6 @@ export function EditableDimensions({
           step={0.1}
           value={localDepth}
           onChange={(e) => setLocalDepth(e.target.value)}
-          onKeyDown={handleKeyDown}
           min={fromMm(minMm, unit)}
           max={fromMm(maxMm, unit)}
           size="sm"
@@ -279,7 +282,6 @@ export function EditableDimensions({
               step={0.1}
               value={localHeight}
               onChange={(e) => setLocalHeight(e.target.value)}
-              onKeyDown={handleKeyDown}
               min={fromMm(minHeightMm ?? minMm, unit)}
               max={fromMm(maxHeightMm ?? maxMm, unit)}
               size="sm"

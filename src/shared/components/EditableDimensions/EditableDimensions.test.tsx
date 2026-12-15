@@ -376,5 +376,59 @@ describe('EditableDimensions', () => {
       expect(screen.getByLabelText('Width mm')).toHaveValue(null);
       expect(screen.getByLabelText('Depth mm')).toHaveValue(14.055);
     });
+
+    it('does not commit untouched values after switching from inches to mm', () => {
+      const onCommit = vi.fn();
+      const props = {
+        ...defaultProps,
+        widthMm: 420,
+        depthMm: 357,
+        unit: 'in' as const,
+        onCommit,
+        onUnitChange: vi.fn(),
+        initialEditing: true,
+      };
+      const { rerender } = render(<EditableDimensions {...props} />);
+      fireEvent.click(screen.getByRole('radio', { name: 'mm' }));
+      rerender(<EditableDimensions {...props} unit="mm" />);
+
+      expect(screen.getByLabelText('Width mm')).toHaveValue(420);
+      fireEvent.keyDown(screen.getByLabelText('Width mm'), { key: 'Enter' });
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it('cancels on Escape while a unit button has focus', () => {
+      const onCommit = vi.fn();
+      render(
+        <EditableDimensions
+          {...defaultProps}
+          onCommit={onCommit}
+          onUnitChange={vi.fn()}
+          initialEditing
+        />
+      );
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '500' } });
+      fireEvent.keyDown(screen.getByRole('radio', { name: 'cm' }), { key: 'Escape' });
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText('Width mm')).not.toBeInTheDocument();
+    });
+
+    it('commits on Enter while a unit button has focus', () => {
+      const onCommit = vi.fn();
+      render(
+        <EditableDimensions
+          {...defaultProps}
+          onCommit={onCommit}
+          onUnitChange={vi.fn()}
+          initialEditing
+        />
+      );
+      fireEvent.change(screen.getByLabelText('Width mm'), { target: { value: '500' } });
+      fireEvent.keyDown(screen.getByRole('radio', { name: 'cm' }), { key: 'Enter' });
+
+      expect(onCommit).toHaveBeenCalledWith(500, expect.any(Number));
+    });
   });
 });
