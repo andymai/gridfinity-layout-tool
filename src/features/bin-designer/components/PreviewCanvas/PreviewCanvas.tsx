@@ -90,9 +90,10 @@ import {
   CameraController,
   usePresetTransition,
   SceneLighting,
-  calculateIdealDistance,
+  framingDistance,
   CAMERA_FOV,
 } from './previewCanvasCamera';
+import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import { useCanvasViewState } from './useCanvasViewState';
 import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
@@ -284,15 +285,9 @@ function BinPreviewCanvas({
   const depth = envelope?.depth ?? params.depth;
   const height = params.height;
   const totalH = height * params.heightUnitMm;
-  const framedDistance = calculateIdealDistance(
-    width,
-    depth,
-    height,
-    CAMERA_FOV,
-    params.gridUnitMm,
-    params.heightUnitMm,
-    params.gridUnitMmY ?? params.gridUnitMm
-  );
+  const framingBox = useMemo(() => previewFramingBox(params, width, depth), [params, width, depth]);
+  const presetFramingBox = useMemo(() => previewFramingBox(params), [params]);
+  const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions
   const moveToPreset = usePresetTransition(
@@ -303,7 +298,8 @@ function BinPreviewCanvas({
     params.height,
     params.gridUnitMm,
     params.heightUnitMm,
-    params.gridUnitMmY
+    params.gridUnitMmY,
+    presetFramingBox
   );
 
   const {
@@ -572,6 +568,7 @@ function BinPreviewCanvas({
                 heightUnitMm={params.heightUnitMm}
                 initialView={cameraInitialView}
                 stopFramingRef={stopFramingRef}
+                framingBox={framingBox}
               />
 
               {/* Bin mesh — swap for per-piece meshes when split */}
