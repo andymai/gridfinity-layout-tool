@@ -97,6 +97,25 @@ describe('planTypeBlock fixed size on a short host', () => {
     );
     expect(result?.wrapped).toBe(true);
   });
+
+  it('wraps again at a smaller size when the wanted size needs too many lines', () => {
+    const at = (fixedSize: number, minFontSize: number) =>
+      planTypeBlock(
+        {
+          text: 'PHILLIPS PAN HEAD SCREWS',
+          style: { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed', fixedSize, minFontSize },
+          host: { width: 30, depth: 20 },
+        },
+        measurer
+      );
+    // At the floor the caption fits only on two or three lines, and at 9 mm
+    // each word takes its own line, one more than a caption may have.
+    expect(at(3, 3)?.wrapped).toBe(true);
+    expect(at(9, 9)).toBeNull();
+    const result = at(9, 3);
+    expect(result?.wrapped).toBe(true);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('planTypeBlock anchoring', () => {

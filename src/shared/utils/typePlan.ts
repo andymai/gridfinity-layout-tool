@@ -190,6 +190,11 @@ interface Candidate {
   readonly wrapped: boolean;
 }
 
+interface Sized {
+  readonly candidate: Candidate;
+  readonly size: number;
+}
+
 /** Greedy word wrap at `maxAdvance`, capped at the caption's line budget. */
 function wrapLine(
   text: string,
@@ -426,6 +431,29 @@ export function planTypeBlock(
     const m = measureBlock(candidate, size, style, measurer, family);
     return m !== null && m.width <= availW && m.height <= availD;
   };
+  // Lines broken at one size can be too many, or too long, at another, so this
+  // breaks them again at each size it tries: the largest such fit up to `hi`.
+  const reflowedUpTo = (lo: number, hi: number): Sized | null => {
+    const brokenAt = (size: number): Candidate | null => {
+      const wrapped = wrappedAt(size);
+      return wrapped && fitsAt(wrapped, size) ? wrapped : null;
+    };
+    let best = brokenAt(lo);
+    if (!best) return null;
+    let low = lo;
+    let high = hi;
+    for (let i = 0; i < SIZE_SEARCH_STEPS && high - low > SIZE_SEARCH_EPSILON; i++) {
+      const mid = (low + high) / 2;
+      const wrapped = brokenAt(mid);
+      if (wrapped) {
+        low = mid;
+        best = wrapped;
+      } else {
+        high = mid;
+      }
+    }
+    return { candidate: best, size: low };
+  };
 
   let candidate = plain;
   let fontSize: number;
@@ -442,19 +470,29 @@ export function planTypeBlock(
         fontSize = wanted;
       } else {
         // A short host can refuse two lines at the floor and still hold one, so
-        // both forms shrink and the larger size wins, the wrapped form on a tie.
-        const search = (c: Candidate) =>
-          searchSize(c, style, measurer, family, availW, availD, style.minFontSize, wanted);
-        const wrappedFound = wrappedCandidate ? search(wrappedCandidate) : null;
-        const plainFound = search(plain);
-        if (wrappedCandidate && wrappedFound !== null && wrappedFound >= (plainFound ?? 0)) {
-          candidate = wrappedCandidate;
-          fontSize = wrappedFound;
-        } else if (plainFound !== null) {
-          fontSize = plainFound;
-        } else {
-          return null;
-        }
+        // every form shrinks and the larger size wins, a wrapped form on a tie.
+        const searched = (c: Candidate | null): Sized | null => {
+          if (!c) return null;
+          const size = searchSize(
+            c,
+            style,
+            measurer,
+            family,
+            availW,
+            availD,
+            style.minFontSize,
+            wanted
+          );
+          return size === null ? null : { candidate: c, size };
+        };
+        const best = [
+          searched(wrappedCandidate),
+          reflowedUpTo(style.minFontSize, wanted),
+          searched(plain),
+        ].reduce<Sized | null>((a, b) => (b && (!a || b.size > a.size) ? b : a), null);
+        if (!best) return null;
+        candidate = best.candidate;
+        fontSize = best.size;
         shrunk = true;
       }
     }
