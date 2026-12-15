@@ -2424,7 +2424,7 @@
   "binDesigner.textMode.engrave": "Gravírovat",
   "binDesigner.textMode.through-cut": "Prořezat",
   "binDesigner.textMode.flat": "V rovině",
-  "binDesigner.captionStyle.shared": "Společný vzhled",
+  "binDesigner.captionStyle.shared": "Provedení a umístění",
   "binDesigner.captionStyle.summary": "{finish}, {position}",
   "binDesigner.textColor": "Barva písma",
   "binDesigner.textColor.hidden": "Stejná barva jako povrch pod ním, takže plochá písmena nebudou vidět.",

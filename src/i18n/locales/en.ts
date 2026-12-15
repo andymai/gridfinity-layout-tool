@@ -2670,7 +2670,7 @@ const en: Record<string, string> = {
   'binDesigner.textMode.emboss': 'Emboss',
   'binDesigner.textMode.through-cut': 'Through-cut',
   'binDesigner.textMode.flat': 'Flat',
-  'binDesigner.captionStyle.shared': 'Shared look',
+  'binDesigner.captionStyle.shared': 'Finish and position',
   'binDesigner.captionStyle.summary': '{finish}, {position}',
   'binDesigner.textColor': 'Text color',
   'binDesigner.textColor.hidden':
