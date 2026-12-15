@@ -430,22 +430,32 @@ test.describe('Baseplate panel layout', () => {
 const SCROLLBAR_PX = 15;
 
 async function expectSizeEditorFits(page: Page, editor: Locator, fields: number): Promise<void> {
+  // `settle` presses Escape, which closes this editor.
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
   await expect(editor.getByRole('spinbutton')).toHaveCount(fields);
   await expect(editor.getByRole('radio')).toHaveCount(3);
-  await settle(page);
-  await expect(page.getByText('Something went wrong')).toHaveCount(0);
 
   const layout = await editor.evaluate((group) => {
-    const panel = group.closest('aside');
-    if (!panel) throw new Error('the size editor is not in a panel');
-    const radios = [...group.querySelectorAll('[role="radio"]')];
-    const right = Math.max(...radios.map((radio) => radio.getBoundingClientRect().right));
+    const row = group.parentElement?.getBoundingClientRect();
+    if (!row) throw new Error('the size editor has no row');
+    const tops = (selector: string): number =>
+      new Set(
+        [...group.querySelectorAll(selector)].map((el) =>
+          Math.round(el.getBoundingClientRect().top)
+        )
+      ).size;
+    const boxes = [...group.querySelectorAll('input, [role="radio"]')].map((el) =>
+      el.getBoundingClientRect()
+    );
+    const spill = Math.max(...boxes.flatMap((box) => [row.left - box.left, box.right - row.right]));
     return {
-      unitRows: new Set(radios.map((radio) => Math.round(radio.getBoundingClientRect().top))).size,
-      spill: Math.max(0, Math.round(right - panel.getBoundingClientRect().right)),
+      fieldRows: tops('input'),
+      unitRows: tops('[role="radio"]'),
+      spill: Math.max(0, Math.round(spill)),
     };
   });
-  expect(layout).toEqual({ unitRows: 1, spill: 0 });
+  expect(layout).toEqual({ fieldRows: 1, unitRows: 1, spill: 0 });
 }
 
 test.describe('Size editor layout', () => {
@@ -476,6 +486,20 @@ test.describe('Size editor layout', () => {
         aside.style.paddingRight = `${px}px`;
       }, inset);
       await sidebar.getByRole('button', { name: /measured size/ }).click();
+      await expectSizeEditorFits(
+        page,
+        sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
+        3
+      );
+
+      // A saved size adds a clear button to the row.
+      const measuredWidth = sidebar.getByRole('spinbutton', { name: /^Measured width/ });
+      await measuredWidth.fill('430');
+      await measuredWidth.press('Enter');
+      await expect(sidebar.getByRole('button', { name: 'Clear measurement' })).toBeVisible();
+      await sidebar
+        .getByRole('button', { name: 'Edit measured drawer dimensions', exact: true })
+        .click();
       await expectSizeEditorFits(
         page,
         sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
