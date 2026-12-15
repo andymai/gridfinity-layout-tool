@@ -1,1 +1,1 @@
-export * from './NewDesignBar';
+export * from '@/features/grid-editor/components/Grid/NewDesignBar/NewDesignBar';

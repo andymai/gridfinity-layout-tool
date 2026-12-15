@@ -3,10 +3,12 @@ import { act, renderHook } from '@testing-library/react';
 import { useInteractionStore } from '@/core/store/interaction';
 import { binId } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
-import { useNewDesignFromDraw } from './useNewDesignFromDraw';
+import { useNewDesignFromDraw } from '@/features/design-linking/hooks/useNewDesignFromDraw';
 
 const linking = vi.hoisted(() => ({ createDesignFromBin: vi.fn() }));
-vi.mock('./useBinLinking', () => ({ useBinLinking: () => linking }));
+vi.mock('@/features/design-linking/hooks/useBinLinking', () => ({
+  useBinLinking: () => linking,
+}));
 
 describe('useNewDesignFromDraw', () => {
   beforeEach(() => {

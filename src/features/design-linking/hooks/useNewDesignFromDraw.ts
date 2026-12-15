@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useInteractionStore } from '@/core/store/interaction';
-import { useBinLinking } from './useBinLinking';
+import { useBinLinking } from '@/features/design-linking/hooks/useBinLinking';
 
 export function useNewDesignFromDraw(): void {
   const pending = useInteractionStore((s) => s.newDesignBinId);

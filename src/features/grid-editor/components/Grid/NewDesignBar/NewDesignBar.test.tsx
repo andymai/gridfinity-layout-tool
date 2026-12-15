@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useInteractionStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
-import { NewDesignBar } from './NewDesignBar';
+import { NewDesignBar } from '@/features/grid-editor/components/Grid/NewDesignBar/NewDesignBar';
 
 describe('NewDesignBar', () => {
   beforeEach(() => {
