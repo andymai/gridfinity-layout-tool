@@ -51,8 +51,32 @@ describe('designScreenOf', () => {
     expect(screen.failure).toEqual({ message: 'Compartment check failed: cell 3', engine: false });
   });
 
-  it('marks a failure of an engine that did not load, which no setting causes', () => {
-    expect(designScreenOf(failed('WASM failed', 'unsupported'), NOZZLE).failure?.engine).toBe(true);
+  describe('an engine that does not load, which the preview shows before any build', () => {
+    const fresh = (wasmStatus: ScreenState['wasmStatus']): ScreenState => {
+      const state = built({}, { wasmStatus });
+      return { ...state, generation: { ...state.generation, status: 'idle', builtEpoch: -1 } };
+    };
+
+    it('reads an engine that failed to load as a failed build that no setting causes', () => {
+      expect(designScreenOf(fresh('error'), NOZZLE)).toMatchObject({
+        build: 'failed',
+        failure: { message: 'The 3D engine failed to load.', engine: true },
+      });
+    });
+
+    it('reads a browser that cannot run the engine the same way, also over a failed build', () => {
+      expect(designScreenOf(failed('Fuse failed', 'unsupported'), NOZZLE).failure).toEqual({
+        message: 'This browser cannot run the 3D engine.',
+        engine: true,
+      });
+    });
+
+    it('reads an engine that still loads as building', () => {
+      expect(designScreenOf(fresh('loading'), NOZZLE)).toMatchObject({
+        build: 'building',
+        failure: null,
+      });
+    });
   });
 
   it('gives no warnings while the build of an edit waits, though the last build completed', () => {
@@ -106,21 +130,5 @@ describe('designScreenOf', () => {
     expect(screen.warnings[0]?.code).toBe('thinStrokes');
     expect(screen.moreWarnings).toBe(41 - DESIGN_SCREEN_LIMITS.WARNINGS);
     expect(designScreen.safeParse(screen).success).toBe(true);
-  });
-
-  it('names a greyed-out feature that the settings turn on, with the reason the panel gives', () => {
-    const { params } = useDesignerStore.getState();
-    const screen = designScreenOf(
-      built(
-        {},
-        { params: { ...params, base: { ...params.base, style: 'flat', halfSockets: true } } }
-      ),
-      NOZZLE
-    );
-    const half = screen.locked.find((f) => f.feature === 'base.halfSockets');
-    expect(half).toMatchObject({ enabled: true, blockedBy: ['base.flat'] });
-    expect(half?.reason).not.toBe('');
-    expect(half?.reason).not.toContain('binDesigner.');
-    expect(screen.locked[0]?.enabled).toBe(true);
   });
 });

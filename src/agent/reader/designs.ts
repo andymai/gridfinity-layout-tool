@@ -39,7 +39,7 @@ export interface OpenDesign {
     /** Only a solid bin cuts its pockets. */
     readonly solid: boolean;
   };
-  /** What the bin designer shows about it: the build, its warnings and the greyed-out features. */
+  /** What the bin designer shows about it: the build and its warnings. */
   readonly screen?: DesignScreen;
 }
 

@@ -6,7 +6,6 @@ export { DESIGN_SCREEN_LIMITS };
 
 const mm = z.number().min(0).max(1000);
 const count = z.number().int().min(0).max(100_000);
-const featureKey = z.string().max(DESIGN_SCREEN_LIMITS.KEY);
 
 const captionDropped = z
   .object({
@@ -46,19 +45,6 @@ export const designWarning = z.discriminatedUnion('code', [
 ]);
 export type DesignWarning = z.infer<typeof designWarning>;
 
-export const lockedFeature = z
-  .object({
-    feature: featureKey,
-    /** Why the designer greys the control out, in the words of the panel. */
-    reason: z.string().max(DESIGN_SCREEN_LIMITS.REASON),
-    /** The features whose state turns it off. */
-    blockedBy: z.array(featureKey).max(DESIGN_SCREEN_LIMITS.BLOCKERS),
-    /** The settings turn it on, though the panel greys it out. */
-    enabled: z.boolean(),
-  })
-  .strict();
-export type LockedFeature = z.infer<typeof lockedFeature>;
-
 export const designScreen = z
   .object({
     /** built: the preview shows the current settings. building: a build of them runs or waits. */
@@ -75,7 +61,6 @@ export const designScreen = z
     warnings: z.array(designWarning).max(DESIGN_SCREEN_LIMITS.WARNINGS),
     /** Warnings left out of the list for size. */
     moreWarnings: count,
-    locked: z.array(lockedFeature).max(DESIGN_SCREEN_LIMITS.LOCKED),
   })
   .strict();
 export type DesignScreen = z.infer<typeof designScreen>;
@@ -128,11 +113,6 @@ export function formatDesignScreen(screen: DesignScreen): string[] {
   if (screen.moreWarnings > 0) lines.push(`- ${screen.moreWarnings} more warnings.`);
   if (screen.build === 'built' && screen.warnings.length === 0) {
     lines.push('- The build gives no warnings.');
-  }
-  for (const locked of screen.locked) {
-    const state = locked.enabled ? 'on in the settings' : 'off';
-    const by = locked.blockedBy.length > 0 ? ` Turned off by: ${locked.blockedBy.join(', ')}.` : '';
-    lines.push(`- Greyed out: ${locked.feature} (${state}), because ${quote(locked.reason)}.${by}`);
   }
   return lines;
 }

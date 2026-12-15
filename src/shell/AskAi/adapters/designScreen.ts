@@ -1,8 +1,6 @@
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
-import type { DesignScreen, DesignWarning, LockedFeature } from '@/agent/contract/designScreen';
+import type { DesignScreen, DesignWarning } from '@/agent/contract/designScreen';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import { getStaticTranslation } from '@/i18n';
-import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
 
 type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus'>;
@@ -47,55 +45,40 @@ function buildWarnings(state: ScreenState, nozzleSizeMm: number): DesignWarning[
   return warnings;
 }
 
-function lockedFeatures(state: ScreenState): LockedFeature[] {
-  const locked: LockedFeature[] = [];
-  for (const status of getAllFeatureStatuses(state.params).values()) {
-    if (status.available) continue;
-    locked.push({
-      feature: clip(status.feature, DESIGN_SCREEN_LIMITS.KEY),
-      reason: clip(
-        status.reason === undefined ? '' : getStaticTranslation(status.reason),
-        DESIGN_SCREEN_LIMITS.REASON
-      ),
-      blockedBy: status.conflicts
-        .slice(0, DESIGN_SCREEN_LIMITS.BLOCKERS)
-        .map((key) => clip(key, DESIGN_SCREEN_LIMITS.KEY)),
-      enabled: status.enabled,
-    });
-  }
-  // The features that the settings turn on come first: the panel would not have let them on.
-  locked.sort((a, b) => Number(b.enabled) - Number(a.enabled));
-  return locked.slice(0, DESIGN_SCREEN_LIMITS.LOCKED);
-}
+// The preview puts these ahead of the build, and a build never starts after them.
+const ENGINE_FAILURES: Partial<Record<DesignerState['wasmStatus'], string>> = {
+  unsupported: 'This browser cannot run the 3D engine.',
+  error: 'The 3D engine failed to load.',
+};
+
+const noWarnings = (): Pick<DesignScreen, 'warnings' | 'moreWarnings'> => ({
+  warnings: [],
+  moreWarnings: 0,
+});
 
 /**
- * What the bin designer shows about the open design. A failed build shows
- * until the next one ends. The warnings come from the build of the current
- * settings only, so an edit that has not built yet reads as building.
+ * What the bin designer shows about the open design, in the preview's order:
+ * an engine that did not load, then a failed build. The warnings come from the
+ * build of the current settings only, so an edit that has not built yet reads
+ * as building.
  */
 export function designScreenOf(state: ScreenState, nozzleSizeMm: number): DesignScreen {
   const { generation, wasmStatus } = state;
-  const locked = lockedFeatures(state);
+  const engineFailure = ENGINE_FAILURES[wasmStatus];
+  if (engineFailure !== undefined) {
+    return { build: 'failed', failure: { message: engineFailure, engine: true }, ...noWarnings() };
+  }
   if (generation.status === 'error') {
-    return {
-      build: 'failed',
-      failure: {
-        message: clip(generation.mesh?.error ?? '', DESIGN_SCREEN_LIMITS.MESSAGE),
-        engine: wasmStatus === 'loading' || wasmStatus === 'unsupported' || wasmStatus === 'error',
-      },
-      warnings: [],
-      moreWarnings: 0,
-      locked,
-    };
+    const message = clip(generation.mesh?.error ?? '', DESIGN_SCREEN_LIMITS.MESSAGE);
+    return { build: 'failed', failure: { message, engine: false }, ...noWarnings() };
   }
   const current = generation.status === 'complete' && generation.builtEpoch === generation.epoch;
-  if (!current) return { build: 'building', failure: null, warnings: [], moreWarnings: 0, locked };
+  if (!current) return { build: 'building', failure: null, ...noWarnings() };
   const warnings = buildWarnings(state, nozzleSizeMm);
   return {
     build: 'built',
     failure: null,
     warnings: warnings.slice(0, DESIGN_SCREEN_LIMITS.WARNINGS),
     moreWarnings: Math.max(0, warnings.length - DESIGN_SCREEN_LIMITS.WARNINGS),
-    locked,
   };
 }
