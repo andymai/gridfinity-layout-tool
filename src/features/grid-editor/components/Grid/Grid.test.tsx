@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import type * as SharedHooks from '@/shared/hooks';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
   useLayoutStore,
@@ -9,7 +10,7 @@ import {
   useHalfGridModeStore,
 } from '@/core/store';
 import { resetAllStores, createTestLayout } from '@/test/testUtils';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 
 // Mock all lazy-loaded components
 vi.mock('./IsometricPreview', () => ({
@@ -140,7 +141,8 @@ vi.mock('@/shared/hooks/useSelectionActions', () => ({
   }),
 }));
 
-vi.mock('@/shared/hooks', () => ({
+vi.mock('@/shared/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof SharedHooks>()),
   useResponsive: () => ({
     isMobile: false,
     isTablet: false,
@@ -400,6 +402,40 @@ describe('Grid', () => {
 
       expect(screen.getByText('Drag across empty cells to pick the gap')).toBeInTheDocument();
       expect(screen.queryByText('Click and drag to draw a bin')).not.toBeInTheDocument();
+    });
+
+    it('hides the draw hint and mounts the placement layer while placing a bin in this layout', async () => {
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [] }),
+        activeLayoutId: layoutId('here'),
+      });
+      const request = { source: 'tray' as const, name: 'Tray', height: heightUnits(3) };
+      const ghost = { x: gridUnits(0), y: gridUnits(0), width: gridUnits(1), depth: gridUnits(1) };
+
+      const { container, rerender } = render(<Grid />);
+      act(() =>
+        useInteractionStore
+          .getState()
+          .startPlacement({ ...request, layoutId: layoutId('elsewhere') }, ghost)
+      );
+      rerender(<Grid />);
+      expect(screen.getByText('Click and drag to draw a bin')).toBeInTheDocument();
+      expect(container.querySelector('[data-placement-layer]')).toBeNull();
+
+      act(() =>
+        useInteractionStore
+          .getState()
+          .startPlacement({ ...request, layoutId: layoutId('here') }, ghost)
+      );
+      rerender(<Grid />);
+      expect(screen.queryByText('Click and drag to draw a bin')).not.toBeInTheDocument();
+      const loading = container.querySelector('[data-placement-loading]');
+      expect(loading).not.toBeNull();
+      if (loading !== null) fireEvent.pointerDown(loading);
+      expect(useInteractionStore.getState().interaction).toBeNull();
+      expect(await screen.findByRole('toolbar', { name: 'Placing "Tray"' })).toBeInTheDocument();
+      expect(container.querySelector('[data-placement-layer]')).not.toBeNull();
+      expect(container.querySelector('[data-placement-loading]')).toBeNull();
     });
 
     it('swaps the draw tutorial for the gap hint while armed, and brings it back after', () => {

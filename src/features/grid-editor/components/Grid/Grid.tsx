@@ -22,6 +22,8 @@ import { getLayerBins } from '@/shared/utils';
 import type { GridUnits } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
+import { PlacementLoading } from './PlacementLoading';
 import { GridCanvas } from './GridCanvas';
 import { DrawerMargin, useDrawerMarginInsets } from './DrawerMargin';
 import { useOutlineOverhangInsets } from './DrawerOutlineOverlay';
@@ -76,6 +78,11 @@ export function Grid({
       setPaintSize: state.setPaintSize,
       gapSelectArmed: state.gapSelectArmed,
     }))
+  );
+
+  const activeLayoutId = useLayoutStore((state) => state.activeLayoutId);
+  const placing = useInteractionStore(
+    (state) => state.placement !== null && state.placement.request.layoutId === activeLayoutId
   );
 
   // View store - 3D preview state
@@ -308,11 +315,18 @@ export function Grid({
 
         {/* Grid area */}
         <div
-          className={`flex flex-col ${isMobile && showIsometricPreview ? 'flex-1 min-h-0' : 'h-full'} ${!isMobile && showIsometricPreview ? 'w-1/2 min-w-0 border-r border-stroke-subtle' : 'w-full'}`}
+          className={`relative flex flex-col ${isMobile && showIsometricPreview ? 'flex-1 min-h-0' : 'h-full'} ${!isMobile && showIsometricPreview ? 'w-1/2 min-w-0 border-r border-stroke-subtle' : 'w-full'}`}
         >
           {/* Desktop toolbar */}
           {!isMobile && (
             <GridToolbar zoomState={zoomState} layers={layers} activeLayer={activeLayer} />
+          )}
+
+          {/* Above the grid: the stash below collapses once its bin is placed, which would move the bar's buttons. */}
+          {placing && (
+            <Suspense fallback={null}>
+              <LazyPlacementBar />
+            </Suspense>
           )}
 
           {/* Grid container with scroll - click background to deselect */}
@@ -402,6 +416,11 @@ export function Grid({
                     onStartResize={startResize}
                   />
                   <Overlay cellSize={cellSize} gap={gap} />
+                  {placing && (
+                    <Suspense fallback={<PlacementLoading />}>
+                      <LazyPlacementLayer gridRef={gridRef} cellSize={cellSize} gap={gap} />
+                    </Suspense>
+                  )}
                   {isCollaborative && collabOverlay && (
                     <Suspense fallback={null}>{collabOverlay}</Suspense>
                   )}
@@ -409,6 +428,7 @@ export function Grid({
                   {/* Empty state overlay */}
                   {isEmpty &&
                     !interaction &&
+                    !placing &&
                     drawer.width * cellSize > 200 &&
                     drawer.depth * cellSize > 150 && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-[5]">

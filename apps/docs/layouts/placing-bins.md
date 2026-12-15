@@ -193,7 +193,7 @@ To put a bin back, drag it from the stash to the grid. You can also right-click 
 
 ## Drop a saved design into the drawer
 
-In the bin designer, <Ui k="binDesigner.placeInLayout.action" /> puts a saved design in the first free spot of the active layer. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) gives the steps.
+In the bin designer, <Ui k="binDesigner.placeInLayout.action" /> opens the layout editor with a ghost of a saved design that follows the pointer. Click where you want the bin, and press Esc to finish. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) gives the steps.
 
 To give a bin that is already on the grid a design, right-click it and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.
 
