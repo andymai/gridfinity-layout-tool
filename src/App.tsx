@@ -52,7 +52,7 @@ import { routeTitleKey, useRouteMeta } from '@/shared/hooks/useRouteMeta';
 import { useAppWindowEvents } from '@/shared/hooks/useAppWindowEvents';
 import { Sidebar } from '@/shell/Sidebar';
 import { Header } from '@/shell/Header';
-import { Staging } from '@/features/staging/components/Staging';
+import { LayoutStrip } from '@/shell/layouts/LayoutStrip';
 import { RightPanel } from '@/shell/RightPanel';
 import { DragPreview } from '@/shell/DragPreview';
 import { ToastContainer } from '@/shared/components/Toast';
@@ -363,7 +363,7 @@ export default function App() {
           <div className="flex-1 flex overflow-hidden">
             <main className="flex-1 flex flex-col overflow-hidden bg-surface">
               <ShellGrid shouldShowDrawTutorial={shouldShowDrawTutorial} />
-              <Staging />
+              <LayoutStrip />
             </main>
           </div>
 
@@ -442,7 +442,7 @@ export default function App() {
             tabIndex={-1}
           >
             <ShellGrid shouldShowDrawTutorial={shouldShowDrawTutorial} />
-            <Staging />
+            <LayoutStrip />
           </main>
 
           {/* Right panel - Selection & Actions */}

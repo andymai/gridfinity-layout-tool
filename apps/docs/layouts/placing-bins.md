@@ -193,7 +193,16 @@ To put a bin back, drag it from the stash to the grid. You can also right-click 
 
 ## Drop a saved design into the drawer
 
-In the bin designer, <Ui k="binDesigner.placeInLayout.action" /> opens the layout editor with a ghost of a saved design that follows the pointer. Click where you want the bin, and press Esc to finish. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) gives the steps.
+Below the grid, next to the stash, the <Ui k="designLinking.tray.tab" /> tab lists your saved designs. The designs that are in the open layout come first, with the number of their bins. To find a design by name, type in the search field.
+
+Click a design, and a ghost of it follows the pointer. Click where you want each bin, and press Esc to finish. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) tells you how the ghost works.
+
+- A design that is larger than the drawer shows <Ui k="designLinking.tray.tooBig" />, and you can't place it.
+- To change a design, click its menu and choose <Ui k="designLinking.tray.openInDesigner" />.
+- The strip opens on the tab that you used last. When a bin goes into the stash, the strip shows the stash.
+- On a phone, the tab isn't there. Use <Ui k="binDesigner.placeInLayout.action" /> in the bin designer.
+
+In the bin designer, <Ui k="binDesigner.addToLayout.button" /> opens the same ghost for the open design.
 
 To give a bin that is already on the grid a design, right-click it and choose <Ui k="designLinking.menu.linkExisting" />. [Saved designs and linked bins](../concepts/saved-designs) explains what the link keeps in step.
 

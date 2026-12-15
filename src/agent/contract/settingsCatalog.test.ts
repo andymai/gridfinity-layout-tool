@@ -72,6 +72,7 @@ const EXCLUDED: Record<Exclude<keyof UserSettings, CatalogHead>, Exclusion> = {
   lastLeftPanelCollapsed: 'noControl',
   lastRightPanelCollapsed: 'noControl',
   lastStashCollapsed: 'noControl',
+  lastLayoutStripTab: 'noControl',
   stashMaxHeight: 'noControl',
   layoutManagerViewMode: 'noControl',
   designListViewMode: 'noControl',

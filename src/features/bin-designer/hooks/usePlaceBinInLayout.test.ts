@@ -1,11 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { navigateToPlaceInLayout, usePlaceBinFromURL } from './usePlaceBinInLayout';
+import {
+  navigateToPlaceInLayout,
+  startTrayPlacement,
+  usePlaceBinFromURL,
+} from './usePlaceBinInLayout';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
 import { useInteractionStore } from '@/core/store/interaction';
-import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { LayerId } from '@/core/types';
+import type { TFunction } from '@/i18n';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry, upsertRegistryEntry } from '../store/customBinRegistry';
@@ -358,5 +364,60 @@ describe('usePlaceBinFromURL', () => {
     expect(placement()).toBeNull();
     expect(useSelectionStore.getState().selectedBinIds).toEqual([placed?.id]);
     expect(useToastStore.getState().toasts.some((t) => t.message.includes('Big Bin'))).toBe(true);
+  });
+});
+
+describe('startTrayPlacement', () => {
+  const t = ((key: string, values?: Record<string, unknown>) =>
+    `${key}:${JSON.stringify(values ?? {})}`) as unknown as TFunction;
+  const placement = () => useInteractionStore.getState().placement;
+  let layer: LayerId;
+
+  beforeEach(() => {
+    localStorage.clear();
+    const state = useLayoutStore.getState();
+    layer = state.layout.layers[0]?.id ?? layerId('test-layer');
+    useLayoutStore.setState({
+      layout: {
+        ...state.layout,
+        bins: [],
+        drawer: { width: gridUnits(3), depth: gridUnits(2), height: heightUnits(12) },
+        layers: [{ id: layer, name: 'Layer 1', height: heightUnits(3) }],
+      },
+    });
+    useSelectionStore.setState({ selectedBinIds: [], activeLayerId: layer });
+    useToastStore.setState({ toasts: [] });
+    useInteractionStore.setState({ placement: null });
+  });
+
+  it('registers the design and starts placement at the first free spot, with nothing in the stash', () => {
+    const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1, height: 4 } });
+    expect(startTrayPlacement(design, t)).toBe(true);
+
+    expect(loadRegistry().find((r) => r.id === design.id)).toMatchObject({ width: 2, depth: 1 });
+    expect(placement()?.request).toEqual({
+      source: 'tray',
+      layoutId: useLayoutStore.getState().activeLayoutId,
+      name: 'My Design',
+      height: 4,
+      designId: design.id,
+    });
+    expect(placement()?.ghost).toEqual({ x: 0, y: 0, width: 2, depth: 1 });
+    expect(useLayoutStore.getState().layout.bins).toEqual([]);
+  });
+
+  it('turns the ghost when the design fits the layer only that way', () => {
+    const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 3, height: 4 } });
+    expect(startTrayPlacement(design, t)).toBe(true);
+    expect(placement()?.ghost).toMatchObject({ width: 3, depth: 1 });
+  });
+
+  it('says so, and starts nothing, when the layer has no room', () => {
+    const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 3, depth: 3, height: 4 } });
+    expect(startTrayPlacement(design, t)).toBe(false);
+    expect(placement()).toBeNull();
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+      'designLinking.tray.noRoom:{"name":"My Design"}'
+    );
   });
 });

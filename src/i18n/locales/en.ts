@@ -6808,6 +6808,19 @@ const en: Record<string, string> = {
   'designLinking.bento.toast.saveFailed': 'Could not save the bento.',
 
   // Designer-updated dialog (shown when bin resize pushes to open designer)
+  'designLinking.tray.tab': 'Designs',
+  'designLinking.tray.stripLabel': 'Stash and designs',
+  'designLinking.tray.place': 'Place "{name}"',
+  'designLinking.tray.more': 'More for "{name}"',
+  'designLinking.tray.openInDesigner': 'Open in designer',
+  'designLinking.tray.size': '{width}×{depth}×{height}u',
+  'designLinking.tray.tooBig': 'Larger than the drawer',
+  'designLinking.tray.inLayout_one': '{count} in this layout',
+  'designLinking.tray.inLayout_other': '{count} in this layout',
+  'designLinking.tray.empty': 'Design a custom bin and it shows up here.',
+  'designLinking.tray.noMatch': 'No design matches "{query}".',
+  'designLinking.tray.loadFailed': 'Your designs could not load.',
+  'designLinking.tray.noRoom': 'No free spot for "{name}" on this layer.',
   'designLinking.designerUpdated.title': 'Designer updated',
   'designLinking.designerUpdated.description':
     'The dimensions of "{name}" in the designer have been updated to match the bin resize. You can review the changes in the designer.',
