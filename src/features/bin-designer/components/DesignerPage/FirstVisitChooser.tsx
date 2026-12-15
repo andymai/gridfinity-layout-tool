@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Button, IconButton, XIcon } from '@/design-system';
+import { ScanToolIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { ICON_PATHS } from '@/shared/constants/iconPaths';
 
 export type FirstVisitChoice =
   | 'layout'
@@ -15,12 +18,47 @@ interface FirstVisitChooserProps {
   readonly onChoose: (choice: FirstVisitChoice) => void;
 }
 
-const CHOICES: readonly { readonly value: FirstVisitChoice; readonly labelKey: string }[] = [
-  { value: 'layout', labelKey: 'binDesigner.chooser.layout' },
-  { value: 'bin', labelKey: 'binDesigner.chooser.bin' },
-  { value: 'baseplate', labelKey: 'binDesigner.chooser.baseplate' },
-  { value: 'pockets', labelKey: 'binDesigner.chooser.pockets' },
-  { value: 'explore', labelKey: 'binDesigner.chooser.explore' },
+function ToolGlyph({ paths }: { readonly paths: readonly string[] }) {
+  return (
+    <svg
+      className="h-5 w-5"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      {paths.map((d) => (
+        <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+const CHOICES: readonly {
+  readonly value: FirstVisitChoice;
+  readonly labelKey: string;
+  readonly icon: ReactNode;
+}[] = [
+  {
+    value: 'layout',
+    labelKey: 'binDesigner.chooser.layout',
+    icon: <ToolGlyph paths={ICON_PATHS.dashboard} />,
+  },
+  {
+    value: 'bin',
+    labelKey: 'binDesigner.chooser.bin',
+    icon: <ToolGlyph paths={ICON_PATHS.cube} />,
+  },
+  {
+    value: 'baseplate',
+    labelKey: 'binDesigner.chooser.baseplate',
+    icon: <ToolGlyph paths={ICON_PATHS.baseplate} />,
+  },
+  {
+    value: 'pockets',
+    labelKey: 'binDesigner.chooser.pockets',
+    icon: <ScanToolIcon size="md" aria-hidden="true" />,
+  },
 ];
 
 const TITLE_ID = 'designer-first-visit-chooser-title';
@@ -51,41 +89,67 @@ export function FirstVisitChooser({ onChoose }: FirstVisitChooserProps) {
   }, [onChoose]);
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-4">
       <div
-        className="pointer-events-auto w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-stroke-subtle bg-surface-elevated shadow-lg animate-slide-up duration-200"
+        className="pointer-events-auto w-full max-w-sm rounded-xl border border-stroke-subtle bg-surface-elevated shadow-[var(--shadow-xl)] animate-slide-up duration-200"
         role="dialog"
         aria-labelledby={TITLE_ID}
       >
-        <div className="p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <h3 id={TITLE_ID} className="text-sm font-semibold text-content">
-              {t('binDesigner.chooser.title')}
-            </h3>
-            <IconButton
+        <div className="flex items-center justify-between gap-2 py-3 pl-5 pr-3">
+          <h3 id={TITLE_ID} className="text-base font-semibold text-content">
+            {t('binDesigner.chooser.title')}
+          </h3>
+          <IconButton
+            variant="ghost"
+            size="sm"
+            aria-label={t('common.close')}
+            onClick={() => onChoose('dismissed')}
+          >
+            <XIcon size="sm" />
+          </IconButton>
+        </div>
+        <div className="space-y-2 px-3">
+          {CHOICES.map(({ value, labelKey, icon }, i) => (
+            <Button
+              key={value}
+              ref={i === 0 ? firstChoiceRef : undefined}
+              type="button"
               variant="ghost"
-              size="sm"
-              aria-label={t('common.close')}
-              onClick={() => onChoose('dismissed')}
+              fullWidth
+              onClick={() => onChoose(value)}
+              className="group flex items-center justify-start gap-3 rounded-lg border border-stroke-subtle bg-surface-secondary p-2.5 text-left transition-colors hover:border-accent/40 hover:bg-accent/5"
             >
-              <XIcon size="xs" />
-            </IconButton>
-          </div>
-          <div className="space-y-2">
-            {CHOICES.map(({ value, labelKey }, i) => (
-              <Button
-                key={value}
-                ref={i === 0 ? firstChoiceRef : undefined}
-                type="button"
-                variant="secondary"
-                fullWidth
-                onClick={() => onChoose(value)}
-                className="justify-start px-3 py-2 text-xs"
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent transition-transform group-hover:scale-105">
+                {icon}
+              </span>
+              <span className="min-w-0 flex-1 text-sm font-medium text-content">{t(labelKey)}</span>
+              <svg
+                className="h-4 w-4 shrink-0 text-content-tertiary transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
               >
-                {t(labelKey)}
-              </Button>
-            ))}
-          </div>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d={ICON_PATHS.chevronRight[0]}
+                />
+              </svg>
+            </Button>
+          ))}
+        </div>
+        <div className="flex justify-center px-3 pb-3 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onChoose('explore')}
+            className="text-xs text-content-secondary hover:text-content"
+          >
+            {t('binDesigner.chooser.explore')}
+          </Button>
         </div>
       </div>
     </div>
