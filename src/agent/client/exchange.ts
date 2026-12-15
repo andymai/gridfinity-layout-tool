@@ -8,6 +8,7 @@ import type {
   BrowserCall,
   CallResult,
   AskPhoto,
+  Door,
   Exchange,
   NoticeCode,
   PreparedCall,
@@ -16,6 +17,21 @@ import type {
   SessionState,
   Step,
 } from './sessionTypes';
+
+/** Every op names the door, so the door's own switch covers feedback too. */
+export function poster(
+  endpoint: string,
+  door: Door | undefined
+): (body: Record<string, unknown>, signal?: AbortSignal) => Promise<Response> {
+  const named = door === 'app' ? { door: 'app' } : {};
+  return (body, signal) =>
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, ...named }),
+      signal,
+    });
+}
 
 export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
 

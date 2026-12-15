@@ -277,6 +277,28 @@ describe('Ask AI traces', () => {
     expect(bodies[0]?.properties).not.toHaveProperty('docs_ask_turns_dropped');
   });
 
+  it("adds the panel's facts to the span and the trace, and no fact field without them", () => {
+    const client = { load: 'load-0001', shown: 3, stored: 0 };
+    sendAskTrace({ ...trace, chat: { sent: 0, dropped: 0, client } });
+    sendAskTrace({
+      ...trace,
+      chat: { sent: 0, dropped: 0, client: { ...client, retry: true } },
+      waitsFor: ['read_my_layout'],
+    });
+    const [, finished, , waiting] = bodies;
+    expect(finished?.properties).toMatchObject({
+      docs_ask_page_load: 'load-0001',
+      docs_ask_retry: false,
+      docs_ask_answers_shown: 3,
+      docs_ask_answers_stored: 0,
+    });
+    expect(waiting?.properties).toMatchObject({ docs_ask_retry: true });
+    bodies.length = 0;
+    sendAskTrace(trace);
+    expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_page_load');
+    expect(bodies.at(-1)?.properties).not.toHaveProperty('docs_ask_retry');
+  });
+
   it('adds the totals and the lists of the earlier requests to the trace', () => {
     sendAskTrace({
       ...trace,

@@ -71,6 +71,7 @@ export {
   FEEDBACK_NOTE_MAX,
   FEEDBACK_REASONS,
   askCommand,
+  askFactsSchema,
   checkLayoutData,
   planDrawersData,
   planDrawersInput,
@@ -231,6 +232,7 @@ export type {
   ReadMyLayoutData,
   ReaderToolName,
   FeedbackDetail,
+  AskFacts,
   ToolContext,
   ToolOutput,
 } from './_generated/server.js';

@@ -240,4 +240,6 @@ export { baseplateSetupData, baseplateSetupInput } from './contract/baseplateSet
 export type { BaseplateSetupData, BaseplateSetupInput } from './contract/baseplateSetup';
 export { runBaseplateSetup } from './tools/baseplateSetup';
 export { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS } from './contract/feedback';
+export { askFactsSchema } from './contract/askFacts';
+export type { AskFacts } from './contract/askFacts';
 export type { FeedbackDetail, FeedbackReason } from './contract/feedback';

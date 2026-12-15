@@ -7,6 +7,7 @@ import {
   rebuildMessages,
   summaryMessages,
 } from './history.js';
+import type { AskFacts } from '../agent/index.js';
 import type { ChatSummary, CheckedChain, StoredTurn } from './history.js';
 import { appOrigin } from './origin.js';
 import { chatSize, requestTokens } from './size.js';
@@ -81,8 +82,20 @@ export function signedTokens(
   return (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;
 }
 
-export const sentCount = (summary: ChatSummary | undefined, turns: readonly StoredTurn[]): number =>
-  turns.length + (summary ? 1 : 0);
+/** What the panel sent: its summary and turns before the server verified them, and its facts for the trace. */
+export interface PanelSent {
+  readonly sent: number;
+  readonly client?: AskFacts;
+}
+
+export const panelSent = (data: {
+  readonly summary?: ChatSummary | undefined;
+  readonly turns: readonly StoredTurn[];
+  readonly client?: AskFacts | undefined;
+}): PanelSent => ({
+  sent: data.turns.length + (data.summary ? 1 : 0),
+  ...(data.client ? { client: data.client } : {}),
+});
 
 /**
  * The chat that a request carries, checked, rebuilt and measured. A part that
