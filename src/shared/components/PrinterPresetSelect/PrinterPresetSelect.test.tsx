@@ -33,8 +33,17 @@ const uniqueSquare = requirePreset(
 const rectangular = requirePreset((p) => p.widthMm !== p.depthMm);
 const shared = requirePreset((p) => (presetsBySize().get(sizeKey(p))?.length ?? 0) > 1);
 
-function selectEl(): HTMLSelectElement {
-  return screen.getByRole<HTMLSelectElement>('combobox');
+const nameOf = (preset: PrinterBedPreset): string => `${preset.brand} ${preset.model}`;
+const hintOf = (preset: PrinterBedPreset): string => `${preset.widthMm} × ${preset.depthMm}`;
+
+function field(): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>('combobox');
+}
+
+function choose(preset: PrinterBedPreset): void {
+  fireEvent.focus(field());
+  fireEvent.click(screen.getByRole('option', { name: `${nameOf(preset)}${hintOf(preset)}` }));
+  fireEvent.blur(field());
 }
 
 describe('PrinterPresetSelect', () => {
@@ -45,20 +54,35 @@ describe('PrinterPresetSelect', () => {
   it('sends only the width for a square printer', () => {
     const onChange = vi.fn();
     render(<PrinterPresetSelect width={999} depth={999} onChange={onChange} surface="sidebar" />);
-    fireEvent.change(selectEl(), { target: { value: uniqueSquare.id } });
+    choose(uniqueSquare);
     expect(onChange).toHaveBeenCalledWith(uniqueSquare.widthMm, undefined);
   });
 
   it('sends width and depth for a rectangular printer', () => {
     const onChange = vi.fn();
     render(<PrinterPresetSelect width={999} depth={999} onChange={onChange} surface="sidebar" />);
-    fireEvent.change(selectEl(), { target: { value: rectangular.id } });
+    choose(rectangular);
     expect(onChange).toHaveBeenCalledWith(rectangular.widthMm, rectangular.depthMm);
+  });
+
+  it('picks the highlighted printer with the arrow key and Enter', () => {
+    const onChange = vi.fn();
+    render(<PrinterPresetSelect width={999} depth={999} onChange={onChange} surface="sidebar" />);
+    fireEvent.focus(field());
+    fireEvent.change(field(), { target: { value: 'x2d' } });
+    fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith(256, undefined);
+    expect(trackEvent).toHaveBeenCalledWith('printer_preset_selected', {
+      printer: 'bambu-x2d',
+      surface: 'sidebar',
+    });
   });
 
   it('shows the placeholder when no printer has the bed size', () => {
     render(<PrinterPresetSelect width={999} depth={999} onChange={vi.fn()} surface="sidebar" />);
-    expect(selectEl().value).toBe('');
+    expect(field()).toHaveValue('');
+    expect(field()).toHaveAttribute('placeholder', 'Choose your printer');
   });
 
   it('names the printer when only one has the bed size', () => {
@@ -70,7 +94,7 @@ describe('PrinterPresetSelect', () => {
         surface="sidebar"
       />
     );
-    expect(selectEl().value).toBe(uniqueSquare.id);
+    expect(field()).toHaveValue(nameOf(uniqueSquare));
   });
 
   it('keeps the placeholder for a shared bed size until a printer is picked', () => {
@@ -82,9 +106,9 @@ describe('PrinterPresetSelect', () => {
         surface="baseplate"
       />
     );
-    expect(selectEl().value).toBe('');
+    expect(field()).toHaveValue('');
 
-    fireEvent.change(selectEl(), { target: { value: shared.id } });
+    choose(shared);
     rerender(
       <PrinterPresetSelect
         width={shared.widthMm}
@@ -93,7 +117,7 @@ describe('PrinterPresetSelect', () => {
         surface="baseplate"
       />
     );
-    expect(selectEl().value).toBe(shared.id);
+    expect(field()).toHaveValue(nameOf(shared));
   });
 
   it('drops the picked printer once the bed size no longer matches it', () => {
@@ -105,11 +129,11 @@ describe('PrinterPresetSelect', () => {
         surface="baseplate"
       />
     );
-    fireEvent.change(selectEl(), { target: { value: shared.id } });
+    choose(shared);
     rerender(
       <PrinterPresetSelect width={999} depth={999} onChange={vi.fn()} surface="baseplate" />
     );
-    expect(selectEl().value).toBe('');
+    expect(field()).toHaveValue('');
   });
 
   it('names the brand and the model in each option', () => {
@@ -122,22 +146,77 @@ describe('PrinterPresetSelect', () => {
         surface="baseplate"
       />
     );
-    const options = Array.from(selectEl().options);
-    expect(options.find((option) => option.value === 'bambu-p1s')?.textContent).toBe(
-      'Bambu Lab P1S'
-    );
-    for (const preset of PRINTER_BED_PRESETS) {
-      const option = options.find((o) => o.value === preset.id);
-      expect(option?.textContent?.startsWith(`${preset.brand} `)).toBe(true);
-    }
+    fireEvent.focus(field());
+    const labels = screen
+      .getAllByRole('option')
+      .map((option) => option.firstElementChild?.textContent ?? '');
+    expect(labels).toHaveLength(PRINTER_BED_PRESETS.length);
+    expect(labels).toContain('Bambu Lab P1S');
+    PRINTER_BED_PRESETS.forEach((preset, index) => {
+      expect(labels[index]).toBe(nameOf(preset));
+      expect(labels[index]?.startsWith(`${preset.brand} `)).toBe(true);
+    });
 
-    fireEvent.change(selectEl(), { target: { value: 'bambu-p1s' } });
-    expect(selectEl().selectedOptions[0]?.textContent).toBe('Bambu Lab P1S');
+    choose(p1s);
+    expect(field()).toHaveValue('Bambu Lab P1S');
+  });
+
+  it('shows the bed size of each printer next to its name', () => {
+    render(<PrinterPresetSelect width={999} depth={999} onChange={vi.fn()} surface="baseplate" />);
+    fireEvent.focus(field());
+    const hints = screen
+      .getAllByRole('option')
+      .map((option) => option.lastElementChild?.textContent ?? '');
+    expect(hints).toEqual(PRINTER_BED_PRESETS.map(hintOf));
+  });
+
+  it('narrows the list to the printers that match the typed text', () => {
+    render(<PrinterPresetSelect width={999} depth={999} onChange={vi.fn()} surface="baseplate" />);
+    fireEvent.focus(field());
+    fireEvent.change(field(), { target: { value: 'x2d' } });
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]?.firstElementChild?.textContent).toBe('Bambu Lab X2D');
+  });
+
+  it('keeps the bed size and the shown printer when the reader leaves without a pick', () => {
+    const onChange = vi.fn();
+    render(
+      <PrinterPresetSelect
+        width={uniqueSquare.widthMm}
+        depth={uniqueSquare.depthMm}
+        onChange={onChange}
+        surface="baseplate"
+      />
+    );
+    fireEvent.focus(field());
+    fireEvent.change(field(), { target: { value: 'snap' } });
+    fireEvent.keyDown(field(), { key: 'Escape' });
+    fireEvent.blur(field());
+    expect(onChange).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+    expect(field()).toHaveValue(nameOf(uniqueSquare));
+  });
+
+  it('passes its id to the field, so a label can name it', () => {
+    render(
+      <>
+        <label htmlFor="printerPreset">Printer</label>
+        <PrinterPresetSelect
+          id="printerPreset"
+          width={999}
+          depth={999}
+          onChange={vi.fn()}
+          surface="sidebar"
+        />
+      </>
+    );
+    expect(screen.getByLabelText('Printer')).toBe(field());
   });
 
   it('records which printer was picked and where', () => {
     render(<PrinterPresetSelect width={999} depth={999} onChange={vi.fn()} surface="baseplate" />);
-    fireEvent.change(selectEl(), { target: { value: rectangular.id } });
+    choose(rectangular);
     expect(trackEvent).toHaveBeenCalledWith('printer_preset_selected', {
       printer: rectangular.id,
       surface: 'baseplate',
