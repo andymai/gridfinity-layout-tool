@@ -1,10 +1,15 @@
 import { FONT, planMapView } from '@/shared/plan/planMapView';
 import type { PlanView } from '@/agent/contract';
+import type { BinCellMask } from '@/core/types';
 import { cn } from '@/design-system';
 
 export interface AskAiDrawerMapProps {
   readonly grid: PlanView['grid'];
-  readonly bins: readonly (PlanView['bins'][number] & { readonly changed?: boolean })[];
+  readonly bins: readonly (PlanView['bins'][number] & {
+    readonly changed?: boolean;
+    readonly cellMask?: BinCellMask;
+    readonly halfTurned?: boolean;
+  })[];
   /** Read by a screen reader in place of the drawing. */
   readonly label: string;
   /**
@@ -66,29 +71,49 @@ export function AskAiDrawerMap({
       {map.bins.map((bin) => {
         const changed = bins[bin.key]?.changed === true;
         const plan = tone === 'plan';
+        const fill = plan || (tone === 'mini' && changed) ? bin.color : undefined;
+        const outlined = changed && tone !== 'mini';
         return (
           <g key={bin.key} opacity={bin.upper ? 0.75 : 1}>
-            <rect
-              x={bin.x + 1}
-              y={bin.y + 1}
-              width={bin.w - 2}
-              height={bin.h - 2}
-              rx={3}
-              fill={plan || (tone === 'mini' && changed) ? bin.color : undefined}
-              className={cn(
-                plan && changed && 'stroke-accent',
-                tone === 'change' &&
-                  (changed ? 'fill-accent-muted stroke-accent' : 'fill-stroke-subtle'),
-                tone === 'mini' && !changed && 'fill-stroke'
-              )}
-              strokeWidth={changed && tone !== 'mini' ? 2 : 0}
-              strokeDasharray={changed && tone !== 'mini' ? '4 2' : undefined}
-            />
+            {bin.shape === undefined ? (
+              <rect
+                x={bin.x + 1}
+                y={bin.y + 1}
+                width={bin.w - 2}
+                height={bin.h - 2}
+                rx={3}
+                fill={fill}
+                className={cn(
+                  plan && changed && 'stroke-accent',
+                  tone === 'change' &&
+                    (changed ? 'fill-accent-muted stroke-accent' : 'fill-stroke-subtle'),
+                  tone === 'mini' && !changed && 'fill-stroke'
+                )}
+                strokeWidth={outlined ? 2 : 0}
+                strokeDasharray={outlined ? '4 2' : undefined}
+              />
+            ) : (
+              // A stroke in the drawer's colour keeps the gap that a rectangle's inset leaves.
+              <path
+                d={bin.shape}
+                fill={fill}
+                className={cn(
+                  plan && changed && 'stroke-accent',
+                  tone === 'change' &&
+                    (changed ? 'fill-accent-muted stroke-accent' : 'fill-stroke-subtle'),
+                  tone === 'mini' && !changed && 'fill-stroke',
+                  !outlined && 'stroke-surface-secondary'
+                )}
+                strokeWidth={2}
+                strokeDasharray={outlined ? '4 2' : undefined}
+                strokeLinejoin="round"
+              />
+            )}
             {tone !== 'mini' &&
               bin.lines.map((line) => (
                 <text
                   key={line.y}
-                  x={bin.x + bin.w / 2}
+                  x={bin.cx}
                   y={line.y}
                   fontSize={FONT}
                   fill={plan ? bin.textColor : undefined}

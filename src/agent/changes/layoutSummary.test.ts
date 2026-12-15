@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import type { DrawerOutline, Layout } from '@/core/types';
-import { gridUnits, mm } from '@/core/types';
+import type { Bin, DrawerOutline, Layout } from '@/core/types';
+import { binId, gridUnits, mm } from '@/core/types';
 import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
-import { createTestLayout } from '@/test/testUtils';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { formatGridShift, gridShiftData } from '../contract/gridShift';
 import { formatMyLayout, myLayoutData } from '../contract/reader';
 import { summarizeLayout } from './layoutSummary';
@@ -143,5 +143,87 @@ describe('summarizeLayout low-profile base', () => {
     const data = summarizeLayout(createTestLayout());
     expect(data).not.toHaveProperty('lowProfileBase');
     expect(formatMyLayout(data)).not.toContain('Low-profile');
+  });
+});
+
+describe('summarizeLayout custom shapes', () => {
+  // A 2x2 L, half-turned: the empty 1x1 unit is at its front left.
+  const cellMask = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+  const layout = createTestLayout({
+    bins: [
+      createTestBin({
+        id: binId('l'),
+        label: 'L',
+        x: gridUnits(2),
+        y: gridUnits(1),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        cellMask,
+        halfTurned: true,
+      }),
+      createTestBin({ id: binId('box'), label: 'Box', x: gridUnits(0), y: gridUnits(0) }),
+    ],
+  });
+
+  it('names the parts that a shaped bin covers, in drawer units, and nothing for a rectangle', () => {
+    const data = myLayoutData.parse(summarizeLayout(layout));
+    const shapedBin = data.bins.find((bin) => bin.id === 'l');
+    const box = data.bins.find((bin) => bin.id === 'box');
+    expect(shapedBin?.shape).toEqual([
+      { x: 3, y: 1, width: 1, depth: 1 },
+      { x: 2, y: 2, width: 2, depth: 1 },
+    ]);
+    expect(box).not.toHaveProperty('shape');
+    expect(formatMyLayout(data)).toContain(
+      'Custom shape: it covers only 1 x 1 at 3,1, 2 x 1 at 2,2. Other bins can stand in the rest of its rectangle.'
+    );
+  });
+
+  it('reads a bin with a damaged shape as a rectangle', () => {
+    const damaged = createTestLayout({
+      bins: [
+        createTestBin({
+          id: binId('bad'),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          cellMask: 'L' as unknown as Bin['cellMask'],
+        }),
+      ],
+    });
+    const data = myLayoutData.parse(summarizeLayout(damaged));
+    expect(data.bins[0]).not.toHaveProperty('shape');
+  });
+
+  it('lists at most the limit of parts, and counts the rest', () => {
+    // A 16x2 comb: eight 1x1 teeth at the back on a 16x1 spine, nine parts.
+    const comb = { cols: 32, rows: 4, cells: [] as (0 | 1)[] };
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 32; c++) comb.cells.push(r < 2 || Math.floor(c / 2) % 2 === 0 ? 1 : 0);
+    }
+    const data = myLayoutData.parse(
+      summarizeLayout(
+        createTestLayout({
+          bins: [
+            createTestBin({
+              id: binId('comb'),
+              width: gridUnits(16),
+              depth: gridUnits(2),
+              cellMask: comb,
+            }),
+          ],
+        })
+      )
+    );
+    expect(data.bins[0].shape).toHaveLength(8);
+    expect(data.bins[0].moreShape).toBe(1);
+    const text = formatMyLayout(data);
+    expect(text).toContain(
+      ', and 1 more part that this read leaves out. Take no cell of its rectangle as free.'
+    );
+    expect(text).not.toContain('Other bins can stand in the rest of its rectangle');
   });
 });

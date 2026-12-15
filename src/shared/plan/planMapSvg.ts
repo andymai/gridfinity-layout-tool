@@ -43,11 +43,15 @@ export function planMapSvg(plan: PlanMapSource): PlanMapSvg {
     const text = bin.lines
       .map(
         (line) =>
-          `<text x="${bin.x + bin.w / 2}" y="${line.y + FONT * 0.35}" fill="${bin.textColor}" stroke="${fill}" stroke-width="2" paint-order="stroke">${escapeXml(line.text)}</text>`
+          `<text x="${bin.cx}" y="${line.y + FONT * 0.35}" fill="${bin.textColor}" stroke="${fill}" stroke-width="2" paint-order="stroke">${escapeXml(line.text)}</text>`
       )
       .join('');
     const outline = bin.upper ? ` stroke="${UPPER_LINE}" stroke-width="1"` : '';
-    return `<g><rect x="${bin.x + 1}" y="${bin.y + 1}" width="${bin.w - 2}" height="${bin.h - 2}" rx="3" fill="${fill}"${outline}/>${text}</g>`;
+    const body =
+      bin.shape === undefined
+        ? `<rect x="${bin.x + 1}" y="${bin.y + 1}" width="${bin.w - 2}" height="${bin.h - 2}" rx="3" fill="${fill}"${outline}/>`
+        : `<path d="${bin.shape}" fill="${fill}"${outline || ` stroke="${SURFACE}" stroke-width="2"`} stroke-linejoin="round"/>`;
+    return `<g>${body}${text}</g>`;
   });
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-2 - left} -2 ${width} ${height}" font-family="${PLAN_MAP_FONT}" font-size="${FONT}" text-anchor="middle">`,

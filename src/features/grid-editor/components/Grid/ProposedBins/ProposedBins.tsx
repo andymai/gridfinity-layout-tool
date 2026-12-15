@@ -10,6 +10,9 @@ import type { ProposedBin } from '@/features/grid-editor/store/proposedBins';
 import { calculateBinLayout } from '../Bin/calculateBinLayout';
 import type { BinLayoutResult } from '../Bin/calculateBinLayout';
 import { calculateBinText } from '../Bin/calculateBinText';
+import { BinShapeFill } from '@/shared/components/BinShapeFill';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+import type { BinShapeOutline } from '@/shared/utils/binShapeOutline';
 
 interface Footprint {
   readonly x: GridUnits;
@@ -17,6 +20,8 @@ interface Footprint {
   readonly width: GridUnits;
   readonly depth: GridUnits;
 }
+
+const VEIL = 'color-mix(in srgb, var(--grid-bg) 78%, transparent)';
 
 interface Frame {
   readonly drawer: Drawer;
@@ -60,34 +65,61 @@ function placed(at: Footprint, frame: Frame): { layout: BinLayoutResult; style: 
   };
 }
 
+function labelArea(bin: ProposedBin, layout: BinLayoutResult, shape: BinShapeOutline | null) {
+  const share = {
+    width: (shape?.content.width ?? 100) / 100,
+    depth: (shape?.content.height ?? 100) / 100,
+  };
+  const width = layout.binPixelWidth * share.width;
+  const height = layout.binPixelHeight * share.depth;
+  return {
+    binPixelWidth: width,
+    binPixelHeight: height,
+    binPixelMin: shape ? Math.min(width, height) : layout.binPixelMin,
+    binWidth: bin.width * share.width,
+    binDepth: bin.depth * share.depth,
+  };
+}
+
 function GhostBin({ bin, frame }: { readonly bin: ProposedBin; readonly frame: Frame }) {
   const { layout, style } = placed(bin, frame);
+  const shape = binShapeOutline(bin);
+  const area = labelArea(bin, layout, shape);
   const text = calculateBinText({
-    binPixelMin: layout.binPixelMin,
-    binPixelWidth: layout.binPixelWidth,
-    binPixelHeight: layout.binPixelHeight,
-    binDepth: bin.depth,
-    binWidth: bin.width,
+    ...area,
     label: bin.label,
     dimensionsText: layout.dimensionsText,
   });
+  // Opaque, so a bin that changes in its place does not show through its ghost.
+  const fill = `color-mix(in srgb, ${bin.color} 38%, var(--grid-cell))`;
   return (
     <div
       data-proposed-bin={bin.id}
       aria-hidden="true"
-      className="flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
+      className="relative flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
       style={{
         ...style,
         zIndex: 45,
-        border: '2px dashed var(--color-accent)',
-        // Opaque, so a bin that changes in its place does not show through its ghost.
-        backgroundColor: `color-mix(in srgb, ${bin.color} 38%, var(--grid-cell))`,
+        ...(shape ? {} : { border: '2px dashed var(--color-accent)', backgroundColor: fill }),
       }}
     >
-      {layout.binPixelMin >= 24 && (
+      {shape && (
+        <BinShapeFill
+          shape={shape}
+          color={fill}
+          stroke="var(--color-accent)"
+          strokeWidth={2}
+          dashed
+          interactive={false}
+        />
+      )}
+      {area.binPixelMin >= 24 && (
         <div
-          className="flex flex-col items-center px-1 text-center font-mono leading-tight whitespace-nowrap text-content select-none"
-          style={{ transform: text.shouldRotate ? 'rotate(-90deg)' : 'none' }}
+          className="flex flex-col items-center justify-center px-1 text-center font-mono leading-tight whitespace-nowrap text-content select-none"
+          style={{
+            ...(shape ? shape.contentBox : {}),
+            transform: text.shouldRotate ? 'rotate(-90deg)' : 'none',
+          }}
         >
           <span
             style={{
@@ -144,19 +176,33 @@ export function ProposedBins({ cellSize, gap }: ProposedBinsProps) {
     <>
       {bins
         .filter((bin) => bin.layerId === activeLayerId && leaves.has(bin.id))
-        .map((bin) => (
-          <div
-            key={`leaving:${bin.id}`}
-            data-proposed-leaving={bin.id}
-            aria-hidden="true"
-            className="motion-safe:animate-fade-in"
-            style={{
-              ...placed(bin, frame).style,
-              zIndex: 44,
-              backgroundColor: 'color-mix(in srgb, var(--grid-bg) 78%, transparent)',
-            }}
-          />
-        ))}
+        .map((bin) => {
+          // A veil over a shape's empty cells would hide the bin that stands there.
+          const shape = binShapeOutline(bin);
+          return (
+            <div
+              key={`leaving:${bin.id}`}
+              data-proposed-leaving={bin.id}
+              aria-hidden="true"
+              className="relative motion-safe:animate-fade-in"
+              style={{
+                ...placed(bin, frame).style,
+                zIndex: 44,
+                ...(shape ? {} : { backgroundColor: VEIL }),
+              }}
+            >
+              {shape && (
+                <BinShapeFill
+                  shape={shape}
+                  color={VEIL}
+                  stroke="transparent"
+                  strokeWidth={0}
+                  interactive={false}
+                />
+              )}
+            </div>
+          );
+        })}
       {proposal.grid === undefined &&
         proposal.bins
           .filter((bin) => bin.layerId === activeLayerId)

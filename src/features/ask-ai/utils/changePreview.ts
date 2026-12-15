@@ -3,7 +3,8 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, BinId, Layout } from '@/core/types';
+import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
+import { placedCellMask } from '@/shared/utils/binShape';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
 
@@ -20,6 +21,8 @@ export interface PreviewBin {
   readonly color: string;
   /** Added or changed by the set. */
   readonly changed: boolean;
+  readonly cellMask?: BinCellMask;
+  readonly halfTurned?: boolean;
 }
 
 export type ChangePreview =
@@ -223,6 +226,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
   }
 }
 
+const shapeOf = (bin: Bin): string | null => placedCellMask(bin)?.cells.join('') ?? null;
+
 // What the card outlines: a set that clears or replaces the items, or that
 // links the bin to a design, changes the bin too.
 const placeOf = (bin: Bin): string =>
@@ -237,10 +242,11 @@ const placeOf = (bin: Bin): string =>
     bin.category,
     (bin.items ?? []).map((item) => [item.name, item.qty ?? null, item.note ?? null]),
     bin.linkedDesignId ?? null,
+    shapeOf(bin),
   ]);
 
 const footprintOf = (bin: Bin): string =>
-  JSON.stringify([bin.layerId, bin.x, bin.y, bin.width, bin.depth]);
+  JSON.stringify([bin.layerId, bin.x, bin.y, bin.width, bin.depth, shapeOf(bin)]);
 
 export interface PlaceChanges {
   /** Each bin on a layer that a set adds or changes, as it ends up. */
@@ -326,6 +332,8 @@ export function previewChanges(
         layer: layerOf.get(bin.layerId) ?? 1,
         color: colorOf.get(bin.category) ?? '#94a3b8',
         changed: changed.has(bin.id),
+        ...(bin.cellMask ? { cellMask: bin.cellMask } : {}),
+        ...(bin.halfTurned === true ? { halfTurned: true } : {}),
       })),
     stashed: after.bins.filter((bin) => bin.layerId === STAGING_ID).length,
     after,

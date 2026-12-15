@@ -268,6 +268,28 @@ describe('placeChanges', () => {
     expect(after([pliers, linked])).toEqual({ bins: [linked], leaving: [] });
   });
 
+  it('gives a bin whose shape changes, and marks its place now', () => {
+    // A 2x2 L: its back-right 1x1 unit is empty.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const square = { ...pliers, width: gridUnits(2), depth: gridUnits(2) };
+    const before = createTestLayout({ bins: [square] });
+    const shaped = { ...square, cellMask };
+    expect(placeChanges(before, createTestLayout({ bins: [shaped] }))).toEqual({
+      bins: [shaped],
+      leaving: [pliers.id],
+    });
+    const turned = { ...shaped, halfTurned: true };
+    const fromShaped = createTestLayout({ bins: [shaped] });
+    expect(placeChanges(fromShaped, createTestLayout({ bins: [turned] }))).toEqual({
+      bins: [turned],
+      leaving: [pliers.id],
+    });
+  });
+
   it('marks a deleted bin and a stashed bin, and gives no bin for either', () => {
     expect(after([glue])).toEqual({ bins: [], leaving: [pliers.id] });
     const stashed = { ...glue, layerId: STAGING_ID };

@@ -41,6 +41,8 @@ function proposalOf(data: ChangeCallData): ProposedBins | null {
       depth: bin.depth,
       label: bin.label,
       color: colors.get(bin.category) ?? DEFAULT_CATEGORY_COLOR,
+      ...(bin.cellMask ? { cellMask: bin.cellMask } : {}),
+      ...(bin.halfTurned === true ? { halfTurned: true } : {}),
     })),
     leaving,
   };

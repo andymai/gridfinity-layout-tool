@@ -1,5 +1,6 @@
 import { STAGING_ID } from '@/core/constants';
-import type { Layout, StoredBaseplateParams } from '@/core/types';
+import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
+import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { createFootprintCellSet } from '@/shared/utils/fill';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
@@ -23,6 +24,17 @@ function freeCellsOnFirstLayer(layout: Layout): number {
   const cells = Math.round(layout.drawer.width * 2) * Math.round(layout.drawer.depth * 2);
   const taken = createFootprintCellSet(layout.bins, first.id, layout, 0.5).size;
   return Math.max(0, cells - taken) / 4;
+}
+
+function shapeOf(bin: Bin): Pick<MyLayoutData['bins'][number], 'shape' | 'moreShape'> {
+  if (!isShapedFootprint(bin)) return {};
+  const parts = footprintRects(bin);
+  const shape = parts.slice(0, READER_LIMITS.SHAPE_PARTS);
+  const more = parts.length - shape.length;
+  return {
+    shape: shape.map(({ x, y, width, depth }) => ({ x, y, width, depth })),
+    ...(more > 0 ? { moreShape: more } : {}),
+  };
 }
 
 const encoder = new TextEncoder();
@@ -175,6 +187,7 @@ export function summarizeLayout(
         items: items.slice(0, READER_LIMITS.ITEMS_PER_BIN).map((item) => clip(item.name, 48)),
         moreItems: Math.max(0, items.length - READER_LIMITS.ITEMS_PER_BIN),
         ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
+        ...shapeOf(bin),
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),

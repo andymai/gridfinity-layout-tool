@@ -1,3 +1,6 @@
+import type { BinCellMask } from '@/core/types';
+import { binShapeOutline } from '@/shared/utils/binShapeOutline';
+
 export interface PlanMapSource {
   readonly grid: { readonly width: number; readonly depth: number };
   readonly bins: readonly {
@@ -8,6 +11,8 @@ export interface PlanMapSource {
     readonly depth: number;
     readonly layer: number;
     readonly color: string;
+    readonly cellMask?: BinCellMask;
+    readonly halfTurned?: boolean;
   }[];
 }
 
@@ -34,6 +39,10 @@ export interface MapBin {
   readonly h: number;
   readonly color: string;
   readonly upper: boolean;
+  /** The outline of a custom shape, in map units. */
+  readonly shape?: string;
+  /** The middle of the label: the bin's, or that of the largest rectangle of its shape. */
+  readonly cx: number;
   readonly lines: readonly MapLine[];
   readonly textColor: string;
 }
@@ -90,6 +99,14 @@ export function fitLines(label: string, chars: number, rows: number): string[] {
   return one === '' ? [] : [one];
 }
 
+// An outline in grid units from the bin's back-left corner, moved to the bin in the map.
+const inMap = (path: string, x: number, y: number): string =>
+  path.replace(
+    /([ML])([\d.]+) ([\d.]+)/g,
+    (_, command: string, px: string, py: string) =>
+      `${command}${x + Number(px) * CELL} ${y + Number(py) * CELL}`
+  );
+
 // The grid's origin is the front-left corner, so the front of the drawer is at
 // the bottom of the map, as in the layout editor. Lines sit on whole units from
 // that corner, so a half unit shows at the back and the right.
@@ -104,10 +121,14 @@ export function planMapView(
     .map((bin, key) => ({ bin, key }))
     .sort((a, b) => a.bin.layer - b.bin.layer || a.key - b.key)
     .map(({ bin, key }) => {
-      const chars = Math.max(0, Math.floor((bin.width * CELL - 4) / (FONT * 0.55)));
-      const rows = Math.max(1, Math.min(MAX_LINES, Math.floor((bin.depth * CELL - 6) / LINE)));
+      const outline = binShapeOutline({ ...bin, x: 0, y: 0 });
+      const area = outline?.content ?? { left: 0, top: 0, width: 100, height: 100 };
+      const w = (bin.width * area.width) / 100;
+      const d = (bin.depth * area.height) / 100;
+      const chars = Math.max(0, Math.floor((w * CELL - 4) / (FONT * 0.55)));
+      const rows = Math.max(1, Math.min(MAX_LINES, Math.floor((d * CELL - 6) / LINE)));
       const texts = fitLines(bin.label, chars, rows).filter(canDraw);
-      return { bin, key, chars, texts, name: wordsOf(bin.label).join(' ') };
+      return { bin, key, outline, area, chars, texts, name: wordsOf(bin.label).join(' ') };
     });
   const namesOf = new Map<string, Set<string>>();
   for (const { texts, name } of labeled) {
@@ -119,26 +140,31 @@ export function planMapView(
     height: depth * CELL,
     columns: inside(width).map((x) => x * CELL),
     rows: inside(depth).map((y) => (depth - y) * CELL),
-    bins: labeled.map(({ bin, key, chars, texts, name }) => {
+    bins: labeled.map(({ bin, key, outline, area, chars, texts, name }) => {
       const shown = texts.join(' ');
       // A first word alone can be the whole name of another bin, so the two would read as one thing.
       const clash = shown !== name && (namesOf.get(shown)?.size ?? 0) > 1;
       const kept = clash
         ? [cut(name, chars)].filter((text) => text !== '' && canDraw(text))
         : texts;
+      const x = bin.x * CELL;
       const y = (depth - bin.y - bin.depth) * CELL;
+      const w = bin.width * CELL;
       const h = bin.depth * CELL;
+      const middle = y + (h * (area.top + area.height / 2)) / 100;
       return {
         key,
-        x: bin.x * CELL,
+        x,
         y,
-        w: bin.width * CELL,
+        w,
         h,
         color: bin.color,
         upper: bin.layer > 1,
+        ...(outline ? { shape: inMap(outline.path, x, y) } : {}),
+        cx: x + (w * (area.left + area.width / 2)) / 100,
         lines: kept.map((text, i) => ({
           text,
-          y: y + h / 2 + (i - (kept.length - 1) / 2) * LINE,
+          y: middle + (i - (kept.length - 1) / 2) * LINE,
         })),
         textColor: labelColor(bin.color),
       };
