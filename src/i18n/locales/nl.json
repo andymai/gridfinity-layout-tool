@@ -3535,6 +3535,7 @@
   "designLinking.tray.empty": "Ontwerp een eigen bak, dan verschijnt hij hier.",
   "designLinking.tray.noMatch": "Geen ontwerp past bij \"{query}\".",
   "designLinking.tray.loadFailed": "Je ontwerpen konden niet laden.",
+  "designLinking.tray.browseCommunity": "Communityontwerpen bekijken",
   "designLinking.tray.noRoom": "Geen vrije plek voor \"{name}\" op deze laag.",
   "designLinking.designerUpdated.title": "Ontwerper bijgewerkt",
   "designLinking.inspector.clickToEdit": "Klik om te openen in designer",

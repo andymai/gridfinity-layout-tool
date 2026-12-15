@@ -3649,6 +3649,7 @@
   "designLinking.tray.empty": "Zaprojektuj własny bin, a pojawi się tutaj.",
   "designLinking.tray.noMatch": "Żaden projekt nie pasuje do \"{query}\".",
   "designLinking.tray.loadFailed": "Nie udało się wczytać twoich projektów.",
+  "designLinking.tray.browseCommunity": "Przeglądaj projekty społeczności",
   "designLinking.tray.noRoom": "Na tej warstwie nie ma wolnego miejsca dla \"{name}\".",
   "designLinking.designerUpdated.title": "Kreator zaktualizowany",
   "designLinking.inspector.clickToEdit": "Kliknij, aby otworzyć w kreatorze",

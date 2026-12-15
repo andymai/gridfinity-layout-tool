@@ -3535,6 +3535,7 @@
   "designLinking.tray.empty": "Designa en egen låda så visas den här.",
   "designLinking.tray.noMatch": "Ingen design matchar \"{query}\".",
   "designLinking.tray.loadFailed": "Dina designer kunde inte läsas in.",
+  "designLinking.tray.browseCommunity": "Bläddra bland communityns designer",
   "designLinking.tray.noRoom": "Ingen ledig plats för \"{name}\" på det här lagret.",
   "designLinking.designerUpdated.title": "Designern uppdaterad",
   "designLinking.inspector.clickToEdit": "Klicka för att öppna i designern",

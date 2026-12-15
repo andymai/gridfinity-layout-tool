@@ -5375,6 +5375,7 @@
   "designLinking.tray.empty": "შექმენით საკუთარი ყუთის დიზაინი და ის აქ გამოჩნდება.",
   "designLinking.tray.noMatch": "\"{query}\"-ს არცერთი დიზაინი არ ემთხვევა.",
   "designLinking.tray.loadFailed": "თქვენი დიზაინების ჩატვირთვა ვერ მოხერხდა.",
+  "designLinking.tray.browseCommunity": "საზოგადოების დიზაინების დათვალიერება",
   "designLinking.tray.noRoom": "ამ ფენაზე \"{name}\"-ისთვის თავისუფალი ადგილი არ არის.",
   "designLinking.designerUpdated.title": "დიზაინერი განახლდა",
   "designLinking.designerUpdated.description": "დიზაინერში „{name}“-ის ზომები ყუთის ახალ ზომას შეუსაბამდა. ცვლილებების გადახედვა დიზაინერში შეგიძლიათ.",

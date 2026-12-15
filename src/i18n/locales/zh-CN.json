@@ -3478,6 +3478,7 @@
   "designLinking.tray.empty": "设计一个自定义收纳盒，它就会显示在这里。",
   "designLinking.tray.noMatch": "没有与\"{query}\"匹配的设计。",
   "designLinking.tray.loadFailed": "无法加载你的设计。",
+  "designLinking.tray.browseCommunity": "浏览社区设计",
   "designLinking.tray.noRoom": "此图层上没有放置\"{name}\"的空位。",
   "designLinking.designerUpdated.title": "设计器已更新",
   "designLinking.inspector.clickToEdit": "点击以在设计器中打开",

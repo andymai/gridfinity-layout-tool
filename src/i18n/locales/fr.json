@@ -3535,6 +3535,7 @@
   "designLinking.tray.empty": "Concevez un bac sur mesure et il apparaîtra ici.",
   "designLinking.tray.noMatch": "Aucun design ne correspond à \"{query}\".",
   "designLinking.tray.loadFailed": "Vos designs n'ont pas pu se charger.",
+  "designLinking.tray.browseCommunity": "Parcourir les designs de la communauté",
   "designLinking.tray.noRoom": "Aucune place libre pour \"{name}\" sur ce niveau.",
   "designLinking.designerUpdated.title": "Concepteur mis à jour",
   "designLinking.inspector.clickToEdit": "Cliquer pour ouvrir dans le designer",
