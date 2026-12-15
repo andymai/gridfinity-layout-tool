@@ -32,11 +32,17 @@ import { useCommunityPublishLifecycle } from '@/features/bin-designer/hooks/useC
 import { useDesignerFirstRun } from '@/features/bin-designer/hooks/useDesignerFirstRun';
 import { useFirstVisitChooser } from '@/features/bin-designer/hooks/useFirstVisitChooser';
 import { clearDesignPreview } from '@/features/bin-designer/utils/designPreview';
+import { startCutoutEditor } from '@/features/bin-designer/utils/startScan';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { trackEvent } from '@/shared/analytics/posthog';
+import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
+import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { DesignerHeader } from './DesignerHeader';
 import { DesignerQuickstartCard } from './DesignerQuickstartCard';
+import { FirstVisitChooser } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
+import type { FirstVisitChoice } from '@/features/bin-designer/components/DesignerPage/FirstVisitChooser';
 import { DesignerMainContent } from './DesignerMainContent';
 import { MobileTitleBar } from './MobileTitleBar';
 import { ShareLoadingBanner } from './ShareLoadingBanner';
@@ -118,17 +124,44 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   const fractionalEdge = useFractionalEdgeMismatch();
 
   const { shouldShowQuickstart, markQuickstartSeen } = useDesignerFirstRun();
-  const { arm: chooserArm } = useFirstVisitChooser();
+  const { arm: chooserArm, markChooserSeen } = useFirstVisitChooser();
+  const showChooser = chooserArm === 'chooser' && !isMobile;
   const hasEdited = useDesignerStore((s) => s.history.past.length > 0);
+  const { navigateToPlanner } = useDesignerRouting();
+  const { navigateToBaseplate } = useBaseplateRouting();
 
-  // First edit is proof the user doesn't need orientation anymore. Mobile
-  // never renders the card, so edits there must not consume the flag or
-  // emit a dismissal for UI that was never shown.
+  const handleChoose = useCallback(
+    (choice: FirstVisitChoice) => {
+      markChooserSeen();
+      trackEvent('first_visit_choice', { choice });
+      switch (choice) {
+        case 'layout':
+          navigateToPlanner();
+          break;
+        case 'baseplate':
+          navigateToBaseplate();
+          break;
+        case 'pockets':
+          markQuickstartSeen('chooser');
+          startCutoutEditor();
+          break;
+        case 'edited':
+          markQuickstartSeen('chooser');
+          break;
+        case 'bin':
+        case 'explore':
+        case 'dismissed':
+          break;
+      }
+    },
+    [markChooserSeen, markQuickstartSeen, navigateToPlanner, navigateToBaseplate]
+  );
+
   useEffect(() => {
-    if (shouldShowQuickstart && hasEdited && !isMobile) {
-      markQuickstartSeen('first_edit');
-    }
-  }, [shouldShowQuickstart, hasEdited, isMobile, markQuickstartSeen]);
+    if (!hasEdited || isMobile) return;
+    if (showChooser) handleChoose('edited');
+    else if (shouldShowQuickstart) markQuickstartSeen('first_edit');
+  }, [shouldShowQuickstart, hasEdited, isMobile, showChooser, handleChoose, markQuickstartSeen]);
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-surface">
@@ -168,6 +201,8 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
         cutoutEditorOpen={cutoutEditorOpen}
         bentoWorkspaceOpen={bentoWorkspaceOpen}
       />
+
+      {showChooser && <FirstVisitChooser onChoose={handleChoose} />}
 
       {/* First-run orientation card (desktop/tablet — mobile has no room for it) */}
       {shouldShowQuickstart && !isMobile && (chooserArm === 'none' || chooserArm === 'control') && (

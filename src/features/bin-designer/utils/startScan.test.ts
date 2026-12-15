@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { canStartScan, selectCanStartScan, startScan, startToolSet } from './startScan';
+import {
+  canStartScan,
+  selectCanStartScan,
+  startCutoutEditor,
+  startScan,
+  startToolSet,
+} from '@/features/bin-designer/utils/startScan';
 
 describe('startScan', () => {
   beforeEach(() => {
@@ -115,5 +121,22 @@ describe('startToolSet', () => {
     expect(s.ui.cutoutEditorOpen).toBe(true);
     expect(s.ui.cutoutTarget).toBe('bin');
     expect(s.ui.toolSetDialog).toEqual({ setId: null });
+  });
+});
+
+describe('startCutoutEditor', () => {
+  beforeEach(() => {
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  it('switches a divided bin to Custom Cutouts and opens the editor on the bin', () => {
+    startCutoutEditor();
+    const s = useDesignerStore.getState();
+    expect(s.params.style).toBe('solid');
+    expect(s.params.base.solid).toBe(true);
+    expect(s.ui.interiorCard).toBe('solid');
+    expect(s.ui.cutoutEditorOpen).toBe(true);
+    expect(s.ui.cutoutTarget).toBe('bin');
+    expect(s.ui.scanDialogSource).toBeNull();
   });
 });
