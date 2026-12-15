@@ -32,7 +32,7 @@ import { useCommunityPublishLifecycle } from '@/features/bin-designer/hooks/useC
 import { useDesignerFirstRun } from '@/features/bin-designer/hooks/useDesignerFirstRun';
 import { useFirstVisitChooser } from '@/features/bin-designer/hooks/useFirstVisitChooser';
 import { clearDesignPreview } from '@/features/bin-designer/utils/designPreview';
-import { startCutoutEditor } from '@/features/bin-designer/utils/startScan';
+import { sendChooserToSwitcher } from '@/features/bin-designer/components/DesignerPage/chooserFlight';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
@@ -134,6 +134,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   const handleChoose = useCallback(
     (choice: FirstVisitChoice) => {
+      sendChooserToSwitcher(choice);
       markChooserSeen();
       trackEvent('first_visit_choice', { choice });
       switch (choice) {
@@ -142,10 +143,6 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
           break;
         case 'baseplate':
           navigateToBaseplate();
-          break;
-        case 'pockets':
-          markQuickstartSeen('chooser');
-          startCutoutEditor();
           break;
         case 'edited':
           markQuickstartSeen('chooser');

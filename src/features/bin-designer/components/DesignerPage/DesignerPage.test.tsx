@@ -345,21 +345,6 @@ describe('DesignerPage — the first-visit chooser', () => {
     expect(navigateToPlanner).not.toHaveBeenCalled();
   });
 
-  it('"Pockets shaped to my tools" marks the quick-start seen and opens the cutout editor', () => {
-    render(<DesignerPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Pockets shaped to my tools' }));
-    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'pockets' });
-    expect(trackEvent).toHaveBeenCalledWith('designer_quickstart_dismissed', {
-      method: 'chooser',
-    });
-    expect(trackEvent).not.toHaveBeenCalledWith('first_visit_choice', { choice: 'edited' });
-    expect(quickstartSeen()).toBe(true);
-    expect(useDesignerStore.getState().ui.cutoutEditorOpen).toBe(true);
-    expect(screen.getByTestId('cutout-workspace')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: /design a custom bin/i })).not.toBeInTheDocument();
-  });
-
   it('"A custom bin" records the choice and does not navigate', () => {
     render(<DesignerPage />);
     fireEvent.click(screen.getByRole('button', { name: 'A custom bin' }));
@@ -368,6 +353,13 @@ describe('DesignerPage — the first-visit chooser', () => {
     expect(navigateToPlanner).not.toHaveBeenCalled();
     expect(navigateToBaseplate).not.toHaveBeenCalled();
     expect(quickstartSeen()).toBe(false);
+  });
+
+  it('"Nothing yet, I want to explore" points at the tool switcher', () => {
+    render(<DesignerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Nothing yet, I want to explore' }));
+    expect(trackEvent).toHaveBeenCalledWith('first_visit_choice', { choice: 'explore' });
+    expect(screen.getByRole('tablist', { name: 'Active tool' })).toHaveClass('tool-switcher-glow');
   });
 
   it('a first edit while the chooser shows records edited and marks the quick-start seen', () => {

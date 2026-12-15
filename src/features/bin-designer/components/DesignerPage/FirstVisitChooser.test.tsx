@@ -6,20 +6,27 @@ const CHOICES = [
   ['A drawer layout', 'layout'],
   ['A custom bin', 'bin'],
   ['A baseplate', 'baseplate'],
-  ['Pockets shaped to my tools', 'pockets'],
   ['Nothing yet, I want to explore', 'explore'],
 ] as const;
 
 describe('FirstVisitChooser', () => {
-  it('names the dialog by its title and lists the five choices in order', () => {
+  it('names the dialog by its title and lists the four choices in order', () => {
     render(<FirstVisitChooser onChoose={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: 'What did you come here to make?' });
     expect(dialog).not.toHaveAttribute('aria-modal');
     const labels = within(dialog)
       .getAllByRole('button')
-      .map((b) => b.textContent)
-      .filter((text) => text !== '');
+      .filter((b) => b.textContent !== '')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
     expect(labels).toEqual(CHOICES.map(([label]) => label));
+  });
+
+  it('says under the custom bin that tool pockets belong to it', () => {
+    render(<FirstVisitChooser onChoose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'A custom bin' })).toHaveAccessibleDescription(
+      'Dividers, labels, or tool-shaped pockets'
+    );
+    expect(screen.getByRole('button', { name: 'A baseplate' })).not.toHaveAccessibleDescription();
   });
 
   it('starts focus on the first choice', () => {
