@@ -17,8 +17,6 @@ export const PRINTER_BED_PRESETS: readonly PrinterBedPreset[] = [
   { id: 'bambu-p2s', brand: 'Bambu Lab', model: 'P2S', widthMm: 256, depthMm: 256 },
   { id: 'bambu-x1-carbon', brand: 'Bambu Lab', model: 'X1 Carbon', widthMm: 256, depthMm: 256 },
   { id: 'bambu-x2d', brand: 'Bambu Lab', model: 'X2D', widthMm: 256, depthMm: 256 },
-  // H2D and H2C: single-nozzle volume, because a one-material baseplate prints
-  // from one nozzle and the dual-nozzle volume is narrower (300 × 320).
   { id: 'bambu-h2d', brand: 'Bambu Lab', model: 'H2D / H2C', widthMm: 325, depthMm: 320 },
   { id: 'bambu-h2s', brand: 'Bambu Lab', model: 'H2S', widthMm: 340, depthMm: 320 },
   { id: 'prusa-mini-plus', brand: 'Prusa', model: 'MINI+', widthMm: 180, depthMm: 180 },
