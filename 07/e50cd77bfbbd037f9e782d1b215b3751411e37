@@ -1,0 +1,21 @@
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
+  s_c6f74ba3ee2837::t_54ba6295319896 490-501
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
+  s_c6f74ba3ee2837::t_54ba6295319896 92-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "07e50cd77bfbbd037f9e782d1b215b3751411e37",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
