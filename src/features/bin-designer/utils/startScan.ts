@@ -54,11 +54,3 @@ export function startToolSet(): void {
   setInteriorCard('solid');
   openToolSetDialog(null);
 }
-
-export function startCutoutEditor(): void {
-  const { params, setParams, setInteriorCard, setCutoutEditorOpen } = useDesignerStore.getState();
-  const next = asCustomCutouts(params);
-  if (next !== params) setParams(next);
-  setInteriorCard('solid');
-  setCutoutEditorOpen(true);
-}

@@ -1284,6 +1284,29 @@ input[type='range']:hover::-moz-range-thumb {
   border-radius: var(--radius-md);
 }
 
+/* Tool switcher: where the first-visit card lands. The glow holds before it
+   fades, because the eye arrives with the card and not before it. */
+@keyframes tool-switcher-glow {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-accent);
+  }
+  15%,
+  45% {
+    box-shadow:
+      0 0 0 2px var(--color-accent),
+      0 0 14px 2px var(--color-accent-muted);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 14px 2px transparent;
+  }
+}
+
+.tool-switcher-glow {
+  animation: tool-switcher-glow 1.5s ease-out;
+}
+
 /* Ko-fi cup — the wiggle from the official Widget_2 button (storage.ko-fi.com),
    reproduced here because CSP blocks the remote script. The blanket
    prefers-reduced-motion rule below disables it automatically. */
@@ -1347,6 +1370,10 @@ input[type='range']:hover::-moz-range-thumb {
 
   .animate-draw-hint-rect {
     animation: draw-hint-rect 4s ease-in-out infinite !important;
+  }
+
+  .tool-switcher-glow {
+    animation: tool-switcher-glow 1.5s ease-out 1 !important;
   }
 
   .animate-cutout-draw-hint-click {

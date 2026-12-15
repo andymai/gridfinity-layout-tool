@@ -138,6 +138,7 @@ export function ToolSwitcher({
         className="flex whitespace-nowrap rounded-lg bg-surface p-0.5 border border-stroke-subtle"
         role="tablist"
         aria-label={t('toolSwitcher.activeTool')}
+        data-tool-switcher=""
       >
         {TOOLS.map(({ id, labelKey, switchKey, iconPaths }) => (
           <Button
@@ -145,6 +146,7 @@ export function ToolSwitcher({
             variant="ghost"
             role="tab"
             aria-selected={activeTool === id}
+            data-tool={id}
             aria-label={t(labelKey)}
             onClick={() => handleSwitch(id)}
             {...intentFor(id)}
