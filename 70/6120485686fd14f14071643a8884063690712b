@@ -1,0 +1,82 @@
+src/i18n/locales/nb.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
+scripts/i18n-values-allowlist.json
+  s_c6f74ba3ee2837::t_261e50e4fcb160 4
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 4065-4074
+src/features/bin-designer/utils/saveFirstDesign.ts
+  s_c6f74ba3ee2837::t_9ba137b23a1867 1-62,65-75
+  s_c6f74ba3ee2837::t_992fe11360ae37 63-64
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_c6f74ba3ee2837::t_998470d9a3fcec 22,207-208,392
+  s_c6f74ba3ee2837::t_877a319d873653 393
+src/features/bin-designer/hooks/useAddToLayout.ts
+  s_c6f74ba3ee2837::t_37fcf0442deb7f 1-13,15-22,25-33,35,37-50,59-101,111-113,116,121-139,141-143,145-151,156-158
+  s_c6f74ba3ee2837::t_565cb36dbac714 14,23-24,34,36,51-58,106,110,114-115,152-155
+  s_c6f74ba3ee2837::t_d471c3ec5ffc2e 102-105,117-120
+  s_c6f74ba3ee2837::t_6ce0f07221cb84 107-109
+  s_c6f74ba3ee2837::t_3a8d10e966d4d3 140,144
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_abc5e33e7d7816 5100-5109
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2085-2094
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2053-2062
+src/features/bin-designer/components/AddToLayoutButton/index.ts
+  s_c6f74ba3ee2837::t_abc5e33e7d7816 1
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/features/bin-designer/components/AddToLayoutButton/AddToLayoutButton.test.tsx
+  s_c6f74ba3ee2837::t_5faed5bc786f30 1-102,104-106,108,110-111,113-123
+  s_c6f74ba3ee2837::t_6ce0f07221cb84 103,107,109,112
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 1989-1998
+src/features/bin-designer/components/AddToLayoutButton/AddToLayoutButton.tsx
+  s_c6f74ba3ee2837::t_565cb36dbac714 52,99-102
+  s_c6f74ba3ee2837::t_54e2d1f8e4fa01 1-13,15-30,32-51,53-78,80-98,103-111,113-186
+  s_c6f74ba3ee2837::t_e71cb29a91058f 14,31,79,112
+src/features/bin-designer/hooks/useAddToLayout.test.ts
+  s_c6f74ba3ee2837::t_6696fb6c373b5c 1-36,38-41,43-88,91-95,97-209,212-221,223-251
+  s_c6f74ba3ee2837::t_f61d57eefb78bb 96
+  s_c6f74ba3ee2837::t_b502c23a1eb9c4 37,89-90,222
+  s_c6f74ba3ee2837::t_cd6f403b315267 42,210-211
+apps/docs/designer/save-and-reuse.md
+  s_c6f74ba3ee2837::t_6d661cdb1aba55 165-168
+  s_c6f74ba3ee2837::t_6457db50a1ef0a 169
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2085-2094
+src/i18n/locales/es.json
+  s_c6f74ba3ee2837::t_94a072ea7514b5 2021-2030
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.ts
+  s_c6f74ba3ee2837::t_87b360579832a4 16-17,28,129-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "706120485686fd14f14071643a8884063690712b",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
