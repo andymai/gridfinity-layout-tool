@@ -1,0 +1,21 @@
+src/features/generation/README.md
+  s_37d1e98be2413d::t_b673f2aaa7e0be 49
+src/features/generation/worker/generators/captionHosts.ts
+  s_37d1e98be2413d::t_702fc9a454598f 109-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c07abf4a3b2cbd40c6ab88555407271d4d92e63",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
