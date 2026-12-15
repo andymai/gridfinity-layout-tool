@@ -142,6 +142,21 @@ describe('isShapedFootprint', () => {
     expect(isShapedFootprint(at({ cellMask: NOTCHED }))).toBe(true);
     expect(isShapedFootprint(at({ width: 4, cellMask: NOTCHED }))).toBe(false);
   });
+
+  it.each([
+    ['a string', 'L'],
+    ['a count as text', { ...NOTCHED, cols: String(NOTCHED.cols) }],
+    ['cells that are not a list', { ...NOTCHED, cells: '1101' }],
+    ['too few cells', { ...NOTCHED, cells: NOTCHED.cells.slice(1) }],
+    ['a huge grid', { cols: 1e9, rows: 1e9, cells: [] }],
+  ])('treats %s as no shape, in each helper', (_, damaged) => {
+    const bin = at({ cellMask: damaged as unknown as BinCellMask });
+    expect(isShapedFootprint(bin)).toBe(false);
+    expect(footprintRects(bin)).toEqual([
+      { x: bin.x, y: bin.y, width: bin.width, depth: bin.depth },
+    ]);
+    expect(footprintArea(bin)).toBe(bin.width * bin.depth);
+  });
 });
 
 describe('footprintContains', () => {
