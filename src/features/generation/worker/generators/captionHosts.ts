@@ -39,7 +39,6 @@ export function cutoutLabelMode(mode: TextMode): CaptionMode {
   return mode === 'emboss' || mode === 'flat' ? mode : 'engrave';
 }
 
-/** Every caption that a set of cutouts engraves: one per labelled instance. */
 export function labelledCaptions(cutouts: readonly Cutout[]): LabelledInstance[] {
   const out: LabelledInstance[] = [];
   for (const master of cutouts) {
@@ -66,8 +65,6 @@ function fixedSized(style: ResolvedTextStyle): ResolvedTextStyle {
 }
 
 /**
- * A pocket caption in the bin interior, or null when it has no room.
- *
  * An explicit size is a target: the band widens to the interior and skips the
  * repeat's pitch cap, so the caption shrinks only when the bin cannot hold it.
  * Auto-fit keeps the anchor band, capped to the room one copy of a repeat owns.
@@ -104,15 +101,13 @@ export function pocketCaption(
   };
 }
 
-/** The lid's text elements: lid cutouts of the `text` shape that engrave a caption. */
 export function lidTextElements(cutouts: LidCutoutInputs): LabelledInstance[] {
   return labelledCaptions(cutouts.shapes.filter((c) => c.shape === 'text' && c.hidden !== true));
 }
 
 /**
- * A lid text element's caption, or null when it has no room. A text element
- * carries an explicit size, so its box is the room around its center inside
- * the window, never the element's own estimated box.
+ * A text element carries an explicit size, so its box is the room around its
+ * center inside the window, never the element's own estimated box.
  */
 export function lidElementCaption(
   instance: Cutout,

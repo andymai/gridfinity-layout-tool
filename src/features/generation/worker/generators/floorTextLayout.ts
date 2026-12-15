@@ -276,7 +276,6 @@ interface FloorTextStretches {
   readonly rects: readonly WallRect[];
 }
 
-/** The floor caption and every clear stretch of floor it can take. */
 function floorTextStretches(params: BinParams, dim: BinDimensions): FloorTextStretches | null {
   if (!floorTextApplies(params, dim)) return null;
   const text = params.surfaceText?.floorText?.trim() ?? '';
@@ -320,10 +319,6 @@ function floorTextStretches(params: BinParams, dim: BinDimensions): FloorTextStr
   return { text, style, depth, rotation, sideways, rects: maximalClearRects(bounds, obstacles) };
 }
 
-/**
- * Each clear stretch of floor as a host box in the caption's reading frame, or
- * none when the bin cannot carry a floor caption.
- */
 export function floorTextHosts(params: BinParams, dim: BinDimensions): TextHostOptions[] {
   const found = floorTextStretches(params, dim);
   if (!found) return [];

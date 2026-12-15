@@ -22,7 +22,6 @@ import type { LabelPlateBuildOptions } from './labelPlateBuilder';
 import { LABEL_PLATE_V1_CHANNELS, labelPlateTextMode } from '@/shared/constants/labelPlates';
 import { deriveDimensions } from './pipeline/context';
 
-/** The plate options a caption's fit reads. */
 export function plateFitOptions(params: BinParams): LabelPlateBuildOptions {
   return {
     textMode: labelPlateTextMode(params.textDefaults.mode),

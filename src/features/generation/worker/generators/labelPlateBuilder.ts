@@ -168,7 +168,6 @@ export function plateTextFits(spec: LabelPlateSpec, opts: LabelPlateBuildOptions
   return fitTextSize(plateTextHost(spec, opts)) !== null;
 }
 
-/** The box and style a plate's caption is fitted to. */
 export function plateTextHost(spec: LabelPlateSpec, opts: LabelPlateBuildOptions): TextHostOptions {
   return {
     text: spec.text,
