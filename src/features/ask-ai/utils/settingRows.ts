@@ -190,9 +190,7 @@ export function catalogRows(
       const entry = entryOf(path);
       if (entry === undefined) return named(path);
       if (entry.kind !== 'labsFeature') {
-        return (
-          entry.name ?? [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ')
-        );
+        return [...(entry.within ?? []), entry.label].map((key) => t(key)).join(' › ');
       }
       const feature = getFeature(entry.feature);
       return feature === undefined ? named(path) : featureText(feature, t).name;

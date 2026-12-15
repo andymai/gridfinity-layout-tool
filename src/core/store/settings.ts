@@ -20,7 +20,6 @@ import {
 
 // Re-export types and constants for existing consumers
 export type {
-  STLSearchSite,
   BinSortField,
   SortFieldConfig,
   BinListSortOrder,
@@ -30,8 +29,6 @@ export type {
   LabelSheetMode,
 } from './settings.types';
 export {
-  STL_SEARCH_CONSTRAINTS,
-  DEFAULT_STL_SEARCH_SITES,
   DEFAULT_BIN_LIST_SORT_ORDER,
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_SETTINGS,

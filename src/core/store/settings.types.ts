@@ -6,59 +6,6 @@ import type { LengthUnit } from '@/shared/utils/lengthUnit';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 import type { PreviewBackground } from '@/shared/utils/previewBackground';
 
-// STL Search Sites Configuration
-
-/**
- * Configuration for a single STL search site.
- * URL templates support {width} and {depth} placeholders.
- */
-export interface STLSearchSite {
-  id: string;
-  name: string;
-  /** URL template with {width} and {depth} placeholders */
-  urlTemplate: string;
-  /** Whether this site is enabled in the dropdown */
-  enabled: boolean;
-  /** Whether this is a default site (cannot be deleted, only disabled) */
-  isDefault?: boolean;
-}
-
-/**
- * Constraints for STL search sites.
- */
-export const STL_SEARCH_CONSTRAINTS = {
-  MAX_SITES: 5,
-  NAME_MAX_LENGTH: 24,
-  URL_TEMPLATE_MAX_LENGTH: 256,
-} as const;
-
-/**
- * Default STL search sites shipped with the app.
- */
-export const DEFAULT_STL_SEARCH_SITES: STLSearchSite[] = [
-  {
-    id: 'printables',
-    name: 'Printables',
-    urlTemplate: 'https://www.printables.com/search/models?q=gridfinity+{width}x{depth}',
-    enabled: true,
-    isDefault: true,
-  },
-  {
-    id: 'makerworld',
-    name: 'MakerWorld',
-    urlTemplate: 'https://makerworld.com/en/search/models?keyword=gridfinity+{width}x{depth}',
-    enabled: true,
-    isDefault: true,
-  },
-  {
-    id: 'thangs',
-    name: 'Thangs',
-    urlTemplate: 'https://thangs.com/search/gridfinity%20{width}x{depth}',
-    enabled: false,
-    isDefault: true,
-  },
-];
-
 // Bin List Sort Configuration
 
 /**
@@ -225,9 +172,6 @@ export interface UserSettings {
 
   // Print view preferences
   printViewSettings: PrintViewSettings;
-
-  // STL search sites configuration
-  stlSearchSites: STLSearchSite[];
 
   // Privacy settings
   /**
@@ -416,8 +360,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Print view preferences
   printViewSettings: { ...DEFAULT_PRINT_VIEW_SETTINGS },
-
-  stlSearchSites: [...DEFAULT_STL_SEARCH_SITES],
 
   // Privacy - opt-out by default (enabled)
   analyticsEnabled: true,
