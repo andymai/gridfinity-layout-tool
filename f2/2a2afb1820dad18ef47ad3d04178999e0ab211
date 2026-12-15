@@ -1,0 +1,326 @@
+src/core/cqrs/v2/domain/drawer/displacement.test.ts
+  s_c6f74ba3ee2837::t_e7c022ba18a510 38-50
+src/core/cqrs/v2/domain/drawer/displacement.ts
+  s_c6f74ba3ee2837::t_4c00b890d3d70d 16,53-54
+src/core/cqrs/v2/domain/bin/updateBin.ts
+  s_c6f74ba3ee2837::t_7bb9e9a097d19d 29,79,120,253-254
+  s_c6f74ba3ee2837::t_0740e73856bd18 174-175
+  s_c6f74ba3ee2837::t_61a424356dae4d 158-161,169-173
+  s_c6f74ba3ee2837::t_4551162974f658 17,30-31,139-157,162-168,176-181,237-239,257,259
+src/shared/utils/collision.ts
+  s_c6f74ba3ee2837::t_65f273f8b3578f 2,62-65,67-68,70-74
+src/core/cqrs/validation/binCellMask.ts
+  s_c6f74ba3ee2837::t_7bb9e9a097d19d 1-9
+src/shared/utils/drawerMargin.ts
+  s_c6f74ba3ee2837::t_32f2c4e1f7a9c8 30,105,109,220-221,275-276
+  s_c6f74ba3ee2837::t_879390255b71d0 21
+src/shared/utils/validationPlacement.test.ts
+  s_c6f74ba3ee2837::t_8d5c68091f4b08 917,919
+  s_c6f74ba3ee2837::t_e33e92bd90e3b5 832-916,918,920-922
+api/_lib/binFitValidation.test.ts
+  s_c6f74ba3ee2837::t_7f22ed4bc69abe 93-102
+src/core/cqrs/v2/domain/bin/updateBin.test.ts
+  s_c6f74ba3ee2837::t_7f22ed4bc69abe 219-269
+  s_c6f74ba3ee2837::t_4e0b6c83b26d0a 1,412-440,445-471,491-498
+  s_c6f74ba3ee2837::t_67bd52384fc2bb 441-444,484-486
+  s_c6f74ba3ee2837::t_f3d36314a1bfd6 472-483,487-490,499
+  s_c6f74ba3ee2837::t_dfcc5529610680 500-501
+src/shared/utils/validationGuards.ts
+  s_c6f74ba3ee2837::t_e956092bce2fbf 38-39
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_65f273f8b3578f 147-150,173
+  s_c6f74ba3ee2837::t_59027aeb805a51 1-25,27-51,53-55,61,70-99,126-146,151-172,174-181
+  s_c6f74ba3ee2837::t_9baac41a729572 108-117,123-125
+  s_c6f74ba3ee2837::t_ece5c518e56861 118-122
+  s_c6f74ba3ee2837::t_4afbf6258cbd6d 182,193-194,240
+  s_c6f74ba3ee2837::t_b7270dd9973da2 100-104,106-107
+  s_c6f74ba3ee2837::t_4e386f034945be 105
+  s_c6f74ba3ee2837::t_cdbb907b6aa9df 183,187-192
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 184-186
+  s_c6f74ba3ee2837::t_e7e90a463b42d2 52,58-60,62,69
+  s_c6f74ba3ee2837::t_976e2bf411fb6c 56-57,63-68,108-111
+public/schema/layout.schema.json
+  s_c6f74ba3ee2837::t_ad3e58c1d48076 572
+  s_c6f74ba3ee2837::t_bb1abc2f7a8732 574-576
+  s_c6f74ba3ee2837::t_37582b17d5c6dd 573
+src/core/cqrs/v2/domain/bin/addBin.ts
+  s_c6f74ba3ee2837::t_31c1505c142c84 23-24,45,107,112
+  s_c6f74ba3ee2837::t_d1c6e98ac06900 74,76-78
+  s_c6f74ba3ee2837::t_b7270dd9973da2 25,73,75
+  s_c6f74ba3ee2837::t_70d0efab689647 44,88-96
+src/shared/utils/drawerCeiling.ts
+  s_c6f74ba3ee2837::t_5e45e54b2db72d 20
+src/core/types/layout.ts
+  s_c6f74ba3ee2837::t_3b9ca2d0086af9 194,196-205,216,218
+  s_c6f74ba3ee2837::t_5dad4e882df69f 195
+src/shared/schema/layoutKeys.ts
+  s_c6f74ba3ee2837::t_e956092bce2fbf 90
+docs/schemas/layout.md
+  s_c6f74ba3ee2837::t_cdab0b6b571e86 146-170
+src/shared/utils/binShape.test.ts
+  s_c6f74ba3ee2837::t_11358e9654d041 113
+  s_c6f74ba3ee2837::t_ece5c518e56861 19
+  s_c6f74ba3ee2837::t_21c559ebc4a919 1-3,6-18,20-112,114-144,160
+  s_c6f74ba3ee2837::t_c7385299535368 4,173-190
+  s_c6f74ba3ee2837::t_3c9442e3181e2b 191
+  s_c6f74ba3ee2837::t_7345dc20992d75 145-159
+src/shared/utils/validation.test.ts
+  s_c6f74ba3ee2837::t_7f22ed4bc69abe 523-544,546-562,580-581
+  s_c6f74ba3ee2837::t_a976dade849cbc 545
+src/shared/utils/validationImport.ts
+  s_c6f74ba3ee2837::t_5fd0f9d78749f8 37,164-165,198-199
+src/shared/utils/drawerMargin.test.ts
+  s_c6f74ba3ee2837::t_e7c022ba18a510 271-282,288-296
+  s_c6f74ba3ee2837::t_785ab9aa9549f1 283-287
+api/_lib/binFitValidation.ts
+  s_c6f74ba3ee2837::t_b4dfd4b89d73f7 3-4
+  s_c6f74ba3ee2837::t_b03779311db5d6 8,54,153-165
+src/shared/utils/fill.test.ts
+  s_c6f74ba3ee2837::t_e7c022ba18a510 124-151
+src/core/cqrs/validation/schemas.ts
+  s_c6f74ba3ee2837::t_7bb9e9a097d19d 16
+  s_c6f74ba3ee2837::t_e956092bce2fbf 112,159
+  s_c6f74ba3ee2837::t_70d0efab689647 111
+src/core/cqrs/v2/domain/bin/duplicateBin.ts
+  s_c6f74ba3ee2837::t_7bb9e9a097d19d 55
+src/shared/utils/fill.ts
+  s_c6f74ba3ee2837::t_80f6e02545f93d 4,51,69,83-102,139-144
+  s_c6f74ba3ee2837::t_589d9867aa1cae 1
+src/shared/utils/validationPlacement.ts
+  s_c6f74ba3ee2837::t_8fd2308f2aebef 16,37,58,88,107,116-118,144,158-159,167,173-181,194,313-314
+src/shared/utils/rotation.ts
+  s_c6f74ba3ee2837::t_4c3c54d9f428d6 102
+src/shared/utils/validationSalvage.ts
+  s_c6f74ba3ee2837::t_9baac41a729572 33,50,119,131,269-270
+src/shared/utils/placementTurn.test.ts
+  s_c6f74ba3ee2837::t_e7c022ba18a510 52-56
+src/shared/utils/placementTurn.ts
+  s_c6f74ba3ee2837::t_4c3c54d9f428d6 3,85-86,90,93
+src/shared/components/BinShapeFill/BinShapeFill.test.tsx
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-48
+src/shared/components/BinShapeFill/BinShapeFill.tsx
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1-72
+src/features/grid-editor/components/Grid/Overlay/Overlay.tsx
+  s_c6f74ba3ee2837::t_cefeca5820c6d1 13-14,337,349,351,353-363,498,510,512,514-525
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
+  s_c6f74ba3ee2837::t_55737080c6a50f 98
+  s_c6f74ba3ee2837::t_538dcabd1d64e6 2-3,70,75-78,80,82-85,87-97
+src/shared/utils/binShapeOutline.test.ts
+  s_c6f74ba3ee2837::t_8343ad6516e01a 1-44,59-67
+src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
+  s_c6f74ba3ee2837::t_532fc8163d0e30 48
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
+  s_c6f74ba3ee2837::t_b59ff554b2f55e 1-79
+src/shared/utils/restingStack.test.ts
+  s_c6f74ba3ee2837::t_d7ad9b9529065e 534-536
+  s_c6f74ba3ee2837::t_3c616fdb479466 523-533,537-538
+src/shared/utils/binShapeOutline.ts
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 2-16,25-26,29-32,35-45,54-56,64-65,68
+  s_c6f74ba3ee2837::t_c49d40508e7747 17-24,47-52,57-63
+  s_c6f74ba3ee2837::t_cefeca5820c6d1 27-28,33-34,53,66-67
+src/shared/components/BinShapeFill/index.ts
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 1
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
+  s_c6f74ba3ee2837::t_8343ad6516e01a 1-49
+src/features/grid-editor/components/Grid/Overlay/Overlay.test.tsx
+  s_c6f74ba3ee2837::t_a4e23d130541fd 79-125
+src/shell/DragPreview/DragPreview.test.tsx
+  s_c6f74ba3ee2837::t_2512f4f2b40817 192-213
+src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
+  s_c6f74ba3ee2837::t_b28349c9f4da38 245-253
+  s_c6f74ba3ee2837::t_5d179daaf4381b 227-241,243-244,254-255
+  s_c6f74ba3ee2837::t_033e6eb91634d6 242
+src/features/grid-editor/components/Grid/Bin/Bin.tsx
+  s_c6f74ba3ee2837::t_412cf05535f1d6 273-274,390-496,498-502,510,527
+  s_c6f74ba3ee2837::t_aa2889db358f00 260,264-265,270
+  s_c6f74ba3ee2837::t_51e1909139ebf3 178-180,184,196-200,204-214,238,240-241
+  s_c6f74ba3ee2837::t_b59ff554b2f55e 23,271
+  s_c6f74ba3ee2837::t_c49d40508e7747 181-183,497
+  s_c6f74ba3ee2837::t_52b36ba945cd5e 22,24
+src/shared/utils/restingStack.ts
+  s_c6f74ba3ee2837::t_4afbf6258cbd6d 16,393,399
+src/shell/DragPreview/DragPreview.tsx
+  s_c6f74ba3ee2837::t_b9242867ad5270 7-8,100,111,113,117-125
+  s_c6f74ba3ee2837::t_dee54ab0a28b2a 138-143
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.test.ts
+  s_c6f74ba3ee2837::t_00aa14d89ac8f7 99-107,115-126
+  s_c6f74ba3ee2837::t_f33e7999eff135 108-114
+package.json
+  h_b755e1950659f4 100
+src/features/staging/utils/packing.ts
+  s_c6f74ba3ee2837::t_a367dea2b1ee9f 1,14-15
+src/features/staging/components/Staging/StagingBin.tsx
+  s_c6f74ba3ee2837::t_de6d9c64fa370c 210-248,259-263,272,298-310,312-313,315,317-319
+  s_c6f74ba3ee2837::t_a367dea2b1ee9f 6-7,115
+src/features/staging/components/Staging/StagingBin.test.tsx
+  s_c6f74ba3ee2837::t_6d40a8b6dfb675 427-448,470-477
+src/features/staging/components/Staging/Staging.tsx
+  s_c6f74ba3ee2837::t_a367dea2b1ee9f 145-146
+src/core/storage/preview.ts
+  s_c6f74ba3ee2837::t_fccabaeeb825a0 38
+src/core/storage/preview.test.ts
+  s_c6f74ba3ee2837::t_e84fa6d2679cc1 49-69,72,75-76
+src/features/print-export/components/PrintBin/PrintBin.test.tsx
+  s_c6f74ba3ee2837::t_2dd27394beef37 626-668
+src/features/print-export/components/PrintBin/PrintBin.tsx
+  s_c6f74ba3ee2837::t_5e83e9be6e28a9 5-6,61-67,115-221,228-229,240-247,249-256
+src/features/staging/components/Staging/Staging.test.tsx
+  s_c6f74ba3ee2837::t_6d898a38568bd4 133-148
+src/shared/utils/findFirstFit.ts
+  s_c6f74ba3ee2837::t_4e386f034945be 52-58,61-63
+  s_c6f74ba3ee2837::t_70d0efab689647 2-3,11-12,19-20,31-32,40,42,49-51,59-60,67,72,76
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3702-3705
+src/shared/utils/linkedDesignFacts.ts
+  s_c6f74ba3ee2837::t_e2f1eaa582cda9 1,12-13,34-42
+  s_c6f74ba3ee2837::t_ce82d1e9e05103 43-44
+src/features/bin-designer/store/customBinRegistry.ts
+  s_c6f74ba3ee2837::t_19043bfab0d4a8 31
+  s_c6f74ba3ee2837::t_4e386f034945be 206-208
+  s_c6f74ba3ee2837::t_69f385f8cde9c9 80-84,189,197,199,664
+  s_c6f74ba3ee2837::t_c433e721921dde 30,438,489-492
+  s_c6f74ba3ee2837::t_2ca14b11f48d4b 79
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_ae9981965977a7 6722-6723
+  s_c6f74ba3ee2837::t_67bd52384fc2bb 6720-6721
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_c6f74ba3ee2837::t_1a81828668a03b 264-291,293-305
+  s_c6f74ba3ee2837::t_72a7539db705b2 292
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/core/storage/designStorePort.ts
+  s_c6f74ba3ee2837::t_4e386f034945be 19
+  s_c6f74ba3ee2837::t_19043bfab0d4a8 99
+src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  s_c6f74ba3ee2837::t_70d0efab689647 140-143
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3516
+src/shared/utils/findFirstFit.test.ts
+  s_c6f74ba3ee2837::t_d6693b53b48e52 67-103
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3516
+src/i18n/locales/nb.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/shell/registrations/LinkedRiseRegistration.tsx
+  s_c6f74ba3ee2837::t_e2f1eaa582cda9 94
+src/core/cqrs/v2/domain/bin/addBin.test.ts
+  s_c6f74ba3ee2837::t_b20a675e20db2e 16,20-21,194-231
+  s_c6f74ba3ee2837::t_f25f3866f75e8e 232
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3640-3642
+src/i18n/locales/es.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3702-3705
+src/features/design-linking/hooks/useDesignSavedListener.test.ts
+  s_c6f74ba3ee2837::t_1eca3af7b66535 512-532,543,545-547,548-551,553-555,558,560,562-564,584-593,595,598-599,601-607,622
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3578-3579
+src/features/design-linking/hooks/useDesignSavedListener.ts
+  s_c6f74ba3ee2837::t_67bd52384fc2bb 99
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 5305-5306
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_ae9981965977a7 3516
+apps/docs/layouts/placing-bins.md
+  s_c6f74ba3ee2837::t_e2b090ce1b896f 102
+  s_c6f74ba3ee2837::t_25779d4a3b7015 100-101,103-105
+src/features/whats-new/entries.ts
+  s_c6f74ba3ee2837::t_25779d4a3b7015 17,19-22,24-26
+  s_c6f74ba3ee2837::t_e2b090ce1b896f 23
+  s_c6f74ba3ee2837::t_e55ff86adc4f62 16
+apps/docs/designer/size-and-shape.md
+  s_c6f74ba3ee2837::t_e2b090ce1b896f 85
+src/features/bin-designer/hooks/useCreateFromBin.ts
+  s_c6f74ba3ee2837::t_4eb7352a24750c 35-36,185-193,197,221-222,268-271
+src/features/whats-new/latest.ts
+  s_c6f74ba3ee2837::t_c3c266377f38c2 17
+apps/docs/concepts/saved-designs.md
+  s_c6f74ba3ee2837::t_25779d4a3b7015 45,51,53
+apps/docs/reference/layout-file.md
+  s_c6f74ba3ee2837::t_25779d4a3b7015 77
+src/features/bin-designer/hooks/useCreateFromBin.test.ts
+  s_c6f74ba3ee2837::t_85ab8a615a7362 259-284
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_00ad71f801166c 8,287-321,323-335
+  s_c6f74ba3ee2837::t_33552682878466 7,322
+  s_c6f74ba3ee2837::t_372dc17e958c0f 336-337
+src/features/supporters/year/utils/yearStats.ts
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 2,108
+src/features/layers/components/LayerPanel/LayerPanel.tsx
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 4,54,66
+src/shell/Mobile/MobileLayersPanel/LayersTab/LayersTab.tsx
+  s_c6f74ba3ee2837::t_2ad54c3f9392f5 2,93,103,144
+src/features/layers/components/LayerPanel/LayerPanel.test.tsx
+  s_c6f74ba3ee2837::t_c7385299535368 416-443
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.tsx
+  s_c6f74ba3ee2837::t_72fe924edfd211 113-117,174-200
+  s_c6f74ba3ee2837::t_9f8b4b6766ff82 13-15,24-25,68-74,77-78,80-82,88-89,94,98,101-111
+src/agent/changes/layoutSummary.test.ts
+  s_c6f74ba3ee2837::t_cf556ab47bb6e1 208
+  s_c6f74ba3ee2837::t_077b9a13b38013 4,7,148-173,177-186,189,191-197,199-205,209
+  s_c6f74ba3ee2837::t_710a7bb0cfdc47 174-176,187-188,190,198,206-207
+  s_c6f74ba3ee2837::t_7b5d6fb6792852 210
+src/shared/plan/planMapView.ts
+  s_c6f74ba3ee2837::t_591ddbaecf7036 1-3,14-15,42-45,102-109,124-129,131,143,150,152,154,157,159,163-164,167
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.tsx
+  s_c6f74ba3ee2837::t_465b13dcdeb17d 74-75,85,92-93,99,107-108
+  s_c6f74ba3ee2837::t_591ddbaecf7036 78-84,94-95,111,116
+  s_c6f74ba3ee2837::t_355979bc6f6458 86-91,100-106
+  s_c6f74ba3ee2837::t_7762c954d876ee 3,8-12,96-98,109-110
+src/features/ask-ai/utils/changePreview.ts
+  s_c6f74ba3ee2837::t_9f8b4b6766ff82 7
+  s_c6f74ba3ee2837::t_7762c954d876ee 6,24-25,335-336
+  s_c6f74ba3ee2837::t_45863c2a699fbb 229-230,245,249
+src/shared/plan/planMapSvg.test.ts
+  s_c6f74ba3ee2837::t_adb44d4d814675 98-113
+src/agent/contract/reader.ts
+  s_c6f74ba3ee2837::t_cf556ab47bb6e1 199-200
+  s_c6f74ba3ee2837::t_0d74c460eac90f 21-22,99-104,193-198,201-203,253
+src/shell/AskAi/adapters/layoutPreview.test.ts
+  s_c6f74ba3ee2837::t_28e5aed3532455 125-152
+src/shared/plan/planMapSvg.ts
+  s_c6f74ba3ee2837::t_7762c954d876ee 53
+  s_c6f74ba3ee2837::t_591ddbaecf7036 46,50-52,54
+src/shared/plan/planMapView.test.ts
+  s_c6f74ba3ee2837::t_3cecd88a599e5b 91-120
+src/features/grid-editor/store/proposedBins.ts
+  s_c6f74ba3ee2837::t_45863c2a699fbb 2,15-16
+src/features/ask-ai/utils/changePreview.test.ts
+  s_c6f74ba3ee2837::t_4390287277a490 271-292
+src/agent/changes/layoutSummary.ts
+  s_c6f74ba3ee2837::t_0d74c460eac90f 2-3,29-39,190
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.test.tsx
+  s_c6f74ba3ee2837::t_4390287277a490 111-140
+src/shell/AskAi/adapters/layoutPreview.ts
+  s_c6f74ba3ee2837::t_45863c2a699fbb 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f22a2afb1820dad18ef47ad3d04178999e0ab211",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
