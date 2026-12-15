@@ -3472,6 +3472,7 @@
   "designLinking.designerUpdated.description": "デザイナー内の「{name}」の寸法がビンのサイズ変更に合わせて更新されました。デザイナーで変更を確認できます。",
   "designLinking.tray.tab": "デザイン",
   "designLinking.tray.stripLabel": "ステージングとデザイン",
+  "designLinking.tray.openHint": "保存したデザインをグリッドの下に表示",
   "designLinking.tray.place": "「{name}」を配置",
   "designLinking.tray.more": "「{name}」のその他の操作",
   "designLinking.tray.openInDesigner": "デザイナーで開く",

@@ -5360,6 +5360,7 @@
   "designLinking.bento.toast.saveFailed": "ბენტოს შენახვა ვერ მოხერხდა.",
   "designLinking.tray.tab": "დიზაინები",
   "designLinking.tray.stripLabel": "დროებითი საცავი და დიზაინები",
+  "designLinking.tray.openHint": "შენახული დიზაინების ჩვენება ბადის ქვემოთ",
   "designLinking.tray.place": "\"{name}\"-ის განთავსება",
   "designLinking.tray.more": "მეტი \"{name}\"-ისთვის",
   "designLinking.tray.openInDesigner": "დიზაინერში გახსნა",

@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "Die Abmessungen von \"{name}\" im Designer wurden an die Bin-Größenänderung angepasst. Du kannst die Änderungen im Designer überprüfen.",
   "designLinking.tray.tab": "Designs",
   "designLinking.tray.stripLabel": "Stash und Designs",
+  "designLinking.tray.openHint": "Deine gespeicherten Designs unter dem Raster anzeigen",
   "designLinking.tray.place": "\"{name}\" platzieren",
   "designLinking.tray.more": "Mehr zu \"{name}\"",
   "designLinking.tray.openInDesigner": "Im Designer öffnen",

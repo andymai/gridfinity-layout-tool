@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "De afmetingen van \"{name}\" in de ontwerper zijn bijgewerkt om overeen te komen met de bakverkleining. Je kunt de wijzigingen in de ontwerper bekijken.",
   "designLinking.tray.tab": "Ontwerpen",
   "designLinking.tray.stripLabel": "Stash en ontwerpen",
+  "designLinking.tray.openHint": "Toon je opgeslagen ontwerpen onder het raster",
   "designLinking.tray.place": "\"{name}\" plaatsen",
   "designLinking.tray.more": "Meer voor \"{name}\"",
   "designLinking.tray.openInDesigner": "Openen in de ontwerper",

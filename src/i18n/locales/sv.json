@@ -3528,6 +3528,7 @@
   "designLinking.designerUpdated.description": "Måtten för \"{name}\" i designern har uppdaterats för att matcha fackets nya storlek. Du kan granska ändringarna i designern.",
   "designLinking.tray.tab": "Designer",
   "designLinking.tray.stripLabel": "Förråd och designer",
+  "designLinking.tray.openHint": "Visa dina sparade designer under rutnätet",
   "designLinking.tray.place": "Placera \"{name}\"",
   "designLinking.tray.more": "Mer för \"{name}\"",
   "designLinking.tray.openInDesigner": "Öppna i designern",

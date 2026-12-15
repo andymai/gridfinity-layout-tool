@@ -1,4 +1,11 @@
-import { useId, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import type { DesignId } from '@/core/types';
@@ -15,6 +22,7 @@ import {
 } from '@/design-system';
 import { LayoutGridIcon, MoreHorizontalIcon, SearchIcon } from '@/design-system/Icon';
 import { startTrayPlacement } from '@/features/bin-designer';
+import { takeTraySearchFocus } from '@/features/design-linking/hooks/traySearchFocus';
 import { useTranslation } from '@/i18n';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -36,6 +44,11 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
   const t = useTranslation();
   const [query, setQuery] = useState('');
   const { designs, total, failed } = useTrayDesigns(query);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const loaded = designs !== null || failed;
+  useEffect(() => {
+    if (loaded && takeTraySearchFocus()) searchRef.current?.focus();
+  }, [loaded]);
   const { navigateToDesign, navigateToDesigner } = useDesignerRouting();
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
 
@@ -122,6 +135,7 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
         {tabs}
         {total > 0 && (
           <SearchInput
+            ref={searchRef}
             value={query}
             onValueChange={setQuery}
             placeholder={t('binDesigner.searchDesignsAriaLabel')}
