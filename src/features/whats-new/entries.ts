@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'printer-search',
+    date: '2026-12-15',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'Find your printer by typing its name' },
+    body: {
+      en: 'The Printer list is now a search field. Type a printer name, such as X2D, or a bed size, such as 256, and each printer shows its bed size. The list has 34 printers from Bambu Lab, Prusa, Creality, Elegoo, Anycubic, Qidi, Snapmaker, Sovol and Flashforge, now with the Bambu Lab X2D, A2L and H2C, the Prusa CORE One L, the Creality K2 and Hi, and the Elegoo Centauri 2.',
+    },
+    action: { kind: 'openTool', tool: 'baseplate' },
+  },
+  {
     id: 'cost-currency',
     date: '2026-12-11',
     kind: 'new',

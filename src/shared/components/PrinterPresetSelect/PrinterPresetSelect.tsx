@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { Select } from '@/design-system';
-import type { SelectOption } from '@/design-system';
+import { useMemo, useState } from 'react';
+import { Combobox } from '@/design-system';
+import type { ComboboxOption } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { PRINTER_BED_PRESETS, findPrinterBedPreset } from '@/shared/printSettings';
+import {
+  PRINTER_BED_PRESETS,
+  filterPrinterPresets,
+  findPrinterBedPreset,
+} from '@/shared/printSettings';
+import type { PrinterBedPreset } from '@/shared/printSettings';
 
 export type PrinterPresetSurface = 'baseplate' | 'sidebar' | 'defaults' | 'mobile';
 
@@ -20,11 +25,9 @@ export interface PrinterPresetSelectProps {
   surface: PrinterPresetSurface;
 }
 
-const OPTIONS: SelectOption[] = PRINTER_BED_PRESETS.map((preset) => ({
-  id: preset.id,
-  name: `${preset.brand} ${preset.model}`,
-  group: preset.brand,
-}));
+function presetName(preset: PrinterBedPreset): string {
+  return `${preset.brand} ${preset.model}`;
+}
 
 export function PrinterPresetSelect({
   width,
@@ -36,16 +39,30 @@ export function PrinterPresetSelect({
 }: PrinterPresetSelectProps) {
   const t = useTranslation();
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [query, setQuery] = useState<string | null>(null);
 
   // Several printers share a bed size (256 × 256 is most of Bambu Lab's line),
   // so a size alone names a printer only when exactly one preset has it.
   const matches = PRINTER_BED_PRESETS.filter(
     (preset) => preset.widthMm === width && preset.depthMm === depth
   );
-  const picked = matches.find((preset) => preset.id === pickedId);
-  const value = picked?.id ?? (matches.length === 1 ? (matches[0]?.id ?? '') : '');
+  const shownPreset =
+    matches.find((preset) => preset.id === pickedId) ??
+    (matches.length === 1 ? matches[0] : undefined);
+  const shown = shownPreset ? presetName(shownPreset) : '';
+
+  const options = useMemo<ComboboxOption[]>(
+    () =>
+      filterPrinterPresets(query ?? '', PRINTER_BED_PRESETS).map((preset) => ({
+        value: preset.id,
+        label: presetName(preset),
+        hint: `${preset.widthMm} × ${preset.depthMm}`,
+      })),
+    [query]
+  );
 
   const handlePick = (presetId: string) => {
+    setQuery(null);
     const preset = findPrinterBedPreset(presetId);
     if (!preset) return;
     setPickedId(preset.id);
@@ -54,14 +71,25 @@ export function PrinterPresetSelect({
   };
 
   return (
-    <Select
-      id={id}
-      value={value}
-      onValueChange={handlePick}
-      options={OPTIONS}
-      placeholder={t('printBedInput.printerPlaceholder')}
-      size={variant === 'compact' ? 'sm' : 'md'}
-      className={variant === 'compact' ? 'text-xs' : undefined}
-    />
+    <div
+      className="w-full"
+      onFocus={(e) => {
+        if (e.target instanceof HTMLInputElement) e.target.select();
+      }}
+      onBlur={() => setQuery(null)}
+    >
+      <Combobox
+        id={id}
+        value={query ?? shown}
+        onChange={setQuery}
+        onCommit={handlePick}
+        options={options}
+        placeholder={t('printBedInput.printerPlaceholder')}
+        size={variant === 'compact' ? 'sm' : 'md'}
+        className={variant === 'compact' ? 'text-xs' : undefined}
+        enableInlineGhost={false}
+        openOnFocus
+      />
+    </div>
   );
 }
