@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import type { Interaction, SlantConfig } from '@/core/types';
+import type {
+  BinCellMask,
+  BinId,
+  DesignId,
+  GridUnits,
+  HeightUnits,
+  Interaction,
+  LayoutId,
+  SlantConfig,
+} from '@/core/types';
 
 /**
  * Interaction Store
@@ -25,6 +34,34 @@ export interface PaintSize {
   depth: number;
 }
 
+/** Where the next drop of a placement puts its bin, and how the bin stands. */
+export interface PlacementGhost {
+  readonly x: GridUnits;
+  readonly y: GridUnits;
+  readonly width: GridUnits;
+  readonly depth: GridUnits;
+  readonly halfTurned?: boolean;
+}
+
+export interface PlacementRequest {
+  /** A send from the designer offers the way back when placement ends. */
+  readonly source: 'designer' | 'tray';
+  /** Null while the open layout is not in the library yet. */
+  readonly layoutId: LayoutId | null;
+  readonly name: string;
+  readonly height: HeightUnits;
+  readonly designId?: DesignId;
+  readonly cellMask?: BinCellMask;
+  /** The sent bin. It waits in the stash until a drop moves it, so a send is never lost. */
+  readonly stashedBinId?: BinId;
+}
+
+export interface Placement {
+  readonly request: PlacementRequest;
+  readonly ghost: PlacementGhost;
+  readonly placedIds: readonly BinId[];
+}
+
 interface InteractionState {
   // Active interaction
   interaction: Interaction | null;
@@ -35,6 +72,9 @@ interface InteractionState {
 
   /** One-shot "find bins that fit" mode: the next draw on empty space selects a gap for the community gallery instead of creating a bin. */
   gapSelectArmed: boolean;
+
+  /** A design waiting to go onto the grid: a ghost follows the pointer, and each click drops a bin. */
+  placement: Placement | null;
 
   // Keyboard modes
   keyboardDragMode: boolean;
@@ -54,6 +94,11 @@ interface InteractionActions {
 
   setGapSelectArmed: (armed: boolean) => void;
 
+  startPlacement: (request: PlacementRequest, ghost: PlacementGhost) => void;
+  setPlacementGhost: (ghost: PlacementGhost) => void;
+  recordPlacementDrop: (binId: BinId, ghost: PlacementGhost) => void;
+  endPlacement: () => void;
+
   // Keyboard modes
   setKeyboardDragMode: (enabled: boolean) => void;
   setKeyboardResizeMode: (enabled: boolean) => void;
@@ -70,6 +115,7 @@ export const INITIAL_INTERACTION_STATE = {
   paintSize: null as PaintSize | null,
   paintSlant: null as SlantConfig | null,
   gapSelectArmed: false,
+  placement: null as Placement | null,
   keyboardDragMode: false,
   keyboardResizeMode: false,
   liveMessage: null as string | null,
@@ -89,22 +135,46 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
     set(interaction ? { interaction } : { interaction: null, dropTarget: null }),
   setDropTarget: (target) => set({ dropTarget: target }),
 
-  // Paint mode and gap-select mode are mutually exclusive: both claim the
-  // next empty-space draw, so entering either exits the other.
+  // Paint, gap select and placement are mutually exclusive: each claims the
+  // next press on the grid, so entering one exits the others.
   setPaintSize: (size) =>
-    set(size !== null ? { paintSize: size, gapSelectArmed: false } : { paintSize: null }),
+    set(
+      size !== null
+        ? { paintSize: size, gapSelectArmed: false, placement: null }
+        : { paintSize: null }
+    ),
   togglePaintSize: (size) => {
     set((state) => ({
       paintSize:
         state.paintSize?.width === size.width && state.paintSize.depth === size.depth ? null : size,
-      ...(state.paintSize === null ? { gapSelectArmed: false } : {}),
+      ...(state.paintSize === null ? { gapSelectArmed: false, placement: null } : {}),
     }));
   },
 
   setPaintSlant: (slant) => set({ paintSlant: slant }),
 
   setGapSelectArmed: (armed) =>
-    set(armed ? { gapSelectArmed: true, paintSize: null } : { gapSelectArmed: false }),
+    set(
+      armed ? { gapSelectArmed: true, paintSize: null, placement: null } : { gapSelectArmed: false }
+    ),
+
+  startPlacement: (request, ghost) =>
+    set({ placement: { request, ghost, placedIds: [] }, paintSize: null, gapSelectArmed: false }),
+  setPlacementGhost: (ghost) =>
+    set((state) => (state.placement ? { placement: { ...state.placement, ghost } } : {})),
+  recordPlacementDrop: (binId, ghost) =>
+    set((state) =>
+      state.placement
+        ? {
+            placement: {
+              ...state.placement,
+              ghost,
+              placedIds: [...state.placement.placedIds, binId],
+            },
+          }
+        : {}
+    ),
+  endPlacement: () => set({ placement: null }),
 
   // Keyboard mode actions
   setKeyboardDragMode: (enabled) =>

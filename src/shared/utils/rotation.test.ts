@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import {
+  freeTurnUpdates,
   planBinTurn,
   quarterTurnUpdates,
   validateRotation,
@@ -531,5 +532,36 @@ describe('planBinTurn', () => {
       valid: true,
       updates: { width: gridUnits(1.5), depth: gridUnits(1.5) },
     });
+  });
+});
+
+describe('freeTurnUpdates', () => {
+  const L = {
+    cols: 4,
+    rows: 4,
+    cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+  };
+  const cases = [
+    { name: 'a plain rectangle', bin: { width: gridUnits(3), depth: gridUnits(1) } },
+    { name: 'a plain square', bin: { width: gridUnits(2), depth: gridUnits(2) } },
+    {
+      name: 'a square linked design',
+      bin: { width: gridUnits(2), depth: gridUnits(2), linkedDesignId: designId('d') },
+    },
+    {
+      name: 'a tall linked design',
+      bin: { width: gridUnits(1), depth: gridUnits(3), linkedDesignId: designId('d') },
+    },
+    {
+      name: 'a half-turned square shape',
+      bin: { width: gridUnits(2), depth: gridUnits(2), cellMask: L, halfTurned: true },
+    },
+  ];
+
+  it.each(cases)('gives $name the turn that Rotate gives it with no room check', ({ bin }) => {
+    const placed = createTestBin(bin);
+    const plan = planBinTurn(placed, createTestLayout(), false);
+    if (!plan.valid) throw new Error('Expected a valid turn');
+    expect(freeTurnUpdates(placed)).toEqual(plan.updates);
   });
 });

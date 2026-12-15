@@ -1,145 +1,16 @@
-import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getCellSizeY } from '@/core/constants';
 import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { effectiveGridUnitMmY } from '@/core/types';
-import type { Drawer, GridUnits } from '@/core/types';
+import type { Drawer } from '@/core/types';
 import { useGridTemplate } from '@/shared/hooks';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
-import type { ProposedBin } from '@/features/grid-editor/store/proposedBins';
-import { calculateBinLayout } from '../Bin/calculateBinLayout';
-import type { BinLayoutResult } from '../Bin/calculateBinLayout';
-import { calculateBinText } from '../Bin/calculateBinText';
 import { BinShapeFill } from '@/shared/components/BinShapeFill';
 import { binShapeOutline } from '@/shared/utils/binShapeOutline';
-import type { BinShapeOutline } from '@/shared/utils/binShapeOutline';
-
-interface Footprint {
-  readonly x: GridUnits;
-  readonly y: GridUnits;
-  readonly width: GridUnits;
-  readonly depth: GridUnits;
-}
+import { GhostBin, placed } from '../GhostBin';
+import type { Frame } from '../GhostBin';
 
 const VEIL = 'color-mix(in srgb, var(--grid-bg) 78%, transparent)';
-
-interface Frame {
-  readonly drawer: Drawer;
-  readonly cellSize: number;
-  readonly cellSizeY: number;
-  readonly gap: number;
-}
-
-function placed(at: Footprint, frame: Frame): { layout: BinLayoutResult; style: CSSProperties } {
-  const layout = calculateBinLayout({
-    binX: at.x,
-    binY: at.y,
-    binWidth: at.width,
-    binDepth: at.depth,
-    drawerWidth: frame.drawer.width,
-    drawerDepth: frame.drawer.depth,
-    fractionalEdgeX: frame.drawer.fractionalEdgeX,
-    fractionalEdgeY: frame.drawer.fractionalEdgeY,
-    cellSize: frame.cellSize,
-    cellSizeY: frame.cellSizeY,
-    gap: frame.gap,
-  });
-  return {
-    layout,
-    style: {
-      gridColumn: `${layout.gridCol} / span ${layout.gridColSpan}`,
-      gridRow: `${layout.gridRowStart} / span ${layout.gridRowSpan}`,
-      ...(layout.needsCustomSizing
-        ? {
-            width: layout.binPixelWidth,
-            height: layout.binPixelHeight,
-            marginLeft: layout.offsetX,
-            marginTop: layout.offsetY,
-          }
-        : {}),
-      borderRadius: 'var(--radius-sm)',
-      pointerEvents: 'none',
-      minWidth: 0,
-      minHeight: 0,
-    },
-  };
-}
-
-function labelArea(bin: ProposedBin, layout: BinLayoutResult, shape: BinShapeOutline | null) {
-  const share = {
-    width: (shape?.content.width ?? 100) / 100,
-    depth: (shape?.content.height ?? 100) / 100,
-  };
-  const width = layout.binPixelWidth * share.width;
-  const height = layout.binPixelHeight * share.depth;
-  return {
-    binPixelWidth: width,
-    binPixelHeight: height,
-    binPixelMin: shape ? Math.min(width, height) : layout.binPixelMin,
-    binWidth: bin.width * share.width,
-    binDepth: bin.depth * share.depth,
-  };
-}
-
-function GhostBin({ bin, frame }: { readonly bin: ProposedBin; readonly frame: Frame }) {
-  const { layout, style } = placed(bin, frame);
-  const shape = binShapeOutline(bin);
-  const area = labelArea(bin, layout, shape);
-  const text = calculateBinText({
-    ...area,
-    label: bin.label,
-    dimensionsText: layout.dimensionsText,
-  });
-  // Opaque, so a bin that changes in its place does not show through its ghost.
-  const fill = `color-mix(in srgb, ${bin.color} 38%, var(--grid-cell))`;
-  return (
-    <div
-      data-proposed-bin={bin.id}
-      aria-hidden="true"
-      className="relative flex items-center justify-center overflow-hidden motion-safe:animate-fade-in"
-      style={{
-        ...style,
-        zIndex: 45,
-        ...(shape ? {} : { border: '2px dashed var(--color-accent)', backgroundColor: fill }),
-      }}
-    >
-      {shape && (
-        <BinShapeFill
-          shape={shape}
-          color={fill}
-          stroke="var(--color-accent)"
-          strokeWidth={2}
-          dashed
-          interactive={false}
-        />
-      )}
-      {area.binPixelMin >= 24 && (
-        <div
-          className="flex flex-col items-center justify-center px-1 text-center font-mono leading-tight whitespace-nowrap text-content select-none"
-          style={{
-            ...(shape ? shape.contentBox : {}),
-            transform: text.shouldRotate ? 'rotate(-90deg)' : 'none',
-          }}
-        >
-          <span
-            style={{
-              fontSize: text.primaryFontSize,
-              fontWeight: text.showLabel ? 500 : 600,
-              letterSpacing: text.letterSpacing,
-            }}
-          >
-            {text.primaryText}
-          </span>
-          {text.secondaryText !== null && (
-            <span className="text-content-secondary" style={{ fontSize: text.secondaryFontSize }}>
-              {text.secondaryText}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
 
 interface ProposedBinsProps {
   readonly cellSize: number;

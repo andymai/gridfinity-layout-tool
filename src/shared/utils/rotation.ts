@@ -151,6 +151,17 @@ function planHalfTurn(bin: Bin, layout: Layout, requiresPlacement: boolean): Bin
 }
 
 /**
+ * The turn that Rotate gives a bin where no room is checked, such as a ghost
+ * that is not on the grid yet: a half turn for a square design, else a quarter.
+ */
+export function freeTurnUpdates(
+  bin: Pick<Bin, 'width' | 'depth' | 'linkedDesignId' | 'pairId' | 'halfTurned' | 'cellMask'>
+): Partial<Pick<Bin, 'width' | 'depth' | 'halfTurned'>> {
+  if (canHalfTurn(bin) && bin.width === bin.depth) return { halfTurned: !bin.halfTurned };
+  return quarterTurnUpdates(bin);
+}
+
+/**
  * What the next press of Rotate does to a bin. A linked bin that has no quarter
  * turn to take (a square footprint, or no room for one) turns half way where it
  * stands instead of moving, because turning a one-sided design round is usually
