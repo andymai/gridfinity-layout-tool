@@ -267,6 +267,38 @@ describe('usePlaceBinFromURL', () => {
     expect(placement()?.request.designId).toBeUndefined();
   });
 
+  it('finds a half-unit spot in half-grid mode', () => {
+    const state = useLayoutStore.getState();
+    const layer = state.layout.layers[0]?.id ?? layerId('test-layer');
+    const half = (id: string, x: number) => ({
+      id: binId(id),
+      layerId: layer,
+      x: gridUnits(x),
+      y: gridUnits(0),
+      width: gridUnits(0.5),
+      depth: gridUnits(1),
+      height: heightUnits(3),
+      category: categoryId('cat'),
+      label: '',
+      notes: '',
+    });
+    useLayoutStore.setState({
+      layout: {
+        ...state.layout,
+        drawer: { width: gridUnits(3), depth: gridUnits(1), height: heightUnits(12) },
+        bins: [half('left', 0), half('right', 2.5)],
+      },
+    });
+    useHalfGridModeStore.setState({ halfGridMode: true });
+    window.history.replaceState(null, '', '/?placeBin=2x1x3');
+    try {
+      renderHook(() => usePlaceBinFromURL());
+    } finally {
+      useHalfGridModeStore.setState({ halfGridMode: false });
+    }
+    expect(placement()?.ghost).toMatchObject({ x: 0.5, y: 0, width: 2, depth: 1 });
+  });
+
   it('starts on popstate after mount (in-app navigation from the designer)', () => {
     window.history.replaceState(null, '', '/');
     renderHook(() => usePlaceBinFromURL());
