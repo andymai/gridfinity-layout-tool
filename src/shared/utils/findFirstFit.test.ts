@@ -100,5 +100,8 @@ describe('findFirstFit', () => {
     });
     expect(findFirstFit(taken, layer, 2, 2, heightUnits(3))).toBeNull();
     expect(findFirstFit(taken, layer, 2, 2, heightUnits(3), { cellMask, turn: false })).toBeNull();
+    expect(
+      findFirstFit(taken, layer, 2, 2, heightUnits(3), { cellMask, turn: false, halfTurned: true })
+    ).toEqual({ x: 0, y: 0, width: 2, depth: 2, halfTurned: true });
   });
 });

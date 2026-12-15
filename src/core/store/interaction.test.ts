@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useInteractionStore } from '@/core/store/interaction';
 import { resetAllStores } from '@/test/testUtils';
 import type { Interaction } from '@/core/types';
-import { gridUnits } from '@/core/types';
+import { binId, gridUnits, heightUnits } from '@/core/types';
 
 const getState = () => useInteractionStore.getState();
 
@@ -207,6 +207,54 @@ describe('interaction store', () => {
       getState().announceToScreenReader('Test message');
       expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
       expect(getState().liveMessage).toBeNull();
+    });
+  });
+
+  describe('placement', () => {
+    const request = {
+      source: 'designer' as const,
+      layoutId: null,
+      name: 'Deep tray',
+      height: heightUnits(3),
+    };
+    const ghost = { x: gridUnits(1), y: gridUnits(2), width: gridUnits(2), depth: gridUnits(1) };
+
+    it('starts with no placement and exits paint and gap select', () => {
+      getState().setPaintSize({ width: 1, depth: 1 });
+      getState().setGapSelectArmed(true);
+      getState().startPlacement(request, ghost);
+      expect(getState().placement).toEqual({ request, ghost, placedIds: [] });
+      expect(getState().paintSize).toBeNull();
+      expect(getState().gapSelectArmed).toBe(false);
+    });
+
+    it('ends when paint mode or gap select starts', () => {
+      getState().startPlacement(request, ghost);
+      getState().setPaintSize({ width: 1, depth: 1 });
+      expect(getState().placement).toBeNull();
+
+      getState().startPlacement(request, ghost);
+      getState().togglePaintSize({ width: 2, depth: 2 });
+      expect(getState().placement).toBeNull();
+
+      getState().startPlacement(request, ghost);
+      getState().setGapSelectArmed(true);
+      expect(getState().placement).toBeNull();
+    });
+
+    it('records each drop with the ghost that follows it', () => {
+      getState().startPlacement(request, ghost);
+      const next = { ...ghost, x: gridUnits(3) };
+      getState().recordPlacementDrop(binId('a'), next);
+      getState().recordPlacementDrop(binId('b'), next);
+      expect(getState().placement?.placedIds).toEqual(['a', 'b']);
+      expect(getState().placement?.ghost).toEqual(next);
+    });
+
+    it('ignores ghost moves and drops with no placement', () => {
+      getState().setPlacementGhost(ghost);
+      getState().recordPlacementDrop(binId('a'), ghost);
+      expect(getState().placement).toBeNull();
     });
   });
 });
