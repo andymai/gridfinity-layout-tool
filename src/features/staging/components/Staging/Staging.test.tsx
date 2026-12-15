@@ -130,6 +130,22 @@ describe('Staging', () => {
       expect(screen.getByText('Stash')).toBeInTheDocument();
     });
 
+    it("draws a stashed bin's custom shape", () => {
+      addStagedBins([
+        {
+          cellMask: {
+            cols: 4,
+            rows: 4,
+            cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0],
+          },
+        },
+      ]);
+
+      render(<Staging />);
+
+      expect(screen.getByTestId('bin-shape-fill')).toBeInTheDocument();
+    });
+
     it('shows bin count badge', () => {
       addStagedBins([{}, {}]);
 

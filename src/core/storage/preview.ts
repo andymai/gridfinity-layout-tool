@@ -7,6 +7,7 @@
  */
 
 import { getGridBins } from '@/shared/utils/bins';
+import { isShapedFootprint, placedCellMask } from '@/shared/utils/binShape';
 import type { Layout, LayoutPreview, ThumbnailBin } from '@/core/types';
 
 /**
@@ -23,14 +24,18 @@ export function computePreview(layout: Layout): LayoutPreview {
     categoryColors.set(cat.id, cat.color);
   }
 
-  const binMap: ThumbnailBin[] = getGridBins(layout.bins).map((bin) => ({
-    x: bin.x,
-    y: bin.y,
-    w: bin.width,
-    d: bin.depth,
-    c: categoryColors.get(bin.category) || '#6B7280',
-    l: bin.label || undefined, // Include label if present
-  }));
+  const binMap: ThumbnailBin[] = getGridBins(layout.bins).map((bin) => {
+    const shape = isShapedFootprint(bin) ? placedCellMask(bin) : undefined;
+    return {
+      x: bin.x,
+      y: bin.y,
+      w: bin.width,
+      d: bin.depth,
+      c: categoryColors.get(bin.category) || '#6B7280',
+      l: bin.label || undefined, // Include label if present
+      ...(shape ? { m: shape.cells.join('') } : {}),
+    };
+  });
 
   return {
     drawerWidth: layout.drawer.width,
