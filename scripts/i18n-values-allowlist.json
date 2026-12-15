@@ -1,6 +1,7 @@
 {
   "maxShortValueLength": 3,
   "keys": [
+    "binDesigner.addToLayout.inLayout",
     "inspector.contents.notePlaceholder",
     "printBedInput.printerLabel",
     "binDesigner.cutouts.library.size",

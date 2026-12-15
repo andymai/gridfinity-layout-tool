@@ -19,6 +19,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { LayoutDesignSwitch } from '../LayoutDesignSwitch';
+import { AddToLayoutButton } from '../AddToLayoutButton';
 import type { DesignNameEditor } from './useDesignNameEditor';
 
 /** Platform modifier key for keyboard shortcut hints */
@@ -203,6 +204,8 @@ export function DesignerHeader({
               <span className="hidden 2xl:inline">{t('common.export')}</span>
             </Button>
 
+            <AddToLayoutButton />
+
             {/* Publish button (community showcase) */}
             {!canPublish && (
               <span id="community-publish-disabled-hint" className="sr-only">
@@ -385,6 +388,8 @@ export function DesignerHeader({
                     />
                   </svg>
                 </IconButton>
+
+                <AddToLayoutButton />
 
                 {/* Publish button (community showcase) */}
                 {!canPublish && (

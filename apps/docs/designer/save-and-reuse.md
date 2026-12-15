@@ -162,7 +162,11 @@ The same drop zone takes an STL file and imports it as a bin. See [Special bins]
 
 ## Place a design in a layout
 
-In the library, open the menu of the design and click <Ui k="binDesigner.placeInLayout.action" />.
+To put the open design in the open layout, click <Ui k="binDesigner.addToLayout.button" /> in the header, next to <Ui k="common.export" />. On a narrow screen, the button shows only its grid icon. To use another layout or a new one, click the arrow next to the button and choose the layout.
+
+If the design still has its default name, the button asks for a name first. When the design is already in the open layout, the button shows how many bins link to it. In the arrow menu, <Ui k="binDesigner.addToLayout.show" /> selects those bins in the layout.
+
+You can also start from the library, and on a phone you must: open the menu of the design and click <Ui k="binDesigner.placeInLayout.action" />.
 
 The layout editor opens, and a ghost of the bin follows the pointer. The ghost starts at the first free spot on the active layer, turned if it fits only that way. Click to put a linked bin where the ghost is. Each click puts one more, until you press Esc or click <Ui k="common.done" />.
 
