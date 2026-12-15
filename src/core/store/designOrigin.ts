@@ -20,42 +20,49 @@ interface DesignOriginState {
   readonly opened: boolean;
 }
 
-function readStored(): DesignOrigin | null {
+const NONE: DesignOriginState = { origin: null, opened: false };
+
+function readStored(): DesignOriginState {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (raw === null) return null;
+    if (raw === null) return NONE;
     const value: unknown = JSON.parse(raw);
-    if (typeof value !== 'object' || value === null) return null;
+    if (typeof value !== 'object' || value === null) return NONE;
     const record = value as Record<string, unknown>;
-    if (typeof record.layoutId !== 'string' || typeof record.binId !== 'string') return null;
-    if (typeof record.designId !== 'string' && record.designId !== null) return null;
+    if (typeof record.layoutId !== 'string' || typeof record.binId !== 'string') return NONE;
+    if (typeof record.designId !== 'string' && record.designId !== null) return NONE;
     return {
-      layoutId: layoutId(record.layoutId),
-      binId: binId(record.binId),
-      designId: record.designId,
+      origin: {
+        layoutId: layoutId(record.layoutId),
+        binId: binId(record.binId),
+        designId: record.designId,
+      },
+      opened: record.opened === true,
     };
   } catch {
-    return null;
+    return NONE;
   }
 }
 
-function store(origin: DesignOrigin | null): void {
+function store(state: DesignOriginState): void {
   try {
-    if (origin === null) sessionStorage.removeItem(STORAGE_KEY);
-    else sessionStorage.setItem(STORAGE_KEY, JSON.stringify(origin));
+    if (state.origin === null) sessionStorage.removeItem(STORAGE_KEY);
+    else
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...state.origin, opened: state.opened })
+      );
   } catch {
     // Without storage the origin lasts until a reload.
   }
 }
 
-export const useDesignOriginStore = create<DesignOriginState>()(() => ({
-  origin: readStored(),
-  opened: false,
-}));
+export const useDesignOriginStore = create<DesignOriginState>()(readStored);
 
-function write(origin: DesignOrigin | null): void {
-  store(origin);
-  useDesignOriginStore.setState({ origin, opened: false });
+function write(origin: DesignOrigin | null, opened = false): void {
+  const next = { origin, opened };
+  store(next);
+  useDesignOriginStore.setState(next);
 }
 
 export function setDesignOrigin(origin: DesignOrigin): void {
@@ -76,9 +83,10 @@ export function claimDesignOrigin(fromBinId: BinId, designId: string): void {
 /** Ends the origin when the designer opens a design other than its own. */
 export function trackDesignOrigin(currentDesignId: string | null): void {
   const { origin, opened } = useDesignOriginStore.getState();
-  if (origin === null || origin.designId === null) return;
+  // A null is a design that is still loading, as after a reload, or a blank one.
+  if (origin === null || currentDesignId === null) return;
   if (currentDesignId === origin.designId) {
-    if (!opened) useDesignOriginStore.setState({ opened: true });
+    if (!opened) write(origin, true);
   } else if (opened) {
     clearDesignOrigin();
   }

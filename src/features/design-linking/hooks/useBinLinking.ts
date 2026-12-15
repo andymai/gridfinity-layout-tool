@@ -7,6 +7,7 @@
 
 import { useCallback } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
+import { pulseBins } from '@/core/store/binPulse';
 import { setDesignOrigin } from '@/core/store/designOrigin';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
@@ -240,6 +241,7 @@ export function useBinLinking(): UseBinLinkingReturn {
           }
         }
       });
+      pulseBins(synced);
 
       // Show result toast
       if (synced.length > 0 && unlinked.length === 0) {

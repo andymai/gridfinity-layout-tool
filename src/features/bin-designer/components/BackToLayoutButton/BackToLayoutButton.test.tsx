@@ -90,14 +90,33 @@ describe('BackToLayoutButton', () => {
     expect(focus.bin).toHaveBeenCalledWith(KITCHEN, 'bin-1');
   });
 
-  it('switches to the layout of the bin first', async () => {
-    cameFrom('deep', GARAGE);
-    focus.bin.mockImplementation(async (id) => openLayout(id, 'Garage wall'));
+  it('opens the layout in one history entry', async () => {
+    cameFrom('deep');
+    const entries = window.history.length;
     render(<BackToLayoutButton />);
     fireEvent.click(back() as HTMLElement);
 
     await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(window.history.length).toBe(entries + 1);
+  });
+
+  it('switches to the layout of the bin first, in one history entry', async () => {
+    cameFrom('deep', GARAGE);
+    focus.bin.mockImplementation(async (id) => {
+      openLayout(id, 'Garage wall');
+      window.history.pushState(null, '', '/l/garage/garage-wall');
+    });
+    const entries = window.history.length;
+    const left = vi.fn();
+    window.addEventListener('popstate', left);
+    render(<BackToLayoutButton />);
+    fireEvent.click(back() as HTMLElement);
+
+    await waitFor(() => expect(left).toHaveBeenCalled());
+    window.removeEventListener('popstate', left);
     expect(focus.bin).toHaveBeenCalledWith(GARAGE, 'bin-1');
+    expect(window.location.pathname).toBe('/l/garage/garage-wall');
+    expect(window.history.length).toBe(entries + 1);
   });
 
   it('stays in the designer when the switch fails', async () => {

@@ -7,6 +7,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useBinLinking } from './useBinLinking';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
+import { useBinPulseStore } from '@/core/store/binPulse';
 import { clearDesignOrigin, useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLinkingStore } from '../store';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
@@ -58,6 +59,7 @@ let pushStateSpy: ReturnType<typeof vi.spyOn>;
 let dispatchEventSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  useBinPulseStore.setState({ pulsing: new Set() });
   pushStateSpy = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
   dispatchEventSpy = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => true);
 });
@@ -540,6 +542,7 @@ describe('useBinLinking', () => {
       );
       expect(syncResult!.synced).toContain('bin-1');
       expect(syncResult!.unlinked).toHaveLength(0);
+      expect([...useBinPulseStore.getState().pulsing]).toEqual(['bin-1']);
     });
 
     it('unlinks bins that cannot sync due to collision', async () => {
@@ -579,6 +582,7 @@ describe('useBinLinking', () => {
       expect(mockUpdateBin).toHaveBeenCalledWith('bin-1', { linkedDesignId: null });
       expect(syncResult.unlinked).toContain('bin-1');
       expect(syncResult.synced).toHaveLength(0);
+      expect(useBinPulseStore.getState().pulsing.size).toBe(0);
     });
 
     it('returns empty result if design fails to load', async () => {

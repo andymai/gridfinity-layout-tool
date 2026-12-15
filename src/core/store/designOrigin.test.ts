@@ -20,11 +20,26 @@ describe('designOrigin', () => {
 
   it('keeps the origin in the tab across a reload', async () => {
     setDesignOrigin(origin);
-    expect(JSON.parse(sessionStorage.getItem(KEY) ?? 'null')).toEqual(origin);
+    expect(JSON.parse(sessionStorage.getItem(KEY) ?? 'null')).toEqual({ ...origin, opened: false });
 
     vi.resetModules();
     const reloaded = await import('./designOrigin');
     expect(reloaded.useDesignOriginStore.getState()).toEqual({ origin, opened: false });
+  });
+
+  it('remembers across a reload that the design opened', async () => {
+    setDesignOrigin(origin);
+    trackDesignOrigin('deep');
+
+    vi.resetModules();
+    const reloaded = await import('./designOrigin');
+    expect(reloaded.useDesignOriginStore.getState()).toEqual({ origin, opened: true });
+
+    reloaded.trackDesignOrigin(null);
+    reloaded.trackDesignOrigin('deep');
+    expect(reloaded.useDesignOriginStore.getState().origin).toEqual(origin);
+    reloaded.trackDesignOrigin('other');
+    expect(reloaded.useDesignOriginStore.getState().origin).toBeNull();
   });
 
   it.each([
@@ -70,11 +85,11 @@ describe('designOrigin', () => {
     expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it('ends the origin when a blank design opens after its own', () => {
+  it('keeps the origin while the designer has no saved design', () => {
     setDesignOrigin(origin);
     trackDesignOrigin('deep');
     trackDesignOrigin(null);
-    expect(useDesignOriginStore.getState().origin).toBeNull();
+    expect(useDesignOriginStore.getState()).toEqual({ origin, opened: true });
   });
 
   it('waits for a new design to get its id', () => {
