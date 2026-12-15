@@ -374,6 +374,44 @@ describe('createSession', () => {
     });
   });
 
+  it('sends the facts for the trace only with analytics on, and marks a retry', async () => {
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', '/');
+    expect(bodyOf(0)).not.toHaveProperty('client');
+
+    let ids = 0;
+    session = start({
+      settings: () => ({ analytics: true, locale: 'en' }),
+      newId: () => `load-000${++ids}`,
+    });
+    session.restore();
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.ask('Then?', '/');
+    const { client } = bodyOf(1) as { client: { load: string } };
+    expect(client).toEqual({ load: client.load, shown: 1, stored: 1 });
+
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Third.'));
+    await session.retry('/');
+    expect(bodyOf(2).client).toEqual({ load: client.load, retry: true, shown: 1, stored: 1 });
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Fourth.'));
+    await session.ask('And?', '/');
+    expect(bodyOf(3).client).toEqual({ load: client.load, shown: 2, stored: 2 });
+  });
+
+  it('counts an answer on screen whose turn the panel did not keep', async () => {
+    session = start({ settings: () => ({ analytics: true, locale: 'en' }) });
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'First.' }] }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.ask('Then?', '/');
+    expect(bodyOf(1)).toMatchObject({ turns: [], client: { shown: 1, stored: 0 } });
+  });
+
   it('gives the host a chat each time it changes, so the host can keep a history', async () => {
     const kept: unknown[] = [];
     session = start({ kept: (conversation) => void kept.push(conversation) });

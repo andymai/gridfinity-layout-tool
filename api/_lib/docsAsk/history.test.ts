@@ -263,6 +263,32 @@ describe('a photo in a turn', () => {
 });
 
 describe('askRequestSchema', () => {
+  it('keeps a question whose trace facts do not parse, and drops only the facts', () => {
+    const ask = {
+      op: 'ask',
+      sessionId: SESSION,
+      question: 'Q?',
+      page: '',
+      locale: 'en',
+      turns: [],
+    };
+    const client = { load: 'load-0001', shown: 2, stored: 2 };
+    const read = (value: unknown) => askRequestSchema.safeParse({ ...ask, client: value });
+    expect(read(client).data?.client).toEqual(client);
+    expect(read({ ...client, retry: true }).data?.client).toEqual({ ...client, retry: true });
+    for (const bad of [
+      { ...client, stored: -1 },
+      { ...client, load: 'x' },
+      { ...client, retry: false },
+      { ...client, question: 'Q?' },
+      'load-0001',
+    ]) {
+      const parsed = read(bad);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.client).toBeUndefined();
+    }
+  });
+
   const valid = {
     op: 'ask',
     sessionId: 'abc12345-tab',

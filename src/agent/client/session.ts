@@ -38,6 +38,7 @@ import {
   feedbackToSend,
   noteRest,
   photoField,
+  poster,
   isCall,
   keptTurn,
   passRequests,
@@ -50,6 +51,7 @@ import {
 } from './exchange';
 import type { PassedRequest } from './exchange';
 import { readEvents } from './stream';
+import { traceFields } from './askFacts';
 import type {
   AskPhoto,
   CompactEnd,
@@ -99,16 +101,9 @@ export function createSession(host: SessionHost): Session {
   // Stop and New chat end every preparation and queued resume that is still
   // out, so none can restart the model or answer into another chat.
   let generation = 0;
-  const door = host.door === 'app' ? { door: 'app' } : {};
-
-  // Every op names the door, so the door's own switch covers feedback too.
-  const post = (body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> =>
-    fetch(host.endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, ...door }),
-      signal,
-    });
+  const post = poster(host.endpoint, host.door);
+  const traced = (analytics: boolean, target: Exchange) =>
+    traceFields(analytics, host.newId, state.exchanges, target);
 
   const inChat = (target: Exchange): boolean => state.exchanges.includes(target);
 
@@ -334,7 +329,8 @@ export function createSession(host: SessionHost): Session {
     question: string,
     page: string,
     command?: AskCommand,
-    photo?: AskPhoto
+    photo?: AskPhoto,
+    retried = false
   ): Promise<boolean> {
     const text = question.trim();
     if (!text || controller) return false;
@@ -345,6 +341,7 @@ export function createSession(host: SessionHost): Session {
     if (busy() || started !== generation) return false;
     const passed = passRequests(state.exchanges);
     const current = push(text, page, command, photo);
+    if (retried) current.retried = true;
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
@@ -372,7 +369,7 @@ export function createSession(host: SessionHost): Session {
           ...photoField(photo),
           // Condensing moves the head that the envelope signed.
           ...(passed && now === before ? { passed: passed.request.pending } : {}),
-          analytics,
+          ...traced(analytics, current),
         },
         abort.signal
       );
@@ -446,7 +443,7 @@ export function createSession(host: SessionHost): Session {
           results: sent.results,
           ...summaryField(before),
           turns: sendable(before.turns),
-          analytics,
+          ...traced(analytics, target),
         },
         abort.signal
       );
@@ -502,6 +499,7 @@ export function createSession(host: SessionHost): Session {
     if (!last || controller) return;
     const sent = unanswered.get(last.id);
     if (sent) {
+      last.retried = true;
       controller = new AbortController();
       await resume(last, sent, controller);
       return;
@@ -512,7 +510,7 @@ export function createSession(host: SessionHost): Session {
     if (command === null || state.exchanges.at(-1) !== last || busy()) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page, command, last.photo);
+    await ask(last.question, page, command, last.photo, true);
   }
 
   function open(next: Conversation): void {
