@@ -15,6 +15,7 @@ import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useToastStore } from '@/core/store/toast';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { isOk } from '@/core/result';
@@ -208,6 +209,7 @@ export function startTrayPlacement(design: SavedDesign, t: TFunction): boolean {
   const fit = !layerId
     ? null
     : findFirstFit(layout, layerId, width, depth, height, {
+        step: useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1,
         linkedDesignId: design.id,
         cellMask: ref?.cellMask,
       });

@@ -9,6 +9,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { LayerId } from '@/core/types';
 import type { TFunction } from '@/i18n';
@@ -410,6 +411,37 @@ describe('startTrayPlacement', () => {
     const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 3, height: 4 } });
     expect(startTrayPlacement(design, t)).toBe(true);
     expect(placement()?.ghost).toMatchObject({ width: 3, depth: 1 });
+  });
+
+  it('finds a half-unit spot in half-grid mode', () => {
+    const half = (id: string, x: number) => ({
+      id: binId(id),
+      layerId: layer,
+      x: gridUnits(x),
+      y: gridUnits(0),
+      width: gridUnits(0.5),
+      depth: gridUnits(1),
+      height: heightUnits(3),
+      category: categoryId('cat'),
+      label: '',
+      notes: '',
+    });
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { width: gridUnits(3), depth: gridUnits(1), height: heightUnits(12) },
+        bins: [half('left', 0), half('right', 2.5)],
+      },
+    });
+    useHalfGridModeStore.setState({ halfGridMode: true });
+    const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1, height: 4 } });
+    try {
+      expect(startTrayPlacement(design, t)).toBe(true);
+    } finally {
+      useHalfGridModeStore.setState({ halfGridMode: false });
+    }
+    expect(placement()?.ghost).toMatchObject({ x: 0.5, y: 0, width: 2, depth: 1 });
   });
 
   it('says so, and starts nothing, when the layer has no room', () => {
