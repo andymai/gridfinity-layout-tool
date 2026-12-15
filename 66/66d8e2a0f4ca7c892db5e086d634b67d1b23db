@@ -1,0 +1,137 @@
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_7629b180841222 1639
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.test.tsx
+  s_37d1e98be2413d::t_58640856c54250 93-97,106-110,112-136
+  s_37d1e98be2413d::t_7629b180841222 111
+  s_37d1e98be2413d::t_3cedbefcba8eeb 98-105
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
+  s_37d1e98be2413d::t_7629b180841222 1609
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_531fe826d14239 612-617
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_b33dbae2ced0f6 31,117
+  s_37d1e98be2413d::t_db385d26d615c2 23,30,34-43,46,48-50,57-58,60-66,70-73,80,82,87-89,95-97,99,103-104,108-116,118-119
+  s_37d1e98be2413d::t_3cedbefcba8eeb 51-56,105-107
+src/features/generation/bridge/meshData.ts
+  s_37d1e98be2413d::t_aa86cbada6b71c 83-90,96-99
+apps/docs/designer/labels-and-text.md
+  s_37d1e98be2413d::t_d04c38bdfab3a1 101,166-168
+  s_37d1e98be2413d::t_c148335e03f989 169
+src/features/generation/worker/generators/typeStemGuard.test.ts
+  s_37d1e98be2413d::t_c4aebfea97720d 96-104,106-111
+  s_37d1e98be2413d::t_acedae6474d67f 105
+  s_37d1e98be2413d::t_1d3f4b73820d3f 14
+  s_37d1e98be2413d::t_f59a1eddf75657 69-95,113-126
+  s_37d1e98be2413d::t_bc03848ac7188f 112
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_4a1427810d9391 2130-2132,3744
+  s_37d1e98be2413d::t_7629b180841222 2128
+src/shared/utils/labelTabPlan.ts
+  s_37d1e98be2413d::t_eec5788993f0b1 118-130
+  s_37d1e98be2413d::t_768a544b9ec6f5 117
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_4a1427810d9391 1691-1694,1702,2584
+  s_37d1e98be2413d::t_7629b180841222 1699
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_37d1e98be2413d::t_42c9b1a7998f22 51,292,296,301-302,304-305,308-326
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_37d1e98be2413d::t_58640856c54250 1047,1073-1084,1095-1101
+  s_37d1e98be2413d::t_86099b2708039b 1085-1094,1102
+  s_37d1e98be2413d::t_645acd3d28396f 12
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/shared/utils/wallTextPlan.ts
+  s_37d1e98be2413d::t_fddfba2fac26d2 93,481
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_37d1e98be2413d::t_72495534ee4b89 50-88,119-135
+  s_37d1e98be2413d::t_c9699bd504c980 89-118
+  s_37d1e98be2413d::t_83df3be3065e24 185-187,206,208-209
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_7629b180841222 1639
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_37d1e98be2413d::t_33b1ea39cacf4a 22-26,648,650,652,654,657-664,668-683,694,704,717,770-773,817,875
+  s_37d1e98be2413d::t_86099b2708039b 665-667
+  s_37d1e98be2413d::t_bfecf61fe39f27 30
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_7629b180841222 1669
+  s_37d1e98be2413d::t_4a1427810d9391 1662-1664,1672,2552
+src/features/bin-designer/constants/gridfinity.ts
+  s_37d1e98be2413d::t_531fe826d14239 86
+  s_37d1e98be2413d::t_aa86cbada6b71c 15
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
+  s_37d1e98be2413d::t_7629b180841222 1609
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
+  s_37d1e98be2413d::t_86099b2708039b 139-148,157
+  s_37d1e98be2413d::t_195c11c000b514 16-20,60-64,187-191,224-228
+  s_37d1e98be2413d::t_5f98b94848d394 83-91,93-94,104-138,149-156
+  s_37d1e98be2413d::t_c7ba2e3aa3c008 158
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
+  s_37d1e98be2413d::t_86099b2708039b 150-154
+  s_37d1e98be2413d::t_38d720afd13309 17-18,39-40,42,147-148,159-163,175-178,183-191,200
+  s_37d1e98be2413d::t_3cedbefcba8eeb 59-80
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_7629b180841222 1639
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+src/features/generation/worker/generators/labelTabRoom.ts
+  s_37d1e98be2413d::t_3cedbefcba8eeb 26-32
+  s_37d1e98be2413d::t_eec5788993f0b1 9,96
+  s_37d1e98be2413d::t_b33dbae2ced0f6 16,19-25,33-36,40-41,44-52
+  s_37d1e98be2413d::t_71e7b5a1d1d29f 10,75-77,82-85,94-95,102-109
+  s_37d1e98be2413d::t_9b40e40a398f24 1-8,11-12,14-15,17-18,53-54,63,65-74,78,86,88-89,91,97-101,121,123
+  s_37d1e98be2413d::t_f314b56c85027f 13,37-39,42-43,55-62,64,79-81,87,90,92-93,110-120,122
+src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
+  s_37d1e98be2413d::t_cfbeff8244aa16 196-204
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_4a1427810d9391 1604,1612,2488
+  s_37d1e98be2413d::t_7629b180841222 1609
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_7629b180841222 1639
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+src/shared/constants/labelPlates.ts
+  s_37d1e98be2413d::t_531fe826d14239 316-318
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_4a1427810d9391 1633-1634,1642,2520
+  s_37d1e98be2413d::t_7629b180841222 1639
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.tsx
+  s_37d1e98be2413d::t_47286a5f073e74 117-118
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.tsx
+  s_37d1e98be2413d::t_3cedbefcba8eeb 352-356
+  s_37d1e98be2413d::t_06647032e678b3 84-96,362,364,367
+  s_37d1e98be2413d::t_47286a5f073e74 36-39,75-76,78-81,107-108,351,357-361,363,365-366,368
+  s_37d1e98be2413d::t_de851e928ddeb0 18
+  s_37d1e98be2413d::t_98f9f34bfe61da 82-83
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_3cedbefcba8eeb 4688-4689
+  s_37d1e98be2413d::t_4a1427810d9391 2669-2671
+  s_37d1e98be2413d::t_7629b180841222 2667
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_4a1427810d9391 1691-1694,1702,2584
+  s_37d1e98be2413d::t_7629b180841222 1699
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6666d8e2a0f4ca7c892db5e086d634b67d1b23db",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
