@@ -89,7 +89,8 @@ function releaseDrag(cell: Coord | null, actions: PlacementActions): void {
     const { drawer } = useLayoutStore.getState().layout;
     const at = ghostUnderPointer(cell, now.ghost, drawer, stepNow());
     // The bar said that this bin cannot take the design; a shape's empty cell over it would still drop.
-    if (link === null && actions.drop(at)) {
+    if (link !== null) useInteractionStore.getState().setPlacementGhost(at);
+    else if (actions.drop(at)) {
       actions.finish();
       return;
     }

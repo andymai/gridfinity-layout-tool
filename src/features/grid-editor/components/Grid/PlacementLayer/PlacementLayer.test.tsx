@@ -487,6 +487,18 @@ describe('PlacementLayer', () => {
       expect(placement()).toBeNull();
     });
 
+    it('keeps the ghost where a held release over a refused bin let go', () => {
+      addPlain('narrow', 3, 1);
+      mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
+      useInteractionStore.getState().holdPlacementRelease({ x: 0.7, y: 0.5 });
+      useInteractionStore.getState().setPlacementGhost({ ...ghost(0, 2), width: gridUnits(2) });
+      render(<Harness />);
+      expect(linkOf('narrow')).toBeUndefined();
+      expect(bins()).toHaveLength(3);
+      expect(placement()).toMatchObject({ ghost: { x: 3, y: 1 } });
+      expect(placement()?.drag).toBeUndefined();
+    });
+
     it('follows a finger that drags from the tab', () => {
       const { container } = render(<Harness />);
       pointer('pointerMove', layer(container), { x: 2, y: 2 }, 'touch');
