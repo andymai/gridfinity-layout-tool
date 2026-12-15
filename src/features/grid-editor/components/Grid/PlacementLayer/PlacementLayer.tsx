@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getCellSizeY } from '@/core/constants';
@@ -93,6 +93,8 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
   const { getGridCoords } = useGridCoords(gridRef);
   const actions = usePlacementActions();
   const dragging = useRef(false);
+  // A drag from the Designs tab shows its ghost only once the pointer is on the grid.
+  const [pointerOn, setPointerOn] = useState(false);
   const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
   const { gridTemplateColumns, gridTemplateRows } = useGridTemplate({
     drawer: layout.drawer,
@@ -121,6 +123,18 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
       }, 0);
     };
   }, []);
+
+  const heldRelease = placement?.release;
+  useEffect(() => {
+    const now = useInteractionStore.getState().placement;
+    const held = now?.release;
+    if (now === null || held === undefined) return;
+    const box = gridRef.current?.getBoundingClientRect();
+    const cell = box && getGridCoords(box.left + held.x * box.width, box.top + held.y * box.height);
+    const at = cell && ghostUnderPointer(cell, now.ghost, layout.drawer, stepNow());
+    if (at && actions.drop(at)) actions.finish();
+    else useInteractionStore.getState().endPlacementDrag();
+  }, [heldRelease, gridRef, getGridCoords, layout.drawer, actions]);
 
   const { valid, resting } = useMemo(
     () => ({
@@ -175,19 +189,27 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
       }}
       onPointerMove={(e) => {
         if (!e.isPrimary) return;
-        if (e.pointerType === 'touch' && !dragging.current) return;
+        const drag = useInteractionStore.getState().placement?.drag === true;
+        if (e.pointerType === 'touch' && !dragging.current && !drag) return;
         const at = ghostAt(e);
-        if (at !== null) actions.move(at);
+        if (at === null) return;
+        setPointerOn(true);
+        actions.move(at);
       }}
-      onPointerUp={() => {
+      onPointerLeave={() => setPointerOn(false)}
+      onPointerUp={(e) => {
         dragging.current = false;
+        if (!e.isPrimary || useInteractionStore.getState().placement?.drag !== true) return;
+        const at = ghostAt(e);
+        if (at !== null && actions.drop(at)) actions.finish();
+        else useInteractionStore.getState().endPlacementDrag();
       }}
       onPointerCancel={() => {
         dragging.current = false;
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {!resting && (
+      {!resting && (placement.drag !== true || pointerOn) && (
         <GhostBin
           marker="data-placement-ghost"
           tone={valid ? 'ready' : 'blocked'}

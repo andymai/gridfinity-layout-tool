@@ -439,6 +439,12 @@ describe('startTrayPlacement', () => {
     expect(useLayoutStore.getState().layout.bins).toEqual([]);
   });
 
+  it('marks a placement that a drag starts', () => {
+    const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 4 } });
+    expect(startTrayPlacement(design, t, { drag: true })).toBe(true);
+    expect(placement()?.drag).toBe(true);
+  });
+
   it('turns the ghost when the design fits the layer only that way', () => {
     const design = makeDesign({ params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 3, height: 4 } });
     expect(startTrayPlacement(design, t)).toBe(true);

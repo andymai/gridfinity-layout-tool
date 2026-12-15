@@ -78,6 +78,19 @@ describe('PlacementBar', () => {
     expect(status()).toHaveTextContent('Click to place · R rotates · Esc leaves it in the stash');
   });
 
+  it('says that a release places the bin during a drag, on touch too', () => {
+    touch.value = true;
+    useInteractionStore
+      .getState()
+      .startPlacement(
+        { source: 'tray', layoutId: null, name: 'Deep tray', height: heightUnits(3) },
+        ghost(1, 2),
+        { drag: true }
+      );
+    render(<PlacementBar />);
+    expect(status()).toHaveTextContent('Release to place · R rotates · Esc cancels');
+  });
+
   it('counts the bins placed and drops the stash note once the sent bin is out', () => {
     useLayoutStore.setState((s) => ({
       layout: {

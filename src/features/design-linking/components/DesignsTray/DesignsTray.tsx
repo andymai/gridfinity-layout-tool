@@ -1,6 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
-import { isOk } from '@/core/result';
-import { useToastStore } from '@/core/store/toast';
+import { useId, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { DesignId } from '@/core/types';
 import {
   Badge,
@@ -14,10 +13,11 @@ import {
   Spinner,
 } from '@/design-system';
 import { LayoutGridIcon, MoreHorizontalIcon } from '@/design-system/Icon';
-import { isLayoutPlaceableDesign, loadDesign, startTrayPlacement } from '@/features/bin-designer';
+import { startTrayPlacement } from '@/features/bin-designer';
 import { useTranslation } from '@/i18n';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useResponsive } from '@/shared/hooks/useResponsive';
+import { loadPlaceable, useTrayCardDrag } from '../../hooks/useTrayCardDrag';
 import { useTrayDesigns, type TrayDesign } from '../../hooks/useTrayDesigns';
 
 export interface DesignsTrayProps {
@@ -38,13 +38,11 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
   const { navigateToDesign, navigateToDesigner } = useDesignerRouting();
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
 
+  const { drag, onPointerDown, takeClick } = useTrayCardDrag();
+
   const place = async (id: DesignId) => {
-    const loaded = await loadDesign(id);
-    if (!isOk(loaded) || !isLayoutPlaceableDesign(loaded.value)) {
-      useToastStore.getState().addToast(t('binDesigner.addToLayout.failed'), 'error');
-      return;
-    }
-    startTrayPlacement(loaded.value, t);
+    const design = await loadPlaceable(id, t);
+    if (design !== null) startTrayPlacement(design, t);
   };
 
   let body: ReactNode;
@@ -82,7 +80,11 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
           <DesignCard
             key={design.id}
             design={design}
-            onPlace={() => void place(design.id)}
+            dragging={drag?.id === design.id}
+            onPointerDown={(e) => onPointerDown(e, design)}
+            onPlace={() => {
+              if (!takeClick()) void place(design.id);
+            }}
             onMore={(x, y) => setMenuAt({ id: design.id, x, y })}
           />
         ))}
@@ -120,17 +122,32 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
           {t('designLinking.tray.openInDesigner')}
         </Menu.Item>
       </Menu.Root>
+      {drag !== null &&
+        !drag.overGrid &&
+        createPortal(
+          <div
+            data-tray-drag-chip
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[70] rounded-md border border-accent bg-surface-elevated px-2 py-1 text-xs text-content shadow-lg"
+            style={{ left: drag.x + 12, top: drag.y + 12 }}
+          >
+            {drag.name}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }
 
 interface DesignCardProps {
   readonly design: TrayDesign;
+  readonly dragging: boolean;
+  readonly onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
   readonly onPlace: () => void;
   readonly onMore: (x: number, y: number) => void;
 }
 
-function DesignCard({ design, onPlace, onMore }: DesignCardProps) {
+function DesignCard({ design, dragging, onPointerDown, onPlace, onMore }: DesignCardProps) {
   const t = useTranslation();
   const { isTouchDevice } = useResponsive();
   const noteId = useId();
@@ -147,6 +164,7 @@ function DesignCard({ design, onPlace, onMore }: DesignCardProps) {
         border="default"
         padding="none"
         radius="md"
+        onPointerDown={onPointerDown}
         onClick={() => {
           if (design.fits) onPlace();
         }}
@@ -154,7 +172,8 @@ function DesignCard({ design, onPlace, onMore }: DesignCardProps) {
         aria-label={t('designLinking.tray.place', { name: design.name })}
         aria-describedby={described || undefined}
         className={cn(
-          'flex h-full w-full flex-col gap-1 p-1.5 text-left',
+          'flex h-full w-full touch-pan-x select-none flex-col gap-1 p-1.5 text-left',
+          dragging && 'opacity-50',
           design.fits ? 'hover:border-accent' : ['cursor-not-allowed', ...focusRing]
         )}
       >
@@ -166,7 +185,12 @@ function DesignCard({ design, onPlace, onMore }: DesignCardProps) {
             )}
           >
             {design.thumbnail ? (
-              <img src={design.thumbnail} alt="" className="h-full w-full object-contain" />
+              <img
+                src={design.thumbnail}
+                alt=""
+                draggable={false}
+                className="h-full w-full object-contain"
+              />
             ) : (
               <LayoutGridIcon size="md" className="text-content-disabled" />
             )}

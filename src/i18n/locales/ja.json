@@ -3744,6 +3744,7 @@
   "grid.placement.clickHint": "クリックで配置 · Rで回転 · Escで終了",
   "grid.placement.clickHintWaiting": "クリックで配置 · Rで回転 · Escでステージングに残す",
   "grid.placement.touchHint": "ドラッグして位置を決め、「配置」をタップ",
+  "grid.placement.dragHint": "離して配置 · Rで回転 · Escでキャンセル",
   "grid.placement.rotate": "回転",
   "grid.placement.place": "配置",
   "grid.placement.placedCount": "配置済み: {count}",

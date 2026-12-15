@@ -3886,6 +3886,7 @@
   "grid.placement.clickHint": "Kliknutím umístíte · R otočí · Esc ukončí",
   "grid.placement.clickHintWaiting": "Kliknutím umístíte · R otočí · Esc ho nechá ve Stash",
   "grid.placement.touchHint": "Přetáhněte ho na místo a klepněte na Umístit",
+  "grid.placement.dragHint": "Pusťte pro umístění · R otočí · Esc zruší",
   "grid.placement.rotate": "Otočit",
   "grid.placement.place": "Umístit",
   "grid.placement.placedCount": "Umístěno: {count}",

@@ -50,11 +50,13 @@ export function PlacementBar() {
       : getPlacementErrorMessage(t, check.reason, check.blockingInfo);
   const hint =
     error ??
-    (isTouchDevice
-      ? t('grid.placement.touchHint')
-      : waiting
-        ? t('grid.placement.clickHintWaiting')
-        : t('grid.placement.clickHint'));
+    (placement.drag === true
+      ? t('grid.placement.dragHint')
+      : isTouchDevice
+        ? t('grid.placement.touchHint')
+        : waiting
+          ? t('grid.placement.clickHintWaiting')
+          : t('grid.placement.clickHint'));
 
   return (
     <div

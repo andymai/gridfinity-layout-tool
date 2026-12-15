@@ -3815,6 +3815,7 @@
   "grid.placement.clickHint": "Cliquez pour placer · R pivote · Échap termine",
   "grid.placement.clickHintWaiting": "Cliquez pour placer · R pivote · Échap le laisse dans la réserve",
   "grid.placement.touchHint": "Faites-le glisser en place, puis touchez Placer",
+  "grid.placement.dragHint": "Relâchez pour placer · R pivote · Échap annule",
   "grid.placement.rotate": "Pivoter",
   "grid.placement.place": "Placer",
   "grid.placement.placedCount": "Placés : {count}",

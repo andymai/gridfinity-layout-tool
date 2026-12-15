@@ -3957,6 +3957,7 @@
   "grid.placement.clickHint": "Клацніть, щоб розмістити · R обертає · Esc завершує",
   "grid.placement.clickHintWaiting": "Клацніть, щоб розмістити · R обертає · Esc залишає його у сховку",
   "grid.placement.touchHint": "Перетягніть його на місце й торкніться «Розмістити»",
+  "grid.placement.dragHint": "Відпустіть, щоб розмістити · R обертає · Esc скасовує",
   "grid.placement.rotate": "Обернути",
   "grid.placement.place": "Розмістити",
   "grid.placement.placedCount": "Розміщено: {count}",

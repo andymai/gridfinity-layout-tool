@@ -3815,6 +3815,7 @@
   "grid.placement.clickHint": "Klicken zum Platzieren · R dreht · Esc beendet",
   "grid.placement.clickHintWaiting": "Klicken zum Platzieren · R dreht · Esc lässt ihn in der Ablage",
   "grid.placement.touchHint": "Ziehe ihn an seinen Platz und tippe auf Platzieren",
+  "grid.placement.dragHint": "Loslassen zum Platzieren · R dreht · Esc bricht ab",
   "grid.placement.rotate": "Drehen",
   "grid.placement.place": "Platzieren",
   "grid.placement.placedCount": "Platziert: {count}",

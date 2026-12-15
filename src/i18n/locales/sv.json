@@ -3815,6 +3815,7 @@
   "grid.placement.clickHint": "Klicka för att placera · R roterar · Esc avslutar",
   "grid.placement.clickHintWaiting": "Klicka för att placera · R roterar · Esc lämnar den i uppställningen",
   "grid.placement.touchHint": "Dra den på plats och tryck på Placera",
+  "grid.placement.dragHint": "Släpp för att placera · R roterar · Esc avbryter",
   "grid.placement.rotate": "Rotera",
   "grid.placement.place": "Placera",
   "grid.placement.placedCount": "Placerade: {count}",

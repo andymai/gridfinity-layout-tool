@@ -386,6 +386,7 @@ export function Grid({
                 {/* Grid itself */}
                 <div
                   ref={gridRef}
+                  data-placement-area
                   className={`relative ${labelsState.axisLabelsVisible ? '' : 'rounded-lg'}`}
                   style={{
                     // In half-bin mode, grid has 2x cells at half the size

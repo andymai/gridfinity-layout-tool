@@ -197,6 +197,8 @@ Below the grid, next to the stash, the <Ui k="designLinking.tray.tab" /> tab lis
 
 Click a design, and a ghost of it follows the pointer. Click where you want each bin, and press Esc to finish. [Save and reuse designs](../designer/save-and-reuse#place-a-design-in-a-layout) tells you how the ghost works.
 
+To put in one bin, drag the design onto the grid and let go where you want it. If the spot is blocked, the ghost stays, and you can click a free spot. To cancel, let go away from the grid, or press Esc. On a touch screen, drag the design up onto the grid. A swipe to the side scrolls the list.
+
 - A design that is larger than the drawer shows <Ui k="designLinking.tray.tooBig" />, and you can't place it.
 - To change a design, click its menu and choose <Ui k="designLinking.tray.openInDesigner" />.
 - The strip opens on the tab that you used last. When a bin goes into the stash, the strip shows the stash.
