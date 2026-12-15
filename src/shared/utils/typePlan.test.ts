@@ -65,6 +65,40 @@ describe('createTypeMeasurer', () => {
   });
 });
 
+describe('planTypeBlock fixed size on a short host', () => {
+  // An 8 mm label tab less its 1.5 mm margins. Two lines at the floor are too
+  // tall for it, and one line at the floor fits.
+  const tab = { width: 40, depth: 8 };
+  const fixed = (minFontSize: number) =>
+    planTypeBlock(
+      {
+        text: 'M4 SCREWS',
+        style: { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed', fixedSize: 9, minFontSize },
+        host: tab,
+      },
+      measurer
+    );
+
+  it('shrinks the one-line form when the wrapped form cannot reach the floor', () => {
+    const result = fixed(3.5);
+    expect(result).not.toBeNull();
+    expect(result?.lines).toHaveLength(1);
+    expect(result?.fontSize ?? 0).toBeGreaterThanOrEqual(3.5);
+  });
+
+  it('keeps the wrapped form when it fits larger than one line', () => {
+    const result = planTypeBlock(
+      {
+        text: 'M4 SCREWS',
+        style: { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: 'fixed', fixedSize: 9, minFontSize: 2 },
+        host: { width: 14, depth: 30 },
+      },
+      measurer
+    );
+    expect(result?.wrapped).toBe(true);
+  });
+});
+
 describe('planTypeBlock anchoring', () => {
   it('flushes the INK to the margin on a bottom-left anchor, not the advance box', () => {
     const result = plan('HEX', {

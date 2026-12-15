@@ -14,6 +14,7 @@ import { isErr } from '@/core/result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { planLabelTextOverflow } from './labelTextFit';
+import { planTypeStem } from './typeStemGuard';
 import type { BinParams } from '@/shared/types/bin';
 
 beforeAll(async () => {
@@ -84,6 +85,36 @@ describe('planLabelTextOverflow on a tab too short for the smallest size', () =>
     const depth = planLabelTextOverflow(tall(8))[0]?.fitsAtDepthMm ?? 0;
     expect(planLabelTextOverflow(tall(depth)).map((o) => o.index)).not.toContain(0);
     expect(planLabelTextOverflow(tall(depth - 1)).map((o) => o.index)).toContain(0);
+  });
+
+  it('prints every caption at the floor the stroke fix takes from the reported room', () => {
+    const captions = (textDefaults: BinParams['textDefaults']) =>
+      params({
+        width: 2,
+        depth: 2,
+        height: 6,
+        compartments: {
+          cols: 2,
+          rows: 1,
+          thickness: 1.2,
+          cells: [0, 1],
+          compartmentTexts: ['M4 SCREWS', 'WASHERS'],
+        },
+        textDefaults,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+      });
+    const before = captions(DEFAULT_TEXT_STYLE_DEFAULTS);
+    expect(planLabelTextOverflow(before)).toEqual([]);
+    const room = planTypeStem(before)?.minRoomMm ?? 0;
+    expect(room).toBeGreaterThan(DEFAULT_TEXT_STYLE_DEFAULTS.minFontSize);
+    const floor = Math.floor(room * 10) / 10;
+    const after = captions({
+      ...DEFAULT_TEXT_STYLE_DEFAULTS,
+      sizeMode: 'fixed',
+      fixedSize: 9,
+      minFontSize: floor,
+    });
+    expect(planLabelTextOverflow(after)).toEqual([]);
   });
 
   it('never offers a depth that drops the tab of a shallower compartment', () => {

@@ -441,20 +441,20 @@ export function planTypeBlock(
         candidate = wrappedCandidate;
         fontSize = wanted;
       } else {
-        const target = wrappedCandidate ?? plain;
-        const found = searchSize(
-          target,
-          style,
-          measurer,
-          family,
-          availW,
-          availD,
-          style.minFontSize,
-          wanted
-        );
-        if (found === null) return null;
-        candidate = target;
-        fontSize = found;
+        // A short host can refuse two lines at the floor and still hold one, so
+        // both forms shrink and the larger size wins, the wrapped form on a tie.
+        const search = (c: Candidate) =>
+          searchSize(c, style, measurer, family, availW, availD, style.minFontSize, wanted);
+        const wrappedFound = wrappedCandidate ? search(wrappedCandidate) : null;
+        const plainFound = search(plain);
+        if (wrappedCandidate && wrappedFound !== null && wrappedFound >= (plainFound ?? 0)) {
+          candidate = wrappedCandidate;
+          fontSize = wrappedFound;
+        } else if (plainFound !== null) {
+          fontSize = plainFound;
+        } else {
+          return null;
+        }
         shrunk = true;
       }
     }
