@@ -37,4 +37,46 @@ describe('findPrinterBedPreset', () => {
   it('returns undefined for an unknown id', () => {
     expect(findPrinterBedPreset('not-a-printer')).toBeUndefined();
   });
+
+  it('gives each printer added in 2026 the bed size from its maker', () => {
+    const expected = [
+      { id: 'bambu-a2l', model: 'A2L', widthMm: 330, depthMm: 320 },
+      { id: 'bambu-x2d', model: 'X2D', widthMm: 256, depthMm: 256 },
+      { id: 'bambu-h2d', model: 'H2D / H2C', widthMm: 325, depthMm: 320 },
+      { id: 'prusa-core-one', model: 'CORE One / CORE One+', widthMm: 250, depthMm: 220 },
+      { id: 'prusa-core-one-l', model: 'CORE One L / L+', widthMm: 300, depthMm: 300 },
+      { id: 'prusa-xl', model: 'XL / XL+', widthMm: 360, depthMm: 360 },
+      { id: 'creality-hi', model: 'Hi', widthMm: 260, depthMm: 260 },
+      { id: 'creality-k2', model: 'K2', widthMm: 260, depthMm: 260 },
+      { id: 'creality-k2-pro', model: 'K2 Pro', widthMm: 300, depthMm: 300 },
+      {
+        id: 'elegoo-centauri-carbon',
+        model: 'Centauri Carbon / Carbon 2',
+        widthMm: 256,
+        depthMm: 256,
+      },
+      { id: 'elegoo-centauri-2', model: 'Centauri 2', widthMm: 256, depthMm: 256 },
+      { id: 'anycubic-kobra-x', model: 'Kobra X', widthMm: 260, depthMm: 260 },
+      { id: 'qidi-q2', model: 'Q2', widthMm: 270, depthMm: 270 },
+      { id: 'qidi-plus5', model: 'Plus5', widthMm: 320, depthMm: 320 },
+      { id: 'snapmaker-u1', model: 'U1', widthMm: 270, depthMm: 270 },
+      { id: 'sovol-sv08', model: 'SV08', widthMm: 350, depthMm: 350 },
+      {
+        id: 'flashforge-adventurer-5m',
+        model: 'Adventurer 5M / AD5X',
+        widthMm: 220,
+        depthMm: 220,
+      },
+    ];
+    for (const printer of expected) {
+      const preset = findPrinterBedPreset(printer.id);
+      expect(preset).toBeDefined();
+      expect({
+        id: preset?.id,
+        model: preset?.model,
+        widthMm: preset?.widthMm,
+        depthMm: preset?.depthMm,
+      }).toEqual(printer);
+    }
+  });
 });
