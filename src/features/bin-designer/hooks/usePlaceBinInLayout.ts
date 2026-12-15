@@ -39,6 +39,10 @@ import {
 import { designFootprint, isBinDesign } from '@/features/bin-designer/utils/designKind';
 import type { SavedDesign } from '@/features/bin-designer/types';
 
+function gridStep(): number {
+  return useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1;
+}
+
 /**
  * A design can exist in IndexedDB without a registry entry (only the mounted
  * Designer page's save hooks register). Register it, so a placed bin links to
@@ -156,6 +160,7 @@ function placeBinFromUrl(t: TFunction): void {
   if (!isOk(staged)) return;
 
   const fit = findFirstFit(layout, layerId, width, depth, height, {
+    step: gridStep(),
     linkedDesignId: ref?.id,
     cellMask: ref?.cellMask,
   });
@@ -209,7 +214,7 @@ export function startTrayPlacement(design: SavedDesign, t: TFunction): boolean {
   const fit = !layerId
     ? null
     : findFirstFit(layout, layerId, width, depth, height, {
-        step: useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1,
+        step: gridStep(),
         linkedDesignId: design.id,
         cellMask: ref?.cellMask,
       });
