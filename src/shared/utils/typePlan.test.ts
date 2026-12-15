@@ -66,8 +66,7 @@ describe('createTypeMeasurer', () => {
 });
 
 describe('planTypeBlock fixed size on a short host', () => {
-  // An 8 mm label tab less its 1.5 mm margins. Two lines at the floor are too
-  // tall for it, and one line at the floor fits.
+  // Two lines at the floor are too tall for this host, and one line fits.
   const tab = { width: 40, depth: 8 };
   const fixed = (minFontSize: number) =>
     planTypeBlock(
@@ -108,8 +107,6 @@ describe('planTypeBlock fixed size on a short host', () => {
         },
         measurer
       );
-    // At the floor the caption fits only on two or three lines, and at 9 mm
-    // each word takes its own line, one more than a caption may have.
     expect(at(3, 3)?.wrapped).toBe(true);
     expect(at(9, 9)).toBeNull();
     const result = at(9, 3);

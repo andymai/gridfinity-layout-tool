@@ -102,7 +102,6 @@ describe('useTypeSection stem fix', () => {
   });
 
   it('stops the smallest size at the tightest caption room, so no caption drops', () => {
-    // The 6 mm default grew to a 9 mm floor, which no line fits on an 8 mm tab.
     setStyle({ ...exhausted, sizeMode: 'fixed', fixedSize: 6, minFontSize: 3 });
     stem({ roomMm: 12, minRoomMm: 4.86 });
     const { result } = renderHook(() => useTypeSection());

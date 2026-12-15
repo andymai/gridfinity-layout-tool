@@ -49,8 +49,6 @@ const params = (over: Partial<BinParams> = {}): BinParams => ({
 });
 
 describe('planLabelTextOverflow on a tab too short for the smallest size', () => {
-  // The size step of the stroke fix once set the smallest size to 1.5 x the
-  // fixed size: 6 mm became 9 mm, which no line fits on an 8 mm tab.
   const tall = (depth: number): BinParams =>
     params({
       width: 2,
@@ -118,7 +116,7 @@ describe('planLabelTextOverflow on a tab too short for the smallest size', () =>
   });
 
   it('never offers a depth that drops the tab of a shallower compartment', () => {
-    // Compartment 1 needs a 14 mm tab. Compartment 0 is a third of the bin deep.
+    // Compartment 0 is too shallow for the tab depth that compartment 1 needs.
     const unequal = (depth: number) =>
       planLabelTextOverflow(
         params({

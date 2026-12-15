@@ -86,7 +86,7 @@ export interface TypeStem {
   readonly minRoomMm?: number;
   /** That caption already fills its host, so a larger size cannot reach it. */
   readonly atRoom?: true;
-  /** The tab depth that grows that caption's room by the stroke fix's step, when it sits on a tab that can go that deep. */
+  /** The tab depth at which the build, with the size limit raised, renders that caption one stroke-fix step larger. */
   readonly deeperTabMm?: number;
 }
 

@@ -35,7 +35,6 @@ export interface LabelTextRowModel {
   readonly overflows: boolean;
   /** The tab is too short for one line at the smallest size, however short the caption. */
   readonly tooShort?: boolean;
-  /** A deeper tab holds this caption. */
   readonly fitsDeeper?: boolean;
   /** The swappable plate this compartment hosts. Absent in text mode, and on
    *  row captions, whose full-width plate has no per-compartment size. */
@@ -77,7 +76,6 @@ interface LabelTextListProps {
   readonly onWiden?: () => void;
   /** The tab depth that holds every caption a deeper tab can hold, in mm. */
   readonly deeperTabsMm?: number;
-  /** Set the tabs to `deeperTabsMm`, the fix for a tab too short for any caption. */
   readonly onDeepen?: () => void;
 }
 

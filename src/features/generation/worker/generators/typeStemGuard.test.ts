@@ -80,7 +80,6 @@ describe('planTypeStem', () => {
 
   it('reports the room of the tightest caption host, which the stroke fix must not pass', () => {
     const stem = planTypeStem(tabbed(8, { surfaceText: { walls: { front: 'CABLES' } } }));
-    // An 8 mm tab less its 1.5 mm margins leaves 5 mm for one line.
     expect(stem?.minRoomMm).toBeGreaterThan(2);
     expect(stem?.minRoomMm).toBeLessThan(5);
   });
@@ -102,7 +101,6 @@ describe('planTypeStem', () => {
     expect(target).toBeGreaterThan(style.fixedSize);
     const deeper = stem?.deeperTabMm ?? 0;
     expect(deeper).toBeGreaterThan(8);
-    // Depth alone leaves the caption at the fixed size, which the fix raises with it.
     expect(planTypeStem(tabbed(deeper, { textDefaults: style }))?.fontSizeMm).toBe(5);
     const limit = sizeLimitFor(resolveTextStyle(style, undefined), target);
     const fixed = planTypeStem(tabbed(deeper, { textDefaults: { ...style, ...limit } }));
