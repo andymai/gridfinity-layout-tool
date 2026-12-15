@@ -5,6 +5,7 @@ src/features/whats-new/entries.ts
   s_c6f74ba3ee2837::t_25779d4a3b7015 17,19-22,24-26
   s_c6f74ba3ee2837::t_e2b090ce1b896f 23
   s_c6f74ba3ee2837::t_e55ff86adc4f62 16
+  s_c6f74ba3ee2837::t_7bfc66a35d33c1 18
 apps/docs/designer/size-and-shape.md
   s_c6f74ba3ee2837::t_e2b090ce1b896f 85
 src/features/bin-designer/hooks/useCreateFromBin.ts
