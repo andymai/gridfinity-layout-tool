@@ -1,0 +1,71 @@
+src/features/generation/worker/generators/labelTabRoom.ts
+  s_37d1e98be2413d::t_bb1336245ec5db 10,58-61,64-65,67-73
+  s_37d1e98be2413d::t_27c3a82f3bc5db 14,160
+  s_37d1e98be2413d::t_cd8b05c1dbab9a 8,87-105,107-110,112-115,117,122,132-149,152,156-159,161-167,169
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
+  s_37d1e98be2413d::t_c69cd5090cb9aa 67,84-85,183,220,235
+  s_37d1e98be2413d::t_c302172a985280 186-187,192-198
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_7d0aa804c965a3 670,672,674-675,686,689-692,695-698
+  s_37d1e98be2413d::t_9cf9826113d3ee 448-449,452
+  s_37d1e98be2413d::t_a541e867a8a428 671,673,676-677,679-682,685,688,700
+  s_37d1e98be2413d::t_bb1336245ec5db 358-361,415
+  s_37d1e98be2413d::t_424d3534b4f6ef 364,441-442,450,453-457
+  s_37d1e98be2413d::t_ad85dd89f633d4 693-694,699,701
+src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
+  s_37d1e98be2413d::t_fbda8b47e1bea4 157-174
+  s_37d1e98be2413d::t_dff9923975ec2f 175-188
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_ad85dd89f633d4 115,118-119,121
+  s_37d1e98be2413d::t_27c3a82f3bc5db 31,125,136
+src/features/generation/worker/generators/labelTabRoom.test.ts
+  s_37d1e98be2413d::t_27c3a82f3bc5db 8,74,83,94
+  s_37d1e98be2413d::t_f3a85ab793a9a5 50,56
+  s_37d1e98be2413d::t_4d69a6a289ab18 48-49,51-55,57-66
+src/shared/utils/typePlan.test.ts
+  s_37d1e98be2413d::t_20485ece2176f2 118-143
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_37d1e98be2413d::t_dff9923975ec2f 1074,1076,1085,1089-1093,1095,1097-1099
+  s_37d1e98be2413d::t_c46dc5fb847894 1086-1088,1094,1096
+  s_37d1e98be2413d::t_7e2d4f441d7068 1100-1101
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.tsx
+  s_37d1e98be2413d::t_cd76f7b7fced5b 80,83-91,98,117,371
+src/features/bin-designer/components/panel/TypeSection/TypeSection.tsx
+  s_37d1e98be2413d::t_c69cd5090cb9aa 199-204
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.tsx
+  s_37d1e98be2413d::t_cd76f7b7fced5b 119
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTextList.test.tsx
+  s_37d1e98be2413d::t_dff9923975ec2f 118-137
+src/features/generation/worker/generators/labelTextFit.ts
+  s_37d1e98be2413d::t_c3e14b1762a542 16-19,77-136
+  s_37d1e98be2413d::t_943b96ffa9335a 137-138
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_37d1e98be2413d::t_e1ed3755864ae2 148-167,170-194
+  s_37d1e98be2413d::t_8fb58dd66d30df 168-169
+src/shared/utils/labelTabPlan.ts
+  s_37d1e98be2413d::t_47abd594038846 117-118,125-127
+  s_37d1e98be2413d::t_169265dc24c16a 121-122
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_37d1e98be2413d::t_f088bf2a6044cb 61
+  s_37d1e98be2413d::t_cd76f7b7fced5b 80-81,773-774,820
+  s_37d1e98be2413d::t_27c3a82f3bc5db 660
+src/features/generation/worker/generators/typeStemGuard.test.ts
+  s_37d1e98be2413d::t_1d69d239fe9426 106-108
+  s_37d1e98be2413d::t_fbda8b47e1bea4 104-105,109-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d6fef1cd34306a41b6d8aa4eea34f28495d953a",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
