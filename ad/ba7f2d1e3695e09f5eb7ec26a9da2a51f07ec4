@@ -70,9 +70,12 @@ src/shell/AskAi/adapters/designScreen.test.ts
   s_37d1e98be2413d::t_678ae09ff15f88 177
   s_37d1e98be2413d::t_94374902ab8b21 6,41-46,145-160,170-176
   s_37d1e98be2413d::t_2fb25821f5239d 178
+  s_37d1e98be2413d::t_9c67aab9476995 161-169
 src/shell/AskAi/adapters/designScreen.ts
   s_37d1e98be2413d::t_11fcd900137f07 3,89-90,94-95
   s_37d1e98be2413d::t_0130025068cd64 100
+  s_37d1e98be2413d::t_3cb371da8539d6 96-99
+  s_37d1e98be2413d::t_9c67aab9476995 91-93
 api/_lib/docsAsk/replies.ts
   s_37d1e98be2413d::t_88ba60af60d032 1-24
 src/agent/server.ts
