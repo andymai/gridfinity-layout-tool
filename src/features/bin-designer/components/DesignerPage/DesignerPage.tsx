@@ -30,6 +30,7 @@ import { useScanLaunchBridge } from '@/features/bin-designer/hooks/useScanLaunch
 import { useScanDialogFollowsWorkspace } from '@/features/bin-designer/hooks/useScanDialogFollowsWorkspace';
 import { useCommunityPublishLifecycle } from '@/features/bin-designer/hooks/useCommunityPublish';
 import { useDesignerFirstRun } from '@/features/bin-designer/hooks/useDesignerFirstRun';
+import { useFirstVisitChooser } from '@/features/bin-designer/hooks/useFirstVisitChooser';
 import { clearDesignPreview } from '@/features/bin-designer/utils/designPreview';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -117,6 +118,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   const fractionalEdge = useFractionalEdgeMismatch();
 
   const { shouldShowQuickstart, markQuickstartSeen } = useDesignerFirstRun();
+  const { arm: chooserArm } = useFirstVisitChooser();
   const hasEdited = useDesignerStore((s) => s.history.past.length > 0);
 
   // First edit is proof the user doesn't need orientation anymore. Mobile
@@ -168,7 +170,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
       />
 
       {/* First-run orientation card (desktop/tablet — mobile has no room for it) */}
-      {shouldShowQuickstart && !isMobile && (
+      {shouldShowQuickstart && !isMobile && (chooserArm === 'none' || chooserArm === 'control') && (
         <DesignerQuickstartCard onDismiss={markQuickstartSeen} />
       )}
 
