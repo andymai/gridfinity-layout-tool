@@ -1,0 +1,34 @@
+src/core/storage/preview.ts
+  s_c6f74ba3ee2837::t_4c0b57f4d31860 10,27-37
+src/core/storage/preview.test.ts
+  s_c6f74ba3ee2837::t_4c0b57f4d31860 48,70-71,73-74
+src/shared/components/LayoutThumbnail/LayoutThumbnail.test.tsx
+  s_c6f74ba3ee2837::t_021ef459e6ee2d 154-191
+src/core/types/preview.ts
+  s_c6f74ba3ee2837::t_4c0b57f4d31860 13-14
+src/shared/components/LayoutThumbnail/LayoutThumbnail.tsx
+  s_c6f74ba3ee2837::t_c8adefe96508d3 212
+  s_c6f74ba3ee2837::t_e9e1e2e54403d3 3-5,120-121,126-127,133-140,146-168,207-211,213-219
+  s_c6f74ba3ee2837::t_606180c8430460 1,128-132
+  s_c6f74ba3ee2837::t_8c9efa5d8d066b 220-222
+src/features/staging/components/Staging/StagingBin.tsx
+  s_c6f74ba3ee2837::t_6d8983e8666dc2 157-163,165,168,173,196
+src/features/staging/components/Staging/StagingBin.test.tsx
+  s_c6f74ba3ee2837::t_378d96517cc489 449-469
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a9bcf9ddb2e6e5437db913330de3923d69f55bc",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
