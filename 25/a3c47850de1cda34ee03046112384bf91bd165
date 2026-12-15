@@ -1,0 +1,22 @@
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_c6f74ba3ee2837::t_a7e98183d67a95 270-301
+src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  s_c6f74ba3ee2837::t_df69880daa1665 163,217
+  s_c6f74ba3ee2837::t_188ead2ecac243 42-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "25a3c47850de1cda34ee03046112384bf91bd165",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
