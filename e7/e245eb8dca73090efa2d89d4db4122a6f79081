@@ -1,0 +1,37 @@
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_c6f74ba3ee2837::t_57e79b0ae7fc84 25-26
+  s_c6f74ba3ee2837::t_26cb258b07c3cd 328,420-421
+src/features/grid-editor/components/Grid/PlacementLoading/PlacementLoading.test.tsx
+  s_c6f74ba3ee2837::t_57e79b0ae7fc84 1-18
+src/features/grid-editor/components/Grid/Grid.test.tsx
+  s_c6f74ba3ee2837::t_0ea4b6499c66cf 3
+  s_c6f74ba3ee2837::t_d085395fc66944 432-435,438
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.tsx
+  s_c6f74ba3ee2837::t_6567bd6790d8e2 36-37,87,93,97,104-110
+src/features/grid-editor/components/Grid/PlacementLoading/index.ts
+  s_c6f74ba3ee2837::t_57e79b0ae7fc84 1
+src/features/grid-editor/components/Grid/lazyPlacement.ts
+  s_c6f74ba3ee2837::t_57e79b0ae7fc84 1-9
+src/features/grid-editor/components/Grid/PlacementBar/PlacementBar.test.tsx
+  s_c6f74ba3ee2837::t_d085395fc66944 1,71-74,130-131,135-138
+  s_c6f74ba3ee2837::t_26cb258b07c3cd 132-134
+  s_c6f74ba3ee2837::t_d0458e4ea56299 139
+src/features/grid-editor/components/Grid/PlacementLoading/PlacementLoading.tsx
+  s_c6f74ba3ee2837::t_57e79b0ae7fc84 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7e245eb8dca73090efa2d89d4db4122a6f79081",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
