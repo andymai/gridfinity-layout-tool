@@ -18,4 +18,8 @@ export {
   detachableFeetVolume,
 } from './standardBinVolume';
 export type { PrinterBedPreset } from './printerBedPresets';
-export { PRINTER_BED_PRESETS, findPrinterBedPreset } from './printerBedPresets';
+export {
+  PRINTER_BED_PRESETS,
+  filterPrinterPresets,
+  findPrinterBedPreset,
+} from '@/shared/printSettings/printerBedPresets';

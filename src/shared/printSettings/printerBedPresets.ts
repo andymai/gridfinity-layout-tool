@@ -8,7 +8,6 @@ export interface PrinterBedPreset {
   readonly depthMm: number;
 }
 
-// Grouped by brand: the picker renders one optgroup per consecutive run.
 export const PRINTER_BED_PRESETS: readonly PrinterBedPreset[] = [
   { id: 'bambu-a1-mini', brand: 'Bambu Lab', model: 'A1 mini', widthMm: 180, depthMm: 180 },
   { id: 'bambu-a1', brand: 'Bambu Lab', model: 'A1', widthMm: 256, depthMm: 256 },
@@ -84,4 +83,25 @@ export const PRINTER_BED_PRESETS: readonly PrinterBedPreset[] = [
 
 export function findPrinterBedPreset(id: string): PrinterBedPreset | undefined {
   return PRINTER_BED_PRESETS.find((preset) => preset.id === id);
+}
+
+function normalizeSearchText(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function filterPrinterPresets(
+  query: string,
+  presets: readonly PrinterBedPreset[]
+): PrinterBedPreset[] {
+  const words = query
+    .split(/\s+/)
+    .map(normalizeSearchText)
+    .filter((word) => word !== '');
+  if (words.length === 0) return [...presets];
+  return presets.filter((preset) => {
+    const haystack = normalizeSearchText(
+      `${preset.brand} ${preset.model} ${preset.widthMm}x${preset.depthMm}`
+    );
+    return words.every((word) => haystack.includes(word));
+  });
 }
