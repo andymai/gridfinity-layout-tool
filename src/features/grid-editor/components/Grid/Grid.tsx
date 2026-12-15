@@ -19,7 +19,7 @@ import {
 import { useResponsive } from '@/shared/hooks';
 import { getBaseCellSize, getCellSizeY, HALF_BIN_SCALE } from '@/core/constants';
 import { getLayerBins } from '@/shared/utils';
-import type { GridUnits } from '@/core/types';
+import type { Bin, GridUnits } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
@@ -58,12 +58,15 @@ interface GridProps {
   renderMobileToolbar?: (fitToScreen: () => void) => ReactNode;
   /** Shell-owned overlays drawn in grid space while a collaborative session is active */
   collabOverlay?: ReactNode;
+  /** Shell-owned button on the one selected bin; phones use the bin menu instead */
+  renderSelectedBinAction?: (bin: Bin) => ReactNode;
 }
 
 export function Grid({
   shouldShowDrawTutorial = false,
   renderMobileToolbar,
   collabOverlay,
+  renderSelectedBinAction,
 }: GridProps) {
   const t = useTranslation();
   const { isMobile, viewportWidth } = useResponsive();
@@ -415,6 +418,7 @@ export function Grid({
                     onStartDraw={startDraw}
                     onStartDrag={startDrag}
                     onStartResize={startResize}
+                    renderSelectedBinAction={isMobile ? undefined : renderSelectedBinAction}
                   />
                   <Overlay cellSize={cellSize} gap={gap} />
                   {placing && (

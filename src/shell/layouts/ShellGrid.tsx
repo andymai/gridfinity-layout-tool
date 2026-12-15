@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Grid } from '@/features/grid-editor';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { CollabGridOverlay } from '@/shell/Collab/CollabGridOverlay';
@@ -6,17 +7,28 @@ const MobileGridToolbar = lazyWithRetry(() =>
   import('@/shell/Mobile').then(namedExport('MobileGridToolbar'))
 );
 
+const BinDesignButton = lazyWithRetry(() =>
+  import('@/features/design-linking/components/BinDesignButton').then(
+    namedExport('BinDesignButton')
+  )
+);
+
 interface ShellGridProps {
   shouldShowDrawTutorial: boolean;
 }
 
-/** `Grid` with the shell-owned slots bound: the mobile toolbar and the collab overlays. */
+/** `Grid` with the shell-owned slots bound: the mobile toolbar, the collab overlays and the selected bin's design button. */
 export function ShellGrid({ shouldShowDrawTutorial }: ShellGridProps) {
   return (
     <Grid
       shouldShowDrawTutorial={shouldShowDrawTutorial}
       renderMobileToolbar={(fitToScreen) => <MobileGridToolbar onFitToScreen={fitToScreen} />}
       collabOverlay={<CollabGridOverlay />}
+      renderSelectedBinAction={(bin) => (
+        <Suspense fallback={null}>
+          <BinDesignButton bin={bin} />
+        </Suspense>
+      )}
     />
   );
 }

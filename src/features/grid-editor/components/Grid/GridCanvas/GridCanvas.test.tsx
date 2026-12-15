@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, fireEvent } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import type { ReactNode } from 'react';
 import { GridCanvas } from '@/features/grid-editor/components/Grid/GridCanvas';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
@@ -63,7 +64,7 @@ describe('GridCanvas', () => {
     vi.restoreAllMocks();
   });
 
-  const renderGridCanvas = () => {
+  const renderGridCanvas = (renderSelectedBinAction?: (bin: Bin) => ReactNode) => {
     const gridRef = createRef<HTMLDivElement>();
     return render(
       <GridCanvas
@@ -73,6 +74,7 @@ describe('GridCanvas', () => {
         onStartDraw={mockStartDraw}
         onStartDrag={mockStartDrag}
         onStartResize={mockStartResize}
+        renderSelectedBinAction={renderSelectedBinAction}
       />
     );
   };
@@ -258,6 +260,30 @@ describe('GridCanvas', () => {
       const binElement = container.querySelector('[data-bin-id="selected-bin"]');
       expect(binElement).not.toBeNull();
       expect(binElement?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('puts the selected bin action in the grid only when the shell gives one', () => {
+      const bin: Bin = {
+        id: binId('selected-bin'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(3),
+        depth: gridUnits(3),
+        height: heightUnits(3),
+        layerId: defaultLayout.layers[0].id,
+        category: defaultLayout.categories[0].id,
+        label: '',
+        notes: '',
+      };
+      useLayoutStore.setState({ layout: { ...defaultLayout, bins: [bin] } });
+      useSelectionStore.setState({ selectedBinIds: [bin.id] });
+
+      const { container, unmount } = renderGridCanvas();
+      expect(container.querySelector('[data-selected-bin-action]')).toBeNull();
+      unmount();
+
+      renderGridCanvas((selected) => <span data-testid="bin-action">{selected.id}</span>);
+      expect(screen.getByTestId('bin-action').textContent).toBe('selected-bin');
     });
 
     it('renders multiple bins correctly', () => {

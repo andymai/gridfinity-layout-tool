@@ -27,12 +27,17 @@ vi.mock('./GridCanvas', () => ({
     onStartDraw,
     onStartDrag,
     onStartResize,
+    renderSelectedBinAction,
   }: {
     onStartDraw: () => void;
     onStartDrag: () => void;
     onStartResize: () => void;
+    renderSelectedBinAction?: unknown;
   }) => (
-    <div data-testid="grid-canvas">
+    <div
+      data-testid="grid-canvas"
+      data-has-bin-action={String(typeof renderSelectedBinAction === 'function')}
+    >
       <button onClick={onStartDraw}>Start Draw</button>
       <button onClick={onStartDrag}>Start Drag</button>
       <button onClick={onStartResize}>Start Resize</button>
@@ -141,10 +146,11 @@ vi.mock('@/shared/hooks/useSelectionActions', () => ({
   }),
 }));
 
+const responsive = vi.hoisted(() => ({ isMobile: false }));
 vi.mock('@/shared/hooks', async (importOriginal) => ({
   ...(await importOriginal<typeof SharedHooks>()),
   useResponsive: () => ({
-    isMobile: false,
+    isMobile: responsive.isMobile,
     isTablet: false,
     isDesktop: true,
     viewportWidth: 1200,
@@ -185,6 +191,7 @@ describe('Grid', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+    responsive.isMobile = false;
 
     useLayoutStore.setState({ layout: testLayout });
     useSelectionStore.setState({
@@ -226,6 +233,17 @@ describe('Grid', () => {
       render(<Grid />);
 
       expect(screen.getByTestId('overlay')).toBeInTheDocument();
+    });
+
+    it('passes the selected bin action to the canvas, except on a phone', () => {
+      const action = () => null;
+      const { unmount } = render(<Grid renderSelectedBinAction={action} />);
+      expect(screen.getByTestId('grid-canvas').dataset.hasBinAction).toBe('true');
+      unmount();
+
+      responsive.isMobile = true;
+      render(<Grid renderSelectedBinAction={action} />);
+      expect(screen.getByTestId('grid-canvas').dataset.hasBinAction).toBe('false');
     });
 
     it('renders quick label popover', () => {
