@@ -78,7 +78,7 @@ The same steps help when the plate pieces are too tight. See [Fit and tolerances
 
 **Fix:** print the connector fit test, set <Ui k="baseplate.connectorFit.label" /> to the value on the piece that clicks, and print the plate pieces again.
 
-**Why:** <Ui k="baseplate.connectorFit.label" /> changes only the slot in the plate pieces. The key keeps its size, so a new key does not fit more tightly. See [Fit and tolerances](./fit-and-tolerances#when-a-connector-key-is-loose).
+**Why:** <Ui k="baseplate.connectorFit.label" /> changes only the slot in the plate pieces. The key keeps its size, so a new key does not fit more tightly. Below the value where the gap around the key is zero, the slot does not change. See [Fit and tolerances](./fit-and-tolerances#when-a-connector-key-is-loose) for that value for each connector.
 
 ## Stacked plates stick together
 

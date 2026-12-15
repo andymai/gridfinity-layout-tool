@@ -5,6 +5,7 @@ import type { DesignSummary } from '@/core/storage/designStorePort';
 import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
 import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import {
@@ -246,9 +247,36 @@ describe('the design reads', () => {
       'Connectors: on, style dovetail (connectorStyle is not set, and dovetail is its default), fit offset 0 mm (connectorFitOffset is not set).'
     );
     expect(plain).toContain('The tongue, key or clip keeps its size.');
-    expect(
-      read({ connectorNubs: true, connectorStyle: 'dovetailKey', connectorFitOffset: -0.2 })
-    ).toContain('Connectors: on, style dovetailKey, fit offset -0.2 mm.');
+    expect(plain).toContain(
+      'the gap on each side of this slot is 0.15 mm. It stops at 0 mm at a fit offset of -0.15 mm'
+    );
+    expect(plain).not.toContain('as narrow as this setting makes it');
+    const key = read({
+      connectorNubs: true,
+      connectorStyle: 'dovetailKey',
+      connectorFitOffset: -0.2,
+    });
+    expect(key).toContain('Connectors: on, style dovetailKey, fit offset -0.2 mm.');
+    expect(key).toContain(
+      'the gap on each side of this slot is 0 mm. It stops at 0 mm at a fit offset of -0.075 mm'
+    );
+    expect(key).toContain('so the slot is as narrow as this setting makes it.');
+  });
+
+  it('reads a snap clip on a stacked plate as off, as the plate prints', () => {
+    const stored = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      connectorNubs: true,
+      connectorStyle: 'snapClip' as const,
+      stackPrint: { enabled: true, gapMm: mm(0.2) },
+    };
+    const plate = summarizeBaseplate({ ...layout, baseplateParams: stored });
+    expect(formatReadMyBaseplate({ baseplate: plate })).toContain(
+      'Connectors: off while stack printing is on, because snap clips do not stack.'
+    );
+    expect(buildFullParams(stored, 252, 168, 42, 'end', 'end')).toMatchObject({
+      connectorNubs: false,
+    });
   });
 
   it("reads a shaped drawer's plate at the size of its perimeter", () => {

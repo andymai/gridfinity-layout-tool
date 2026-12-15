@@ -1,5 +1,12 @@
 import { z } from 'zod';
+import {
+  DOVETAIL_KEY_CLEARANCE,
+  effectiveClearance,
+  SNAP_CLIP_CLEARANCE,
+  TONGUE_CLEARANCE,
+} from '@/shared/constants/connectors';
 import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
+import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 import { formatGridShift, gridShiftData } from './gridShift';
 import { formatLowProfileBase } from './lowProfileBase';
 
@@ -341,17 +348,36 @@ function formatPlateSplit(split: PlateSplit): string {
   return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}). These are the pieces of one plate, with the paddings and connectors of these settings.${loads}${rails} split_plan plans a plate with the default settings, so give this split for the reader's own plate.`;
 }
 
+const SLOT_GAP_MM: Readonly<Record<string, number>> = {
+  dovetail: TONGUE_CLEARANCE,
+  puzzle: TONGUE_CLEARANCE,
+  dovetailKey: DOVETAIL_KEY_CLEARANCE,
+  snapClip: SNAP_CLIP_CLEARANCE,
+};
+
+const mmText = (value: number): string => `${Math.round(value * 1000) / 1000}`;
+
 function formatConnectors(settings: Record<string, unknown>): string {
   if (settings.connectorNubs !== true) return 'Connectors: off (connectorNubs is not true).';
-  const style =
-    typeof settings.connectorStyle === 'string'
-      ? settings.connectorStyle
-      : 'dovetail (connectorStyle is not set, and dovetail is its default)';
-  const offset =
+  const stored = typeof settings.connectorStyle === 'string' ? settings.connectorStyle : null;
+  const stackPrint = settings.stackPrint as { enabled?: unknown } | undefined;
+  // buildFullParams drops snap clips from a stacked plate, and the picker shows None.
+  if (stored === 'snapClip' && stackPrint?.enabled === true) {
+    return 'Connectors: off while stack printing is on, because snap clips do not stack. The plate prints with no connectors, and the baseplate page shows None. The stored snapClip comes back when stack printing is off.';
+  }
+  const style = stored ?? 'dovetail';
+  const offset = typeof settings.connectorFitOffset === 'number' ? settings.connectorFitOffset : 0;
+  const base = SLOT_GAP_MM[style] ?? TONGUE_CLEARANCE;
+  const named = stored ?? 'dovetail (connectorStyle is not set, and dovetail is its default)';
+  const offsetText =
     typeof settings.connectorFitOffset === 'number'
-      ? `${settings.connectorFitOffset} mm`
+      ? `${mmText(offset)} mm`
       : '0 mm (connectorFitOffset is not set)';
-  return `Connectors: on, style ${style}, fit offset ${offset}. The fit offset (Tolerance in the app) moves only the slot that a tongue, key or clip goes in: a higher value widens it for a looser fit, and a lower value narrows it for a tighter fit. The tongue, key or clip keeps its size.`;
+  const atFloor =
+    offset <= -base
+      ? ' The fit offset is at that point or below it, so the slot is as narrow as this setting makes it.'
+      : '';
+  return `Connectors: on, style ${named}, fit offset ${offsetText}. The fit offset (Tolerance in the app) moves only the slot that a tongue, key or clip goes in: a higher value widens it for a looser fit, and a lower value narrows it for a tighter fit. The tongue, key or clip keeps its size. With a 0.4 mm nozzle setting, the gap on each side of this slot is ${mmText(effectiveClearance(base, offset, NOZZLE_BASELINE))} mm. It stops at 0 mm at a fit offset of ${mmText(-base)} mm, and a lower value does not narrow the slot more. A larger nozzle setting adds to the gap.${atFloor}`;
 }
 
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
