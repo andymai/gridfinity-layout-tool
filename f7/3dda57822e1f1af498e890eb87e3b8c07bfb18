@@ -23,6 +23,7 @@ src/i18n/locales/zh-CN.json
   s_37d1e98be2413d::t_80d034f253548b 6176-6180
 api/_lib/docsAsk/prompt.ts
   s_37d1e98be2413d::t_43faef259716f7 125,133-134,136-137,139-141,143-144,146-148,153
+  s_37d1e98be2413d::t_1cc6560fa39edb 126-132,135,138,142,145
 src/i18n/locales/fr.json
   s_37d1e98be2413d::t_80d034f253548b 6345-6349
 src/features/ask-ai/adapter.ts
