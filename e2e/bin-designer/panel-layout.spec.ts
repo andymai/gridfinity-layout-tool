@@ -352,9 +352,14 @@ async function setGridSize(root: Locator, name: string, value: number): Promise<
 
 async function selectPrusa(root: Locator): Promise<void> {
   await test.step('select Prusa MK4S', async () => {
+    const picker = root.locator('#bp-printerPreset');
+    await picker.fill('MK4S', { timeout: ACTION_TIMEOUT_MS });
+    // The listbox is portaled outside the panel.
     await root
-      .locator('#bp-printerPreset')
-      .selectOption('prusa-mk4s', { timeout: ACTION_TIMEOUT_MS });
+      .page()
+      .getByRole('option', { name: /^Prusa MK4S/ })
+      .click({ timeout: ACTION_TIMEOUT_MS });
+    await expect(picker).toHaveValue('Prusa MK4S', { timeout: ACTION_TIMEOUT_MS });
   });
 }
 
