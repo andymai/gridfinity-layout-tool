@@ -5,7 +5,6 @@ import type {
 } from '@/shared/types/community';
 import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
 import { cardDimensionUnits } from '../components/CommunityCard/cardDims';
-import { gapFitVerdict } from '../utils/gapFit';
 
 /**
  * `name` rides along with the filtering `id` so the clearable chip can label
@@ -23,20 +22,6 @@ export interface BrowseAuthorFilter {
  * CommunityIndexSort type.
  */
 export type BrowseSort = CommunityIndexSort | 'best-fit';
-
-/**
- * Ambient dimension bounds set by an external entry point (the layout
- * editor's "find bins that fit" flow), in grid/height units. Not part of
- * `filters`: it is not toolbar-editable and survives clearFilters().
- */
-export interface FitsGapContext {
-  readonly widthMax: number;
-  readonly depthMax: number;
-  readonly maxHeight: number | null;
-  readonly gridUnitMm: number;
-  readonly gridUnitMmY: number;
-  readonly heightUnitMm: number;
-}
 
 export interface BrowseFilters {
   readonly searchText: string;
@@ -163,45 +148,13 @@ interface MatchContext {
 function buildMatchContext(
   filters: BrowseFilters,
   searchLabels: ((card: CommunityCard) => string) | undefined,
-  recentIds: readonly string[],
-  fitsGapContext: FitsGapContext | null
+  recentIds: readonly string[]
 ): MatchContext {
   const recentRank = filters.recentOnly ? new Map(recentIds.map((id, index) => [id, index])) : null;
-  // An explicit toolbar bound always wins over the ambient gap context: it is
-  // the more specific, more recent signal.
-  const effectiveWidthMax = filters.widthMax ?? fitsGapContext?.widthMax ?? null;
-  const effectiveDepthMax = filters.depthMax ?? fitsGapContext?.depthMax ?? null;
-  const effectiveMaxHeight = filters.maxHeight ?? fitsGapContext?.maxHeight ?? null;
-  // An explicit toolbar bound overrides the corresponding gap dimension but
-  // keeps the rest of the context (notably the grid scale), so the verdict
-  // stays a single comparison rather than two competing ones.
-  const effectiveGap =
-    fitsGapContext === null
-      ? null
-      : {
-          ...fitsGapContext,
-          widthMax: filters.widthMax ?? fitsGapContext.widthMax,
-          depthMax: filters.depthMax ?? fitsGapContext.depthMax,
-          maxHeight: filters.maxHeight ?? fitsGapContext.maxHeight,
-        };
-  const fitsFootprintMax = (width: number, depth: number): boolean =>
-    (effectiveWidthMax === null || width <= effectiveWidthMax) &&
-    (effectiveDepthMax === null || depth <= effectiveDepthMax);
+  const { widthMax, depthMax, maxHeight } = filters;
   const matches = (card: CommunityCard): boolean => {
     const dims = cardDimensionUnits(card.metrics);
-    // With a gap context the verdict comes from gapFitVerdict, the same
-    // function the detail view renders, so filtering a card out of the grid
-    // and telling someone "this will not fit" can never disagree. It covers
-    // rotation (placement probes both orientations) and the scale match that
-    // placement hard-rejects on.
-    const gapVerdict = effectiveGap === null ? null : gapFitVerdict(card.metrics, effectiveGap);
-    const footprintOk =
-      gapVerdict !== null
-        ? gapVerdict === 'fits' || gapVerdict === 'fits-rotated'
-        : fitsFootprintMax(dims.width, dims.depth);
-    const scaleOk = gapVerdict === null || gapVerdict !== 'scale-mismatch';
     return (
-      scaleOk &&
       (filters.category === null || card.category === filters.category) &&
       (filters.technique === null || card.techniques.includes(filters.technique)) &&
       (filters.author === null || card.authorPublicId === filters.author.id) &&
@@ -209,8 +162,9 @@ function buildMatchContext(
       (!filters.featuredOnly || card.featured) &&
       (filters.widthMin === null || dims.width >= filters.widthMin) &&
       (filters.depthMin === null || dims.depth >= filters.depthMin) &&
-      footprintOk &&
-      (effectiveMaxHeight === null || dims.height <= effectiveMaxHeight) &&
+      (widthMax === null || dims.width <= widthMax) &&
+      (depthMax === null || dims.depth <= depthMax) &&
+      (maxHeight === null || dims.height <= maxHeight) &&
       (recentRank === null || recentRank.has(card.id)) &&
       matchesSearch(card, filters.searchText, searchLabels?.(card) ?? '')
     );
@@ -218,7 +172,7 @@ function buildMatchContext(
   return {
     matches,
     recentRank,
-    bounds: { widthMax: effectiveWidthMax, depthMax: effectiveDepthMax },
+    bounds: { widthMax, depthMax },
   };
 }
 
@@ -233,25 +187,18 @@ function buildMatchContext(
 export function createCardMatcher(
   filters: BrowseFilters,
   searchLabels?: (card: CommunityCard) => string,
-  recentIds: readonly string[] = [],
-  fitsGapContext: FitsGapContext | null = null
+  recentIds: readonly string[] = []
 ): (card: CommunityCard) => boolean {
-  return buildMatchContext(filters, searchLabels, recentIds, fitsGapContext).matches;
+  return buildMatchContext(filters, searchLabels, recentIds).matches;
 }
 
 export function filterAndSortCards(
   items: readonly CommunityCard[],
   filters: BrowseFilters,
   searchLabels?: (card: CommunityCard) => string,
-  recentIds: readonly string[] = [],
-  fitsGapContext: FitsGapContext | null = null
+  recentIds: readonly string[] = []
 ): CommunityCard[] {
-  const { matches, recentRank, bounds } = buildMatchContext(
-    filters,
-    searchLabels,
-    recentIds,
-    fitsGapContext
-  );
+  const { matches, recentRank, bounds } = buildMatchContext(filters, searchLabels, recentIds);
   const matched = items.filter(matches);
   if (recentRank !== null) {
     // Most-recent-first is the point of the recently-viewed chip, so it
@@ -261,15 +208,9 @@ export function filterAndSortCards(
   return matched.sort((a, b) => compareCards(a, b, filters.sort, bounds));
 }
 
-// Best-fit only has something to score against while a dimension constraint
-// (toolbar or gap context) is active; when the last one clears, silently
-// keeping the best-fit order would be an unexplained, unlabeled sort.
-export function withBestFitFallback(
-  filters: BrowseFilters,
-  fitsGapContext: FitsGapContext | null
-): BrowseFilters {
+export function withBestFitFallback(filters: BrowseFilters): BrowseFilters {
   if (filters.sort !== 'best-fit') return filters;
-  if (hasDimensionConstraints(filters) || fitsGapContext !== null) return filters;
+  if (hasDimensionConstraints(filters)) return filters;
   return { ...filters, sort: 'newest' };
 }
 

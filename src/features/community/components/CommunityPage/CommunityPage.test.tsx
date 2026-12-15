@@ -357,23 +357,6 @@ describe('CommunityPage', () => {
       expect(useBrowseStore.getState().visibleCount).toBe(GALLERY_PAGE_SIZE);
     });
 
-    it('leaves the layout editor gap context out of the URL', () => {
-      // It describes a gap in the sender's drawer and means nothing in a
-      // recipient's browser.
-      renderPage();
-      act(() => {
-        useBrowseStore.getState().setFitsGapContext({
-          widthMax: 3,
-          depthMax: 2,
-          maxHeight: 6,
-          gridUnitMm: 42,
-          gridUnitMmY: 42,
-          heightUnitMm: 7,
-        });
-      });
-      expect(window.location.search).toBe('');
-    });
-
     it('a shared link does not clear the viewer’s own Mine view', () => {
       // mineOnly is resolved per account, so the URL neither carries nor
       // clears it.

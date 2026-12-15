@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ok, err } from '@/core/result';
 import type { CommunityCard } from '@/shared/types/community';
 import { fetchCommunityIndex } from '../api/client';
-import type { FitsGapContext } from './browseStore';
 import {
   BROWSE_INDEX_STALE_MS,
   GALLERY_PAGE_SIZE,
@@ -516,17 +515,10 @@ describe('dimension filters and best-fit sort', () => {
     }),
   ];
 
-  function ids(
-    filters: Partial<typeof INITIAL_BROWSE_FILTERS>,
-    fitsGapContext: FitsGapContext | null = null
-  ): string[] {
-    return filterAndSortCards(
-      dimItems,
-      { ...INITIAL_BROWSE_FILTERS, ...filters },
-      undefined,
-      [],
-      fitsGapContext
-    ).map((item) => item.id);
+  function ids(filters: Partial<typeof INITIAL_BROWSE_FILTERS>): string[] {
+    return filterAndSortCards(dimItems, { ...INITIAL_BROWSE_FILTERS, ...filters }).map(
+      (item) => item.id
+    );
   }
 
   it('widthMin is an inclusive half-grid lower bound', () => {
@@ -563,76 +555,6 @@ describe('dimension filters and best-fit sort', () => {
     expect(ids({ featuredOnly: true })).toEqual(['large']);
   });
 
-  it('fitsGapContext supplies implicit upper bounds when the toolbar is unset', () => {
-    expect(
-      ids(
-        {},
-        {
-          widthMax: 1.5,
-          depthMax: 2,
-          maxHeight: null,
-          gridUnitMm: 42,
-          gridUnitMmY: 42,
-          heightUnitMm: 7,
-        }
-      )
-    ).toEqual(['small', 'half']);
-    expect(
-      ids(
-        {},
-        {
-          widthMax: 3,
-          depthMax: 3,
-          maxHeight: 3.5,
-          gridUnitMm: 42,
-          gridUnitMmY: 42,
-          heightUnitMm: 7,
-        }
-      )
-    ).toEqual(['small', 'half']);
-  });
-
-  it('an explicit toolbar bound wins over the gap context', () => {
-    expect(
-      ids(
-        { widthMax: 3, depthMax: 3 },
-        {
-          widthMax: 1,
-          depthMax: 1,
-          maxHeight: null,
-          gridUnitMm: 42,
-          gridUnitMmY: 42,
-          heightUnitMm: 7,
-        }
-      )
-    ).toEqual(['small', 'half', 'large']);
-  });
-
-  it('a gap context accepts either orientation, matching the placement probe', () => {
-    const tall: readonly CommunityCard[] = [
-      // 1x3 published footprint.
-      card('one-by-three', {
-        metrics: { width: 41.5, depth: 125.5, height: 21, gridUnitMm: 42 },
-      }),
-    ];
-    const gapIds = filterAndSortCards(
-      tall,
-      INITIAL_BROWSE_FILTERS,
-      undefined,
-      [],
-      // 3x1 gap: only the rotated orientation fits.
-      {
-        widthMax: 3,
-        depthMax: 1,
-        maxHeight: null,
-        gridUnitMm: 42,
-        gridUnitMmY: 42,
-        heightUnitMm: 7,
-      }
-    ).map((item) => item.id);
-    expect(gapIds).toEqual(['one-by-three']);
-  });
-
   it('toolbar-only max bounds stay literal (no rotation)', () => {
     const tall: readonly CommunityCard[] = [
       card('one-by-three', {
@@ -647,40 +569,8 @@ describe('dimension filters and best-fit sort', () => {
     expect(found).toEqual([]);
   });
 
-  it('a gap context rejects footprints that fit in neither orientation', () => {
-    expect(
-      ids(
-        {},
-        {
-          widthMax: 1,
-          depthMax: 1.5,
-          maxHeight: null,
-          gridUnitMm: 42,
-          gridUnitMmY: 42,
-          heightUnitMm: 7,
-        }
-      )
-    ).toEqual(['small']);
-  });
-
   it('best-fit orders by descending coverage of the constraint box', () => {
     expect(ids({ sort: 'best-fit', widthMax: 3, depthMax: 3 })).toEqual(['large', 'half', 'small']);
-  });
-
-  it('best-fit uses the gap context as the target box', () => {
-    expect(
-      ids(
-        { sort: 'best-fit' },
-        {
-          widthMax: 2,
-          depthMax: 3,
-          maxHeight: null,
-          gridUnitMm: 42,
-          gridUnitMmY: 42,
-          heightUnitMm: 7,
-        }
-      )
-    ).toEqual(['half', 'small']);
   });
 
   it('best-fit without a target box falls back to raw footprint area', () => {
@@ -708,7 +598,7 @@ describe('dimension filters and best-fit sort', () => {
   });
 });
 
-describe('dimension setters and fits-gap context', () => {
+describe('dimension setters', () => {
   it('dimension setters update filters and reset scroll and paging', () => {
     const store = useBrowseStore.getState();
     store.setScrollTop(300);
@@ -789,48 +679,13 @@ describe('dimension setters and fits-gap context', () => {
     expect(useBrowseStore.getState().filters.sort).toBe('best-fit');
   });
 
-  it('best-fit survives clearing dimensions while a gap context is set', () => {
+  it('clearFilters resets the new fields', () => {
     const store = useBrowseStore.getState();
-    store.setFitsGapContext({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: null,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    store.setWidthMax(2);
-    store.setSort('best-fit');
-    store.setWidthMax(null);
-    expect(useBrowseStore.getState().filters.sort).toBe('best-fit');
-    useBrowseStore.getState().setFitsGapContext(null);
-    expect(useBrowseStore.getState().filters.sort).toBe('newest');
-  });
-
-  it('clearFilters resets the new fields but keeps the gap context', () => {
-    const store = useBrowseStore.getState();
-    store.setFitsGapContext({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: 6,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
     store.setFeaturedOnly(true);
     store.setWidthMin(1);
     store.setMaxHeight(3);
     store.clearFilters();
-    const state = useBrowseStore.getState();
-    expect(state.filters).toEqual(INITIAL_BROWSE_FILTERS);
-    expect(state.fitsGapContext).toEqual({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: 6,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
+    expect(useBrowseStore.getState().filters).toEqual(INITIAL_BROWSE_FILTERS);
   });
 });
 

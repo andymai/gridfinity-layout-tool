@@ -74,7 +74,6 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
     authorIsSupporter,
     setOwnPrint,
     printsAvailable,
-    gapContext,
     printsRefresh,
     setPrintsRefresh,
     reportPrintTarget,
@@ -237,7 +236,6 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
                 params={design.params}
                 metrics={design.metrics}
                 summary={printSummary}
-                gapContext={gapContext}
               />
             }
             printsSlot={

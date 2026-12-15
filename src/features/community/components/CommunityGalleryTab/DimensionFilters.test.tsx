@@ -43,7 +43,6 @@ function renderFilters(items: readonly CommunityCard[] = ITEMS) {
     items,
     filters: useBrowseStore.getState().filters,
     recentIds: [],
-    fitsGapContext: null,
   });
   return render(<DimensionFilters items={items} counts={counts} />);
 }
@@ -145,7 +144,6 @@ describe('DimensionFilters', () => {
       items: ITEMS,
       filters: { ...INITIAL_BROWSE_FILTERS, searchText: 'no-such-design' },
       recentIds: [],
-      fitsGapContext: null,
     });
     render(<DimensionFilters items={ITEMS} counts={counts} />);
     expect(screen.getByLabelText('community.gallery.widthMinLabel')).toBeDisabled();

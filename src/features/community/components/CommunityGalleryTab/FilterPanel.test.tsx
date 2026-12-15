@@ -40,7 +40,6 @@ function renderPanel(items: readonly CommunityCard[] = ITEMS) {
     items,
     filters: useBrowseStore.getState().filters,
     recentIds: [],
-    fitsGapContext: useBrowseStore.getState().fitsGapContext,
   });
   return render(<FilterPanel items={items} counts={counts} />);
 }
@@ -161,10 +160,9 @@ describe('FilterPanel category facet', () => {
 });
 
 describe('FilterPanel viewing context', () => {
-  it('stays hidden until an author or gap context arrives', () => {
+  it('stays hidden until an author arrives', () => {
     renderPanel();
     expect(screen.queryByTestId('community-viewing-author')).toBeNull();
-    expect(screen.queryByTestId('community-viewing-fits-gap')).toBeNull();
   });
 
   it('pins the author view above the chosen filters and clears it', () => {
@@ -174,21 +172,6 @@ describe('FilterPanel viewing context', () => {
     fireEvent.click(screen.getByRole('button', { name: 'community.gallery.clearAuthorFilter' }));
     expect(useBrowseStore.getState().filters.author).toBeNull();
   });
-
-  it('clears the gap context', () => {
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: null,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    renderPanel();
-    expect(screen.getByTestId('community-viewing-fits-gap')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'community.gallery.clearFitsGap' }));
-    expect(useBrowseStore.getState().fitsGapContext).toBeNull();
-  });
 });
 
 describe('FilterPanel clear all', () => {
@@ -197,20 +180,11 @@ describe('FilterPanel clear all', () => {
     expect(screen.getByTestId('community-filter-clear-all')).toBeDisabled();
   });
 
-  it('clears the filters and the gap context together', () => {
+  it('clears the filters', () => {
     useBrowseStore.getState().setCategory('kitchen');
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 2,
-      depthMax: 3,
-      maxHeight: null,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
     renderPanel();
     fireEvent.click(screen.getByTestId('community-filter-clear-all'));
     expect(useBrowseStore.getState().filters.category).toBeNull();
-    expect(useBrowseStore.getState().fitsGapContext).toBeNull();
   });
 });
 

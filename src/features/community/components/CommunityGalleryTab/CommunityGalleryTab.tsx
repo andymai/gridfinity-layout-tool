@@ -4,7 +4,6 @@ import type { CommunityGalleryTabProps } from '@/shared/types/communityGalleryTa
 import { COMMUNITY_INDEX_CAP } from '../../api/client';
 import { CommunityCard } from '../CommunityCard';
 import { HeartGlyph } from '../CommunityCard/CommunityCard';
-import { formatUnits } from '../CommunityCard/cardDims';
 import { MineCard } from '../CommunityCard/MineCard';
 import { AuthorSummary } from '../AuthorSummary';
 import { MineDigestSummary } from '../MineDigestSummary';
@@ -56,11 +55,9 @@ export function CommunityGalleryTab(props: CommunityGalleryTabProps) {
     items,
     capped,
     filters,
-    fitsGapContext,
     visibleCount,
     clearFilters,
     setAuthor,
-    setFitsGapContext,
     showMore,
     mineActive,
     mineEditBusy,
@@ -86,7 +83,6 @@ export function CommunityGalleryTab(props: CommunityGalleryTabProps) {
     isEmptyLibrary,
     isMineEmpty,
     isNoMatches,
-    isFitsGapEmpty,
     isLikedEmpty,
     isAuthorEmpty,
     isBlockingError,
@@ -325,29 +321,7 @@ export function CommunityGalleryTab(props: CommunityGalleryTabProps) {
               />
             )}
 
-            {isNoMatches && fitsGapContext !== null && (
-              <EmptyState
-                icon={<SearchIcon />}
-                iconStyle="circle"
-                title={t('community.gallery.fitsGapEmpty.title', {
-                  width: formatUnits(fitsGapContext.widthMax),
-                  depth: formatUnits(fitsGapContext.depthMax),
-                })}
-                description={t('community.gallery.fitsGapEmpty.subtitle')}
-                actions={
-                  <Button
-                    variant="secondary"
-                    className="min-h-11"
-                    onClick={() => setFitsGapContext(null)}
-                    data-testid="community-fits-gap-empty-clear"
-                  >
-                    {t('community.gallery.clearFitsGap')}
-                  </Button>
-                }
-              />
-            )}
-
-            {isNoMatches && !isFitsGapEmpty && !isLikedEmpty && !isAuthorEmpty && (
+            {isNoMatches && !isLikedEmpty && !isAuthorEmpty && (
               <EmptyState
                 icon={<SearchIcon />}
                 iconStyle="circle"

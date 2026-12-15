@@ -865,32 +865,3 @@ describe('CommunityGalleryTab results header', () => {
     expect(screen.queryByTestId('community-results-header')).not.toBeInTheDocument();
   });
 });
-
-describe('CommunityGalleryTab fits-gap context', () => {
-  it('shows a gap-specific empty state whose action clears the gap context', async () => {
-    // Default card is 2x3: nothing fits a 1x1 gap in either orientation.
-    indexMock.mockResolvedValue(ok({ items: [card('design001')], capped: false }));
-    useBrowseStore.getState().setFitsGapContext({
-      widthMax: 1,
-      depthMax: 1,
-      maxHeight: 6,
-      gridUnitMm: 42,
-      gridUnitMmY: 42,
-      heightUnitMm: 7,
-    });
-    render(<CommunityGalleryTab onRequestClose={vi.fn()} />);
-
-    await waitFor(() => {
-      expect(screen.getByText('community.gallery.fitsGapEmpty.title')).toBeInTheDocument();
-    });
-    // The generic no-matches state (whose clearFilters preserves the gap)
-    // must not render here.
-    expect(screen.queryByText('community.gallery.noMatches.title')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('community-fits-gap-empty-clear'));
-    expect(useBrowseStore.getState().fitsGapContext).toBeNull();
-    await waitFor(() => {
-      expect(screen.getByText('Bin design001')).toBeInTheDocument();
-    });
-  });
-});

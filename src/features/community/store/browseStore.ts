@@ -2,9 +2,8 @@ import { INITIAL_BROWSE_FILTERS, withBestFitFallback, sameBrowseFilters } from '
 import type {
   BrowseAuthorFilter,
   BrowseSort,
-  FitsGapContext,
   BrowseFilters,
-} from './browseFilters';
+} from '@/features/community/store/browseFilters';
 export {
   INITIAL_BROWSE_FILTERS,
   hasDimensionConstraints,
@@ -16,9 +15,8 @@ export {
 export type {
   BrowseAuthorFilter,
   BrowseSort,
-  FitsGapContext,
   BrowseFilters,
-} from './browseFilters';
+} from '@/features/community/store/browseFilters';
 import { create } from 'zustand';
 import { isOk } from '@/core/result';
 import type { CommunityCard, CommunityCategory } from '@/shared/types/community';
@@ -40,7 +38,6 @@ interface BrowseState {
   error: CommunityClientError | null;
   fetchedAt: number | null;
   filters: BrowseFilters;
-  fitsGapContext: FitsGapContext | null;
   /** Gallery scroll offset, restored on return from the detail view. */
   scrollTop: number;
   /**
@@ -85,14 +82,7 @@ interface BrowseActions {
   setWidthRange: (widthMin: number | null, widthMax: number | null) => void;
   setDepthRange: (depthMin: number | null, depthMax: number | null) => void;
   clearDimensionFilters: () => void;
-  setFitsGapContext: (fitsGapContext: FitsGapContext | null) => void;
   setMineOnly: (mineOnly: boolean) => void;
-  /**
-   * Applies the filters carried by the URL in one write. A patch rather than a
-   * whole `BrowseFilters` because the URL deliberately does not carry
-   * `mineOnly` or the gap context, and a shared link must not clear the
-   * viewer's own account state or a gap handed over by the layout editor.
-   */
   applyUrlFilters: (patch: Partial<BrowseFilters>) => void;
   clearFilters: () => void;
   setScrollTop: (scrollTop: number) => void;
@@ -109,7 +99,6 @@ export const INITIAL_BROWSE_STATE: BrowseState = {
   error: null,
   fetchedAt: null,
   filters: INITIAL_BROWSE_FILTERS,
-  fitsGapContext: null,
   scrollTop: 0,
   visibleCount: GALLERY_PAGE_SIZE,
   requestId: 0,
@@ -120,11 +109,11 @@ export function isIndexStale(fetchedAt: number | null, now: number): boolean {
 }
 
 function withDimensionPatch(
-  state: Pick<BrowseState, 'filters' | 'fitsGapContext'>,
+  state: Pick<BrowseState, 'filters'>,
   patch: Partial<BrowseFilters>
 ): Pick<BrowseState, 'filters' | 'scrollTop' | 'visibleCount'> {
   return {
-    filters: withBestFitFallback({ ...state.filters, ...patch }, state.fitsGapContext),
+    filters: withBestFitFallback({ ...state.filters, ...patch }),
     scrollTop: 0,
     visibleCount: GALLERY_PAGE_SIZE,
   };
@@ -299,14 +288,6 @@ export const useBrowseStore = create<BrowseStore>((set, get) => {
           maxHeight: null,
         })
       );
-    },
-    setFitsGapContext: (fitsGapContext) => {
-      set((state) => ({
-        fitsGapContext,
-        filters: withBestFitFallback(state.filters, fitsGapContext),
-        scrollTop: 0,
-        visibleCount: GALLERY_PAGE_SIZE,
-      }));
     },
     setMineOnly: (mineOnly) => {
       set((state) => ({

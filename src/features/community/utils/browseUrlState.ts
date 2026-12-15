@@ -1,23 +1,3 @@
-/**
- * Query-string codec for the browse filters, making a narrowed gallery
- * shareable, bookmarkable and reload-safe.
- *
- * Three rules shape it:
- *
- * - **Defaults are omitted.** An unfiltered gallery is `/community` with no
- *   query at all, so the common URL stays clean and a shared link carries only
- *   what the sender actually chose.
- * - **Only state the user stated travels.** `fitsGapContext` arrives from the
- *   layout editor and describes a gap in the sender's drawer, which means
- *   nothing in the recipient's browser; `mineOnly` is resolved per account, so
- *   a shared link would show the recipient their own designs rather than the
- *   sender's view. Both are deliberately excluded, which is why decoding
- *   returns a patch rather than a whole `BrowseFilters`.
- * - **A bad value is dropped, never fatal.** These strings are user-editable
- *   and outlive deploys: a category that has since been retired, or a hand-typed
- *   `w=banana`, drops that one parameter and leaves the rest of the view intact.
- */
-
 import { COMMUNITY_CATEGORIES } from '@/shared/types/community';
 import type { CommunityCategory } from '@/shared/types/community';
 import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
