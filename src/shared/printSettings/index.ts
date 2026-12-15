@@ -22,4 +22,4 @@ export {
   PRINTER_BED_PRESETS,
   filterPrinterPresets,
   findPrinterBedPreset,
-} from './printerBedPresets';
+} from '@/shared/printSettings/printerBedPresets';

@@ -4,7 +4,7 @@ import {
   PRINTER_BED_PRESETS,
   filterPrinterPresets,
   findPrinterBedPreset,
-} from './printerBedPresets';
+} from '@/shared/printSettings/printerBedPresets';
 
 const idsFor = (query: string): string[] =>
   filterPrinterPresets(query, PRINTER_BED_PRESETS).map((preset) => preset.id);
