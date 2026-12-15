@@ -1,6 +1,5 @@
 import { Button, EmptyState } from '@/design-system';
 import { AlertTriangleIcon, LayoutGridIcon, SearchIcon } from '@/design-system/Icon';
-import { useGapFitStore } from '@/core/store/gapFit';
 import type { CommunityGalleryTabProps } from '@/shared/types/communityGalleryTab';
 import { COMMUNITY_INDEX_CAP } from '../../api/client';
 import { CommunityCard } from '../CommunityCard';
@@ -339,10 +338,7 @@ export function CommunityGalleryTab(props: CommunityGalleryTabProps) {
                   <Button
                     variant="secondary"
                     className="min-h-11"
-                    onClick={() => {
-                      setFitsGapContext(null);
-                      useGapFitStore.getState().clear();
-                    }}
+                    onClick={() => setFitsGapContext(null)}
                     data-testid="community-fits-gap-empty-clear"
                   >
                     {t('community.gallery.clearFitsGap')}

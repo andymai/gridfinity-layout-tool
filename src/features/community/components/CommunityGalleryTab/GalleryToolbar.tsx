@@ -4,7 +4,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { Badge, Button, IconButton, Input, cn } from '@/design-system';
 import { SearchIcon, XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
-import { useGapFitStore } from '@/core/store/gapFit';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import { hasActiveBrowseFilters, useBrowseStore } from '../../store/browseStore';
@@ -47,12 +46,8 @@ export function GalleryToolbar({
   const setFitsGapContext = useBrowseStore((s) => s.setFitsGapContext);
   const clearDimensionFilters = useBrowseStore((s) => s.clearDimensionFilters);
 
-  // Clearing the banner ends the whole fits-gap context, core handoff
-  // included: browsing returns to normal and the detail view's "Place in
-  // layout" action disappears with it.
   const handleClearFitsGap = useCallback(() => {
     setFitsGapContext(null);
-    useGapFitStore.getState().clear();
   }, [setFitsGapContext]);
 
   const authorLabel =

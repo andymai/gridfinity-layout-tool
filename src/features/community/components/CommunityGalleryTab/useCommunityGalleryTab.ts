@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useCommunityDetailStore } from '@/core/store/communityDetail';
-import { useGapFitStore } from '@/core/store/gapFit';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { useSessionStore } from '@/core/sync/session/useSession';
@@ -60,7 +59,6 @@ export function useCommunityGalleryTab({
   const setAuthor = useBrowseStore((s) => s.setAuthor);
   const setMineOnly = useBrowseStore((s) => s.setMineOnly);
   const setFitsGapContext = useBrowseStore((s) => s.setFitsGapContext);
-  const setSort = useBrowseStore((s) => s.setSort);
   const showMore = useBrowseStore((s) => s.showMore);
   const {
     status: mineStatus,
@@ -101,39 +99,6 @@ export function useCommunityGalleryTab({
   useEffect(() => {
     void ensureIndex();
   }, [ensureIndex]);
-
-  // Mirror the core gapFit handoff into the browse store on mount: the grid
-  // editor cannot import this feature, so it records the gap in
-  // core/store/gapFit and this sync applies the dimension bounds plus the
-  // best-fit sort.
-  // A cleared handoff (gallery closed, bin placed) drops the ambient context
-  // on the next mount so the route surface never inherits a stale gap.
-  useEffect(() => {
-    const constraint = useGapFitStore.getState().constraint;
-    const current = useBrowseStore.getState().fitsGapContext;
-    if (constraint === null) {
-      if (current !== null) setFitsGapContext(null);
-      return;
-    }
-    const unchanged =
-      current !== null &&
-      current.widthMax === constraint.maxWidth &&
-      current.depthMax === constraint.maxDepth &&
-      current.maxHeight === constraint.maxHeight &&
-      current.gridUnitMm === constraint.gridUnitMm &&
-      current.gridUnitMmY === constraint.gridUnitMmY &&
-      current.heightUnitMm === constraint.heightUnitMm;
-    if (unchanged) return;
-    setFitsGapContext({
-      widthMax: constraint.maxWidth,
-      depthMax: constraint.maxDepth,
-      maxHeight: constraint.maxHeight,
-      gridUnitMm: constraint.gridUnitMm,
-      gridUnitMmY: constraint.gridUnitMmY,
-      heightUnitMm: constraint.heightUnitMm,
-    });
-    setSort('best-fit');
-  }, [setFitsGapContext, setSort]);
 
   useEffect(() => {
     if (mineActive) {
