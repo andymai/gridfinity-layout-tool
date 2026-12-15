@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import type { DrawerOutline, Layout } from '@/core/types';
+import type { Bin, DrawerOutline, Layout } from '@/core/types';
 import { binId, gridUnits, mm } from '@/core/types';
 import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
@@ -181,6 +181,21 @@ describe('summarizeLayout custom shapes', () => {
     expect(formatMyLayout(data)).toContain(
       'Custom shape: it covers only 1 x 1 at 3,1, 2 x 1 at 2,2. Other bins can stand in the rest of its rectangle.'
     );
+  });
+
+  it('reads a bin with a damaged shape as a rectangle', () => {
+    const damaged = createTestLayout({
+      bins: [
+        createTestBin({
+          id: binId('bad'),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          cellMask: 'L' as unknown as Bin['cellMask'],
+        }),
+      ],
+    });
+    const data = myLayoutData.parse(summarizeLayout(damaged));
+    expect(data.bins[0]).not.toHaveProperty('shape');
   });
 
   it('lists at most the limit of parts, and counts the rest', () => {
