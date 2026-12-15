@@ -1,0 +1,110 @@
+api/docs-ask.test.ts
+  s_37d1e98be2413d::t_8d89f7cb3f981a 141-143
+src/agent/client/session.test.ts
+  s_37d1e98be2413d::t_d37c774df2f1ca 640,642-643
+  s_37d1e98be2413d::t_5daf8555d16073 2
+  s_37d1e98be2413d::t_c53ececdbbc8c1 633-639,641,644-653
+api/_lib/docsAsk/feedback.ts
+  s_37d1e98be2413d::t_b029252c4d9564 21
+  s_37d1e98be2413d::t_3d561a793446d6 4-6,9-20
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_37d1e98be2413d::t_87924085502170 56
+api/docs-ask.compact.test.ts
+  s_37d1e98be2413d::t_8d89f7cb3f981a 375-386
+api/_lib/docsAsk/history.test.ts
+  s_37d1e98be2413d::t_8d89f7cb3f981a 806-835
+src/features/ask-ai/utils/askAiChat.ts
+  s_37d1e98be2413d::t_67cb6d28194c2e 12
+  s_37d1e98be2413d::t_87924085502170 27,163
+api/_lib/docsAsk/traces.test.ts
+  s_37d1e98be2413d::t_e3049e91dd4e91 98-108
+api/_lib/docsAsk/close.test.ts
+  s_37d1e98be2413d::t_8d89f7cb3f981a 80-89
+api/_lib/docsAsk/prepare.ts
+  s_37d1e98be2413d::t_88ba60af60d032 12-13,143-158
+  s_37d1e98be2413d::t_55cea8d9d44f94 159-160
+src/agent/client/history.test.ts
+  s_37d1e98be2413d::t_c53ececdbbc8c1 83-86,91-95
+  s_37d1e98be2413d::t_d37c774df2f1ca 87-90
+src/agent/client/session.ts
+  s_37d1e98be2413d::t_2b299536555e97 370-371
+api/_lib/docsAsk/traces.ts
+  s_37d1e98be2413d::t_51916080bee0f1 2,47,207
+api/docs-ask.ts
+  s_37d1e98be2413d::t_61cb9758fa1e04 28
+  s_37d1e98be2413d::t_00fc9318a176ca 4,278-279,298-307
+  s_37d1e98be2413d::t_e705831aef76bd 83,165,275-277,280,324,403
+  s_37d1e98be2413d::t_88ba60af60d032 34-35,289,377
+  s_37d1e98be2413d::t_51916080bee0f1 255
+api/_lib/docsAsk/condense.ts
+  s_37d1e98be2413d::t_e705831aef76bd 71
+src/shell/AskAi/adapters/lazyAdapter.test.ts
+  s_37d1e98be2413d::t_deb8dd126a191d 47-58
+api/_lib/docsAsk/copies.ts
+  s_37d1e98be2413d::t_9f956b17d146fe 12,19
+src/agent/client/sessionTypes.ts
+  s_37d1e98be2413d::t_80862a5dc02965 176-177
+  s_37d1e98be2413d::t_fc5de263e401f0 1
+api/_lib/docsAsk/history.ts
+  s_37d1e98be2413d::t_3d561a793446d6 13,43,46
+  s_37d1e98be2413d::t_22398bb863986c 14,52,99-100,138,161-162,221,247,543-544,550,577-586,640-641
+src/agent/client/history.ts
+  s_37d1e98be2413d::t_80862a5dc02965 15-16,139
+api/_lib/agent/index.ts
+  s_37d1e98be2413d::t_54bbf024b44094 75,237
+api/_lib/docsAsk/pending.test.ts
+  s_37d1e98be2413d::t_8d89f7cb3f981a 64-82
+api/_lib/docsAsk/close.ts
+  s_37d1e98be2413d::t_e705831aef76bd 48
+src/agent/contract/index.ts
+  s_37d1e98be2413d::t_54bbf024b44094 239-240
+api/_lib/docsAsk/prompt.test.ts
+  s_37d1e98be2413d::t_8d89f7cb3f981a 100-114
+api/docs-ask.stream.test.ts
+  s_37d1e98be2413d::t_6fcfb6969a26ec 1041-1104
+src/agent/contract/onScreen.ts
+  s_37d1e98be2413d::t_47b07cbeb7f0f6 1-9
+src/features/ask-ai/adapter.ts
+  s_37d1e98be2413d::t_87924085502170 3-9,64-65
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_37d1e98be2413d::t_678ae09ff15f88 177
+  s_37d1e98be2413d::t_94374902ab8b21 6,41-46,145-160,170-176
+  s_37d1e98be2413d::t_2fb25821f5239d 178
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_11fcd900137f07 3,89-90,94-95
+  s_37d1e98be2413d::t_0130025068cd64 100
+api/_lib/docsAsk/replies.ts
+  s_37d1e98be2413d::t_88ba60af60d032 1-24
+src/agent/server.ts
+  s_37d1e98be2413d::t_54bbf024b44094 245-246
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_37d1e98be2413d::t_2e0fc492b3a292 84-95
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_37d1e98be2413d::t_11fcd900137f07 13,160,163-165
+  s_37d1e98be2413d::t_6bbe645de21b85 20,166
+  s_37d1e98be2413d::t_cb87254f20432c 19
+api/_lib/docsAsk/pending.ts
+  s_37d1e98be2413d::t_22398bb863986c 5,33,108
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_5442fe578103d3 2,121-132,189-190,212
+src/shell/AskAi/adapters/lazyAdapter.ts
+  s_37d1e98be2413d::t_87924085502170 38
+api/_lib/docsAsk/copies.test.ts
+  s_37d1e98be2413d::t_04e4b7e41d56ac 56-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "adba7f2d1e3695e09f5eb7ec26a9da2a51f07ec4",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
