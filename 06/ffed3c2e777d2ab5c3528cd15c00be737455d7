@@ -1,0 +1,30 @@
+apps/docs/printing/fit-and-tolerances.md
+  s_c6f74ba3ee2837::t_73854e52f8f487 111,114-123
+  s_c6f74ba3ee2837::t_892ae2e19f0e89 124
+src/agent/reader/designs.test.ts
+  s_c6f74ba3ee2837::t_a246141ed8856f 267-273,277-279
+  s_c6f74ba3ee2837::t_ed6aecb3653562 250-253,259-266,274-276
+  s_c6f74ba3ee2837::t_319b65a4c996d3 8
+  s_c6f74ba3ee2837::t_73854e52f8f487 254-258
+apps/docs/printing/troubleshooting.md
+  s_c6f74ba3ee2837::t_73854e52f8f487 81
+src/agent/contract/designReader.ts
+  s_c6f74ba3ee2837::t_9066b6010f600d 2-7,9,351-359,362-372,374,376,380
+  s_c6f74ba3ee2837::t_73854e52f8f487 377-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "06ffed3c2e777d2ab5c3528cd15c00be737455d7",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
