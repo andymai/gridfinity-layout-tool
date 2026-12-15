@@ -10,7 +10,13 @@ vi.mock('./trackEvent', () => ({
   getDeviceType: () => 'desktop',
 }));
 
-import { trackPlanLinkSaved, trackToolActivated, trackToolConverted } from './conversionEvents';
+import {
+  CONVERTED_THIS_SESSION_KEY,
+  trackExportOpened,
+  trackPlanLinkSaved,
+  trackToolActivated,
+  trackToolConverted,
+} from '@/shared/analytics/posthog/conversionEvents';
 import { ANALYTICS_STORAGE_KEY, pruneAnalyticsData } from './identity';
 
 beforeEach(() => {
@@ -95,6 +101,29 @@ describe('trackToolConverted', () => {
       split: true,
       piece_count: 6,
     });
+  });
+});
+
+describe('trackExportOpened', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('sends export_opened with the surface', () => {
+    trackExportOpened('layout');
+
+    expect(trackEventMock).toHaveBeenCalledWith('export_opened', { surface: 'layout' });
+  });
+
+  it('sends an event on every call', () => {
+    trackExportOpened('designer');
+    trackExportOpened('designer');
+
+    expect(trackEventMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not mark the session as converted', () => {
+    trackExportOpened('baseplate');
+
+    expect(sessionStorage.getItem(CONVERTED_THIS_SESSION_KEY)).toBeNull();
   });
 });
 

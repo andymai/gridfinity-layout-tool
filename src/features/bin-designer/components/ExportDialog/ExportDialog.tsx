@@ -41,6 +41,7 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
   ExportDialog as SharedExportDialog,
@@ -172,6 +173,10 @@ export function ExportDialog() {
       setExportFileNameConfig({ ...exportFileNameConfig, format: 'stl' });
     }
   }, [exportDialogOpen, isMultiColor, hasImprints, exportFileNameConfig, setExportFileNameConfig]);
+
+  useEffect(() => {
+    if (exportDialogOpen) trackExportOpened('designer');
+  }, [exportDialogOpen]);
 
   const formatStates = useMemo(() => {
     if (!isMultiColor && !hasImprints) return undefined;
