@@ -87,6 +87,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   Reflect.deleteProperty(Element.prototype, 'animate');
+  delete document.documentElement.dataset.reduceMotion;
   document.body.innerHTML = '';
 });
 
@@ -110,6 +111,18 @@ describe('sendChooserToSwitcher', () => {
 
     vi.advanceTimersByTime(1500);
     expect(tab('planner')).not.toHaveClass(GLOW);
+  });
+
+  it('lands on the tab where the new page puts it', () => {
+    sendChooserToSwitcher('layout');
+    place('[data-tool="planner"]', rect(20, 40, 80, 24));
+    place('[data-tool="planner"] svg', rect(32, 44, 16, 16));
+    select('planner');
+    vi.advanceTimersByTime(200);
+
+    const [glyph, , shell] = moves();
+    expect(glyph.keyframes.at(-1)?.transform).toBe('translate(-590px, -318px) scale(0.8, 0.8)');
+    expect(shell.keyframes.at(-1)?.transform).toBe('translate(-740px, -398px) scale(0.2, 0.08)');
   });
 
   it('waits for the new page before it flies, and flies anyway when the page is slow', () => {
@@ -158,6 +171,14 @@ describe('sendChooserToSwitcher', () => {
 
   it('glows the tab without a flight when the system asks for reduced motion', () => {
     mockReducedMotion(true);
+    sendChooserToSwitcher('bin');
+    expect(animations).toEqual([]);
+    expect(copies()).toEqual([]);
+    expect(tab('designer')).toHaveClass(GLOW);
+  });
+
+  it("glows the tab without a flight when the app's own Reduce motion is on", () => {
+    document.documentElement.dataset.reduceMotion = 'true';
     sendChooserToSwitcher('bin');
     expect(animations).toEqual([]);
     expect(copies()).toEqual([]);

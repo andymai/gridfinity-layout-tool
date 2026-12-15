@@ -91,6 +91,28 @@ function glyphFrames(card: DOMRect, tab: DOMRect, glyph: DOMRect, tabGlyph: DOMR
   });
 }
 
+interface Landing {
+  readonly rect: DOMRect;
+  readonly radius: number;
+  readonly glyph: DOMRect | null;
+}
+
+function measureLanding(target: HTMLElement): Landing {
+  return {
+    rect: target.getBoundingClientRect(),
+    radius: parseFloat(getComputedStyle(target).borderTopLeftRadius),
+    glyph: target.querySelector('svg')?.getBoundingClientRect() ?? null,
+  };
+}
+
+/** The app's own Reduce motion only sets an attribute, and CSS cannot stop `animate()`. */
+function motionReduced(): boolean {
+  return (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.reduceMotion === 'true'
+  );
+}
+
 function pin(el: HTMLElement | SVGElement, rect: DOMRect, zIndex: number): void {
   Object.assign(el.style, {
     position: 'fixed',
@@ -169,10 +191,7 @@ export function sendChooserToSwitcher(choice: FirstVisitChoice): void {
   if (!card) return;
   const selector = targetSelector(choice);
   const target = document.querySelector<HTMLElement>(selector);
-  const still =
-    typeof card.animate !== 'function' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (still || !target) {
+  if (!target || typeof card.animate !== 'function' || motionReduced()) {
     if (choice !== 'edited') glowWhenShown(selector);
     return;
   }
@@ -203,29 +222,32 @@ export function sendChooserToSwitcher(choice: FirstVisitChoice): void {
     Object.assign(rowCopy.style, { backgroundColor, borderColor });
   }
 
-  const to = target.getBoundingClientRect();
-  const scale = { x: to.width / from.width, y: to.height / from.height };
-  const landingRadius = parseFloat(getComputedStyle(target).borderTopLeftRadius);
+  const departure = measureLanding(target);
   const layers: (HTMLElement | SVGElement)[] = [shell];
-  const launches: (() => void)[] = [];
+  const launches: ((landing: Landing) => void)[] = [];
   const timing: KeyframeAnimationOptions = { duration: FLIGHT_MS, fill: 'forwards' };
 
   const glyph = row?.querySelector<SVGElement>('svg');
-  const tabGlyph = target.querySelector<SVGElement>('svg');
-  if (glyph && tabGlyph && target.getAttribute('role') === 'tab') {
+  if (glyph && departure.glyph && target.getAttribute('role') === 'tab') {
     const glyphFrom = glyph.getBoundingClientRect();
-    const glyphTo = tabGlyph.getBoundingClientRect();
     const copy = glyph.cloneNode(true) as SVGElement;
     copy.style.color = getComputedStyle(glyph).color;
     pin(copy, glyphFrom, 1002);
     document.body.append(copy);
     rowCopy?.querySelector('svg')?.setAttribute('visibility', 'hidden');
     layers.push(copy);
-    launches.push(() => copy.animate(glyphFrames(from, to, glyphFrom, glyphTo), timing));
+    launches.push(({ rect, glyph: glyphTo }) => {
+      if (glyphTo) copy.animate(glyphFrames(from, rect, glyphFrom, glyphTo), timing);
+    });
   }
 
   whenSettled(selector, () => {
-    launches.forEach((launch) => launch());
+    // The new page can place its switcher elsewhere, so measure the tab again.
+    const shown = findShown(selector);
+    const landing = shown ? measureLanding(shown) : departure;
+    const { rect: to, radius } = landing;
+    const scale = { x: to.width / from.width, y: to.height / from.height };
+    launches.forEach((launch) => launch(landing));
     content.animate(
       keyframes(from, (t) => {
         const { cx, cy, width } = cardPose(from, to, t);
@@ -235,10 +257,10 @@ export function sendChooserToSwitcher(choice: FirstVisitChoice): void {
     );
     fadeAway([content], CONTENT_FADE_MS);
     shell.animate([{}, { ...TINT, offset: 0.6 }, TINT], timing);
-    shell.animate(
-      [{}, { borderRadius: `${landingRadius / scale.x}px / ${landingRadius / scale.y}px` }],
-      { ...timing, easing: 'ease-in' }
-    );
+    shell.animate([{}, { borderRadius: `${radius / scale.x}px / ${radius / scale.y}px` }], {
+      ...timing,
+      easing: 'ease-in',
+    });
     shell.animate(
       keyframes(from, (t) => {
         const { cx, cy, width, height } = cardPose(from, to, t);
