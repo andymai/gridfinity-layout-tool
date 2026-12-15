@@ -1,0 +1,132 @@
+src/features/design-linking/hooks/useDesignSavedListener.test.ts
+  s_c6f74ba3ee2837::t_5c27def3c18651 13,116-117,121,150-153,511,514,568
+src/features/design-linking/hooks/useBinLinking.test.ts
+  s_c6f74ba3ee2837::t_51dba45222db0b 10,18-27,278-307
+  s_c6f74ba3ee2837::t_0876756e976727 308-309
+src/features/places/hooks/useBinDeepLink.test.ts
+  s_c6f74ba3ee2837::t_268ebc20604780 11
+src/core/store/binPulse.test.ts
+  s_c6f74ba3ee2837::t_59bc39b0edffa9 1-41
+src/features/places/components/PlacesFindGroup/PlacesFindGroup.tsx
+  s_c6f74ba3ee2837::t_8fe16a366e39e1 6
+apps/docs/concepts/saved-designs.md
+  s_c6f74ba3ee2837::t_5f5e00e92d78ee 39-40,59
+  s_c6f74ba3ee2837::t_69e18a3900e259 60
+src/features/places/hooks/useBinDeepLink.ts
+  s_c6f74ba3ee2837::t_8fe16a366e39e1 8
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_c6f74ba3ee2837::t_e6eb8dc15de377 5-7,349-374
+  s_c6f74ba3ee2837::t_3efea39304bcea 375
+src/features/design-linking/hooks/useDesignSavedListener.ts
+  s_c6f74ba3ee2837::t_37ae2396913092 19,26,131,134,137-141,147-149,162-164,170-172
+  s_c6f74ba3ee2837::t_402d01e5d1b5b0 87,90,93-95
+src/i18n/locales/sv.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/i18n/locales/ko.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1351,3519
+src/i18n/locales/es.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/core/store/binPulse.ts
+  s_c6f74ba3ee2837::t_3eeaea7db00f0a 1-31
+src/i18n/locales/nb.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_c6f74ba3ee2837::t_546a52072edf0e 133
+  s_c6f74ba3ee2837::t_66b705a8d61e87 42
+src/shared/components/BinShapeFill/BinShapeFill.test.tsx
+  s_c6f74ba3ee2837::t_933c044498a1e0 48-58
+src/core/store/designOrigin.test.ts
+  s_c6f74ba3ee2837::t_995c74f15f3cbf 1-82,84-93
+  s_c6f74ba3ee2837::t_ae1fafdef99273 83
+src/shared/components/BinShapeFill/BinShapeFill.tsx
+  s_c6f74ba3ee2837::t_ec5ac959f20078 16,34,53-59
+src/index.css
+  s_c6f74ba3ee2837::t_c4912d003a2250 1005-1006,1018-1019
+  s_c6f74ba3ee2837::t_d91ae89ae0908d 1007-1017,1020-1023
+src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
+  s_c6f74ba3ee2837::t_72a029dee75a6c 348
+  s_c6f74ba3ee2837::t_0763ef645073b7 6,316-347,349
+  s_c6f74ba3ee2837::t_e1c93659760fbe 350-351
+src/i18n/locales/fr.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/i18n/locales/pt-BR.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/features/grid-editor/components/Grid/Bin/Bin.tsx
+  s_c6f74ba3ee2837::t_bee38d8621e340 4,129,479-485
+  s_c6f74ba3ee2837::t_c4912d003a2250 486
+src/i18n/locales/ja.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1351,3519
+src/features/bin-designer/components/BackToLayoutButton/BackToLayoutButton.test.tsx
+  s_c6f74ba3ee2837::t_9fec439729b29d 70-76
+  s_c6f74ba3ee2837::t_316d7090b2538c 1,3,5-9,11-62,64-69,77-112,114-115,118-120
+  s_c6f74ba3ee2837::t_66b705a8d61e87 2,4,10
+  s_c6f74ba3ee2837::t_491ea5ab0145fc 113,116-117
+  s_c6f74ba3ee2837::t_3ac07067e53ec1 63
+src/features/bin-designer/hooks/useCreateFromBin.test.ts
+  s_c6f74ba3ee2837::t_19e9ec700ba00f 8,10,471-472,477-478,480-488,490
+  s_c6f74ba3ee2837::t_6afd0e63ab684b 14-15,473-476,479,489
+  s_c6f74ba3ee2837::t_981ebe50da14b1 491
+src/features/bin-designer/hooks/useDesignOriginTracking.test.ts
+  s_c6f74ba3ee2837::t_66b705a8d61e87 1-29
+src/core/store/designOrigin.ts
+  s_c6f74ba3ee2837::t_6c5f38c4919504 1-85
+src/i18n/locales/cs.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1405,3637-3639
+src/i18n/locales/nl.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/features/bin-designer/hooks/useCreateFromBin.ts
+  s_c6f74ba3ee2837::t_a625505c03a4f8 31,245
+src/i18n/locales/ka.json
+  s_c6f74ba3ee2837::t_629624b5de5591 3961,5312-5313
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_c6f74ba3ee2837::t_546a52072edf0e 23,139-140,302
+src/i18n/locales/en.ts
+  s_c6f74ba3ee2837::t_629624b5de5591 4960,6721-6722
+src/i18n/locales/pl.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1432,3696-3699
+src/features/bin-designer/components/BackToLayoutButton/BackToLayoutButton.tsx
+  s_c6f74ba3ee2837::t_66b705a8d61e87 1,3
+  s_c6f74ba3ee2837::t_63e822f3313f91 2,4,6-44,53-54,70-77,80-84
+  s_c6f74ba3ee2837::t_491ea5ab0145fc 5,55-69
+  s_c6f74ba3ee2837::t_16fd0ab468e6ce 45-52
+  s_c6f74ba3ee2837::t_f35efb184c5ca6 79
+  s_c6f74ba3ee2837::t_650acea0e937d8 78
+src/i18n/locales/zh-CN.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1351,3519
+src/i18n/locales/it.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/features/places/components/PlacesFindList/PlacesFindList.tsx
+  s_c6f74ba3ee2837::t_8fe16a366e39e1 4
+src/i18n/locales/de.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1378,3578-3579
+src/i18n/locales/uk.json
+  s_c6f74ba3ee2837::t_629624b5de5591 1432,3696-3699
+src/features/design-linking/hooks/useBinLinking.ts
+  s_c6f74ba3ee2837::t_632fa16d510693 10,74-78,142,304
+src/shared/hooks/useFocusBin.ts
+  s_c6f74ba3ee2837::t_8fe16a366e39e1 1-33
+src/features/bin-designer/components/BackToLayoutButton/index.ts
+  s_c6f74ba3ee2837::t_66b705a8d61e87 1
+src/features/bin-designer/hooks/useDesignOriginTracking.ts
+  s_c6f74ba3ee2837::t_66b705a8d61e87 1-9
+src/shared/hooks/useFocusBin.test.ts
+  s_c6f74ba3ee2837::t_8fe16a366e39e1 1-100
+scripts/doc-budget.json
+  s_c6f74ba3ee2837::t_1afbbf4cbaa1e3 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f11c725ba5397b039a0682c5bbd66f36d6bfd11b",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
