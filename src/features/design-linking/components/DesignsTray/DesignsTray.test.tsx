@@ -145,7 +145,14 @@ describe('DesignsTray', () => {
     ) =>
       act(() => {
         target.dispatchEvent(
-          new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y, bubbles: true })
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'mouse',
+            buttons: type === 'pointermove' ? 1 : 0,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+          })
         );
       });
     const press = (name?: string) =>
@@ -202,7 +209,7 @@ describe('DesignsTray', () => {
 
     it('hides the chip over the grid, where the ghost shows', async () => {
       const grid = document.createElement('div');
-      grid.setAttribute('data-placement-layer', '');
+      grid.setAttribute('data-placement-area', '');
       document.body.append(grid);
       renderTray();
       await dragOut();
@@ -259,6 +266,68 @@ describe('DesignsTray', () => {
       fire('pointermove', 10, 60);
       await act(async () => {});
       expect(bin.startTrayPlacement).not.toHaveBeenCalled();
+      expect(chip()).toBeNull();
+    });
+
+    const gridArea = () => {
+      const grid = document.createElement('div');
+      grid.setAttribute('data-placement-area', '');
+      document.body.append(grid);
+      return grid;
+    };
+
+    it('keeps a release over the grid for the placement layer, while it loads', async () => {
+      const grid = gridArea();
+      renderTray();
+      await dragOut();
+      fire('pointerup', 200, 120, grid);
+      expect(placement()).toMatchObject({ drag: true, release: { x: 200, y: 120 } });
+      expect(chip()).toBeNull();
+      grid.remove();
+    });
+
+    it('keeps a release over the grid until the design loads', async () => {
+      const grid = gridArea();
+      let resolve: (value: unknown) => void = () => {};
+      bin.loadDesign.mockReturnValue(new Promise((r) => (resolve = r)));
+      renderTray();
+      press();
+      fire('pointermove', 10, 40);
+      fire('pointerup', 200, 120, grid);
+      expect(placement()).toBeNull();
+      expect(chip()).toBeNull();
+      await act(async () => resolve(ok({ id: designId('bit-tray'), name: 'Bit tray' })));
+      expect(placement()).toMatchObject({ drag: true, release: { x: 200, y: 120 } });
+      grid.remove();
+    });
+
+    it('starts no placement when the tray goes away before the design loads', async () => {
+      let resolve: (value: unknown) => void = () => {};
+      bin.loadDesign.mockReturnValue(new Promise((r) => (resolve = r)));
+      const { unmount } = renderTray();
+      press();
+      fire('pointermove', 10, 40);
+      unmount();
+      await act(async () => resolve(ok({ id: designId('bit-tray'), name: 'Bit tray' })));
+      expect(bin.startTrayPlacement).not.toHaveBeenCalled();
+      expect(placement()).toBeNull();
+    });
+
+    it('cancels a drag whose release went unseen outside the window', async () => {
+      renderTray();
+      await dragOut();
+      act(() => {
+        window.dispatchEvent(
+          new PointerEvent('pointermove', {
+            pointerId: 1,
+            pointerType: 'mouse',
+            buttons: 0,
+            clientX: 30,
+            clientY: 60,
+          })
+        );
+      });
+      expect(placement()).toBeNull();
       expect(chip()).toBeNull();
     });
 

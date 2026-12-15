@@ -62,6 +62,8 @@ export interface Placement {
   readonly placedIds: readonly BinId[];
   /** A drag from the Designs tab: the release drops one bin and ends placement. */
   readonly drag?: boolean;
+  /** Where a drag was released over the grid before the placement layer loaded, in client pixels. */
+  readonly release?: { readonly x: number; readonly y: number };
 }
 
 interface InteractionState {
@@ -103,6 +105,8 @@ interface InteractionActions {
   ) => void;
   /** Keeps placement open for clicks, after a drag that dropped nothing. */
   endPlacementDrag: () => void;
+  /** Keeps a drag's release for the placement layer to take once it loads. */
+  holdPlacementRelease: (at: { readonly x: number; readonly y: number }) => void;
   setPlacementGhost: (ghost: PlacementGhost) => void;
   recordPlacementDrop: (binId: BinId, ghost: PlacementGhost) => void;
   endPlacement: () => void;
@@ -180,9 +184,13 @@ export const useInteractionStore = create<InteractionStore>((set) => ({
   endPlacementDrag: () =>
     set((state) => {
       if (state.placement?.drag !== true) return {};
-      const { drag: _drag, ...rest } = state.placement;
+      const { drag: _drag, release: _release, ...rest } = state.placement;
       return { placement: rest };
     }),
+  holdPlacementRelease: (at) =>
+    set((state) =>
+      state.placement?.drag === true ? { placement: { ...state.placement, release: at } } : {}
+    ),
   setPlacementGhost: (ghost) =>
     set((state) => (state.placement ? { placement: { ...state.placement, ghost } } : {})),
   recordPlacementDrop: (binId, ghost) =>

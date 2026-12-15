@@ -291,6 +291,28 @@ describe('PlacementLayer', () => {
       expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
     });
 
+    it('takes a release that came before the layer loaded', () => {
+      mockGetGridCoords.mockReturnValue({ x: gridUnits(3), y: gridUnits(1) });
+      useInteractionStore.getState().holdPlacementRelease({ x: 300, y: 120 });
+      render(<Harness />);
+      expect(mockGetGridCoords).toHaveBeenCalledWith(300, 120);
+      expect(bins().filter((b) => b.layerId === LAYER && b.id !== 'blocker')).toEqual([
+        expect.objectContaining({ x: 3, y: 1, linkedDesignId: 'd1' }),
+      ]);
+      expect(placement()).toBeNull();
+    });
+
+    it('keeps placement open for clicks when a held release lands on a blocked spot', () => {
+      mockGetGridCoords.mockReturnValue({ x: gridUnits(0), y: gridUnits(0) });
+      useInteractionStore.getState().holdPlacementRelease({ x: 10, y: 10 });
+      const { container } = render(<Harness />);
+      expect(bins()).toHaveLength(2);
+      expect(placement()).toMatchObject({ ghost: { x: 0, y: 0 } });
+      expect(placement()?.drag).toBeUndefined();
+      expect(placement()?.release).toBeUndefined();
+      expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
+    });
+
     it('follows a finger that drags from the tab', () => {
       const { container } = render(<Harness />);
       pointer('pointerMove', layer(container), { x: 2, y: 2 }, 'touch');

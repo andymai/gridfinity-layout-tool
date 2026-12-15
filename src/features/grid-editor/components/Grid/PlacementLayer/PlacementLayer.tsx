@@ -124,6 +124,17 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
     };
   }, []);
 
+  const heldRelease = placement?.release;
+  useEffect(() => {
+    const now = useInteractionStore.getState().placement;
+    const held = now?.release;
+    if (now === null || held === undefined) return;
+    const cell = getGridCoords(held.x, held.y);
+    const at = cell && ghostUnderPointer(cell, now.ghost, layout.drawer, stepNow());
+    if (at !== null && actions.drop(at)) actions.finish();
+    else useInteractionStore.getState().endPlacementDrag();
+  }, [heldRelease, getGridCoords, layout.drawer, actions]);
+
   const { valid, resting } = useMemo(
     () => ({
       valid: placement !== null && checkGhost(placement, layout, activeLayerId).valid,

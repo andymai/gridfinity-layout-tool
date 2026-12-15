@@ -39,6 +39,11 @@ export interface TrayCardDrag {
   readonly overGrid: boolean;
 }
 
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 interface Gesture {
   readonly pointerId: number;
   readonly startX: number;
@@ -49,11 +54,21 @@ interface Gesture {
   started: boolean;
   /** Placement started for this drag; it ends when placement ends. */
   placing: boolean;
+  /** A release over the grid that waits for the design to load. */
+  release: Point | null;
   ended: boolean;
+  stop: () => void;
 }
 
 const overGrid = (target: EventTarget | null): boolean =>
-  target instanceof Element && target.closest('[data-placement-layer]') !== null;
+  target instanceof Element && target.closest('[data-placement-area]') !== null;
+
+/** Placement stays open for clicks, with no release to wait for. */
+function abandon(g: Gesture) {
+  g.stop();
+  g.ended = true;
+  if (g.placing) useInteractionStore.getState().endPlacementDrag();
+}
 
 /**
  * Drags a card from the Designs tab onto the grid. A press that moves past
@@ -71,14 +86,10 @@ export function useTrayCardDrag(): {
   const [drag, setDrag] = useState<TrayCardDrag | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const clickAfterDrag = useRef(false);
-  const stop = useRef<() => void>(() => {});
 
   useEffect(
     () => () => {
-      const g = gesture.current;
-      stop.current();
-      // An unmount mid-drag leaves placement open for clicks, with no release to wait for.
-      if (g?.placing === true) useInteractionStore.getState().endPlacementDrag();
+      if (gesture.current !== null) abandon(gesture.current);
     },
     []
   );
@@ -86,29 +97,32 @@ export function useTrayCardDrag(): {
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>, design: TrayDesign) => {
     clickAfterDrag.current = false;
     if (!design.fits || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    stop.current();
-    const card = e.currentTarget;
+    if (gesture.current !== null) abandon(gesture.current);
     const g: Gesture = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       design,
-      card,
+      card: e.currentTarget,
       // Read at the press, so a drag rarely waits for it. A plain click reads it again.
       loaded: readPlaceable(design.id),
       started: false,
       placing: false,
+      release: null,
       ended: false,
+      stop: () => {},
     };
     gesture.current = g;
 
-    const finish = () => {
+    const settle = () => {
+      g.stop();
       g.ended = true;
-      stop.current();
+      if (gesture.current !== g) return;
       gesture.current = null;
       setDrag(null);
     };
-    const cancelPlacement = () => {
+    const cancel = () => {
+      settle();
       if (g.placing && useInteractionStore.getState().placement?.drag === true) {
         useInteractionStore.getState().endPlacement();
       }
@@ -116,6 +130,11 @@ export function useTrayCardDrag(): {
 
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== g.pointerId) return;
+      // A release outside the window can go unseen: the next move has no button down.
+      if (ev.pointerType === 'mouse' && (ev.buttons & 1) === 0) {
+        cancel();
+        return;
+      }
       // A touch press captures its pointer to the element under the finger, so the grid
       // would never see it. Chrome applies that capture after the pointerdown handlers run.
       const holder = ev.target;
@@ -124,17 +143,20 @@ export function useTrayCardDrag(): {
       }
       if (g.placing && useInteractionStore.getState().placement === null) {
         // Esc ended placement during the drag.
-        finish();
+        settle();
         return;
       }
       if (!g.started) {
         if (Math.hypot(ev.clientX - g.startX, ev.clientY - g.startY) < DRAG_THRESHOLD_PX) return;
         g.started = true;
-        void g.loaded.then((design) => {
+        void g.loaded.then((loaded) => {
           if (g.ended) return;
-          if (design === null) loadFailed(t);
-          g.placing = design !== null && startTrayPlacement(design, t, { drag: true });
-          if (!g.placing) finish();
+          if (loaded === null) loadFailed(t);
+          g.placing = loaded !== null && startTrayPlacement(loaded, t, { drag: true });
+          if (g.placing && g.release !== null) {
+            useInteractionStore.getState().holdPlacementRelease(g.release);
+          }
+          if (!g.placing || g.release !== null) settle();
         });
       }
       setDrag({
@@ -145,26 +167,44 @@ export function useTrayCardDrag(): {
         overGrid: overGrid(ev.target),
       });
     };
-    // The placement layer takes a release over the grid first: React handles it at the root.
+    // React runs the placement layer's handler at its root, before this one on window.
     const onUp = (ev: PointerEvent) => {
       if (ev.pointerId !== g.pointerId) return;
       clickAfterDrag.current = g.started && ev.target instanceof Node && g.card.contains(ev.target);
-      cancelPlacement();
-      finish();
+      if (!g.started) {
+        settle();
+        return;
+      }
+      // The layer took the release, or Esc ended placement.
+      if (g.placing && useInteractionStore.getState().placement?.drag !== true) {
+        settle();
+        return;
+      }
+      if (!overGrid(ev.target)) {
+        cancel();
+        return;
+      }
+      // The placement layer or the design is still on its way, so the drop waits for it.
+      const at = { x: ev.clientX, y: ev.clientY };
+      if (g.placing) {
+        useInteractionStore.getState().holdPlacementRelease(at);
+        settle();
+        return;
+      }
+      g.stop();
+      setDrag(null);
+      g.release = at;
     };
     const onCancel = (ev: PointerEvent) => {
-      if (ev.pointerId !== g.pointerId) return;
-      cancelPlacement();
-      finish();
+      if (ev.pointerId === g.pointerId) cancel();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
-    stop.current = () => {
+    g.stop = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
-      stop.current = () => {};
     };
   };
 
