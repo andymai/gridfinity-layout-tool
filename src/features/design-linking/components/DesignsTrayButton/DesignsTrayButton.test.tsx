@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
 import { takeTraySearchFocus } from '@/features/design-linking/hooks/traySearchFocus';
-import { DesignsTrayButton } from './DesignsTrayButton';
+import { DesignsTrayButton } from '@/features/design-linking/components/DesignsTrayButton';
 
 const savedTab = () => useSettingsStore.getState().settings.lastLayoutStripTab;
 const button = () => screen.getByRole('button', { name: 'Designs' });

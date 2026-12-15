@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { DesignsTrayButton } from '@/features/design-linking/components/DesignsTrayButton';
 import type * as BinDesigner from '@/features/bin-designer';
 import { resetAllStores } from '@/test/testUtils';
-import { LayoutStrip } from './LayoutStrip';
+import { LayoutStrip } from '@/shell/layouts/LayoutStrip';
 
 vi.mock('@/features/staging/components/Staging', () => ({
   Staging: ({ tabs }: { tabs?: ReactNode }) => <div data-testid="stash">{tabs}</div>,
