@@ -92,7 +92,7 @@ function parseCreateFromBinParams(): CreateFromBinParams | null {
   return {
     createFrom: 'bin',
     linkBin,
-    name: decodeURIComponent(name),
+    name,
     width,
     depth,
     height,
