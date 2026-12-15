@@ -161,3 +161,11 @@ export function footprintRects(footprint: Footprint): readonly FootprintRect[] {
     depth: r.depth,
   }));
 }
+
+/** Whether a point lies strictly inside one of the footprint's cells. */
+export function footprintContains(footprint: Footprint, x: number, y: number): boolean {
+  const inside = (r: FootprintRect): boolean =>
+    x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.depth;
+  if (!inside(footprint)) return false;
+  return footprintRects(footprint).some(inside);
+}

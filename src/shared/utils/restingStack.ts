@@ -13,6 +13,7 @@
 import type { Bin, BinId, BlockedZone, Layer, LayerId } from '@/core/types';
 import { gridUnits } from '@/core/types';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { footprintContains } from './binShape';
 import { footprintsOverlap, linkedExcessUnits, linkedExcessCacheKey } from './collision';
 
 const EPSILON = 1e-9;
@@ -389,13 +390,13 @@ interface Area {
  * lattice: runs of open cells per row, merged down while the next row has
  * the same run.
  */
-function uncoveredAreas(rect: Area, covers: readonly Bin[]): Area[] {
+function uncoveredAreas(rect: Bin, covers: readonly Bin[]): Area[] {
   const cols = Math.round(rect.width / COVERAGE_STEP);
   const rows = Math.round(rect.depth / COVERAGE_STEP);
   const open = (i: number, j: number): boolean => {
     const cx = rect.x + (i + 0.5) * COVERAGE_STEP;
     const cy = rect.y + (j + 0.5) * COVERAGE_STEP;
-    return !covers.some((c) => cx > c.x && cx < c.x + c.width && cy > c.y && cy < c.y + c.depth);
+    return footprintContains(rect, cx, cy) && !covers.some((c) => footprintContains(c, cx, cy));
   };
   const active = new Map<string, { i0: number; i1: number; j0: number }>();
   const areas: Area[] = [];

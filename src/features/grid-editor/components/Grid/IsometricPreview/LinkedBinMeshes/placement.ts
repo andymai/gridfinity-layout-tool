@@ -1,4 +1,6 @@
 import type { BinId } from '@/core/types';
+import { gridUnits } from '@/core/types';
+import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import type { DesignGeometryEntry } from './useDesignGeometries';
 
@@ -65,8 +67,30 @@ export function partitionByDesignMesh(
     if (entry && (binData.bin.pairRole !== 'rest' || entry.rest !== undefined)) {
       designMeshBins.push({ binData, entry });
     } else {
-      plainBins.push(binData);
+      plainBins.push(...shapeBoxes(binData));
     }
   }
   return { designMeshBins, plainBins };
+}
+
+/**
+ * A custom shape with no design mesh to draw stands as one box per rectangle
+ * of its cells, so the 3D view leaves its empty cells empty as the grid does.
+ */
+function shapeBoxes(binData: BinRenderData): BinRenderData[] {
+  const { bin } = binData;
+  if (!isShapedFootprint(bin)) return [binData];
+  return footprintRects(bin).map((rect) => ({
+    ...binData,
+    x: binData.x + rect.x - bin.x,
+    y: binData.y + rect.y - bin.y,
+    bin: {
+      ...bin,
+      x: gridUnits(rect.x),
+      y: gridUnits(rect.y),
+      width: gridUnits(rect.width),
+      depth: gridUnits(rect.depth),
+      cellMask: undefined,
+    },
+  }));
 }

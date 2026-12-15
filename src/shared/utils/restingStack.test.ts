@@ -520,6 +520,22 @@ describe('getBlockedZones', () => {
     expect(getBlockedZones(L1, bins, layers)).toEqual([]);
   });
 
+  it('blocks only the cells of a custom shape, not the ones it leaves empty', () => {
+    // A 2u × 2u L: the back right grid unit is left out.
+    const cellMask = {
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[],
+    };
+    const bins = [bin('L', L1, 1, 1, 2, 2, 3, { clearanceHeight: heightUnits(2), cellMask })];
+    const zones = getBlockedZones(L2, bins, layers);
+    const area = zones.reduce((sum, z) => sum + z.width * z.depth, 0);
+    expect(area).toBe(3);
+    expect(
+      zones.some((z) => z.x <= 2.5 && z.x + z.width > 2.5 && z.y <= 2.5 && z.y + z.depth > 2.5)
+    ).toBe(false);
+  });
+
   it('leaves a tall bin without clearance unblocked', () => {
     expect(getBlockedZones(L2, [bin('tall', L1, 0, 0, 1, 1, 9)], layers)).toEqual([]);
   });
