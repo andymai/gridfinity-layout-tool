@@ -168,6 +168,8 @@ export function useDrawInteraction(context: InteractionContext): ModeHandlers<Dr
           const result = addBin(binData);
           if (isOk(result)) {
             setSelectedBin(result.value);
+            const interactionStore = useInteractionStore.getState();
+            if (interactionStore.newDesignDraw) interactionStore.recordNewDesignBin(result.value);
             // Track for ML telemetry (placement + quick-correction detection)
             mlTracking.trackBinCreation({ ...binData, id: result.value }, 'draw');
             // Track for PostHog analytics

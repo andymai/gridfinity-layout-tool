@@ -3534,6 +3534,7 @@
   "designLinking.tray.noMatch": "Ingen design samsvarer med \"{query}\".",
   "designLinking.tray.loadFailed": "Designene dine kunne ikke lastes inn.",
   "designLinking.tray.browseCommunity": "Bla gjennom fellesskapets design",
+  "designLinking.tray.newDesignHint": "Dra over tomme celler for å velge størrelsen på den nye boksen. Esc avbryter.",
   "designLinking.tray.noRoom": "Ingen ledig plass for \"{name}\" på dette laget.",
   "designLinking.designerUpdated.title": "Designer oppdatert",
   "designLinking.inspector.clickToEdit": "Klikk for å åpne i designeren",

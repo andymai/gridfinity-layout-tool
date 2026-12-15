@@ -20,7 +20,8 @@ import {
   SearchInput,
   Spinner,
 } from '@/design-system';
-import { LayoutGridIcon, MoreHorizontalIcon, SearchIcon } from '@/design-system/Icon';
+import { LayoutGridIcon, MoreHorizontalIcon, PlusIcon, SearchIcon } from '@/design-system/Icon';
+import { useInteractionStore } from '@/core/store/interaction';
 import { startTrayPlacement } from '@/features/bin-designer';
 import { takeTraySearchFocus } from '@/features/design-linking/hooks/traySearchFocus';
 import { useTranslation } from '@/i18n';
@@ -49,7 +50,8 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
   useEffect(() => {
     if (loaded && takeTraySearchFocus()) searchRef.current?.focus();
   }, [loaded]);
-  const { navigateToDesign, navigateToDesigner } = useDesignerRouting();
+  const { navigateToDesign } = useDesignerRouting();
+  const armNewDesignDraw = useInteractionStore((s) => s.armNewDesignDraw);
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
 
   const { drag, onPointerDown, takeClick } = useTrayCardDrag();
@@ -78,7 +80,7 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
     body = (
       <div className="flex items-center gap-3 px-4 pb-3 text-xs text-content-tertiary">
         <span>{t('designLinking.tray.empty')}</span>
-        <Button variant="secondary" size="sm" onClick={navigateToDesigner}>
+        <Button variant="secondary" size="sm" onClick={armNewDesignDraw}>
           {t('binDesigner.newDesign')}
         </Button>
         <Button variant="secondary" size="sm" onClick={openCommunity}>
@@ -95,6 +97,21 @@ export function DesignsTray({ tabs }: DesignsTrayProps) {
   } else {
     body = (
       <ul className="flex gap-2 overflow-x-auto px-4 pb-3" aria-label={t('designLinking.tray.tab')}>
+        <li className="w-32 flex-shrink-0">
+          <Card
+            as="button"
+            interactive
+            surface="surface"
+            border="default"
+            padding="none"
+            radius="md"
+            onClick={armNewDesignDraw}
+            className="flex h-full w-full flex-col items-center justify-center gap-2 p-1.5 text-center text-sm text-content-secondary hover:border-accent hover:text-content"
+          >
+            <PlusIcon size="md" />
+            <span>{t('binDesigner.newDesign')}</span>
+          </Card>
+        </li>
         {designs.map((design) => (
           <DesignCard
             key={design.id}

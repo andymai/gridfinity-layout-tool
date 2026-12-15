@@ -384,6 +384,60 @@ describe('useDrawInteraction', () => {
     expect(useBinExampleGalleryStore.getState().isOpen).toBe(false);
   });
 
+  describe('armed new design draw', () => {
+    it('adds one bin, records its id and disarms', () => {
+      mockAddBin.mockReturnValue(ok('drawn-bin'));
+      useInteractionStore.getState().armNewDesignDraw();
+      useInteractionStore.setState({
+        interaction: { type: 'draw', start: coord(1, 1), current: coord(2, 3) },
+      });
+
+      const { result } = renderHook(() => useDrawInteraction(createContext()));
+
+      act(() => {
+        result.current.handleUp();
+      });
+
+      expect(mockAddBin).toHaveBeenCalledTimes(1);
+      expect(mockAddBin.mock.calls[0][0]).toMatchObject({ x: 1, y: 1, width: 2, depth: 3 });
+      expect(mockExecute).toHaveBeenCalledTimes(1);
+      expect(useInteractionStore.getState().newDesignDraw).toBe(false);
+      expect(useInteractionStore.getState().newDesignBinId).toBe('drawn-bin');
+    });
+
+    it('stays armed when the draw adds no bin', () => {
+      mockAddBin.mockReturnValue({ ok: false, error: { type: 'collision' } });
+      useInteractionStore.getState().armNewDesignDraw();
+      useInteractionStore.setState({
+        interaction: { type: 'draw', start: coord(1, 1), current: coord(1, 1) },
+      });
+
+      const { result } = renderHook(() => useDrawInteraction(createContext()));
+
+      act(() => {
+        result.current.handleUp();
+      });
+
+      expect(useInteractionStore.getState().newDesignDraw).toBe(true);
+      expect(useInteractionStore.getState().newDesignBinId).toBeNull();
+    });
+
+    it('records nothing when the draw is not armed', () => {
+      mockAddBin.mockReturnValue(ok('plain-bin'));
+      useInteractionStore.setState({
+        interaction: { type: 'draw', start: coord(1, 1), current: coord(1, 1) },
+      });
+
+      const { result } = renderHook(() => useDrawInteraction(createContext()));
+
+      act(() => {
+        result.current.handleUp();
+      });
+
+      expect(useInteractionStore.getState().newDesignBinId).toBeNull();
+    });
+  });
+
   describe('drag-area paint mode (existing behavior)', () => {
     it('uses area fill when start differs from current', () => {
       const paintSize = { width: 2, depth: 2 };

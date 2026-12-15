@@ -3534,6 +3534,7 @@
   "designLinking.tray.noMatch": "Nessun design corrisponde a \"{query}\".",
   "designLinking.tray.loadFailed": "Impossibile caricare i tuoi design.",
   "designLinking.tray.browseCommunity": "Sfoglia i design della community",
+  "designLinking.tray.newDesignHint": "Trascina sulle celle vuote per dare la misura al nuovo contenitore. Esc annulla.",
   "designLinking.tray.noRoom": "Nessuno spazio libero per \"{name}\" su questo livello.",
   "designLinking.designerUpdated.title": "Designer aggiornato",
   "designLinking.inspector.clickToEdit": "Clicca per aprire nel designer",

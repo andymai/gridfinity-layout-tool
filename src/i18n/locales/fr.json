@@ -3534,6 +3534,7 @@
   "designLinking.tray.noMatch": "Aucun design ne correspond à \"{query}\".",
   "designLinking.tray.loadFailed": "Vos designs n'ont pas pu se charger.",
   "designLinking.tray.browseCommunity": "Parcourir les designs de la communauté",
+  "designLinking.tray.newDesignHint": "Faites glisser sur des cellules vides pour dimensionner le nouveau bac. Échap annule.",
   "designLinking.tray.noRoom": "Aucune place libre pour \"{name}\" sur ce niveau.",
   "designLinking.designerUpdated.title": "Concepteur mis à jour",
   "designLinking.inspector.clickToEdit": "Cliquer pour ouvrir dans le designer",

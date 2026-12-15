@@ -3534,6 +3534,7 @@
   "designLinking.tray.noMatch": "Kein Design passt zu \"{query}\".",
   "designLinking.tray.loadFailed": "Deine Designs konnten nicht geladen werden.",
   "designLinking.tray.browseCommunity": "Community-Designs durchsuchen",
+  "designLinking.tray.newDesignHint": "Ziehe über leere Zellen, um die Größe des neuen Behälters festzulegen. Esc bricht ab.",
   "designLinking.tray.noRoom": "Auf dieser Ebene ist kein freier Platz für \"{name}\".",
   "designLinking.designerUpdated.title": "Designer aktualisiert",
   "designLinking.inspector.clickToEdit": "Klicken, um im Designer zu öffnen",

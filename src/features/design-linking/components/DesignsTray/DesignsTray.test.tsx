@@ -131,13 +131,28 @@ describe('DesignsTray', () => {
     expect(screen.getByText('Design a custom bin and it shows up here.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Search designs' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'New design' }));
-    expect(routing.navigateToDesigner).toHaveBeenCalledOnce();
+    expect(useInteractionStore.getState().newDesignDraw).toBe(true);
+    expect(routing.navigateToDesigner).not.toHaveBeenCalled();
+  });
+
+  it('starts the list with a New design card that arms the draw', () => {
+    useInteractionStore.getState().setPaintSize({ width: 2, depth: 2 });
+    renderTray();
+    const items = within(screen.getByRole('list', { name: 'Designs' })).getAllByRole('listitem');
+    const first = items[0];
+    if (first === undefined) throw new Error('empty list');
+    const card = within(first).getByRole('button', { name: 'New design' });
+    expect(items[1]).toHaveAttribute('data-tray-design', 'pen-cup');
+    fireEvent.click(card);
+    expect(useInteractionStore.getState().newDesignDraw).toBe(true);
+    expect(useInteractionStore.getState().paintSize).toBeNull();
+    expect(bin.loadDesign).not.toHaveBeenCalled();
   });
 
   it('ends the list with a card that opens the community gallery', () => {
     renderTray();
     const items = within(screen.getByRole('list', { name: 'Designs' })).getAllByRole('listitem');
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     const last = items.at(-1);
     if (last === undefined) throw new Error('empty list');
     const card = within(last).getByRole('button', {

@@ -29,17 +29,23 @@ graph TB
 
 ## Key Flows
 
-| Flow               | Steps                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| Edit linked design | Select bin → "Edit Design" → Designer opens → auto-save → return                        |
-| Create from bin    | Select unlinked bin → "Design this bin" → Designer, named after the label → save + link |
-| Link existing      | Select unlinked bin → "Link Existing" → pick compatible design → linked                 |
-| Sync dimensions    | Design changed → "Sync" → eligible bins update, ineligible bins unlink                  |
-| Quick export       | Select linked bin → "Export" → one STL, or a ZIP when it has companion parts            |
-| Open the tray      | Toolbar "Designs" (`DesignsTrayButton`) → toggles `lastLayoutStripTab` → search focused |
+| Flow               | Steps                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Edit linked design | Select bin → "Edit Design" → Designer opens → auto-save → return                          |
+| Create from bin    | Select unlinked bin → "Design this bin" → Designer, named after the label → save + link   |
+| New design         | Tray "New design" arms a one-shot draw → drag adds one bin → Designer, as Create from bin |
+| Link existing      | Select unlinked bin → "Link Existing" → pick compatible design → linked                   |
+| Sync dimensions    | Design changed → "Sync" → eligible bins update, ineligible bins unlink                    |
+| Quick export       | Select linked bin → "Export" → one STL, or a ZIP when it has companion parts              |
+| Open the tray      | Toolbar "Designs" (`DesignsTrayButton`) → toggles `lastLayoutStripTab` → search focused   |
 
 The button's focus request is a one-shot flag (`traySearchFocus.ts`), taken
 once the lazy tray loads, so the strip's own tab never steals focus.
+
+New design keeps `newDesignDraw` armed in the interaction store until a draw adds
+a bin; a blocked draw stays armed. Esc or the bar's Cancel disarms it, and a paint
+size or placement clears it. The draw records `newDesignBinId`, and
+`useNewDesignFromDraw` (mounted by `DesignLinkingDialogs`) takes it once.
 
 ## Make Bento
 
