@@ -24,6 +24,12 @@ vi.mock('@/shared/hooks/useLabelPlateCounts', () => ({
   useLabelPlateCounts: () => labelInfos.current,
 }));
 
+const trackExportOpened = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackExportOpened,
+}));
+
 const exportLayout = vi.fn<() => Promise<boolean>>();
 vi.mock('./useLayoutExport', () => ({
   useLayoutExport: () => ({
@@ -43,6 +49,26 @@ describe('LayoutExportDialog', () => {
     exportDialogProps.mockClear();
     shouldPromptSupport.mockReset();
     exportLayout.mockReset();
+    trackExportOpened.mockClear();
+  });
+
+  it('records one export_opened when it mounts open, not on a re-render', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+
+    const { rerender } = render(<LayoutExportDialog open onClose={vi.fn()} />);
+    rerender(<LayoutExportDialog open onClose={vi.fn()} />);
+
+    expect(trackExportOpened.mock.calls).toEqual([['layout']]);
+  });
+
+  it('records export_opened again when it reopens', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+
+    const { rerender } = render(<LayoutExportDialog open onClose={vi.fn()} />);
+    rerender(<LayoutExportDialog open={false} onClose={vi.fn()} />);
+    rerender(<LayoutExportDialog open onClose={vi.fn()} />);
+
+    expect(trackExportOpened.mock.calls).toEqual([['layout'], ['layout']]);
   });
 
   it('explains the linking gap when bins exist but none are linked', () => {

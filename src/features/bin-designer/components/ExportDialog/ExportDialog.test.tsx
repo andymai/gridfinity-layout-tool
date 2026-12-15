@@ -66,6 +66,12 @@ vi.mock('@/shared/components/ExportDialog', async (importOriginal) => {
   };
 });
 
+const mockTrackExportOpened = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackExportOpened: mockTrackExportOpened,
+}));
+
 vi.mock('@/features/bin-designer/utils/designJson', () => ({
   downloadDesignAsFile: vi.fn(async () => ({ ok: true, value: undefined })),
 }));
@@ -935,6 +941,31 @@ describe('ExportDialog', () => {
         expect.objectContaining({ message: 'Nice bin. Share it with the community?' })
       );
     });
+  });
+});
+
+describe('ExportDialog — export_opened', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupStore({ ui: { ...DEFAULT_UI_STATE, exportDialogOpen: false } });
+  });
+
+  function setOpen(open: boolean): void {
+    act(() => {
+      useDesignerStore.setState((s) => ({ ui: { ...s.ui, exportDialogOpen: open } }));
+    });
+  }
+
+  it('records export_opened each time the dialog opens', () => {
+    render(<ExportDialog />);
+    expect(mockTrackExportOpened).not.toHaveBeenCalled();
+
+    setOpen(true);
+    expect(mockTrackExportOpened.mock.calls).toEqual([['designer']]);
+
+    setOpen(false);
+    setOpen(true);
+    expect(mockTrackExportOpened.mock.calls).toEqual([['designer'], ['designer']]);
   });
 });
 

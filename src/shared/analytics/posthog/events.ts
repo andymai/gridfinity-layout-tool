@@ -60,6 +60,7 @@ export {
   trackPwaInstallPromptShown,
   type PwaInstallPlacement,
 } from './pwaEvents';
+export { trackExportOpened } from './conversionEvents';
 
 // UTM PARAMETER TRACKING
 

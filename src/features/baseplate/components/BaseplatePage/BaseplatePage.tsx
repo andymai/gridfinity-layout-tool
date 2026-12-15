@@ -17,7 +17,7 @@ import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
-import { trackEvent } from '@/shared/analytics/posthog';
+import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
@@ -311,7 +311,10 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   // Re-opening the dialog always returns to the form, never a stale success view.
   const prevExportOpenRef = useRef(exportDialogOpen);
   useEffect(() => {
-    if (exportDialogOpen && !prevExportOpenRef.current) setExportSuccess(null);
+    if (exportDialogOpen && !prevExportOpenRef.current) {
+      setExportSuccess(null);
+      trackExportOpened('baseplate');
+    }
     prevExportOpenRef.current = exportDialogOpen;
   }, [exportDialogOpen]);
 

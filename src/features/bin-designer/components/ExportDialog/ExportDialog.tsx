@@ -41,6 +41,7 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
   ExportDialog as SharedExportDialog,
@@ -162,6 +163,7 @@ export function ExportDialog() {
     prevOpenRef.current = exportDialogOpen;
     // Re-opening the dialog always returns to the form, never a stale success view.
     if (!justOpened) return;
+    trackExportOpened('designer');
     session.current++;
     taken.current = { bin: false, plates: false };
     setJustExported(false);

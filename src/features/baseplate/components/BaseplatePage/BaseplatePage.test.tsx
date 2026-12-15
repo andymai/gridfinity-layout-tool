@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
   downloadBaseplate: vi.fn(() => Promise.resolve(true)),
   navigateToPlanner: vi.fn(),
   trackEvent: vi.fn(),
+  trackExportOpened: vi.fn(),
 }));
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => mocks.responsive,
@@ -92,6 +93,7 @@ vi.mock('@/shared/components/ExportDialog', async (importOriginal) => ({
 vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trackEvent: mocks.trackEvent,
+  trackExportOpened: mocks.trackExportOpened,
 }));
 
 // Mock child components to avoid Three.js
@@ -448,5 +450,27 @@ describe('BaseplatePage after an export', () => {
 
     expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
     expect(screen.queryByRole('button', offer)).not.toBeInTheDocument();
+  });
+});
+
+describe('BaseplatePage export_opened', () => {
+  beforeEach(() => {
+    mocks.trackExportOpened.mockClear();
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+  });
+
+  afterEach(() => {
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+  });
+
+  it('records export_opened when the export dialog opens', () => {
+    render(<BaseplatePage />);
+    expect(mocks.trackExportOpened).not.toHaveBeenCalled();
+
+    act(() => {
+      useBaseplatePageStore.setState({ exportDialogOpen: true });
+    });
+
+    expect(mocks.trackExportOpened.mock.calls).toEqual([['baseplate']]);
   });
 });

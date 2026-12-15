@@ -15,6 +15,7 @@ import {
 } from '@/shared/components/ExportDialog';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { getLinkedBins } from '@/features/design-linking';
+import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
@@ -91,6 +92,10 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   useEffect(() => {
     if (open && !wasOpen.current) setExportedFileName(null);
     wasOpen.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    if (open) trackExportOpened('layout');
   }, [open]);
 
   return (
