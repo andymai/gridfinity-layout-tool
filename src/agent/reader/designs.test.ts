@@ -230,6 +230,27 @@ describe('the design reads', () => {
     expect(formatReadMyBaseplate({ baseplate: plate })).toContain('Plate footprint: 178 x 126 mm.');
   });
 
+  it('names the connector in use, with the defaults that the generator fills in', () => {
+    const read = (params: Partial<typeof DEFAULT_BASEPLATE_PARAMS>): string =>
+      formatReadMyBaseplate({
+        baseplate: summarizeBaseplate({
+          ...layout,
+          baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, ...params },
+        }),
+      });
+    expect(read({ connectorNubs: false })).toContain(
+      'Connectors: off (connectorNubs is not true).'
+    );
+    const plain = read({ connectorNubs: true });
+    expect(plain).toContain(
+      'Connectors: on, style dovetail (connectorStyle is not set, and dovetail is its default), fit offset 0 mm (connectorFitOffset is not set).'
+    );
+    expect(plain).toContain('The tongue, key or clip keeps its size.');
+    expect(
+      read({ connectorNubs: true, connectorStyle: 'dovetailKey', connectorFitOffset: -0.2 })
+    ).toContain('Connectors: on, style dovetailKey, fit offset -0.2 mm.');
+  });
+
   it("reads a shaped drawer's plate at the size of its perimeter", () => {
     const outline: DrawerOutline = {
       vertices: [

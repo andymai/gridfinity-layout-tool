@@ -24,7 +24,7 @@ Something went wrong with a print or an export? Find what you see below. Each pr
 | Where            | What you see                                                                                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | In the plate     | [A bin is too tight](#a-bin-is-too-tight-in-the-plate) or [flares at the bottom](#still-tight-with-the-same-grid), [sits high](#a-bin-sits-high-on-one-spot), or [is hard to lift out](#a-big-bin-with-magnets-is-hard-to-lift-out) |
-| Baseplate pieces | [Connector keys are too tight](#the-connector-keys-are-too-tight), or [stacked plates stick together](#stacked-plates-stick-together)                                                                                               |
+| Baseplate pieces | [Connector keys are too tight](#the-connector-keys-are-too-tight) or [too loose](#the-connector-keys-are-too-loose), or [stacked plates stick together](#stacked-plates-stick-together)                                             |
 | Labels           | [Labels are blank or missing](#the-labels-are-blank-or-missing)                                                                                                                                                                     |
 | The layout ZIP   | [Bins are missing](#bins-are-missing-from-the-layout-zip), or [the baseplate is missing](#the-baseplate-is-missing-from-the-layout-zip)                                                                                             |
 | The slicer       | [Bambu Studio rejects the file](#bambu-studio-rejects-the-3mf-file), or [the colors are wrong](#the-colors-are-wrong)                                                                                                               |
@@ -73,6 +73,12 @@ For a 0.4 mm nozzle, a value near 0.2 mm usually works, or −0.2 mm in Cura. If
 3. Use a 0.4 mm nozzle for the keys if you can.
 
 The same steps help when the plate pieces are too tight. See [Fit and tolerances](./fit-and-tolerances#when-a-connector-key-is-too-tight).
+
+## The connector keys are too loose
+
+**Fix:** print the connector fit test, set <Ui k="baseplate.connectorFit.label" /> to the value on the piece that clicks, and print the plate pieces again.
+
+**Why:** <Ui k="baseplate.connectorFit.label" /> changes only the slot in the plate pieces. The key keeps its size, so a new key does not fit more tightly. See [Fit and tolerances](./fit-and-tolerances#when-a-connector-key-is-loose).
 
 ## Stacked plates stick together
 

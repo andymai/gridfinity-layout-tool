@@ -341,6 +341,19 @@ function formatPlateSplit(split: PlateSplit): string {
   return `${who} splits the plate into ${pieceCount(split.pieces)}, ${split.columns} across and ${split.rows} deep (${sizes}). These are the pieces of one plate, with the paddings and connectors of these settings.${loads}${rails} split_plan plans a plate with the default settings, so give this split for the reader's own plate.`;
 }
 
+function formatConnectors(settings: Record<string, unknown>): string {
+  if (settings.connectorNubs !== true) return 'Connectors: off (connectorNubs is not true).';
+  const style =
+    typeof settings.connectorStyle === 'string'
+      ? settings.connectorStyle
+      : 'dovetail (connectorStyle is not set, and dovetail is its default)';
+  const offset =
+    typeof settings.connectorFitOffset === 'number'
+      ? `${settings.connectorFitOffset} mm`
+      : '0 mm (connectorFitOffset is not set)';
+  return `Connectors: on, style ${style}, fit offset ${offset}. The fit offset (Tolerance in the app) moves only the slot that a tongue, key or clip goes in: a higher value widens it for a looser fit, and a lower value narrows it for a tighter fit. The tongue, key or clip keeps its size.`;
+}
+
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   const plate = data.baseplate;
   if (plate === null && data.plan === true) {
@@ -365,6 +378,7 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   if (plate.lowProfileBase) lines.push(formatLowProfileBase());
   lines.push(`Print bed: ${size(plate.printBedMm.width, plate.printBedMm.depth)} mm.`);
   if (plate.split) lines.push(formatPlateSplit(plate.split));
+  lines.push(formatConnectors(plate.settings));
   lines.push(
     'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.'
   );
