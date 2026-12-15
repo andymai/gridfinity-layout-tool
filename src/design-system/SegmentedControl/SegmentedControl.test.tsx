@@ -329,12 +329,16 @@ describe('SegmentedControl in a shrink-to-fit row', () => {
 
   // The fields beside the control give up space once it is full width, so its
   // own box is wider as a grid than as a row.
-  function stubSharedRow(gridWidth: () => number): () => void {
+  function stubSharedRow(
+    gridWidth: () => number,
+    cellWidth: (label: string) => number = () => CELL_WIDTH
+  ): () => void {
     const widthOf = (element: HTMLElement): number => {
       if (element.getAttribute('role') === 'radiogroup') {
         return element.className.includes('flex-col') ? gridWidth() : ROW_WIDTH;
       }
-      return element.hasAttribute('data-measure') ? PROBE_WIDTH : CELL_WIDTH;
+      if (element.hasAttribute('data-measure')) return PROBE_WIDTH;
+      return cellWidth(element.textContent);
     };
     const spies = (['offsetWidth', 'clientWidth'] as const).map((property) =>
       vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (
@@ -368,6 +372,25 @@ describe('SegmentedControl in a shrink-to-fit row', () => {
       gridWidth = 150;
       rerender(<SegmentedControl {...defaultProps} value="grid" />);
       expect(screen.getByRole('radiogroup').className).toContain('flex-col');
+    } finally {
+      restore();
+    }
+  });
+
+  it('splits the rows again when the options change width but not in total', () => {
+    const widths: Record<string, number> = { List: 32, Grid: 32, Table: 32 };
+    const restore = stubSharedRow(
+      () => 140,
+      (label) => widths[label]
+    );
+    const firstRow = (): string | null | undefined =>
+      screen.getByRole('radiogroup').querySelector(':scope > div:not([aria-hidden])')?.textContent;
+    try {
+      const { rerender } = render(<SegmentedControl {...defaultProps} />);
+      expect(firstRow()).toBe('ListGrid');
+      Object.assign(widths, { List: 60, Grid: 18, Table: 18 });
+      rerender(<SegmentedControl {...defaultProps} value="grid" />);
+      expect(firstRow()).toBe('List');
     } finally {
       restore();
     }

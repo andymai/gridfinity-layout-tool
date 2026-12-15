@@ -25,7 +25,11 @@ export interface SegmentFit<L> {
 interface SettledLayout<L> {
   readonly layout: L;
   readonly groupWidth: number;
-  readonly naturalWidth: number;
+  readonly cellWidths: readonly number[];
+}
+
+function sameWidths(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((width, index) => width === b[index]);
 }
 
 /**
@@ -62,10 +66,10 @@ export function useSegmentFit<L>(
     const paddingX =
       (Number.parseFloat(styles.paddingLeft) || 0) + (Number.parseFloat(styles.paddingRight) || 0);
     const groupWidth = root.offsetWidth;
-    const naturalWidth = probe.offsetWidth;
-    const overflows = naturalWidth > groupWidth + FIT_EPSILON;
+    const overflows = probe.offsetWidth > groupWidth + FIT_EPSILON;
+    const cellWidths = Array.from(probe.children, (cell) => (cell as HTMLElement).offsetWidth);
     const next = fitRef.current({
-      cellWidths: Array.from(probe.children, (cell) => (cell as HTMLElement).offsetWidth),
+      cellWidths,
       available: root.clientWidth - paddingX,
       gap: Number.parseFloat(styles.columnGap) || 0,
       overflows,
@@ -81,14 +85,14 @@ export function useSegmentFit<L>(
     // replaced seems to fit again. Going back would overflow and loop, so the
     // grid stays until the group or the options change width.
     if (afterCommit && !overflows && previous !== null && sameRef.current(previous.layout, next)) {
-      settledRef.current = { layout: current, groupWidth, naturalWidth };
+      settledRef.current = { layout: current, groupWidth, cellWidths };
       return;
     }
     const settled = settledRef.current;
     if (
       settled !== null &&
       settled.groupWidth === groupWidth &&
-      settled.naturalWidth === naturalWidth &&
+      sameWidths(settled.cellWidths, cellWidths) &&
       sameRef.current(settled.layout, current)
     ) {
       return;
