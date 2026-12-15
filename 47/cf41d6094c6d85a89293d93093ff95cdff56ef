@@ -1,0 +1,30 @@
+src/core/store/designOrigin.ts
+  s_c6f74ba3ee2837::t_614c1f8efc8680 23-25,28,30,32-33,35-40,43,47,49-54,60,62-65,86-87,89
+src/features/bin-designer/components/BackToLayoutButton/BackToLayoutButton.test.tsx
+  s_c6f74ba3ee2837::t_6a1069a1a12eb5 93-95,100-116,118-119
+src/core/store/designOrigin.test.ts
+  s_c6f74ba3ee2837::t_614c1f8efc8680 23,30-44,88,92
+src/features/design-linking/hooks/useBinLinking.ts
+  s_c6f74ba3ee2837::t_bd71255a5bab3b 10,244
+src/features/design-linking/hooks/useBinLinking.test.ts
+  s_c6f74ba3ee2837::t_d87b56caccbdba 62
+  s_c6f74ba3ee2837::t_bd71255a5bab3b 10,545,585
+src/features/bin-designer/components/BackToLayoutButton/BackToLayoutButton.tsx
+  s_c6f74ba3ee2837::t_6a1069a1a12eb5 8-12,44-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "47cf41d6094c6d85a89293d93093ff95cdff56ef",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
