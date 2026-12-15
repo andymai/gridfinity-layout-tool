@@ -1,0 +1,25 @@
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_37d1e98be2413d::t_ee1bb93444d7e0 17,90-117
+  s_37d1e98be2413d::t_9b22120b0e2d9b 118-119
+src/shared/utils/typePlan.test.ts
+  s_37d1e98be2413d::t_36654ad7ce4fa5 68-101
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_28ce1bd1a74591 450-457
+  s_37d1e98be2413d::t_498203bfa660bf 444-449
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "068f757378e2ab6f01ab055d15570579fd767a51",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
