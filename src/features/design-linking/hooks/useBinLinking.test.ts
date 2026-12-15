@@ -30,6 +30,9 @@ import type { BinParams } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 
 // Mock modules
+const handoff = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/handoffEvents', () => ({ trackDesignHandoff: handoff }));
+
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   loadDesign: vi.fn(),
   deleteDesign: vi.fn(),
@@ -306,6 +309,17 @@ describe('useBinLinking', () => {
       useLayoutStore.setState({ activeLayoutId: null });
       act(() => result.current.editLinkedDesign(designId('deep'), binId('bin-1')));
       expect(origin()).toBeNull();
+    });
+
+    it('counts each trip from a bin to the designer', () => {
+      handoff.mockReset();
+      const { result } = renderHook(() => useBinLinking());
+      act(() => result.current.editLinkedDesign(designId('deep')));
+      expect(handoff).not.toHaveBeenCalled();
+
+      act(() => result.current.editLinkedDesign(designId('deep'), binId('bin-1')));
+      act(() => result.current.createDesignFromBin(binId('bin-1')));
+      expect(handoff.mock.calls).toEqual([['opened_designer'], ['opened_designer']]);
     });
   });
 

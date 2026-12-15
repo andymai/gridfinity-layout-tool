@@ -11,6 +11,7 @@ import {
   useDesignerRouting,
 } from '@/shared/hooks/useDesignerRouting';
 import { useFocusBin } from '@/shared/hooks/useFocusBin';
+import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
 import { useDesignerStore } from '../../store/designer';
 
 function useOriginLayoutName(origin: DesignOrigin | null): string | null {
@@ -42,6 +43,7 @@ export function BackToLayoutButton({ compact = false }: BackToLayoutButtonProps)
       await focusBin(from.layoutId, from.binId);
       // A failed switch leaves another layout open, and the grid would show that one.
       if (useLayoutStore.getState().activeLayoutId !== from.layoutId) return;
+      trackDesignHandoff('back_to_layout');
       // A switch pushes the layout's own address, so one Back still returns to the design.
       if (isDesignerPath()) navigateToPlanner();
       else dispatchSyntheticPopstate();

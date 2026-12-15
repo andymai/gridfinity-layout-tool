@@ -13,6 +13,8 @@ const focus = vi.hoisted(() => ({
   bin: vi.fn<(layout: LayoutId, bin: BinId) => Promise<void>>(),
 }));
 vi.mock('@/shared/hooks/useFocusBin', () => ({ useFocusBin: () => focus.bin }));
+const handoff = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/handoffEvents', () => ({ trackDesignHandoff: handoff }));
 
 const KITCHEN = layoutId('kitchen');
 const GARAGE = layoutId('garage');
@@ -32,6 +34,7 @@ describe('BackToLayoutButton', () => {
     resetAllStores();
     clearDesignOrigin();
     focus.bin.mockReset().mockResolvedValue(undefined);
+    handoff.mockReset();
     window.history.pushState(null, '', '/designer?id=deep');
     useDesignerStore.setState({ currentDesignId: 'deep' });
     openLayout(KITCHEN, 'Kitchen drawer');
@@ -88,6 +91,7 @@ describe('BackToLayoutButton', () => {
 
     await waitFor(() => expect(window.location.pathname).toBe('/'));
     expect(focus.bin).toHaveBeenCalledWith(KITCHEN, 'bin-1');
+    expect(handoff.mock.calls).toEqual([['back_to_layout']]);
   });
 
   it('opens the layout in one history entry', async () => {
@@ -127,6 +131,7 @@ describe('BackToLayoutButton', () => {
     await waitFor(() => expect(focus.bin).toHaveBeenCalled());
     await Promise.resolve();
     expect(window.location.pathname).toBe('/designer');
+    expect(handoff).not.toHaveBeenCalled();
   });
 
   it('shows only the arrow, with a touch target, in the tablet header', () => {

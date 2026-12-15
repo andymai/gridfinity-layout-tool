@@ -18,6 +18,9 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry, upsertRegistryEntry } from '../store/customBinRegistry';
 import type { SavedDesign } from '../types';
 
+const handoff = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/handoffEvents', () => ({ trackDesignHandoff: handoff }));
+
 function makeDesign(overrides: Partial<SavedDesign> = {}): SavedDesign {
   return {
     id: designId('design-1'),
@@ -54,6 +57,12 @@ describe('navigateToPlaceInLayout', () => {
     window.history.replaceState(null, '', '/designer');
     navigateToPlaceInLayout(makeDesign());
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('counts the send', () => {
+    handoff.mockReset();
+    navigateToPlaceInLayout(makeDesign());
+    expect(handoff.mock.calls).toEqual([['sent']]);
   });
 
   it('adds a history entry from the designer, and takes the place of a layout address', () => {

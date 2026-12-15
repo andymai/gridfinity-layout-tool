@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'design-layout-handoff',
+    date: '2026-12-15',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Go from a design to your layout and back in one click' },
+    body: {
+      en: 'On a computer or a tablet, click Add to layout in the bin designer, then click in the layout to put each bin. The new Designs tab under the grid lists your saved designs. Drag one onto the grid, or onto a bin of the same size to link the two. The selected bin has a pencil that opens its design, and a back arrow in the designer returns you to that bin. Bins that took a change from their design glow once.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'shaped-bins-in-layouts',
     date: '2026-12-15',
     kind: 'new',

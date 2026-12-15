@@ -10,6 +10,7 @@ sources:
   - src/shell/keyboard/handlers.ts
   - src/shared/hooks/use3DPreviewKeyboard.ts
   - src/features/grid-editor/components/Grid/Bin/useBinPointerInteraction.ts
+  - src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.tsx
   - src/features/bin-designer/hooks/useDesignerKeyboard.ts
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/keyboardHandler.ts
   - src/features/bin-designer/components/Workshop/useWorkshopInteraction.ts
@@ -70,6 +71,17 @@ Can't remember a key? Press <kbd>?</kbd> or <kbd>/</kbd> in any tool to open the
 | <kbd>-</kbd>                  | Same                        | Zoom out                                                                                               |
 | <kbd>Ctrl</kbd>+<kbd>O</kbd>  | <kbd>Cmd</kbd>+<kbd>O</kbd> | Open the layout manager                                                                                |
 | <kbd>Shift</kbd>+<kbd>N</kbd> | Same                        | Make a new layout and open it                                                                          |
+
+### Place a design
+
+These keys work while a ghost of a saved design follows the pointer. See [Place a design in a layout](../designer/save-and-reuse#place-a-design-in-a-layout).
+
+| Windows and Linux | macOS | Action                                                                  |
+| ----------------- | ----- | ----------------------------------------------------------------------- |
+| <kbd>R</kbd>      | Same  | Turn the ghost                                                          |
+| <kbd>Enter</kbd>  | Same  | Put a bin where the ghost is, then move the ghost to the next free spot |
+| Arrow keys        | Same  | Move the ghost one grid unit. In half-grid mode, move it half a unit.   |
+| <kbd>Escape</kbd> | Same  | Stop placing bins                                                       |
 
 ### 3D preview
 

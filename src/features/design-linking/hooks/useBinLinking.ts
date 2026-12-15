@@ -9,6 +9,7 @@ import { useCallback } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { pulseBins } from '@/core/store/binPulse';
 import { setDesignOrigin } from '@/core/store/designOrigin';
+import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useShallow } from 'zustand/react/shallow';
@@ -75,6 +76,7 @@ interface UseBinLinkingReturn {
 function leaveFromBin(binId: BinId, designId: DesignId | null): void {
   const { activeLayoutId } = useLayoutStore.getState();
   if (activeLayoutId !== null) setDesignOrigin({ layoutId: activeLayoutId, binId, designId });
+  trackDesignHandoff('opened_designer');
 }
 
 export function useBinLinking(): UseBinLinkingReturn {
