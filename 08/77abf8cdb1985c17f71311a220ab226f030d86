@@ -1,0 +1,26 @@
+src/features/design-linking/hooks/useDesignSavedListener.test.ts
+  s_c6f74ba3ee2837::t_499cc84dc842ef 570-575
+  s_c6f74ba3ee2837::t_d86c2a530b2c59 9,18-27,533-542,544,552,556-557,559,561,565-569,577-583,594,596-597,600,608-620
+  s_c6f74ba3ee2837::t_59406445f2f3e0 576,621
+src/features/design-linking/hooks/useDesignSavedListener.ts
+  s_c6f74ba3ee2837::t_d6039f9122e90b 16-18,25-27,42-49,65-66,68-70,72-98,100-101
+src/shared/utils/placementTurn.ts
+  s_c6f74ba3ee2837::t_1ca496dc9724de 25-31,35-36,42,46
+  s_c6f74ba3ee2837::t_55fb7c2a1d0889 32-34,43-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0877abf8cdb1985c17f71311a220ab226f030d86",
+  "prompts": {},
+  "sessions": {
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
