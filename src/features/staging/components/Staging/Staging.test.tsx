@@ -122,6 +122,26 @@ describe('Staging', () => {
       expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
     });
 
+    it('puts tabs in the empty row and in the header, with the collapse toggle beside them', () => {
+      const tabs = <div role="tablist" aria-label="Strip" />;
+      const { rerender } = render(<Staging tabs={tabs} />);
+      expect(screen.getByRole('tablist', { name: 'Strip' })).toBeInTheDocument();
+      expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).toBeNull();
+
+      act(() => addStagedBins([{}]));
+      rerender(<Staging tabs={tabs} />);
+      expect(screen.getByRole('tablist', { name: 'Strip' })).toBeInTheDocument();
+      expect(screen.queryByText('Stash')).toBeNull();
+      const toggle = screen.getByRole('button', { name: 'Collapse stash' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.click(toggle);
+      expect(screen.getByRole('button', { name: 'Expand stash' })).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    });
+
     it('renders when bins are staged', () => {
       addStagedBins([{}]);
 

@@ -15,6 +15,7 @@ import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useToastStore } from '@/core/store/toast';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { isOk } from '@/core/result';
@@ -39,13 +40,12 @@ import { designFootprint, isBinDesign } from '@/features/bin-designer/utils/desi
 import type { SavedDesign } from '@/features/bin-designer/types';
 
 /**
- * Open the Layout Planner with `design` queued for placement as a linked bin.
+ * A design can exist in IndexedDB without a registry entry (only the mounted
+ * Designer page's save hooks register). Register it, so a placed bin links to
+ * an id the planner can resolve.
  */
-export function navigateToPlaceInLayout(design: SavedDesign): void {
+function registerPlaceableDesign(design: SavedDesign): void {
   const { width, depth, height } = designFootprint(design);
-  // A design can exist in IndexedDB without a registry entry (only the
-  // mounted Designer page's save hooks register). Register here so the
-  // placed bin links to an id the planner can resolve.
   if (isBinDesign(design)) {
     upsertRegistryEntry({
       id: design.id,
@@ -84,6 +84,14 @@ export function navigateToPlaceInLayout(design: SavedDesign): void {
       updatedAt: design.updatedAt,
     });
   }
+}
+
+/**
+ * Open the Layout Planner with `design` queued for placement as a linked bin.
+ */
+export function navigateToPlaceInLayout(design: SavedDesign): void {
+  const { width, depth, height } = designFootprint(design);
+  registerPlaceableDesign(design);
   const url = new URL(window.location.origin);
   url.searchParams.set('placeBin', `${width}x${depth}x${height}`);
   url.searchParams.set('binName', design.name);
@@ -181,6 +189,56 @@ function placeBinFromUrl(t: TFunction): void {
       ...(fit.halfTurned === true ? { halfTurned: true } : {}),
     }
   );
+}
+
+/**
+ * Starts placement mode for `design` on the open layout, with the ghost at the
+ * first free spot of the active layer. Nothing waits in the stash: placement
+ * adds a linked bin at each drop. Returns false, with a toast, when the layer
+ * has no free spot for it.
+ */
+export function startTrayPlacement(design: SavedDesign, t: TFunction): boolean {
+  registerPlaceableDesign(design);
+  const footprint = designFootprint(design);
+  const ref = loadRegistry().find((r) => r.id === design.id);
+  const width = ref?.width ?? footprint.width;
+  const depth = ref?.depth ?? footprint.depth;
+  const height = heightUnits(ref?.height ?? footprint.height);
+  const { layout, activeLayoutId } = useLayoutStore.getState();
+  const layerId = useSelectionStore.getState().activeLayerId || layout.layers[0]?.id;
+  const fit = !layerId
+    ? null
+    : findFirstFit(layout, layerId, width, depth, height, {
+        step: useHalfGridModeStore.getState().halfGridMode ? 0.5 : 1,
+        linkedDesignId: design.id,
+        cellMask: ref?.cellMask,
+      });
+  if (fit === null) {
+    useToastStore.getState().addToast({
+      message: t('designLinking.tray.noRoom', { name: design.name }),
+      type: 'info',
+      duration: 4000,
+    });
+    return false;
+  }
+  useInteractionStore.getState().startPlacement(
+    {
+      source: 'tray',
+      layoutId: activeLayoutId,
+      name: design.name,
+      height,
+      designId: design.id,
+      ...(ref?.cellMask === undefined ? {} : { cellMask: ref.cellMask }),
+    },
+    {
+      x: fit.x,
+      y: fit.y,
+      width: fit.width,
+      depth: fit.depth,
+      ...(fit.halfTurned === true ? { halfTurned: true } : {}),
+    }
+  );
+  return true;
 }
 
 /**

@@ -156,6 +156,8 @@ export const DEFAULT_PRINT_VIEW_SETTINGS: PrintViewSettings = {
 /**
  * User preferences that persist across sessions.
  */
+export type LayoutStripTab = 'stash' | 'designs';
+
 export interface UserSettings {
   // Default values for new layouts
   defaultDrawerWidth: number;
@@ -173,6 +175,8 @@ export interface UserSettings {
   lastLeftPanelCollapsed: boolean;
   lastRightPanelCollapsed: boolean;
   lastStashCollapsed: boolean;
+  /** The tab that the strip under the grid opens on. */
+  lastLayoutStripTab: LayoutStripTab;
   /**
    * Custom max height for the stash panel in pixels.
    * null means use the default (33vh).
@@ -401,6 +405,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   lastLeftPanelCollapsed: false,
   lastRightPanelCollapsed: false,
   lastStashCollapsed: false,
+  lastLayoutStripTab: 'stash',
   stashMaxHeight: null, // null = use default 33vh
   layoutManagerViewMode: 'grid',
   designListViewMode: 'grid',
