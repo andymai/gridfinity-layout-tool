@@ -17,7 +17,7 @@ describe('FloorTextSection', () => {
 
   it('opens with saved floor text and offers no through-cut', () => {
     render(<FloorTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish and position' }));
     expect(screen.getByRole('radio', { name: 'Engrave' })).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Cut through' })).not.toBeInTheDocument();
   });
@@ -32,7 +32,7 @@ describe('FloorTextSection', () => {
 
   it('captions the position and rotation pickers', () => {
     render(<FloorTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish and position' }));
     expect(screen.getByRole('radiogroup', { name: 'Floor text position' })).toBeInTheDocument();
     expect(screen.getByText('Position')).toBeVisible();
     expect(screen.getByText('Rotation')).toBeVisible();
@@ -40,7 +40,7 @@ describe('FloorTextSection', () => {
 
   it('writes the turn and drops the key again at 0°', () => {
     render(<FloorTextSection />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shared look' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish and position' }));
     fireEvent.click(screen.getByRole('radio', { name: '90°' }));
     expect(useDesignerStore.getState().params.surfaceText).toEqual({
       floorText: 'Screws',
@@ -58,7 +58,7 @@ describe('FloorTextSection', () => {
 
   it('shows shared style when the caption has no style of its own', () => {
     render(<FloorTextSection />);
-    expect(screen.getByRole('button', { name: 'Shared look' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finish and position' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Text color:/ })).not.toBeInTheDocument();
   });
 
@@ -89,6 +89,6 @@ describe('FloorTextSection', () => {
     expect(resolveFloorTextStyle(params.textDefaults, params.surfaceText).anchor).toBe(
       params.textDefaults.anchor
     );
-    expect(screen.getByRole('button', { name: 'Shared look' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finish and position' })).toBeInTheDocument();
   });
 });
