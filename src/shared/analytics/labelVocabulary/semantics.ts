@@ -1,5 +1,5 @@
 import type { LabelDomain } from './vocabulary';
-import { getCanonicalTerms, getTermDomain, processLabel } from './normalize';
+import { processLabel } from './normalize';
 
 /**
  * Concept / umbrella words (multilingual) that stand for a whole domain rather
@@ -128,11 +128,6 @@ export function conceptDomain(query: string): LabelDomain | null {
 /** Canonical terms directly related to a canonical term (see RELATED_TERMS). */
 export function relatedTerms(canonical: string): string[] {
   return RELATED_TERMS[canonical] ?? [];
-}
-
-/** All catalog canonical terms in a domain. */
-export function termsInDomain(domain: LabelDomain): string[] {
-  return getCanonicalTerms().filter((term) => getTermDomain(term) === domain);
 }
 
 /**

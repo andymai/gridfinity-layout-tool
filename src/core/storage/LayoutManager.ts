@@ -28,13 +28,7 @@ import { CONSTRAINTS, SHARED_PREVIEW_ID } from '@/core/constants';
 import { computePreview } from './preview';
 import { layoutId } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
-import type {
-  Layout,
-  LayoutEntry,
-  LayoutLibrary,
-  LayoutPreview,
-  CloudShareInfo,
-} from '@/core/types';
+import type { Layout, LayoutEntry, LayoutLibrary, LayoutPreview } from '@/core/types';
 import type { Result, StorageError, LayoutLibraryLimitError } from '@/core/result';
 import {
   ok,
@@ -589,32 +583,6 @@ export async function switchActiveLayout(
     targetLayout: loadResult.value,
     targetEntry,
   });
-}
-
-/**
- * Update cloud share info for a layout entry atomically.
- *
- * @param layoutId - Layout ID to update
- * @param cloudShare - Cloud share info to set (or undefined to clear)
- * @param library - Current library state
- */
-export function updateCloudShare(
-  layoutId: string,
-  cloudShare: CloudShareInfo | undefined,
-  library: LayoutLibrary
-): Result<LayoutLibrary, StorageError> {
-  const found = findLibraryEntry(library, layoutId);
-  if (!found) {
-    return err(storageNotFound(getLayoutStorageKey(layoutId)));
-  }
-
-  const updatedLibrary = updateLibraryEntryAtIndex(library, found.index, {
-    cloudShare,
-  });
-
-  saveLibraryFireAndForget(updatedLibrary);
-
-  return ok(updatedLibrary);
 }
 
 /**

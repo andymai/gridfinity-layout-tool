@@ -51,13 +51,3 @@ export function slugify(name: string): string {
 
   return slug || 'layout';
 }
-
-/**
- * Build a full layout URL path from ID and name.
- *
- * @example
- * buildLayoutPath("abc123xyz789", "My Layout") // "/l/abc123xyz789/my-layout"
- */
-export function buildLayoutPath(layoutId: string, layoutName: string): string {
-  return `/l/${layoutId}/${slugify(layoutName)}`;
-}

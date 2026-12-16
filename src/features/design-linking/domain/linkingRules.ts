@@ -16,21 +16,6 @@ const DIMENSION_TOLERANCE = 0.001;
 // Dimension Comparison
 
 /**
- * Check if two sets of dimensions match within tolerance.
- */
-export function dimensionsMatch(
-  a: SyncableDimensions,
-  b: SyncableDimensions,
-  tolerance = DIMENSION_TOLERANCE
-): boolean {
-  return (
-    Math.abs(a.width - b.width) < tolerance &&
-    Math.abs(a.depth - b.depth) < tolerance &&
-    Math.abs(a.height - b.height) < tolerance
-  );
-}
-
-/**
  * Check if a design fits a bin's footprint, allowing a 90° placement.
  *
  * The isometric preview has always rendered a linked design rotated when the

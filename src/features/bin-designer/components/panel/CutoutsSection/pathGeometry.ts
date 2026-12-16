@@ -50,17 +50,6 @@ export function getPathBounds(points: readonly PathPoint[]): Bounds {
 // without crossing the `components → store` boundary.
 export { scalePathPoints, translatePathPoints } from '@/features/bin-designer/utils/pathTransforms';
 
-/** Insert a new point into a path at the given index. */
-export function insertPoint(
-  points: readonly PathPoint[],
-  index: number,
-  point: PathPoint
-): PathPoint[] {
-  const result = [...points];
-  result.splice(index, 0, point);
-  return result;
-}
-
 /** Remove a point from a path at the given index. Won't drop below
  * MIN_PATH_POINTS anchors (returns null instead). */
 export function removePoint(points: readonly PathPoint[], index: number): PathPoint[] | null {

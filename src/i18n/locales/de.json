@@ -5346,7 +5346,6 @@
   "toast.layoutLimitReached": "Layout-Limit erreicht ({max}). Löschen Sie ein Layout, das Sie nicht mehr benötigen, und versuchen Sie es erneut.",
   "toast.layoutImported": "\"{name}\" importiert",
   "toast.layoutNotFound": "Layout nicht gefunden",
-  "toast.layoutRecovered": "Layout aus Sicherungsspeicher wiederhergestellt",
   "toast.layoutRenameFailed": "Layout konnte nicht umbenannt werden",
   "toast.layoutSaveFailed": "Layout konnte nicht gespeichert werden",
   "toast.layoutSwitchFailed": "Layout-Wechsel fehlgeschlagen",

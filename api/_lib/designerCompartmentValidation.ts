@@ -287,11 +287,8 @@ export function validateCompartments(compartments: unknown): string | null {
       return `compartments.dividerHeight must be 'auto' or a number 0-${CONSTRAINTS.MAX_WALL_HEIGHT_MM}`;
     }
   }
-  // Optional per-divider tilt overrides. Holds the offsets to the widest bin and
-  // the pairs to the canonical order (compartmentA < compartmentB), so a direct
-  // HTTP POST can't smuggle in overrides that bypass the store action. Also
-  // verifies (1) both compartment IDs actually exist in cells and (2) the
-  // pair is adjacent — same checks the client validator does.
+  // The app takes its pairs from `getEligibleDividers`, which gives them in this
+  // order and only where two compartments touch.
   if (compartments.dividerOverrides !== undefined) {
     if (!Array.isArray(compartments.dividerOverrides)) {
       return 'compartments.dividerOverrides must be an array';

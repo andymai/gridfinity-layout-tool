@@ -88,5 +88,3 @@ export function baseplateTotalHeight(params: BaseplateHeightParams): number {
 export function baseplateSeatDepthMm(lowProfile: boolean | undefined): number {
   return plateProfileHeightMm(lowProfile);
 }
-
-export const BASEPLATE_SEAT_DEPTH_MM = baseplateSeatDepthMm(false);

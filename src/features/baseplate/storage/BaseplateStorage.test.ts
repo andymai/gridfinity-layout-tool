@@ -10,7 +10,6 @@ import {
   updateDesignParams,
   updateDesignParamsIfChanged,
   updateDesignThumbnail,
-  createNewDesign,
   getActiveDesignId,
   setActiveDesignId,
   closeBaseplateDb,
@@ -301,20 +300,6 @@ describe('BaseplateStorage', () => {
       expectOk(await updateDesignName(id, 'Still saves'));
 
       expect(expectOk(await loadDesign(id)).name).toBe('Still saves');
-    });
-  });
-
-  describe('createNewDesign', () => {
-    it('creates a new design with default params and name', async () => {
-      const value = expectOk(await createNewDesign());
-      expect(value.id).toMatch(/^baseplate_/);
-      expect(value.name).toBe('Baseplate 1');
-      expect(value.params).toEqual(DEFAULT_BASEPLATE_PARAMS);
-    });
-
-    it('creates a new design with a custom name', async () => {
-      const value = expectOk(await createNewDesign('Workbench Plate'));
-      expect(value.name).toBe('Workbench Plate');
     });
   });
 

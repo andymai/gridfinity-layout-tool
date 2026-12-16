@@ -33,23 +33,3 @@ export function LinkIcon({ linked }: { linked: boolean }) {
     </svg>
   );
 }
-
-/** Chevron icon (8×8) — rotates 90° to point down when open. */
-export function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="8"
-      height="8"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`flex-shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
-      aria-hidden
-    >
-      <polyline points="9 18 15 12 9 6" />
-    </svg>
-  );
-}

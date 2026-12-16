@@ -5346,7 +5346,6 @@
   "toast.layoutLimitReached": "Se alcanzó el límite de diseños ({max}). Elimina un diseño que ya no necesites e inténtalo de nuevo.",
   "toast.layoutImported": "\"{name}\" importado",
   "toast.layoutNotFound": "Diseño no encontrado",
-  "toast.layoutRecovered": "Diseño recuperado del almacenamiento de respaldo",
   "toast.layoutRenameFailed": "Error al renombrar el diseño",
   "toast.layoutSaveFailed": "Error al guardar el diseño",
   "toast.layoutSwitchFailed": "Error al cambiar diseño",

@@ -5468,7 +5468,6 @@
   "toast.layoutLimitReached": "Dosažen limit rozvržení ({max}). Smažte rozvržení, které už nepotřebujete, a zkuste to znovu.",
   "toast.layoutImported": "Importováno „{name}“",
   "toast.layoutNotFound": "Rozvržení nenalezeno",
-  "toast.layoutRecovered": "Rozvržení obnoveno ze záložního úložiště",
   "toast.layoutRenameFailed": "Přejmenování rozvržení selhalo",
   "toast.layoutSaveFailed": "Uložení rozvržení selhalo",
   "toast.layoutSwitchFailed": "Přepnutí rozvržení selhalo",

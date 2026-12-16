@@ -197,7 +197,6 @@ vi.mock('@/core/storage', async (importOriginal) => {
           return { ok: true, value: { ...library, entries: updatedEntries } };
         }
       ),
-    updateCloudShare: vi.fn(() => ({ ok: true, value: {} })),
     computePreview: vi.fn(() => mockPreview),
     getSharedLayoutFromURL: vi.fn(() => null),
     getCloudShareIdFromURL: vi.fn(() => null),

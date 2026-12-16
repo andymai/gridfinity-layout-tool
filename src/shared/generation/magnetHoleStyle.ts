@@ -73,10 +73,6 @@ export function attachmentHoleStyle(attachment: {
   return magnetHoleStyleFrom(attachment);
 }
 
-export function isPlainMagnetHole(style: MagnetHoleStyle): boolean {
-  return !style.crushRibs && !style.chamfer;
-}
-
 /** Cache-key segment: empty for a plain bore so pre-existing keys stay byte-identical. */
 export function magnetHoleStyleKey(style: MagnetHoleStyle): string {
   const parts = [style.crushRibs ? 'ribs' : '', style.chamfer ? 'chamfer' : ''].filter(Boolean);
@@ -86,11 +82,6 @@ export function magnetHoleStyleKey(style: MagnetHoleStyle): string {
 /** True when a chamfer can open into `wallMm` of solid beyond the bore without thinning it out. */
 export function magnetChamferFits(wallMm: number): boolean {
   return wallMm >= MAGNET_CHAMFER_MM + MAGNET_CHAMFER_MIN_WALL_MM;
-}
-
-/** Radius the mouth opens to when the chamfer applies. */
-export function magnetMouthRadius(radius: number, style: MagnetHoleStyle): number {
-  return style.chamfer ? radius + MAGNET_CHAMFER_MM : radius;
 }
 
 /** Bore radius at polar angle `theta` (radians) for the given style. */

@@ -107,26 +107,3 @@ export function loadEphemeralState(): EphemeralState | null {
     return null;
   }
 }
-
-/**
- * Check if there's pending ephemeral state to restore.
- * Useful for showing a brief "Restored your session" indicator.
- */
-export function hasEphemeralState(): boolean {
-  try {
-    return sessionStorage.getItem(EPHEMERAL_STATE_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Clear any pending ephemeral state without restoring it.
- */
-export function clearEphemeralState(): void {
-  try {
-    sessionStorage.removeItem(EPHEMERAL_STATE_KEY);
-  } catch {
-    // best-effort
-  }
-}

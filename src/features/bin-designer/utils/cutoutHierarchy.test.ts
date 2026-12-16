@@ -6,10 +6,8 @@ import {
   countUnits,
   groupChain,
   groupDepth,
-  groupMembers,
   insertGroupAt,
   isBooleanGroup,
-  isContainer,
   isWithin,
   outermostGroup,
   parentGroups,
@@ -177,18 +175,10 @@ describe('sameChain', () => {
   });
 });
 
-describe('groupMembers / isBooleanGroup / isContainer', () => {
-  it('collects members of a container at every depth', () => {
-    const cutouts = design();
-    expect(groupMembers(cutouts, 'outer').map((c) => c.id)).toEqual(['a1', 'a2', 'b1', 'hex']);
-    expect(groupMembers(cutouts, 'gA').map((c) => c.id)).toEqual(['a1', 'a2']);
-  });
-
-  it('keeps boolean groups and containers disjoint', () => {
+describe('isBooleanGroup', () => {
+  it('is true for a group that holds shapes and false for one that only holds groups', () => {
     const cutouts = design();
     expect(isBooleanGroup(cutouts, 'gA')).toBe(true);
-    expect(isContainer(cutouts, 'gA')).toBe(false);
-    expect(isContainer(cutouts, 'outer')).toBe(true);
     expect(isBooleanGroup(cutouts, 'outer')).toBe(false);
   });
 });

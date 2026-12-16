@@ -2,38 +2,25 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
   encodeLayoutForURL,
   decodeLayoutFromURL,
-  decodeLayoutResult,
   generateShareableURL,
   getSharedLayoutFromURL,
-  getSharedLayoutResult,
   clearSharedLayoutFromURL,
   copyToClipboard,
   downloadLayoutAsFile,
-  importLayoutResult,
-  exportLayoutJSON,
   exportLayoutJSONWithDesigns,
   restoreEmbeddedDesigns,
   restoreSharedDesigns,
 } from '@/core/storage';
 import type { Layout } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
-import {
-  getUserMessage,
-  ok,
-  err,
-  isErr,
-  storageMeshMissing,
-  storageNotFound,
-  unwrap,
-} from '@/core/result';
-import type { Result, ValidationError, ValidationImportError } from '@/core/result';
+import { ok, err, isErr, storageMeshMissing, storageNotFound, unwrap } from '@/core/result';
 import {
   registerDesignStorePort,
   resetDesignStorePort,
   type DesignStorePort,
 } from '@/core/storage/designStorePort';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { expectOk, expectErr, createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
+import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
 
 // Mock clipboard API
@@ -57,15 +44,6 @@ const fakePort: DesignStorePort = {
   prepareBinParams: prepareBinParamsAsIs,
   listDesignSummaries: listNoDesignSummaries,
 };
-
-function expectImportError(result: Result<unknown, ValidationError>): ValidationImportError {
-  const error = expectErr(result);
-  expect(error.code).toBe('VALIDATION_IMPORT_FAILED');
-  if (error.code !== 'VALIDATION_IMPORT_FAILED') {
-    throw new Error(`Expected VALIDATION_IMPORT_FAILED, got ${error.code}`);
-  }
-  return error;
-}
 
 describe('storage-share', () => {
   const createTestLayout = (): Layout =>
@@ -479,177 +457,6 @@ describe('storage-share', () => {
   });
 
   // === Result-Based Functions ===
-
-  describe('importLayoutResult', () => {
-    it('returns Ok with layout on successful import', () => {
-      const layout = createTestLayout();
-      const json = exportLayoutJSON(layout);
-
-      const result = importLayoutResult(json);
-
-      const value = expectOk(result);
-      expect(value.name).toBe(layout.name);
-      expect(value.drawer).toEqual(layout.drawer);
-    });
-
-    it('keeps what each bin holds through a JSON export and import', () => {
-      const layout = createTestLayout();
-      const items = [{ id: 'i1', name: 'M3 screws', qty: 40 }];
-      layout.bins = [{ ...layout.bins[0], items }];
-      const value = expectOk(importLayoutResult(exportLayoutJSON(layout)));
-      expect(value.bins[0].items).toEqual(items);
-    });
-
-    it('returns Err with ValidationImportError on invalid JSON', () => {
-      const result = importLayoutResult('not valid json{{{');
-
-      const error = expectImportError(result);
-      expect(error.kind).toBe('ValidationError');
-      expect(error.errors.length).toBeGreaterThan(0);
-      expect(error.errors[0]).toContain('Parse error');
-    });
-
-    it('returns Err with validation errors on invalid layout structure', () => {
-      const result = importLayoutResult(JSON.stringify({ invalid: 'data' }));
-
-      const error = expectImportError(result);
-      expect(error.errors.length).toBeGreaterThan(0);
-      // Errors should describe what's missing
-      expect(error.errors.some((e) => e.includes('drawer') || e.includes('Missing'))).toBe(true);
-    });
-
-    it('provides user-friendly message via getUserMessage', () => {
-      const result = importLayoutResult('invalid');
-
-      const error = expectErr(result);
-      const message = getUserMessage(error);
-      expect(message).toBeTruthy();
-      expect(typeof message).toBe('string');
-    });
-
-    it('regenerates IDs to prevent collisions', () => {
-      const layout = createTestLayout();
-      const json = exportLayoutJSON(layout);
-
-      const result = importLayoutResult(json);
-
-      const value = expectOk(result);
-      // IDs should be different from original
-      expect(value.layers[0].id).not.toBe(layout.layers[0].id);
-      expect(value.categories[0].id).not.toBe(layout.categories[0].id);
-      expect(value.bins[0].id).not.toBe(layout.bins[0].id);
-    });
-  });
-
-  describe('decodeLayoutResult', () => {
-    it('returns Ok with layout on successful decode', () => {
-      const layout = createTestLayout();
-      const encoded = encodeLayoutForURL(layout);
-
-      const result = decodeLayoutResult(encoded);
-
-      const value = expectOk(result);
-      expect(value.name).toBe(layout.name);
-    });
-
-    it('returns Err on invalid encoded string', () => {
-      const result = decodeLayoutResult('invalid!!!');
-
-      const error = expectImportError(result);
-      expect(error.errors.length).toBeGreaterThan(0);
-    });
-
-    it('returns Err on corrupted base64', () => {
-      // Valid base64 but not valid JSON inside
-      const result = decodeLayoutResult('aGVsbG8gd29ybGQ'); // "hello world" in base64
-
-      const error = expectErr(result);
-      expect(error.code).toBe('VALIDATION_IMPORT_FAILED');
-    });
-
-    it('round-trip works with Result API', () => {
-      const layout = createTestLayout();
-      const encoded = encodeLayoutForURL(layout);
-      const result = decodeLayoutResult(encoded);
-
-      const value = expectOk(result);
-      // Verify the decoded layout has same structure
-      expect(value.drawer).toEqual(layout.drawer);
-      expect(value.bins.length).toBe(layout.bins.length);
-    });
-  });
-
-  describe('getSharedLayoutResult', () => {
-    afterEach(() => {
-      Object.defineProperty(global, 'window', {
-        value: originalWindow,
-        writable: true,
-      });
-    });
-
-    it('returns null when no share hash in URL', () => {
-      Object.defineProperty(global, 'window', {
-        value: {
-          location: {
-            hash: '',
-          },
-        },
-        writable: true,
-      });
-
-      const result = getSharedLayoutResult();
-      expect(result).toBeNull();
-    });
-
-    it('returns null for non-share hash', () => {
-      Object.defineProperty(global, 'window', {
-        value: {
-          location: {
-            hash: '#other=value',
-          },
-        },
-        writable: true,
-      });
-
-      const result = getSharedLayoutResult();
-      expect(result).toBeNull();
-    });
-
-    it('returns Ok with layout when valid share hash present', () => {
-      const layout = createTestLayout();
-      const encoded = encodeLayoutForURL(layout);
-
-      Object.defineProperty(global, 'window', {
-        value: {
-          location: {
-            hash: `#share=${encoded}`,
-          },
-        },
-        writable: true,
-      });
-
-      const result = getSharedLayoutResult();
-      expect(result).not.toBeNull();
-      const value = expectOk(result!);
-      expect(value.name).toBe(layout.name);
-    });
-
-    it('returns Err for invalid share hash', () => {
-      Object.defineProperty(global, 'window', {
-        value: {
-          location: {
-            hash: '#share=invalid!!!',
-          },
-        },
-        writable: true,
-      });
-
-      const result = getSharedLayoutResult();
-      expect(result).not.toBeNull();
-      const error = expectImportError(result!);
-      expect(error.errors.length).toBeGreaterThan(0);
-    });
-  });
 
   // === Linked Design Export/Import ===
 

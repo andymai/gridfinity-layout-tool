@@ -10,7 +10,6 @@ import {
   getPathBounds,
   scalePathPoints,
   translatePathPoints,
-  insertPoint,
   removePoint,
   updatePoint,
   enforceSymmetry,
@@ -340,30 +339,6 @@ describe('translatePathPoints', () => {
 });
 
 // ─── Insert Point ───────────────────────────────────────────────────────────
-
-describe('insertPoint', () => {
-  it('inserts at beginning', () => {
-    const points = [pt(10, 10), pt(20, 20)];
-    const result = insertPoint(points, 0, pt(0, 0));
-    expect(result).toHaveLength(3);
-    expect(result[0]).toEqual(pt(0, 0));
-    expect(result[1]).toEqual(pt(10, 10));
-  });
-
-  it('inserts in middle', () => {
-    const points = [pt(0, 0), pt(20, 20)];
-    const result = insertPoint(points, 1, pt(10, 10));
-    expect(result).toHaveLength(3);
-    expect(result[1]).toEqual(pt(10, 10));
-  });
-
-  it('inserts at end', () => {
-    const points = [pt(0, 0), pt(10, 10)];
-    const result = insertPoint(points, 2, pt(20, 20));
-    expect(result).toHaveLength(3);
-    expect(result[2]).toEqual(pt(20, 20));
-  });
-});
 
 // ─── Remove Point ───────────────────────────────────────────────────────────
 

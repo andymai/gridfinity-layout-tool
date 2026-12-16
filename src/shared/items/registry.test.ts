@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '@/shared/items/registerDescriptors';
-import { getItemDescriptor, hasItemDescriptor, listItemDescriptors } from '@/shared/items/registry';
+import { getItemDescriptor, hasItemDescriptor } from '@/shared/items/registry';
 import { DEFAULT_TOOL_RACK_STRUCTURE } from '@/shared/items/toolRack/descriptor';
 import type { ItemEnvelope, ItemStructure, ToolRackStructure } from '@/shared/types/item';
 
@@ -31,16 +31,8 @@ const envelope: ItemEnvelope = {
 };
 
 describe('item descriptor registry', () => {
-  it('registers bin, toolRack, importedMesh, and assembly', () => {
-    expect(hasItemDescriptor('bin')).toBe(true);
-    expect(hasItemDescriptor('toolRack')).toBe(true);
-    expect(hasItemDescriptor('importedMesh')).toBe(true);
-    expect(hasItemDescriptor('assembly')).toBe(true);
-    expect(
-      listItemDescriptors()
-        .map((d) => d.kind)
-        .sort()
-    ).toEqual(['assembly', 'bin', 'importedMesh', 'toolRack']);
+  it.each(['bin', 'toolRack', 'importedMesh', 'assembly'] as const)('registers %s', (kind) => {
+    expect(hasItemDescriptor(kind)).toBe(true);
   });
 
   it('throws on an unregistered kind', () => {

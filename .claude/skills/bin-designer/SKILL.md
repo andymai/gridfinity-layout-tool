@@ -160,7 +160,7 @@ and lid share one map) like `meshAssets`, and written with
 a boolean group only when it reaches loose shapes alone; an explicit `op` is
 always the Pathfinder path.
 
-For divider-override structure: pairs are canonical (`compartmentA < compartmentB`), unique, adjacent — enforced in both `utils/compartments.ts` (`validateDividerOverride[s]`) and `api/_lib/designerCompartmentValidation.ts`. Structural validity does not guarantee the tilt renders (geometric checks happen at drag-commit and generation). `getEligibleDividers` row order is deliberately stable so panel rows don't shuffle — don't replace its sort with grid-scan order.
+For divider-override structure: pairs are canonical (`compartmentA < compartmentB`), unique, adjacent. `setDividerOverride` orders a pair and replaces its old tilt, but checks nothing else; `setDividerOverrides` stores the list as given. So a caller must pass pairs from `getEligibleDividers`: `api/_lib/designerCompartmentValidation.ts` refuses a design with any other pair. Structural validity does not guarantee the tilt renders (geometric checks happen at drag-commit and generation). `getEligibleDividers` row order is deliberately stable so panel rows don't shuffle — don't replace its sort with grid-scan order.
 
 Designer shares have their own limits (`MAX_PAYLOAD_BYTES` 100KB in `api/_lib/designerValidationConstants.ts`), smaller than the layout-share limits in `api/_lib/validation.ts` — see the share-api-collab skill. Cloud-sync envelope rules live in `src/features/bin-designer/sync/designAdapter.ts`. For the placed-bin side panel (bin-inspector), read `src/features/bin-inspector/README.md`; custom-property keys must avoid `RESERVED_PROPERTY_KEYS` in `src/core/constants.ts`.
 
