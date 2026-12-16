@@ -479,10 +479,10 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
   // new pocket clearance. Non-socket designs re-resolve too but hit the persisted
   // mesh cache (their key is nozzle-invariant), so it stays cheap.
   const nozzleSizeMm = useSettingsStore((state) => state.settings.printSettings.nozzleSizeMm);
-  const { drawer, baseplate } = useLayoutStore(
+  const { drawer, baseplateParams } = useLayoutStore(
     useShallow((state) => ({
       drawer: state.layout.drawer,
-      baseplate: state.layout.baseplateParams,
+      baseplateParams: state.layout.baseplateParams,
     }))
   );
   const units = useLayoutUnits();
@@ -504,7 +504,8 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       // `overhangMm` is parts standing past its plate. `overhangMm` answers
       // "does the design carry one" without loading its params; with none,
       // stripping changes nothing and the bin keeps the shared mesh.
-      const placedOverhang = resolveBinOverhang(bin, drawer, baseplate, ref.kind) !== null;
+      const placedOverhang =
+        resolveBinOverhang(bin, { drawer, baseplateParams, ...units }, ref.kind) !== null;
       const stripOwnOverhang = parametric && ref.overhangMm !== undefined && placedOverhang;
       // As the export builds it: an overhang of the placement's own keeps the
       // bin upright, even a design that leans, and a placed slant faces the
@@ -550,7 +551,7 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       if (!requests.has(captionKey)) requests.set(captionKey, { ...request, caption });
     }
     return { requests, keyByBin, fallbackByBin };
-  }, [bins, registry, nozzleSizeMm, units, drawer, baseplate, captionTick]);
+  }, [bins, registry, nozzleSizeMm, units, drawer, baseplateParams, captionTick]);
 
   useEffect(() => {
     let cancelled = false;

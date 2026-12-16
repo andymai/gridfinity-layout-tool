@@ -4,6 +4,7 @@ import { ExtendToMarginToggle } from './ExtendToMarginToggle';
 import { createTestBin } from '@/test/testUtils';
 import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
+import type { OverhangLayout } from '@/shared/utils/drawerMargin';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
@@ -26,6 +27,10 @@ function baseplate(overrides: Partial<StoredBaseplateParams> = {}): StoredBasepl
     paddingBack: mm(0),
     ...overrides,
   };
+}
+
+function inLayout(baseplateParams: StoredBaseplateParams, heightUnitMm = 7): OverhangLayout {
+  return { drawer: DRAWER, baseplateParams, heightUnitMm };
 }
 
 function edgeBin(overrides: Partial<Bin> = {}): Bin {
@@ -63,8 +68,7 @@ describe('ExtendToMarginToggle', () => {
     const { container } = render(
       <ExtendToMarginToggle
         bin={edgeBin({ x: gridUnits(1), y: gridUnits(1) })}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
+        layout={inLayout(baseplate({ paddingLeft: mm(3) }))}
       />
     );
     expect(container.firstChild).toBeNull();
@@ -72,11 +76,7 @@ describe('ExtendToMarginToggle', () => {
 
   it('shows an enabled toggle when the bin abuts a padded edge and is linked', () => {
     render(
-      <ExtendToMarginToggle
-        bin={edgeBin()}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
-      />
+      <ExtendToMarginToggle bin={edgeBin()} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />
     );
     const box = screen.getByRole('switch', { name: /extend into drawer margin/i });
     expect(box).toBeDefined();
@@ -86,13 +86,7 @@ describe('ExtendToMarginToggle', () => {
 
   it('dispatches updateBin with the new flag when toggled', () => {
     const bin = edgeBin();
-    render(
-      <ExtendToMarginToggle
-        bin={bin}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
-      />
-    );
+    render(<ExtendToMarginToggle bin={bin} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />);
     fireEvent.click(screen.getByRole('switch', { name: /extend into drawer margin/i }));
     expect(updateBin).toHaveBeenCalledWith(bin.id, { extendToMargin: true });
   });
@@ -101,8 +95,7 @@ describe('ExtendToMarginToggle', () => {
     render(
       <ExtendToMarginToggle
         bin={edgeBin({ linkedDesignId: undefined })}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
+        layout={inLayout(baseplate({ paddingLeft: mm(3) }))}
       />
     );
     expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).toBeDisabled();
@@ -116,8 +109,7 @@ describe('ExtendToMarginToggle', () => {
       render(
         <ExtendToMarginToggle
           bin={edgeBin()}
-          drawer={DRAWER}
-          baseplate={baseplate({ paddingLeft: mm(3) })}
+          layout={inLayout(baseplate({ paddingLeft: mm(3) }))}
         />
       );
       const box = screen.getByRole('switch', { name: /extend into drawer margin/i });
@@ -132,8 +124,7 @@ describe('ExtendToMarginToggle', () => {
     render(
       <ExtendToMarginToggle
         bin={edgeBin({ extendToMargin: true })}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
+        layout={inLayout(baseplate({ paddingLeft: mm(3) }))}
       />
     );
     expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).not.toBeChecked();
@@ -143,11 +134,7 @@ describe('ExtendToMarginToggle', () => {
   it('keeps the toggle enabled for a design registered as a parametric bin', () => {
     registerDesign('bin');
     render(
-      <ExtendToMarginToggle
-        bin={edgeBin()}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
-      />
+      <ExtendToMarginToggle bin={edgeBin()} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />
     );
     expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).toBeEnabled();
   });
@@ -157,13 +144,7 @@ describe('ExtendToMarginToggle', () => {
       extendToMargin: true,
       marginTaper: { profile: 'chamfer', bandHeight: 6, enabled: true, flare: 4 },
     });
-    render(
-      <ExtendToMarginToggle
-        bin={bin}
-        drawer={DRAWER}
-        baseplate={baseplate({ paddingLeft: mm(3) })}
-      />
-    );
+    render(<ExtendToMarginToggle bin={bin} layout={inLayout(baseplate({ paddingLeft: mm(3) }))} />);
     fireEvent.change(screen.getByRole('slider', { name: /taper height/i }), {
       target: { value: '8' },
     });
@@ -183,7 +164,7 @@ describe('ExtendToMarginToggle', () => {
 
     it('takes a lean in degrees in place of the taper height and the flare', () => {
       const bin = draft(3);
-      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={PADDED} />);
+      render(<ExtendToMarginToggle bin={bin} layout={inLayout(PADDED)} />);
       expect(screen.queryByText('Taper height')).toBeNull();
       expect(screen.queryByText('Flare')).toBeNull();
       fireEvent.change(screen.getByRole('slider', { name: /lean/i }), { target: { value: '4' } });
@@ -198,7 +179,7 @@ describe('ExtendToMarginToggle', () => {
         extendToMargin: true,
         marginTaper: { profile: 'chamfer', bandHeight: 6, enabled: true, flare: 3.26 },
       });
-      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={PADDED} />);
+      render(<ExtendToMarginToggle bin={bin} layout={inLayout(PADDED)} />);
       fireEvent.click(screen.getByRole('radio', { name: 'Draft' }));
       expect(updateBin).toHaveBeenCalledWith(bin.id, {
         marginTaper: expect.objectContaining({ profile: 'draft', angleDeg: 5 }),
@@ -206,15 +187,27 @@ describe('ExtendToMarginToggle', () => {
     });
 
     it('says how far the wall can lean when the flare cap holds it', () => {
-      render(<ExtendToMarginToggle bin={draft(45, 20)} drawer={DRAWER} baseplate={PADDED} />);
+      render(<ExtendToMarginToggle bin={draft(45, 20)} layout={inLayout(PADDED)} />);
       expect(screen.getByText(/leans at most/i)).toBeDefined();
     });
+  });
+
+  it("lets the taper rise to the bin's height in the layout's units", () => {
+    const bin = edgeBin({
+      height: heightUnits(6),
+      extendToMargin: true,
+      marginTaper: { profile: 'chamfer', bandHeight: 6, enabled: true, flare: 3 },
+    });
+    render(
+      <ExtendToMarginToggle bin={bin} layout={inLayout(baseplate({ paddingLeft: mm(3) }), 10)} />
+    );
+    expect(screen.getByRole('slider', { name: /taper height/i })).toHaveAttribute('max', '60');
   });
 
   describe('on a drawer edge with no padding', () => {
     it('shows only the taper, which turns the margin on with it', () => {
       const bin = edgeBin();
-      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={baseplate()} />);
+      render(<ExtendToMarginToggle bin={bin} layout={inLayout(baseplate())} />);
       expect(screen.queryByRole('switch', { name: /extend into drawer margin/i })).toBeNull();
       expect(screen.getByText(/no drawer padding here/i)).toBeDefined();
       const taper = screen.getByRole('switch', { name: /taper walls/i });
@@ -231,7 +224,7 @@ describe('ExtendToMarginToggle', () => {
         extendToMargin: true,
         marginTaper: { profile: 'draft', bandHeight: 6, enabled: true, angleDeg: 2 },
       });
-      render(<ExtendToMarginToggle bin={bin} drawer={DRAWER} baseplate={baseplate()} />);
+      render(<ExtendToMarginToggle bin={bin} layout={inLayout(baseplate())} />);
       fireEvent.click(screen.getByRole('switch', { name: /taper walls/i }));
       expect(updateBin).toHaveBeenCalledWith(bin.id, {
         extendToMargin: false,
@@ -243,8 +236,7 @@ describe('ExtendToMarginToggle', () => {
       const { container } = render(
         <ExtendToMarginToggle
           bin={edgeBin({ linkedDesignId: undefined })}
-          drawer={DRAWER}
-          baseplate={baseplate()}
+          layout={inLayout(baseplate())}
         />
       );
       expect(container.firstChild).toBeNull();

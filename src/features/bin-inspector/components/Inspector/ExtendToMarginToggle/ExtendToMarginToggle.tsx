@@ -30,23 +30,20 @@ import {
   designKindExtendsToMargin,
   placedTaperWallMm,
 } from '@/shared/utils/drawerMargin';
+import type { OverhangLayout } from '@/shared/utils/drawerMargin';
 import { draftAnglesFromFlare, draftFlareSides, maxDraftAngleDeg } from '@/shared/utils/wallDraft';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { useTranslation } from '@/i18n';
 import { LabelInfo } from '@/shared/components/InfoDot';
-import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
+import type { Bin } from '@/core/types';
 import type { Result, LayoutError } from '@/core/result';
 
 interface ExtendToMarginToggleProps {
   bin: Bin;
-  drawer: Drawer;
-  baseplate: StoredBaseplateParams | undefined;
+  layout: OverhangLayout;
   variant?: 'desktop' | 'mobile';
 }
 
-// Default mm per height unit; the generator clamps the band to the exact wall
-// height, so an approximate cap here only bounds the slider range.
-const HEIGHT_UNIT_MM = 7;
 const TAPER_BAND_STEP = 0.5;
 // One full grid unit, matching the designer's flare cap.
 const MAX_FLARE_MM = 42;
@@ -62,15 +59,15 @@ const allSides = (n: number): { left: number; right: number; front: number; back
 
 export function ExtendToMarginToggle({
   bin,
-  drawer,
-  baseplate,
+  layout,
   variant = 'desktop',
 }: ExtendToMarginToggleProps) {
+  const { drawer, baseplateParams } = layout;
   const t = useTranslation();
   const { updateBin } = useMutations();
   const designKinds = useLinkedDesignKinds();
 
-  const padded = binCanExtendToMargin(bin, drawer, baseplate);
+  const padded = binCanExtendToMargin(bin, drawer, baseplateParams);
   if (!padded && !binTouchesDrawerEdge(bin, drawer)) return null;
 
   const linkedId = bin.linkedDesignId;
@@ -81,9 +78,9 @@ export function ExtendToMarginToggle({
 
   const marginTaper = bin.marginTaper;
   const taperOn = marginTaper?.enabled === true && (padded || bin.extendToMargin === true);
-  const maxBand = Math.max(TAPER_BAND_STEP, Math.round(bin.height * HEIGHT_UNIT_MM));
+  const maxBand = Math.max(TAPER_BAND_STEP, Math.round(bin.height * layout.heightUnitMm));
   const isDraft = marginTaper?.profile === 'draft';
-  const wallMm = placedTaperWallMm(bin);
+  const wallMm = placedTaperWallMm(bin, layout);
   const lean = marginTaper?.angleDeg ?? 0;
   const leanLimit = Math.floor(maxDraftAngleDeg(wallMm) * 10) / 10;
 

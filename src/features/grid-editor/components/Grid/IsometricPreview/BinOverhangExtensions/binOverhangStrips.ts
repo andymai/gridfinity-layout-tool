@@ -22,7 +22,8 @@
  */
 
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
-import type { OverhangConfig, StoredBaseplateParams } from '@/core/types';
+import type { OverhangLayout } from '@/shared/utils/drawerMargin';
+import type { OverhangConfig } from '@/core/types';
 import type { ItemKind } from '@/shared/types/item';
 
 // All coordinates below are in the preview's grid-unit scene space (Z included).
@@ -46,6 +47,12 @@ export interface OverhangStripBin {
   readonly overhang?: OverhangConfig;
   /** Kind of the linked design; absent = parametric bin or unlinked. */
   readonly linkedKind?: ItemKind;
+}
+
+export interface OverhangStripLayout extends OverhangLayout {
+  readonly gridUnitMm: number;
+  /** Y-axis cell pitch (mm). Defaults to `gridUnitMm` for a square grid. */
+  readonly gridUnitMmY?: number;
 }
 
 export interface OverhangStrip {
@@ -77,13 +84,9 @@ function box(
 
 export function buildBinOverhangStrips(
   bin: OverhangStripBin,
-  drawerWidth: number,
-  drawerDepth: number,
-  baseplate: StoredBaseplateParams | undefined,
-  gridUnitMm: number,
-  /** Y-axis cell pitch (mm). Defaults to `gridUnitMm` for a square grid. */
-  gridUnitMmY: number = gridUnitMm
+  layout: OverhangStripLayout
 ): OverhangStrip[] {
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = layout;
   if (gridUnitMm <= 0 || gridUnitMmY <= 0) return [];
   const overhang = resolveBinOverhang(
     {
@@ -94,8 +97,7 @@ export function buildBinOverhangStrips(
       extendToMargin: bin.extendToMargin,
       overhang: bin.overhang,
     },
-    { width: drawerWidth, depth: drawerDepth },
-    baseplate,
+    layout,
     bin.linkedKind
   );
   if (!overhang) return [];

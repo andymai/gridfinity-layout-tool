@@ -40,9 +40,11 @@ export function BinOverhangExtensions({
   drawerDepth,
   designGeometries,
 }: BinOverhangExtensionsProps) {
-  const { baseplate, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const { baseplateParams, heightUnitMm, lowProfileBase, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((s) => ({
-      baseplate: s.layout.baseplateParams,
+      baseplateParams: s.layout.baseplateParams,
+      heightUnitMm: s.layout.heightUnitMm,
+      lowProfileBase: s.layout.lowProfileBase,
       gridUnitMm: s.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(s.layout),
     }))
@@ -67,15 +69,20 @@ export function BinOverhangExtensions({
           overhang: bd.bin.overhang,
           linkedKind: linkedId === undefined ? undefined : designKinds.get(linkedId),
         },
-        drawerWidth,
-        drawerDepth,
-        baseplate,
-        gridUnitMm,
-        gridUnitMmY
+        {
+          drawer: { width: drawerWidth, depth: drawerDepth },
+          baseplateParams,
+          heightUnitMm,
+          lowProfileBase,
+          gridUnitMm,
+          gridUnitMmY,
+        }
       ).map((s) => ({ ...s, color: bd.color, opacity: bd.opacity }));
     });
   }, [
-    baseplate,
+    baseplateParams,
+    heightUnitMm,
+    lowProfileBase,
     gridUnitMm,
     gridUnitMmY,
     bins,

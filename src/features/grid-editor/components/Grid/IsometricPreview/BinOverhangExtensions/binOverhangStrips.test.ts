@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildBinOverhangStrips } from './binOverhangStrips';
-import type { OverhangStripBin } from './binOverhangStrips';
+import type { OverhangStripBin, OverhangStripLayout } from './binOverhangStrips';
 import { mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 
@@ -26,26 +26,32 @@ const DW = 5;
 const DD = 4;
 const GRID = 42;
 
+function inLayout(
+  baseplateParams: StoredBaseplateParams | undefined,
+  pitch: Partial<Pick<OverhangStripLayout, 'gridUnitMm' | 'gridUnitMmY'>> = {}
+): OverhangStripLayout {
+  return {
+    drawer: { width: DW, depth: DD },
+    baseplateParams,
+    heightUnitMm: 7,
+    gridUnitMm: GRID,
+    ...pitch,
+  };
+}
+
 describe('buildBinOverhangStrips', () => {
   it('returns nothing when the bin does not extend', () => {
-    expect(buildBinOverhangStrips(bin(), DW, DD, baseplate({ paddingLeft: mm(21) }), GRID)).toEqual(
-      []
-    );
+    expect(buildBinOverhangStrips(bin(), inLayout(baseplate({ paddingLeft: mm(21) })))).toEqual([]);
   });
 
   it('returns nothing with no baseplate', () => {
-    expect(buildBinOverhangStrips(bin({ extendToMargin: true }), DW, DD, undefined, GRID)).toEqual(
-      []
-    );
+    expect(buildBinOverhangStrips(bin({ extendToMargin: true }), inLayout(undefined))).toEqual([]);
   });
 
   it('returns nothing for an interior bin', () => {
     const strips = buildBinOverhangStrips(
       bin({ x: 1, y: 1, extendToMargin: true }),
-      DW,
-      DD,
-      baseplate({ paddingLeft: mm(21) }),
-      GRID
+      inLayout(baseplate({ paddingLeft: mm(21) }))
     );
     expect(strips).toEqual([]);
   });
@@ -53,10 +59,7 @@ describe('buildBinOverhangStrips', () => {
   it('builds one strip for a single padded edge', () => {
     const strips = buildBinOverhangStrips(
       bin({ extendToMargin: true }),
-      DW,
-      DD,
-      baseplate({ paddingLeft: mm(21) }),
-      GRID
+      inLayout(baseplate({ paddingLeft: mm(21) }))
     );
     expect(strips).toHaveLength(1);
     const [s] = strips;
@@ -72,10 +75,7 @@ describe('buildBinOverhangStrips', () => {
     const socket = 4.75 / GRID;
     const [s] = buildBinOverhangStrips(
       bin({ extendToMargin: true, bodyBase: socket }),
-      DW,
-      DD,
-      baseplate({ paddingLeft: mm(21) }),
-      GRID
+      inLayout(baseplate({ paddingLeft: mm(21) }))
     );
     expect(s.size[2]).toBeCloseTo(2 - socket, 5);
     expect(s.position[2] - s.size[2] / 2).toBeCloseTo(socket, 5);
@@ -85,10 +85,7 @@ describe('buildBinOverhangStrips', () => {
   it('takes an over-tiled margin to the floor, where the overhang feet fill it', () => {
     const [s] = buildBinOverhangStrips(
       bin({ extendToMargin: true, bodyBase: 4.75 / GRID }),
-      DW,
-      DD,
-      baseplate({ paddingLeft: mm(21), overTile: true }),
-      GRID
+      inLayout(baseplate({ paddingLeft: mm(21), overTile: true }))
     );
     expect(s.size[2]).toBeCloseTo(2, 5);
     expect(s.position[2]).toBeCloseTo(1, 5);
@@ -97,10 +94,7 @@ describe('buildBinOverhangStrips', () => {
   it('builds two strips for a corner bin, side strip spanning the corner', () => {
     const strips = buildBinOverhangStrips(
       bin({ extendToMargin: true }),
-      DW,
-      DD,
-      baseplate({ paddingLeft: mm(21), paddingFront: mm(42) }), // left 0.5u, front 1u
-      GRID
+      inLayout(baseplate({ paddingLeft: mm(21), paddingFront: mm(42) })) // left 0.5u, front 1u
     );
     expect(strips).toHaveLength(2);
     const left = strips.find((s) => s.key.endsWith('-l'));
@@ -117,10 +111,7 @@ describe('buildBinOverhangStrips', () => {
     (linkedKind) => {
       const strips = buildBinOverhangStrips(
         bin({ extendToMargin: true, linkedKind }),
-        DW,
-        DD,
-        baseplate({ paddingLeft: mm(21) }),
-        GRID
+        inLayout(baseplate({ paddingLeft: mm(21) }))
       );
       expect(strips).toEqual([]);
     }
@@ -128,11 +119,8 @@ describe('buildBinOverhangStrips', () => {
 
   it('extends the far edges (right/back)', () => {
     const strips = buildBinOverhangStrips(
-      bin({ x: 4, y: 3, extendToMargin: true }), // top-right corner
-      DW,
-      DD,
-      baseplate({ paddingRight: mm(21), paddingBack: mm(21) }),
-      GRID
+      bin({ x: 4, y: 3, extendToMargin: true }),
+      inLayout(baseplate({ paddingRight: mm(21), paddingBack: mm(21) }))
     );
     expect(strips.map((s) => s.key.slice(-2)).sort()).toEqual(['-b', '-r']);
   });
@@ -143,10 +131,7 @@ describe('buildBinOverhangStrips — explicit per-placement overhang', () => {
   it('builds strips with no baseplate configured', () => {
     const strips = buildBinOverhangStrips(
       bin({ x: 2, y: 1, overhang: { enabled: true, left: 21, right: 21, front: 0, back: 0 } }),
-      DW,
-      DD,
-      undefined,
-      GRID
+      inLayout(undefined)
     );
     expect(strips.map((s) => s.key)).toEqual(['b1-l', 'b1-r']);
   });
@@ -154,10 +139,7 @@ describe('buildBinOverhangStrips — explicit per-placement overhang', () => {
   it('replaces a margin overhang rather than adding to it', () => {
     const strips = buildBinOverhangStrips(
       bin({ extendToMargin: true, overhang: { left: 0, right: 21, front: 0, back: 0 } }),
-      DW,
-      DD,
-      baseplate({ paddingLeft: mm(21) }),
-      GRID
+      inLayout(baseplate({ paddingLeft: mm(21) }))
     );
     // Padding would have produced a left strip; the explicit overhang wins.
     expect(strips.map((s) => s.key)).toEqual(['b1-r']);
@@ -166,10 +148,7 @@ describe('buildBinOverhangStrips — explicit per-placement overhang', () => {
   it('returns nothing for a disabled overhang', () => {
     const strips = buildBinOverhangStrips(
       bin({ overhang: { enabled: false, left: 21, right: 21, front: 0, back: 0 } }),
-      DW,
-      DD,
-      undefined,
-      GRID
+      inLayout(undefined)
     );
     expect(strips).toEqual([]);
   });
@@ -181,11 +160,7 @@ describe('buildBinOverhangStrips — non-square grid', () => {
   it('scales the depth axis by the Y pitch, not the X pitch', () => {
     const strips = buildBinOverhangStrips(
       bin({ overhang: { enabled: true, left: 0, right: 0, front: 0, back: 21 } }),
-      DW,
-      DD,
-      undefined,
-      GRID,
-      21
+      inLayout(undefined, { gridUnitMmY: 21 })
     );
     expect(strips).toHaveLength(1);
     // 21mm at a 21mm Y pitch is a full grid unit, not the half unit that the
@@ -196,10 +171,7 @@ describe('buildBinOverhangStrips — non-square grid', () => {
   it('treats an omitted Y pitch as square', () => {
     const square = buildBinOverhangStrips(
       bin({ overhang: { enabled: true, left: 0, right: 0, front: 0, back: 21 } }),
-      DW,
-      DD,
-      undefined,
-      GRID
+      inLayout(undefined)
     );
     expect(square[0].size[1]).toBeCloseTo(0.5 + 0.02, 6);
   });

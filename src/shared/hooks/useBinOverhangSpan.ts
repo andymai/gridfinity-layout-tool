@@ -34,7 +34,7 @@ export function useBinBedReach(): (bin: Bin) => BedReach {
       const linkedKind = linkedId === undefined ? undefined : designKinds.get(linkedId);
       return {
         overhang:
-          resolveBinOverhang(bin, slantLayout.drawer, slantLayout.baseplateParams, linkedKind) ??
+          resolveBinOverhang(bin, slantLayout, linkedKind) ??
           (linkedId === undefined ? undefined : designOverhangs.get(linkedId)),
         slanted: false,
       };

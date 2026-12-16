@@ -35,7 +35,7 @@ export function placedBinExport(
   designParams: BinParams,
   layout: PlacementLayout
 ): PlacedBinExport {
-  const drawerOverhang = resolveBinOverhang(bin, layout.drawer, layout.baseplateParams);
+  const drawerOverhang = resolveBinOverhang(bin, layout);
   const overhang = drawerOverhang && overhangInDesign(drawerOverhang, bin, designParams);
   const units = unitsForPlacement(layout, bin, designParams);
   const layoutParams = withLayoutUnits(designParams, units);
@@ -73,7 +73,7 @@ export function placedBinExport(
  * link to, captions apart. For a caller that has not loaded the design yet.
  */
 export function placementKey(bin: Bin, layout: PlacementLayout): string {
-  const overhang = resolveBinOverhang(bin, layout.drawer, layout.baseplateParams);
+  const overhang = resolveBinOverhang(bin, layout);
   return [
     layoutUnitsKey(layout),
     `${bin.width}x${bin.depth}${bin.halfTurned === true ? ':half' : ''}`,

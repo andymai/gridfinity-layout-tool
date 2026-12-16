@@ -116,7 +116,7 @@ export function placedSlant(
   if (facts?.blocked) return null;
   const plan = slantPlanFor(bin.slant ?? facts?.config);
   if (!plan) return null;
-  if (resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) !== null) return null;
+  if (resolveBinOverhang(bin, layout) !== null) return null;
 
   // The export builds a linked design in the layout's units but at its own
   // height, which the placement's can differ from until the next resync.
@@ -162,9 +162,7 @@ export function linkedDesignSlant(bin: Bin): SlantConfig | undefined {
 /** What keeps a placed bin upright whatever slant it is given, if anything. */
 export function slantHeldUprightBy(bin: Bin, layout: SlantLayout): 'design' | 'overhang' | null {
   if (placementFacts(bin)?.blocked) return 'design';
-  return resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) !== null
-    ? 'overhang'
-    : null;
+  return resolveBinOverhang(bin, layout) !== null ? 'overhang' : null;
 }
 
 /** A slant whose leaning wall prints as an unsupported overhang; a bin held upright has none. */
