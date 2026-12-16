@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { createTestBin } from '@/test/testUtils';
-import { designId } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useLayoutStore } from '@/core/store';
+import { binId, designId, gridUnits, mm } from '@/core/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { ok, err } from '@/core/result';
 import type { StorageError } from '@/core/result';
+import type * as BinDimensionsModule from '@/features/bin-designer/utils/binDimensions';
 import { useLabelPlateCounts, clearLabelPlateCountCache } from '@/shared/hooks/useLabelPlateCounts';
 import {
   binDimensions,
+  cutoutInterior,
   loadDesign,
   useCustomBins,
   type SavedDesign,
@@ -33,6 +37,7 @@ const mockUseCustomBins = vi.mocked(useCustomBins);
 const mockBinDimensions = vi.mocked(binDimensions);
 
 const D1 = designId('design-1');
+const BIN = createTestBin().id;
 
 function makeRegistryRef(overrides: Partial<CustomBinRef> = {}): CustomBinRef {
   return {
@@ -51,6 +56,7 @@ function makeSocketDesign(params: Partial<Record<string, unknown>> = {}): SavedD
     id: D1,
     name: 'Socket Design',
     params: {
+      ...DEFAULT_BIN_PARAMS,
       label: { enabled: true, mode: 'socket', depth: 12 },
       compartments: { cols: 1, rows: 1, cells: [0], thickness: 1.2 },
       // A gridded bin, so no shadow-board sockets to plan. Present because
@@ -68,6 +74,7 @@ function makeSocketDesign(params: Partial<Record<string, unknown>> = {}): SavedD
 describe('useLabelPlateCounts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     clearLabelPlateCountCache();
     mockUseCustomBins.mockReturnValue([]);
     mockBinDimensions.mockReturnValue({ innerW: 100, innerD: 80 } as unknown as ReturnType<
@@ -92,7 +99,7 @@ describe('useLabelPlateCounts', () => {
     // Single full-width compartment on a 100mm interior: a 2U socket
     // (80.3mm outer) fits, a 3U (122.3mm) does not.
     await waitFor(() =>
-      expect(result.current.get(D1)?.plateSet).toEqual({ perBin: 1, widthsU: [2] })
+      expect(result.current.get(BIN)?.plateSet).toEqual({ perBin: 1, widthsU: [2] })
     );
   });
 
@@ -106,7 +113,7 @@ describe('useLabelPlateCounts', () => {
     const { result } = renderHook(() => useLabelPlateCounts(bins));
 
     await waitFor(() =>
-      expect(result.current.get(D1)?.plateSet).toEqual({ perBin: 2, widthsU: [1, 1] })
+      expect(result.current.get(BIN)?.plateSet).toEqual({ perBin: 2, widthsU: [1, 1] })
     );
   });
 
@@ -127,8 +134,38 @@ describe('useLabelPlateCounts', () => {
     const { result } = renderHook(() => useLabelPlateCounts(bins));
 
     await waitFor(() =>
-      expect(result.current.get(D1)?.plateSet).toEqual({ perBin: 4, widthsU: [1, 1, 1, 1] })
+      expect(result.current.get(BIN)?.plateSet).toEqual({ perBin: 4, widthsU: [1, 1, 1, 1] })
     );
+  });
+
+  it("plans the plates for the sockets that each bin has in the layout's units", async () => {
+    const actual = await vi.importActual<typeof BinDimensionsModule>(
+      '@/features/bin-designer/utils/binDimensions'
+    );
+    vi.mocked(cutoutInterior).mockImplementation(actual.cutoutInterior);
+    mockBinDimensions.mockImplementation(actual.binDimensions);
+    mockUseCustomBins.mockReturnValue([makeRegistryRef({ width: 2, depth: 1 })]);
+    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign({ width: 2, depth: 1 })));
+    const asDesigned = createTestBin({
+      id: binId('as-designed'),
+      width: gridUnits(2),
+      linkedDesignId: D1,
+    });
+    const turned = createTestBin({
+      id: binId('turned'),
+      depth: gridUnits(2),
+      linkedDesignId: D1,
+    });
+    const bins = [asDesigned, turned];
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(42), gridUnitMmY: mm(70), bins }),
+    });
+
+    const { result } = renderHook(() => useLabelPlateCounts(bins));
+
+    await waitFor(() => expect(result.current.size).toBe(2));
+    expect(result.current.get(asDesigned.id)?.plateSet?.widthsU).toEqual([2]);
+    expect(result.current.get(turned.id)?.plateSet?.widthsU).toEqual([3]);
   });
 
   it('omits text-mode designs', async () => {
@@ -141,7 +178,7 @@ describe('useLabelPlateCounts', () => {
     const { result } = renderHook(() => useLabelPlateCounts(bins));
 
     await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(result.current.get(D1)?.plateSet ?? null).toBeNull());
+    await waitFor(() => expect(result.current.get(BIN)?.plateSet ?? null).toBeNull());
   });
 
   it('omits designs that fail to load', async () => {
@@ -154,7 +191,7 @@ describe('useLabelPlateCounts', () => {
     const { result } = renderHook(() => useLabelPlateCounts(bins));
 
     await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
-    expect(result.current.get(D1)?.plateSet ?? null).toBeNull();
+    expect(result.current.get(BIN)?.plateSet ?? null).toBeNull();
   });
 
   it('serves repeat renders from the cache', async () => {
@@ -196,7 +233,7 @@ describe('useLabelPlateCounts', () => {
     // Every tab in the row prints blank — worth knowing before the spool goes
     // in. Design-level, not a per-tab count: counting individual blanks needs
     // the worker's tab plan, and a guess would over-report.
-    await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(true));
+    await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(true));
   });
 
   it('does not flag a design that has text on a tab', async () => {
@@ -213,7 +250,7 @@ describe('useLabelPlateCounts', () => {
       useLabelPlateCounts([createTestBin({ linkedDesignId: D1 })])
     );
 
-    await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(false));
+    await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(false));
   });
 
   it('flags a span design whose rows are blank despite stale compartment captions', async () => {
@@ -233,7 +270,7 @@ describe('useLabelPlateCounts', () => {
 
     // Span mode prints `label.rowTexts`, so the leftover compartment caption
     // never reaches a tab. Reading both arrays would call this design labelled.
-    await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(true));
+    await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(true));
   });
 
   it('does not flag a span design that has row text', async () => {
@@ -250,7 +287,7 @@ describe('useLabelPlateCounts', () => {
       useLabelPlateCounts([createTestBin({ linkedDesignId: D1 })])
     );
 
-    await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(false));
+    await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(false));
   });
 
   describe('with compartments too narrow for a plate', () => {
@@ -273,7 +310,7 @@ describe('useLabelPlateCounts', () => {
         useLabelPlateCounts([createTestBin({ linkedDesignId: D1 })])
       );
 
-      await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(false));
+      await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(false));
     });
 
     it('flags blank plates despite a caption on a row that gets no tab', async () => {
@@ -293,8 +330,8 @@ describe('useLabelPlateCounts', () => {
         useLabelPlateCounts([createTestBin({ linkedDesignId: D1 })])
       );
 
-      await waitFor(() => expect(result.current.get(D1)?.plateSet?.perBin).toBe(1));
-      expect(result.current.get(D1)?.tabsWithoutText).toBe(true);
+      await waitFor(() => expect(result.current.get(BIN)?.plateSet?.perBin).toBe(1));
+      expect(result.current.get(BIN)?.tabsWithoutText).toBe(true);
     });
 
     it('flags blank rows despite compartment captions', async () => {
@@ -311,7 +348,7 @@ describe('useLabelPlateCounts', () => {
         useLabelPlateCounts([createTestBin({ linkedDesignId: D1 })])
       );
 
-      await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(true));
+      await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(true));
     });
   });
 
@@ -324,8 +361,8 @@ describe('useLabelPlateCounts', () => {
         useLabelPlateCounts([createTestBin({ linkedDesignId: D1, label: 'Screws' })])
       );
 
-      await waitFor(() => expect(result.current.get(D1)?.blankCaptionTakesBinLabel).toBe(true));
-      expect(result.current.get(D1)?.tabsWithoutText).toBe(true);
+      await waitFor(() => expect(result.current.get(BIN)?.blankCaptionTakesBinLabel).toBe(true));
+      expect(result.current.get(BIN)?.tabsWithoutText).toBe(true);
     });
 
     it('does not when the design has its own caption', async () => {
@@ -348,7 +385,7 @@ describe('useLabelPlateCounts', () => {
         useLabelPlateCounts([createTestBin({ linkedDesignId: D1, label: 'Screws' })])
       );
 
-      await waitFor(() => expect(result.current.get(D1)?.blankCaptionTakesBinLabel).toBe(false));
+      await waitFor(() => expect(result.current.get(BIN)?.blankCaptionTakesBinLabel).toBe(false));
     });
 
     it('does not for a design with several compartments', async () => {
@@ -361,8 +398,8 @@ describe('useLabelPlateCounts', () => {
         useLabelPlateCounts([createTestBin({ linkedDesignId: D1, label: 'Screws' })])
       );
 
-      await waitFor(() => expect(result.current.get(D1)?.plateSet?.perBin).toBe(2));
-      expect(result.current.get(D1)?.blankCaptionTakesBinLabel).toBe(false);
+      await waitFor(() => expect(result.current.get(BIN)?.plateSet?.perBin).toBe(2));
+      expect(result.current.get(BIN)?.blankCaptionTakesBinLabel).toBe(false);
     });
   });
 
@@ -376,6 +413,6 @@ describe('useLabelPlateCounts', () => {
       useLabelPlateCounts([createTestBin({ linkedDesignId: D1 })])
     );
 
-    await waitFor(() => expect(result.current.get(D1)?.tabsWithoutText).toBe(false));
+    await waitFor(() => expect(result.current.get(BIN)?.tabsWithoutText).toBe(false));
   });
 });

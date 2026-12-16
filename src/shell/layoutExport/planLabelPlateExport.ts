@@ -19,11 +19,10 @@ import type { Layout } from '@/core/types';
 import type { FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
 // Deep import (not the barrel): this code only runs inside the lazy
 // layout-export chunk (same rationale as planLayoutBinExport's deep imports).
-import { placedLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
+import { layoutLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
 import { labelPlateColorKey } from '@/features/bin-designer/utils/labelPlateColors';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
-import { withLayoutUnits } from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { LoadedDesign } from './planLayoutBinExport';
 
@@ -192,12 +191,7 @@ export function planLabelPlateExport(
     const linkedBins = bins.filter((b) => b.linkedDesignId === id);
     if (linkedBins.length === 0) continue;
 
-    const expanded = placedLabelPlates(
-      withLayoutUnits(params, layout),
-      design.name,
-      linkedBins.map((b) => b.label),
-      nozzleSizeMm
-    );
+    const expanded = layoutLabelPlates(params, design.name, linkedBins, layout, nozzleSizeMm);
     if (expanded.length === 0) continue;
 
     // Bed-fit guard: a plate wider than the usable bed (e.g. a 3U plate on

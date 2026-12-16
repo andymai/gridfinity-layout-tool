@@ -316,6 +316,24 @@ describe('planLabelPlateExport', () => {
     expect(widths(90)).toEqual([2, 2]);
   });
 
+  it('sizes the plates of a turned bin for the cells that it stands on', () => {
+    const design = socketDesign('d1', 'Turned');
+    const { width, depth } = design.params ?? DEFAULT_BIN_PARAMS;
+    const loaded: LoadedDesign[] = [{ id: designId('d1'), design }];
+    const widths = (bin: Bin): number[] =>
+      planLabelPlateExport(
+        { ...layoutOf([bin]), gridUnitMm: mm(42), gridUnitMmY: mm(90) },
+        loaded,
+        0.4,
+        MIXED
+      )
+        .groups.flatMap((group) => group.sheets.flat())
+        .map((plate) => plate.widthU);
+    const placed = { width: gridUnits(width), depth: gridUnits(depth) };
+    expect(widths(linkedBin('d1', placed))).toEqual([1, 1]);
+    expect(widths(linkedBin('d1', { width: placed.depth, depth: placed.width }))).toEqual([2, 2]);
+  });
+
   it('plans as many plates as countLabelPlates counts', () => {
     const plain = socketDesign('d1', 'Plain');
     const span = socketDesign('d2', 'Span', {

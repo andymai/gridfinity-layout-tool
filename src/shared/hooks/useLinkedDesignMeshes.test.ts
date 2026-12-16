@@ -377,6 +377,42 @@ describe('useLinkedDesignMeshes', () => {
     expect(generateImmediate.mock.calls[1][0]).toMatchObject({ gridUnitMm: 50, heightUnitMm: 10 });
   });
 
+  it('builds a turned bin apart, with the pitches of the cells that it stands on', async () => {
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    const design = makeBinDesign();
+    mockLoadDesign.mockResolvedValue(ok(design));
+    const { width, depth } = makeRegistryRef();
+    expect(width).not.toBe(depth);
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) }),
+    });
+
+    const bins = [
+      createTestBin({
+        id: B1,
+        linkedDesignId: D1,
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+      }),
+      createTestBin({
+        id: binId('turned'),
+        linkedDesignId: D1,
+        width: gridUnits(depth),
+        depth: gridUnits(width),
+      }),
+    ];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(result.current.size).toBe(2));
+    expect(
+      generateImmediate.mock.calls.map(([params]) => [params.gridUnitMm, params.gridUnitMmY])
+    ).toEqual([
+      [60, 50],
+      [50, 60],
+    ]);
+  });
+
   it('strips label plates before persisting a generated mesh', async () => {
     const mesh = { ...makeMesh(), labelPlates: { plates: [], omittedCount: 0 } };
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);

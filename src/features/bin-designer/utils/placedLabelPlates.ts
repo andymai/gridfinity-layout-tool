@@ -1,5 +1,11 @@
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import {
+  layoutUnitsKey,
+  unitsForPlacement,
+  withLayoutUnits,
+} from '@/shared/generation/layoutUnits';
+import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { planLabelPlates } from '@/shared/utils/labelSocketPlan';
 import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
@@ -50,4 +56,25 @@ export function placedLabelPlates(
       ...(p.icon !== undefined ? { icon: p.icon } : {}),
     }));
   });
+}
+
+/** The label plates of a design's bins in a layout, sized for the sockets that each bin has there. */
+export function layoutLabelPlates(
+  params: BinParams,
+  designName: string,
+  bins: readonly { readonly label: string; readonly width: number; readonly depth: number }[],
+  layout: LayoutUnits,
+  nozzleSizeMm: number
+): PlacedPlate[] {
+  const byUnits = new Map<string, { units: LayoutUnits; labels: string[] }>();
+  for (const bin of bins) {
+    const units = unitsForPlacement(layout, bin, params);
+    const key = layoutUnitsKey(units);
+    const group = byUnits.get(key) ?? { units, labels: [] };
+    group.labels.push(bin.label);
+    byUnits.set(key, group);
+  }
+  return [...byUnits.values()].flatMap(({ units, labels }) =>
+    placedLabelPlates(withLayoutUnits(params, units), designName, labels, nozzleSizeMm)
+  );
 }

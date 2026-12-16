@@ -48,7 +48,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
     () =>
       new Set(
         bins.flatMap((b) =>
-          b.linkedDesignId && labelInfos.get(b.linkedDesignId)?.plateSet ? [b.linkedDesignId] : []
+          b.linkedDesignId && labelInfos.get(b.id)?.plateSet ? [b.linkedDesignId] : []
         )
       ).size,
     [bins, labelInfos]

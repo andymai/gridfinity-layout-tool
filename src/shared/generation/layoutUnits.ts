@@ -4,6 +4,7 @@ import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
 import type { BinParams } from '@/shared/types/bin';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 
 export type LayoutUnits = Pick<
   Layout,
@@ -33,6 +34,21 @@ export function withLayoutUnits(params: BinParams, layout: LayoutUnits): BinPara
       });
   const synced = withLowProfileBase(withUnits, layout.lowProfileBase);
   return withResolvedCutoutDepths(withHeldCutoutFill(synced, params));
+}
+
+/**
+ * The layout's units in the frame of a placed design. One that stands a quarter
+ * turn has its width along the layout's depth, so the two pitches swap. Returns
+ * the same object when they do not.
+ */
+export function unitsForPlacement(
+  units: LayoutUnits,
+  placed: { readonly width: number; readonly depth: number },
+  design: { readonly width: number; readonly depth: number }
+): LayoutUnits {
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = units;
+  if (gridUnitMmY === gridUnitMm || !isTurnedPlacement(placed, design)) return units;
+  return { ...units, gridUnitMm: gridUnitMmY, gridUnitMmY: gridUnitMm };
 }
 
 export function layoutUnitsKey(units: LayoutUnits): string {

@@ -34,7 +34,7 @@ import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
 import { withLayoutUnits } from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
-import { placedLabelPlates } from './utils/placedLabelPlates';
+import { layoutLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
 import type { PickedContent } from './components/CutoutLibrary/libraryContent';
 
@@ -445,22 +445,22 @@ export interface LinkedDesignRefusal {
  */
 export function countLabelPlates<Id extends string>(
   layout: LayoutUnits & {
-    readonly bins: readonly { readonly linkedDesignId?: Id; readonly label: string }[];
+    readonly bins: readonly {
+      readonly linkedDesignId?: Id;
+      readonly label: string;
+      readonly width: number;
+      readonly depth: number;
+    }[];
   },
   paramsOf: (id: Id) => BinParams | null,
   nozzleSizeMm: number
 ): number {
-  const labels = new Map<Id, string[]>();
-  for (const { linkedDesignId, label } of layout.bins) {
-    if (linkedDesignId !== undefined)
-      labels.set(linkedDesignId, [...(labels.get(linkedDesignId) ?? []), label]);
-  }
   let count = 0;
-  for (const [id, binLabels] of labels) {
-    const params = paramsOf(id);
+  for (const id of new Set(layout.bins.map((bin) => bin.linkedDesignId))) {
+    const params = id === undefined ? null : paramsOf(id);
     if (params === null) continue;
-    const placed = withLayoutUnits(params, layout);
-    count += placedLabelPlates(placed, '', binLabels, nozzleSizeMm).length;
+    const bins = layout.bins.filter((bin) => bin.linkedDesignId === id);
+    count += layoutLabelPlates(params, '', bins, layout, nozzleSizeMm).length;
   }
   return count;
 }

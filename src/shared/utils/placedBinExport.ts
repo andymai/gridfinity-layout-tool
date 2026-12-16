@@ -1,5 +1,5 @@
 import type { Bin, DesignId, Drawer, Layout, OverhangConfig } from '@/core/types';
-import { withLayoutUnits } from '@/shared/generation/layoutUnits';
+import { unitsForPlacement, withLayoutUnits } from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveBinOverhang } from './drawerMargin';
@@ -29,7 +29,8 @@ export function placedBinExport(
 ): PlacedBinExport {
   const drawerOverhang = resolveBinOverhang(bin, layout.drawer, layout.baseplateParams);
   const overhang = drawerOverhang && overhangInDesign(drawerOverhang, bin);
-  const layoutParams = withLayoutUnits(designParams, layout);
+  const units = unitsForPlacement(layout, bin, designParams);
+  const layoutParams = withLayoutUnits(designParams, units);
   const fitted: BinParams = overhang ? { ...layoutParams, overhang } : layoutParams;
   // A placed slant replaces the design's own, so the last bin of a row can
   // carry the end support its design does not; then the lip goes, as it
@@ -47,7 +48,7 @@ export function placedBinExport(
   const caption = params === slanted ? null : placementCaption(bin.label);
   const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang)}|${placedSlantKey(placed)}${
     caption === null ? '' : `|${caption}`
-  }`;
+  }${units === layout ? '' : '|turned'}`;
   return { params, overhang, caption, key };
 }
 

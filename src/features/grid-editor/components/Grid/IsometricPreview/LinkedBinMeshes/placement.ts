@@ -33,6 +33,27 @@ export function placementTurnRadians(
   return (quarter ? Math.PI / 2 : 0) + (bin.halfTurned ? Math.PI : 0);
 }
 
+/**
+ * The turn and the scale that stand a design's mm mesh in the scene's bin group.
+ * That group stretches its depth by `gridUnitMmY / gridUnitMm`, which a mesh
+ * built in the layout's units already has, so the mesh axis that lies along the
+ * depth scales by the Y pitch instead.
+ */
+export function designMeshTransform(
+  bin: { readonly width: number; readonly depth: number; readonly halfTurned?: boolean },
+  design: { readonly width: number; readonly depth: number },
+  gridUnitMm: number,
+  gridUnitMmY: number
+): { readonly turn: number; readonly scale: readonly [number, number, number] } {
+  const quarter = isRotatedPlacement(bin.width, bin.depth, design.width, design.depth);
+  const across = 1 / gridUnitMm;
+  const deep = 1 / gridUnitMmY;
+  return {
+    turn: placementTurnRadians(bin, design.width, design.depth),
+    scale: quarter ? [deep, across, across] : [across, deep, across],
+  };
+}
+
 /** Resolve the design geometry for a bin, or undefined for unlinked/unresolved bins. */
 export function designEntryFor(
   binData: BinRenderData,

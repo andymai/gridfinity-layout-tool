@@ -53,6 +53,25 @@ describe('countBinExports', () => {
   });
 });
 
+describe('placedBinExport on a non-square grid', () => {
+  const OBLONG: PlacementLayout = { ...LAYOUT, gridUnitMm: mm(60), gridUnitMmY: mm(50) };
+  const LONG: BinParams = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1 };
+  const asDesigned = at(0, 'a', { width: gridUnits(2) });
+  const turned = at(2, 'a', { depth: gridUnits(2) });
+
+  it('gives a turned bin the size of the cells that it stands on', () => {
+    const { params } = placedBinExport(turned, LONG, OBLONG);
+    // Two cells of 50 mm along its own width, which stands along the drawer's depth.
+    expect(params).toMatchObject({ width: 2, gridUnitMm: 50, depth: 1, gridUnitMmY: 60 });
+  });
+
+  it('ships the turned bin as its own file, and one file on a square grid', () => {
+    const bins = [asDesigned, turned];
+    expect(countBinExports(bins, () => LONG, OBLONG)).toBe(2);
+    expect(countBinExports(bins, () => LONG, LAYOUT)).toBe(1);
+  });
+});
+
 describe('placedBinExport with a draft margin taper', () => {
   const FLAT: BinParams = {
     ...DEFAULT_BIN_PARAMS,

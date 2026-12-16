@@ -196,16 +196,16 @@ export function usePrintList(): UsePrintListReturn {
     [layout.bins, splitFit, printSettings, config, layout.gridUnitMm, layout.heightUnitMm]
   );
 
-  // Label facts per linked design (async design loads; rows gain them as the
+  // Label facts per linked bin (async design loads; rows gain them as the
   // designs resolve): swappable plate counts, and whether the tabs will print
   // with nothing on them.
   const labelInfos = useLabelPlateCounts(layout.bins);
   const platedRows = useMemo(() => {
     if (labelInfos.size === 0) return baseRows;
     return baseRows.map((row) => {
-      const info = row.linkedDesignId ? labelInfos.get(row.linkedDesignId) : undefined;
+      // A row's bins share one label, design and footprint: its group key has them.
+      const info = labelInfos.get(row.binIds[0]);
       if (!info) return row;
-      // A row's bins share one label: the print-list group key includes it.
       const labelFillsTabs =
         info.blankCaptionTakesBinLabel && placementCaption(row.labels[0] ?? '') !== null;
       return {
@@ -250,7 +250,7 @@ export function usePrintList(): UsePrintListReturn {
     const totalLabelPlates = rows.reduce((sum, r) => sum + (r.labelPlateCount ?? 0), 0);
     const plateWidthCounts = new Map<LabelPlateWidthU, number>();
     for (const r of rows) {
-      const set = r.linkedDesignId ? labelInfos.get(r.linkedDesignId)?.plateSet : undefined;
+      const set = labelInfos.get(r.binIds[0])?.plateSet;
       if (!set) continue;
       for (const u of set.widthsU) {
         plateWidthCounts.set(u, (plateWidthCounts.get(u) ?? 0) + r.binCount);
