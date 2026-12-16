@@ -3698,6 +3698,7 @@
   "designLinking.toast.dimensionsMatch": "Розміри вже збігаються",
   "designLinking.toast.edgeMatched": "Півсекційний край підлаштовано під розкладку",
   "designLinking.toast.exportFailed": "Не вдалося експортувати дизайн біна",
+  "designLinking.toast.exportTooNarrow": "Не експортовано: з одиницею сітки цього макета бін завузький для ніжки",
   "designLinking.toast.exportTooShort": "Не експортовано: з одиницею висоти цього макета бін занизький для своєї основи",
   "designLinking.toast.exportTooSmall": "Не експортовано: з одиницею сітки цього макета відсіки замалі",
   "designLinking.toast.exported": "Експортовано «{name}»",

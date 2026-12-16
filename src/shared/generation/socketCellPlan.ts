@@ -1,5 +1,7 @@
-import type { FootLattice } from '@/shared/types/bin';
+import type { BinParams, FootLattice } from '@/shared/types/bin';
+import { OVER_TILE_MIN_MARGIN_MM } from '@/core/baseplateDefaults';
 import { isFractional } from '@/core/constants';
+import { decomposeCells } from '@/shared/generation/cellDecomposition';
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
 
 /**
@@ -66,4 +68,24 @@ export function resolveSocketCellPlan(
     latticeX: axisLattice(latticeX, gridW),
     latticeY: axisLattice(latticeY, gridD),
   };
+}
+
+/**
+ * Smallest printable edge foot, in mm. A fractional bin whose trailing strip is
+ * narrower than this drops the foot entirely (flat bottom there) rather than
+ * emit a degenerate sliver. Shares the project-wide printable-tile floor so it
+ * can't drift from the baseplate over-tile rule.
+ */
+export const MIN_FOOT_TILE_MM = OVER_TILE_MIN_MARGIN_MM;
+
+/** Whether a bin with a socket is too narrow for even one foot: the worker throws on one. */
+export function tooNarrowForFeet(
+  params: Pick<BinParams, 'width' | 'depth' | 'gridUnitMm' | 'gridUnitMmY' | 'base'>
+): boolean {
+  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, base } = params;
+  if (base.halfSockets) return false;
+  const footless = (units: number, unitMm: number): boolean =>
+    decomposeCells(units, { fractional: true, minFractionUnits: MIN_FOOT_TILE_MM / unitMm })
+      .length === 0;
+  return footless(width, gridUnitMm) || footless(depth, gridUnitMmY);
 }

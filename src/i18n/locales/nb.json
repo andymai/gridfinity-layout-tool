@@ -3576,6 +3576,7 @@
   "designLinking.toast.dimensionsMatch": "Dimensjonene samsvarer allerede",
   "designLinking.toast.edgeMatched": "Halvenhetskant tilpasset oppsettet",
   "designLinking.toast.exportFailed": "Eksport av bin-design mislyktes",
+  "designLinking.toast.exportTooNarrow": "Ikke eksportert: med rutenettenheten i denne layouten er bin-en for smal for en fot",
   "designLinking.toast.exportTooShort": "Ikke eksportert: med høydeenheten i denne layouten er bin-en for lav for basen",
   "designLinking.toast.exportTooSmall": "Ikke eksportert: med rutenettenheten i denne layouten er rommene for små",
   "designLinking.toast.exported": "«{name}» eksportert",

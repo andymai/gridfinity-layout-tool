@@ -3698,6 +3698,7 @@
   "designLinking.toast.dimensionsMatch": "Wymiary już się zgadzają",
   "designLinking.toast.edgeMatched": "Dopasowano krawędź półjednostkową do układu",
   "designLinking.toast.exportFailed": "Nie udało się wyeksportować projektu bina",
+  "designLinking.toast.exportTooNarrow": "Nie wyeksportowano: przy jednostce siatki tego układu bin jest za wąski na nóżkę",
   "designLinking.toast.exportTooShort": "Nie wyeksportowano: przy jednostce wysokości tego układu bin jest za niski na swoją podstawę",
   "designLinking.toast.exportTooSmall": "Nie wyeksportowano: przy jednostce siatki tego układu przegrody są za małe",
   "designLinking.toast.exported": "Wyeksportowano \"{name}\"",

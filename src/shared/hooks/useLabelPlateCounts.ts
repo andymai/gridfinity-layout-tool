@@ -13,26 +13,20 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Bin, BinId, DesignId } from '@/core/types';
 import { isOk } from '@/core/result';
 import {
-  binDimensions,
-  cutoutInterior,
+  designLabelPlates,
   loadDesign,
   placedBuildProblem,
   useCustomBins,
   type SavedDesign,
 } from '@/features/bin-designer';
-import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
-import {
-  layoutUnitsKey,
-  unitsForPlacement,
-  withLayoutUnits,
-} from '@/shared/generation/layoutUnits';
-import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { useSettingsStore } from '@/core/store';
-import { planLabelPlates } from '@/shared/utils/labelSocketPlan';
+import { useLayoutStore } from '@/core/store/layout';
 import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
+import { placedBinExport, placementKey } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 
 /**
@@ -67,11 +61,12 @@ export interface DesignPlateSet {
   readonly widthsU: readonly LabelPlateWidthU[];
 }
 
-/** One design in one set of units, at the nozzle that cuts its sockets. */
+/** One design as `bin` places it, at the nozzle that cuts its sockets. */
 interface LabelRequest {
   readonly id: DesignId;
   readonly updatedAt: string;
-  readonly units: LayoutUnits;
+  readonly bin: Bin;
+  readonly layout: PlacementLayout;
   readonly nozzleSizeMm: number;
 }
 
@@ -85,7 +80,8 @@ interface CacheEntry {
   readonly infos: Map<string, DesignLabelInfo>;
 }
 const labelInfoCache = new Map<DesignId, CacheEntry>();
-const inFlight = new Set<string>();
+/** The callbacks to run when each load settles. */
+const inFlight = new Map<string, Set<() => void>>();
 
 function cachedInfo({ id, updatedAt }: LabelRequest, key: string): DesignLabelInfo | undefined {
   const entry = labelInfoCache.get(id);
@@ -124,22 +120,13 @@ function printedLabelTexts(
 
 function computeLabelInfo(
   design: SavedDesign,
-  { units, nozzleSizeMm }: LabelRequest
+  { bin, layout, nozzleSizeMm }: LabelRequest
 ): DesignLabelInfo {
   if (!design.params) return INERT_INFO;
-  const params = withLayoutUnits(design.params, units);
+  // Unlabelled, as bins with different labels share this entry.
+  const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
   if (placedBuildProblem(params) !== null) return INERT_INFO;
-  const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset);
-  // Expanded interior, matching the worker's socket frame (see
-  // `useCutoutSocketPlan`).
-  const inner = cutoutInterior(params);
-  const planned = planLabelPlates({
-    params,
-    innerWmm: inner.innerW,
-    innerDmm: inner.innerD,
-    wallHeightMm: binDimensions(params).wallHeight,
-    clearanceMm,
-  });
+  const planned = designLabelPlates(params, nozzleSizeMm);
   const tabsWithoutText =
     params.label.enabled && !printedLabelTexts(params, planned).some((t) => t.trim() !== '');
   const plateSet =
@@ -152,8 +139,13 @@ function computeLabelInfo(
 }
 
 function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void): void {
-  if (inFlight.has(key)) return;
-  inFlight.add(key);
+  const waiting = inFlight.get(key);
+  if (waiting) {
+    waiting.add(onSettled);
+    return;
+  }
+  const settled = new Set([onSettled]);
+  inFlight.set(key, settled);
   void loadDesign(request.id)
     .then((result) => {
       cacheInfo(request, key, isOk(result) ? computeLabelInfo(result.value, request) : INERT_INFO);
@@ -163,21 +155,24 @@ function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void):
     })
     .finally(() => {
       inFlight.delete(key);
-      onSettled();
+      settled.forEach((notify) => notify());
     });
 }
 
 /**
  * Resolve what every linked bin's label tabs mean for the print list —
  * swappable plate requirements, and whether the tabs carry any text at all.
- * Keyed by bin, as a turned bin on a non-square grid can need other plates than
- * the same design unturned. Bins whose design is still loading are absent from
- * the returned map. One that failed to load resolves to the inert entry (no plates, no warning) so a storage error
- * cannot fabricate a blank-tab warning against a design nobody could read.
+ * Keyed by bin, as a bin that stands turned or reaches into the drawer margin
+ * can need other plates than another bin of its design. Bins whose design is
+ * still loading are absent from the returned map. One that failed to load
+ * resolves to the inert entry (no plates, no warning) so a storage error cannot
+ * fabricate a blank-tab warning against a design nobody could read.
  */
 export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabelInfo> {
   const registry = useCustomBins();
   const units = useLayoutUnits();
+  const drawer = useLayoutStore((s) => s.layout.drawer);
+  const baseplateParams = useLayoutStore((s) => s.layout.baseplateParams);
   const [loadTick, setLoadTick] = useState(0);
   // In the cache key so a nozzle change recomputes plate widths at the new
   // socket clearance (a wider nozzle can drop a compartment from 2U to 1U).
@@ -187,21 +182,21 @@ export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabel
     const registryById = new Map(registry.map((ref) => [ref.id, ref]));
     const requests = new Map<string, LabelRequest>();
     const keyByBin = new Map<BinId, string>();
+    const layout = { ...units, drawer, baseplateParams };
     for (const bin of bins) {
       const ref =
         bin.linkedDesignId === undefined ? undefined : registryById.get(bin.linkedDesignId);
       if (!ref) continue;
       const { id, updatedAt } = ref;
-      const placedUnits = unitsForPlacement(units, bin, ref);
       // Quantize the nozzle so float noise can't fragment the cache key.
-      const key = `${id}:${updatedAt}:n${nozzleSizeMm.toFixed(3)}:${layoutUnitsKey(placedUnits)}`;
+      const key = `${id}:${updatedAt}:n${nozzleSizeMm.toFixed(3)}:${placementKey(bin, layout)}`;
       keyByBin.set(bin.id, key);
       if (!requests.has(key)) {
-        requests.set(key, { id, updatedAt, units: placedUnits, nozzleSizeMm });
+        requests.set(key, { id, updatedAt, bin, layout, nozzleSizeMm });
       }
     }
     return { requests, keyByBin };
-  }, [bins, registry, units, nozzleSizeMm]);
+  }, [bins, registry, units, drawer, baseplateParams, nozzleSizeMm]);
 
   useEffect(() => {
     let cancelled = false;

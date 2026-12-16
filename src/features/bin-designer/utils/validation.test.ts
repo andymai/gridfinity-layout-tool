@@ -825,6 +825,19 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams(tile))).toBeNull();
   });
 
+  it('refuses a bin with a socket that is too narrow for a foot', () => {
+    const narrow = { width: 0.5, height: 4, gridUnitMm: 15, base: base({ solid: true }) };
+    expect(placedBuildProblem(makeParams(narrow))).toBe('feet');
+    expect(placedBuildProblem(makeParams({ ...narrow, gridUnitMm: 16 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...narrow, width: 1 }))).toBeNull();
+    const turned = { ...narrow, width: 2, depth: 0.5, gridUnitMm: 42, gridUnitMmY: 15 };
+    expect(placedBuildProblem(makeParams(turned))).toBe('feet');
+    const flat = { ...narrow, base: base({ solid: true, style: 'flat' }) };
+    expect(placedBuildProblem(makeParams(flat))).toBeNull();
+    const halves = { ...narrow, base: base({ solid: true, halfSockets: true }) };
+    expect(placedBuildProblem(makeParams(halves))).toBeNull();
+  });
+
   describe('dividers', () => {
     const columns = (count: number): BinParams['compartments'] => ({
       ...DEFAULT_BIN_PARAMS.compartments,
@@ -834,6 +847,8 @@ describe('placedBuildProblem', () => {
 
     it('refuses cells under two dividers wide, and takes smaller ones than a new grid may have', () => {
       const small = { width: 1, compartments: columns(4) };
+      const inertTile = { ...small, gridUnitMm: 8, base: base({ style: 'flat', tile: true }) };
+      expect(placedBuildProblem(makeParams(inertTile))).toBe('compartments');
       expect(placedBuildProblem(makeParams({ ...small, gridUnitMm: 8 }))).toBe('compartments');
       expect(placedBuildProblem(makeParams({ ...small, gridUnitMm: 20 }))).toBeNull();
     });

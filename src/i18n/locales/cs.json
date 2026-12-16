@@ -3637,6 +3637,7 @@
   "designLinking.toast.dimensionsMatch": "Rozměry už odpovídají",
   "designLinking.toast.edgeMatched": "Poloviční hrana sladěna s rozvržením",
   "designLinking.toast.exportFailed": "Export návrhu binu selhal",
+  "designLinking.toast.exportTooNarrow": "Neexportováno: při jednotce mřížky tohoto rozvržení je bin na nožku příliš úzký",
   "designLinking.toast.exportTooShort": "Neexportováno: při výškové jednotce tohoto rozvržení je bin na svou základnu příliš nízký",
   "designLinking.toast.exportTooSmall": "Neexportováno: při jednotce mřížky tohoto rozvržení jsou přihrádky příliš malé",
   "designLinking.toast.exported": "Exportováno „{name}“",

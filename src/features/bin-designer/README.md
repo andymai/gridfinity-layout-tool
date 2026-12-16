@@ -576,7 +576,7 @@ estimates), and the source file name.
        so per-compartment choices are one row rather than two lists keyed the same
        way; the fit knobs (socket style, `plateFitOffset`, the calibration card) fold
        into a collapsed "Plate fit" group since they calibrate a printer, not a
-       label. `useLabelPlateCounts` returns a `DesignLabelInfo` per linked design:
+       label. `useLabelPlateCounts` returns a `DesignLabelInfo` per linked bin:
        the plate set plus `tabsWithoutText`, a DESIGN-level fact rather than a
        per-tab blank count, because counting individual blanks needs the worker's tab
        plan and a guess would over-report.

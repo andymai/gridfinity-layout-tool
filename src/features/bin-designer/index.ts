@@ -91,9 +91,11 @@ export { deriveWallSegments } from './utils/compartments';
 // `compartmentTexts` in lockstep with the renumbered cells.
 export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
 export { placedBuildProblem, validateBinParams } from './utils/validation';
-// Exposed for shared/hooks/useLabelPlateCounts (print-list plate counts) to
-// feed the same innerW into planLabelPlates that the worker uses.
-export { binDimensions, cutoutInterior } from './utils/binDimensions';
+export type { PlacedBuildProblem } from './utils/validation';
+// Exposed for shared/hooks/useLabelPlateCounts, which counts the plates that the
+// layout export makes.
+export { designLabelPlates } from './utils/placedLabelPlates';
+export { binDimensions } from './utils/binDimensions';
 
 // Exposed for `shared/sync/` to wire into the sync engine without reaching
 // into the feature's internal path.

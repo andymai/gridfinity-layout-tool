@@ -3515,6 +3515,7 @@
   "designLinking.toast.dimensionsMatch": "寸法は既に一致しています",
   "designLinking.toast.edgeMatched": "ハーフユニットの辺をレイアウトに合わせました",
   "designLinking.toast.exportFailed": "ビンデザインのエクスポートに失敗しました",
+  "designLinking.toast.exportTooNarrow": "エクスポートできません：このレイアウトのグリッドユニットではビンの幅が狭すぎて脚を付けられません",
   "designLinking.toast.exportTooShort": "エクスポートできません：このレイアウトの高さユニットではビンがベースに対して低すぎます",
   "designLinking.toast.exportTooSmall": "エクスポートできません：このレイアウトのグリッドユニットでは区画が小さすぎます",
   "designLinking.toast.exported": "「{name}」をエクスポートしました",

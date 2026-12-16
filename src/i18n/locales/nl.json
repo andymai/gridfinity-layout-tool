@@ -3576,6 +3576,7 @@
   "designLinking.toast.dimensionsMatch": "Afmetingen komen al overeen",
   "designLinking.toast.edgeMatched": "Halve-eenheidrand aangepast aan layout",
   "designLinking.toast.exportFailed": "Exporteren van bin-ontwerp mislukt",
+  "designLinking.toast.exportTooNarrow": "Niet geëxporteerd: met de rastereenheid van deze indeling is de bin te smal voor een voetje",
   "designLinking.toast.exportTooShort": "Niet geëxporteerd: met de hoogte-eenheid van deze indeling is de bin te laag voor zijn basis",
   "designLinking.toast.exportTooSmall": "Niet geëxporteerd: met de rastereenheid van deze indeling zijn de vakken te klein",
   "designLinking.toast.exported": "„{name}\" geëxporteerd",

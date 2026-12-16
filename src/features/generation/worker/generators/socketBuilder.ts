@@ -57,15 +57,11 @@ import {
   type CellMask,
 } from '@/shared/utils/cellMask';
 import type { FootLattice } from '@/shared/types/bin';
-import { DEFAULT_SOCKET_CELL_PLAN, type SocketCellPlan } from '@/shared/generation/socketCellPlan';
-
-/**
- * Smallest printable edge foot, in mm. A fractional bin whose trailing strip is
- * narrower than this drops the foot entirely (flat bottom there) rather than
- * emit a degenerate sliver. Shares the project-wide printable-tile floor so it
- * can't drift from the baseplate over-tile rule.
- */
-export const MIN_FOOT_TILE_MM = MIN_PRINTABLE_TILE_MM;
+import {
+  DEFAULT_SOCKET_CELL_PLAN,
+  MIN_FOOT_TILE_MM,
+  type SocketCellPlan,
+} from '@/shared/generation/socketCellPlan';
 
 /**
  * Which side a fractional (half-unit) foot column/row sits on. `'end'` (default)

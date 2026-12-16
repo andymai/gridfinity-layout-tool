@@ -23,7 +23,7 @@ import { layoutLabelPlates } from '@/features/bin-designer/utils/placedLabelPlat
 import { labelPlateColorKey } from '@/features/bin-designer/utils/labelPlateColors';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
-import type { LayoutUnits } from '@/shared/generation/layoutUnits';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 /** A plate to pack: the plates of one design share a text size group. */
@@ -172,7 +172,7 @@ interface PendingGroup {
 }
 
 export function planLabelPlateExport(
-  layout: LayoutUnits & Pick<Layout, 'bins' | 'printBedSize' | 'printBedDepth'>,
+  layout: PlacementLayout & Pick<Layout, 'bins' | 'printBedSize' | 'printBedDepth'>,
   loaded: readonly LoadedDesign[],
   nozzleSizeMm: number,
   options: LabelPlatePlanOptions

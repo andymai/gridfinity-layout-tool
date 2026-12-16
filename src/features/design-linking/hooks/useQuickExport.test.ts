@@ -107,6 +107,16 @@ describe('useQuickExport', () => {
     ]);
   });
 
+  it('exports nothing where the grid makes the bin too narrow for a foot', async () => {
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 0.5, depth: 1 })));
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(15) }) });
+    await runExport();
+    expect(exportCombined).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual([
+      "Not exported: the bin is too narrow for a foot at this layout's grid unit",
+    ]);
+  });
+
   it('exports the block of a pair from its handle rest', async () => {
     const pairId = 'pair-1';
     const block = createTestBin({

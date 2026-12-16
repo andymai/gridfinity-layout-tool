@@ -35,8 +35,8 @@ import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
 import { unitsForPlacement, withLayoutUnits } from '@/shared/generation/layoutUnits';
-import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import { layoutLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
 import type { PickedContent } from './components/CutoutLibrary/libraryContent';
@@ -421,6 +421,8 @@ function placedProblem(design: BinParams, bin: Bin, layout: Layout): string | nu
   switch (problem) {
     case null:
       return null;
+    case 'feet':
+      return `base: At the layout's grid unit of ${params.gridUnitMm} × ${params.gridUnitMmY ?? params.gridUnitMm} mm, the bin is too narrow for a foot.`;
     case 'height':
       return `height: At the layout's height unit of ${params.heightUnitMm} mm, the bin is too short for its base.`;
     case 'compartments':
@@ -469,16 +471,9 @@ export interface LinkedDesignRefusal {
  * How many label plates the layout export makes for the bins, before its bed-fit check
  * drops a plate that no sheet holds.
  */
-export function countLabelPlates<Id extends string>(
-  layout: LayoutUnits & {
-    readonly bins: readonly {
-      readonly linkedDesignId?: Id;
-      readonly label: string;
-      readonly width: number;
-      readonly depth: number;
-    }[];
-  },
-  paramsOf: (id: Id) => BinParams | null,
+export function countLabelPlates(
+  layout: PlacementLayout & Pick<Layout, 'bins'>,
+  paramsOf: (id: DesignId) => BinParams | null,
   nozzleSizeMm: number
 ): number {
   let count = 0;

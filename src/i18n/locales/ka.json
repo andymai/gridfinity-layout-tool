@@ -5277,6 +5277,7 @@
   "designLinking.toast.unknownDesign": "უცნობი დიზაინი",
   "designLinking.toast.exported": "„{name}“ ექსპორტირდა",
   "designLinking.toast.exportFailed": "ყუთის დიზაინის ექსპორტი ვერ მოხერხდა",
+  "designLinking.toast.exportTooNarrow": "არ დაექსპორტდა: ამ განლაგების ბადის ერთეულით ყუთი ძალიან ვიწროა ფეხისთვის",
   "designLinking.toast.exportTooShort": "არ დაექსპორტდა: ამ განლაგების სიმაღლის ერთეულით ყუთი ძალიან დაბალია თავისი ძირისთვის",
   "designLinking.toast.exportTooSmall": "არ დაექსპორტდა: ამ განლაგების ბადის ერთეულით განყოფილებები ძალიან პატარაა",
   "designLinking.toast.deleted": "„{name}“ წაიშალა",

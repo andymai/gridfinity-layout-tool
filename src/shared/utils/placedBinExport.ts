@@ -1,5 +1,9 @@
 import type { Bin, DesignId, Drawer, Layout, OverhangConfig } from '@/core/types';
-import { unitsForPlacement, withLayoutUnits } from '@/shared/generation/layoutUnits';
+import {
+  layoutUnitsKey,
+  unitsForPlacement,
+  withLayoutUnits,
+} from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveBinOverhang } from './drawerMargin';
@@ -61,6 +65,20 @@ export function placedBinExport(
     ...(turned ? (['turned'] as const) : []),
   ];
   return { params, caption, placeFits, key };
+}
+
+/**
+ * The same for two bins that {@link placedBinExport} places alike whatever design they
+ * link to, captions apart. For a caller that has not loaded the design yet.
+ */
+export function placementKey(bin: Bin, layout: PlacementLayout): string {
+  const overhang = resolveBinOverhang(bin, layout.drawer, layout.baseplateParams);
+  return [
+    layoutUnitsKey(layout),
+    `${bin.width}x${bin.depth}${bin.halfTurned === true ? ':half' : ''}`,
+    overhangKey(overhang),
+    placedSlantKey(bin.slant),
+  ].join('|');
 }
 
 /**

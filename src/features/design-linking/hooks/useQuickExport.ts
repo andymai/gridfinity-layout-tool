@@ -23,10 +23,18 @@ import {
   placedFileName,
   placedBuildProblem,
 } from '@/features/bin-designer';
+import type { PlacedBuildProblem } from '@/features/bin-designer';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useSettingsStore, useToastStore } from '@/core/store';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
+import type { Translations } from '@/i18n';
+
+const PROBLEM_MESSAGES: Readonly<Record<PlacedBuildProblem, keyof Translations>> = {
+  compartments: 'designLinking.toast.exportTooSmall',
+  feet: 'designLinking.toast.exportTooNarrow',
+  height: 'designLinking.toast.exportTooShort',
+};
 
 interface UseQuickExportReturn {
   /** Whether an export is currently in progress */
@@ -76,11 +84,7 @@ export function useQuickExport(): UseQuickExportReturn {
         const problem = placed ? placedBuildProblem(placed.params) : null;
         if (problem !== null) {
           addToast({
-            message: t(
-              problem === 'height'
-                ? 'designLinking.toast.exportTooShort'
-                : 'designLinking.toast.exportTooSmall'
-            ),
+            message: t(PROBLEM_MESSAGES[problem]),
             type: 'error',
             duration: 6000,
           });

@@ -334,6 +334,18 @@ describe('planLabelPlateExport', () => {
     expect(widths(linkedBin('d1', { width: placed.depth, depth: placed.width }))).toEqual([2, 2]);
   });
 
+  it('sizes the plates of a bin for the interior that its overhang gives it', () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 1, rows: 1, cells: [0] };
+    const design = socketDesign('d1', 'Edge', { width: 1, compartments });
+    const loaded: LoadedDesign[] = [{ id: designId('d1'), design }];
+    const overhang = { left: 4, right: 4, front: 0, back: 0, enabled: true };
+    const bins = [linkedBin('d1', { label: 'In' }), linkedBin('d1', { label: 'Edge', overhang })];
+    const layout = { ...layoutOf(bins), gridUnitMm: mm(35) };
+    const plan = planLabelPlateExport(layout, loaded, 0.4, MIXED);
+    expect(plan.groups.flatMap((g) => g.sheets.flat()).map((p) => p.text)).toEqual(['Edge']);
+    expect(countLabelPlates(layout, () => design.params ?? null, 0.4)).toBe(1);
+  });
+
   it('plans as many plates as countLabelPlates counts', () => {
     const plain = socketDesign('d1', 'Plain');
     const span = socketDesign('d2', 'Span', {

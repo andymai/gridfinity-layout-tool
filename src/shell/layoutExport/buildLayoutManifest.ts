@@ -144,6 +144,7 @@ const MAX_LISTED_POSITIONS = 6;
 
 const UNBUILDABLE_REASONS: Readonly<Record<PlacedBuildProblem, string>> = {
   compartments: "the compartments are too small on this layout's grid",
+  feet: "too narrow for a foot on this layout's grid",
   height: "too short for a base at this layout's height unit",
 };
 

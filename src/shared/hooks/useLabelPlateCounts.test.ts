@@ -1,17 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits, mm } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { ok, err } from '@/core/result';
 import type { StorageError } from '@/core/result';
-import type * as BinDimensionsModule from '@/features/bin-designer/utils/binDimensions';
+import type * as PlacedLabelPlates from '@/features/bin-designer/utils/placedLabelPlates';
 import type * as Validation from '@/features/bin-designer/utils/validation';
 import { useLabelPlateCounts, clearLabelPlateCountCache } from '@/shared/hooks/useLabelPlateCounts';
 import {
-  binDimensions,
-  cutoutInterior,
   loadDesign,
   useCustomBins,
   type SavedDesign,
@@ -23,22 +21,17 @@ vi.mock('@/features/bin-designer', async () => ({
   placedBuildProblem: (
     await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
   ).placedBuildProblem,
+  designLabelPlates: (
+    await vi.importActual<typeof PlacedLabelPlates>(
+      '@/features/bin-designer/utils/placedLabelPlates'
+    )
+  ).designLabelPlates,
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
-  binDimensions: vi.fn(() => ({ innerW: 100, innerD: 80 })),
-  // Overhang-free fixtures: the expanded interior equals the nominal one.
-  cutoutInterior: vi.fn(() => ({ innerW: 100, innerD: 80, offsetX: 0, offsetY: 0 })),
-}));
-
-// The caption rule reads the same interior through its deep import.
-vi.mock('@/features/bin-designer/utils/binDimensions', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  cutoutInterior: vi.fn(() => ({ innerW: 100, innerD: 80, offsetX: 0, offsetY: 0 })),
 }));
 
 const mockLoadDesign = vi.mocked(loadDesign);
 const mockUseCustomBins = vi.mocked(useCustomBins);
-const mockBinDimensions = vi.mocked(binDimensions);
 
 const D1 = designId('design-1');
 const BIN = createTestBin().id;
@@ -61,6 +54,9 @@ function makeSocketDesign(params: Partial<Record<string, unknown>> = {}): SavedD
     name: 'Socket Design',
     params: {
       ...DEFAULT_BIN_PARAMS,
+      // An interior of 102 × 81mm.
+      width: 2.5,
+      depth: 2,
       label: { enabled: true, mode: 'socket', depth: 12 },
       compartments: { cols: 1, rows: 1, cells: [0], thickness: 1.2 },
       // A gridded bin, so no shadow-board sockets to plan. Present because
@@ -81,9 +77,6 @@ describe('useLabelPlateCounts', () => {
     resetAllStores();
     clearLabelPlateCountCache();
     mockUseCustomBins.mockReturnValue([]);
-    mockBinDimensions.mockReturnValue({ innerW: 100, innerD: 80 } as unknown as ReturnType<
-      typeof binDimensions
-    >);
   });
 
   it('returns an empty map when no bins are linked', () => {
@@ -100,7 +93,7 @@ describe('useLabelPlateCounts', () => {
     const bins = [createTestBin({ linkedDesignId: D1 })];
     const { result } = renderHook(() => useLabelPlateCounts(bins));
 
-    // Single full-width compartment on a 100mm interior: a 2U socket
+    // Single full-width compartment on a 102mm interior: a 2U socket
     // (80.3mm outer) fits, a 3U (122.3mm) does not.
     await waitFor(() =>
       expect(result.current.get(BIN)?.plateSet).toEqual({ perBin: 1, widthsU: [2] })
@@ -143,11 +136,6 @@ describe('useLabelPlateCounts', () => {
   });
 
   it("plans the plates for the sockets that each bin has in the layout's units", async () => {
-    const actual = await vi.importActual<typeof BinDimensionsModule>(
-      '@/features/bin-designer/utils/binDimensions'
-    );
-    vi.mocked(cutoutInterior).mockImplementation(actual.cutoutInterior);
-    mockBinDimensions.mockImplementation(actual.binDimensions);
     mockUseCustomBins.mockReturnValue([makeRegistryRef({ width: 2, depth: 1 })]);
     mockLoadDesign.mockResolvedValue(ok(makeSocketDesign({ width: 2, depth: 1 })));
     const asDesigned = createTestBin({
@@ -170,6 +158,41 @@ describe('useLabelPlateCounts', () => {
     await waitFor(() => expect(result.current.size).toBe(2));
     expect(result.current.get(asDesigned.id)?.plateSet?.widthsU).toEqual([2]);
     expect(result.current.get(turned.id)?.plateSet?.widthsU).toEqual([3]);
+  });
+
+  it('plans the plates for the interior that a bin has where it stands', async () => {
+    mockUseCustomBins.mockReturnValue([makeRegistryRef({ width: 1, depth: 1 })]);
+    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign({ width: 1, depth: 1 })));
+    const overhang = { left: 4, right: 4, front: 0, back: 0, enabled: true };
+    const plain = createTestBin({ id: binId('plain'), linkedDesignId: D1 });
+    const extended = createTestBin({ id: binId('extended'), linkedDesignId: D1, overhang });
+    const bins = [plain, extended];
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(35), bins }) });
+
+    const { result } = renderHook(() => useLabelPlateCounts(bins));
+
+    await waitFor(() => expect(result.current.size).toBe(2));
+    expect(result.current.get(plain.id)?.plateSet).toBeNull();
+    expect(result.current.get(extended.id)?.plateSet?.widthsU).toEqual([1]);
+  });
+
+  it('reports a load that began for units the layout has gone back to', async () => {
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    const loads: ((result: Awaited<ReturnType<typeof loadDesign>>) => void)[] = [];
+    mockLoadDesign.mockImplementation(() => new Promise((resolve) => loads.push(resolve)));
+    const bins = [createTestBin({ linkedDesignId: D1 })];
+    const setPitch = (pitch: number): void =>
+      act(() =>
+        useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(pitch), bins }) })
+      );
+    setPitch(42);
+    const { result } = renderHook(() => useLabelPlateCounts(bins));
+    setPitch(50);
+    setPitch(42);
+
+    await act(async () => loads[0](ok(makeSocketDesign())));
+
+    expect(result.current.get(BIN)?.plateSet?.widthsU).toEqual([2]);
   });
 
   it('omits text-mode designs', async () => {

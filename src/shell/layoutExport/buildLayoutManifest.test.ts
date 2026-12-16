@@ -154,6 +154,7 @@ describe('buildLayoutManifest', () => {
           unbuildable: [
             { designName: 'Box', problem: 'compartments', positions },
             { designName: 'Riser', problem: 'height', positions: [{ x: 1, y: 1 }] },
+            { designName: 'Strip', problem: 'feet', positions: [{ x: 5, y: 0 }] },
           ],
         },
       })
@@ -163,6 +164,9 @@ describe('buildLayoutManifest', () => {
     );
     expect(manifest).toContain(
       "1 bin of Riser skipped (too short for a base at this layout's height unit): grid (1, 1)."
+    );
+    expect(manifest).toContain(
+      "1 bin of Strip skipped (too narrow for a foot on this layout's grid): grid (5, 0)."
     );
   });
 

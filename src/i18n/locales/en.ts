@@ -6680,6 +6680,8 @@ const en: Record<string, string> = {
   'designLinking.toast.exportFailed': 'Failed to export bin design',
   'designLinking.toast.exportTooSmall':
     "Not exported: the compartments are too small at this layout's grid unit",
+  'designLinking.toast.exportTooNarrow':
+    "Not exported: the bin is too narrow for a foot at this layout's grid unit",
   'designLinking.toast.exportTooShort':
     "Not exported: the bin is too short for its base at this layout's height unit",
   'designLinking.toast.deleted': 'Deleted "{name}"',

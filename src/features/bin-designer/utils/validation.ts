@@ -7,6 +7,7 @@
 import type { Result } from '@/core/result';
 import { ok, err } from '@/core/result';
 import type { BinParams } from '../types';
+import { isEffectiveTile, isSocketlessBase } from '../types/base';
 import {
   DESIGNER_CONSTRAINTS,
   GRIDFINITY,
@@ -17,6 +18,7 @@ import {
   minHeightUnits,
 } from '../constants';
 import { binDimensions, cutoutInterior } from './binDimensions';
+import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
 import { collarHeightMm } from '@/shared/utils/labelTabPlan';
@@ -446,7 +448,7 @@ export function validateParamsCompartments(
   );
 }
 
-export type PlacedBuildProblem = 'compartments' | 'height';
+export type PlacedBuildProblem = 'compartments' | 'feet' | 'height';
 
 /** A slotted or custom-shaped bin gets no fixed dividers, whatever grid it keeps. */
 function asksForDividers(params: BinParams): boolean {
@@ -458,12 +460,14 @@ function asksForDividers(params: BinParams): boolean {
 }
 
 /**
- * Why a design cannot be built as a layout places it, or null. The worker does
- * not refuse either case: it builds a bin with no dividers, or a solid one, for
- * the first, and one taller than its place in the layout for the second.
+ * Why a design cannot be built as a layout places it, or null. The worker throws
+ * on a bin with no feet, and refuses neither of the others: it builds a bin with
+ * no dividers, or a solid one, for small compartments, and one taller than its
+ * place in the layout for a low height.
  */
 export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
-  if (params.base.tile === true) return null;
+  if (!isSocketlessBase(params.base.style) && tooNarrowForFeet(params)) return 'feet';
+  if (isEffectiveTile(params.base)) return null;
   const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
   if (!params.base.solid) {
     const { innerW, innerD } = cutoutInterior(params);

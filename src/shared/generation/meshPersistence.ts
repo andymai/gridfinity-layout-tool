@@ -96,6 +96,8 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin50`: a click lid's rails keep clear of a divider between wide compartments
+ * whose grid cells are too narrow for a wall of their own.
  * `bin49`: a fixed-size caption that does not fit at its size also shrinks as
  * one line, and breaks its lines again at each size, so it prints larger or
  * prints where it dropped.
@@ -192,7 +194,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin49';
+const BIN_MESH_REVISION = 'bin50';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for
