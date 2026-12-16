@@ -9,9 +9,10 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { connectEventStoreToBus, eventStore } from './eventStore';
-import { clearEventLog, eventLogGeneration, holdEventLog } from './eventDb';
+import { clearEventLog, holdEventLog } from './eventDb';
 import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
 import { eventBus } from '../bus/eventBus';
+import { _resetAppDataCleared, markAppDataCleared } from '@/core/storage/dataCleared';
 import type { DomainEvent } from '../events';
 import { eventId, correlationId, commandId } from '../types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
@@ -144,6 +145,7 @@ describe('an edit from before a wipe', () => {
   });
   afterEach(() => {
     disconnect();
+    _resetAppDataCleared();
     clearRetryQueue();
     vi.restoreAllMocks();
     vi.useRealTimers();
@@ -185,11 +187,7 @@ describe('an edit from before a wipe', () => {
     eventBus.publish(event);
     await vi.waitFor(() => expect(getPendingRetryCount()).toBe(1));
 
-    const generation = eventLogGeneration();
-    const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
-    otherTab.postMessage('cleared');
-    await vi.waitFor(() => expect(eventLogGeneration()).toBeGreaterThan(generation));
-    otherTab.close();
+    markAppDataCleared();
     vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
     await _processRetries();
 
@@ -198,24 +196,9 @@ describe('an edit from before a wipe', () => {
   });
 
   it('is not made in a tab that still shows what another tab wiped', async () => {
-    const generation = eventLogGeneration();
-    const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
-    otherTab.postMessage('cleared');
-    await vi.waitFor(() => expect(eventLogGeneration()).toBeGreaterThan(generation));
-    otherTab.close();
-
+    markAppDataCleared();
     await eventStore.append([makeEvent('evt_still_open')]);
     expect(await eventStore.count()).toBe(0);
-  });
-
-  it('is announced to the other tabs', async () => {
-    const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
-    const heard = new Promise((resolve) => {
-      otherTab.onmessage = resolve;
-    });
-    await clearEventLog();
-    await heard;
-    otherTab.close();
   });
 
   it('does not hold back the edits that follow', async () => {

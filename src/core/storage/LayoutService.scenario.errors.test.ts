@@ -19,6 +19,10 @@ vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
   saveLayout: vi.fn().mockResolvedValue(undefined),
+  saveLayoutAndIndex: vi.fn((key: string, layout: Layout, next: (stored: null) => unknown) => {
+    window.localStorage.setItem(key, JSON.stringify(layout));
+    return Promise.resolve(next(null));
+  }),
   loadLayout: vi.fn().mockResolvedValue(null),
   deleteLayout: vi.fn().mockResolvedValue(undefined),
   getAllLayoutIds: vi.fn().mockResolvedValue([]),

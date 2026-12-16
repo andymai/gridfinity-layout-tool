@@ -9,6 +9,7 @@ import {
   cutoutItemAdapter,
 } from '@/features/bin-designer/sync/cutoutLibraryAdapters';
 import { baseplateAdapter } from '@/features/baseplate/sync/baseplateAdapter';
+import { leaveWipedPages } from '@/core/storage/dataCleared';
 import { cancelClaims, runClaim, type AccountMismatchChoice } from '@/core/sync/claim';
 import { start, stop } from '@/core/sync/engine';
 import { endPulls } from '@/core/sync/poller';
@@ -104,9 +105,13 @@ export function SyncSessionMount() {
       // session sort-out is in flight (the engine's own forced-401
       // handler will flip to anonymous), and starting now would
       // immediately retrigger that path. Other terminal states
-      // ('merged' | 'discarded' | 'error') start the engine —
+      // ('merged' | 'error') start the engine —
       // 'error' relies on the engine's own retry/backoff to recover.
       if (cancelled || result.status === 'cancelled') return;
+      if (result.status === 'discarded') {
+        leaveWipedPages();
+        return;
+      }
       if (result.status !== 'unauthorized') start(adapters);
     });
     return () => {

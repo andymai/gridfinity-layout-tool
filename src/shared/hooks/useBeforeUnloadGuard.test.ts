@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { _resetAppDataCleared, markAppDataCleared } from '@/core/storage/dataCleared';
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard';
 
 function unloadIsBlocked(): boolean {
@@ -9,6 +10,8 @@ function unloadIsBlocked(): boolean {
 }
 
 describe('useBeforeUnloadGuard', () => {
+  afterEach(_resetAppDataCleared);
+
   it('does not block unload while inactive', () => {
     renderHook(() => useBeforeUnloadGuard(false));
     expect(unloadIsBlocked()).toBe(false);
@@ -29,6 +32,12 @@ describe('useBeforeUnloadGuard', () => {
     expect(unloadIsBlocked()).toBe(true);
 
     rerender({ active: false });
+    expect(unloadIsBlocked()).toBe(false);
+  });
+
+  it('lets a page go whose data was cleared', () => {
+    renderHook(() => useBeforeUnloadGuard(true));
+    markAppDataCleared();
     expect(unloadIsBlocked()).toBe(false);
   });
 

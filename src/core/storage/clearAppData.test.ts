@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearAllAppData } from './clearAppData';
-import { EVENTS_STORE, eventDb, isEventLogHeld } from '@/core/cqrs/store/eventDb';
+import { _resetAppDataCleared, followClearsInOtherTabs } from './dataCleared';
+import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
+import { eventStore } from '@/core/cqrs/store/eventStore';
+import { commandId, correlationId, eventId } from '@/core/cqrs/types';
+import { layoutId } from '@/core/types';
 
 const mockClearIndexedDB = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockPruneAnalyticsData = vi.hoisted(() => vi.fn());
@@ -24,6 +28,7 @@ vi.mock('@/shared/analytics/purposeInference', () => ({
 
 describe('clearAllAppData', () => {
   beforeEach(() => {
+    _resetAppDataCleared();
     mockClearIndexedDB.mockClear();
     mockPruneAnalyticsData.mockClear();
     mockClearEmailContact.mockClear();
@@ -129,7 +134,21 @@ describe('clearAllAppData', () => {
 
     it('keeps edits out of the log until the app reloads', async () => {
       await clearAllAppData();
-      expect(isEventLogHeld()).toBe(true);
+      await eventStore.append([
+        {
+          type: 'layout.renamed',
+          payload: { name: 'Edited after the clear' },
+          meta: {
+            id: eventId('evt_late'),
+            correlationId: correlationId('cor_late'),
+            commandId: commandId('cmd_late'),
+            timestamp: 1,
+            version: 1,
+            aggregateId: layoutId('layout_1'),
+          },
+        } as never,
+      ]);
+      expect(await logged()).toBe(0);
     });
 
     it('empties the log when the layout database fails', async () => {
@@ -150,6 +169,26 @@ describe('clearAllAppData', () => {
       expect(warn).toHaveBeenCalled();
       run.mockRestore();
       warn.mockRestore();
+    });
+  });
+
+  describe('other tabs', () => {
+    it.each([
+      ['leave their page once the data is gone', false, ['leave']],
+      ['keep their page when the layout database fails', true, []],
+    ])('%s', async (_title, fails, expected) => {
+      const heard: unknown[] = [];
+      const otherTab = new BroadcastChannel('gridfinity-data-cleared');
+      otherTab.onmessage = (event: MessageEvent) => heard.push(event.data);
+      const stop = followClearsInOtherTabs();
+      if (fails) mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+
+      await clearAllAppData().catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(heard).toEqual(expected);
+      stop();
+      otherTab.close();
     });
   });
 

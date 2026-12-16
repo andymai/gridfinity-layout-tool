@@ -22,9 +22,13 @@ import {
   BASEPLATE_EXPORT_DB_NAME,
   ASK_AI_HISTORY_DB_NAME,
   ASK_AI_SESSION_KEY_PREFIXES,
+  LAYOUT_KEY_PREFIX,
+  LIBRARY_STORAGE_KEY,
+  ACTIVE_ID_STORAGE_KEY,
 } from './storageKeys';
-import { markAppDataCleared } from './dataCleared';
-import { clearEventLogBestEffort, holdEventLog } from '@/core/cqrs/store/eventDb';
+import { clearSharedWithMe } from './SharedWithMeService';
+import { closeOtherTabsPages, markAppDataCleared } from './dataCleared';
+import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -38,6 +42,18 @@ function deleteDatabase(name: string): Promise<void> {
   });
 }
 
+function removeLocalStorageKeys(matches: (key: string) => boolean): void {
+  try {
+    // Keys are collected before removal because deleting during iteration skips entries.
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(
+      (key): key is string => key !== null && matches(key)
+    );
+    for (const key of keys) localStorage.removeItem(key);
+  } catch {
+    /* localStorage may be unavailable */
+  }
+}
+
 /** Keys that should be preserved during a full data clear. */
 const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
 
@@ -48,8 +64,6 @@ const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
 export async function clearAllAppData(): Promise<void> {
   // Sync operations first so they always complete regardless of IDB timing.
   markAppDataCleared();
-  // Never released: the app reloads once this settles.
-  holdEventLog();
 
   // Before the consent and analytics ID go: after that, nothing on this
   // device knows the PostHog person still holds the email.
@@ -58,18 +72,7 @@ export async function clearAllAppData(): Promise<void> {
 
   clearLabelSizesCache();
 
-  // Keys are collected before removal because deleting during iteration skips entries.
-  try {
-    const keysToRemove = Array.from({ length: localStorage.length }, (_, i) =>
-      localStorage.key(i)
-    ).filter((key): key is string => key !== null && !PRESERVED_KEYS.has(key));
-
-    for (const key of keysToRemove) {
-      localStorage.removeItem(key);
-    }
-  } catch {
-    /* localStorage may be unavailable */
-  }
+  removeLocalStorageKeys((key) => !PRESERVED_KEYS.has(key));
 
   // A reload keeps sessionStorage, so the open chat of this tab would come back.
   try {
@@ -92,5 +95,23 @@ export async function clearAllAppData(): Promise<void> {
   // The baseplate export byte cache lives in its own database — drop it whole.
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
+  await clearIndexedDB();
+  closeOtherTabsPages();
+}
+
+/**
+ * Removes the layouts, their history and everything kept about them. The next
+ * start makes a new library. It looks in localStorage when the database holds
+ * none, so an old copy there would come back.
+ */
+export async function clearStoredLayouts(): Promise<void> {
+  clearLabelSizesCache();
+  clearSharedWithMe();
+  removeLocalStorageKeys(
+    (key) =>
+      key.startsWith(LAYOUT_KEY_PREFIX) ||
+      key === LIBRARY_STORAGE_KEY ||
+      key === ACTIVE_ID_STORAGE_KEY
+  );
   await clearIndexedDB();
 }

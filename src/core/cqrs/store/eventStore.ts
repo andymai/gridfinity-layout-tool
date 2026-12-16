@@ -17,10 +17,10 @@ import {
   eventDb,
   eventLogGeneration,
   isEventLogHeld,
-  joinClearsChannel,
 } from './eventDb';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
 import { createLogger } from '@/core/logger';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 const MAX_EVENTS_PER_AGGREGATE = 10_000;
 
@@ -68,7 +68,7 @@ function eventsMatch(a: DomainEvent, b: DomainEvent): boolean {
 function createEventStore(): EventStore {
   return {
     async append(events) {
-      if (events.length === 0 || isEventLogHeld()) return;
+      if (events.length === 0 || isEventLogHeld() || isAppDataCleared()) return;
       const generation = eventLogGeneration();
 
       await eventDb.run(async (db) => {
@@ -219,9 +219,8 @@ const log = createLogger('EventStore');
  */
 export function connectEventStoreToBus(): () => void {
   setRetryEventStore(eventStore);
-  const leaveClearsChannel = joinClearsChannel();
 
-  const unsubscribe = eventBus.subscribeAll((event) => {
+  return eventBus.subscribeAll((event) => {
     const generation = eventLogGeneration();
     void (async () => {
       try {
@@ -251,8 +250,4 @@ export function connectEventStoreToBus(): () => void {
       }
     })();
   });
-  return () => {
-    unsubscribe();
-    leaveClearsChannel();
-  };
 }

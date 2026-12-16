@@ -24,8 +24,6 @@ export const eventDb = createDbAccessor({
 });
 
 let generation = 0;
-/** One object for both directions, because a channel does not hear itself. */
-let clearsChannel: BroadcastChannel | null = null;
 
 /**
  * Rises with each clear. An edit from an earlier generation must not be
@@ -56,35 +54,11 @@ export function holdEventLog(): () => void {
 }
 
 /**
- * Hears of a wipe in another tab. This tab still shows what was wiped, so its
- * retries and edits would fill the shared log again until it reloads.
- */
-export function joinClearsChannel(): () => void {
-  try {
-    const channel = new BroadcastChannel('gridfinity-event-log-cleared');
-    let release: (() => void) | null = null;
-    channel.onmessage = () => {
-      generation += 1;
-      release ??= holdEventLog();
-    };
-    clearsChannel = channel;
-    return () => {
-      channel.close();
-      release?.();
-      if (clearsChannel === channel) clearsChannel = null;
-    };
-  } catch {
-    return () => {};
-  }
-}
-
-/**
  * Empties the log, which holds every edit to every layout. The connection
  * stays open, so a delete of the database would wait for this tab to close.
  */
 export async function clearEventLog(): Promise<void> {
   generation += 1;
-  clearsChannel?.postMessage('cleared');
   await eventDb.run((db) => db.clear(EVENTS_STORE));
 }
 

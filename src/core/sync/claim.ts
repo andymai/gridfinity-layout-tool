@@ -1,10 +1,11 @@
-import { clearEventLogBestEffort, holdEventLog } from '@/core/cqrs/store/eventDb';
+import { holdEventLog } from '@/core/cqrs/store/eventDb';
 import { PAYLOAD_KEY } from './payloadKey';
 import { apiFetch } from './apiFetch';
 import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
+import { wipeLocal } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 const LAST_USER_KEY = 'gflt-last-signed-in-user';
@@ -201,11 +202,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       const releaseEventLog = holdEventLog();
       try {
         await guard.write(() => outboxClearAll());
-        // One write, so that a cancel during the wipe cannot leave the log.
-        await guard.write(async () => {
-          await wipeLocal(ctx.adapters, local);
-          await clearEventLogBestEffort();
-        });
+        await guard.write(() => wipeLocal(ctx.adapters));
       } finally {
         releaseEventLog();
       }
@@ -393,17 +390,6 @@ async function fetchEnvelope(kind: SyncKind, id: string): Promise<ItemFetchRespo
     return (await res.json()) as ItemFetchResponse;
   } catch {
     return null;
-  }
-}
-
-async function wipeLocal(
-  adapters: SyncAdapters,
-  local: Record<SyncKind, SyncableItem[]>
-): Promise<void> {
-  for (const kind of Object.keys(adapters) as SyncKind[]) {
-    for (const item of local[kind]) {
-      await adapters[kind].applyRemoteDelete(item.id, { keepOpen: true });
-    }
   }
 }
 

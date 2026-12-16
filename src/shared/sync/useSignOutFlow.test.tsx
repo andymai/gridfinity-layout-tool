@@ -1,0 +1,60 @@
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as DataCleared from '@/core/storage/dataCleared';
+
+vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
+  ...(await importOriginal<typeof DataCleared>()),
+  leaveWipedPages: vi.fn(),
+}));
+vi.mock('@/core/sync/signOut', () => ({ runSignOut: vi.fn() }));
+
+import { leaveWipedPages } from '@/core/storage/dataCleared';
+import { runSignOut } from '@/core/sync/signOut';
+import { useSignOutFlow } from './useSignOutFlow';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('useSignOutFlow', () => {
+  it('leaves the page that still shows the wiped layout, once the sign-out is done', async () => {
+    let finish: () => void = () => undefined;
+    vi.mocked(runSignOut).mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve({ status: 'wiped' });
+      })
+    );
+    const { result } = renderHook(() => useSignOutFlow());
+    const signingOut = result.current.signOut();
+    expect(leaveWipedPages).not.toHaveBeenCalled();
+
+    finish();
+    await signingOut;
+    expect(leaveWipedPages).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['kept', 'cancelled'] as const)('keeps the page when the data was %s', async (status) => {
+    vi.mocked(runSignOut).mockResolvedValue({ status });
+    const { result } = renderHook(() => useSignOutFlow());
+    await result.current.signOut();
+    expect(leaveWipedPages).not.toHaveBeenCalled();
+  });
+
+  it('passes the choice of the dialog on', async () => {
+    const choices: unknown[] = [];
+    vi.mocked(runSignOut).mockImplementation(async ({ promptKeepLocal }) => {
+      choices.push(await promptKeepLocal({ localCount: 2 }));
+      return { status: 'wiped' };
+    });
+    const { result } = renderHook(() => useSignOutFlow());
+    let signingOut = Promise.resolve();
+    act(() => {
+      signingOut = result.current.signOut();
+    });
+    render(<>{result.current.dialog}</>);
+    act(() => screen.getByRole('button', { name: 'Wipe & sign out' }).click());
+    await act(() => signingOut);
+    expect(choices).toEqual(['wipe']);
+    expect(result.current.dialog).toBeNull();
+  });
+});

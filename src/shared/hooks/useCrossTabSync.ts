@@ -10,6 +10,7 @@ import {
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSelectionStore } from '@/core/store/selection';
 import { loadLayoutAsync } from '@/core/storage';
+import { followClearsInOtherTabs } from '@/core/storage/dataCleared';
 import { listenForLibraryChanges } from '@/core/storage/librarySync';
 import { isRealLayoutId } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -57,6 +58,7 @@ export function useCrossTabSync() {
     // Another tab can save while this one boots, before it listens.
     catchUp();
     const cleanupLibraryChannel = listenForLibraryChanges(catchUp);
+    const stopFollowingClears = followClearsInOtherTabs();
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === LABS_STORAGE_KEY) {
@@ -119,6 +121,7 @@ export function useCrossTabSync() {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       cleanupLibraryChannel();
+      stopFollowingClears();
       stopNotingOpens();
     };
   }, []);

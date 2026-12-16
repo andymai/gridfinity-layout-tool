@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 /**
  * Asks before the tab closes or reloads while `active` is true. The listener
@@ -10,6 +11,8 @@ export function useBeforeUnloadGuard(active: boolean): void {
     if (!active) return;
 
     const guard = (event: BeforeUnloadEvent): void => {
+      // What the page holds was cleared, so there is nothing to lose.
+      if (isAppDataCleared()) return;
       event.preventDefault();
     };
 

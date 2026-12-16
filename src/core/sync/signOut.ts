@@ -4,8 +4,9 @@ import { clearAll as clearOutbox } from './outbox';
 import { holdPulls, resetPullState } from './poller';
 import { cancelClaims, clearLastSignedInUserId } from './claim';
 import { countLocalItems } from './localItems';
-import type { SyncAdapters, SyncKind } from './adapters/types';
-import { clearEventLogBestEffort, holdEventLog } from '@/core/cqrs/store/eventDb';
+import { wipeLocal } from './wipeLocal';
+import type { SyncAdapters } from './adapters/types';
+import { holdEventLog } from '@/core/cqrs/store/eventDb';
 
 const FLUSH_TIMEOUT_MS = 5_000;
 
@@ -54,7 +55,6 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       // safety order as claim.ts's discard path.
       await clearOutbox();
       await wipeLocal(ctx.adapters);
-      await clearEventLogBestEffort();
       clearLastSignedInUserId();
     } else {
       // Keep path: give in-flight pushes 5s to land before the cookie
@@ -91,15 +91,6 @@ async function flushOutboxBestEffort(): Promise<void> {
     ]);
   } catch {
     /* swallow — see comment above */
-  }
-}
-
-async function wipeLocal(adapters: SyncAdapters): Promise<void> {
-  for (const kind of Object.keys(adapters) as SyncKind[]) {
-    const adapter = adapters[kind];
-    for (const item of await adapter.list()) {
-      await adapter.applyRemoteDelete(item.id, { keepOpen: true });
-    }
   }
 }
 

@@ -419,6 +419,32 @@ async function persistNewLayoutAsync(
   }
 }
 
+/**
+ * Stores the starting layout, unless another tab that starts at the same time
+ * stored one first. Two tabs with a library each would overwrite one another,
+ * and the tab that lost could not save its layout. Resolves to the library that
+ * storage holds.
+ */
+async function storeStartingLibrary(
+  layoutId: string,
+  layout: Layout,
+  library: LayoutLibrary
+): Promise<LayoutLibrary> {
+  const written = await tryCatchAsync(
+    () =>
+      indexedDB.saveLayoutAndIndex(getLayoutStorageKey(layoutId), layout, (stored) =>
+        stored && validateLibraryStructure(stored) ? null : library
+      ),
+    (error): StorageError => storageUnavailable('indexedDB', error)
+  );
+  if (isErr(written)) {
+    throw new Error(`Failed to persist layout ${layoutId} during initialization`);
+  }
+  if (!written.value) return (await loadLibraryAsync()) ?? library;
+  notifyLibraryChanged();
+  return library;
+}
+
 let seededThisLoad = false;
 
 /**
@@ -486,9 +512,9 @@ export async function initializeLayoutLibrary(): Promise<{
       bins: [],
     };
 
-    library = createLibraryWithLayout(layoutId, defaultLayout);
-    await persistNewLayoutAsync(layoutId, defaultLayout, library);
-    seededThisLoad = true;
+    const starting = createLibraryWithLayout(layoutId, defaultLayout);
+    library = await storeStartingLibrary(layoutId, defaultLayout, starting);
+    seededThisLoad = library === starting;
   }
 
   // Load active layout from IndexedDB, then localStorage fallback

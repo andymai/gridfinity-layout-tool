@@ -13,6 +13,7 @@ import {
 } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
+  clearStoredLayouts,
   createLayoutEntry,
   loadLayoutAsync,
   loadLibraryAsync,
@@ -20,7 +21,8 @@ import {
   restoreSnapshot,
   saveLayoutWithMetadata,
 } from '@/core/storage';
-import { clearAllData } from '@/core/storage/backends/indexedDB';
+import { clearAllData, getAllLayoutIds } from '@/core/storage/backends/indexedDB';
+import { _resetAppDataCleared, isAppDataCleared } from '@/core/storage/dataCleared';
 import { createDefaultLayout } from '@/core/constants';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { expectOk, resetAllStores } from '@/test/testUtils';
@@ -72,6 +74,7 @@ async function otherTabSaves(id: LayoutId, edit: (layout: Layout) => Layout): Pr
 describe('useAutoSave beside another tab on the same layout', () => {
   beforeEach(async () => {
     resetAllStores();
+    _resetAppDataCleared();
     await clearAllData();
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'requestIdleCallback', 'cancelIdleCallback'],
@@ -136,6 +139,27 @@ describe('useAutoSave beside another tab on the same layout', () => {
     await settle(() => autosave.result.current);
     expect(autosave.result.current).not.toBe('error');
   });
+  it('writes nothing back after another tab wiped the device', async () => {
+    await openSeeded('Drawer');
+    const autosave = renderHook(() => useAutoSave());
+    renderHook(() => useCrossTabSync());
+    await settle(() => autosave.result.current);
+
+    await clearStoredLayouts();
+    const otherTab = new BroadcastChannel('gridfinity-data-cleared');
+    otherTab.postMessage('cleared');
+    await vi.waitFor(() => expect(isAppDataCleared()).toBe(true));
+    otherTab.close();
+    act(() => {
+      layoutCommands.setName('Edited after the wipe');
+    });
+    await settle(() => autosave.result.current);
+
+    expect(await getAllLayoutIds()).toEqual([]);
+    expect(await loadLibraryAsync()).toBeNull();
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
   it('keeps a closed copy aside when a catch-up moved the library past it before the save', async () => {
     const id = await openSeeded('Drawer');
     const autosave = renderHook(() => useAutoSave());

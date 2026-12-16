@@ -10,6 +10,10 @@ vi.mock('@/features/bin-designer/sync/cutoutLibraryAdapters', () => ({
   cutoutFolderAdapter: {},
 }));
 vi.mock('@/features/baseplate/sync/baseplateAdapter', () => ({ baseplateAdapter: {} }));
+vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
+  ...(await importOriginal<typeof DataCleared>()),
+  leaveWipedPages: vi.fn(),
+}));
 vi.mock('@/core/sync/claim', () => ({ runClaim: vi.fn(), cancelClaims: vi.fn() }));
 vi.mock('@/core/sync/engine', () => ({ start: vi.fn(), stop: vi.fn() }));
 vi.mock('@/core/sync/poller', () => ({ endPulls: vi.fn(() => Promise.resolve()) }));
@@ -27,6 +31,8 @@ vi.mock('@/shared/generation/meshCloud', () => ({
   endMeshCloudSession: vi.fn(),
 }));
 
+import { leaveWipedPages } from '@/core/storage/dataCleared';
+import type * as DataCleared from '@/core/storage/dataCleared';
 import { cancelClaims, runClaim, type ClaimResult } from '@/core/sync/claim';
 import { start, stop } from '@/core/sync/engine';
 import { endPulls } from '@/core/sync/poller';
@@ -90,6 +96,15 @@ describe('SyncSessionMount', () => {
 
     expect(endMeshCloudSession).toHaveBeenCalledTimes(1);
     expect(cancelClaims).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('leaves the page that still shows the discarded layout, and syncs after the restart', async () => {
+    const settleClaim = claimSettlingLater();
+    render(<SyncSessionMount />);
+    await act(async () => settleClaim({ status: 'discarded' }));
+
+    expect(leaveWipedPages).toHaveBeenCalledTimes(1);
     expect(start).not.toHaveBeenCalled();
   });
 
