@@ -16,6 +16,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - We collect **anonymous analytics** to improve the app (you can opt out)
 - When analytics is on, the **docs** count page views in PostHog with the same ID as the app
 - Our server sends its **error logs** to PostHog, without your account ID
+- When you connect an **AI assistant**, our server counts its requests in PostHog, and the assistant can send us a written report about a problem or a missing feature
 - When you support the project on **Ko-fi**, our server sends PostHog the amount, currency and whether it was a subscription payment, without your name, email or message
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
@@ -50,6 +51,12 @@ Ask AI can read your saved layouts, your bin designs and your printer settings, 
 If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The server takes the ID of a layout or a design out of each tool input. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
+
+### AI Assistants
+
+You can connect an AI assistant, such as Claude, to our MCP server. Your chat stays with the company that runs the assistant. For each request from the assistant, our server sends PostHog a usage event: the tool name, whether it worked, the time it took, the name of the assistant's software, the AI model when the assistant names it, and the names of the inputs but not their values.
+
+The assistant can also send us a report with the `send_feedback` tool, for example about a missing feature. The assistant writes the report, and its text goes to PostHog. We ask the assistant to leave out personal details, and our server removes the email addresses, phone numbers and network addresses that it finds in the text. A report can still quote your request. The analytics setting doesn't affect these events, because our server can't see that setting.
 
 ### Page View Counts
 
@@ -209,6 +216,7 @@ You can:
 - **Analytics:** Retained by PostHog per their data retention policy
 - **Docs page views:** Retained by PostHog per their data retention policy, like the rest of the analytics
 - **Server error logs:** 14 days, then PostHog deletes them
+- **AI assistant usage events and reports:** Retained by PostHog per their data retention policy
 - **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
