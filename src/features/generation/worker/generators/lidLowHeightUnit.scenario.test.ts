@@ -1,0 +1,101 @@
+/**
+ * Lids and tray bases under a height unit that is shorter than the stacking lip
+ * needs. Their lip pocket then opens into the plate, and the loft that cuts it
+ * turns inside out: the part loses its volume, or a tray base loses its bin.
+ */
+// @vitest-environment node
+import { beforeAll, describe, expect, it } from 'vitest';
+import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import { lidZOffset, worstSeatInterference } from './__kernel-tests__/lidSeating';
+import { assertWatertight, boundingBox, meshVolume } from './__kernel-tests__/meshAssertions';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { assembledHeight } from '@/shared/printSettings/assembledHeight';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import type { BinParams, LidAttachment, TrayAttachment } from '@/shared/types/bin';
+
+beforeAll(async () => {
+  await initBrepjs();
+}, 180_000);
+
+const LOW_UNITS = [3, 4, 5, 5.5];
+
+function liddedBin(heightUnitMm: number, attachment: LidAttachment): BinParams {
+  return {
+    ...DEFAULT_BIN_PARAMS,
+    width: 2,
+    depth: 2,
+    height: 8,
+    heightUnitMm,
+    base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment },
+  };
+}
+
+async function matedPair(params: BinParams) {
+  const { generateLid } = await import('./lidOrchestrator');
+  const bin = getGenerateBin()(params, undefined, false);
+  const lid = generateLid(params);
+  if (!lid) throw new Error('expected the lid to build');
+  return { bin, lid, dz: lidZOffset(params) };
+}
+
+describe.each<LidAttachment>(['friction', 'clickRails', 'magnetic', 'hinge'])(
+  'a %s lid',
+  (attachment) => {
+    it.each(LOW_UNITS)(
+      'is whole, and seats as it does at 7 mm, under a %s mm unit',
+      async (heightUnitMm) => {
+        const stock = await matedPair(liddedBin(7, attachment));
+        const low = await matedPair(liddedBin(heightUnitMm, attachment));
+
+        assertWatertight(low.lid, `${attachment} lid`);
+        const plateMm3 = 80 * 80 * 0.8;
+        expect(meshVolume(low.lid)).toBeGreaterThan(plateMm3);
+        expect(meshVolume(low.lid)).toBeLessThan(meshVolume(stock.lid) * 1.1);
+        const top = (mesh: typeof low.lid) => boundingBox(mesh.vertices).maxZ;
+        expect(top(low.lid)).toBeCloseTo(top(stock.lid), 2);
+        expect(worstSeatInterference(low.bin, low.lid, low.dz).mm).toBeLessThan(
+          worstSeatInterference(stock.bin, stock.lid, stock.dz).mm + 0.05
+        );
+      },
+      120_000
+    );
+  }
+);
+
+describe.each([
+  ['raised', false],
+  ['nesting', true],
+] as const)('a %s tray base', (_name, floorAtBed) => {
+  it.each(
+    LOW_UNITS.flatMap((unit) =>
+      (['friction', 'clickRails', 'magnetic'] as const).map(
+        (attachment): [number, TrayAttachment] => [unit, attachment]
+      )
+    )
+  )(
+    'keeps its bin under a %s mm unit with %s',
+    (heightUnitMm, attachment) => {
+      const params: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        depth: 2,
+        height: 6,
+        heightUnitMm,
+        base: {
+          ...DEFAULT_BIN_PARAMS.base,
+          style: 'lid',
+          stackingLip: true,
+          trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment, floorAtBed },
+        },
+        lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: false },
+      };
+      const mesh = getGenerateBin()(params, undefined, true);
+      assertWatertight(mesh, `${attachment} tray`);
+      const { minZ, maxZ } = boundingBox(mesh.vertices);
+      expect(minZ).toBeCloseTo(0, 2);
+      expect(maxZ).toBeCloseTo(assembledHeight(params).totalMm, 1);
+    },
+    120_000
+  );
+});

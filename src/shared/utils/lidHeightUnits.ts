@@ -30,8 +30,8 @@ function topAtMm(params: AssembledHeightSource, extraHeightMm: number): number {
 /**
  * The whole-unit lid heights the extra-height knob can reach, or null when no
  * lid seats on the rim. The low end is the stock lid rounded up: a thick plate
- * under a stack grid already stands more than one unit tall. Under a short
- * height unit the stock lid can sit below the rim, so its rise may be negative.
+ * under a stack grid already stands more than one unit tall, and under a short
+ * height unit so does the least depth of any lid.
  */
 export function lidHeightUnitRange(params: AssembledHeightSource): LidUnitRange | null {
   const unit = params.heightUnitMm;
@@ -47,10 +47,10 @@ export function lidHeightUnitRange(params: AssembledHeightSource): LidUnitRange 
 
 /**
  * The smallest `extraHeightMm` that lifts the lid's top `units` height units
- * above the rim. The top climbs one-for-one with the knob, except on a hinged
- * lid under a height unit shorter than 7 mm, where the plate floor thickens in
- * steps as the knob rises. No knob value lands exactly across a step, so this
- * takes the one just over it.
+ * above the rim. The top climbs one-for-one with the knob, except under a short
+ * height unit: the knob then moves nothing until it passes the least depth of a
+ * lid, and the plate of a hinged lid thickens in steps. No knob value lands
+ * exactly across a step, so this takes the one just over it.
  */
 export function extraHeightForLidUnits(params: AssembledHeightSource, units: number): number {
   const target = units * params.heightUnitMm;

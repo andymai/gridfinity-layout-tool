@@ -47,9 +47,61 @@ import {
   hasLidGrip,
   hasBinLipDip,
   lidGripModeAllowed,
+  builtExtraHeightMm,
+  lidAnchorZ,
+  lidRetentionInterfaceZ,
+  lidWallBottomZ,
+  resolveLidCavityExtraMm,
   type LidConfig,
 } from './lid';
 import type { LidGripConfig } from './lid';
+
+describe('a lid under a short height unit', () => {
+  const lidded = (heightUnitMm: number, lid: Partial<LidConfig> = {}): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    heightUnitMm,
+    lid: { ...DEFAULT_LID_CONFIG, enabled: true, ...lid },
+  });
+  const lipPeakZ = (p: BinParams): number =>
+    lidAnchorZ(p.heightUnitMm, LID_FIT_CLEARANCE, resolveLidCavityExtraMm(p)) +
+    Math.SQRT2 * resolveLidMateRelief(p);
+
+  it.each(['friction', 'clickRails', 'magnetic', 'hinge'] as const)(
+    'keeps the lip of the bin below the plate of a %s lid',
+    (attachment) => {
+      for (let unit = 3; unit <= 20; unit += 0.5) {
+        for (const topThicknessMm of [0.8, 3]) {
+          const p = lidded(unit, { attachment, topThicknessMm });
+          expect(lipPeakZ(p)).toBeLessThanOrEqual(-resolveLidPlateThickness(p) + 1e-9);
+        }
+      }
+    }
+  );
+
+  it('adds depth only where the unit and the extra height give too little', () => {
+    expect(builtExtraHeightMm(lidded(7))).toBe(0);
+    expect(builtExtraHeightMm(lidded(6))).toBe(0);
+    expect(builtExtraHeightMm(lidded(3, { extraHeightMm: 10 }))).toBe(10);
+    expect(3 + builtExtraHeightMm(lidded(3, { extraHeightMm: 1 }))).toBeCloseTo(
+      4 + builtExtraHeightMm(lidded(4)),
+      9
+    );
+  });
+
+  it('leaves a sliding lid alone, which takes no lip', () => {
+    expect(resolveLidCavityExtraMm(lidded(3, { attachment: 'slide' }))).toBe(0);
+  });
+
+  it('ends the magnet bosses on the skirt, not below it', () => {
+    for (let unit = 3; unit <= 7; unit += 0.5) {
+      const extra = resolveLidCavityExtraMm(lidded(unit, { attachment: 'magnetic' }));
+      const { depth } = DEFAULT_LID_CONFIG.retentionMagnet;
+      expect(lidRetentionInterfaceZ(unit, extra, depth)).toBe(
+        lidWallBottomZ(unit, LID_FIT_CLEARANCE, extra)
+      );
+    }
+  });
+});
 
 describe('DEFAULT_LID_CONFIG', () => {
   it('is disabled by default', () => {

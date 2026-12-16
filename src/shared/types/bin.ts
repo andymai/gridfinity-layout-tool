@@ -261,6 +261,7 @@ export {
   hasLidGrip,
   lidHasFill,
   lidFillBottomZ,
+  LID_MAGNET_DEPTH_MAX_MM,
   hasBinLipDip,
   binDipSplitsRails,
   lidGripModeAllowed,

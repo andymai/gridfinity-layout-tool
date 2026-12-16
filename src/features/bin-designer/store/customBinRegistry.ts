@@ -115,9 +115,11 @@ export interface CustomBinRef {
   /** A lid on the rim, whose height does not follow the unit evenly. */
   readonly seatedLid?: SeatedLidFacts;
   /**
-   * The magnet depth of a nesting base that holds magnets. Its skirt does not
-   * follow the unit evenly, so {@link riseHeightUnits} leaves it out.
+   * The extra height of a tray base. The skirt under it does not follow the unit
+   * evenly, so {@link riseHeightUnits} leaves it out.
    */
+  readonly trayExtraHeightMm?: number;
+  /** The magnet depth of a nesting base that holds magnets. Its skirt holds them. */
   readonly nestingMagnetMm?: number;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
@@ -236,11 +238,17 @@ function seatedLidFacts(params: AssembledHeightSource): SeatedLidFacts {
   };
 }
 
-function nestingMagnetMm(params: AssembledHeightSource): number | undefined {
-  if (params.base.style !== 'lid' || isPartialMask(params.cellMask)) return undefined;
+function traySkirtFacts(
+  params: AssembledHeightSource
+): Pick<CustomBinRef, 'trayExtraHeightMm' | 'nestingMagnetMm'> {
+  if (params.base.style !== 'lid') return {};
   const tray = resolveTrayBottomConfig(params.base.trayBottom, params.lid.retentionMagnet);
-  if (!tray.floorAtBed || tray.attachment !== 'magnetic') return undefined;
-  return tray.retentionMagnet.depth;
+  const magnets =
+    tray.floorAtBed && tray.attachment === 'magnetic' && !isPartialMask(params.cellMask);
+  return {
+    trayExtraHeightMm: tray.extraHeightMm,
+    ...(magnets ? { nestingMagnetMm: tray.retentionMagnet.depth } : {}),
+  };
 }
 
 /** What a linked bin adds to the drawer's height. */
@@ -252,6 +260,7 @@ export function registryHeightFields(
   | 'lowProfileRiseDeltaMm'
   | 'riseHeightUnits'
   | 'seatedLid'
+  | 'trayExtraHeightMm'
   | 'nestingMagnetMm'
   | 'socketless'
   | 'hasLip'
@@ -261,9 +270,8 @@ export function registryHeightFields(
   // A bin with a lid has no pull tab, so without its lid it must not gain one.
   const body = { ...standard, lid: { ...standard.lid, enabled: false }, pullTab: undefined };
   const open = hasSeatedLid(standard) ? body : standard;
-  const magnetMm = nestingMagnetMm(standard);
   const measured =
-    magnetMm === undefined ? open : { ...open, base: { ...open.base, style: 'flat' as const } };
+    open.base.style === 'lid' ? { ...open, base: { ...open.base, style: 'flat' as const } } : open;
   const taller = { ...measured, heightUnitMm: params.heightUnitMm + 1 };
   const growthMm = assembledHeight(taller).totalMm - assembledHeight(measured).totalMm;
   const riseHeightUnits = Math.round(growthMm * 1e6) / 1e6;
@@ -276,7 +284,7 @@ export function registryHeightFields(
     ...(Math.abs(rise - lowRise) > 1e-6 ? { lowProfileRiseDeltaMm: rise - lowRise } : {}),
     ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
     ...(hasSeatedLid(standard) ? { seatedLid: seatedLidFacts(standard) } : {}),
-    ...(magnetMm !== undefined ? { nestingMagnetMm: magnetMm } : {}),
+    ...traySkirtFacts(standard),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -474,6 +482,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     lowProfileRiseDeltaMm,
     riseHeightUnits,
     seatedLid,
+    trayExtraHeightMm,
     nestingMagnetMm,
     socketless,
     hasLip,
@@ -527,6 +536,9 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       ? { lowProfileRiseDeltaMm }
       : {}),
     ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
+    ...(typeof trayExtraHeightMm === 'number' && trayExtraHeightMm >= 0
+      ? { trayExtraHeightMm }
+      : {}),
     ...(typeof nestingMagnetMm === 'number' && nestingMagnetMm > 0 ? { nestingMagnetMm } : {}),
     ...(() => {
       const facts = parseSeatedLid(seatedLid);

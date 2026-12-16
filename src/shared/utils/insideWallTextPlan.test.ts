@@ -4,7 +4,17 @@ import { insideWallBounds, insideWallSegments, insideWallTextBlock } from './ins
 import { insideWallObstacles } from './insideWallObstacles';
 import type { InsideWallDims } from './insideWallObstacles';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import {
+  LID_FIT_CLEARANCE,
+  LID_MAGNET_DEPTH_MAX_MM,
+  lidAnchorZ,
+  lidFillBottomZ,
+  resolveLidCavityExtraMm,
+} from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { LID_KEEPOUT_CLEARANCE } from '@/shared/constants/lidKeepout';
+import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 import { resolveBinFloorMm, resolveCompartmentDividerHeight } from './slotMath';
 import { planHingeLid } from './hingeLidPlan';
 
@@ -84,18 +94,25 @@ describe('insideWallBounds', () => {
     expect(insideWallBounds(p, DIMS, other)?.maxZ).toBeCloseTo(DIMS.wallHeight - 2.6, 6);
   });
 
-  it("drops below a lid fill plug seated deeper than the lip's support", () => {
-    const p = params({
-      heightUnitMm: 3,
-      lid: {
-        ...DEFAULT_BIN_PARAMS.lid,
-        enabled: true,
-        attachment: 'magnetic',
-        fill: true,
-        retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, depth: 6 },
-      },
-    });
-    expect(insideWallBounds(p, DIMS, 'back')?.maxZ).toBeLessThan(DIMS.wallHeight - 4.5);
+  it("needs no room for a lid's fill plug, which ends above the lip's support", () => {
+    for (let heightUnitMm = 3; heightUnitMm <= 20; heightUnitMm += 0.5) {
+      const p = params({
+        heightUnitMm,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'magnetic',
+          fill: true,
+          retentionMagnet: {
+            ...DEFAULT_BIN_PARAMS.lid.retentionMagnet,
+            depth: LID_MAGNET_DEPTH_MAX_MM,
+          },
+        },
+      });
+      const anchor = lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, resolveLidCavityExtraMm(p));
+      const belowWallTop = anchor - (lidFillBottomZ(p) ?? 0) - GRIDFINITY_SPEC.LIP_HEIGHT;
+      expect(belowWallTop + LID_KEEPOUT_CLEARANCE).toBeLessThan(lipSupportDepthMm(p.wallThickness));
+    }
   });
 
   it('ignores a saved fillet radius on a body that builds no fillet', () => {

@@ -25,6 +25,7 @@ export interface SavedRise {
   readonly lowProfileRiseDeltaMm?: number;
   readonly riseHeightUnits?: number;
   readonly seatedLid?: SeatedLidFacts;
+  readonly trayExtraHeightMm?: number;
   readonly nestingMagnetMm?: number;
   readonly slant?: Pick<DesignSlantFacts, 'heightUnitMm'>;
 }
@@ -59,8 +60,11 @@ function lidAboveRimMm(source: AssembledHeightSource): number {
   return assembledHeight(source).totalMm - assembledHeight(open).totalMm;
 }
 
-function nestingSkirtMm(magnetMm: number, heightUnitMm: number): number {
+function traySkirtMm(ref: SavedRise, heightUnitMm: number): number {
+  const { trayExtraHeightMm, nestingMagnetMm } = ref;
+  if (trayExtraHeightMm === undefined && nestingMagnetMm === undefined) return 0;
   const { retentionMagnet } = DEFAULT_LID_CONFIG;
+  const nested = nestingMagnetMm !== undefined;
   return assembledHeight({
     height: 0,
     heightUnitMm,
@@ -69,18 +73,26 @@ function nestingSkirtMm(magnetMm: number, heightUnitMm: number): number {
       style: 'lid',
       stackingLip: false,
       magnetDepth: 0,
-      trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', floorAtBed: true },
+      trayBottom: {
+        ...DEFAULT_TRAY_BOTTOM,
+        attachment: nested ? 'magnetic' : 'friction',
+        floorAtBed: nested,
+        extraHeightMm: trayExtraHeightMm ?? 0,
+      },
     },
-    lid: { ...DEFAULT_LID_CONFIG, retentionMagnet: { ...retentionMagnet, depth: magnetMm } },
+    lid: {
+      ...DEFAULT_LID_CONFIG,
+      retentionMagnet: { ...retentionMagnet, depth: nestingMagnetMm ?? retentionMagnet.depth },
+    },
   }).totalMm;
 }
 
 /**
  * How far a placed design stands above what it lands on, in mm, or undefined
  * for an entry with no rise. Saved in the design's own height unit, and printed
- * in the layout's. The body grows evenly with the unit. A lid does not: it can
- * sink below the rim, and a hinged one thickens in steps. Nor does the skirt of
- * a nesting base with magnets, which is never shallower than their pockets.
+ * in the layout's. The body grows evenly with the unit. A lid and the skirt of a
+ * tray base do not: both have a least depth, which magnets can raise, and a
+ * hinged lid thickens in steps.
  */
 export function linkedRiseMm(
   ref: SavedRise,
@@ -90,11 +102,7 @@ export function linkedRiseMm(
   const savedUnitMm = ref.slant?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
   const low = layout.lowProfileBase === true;
   const grownMm = (ref.riseHeightUnits ?? ref.height) * (layout.heightUnitMm - savedUnitMm);
-  const skirtGrownMm =
-    ref.nestingMagnetMm === undefined
-      ? 0
-      : nestingSkirtMm(ref.nestingMagnetMm, layout.heightUnitMm) -
-        nestingSkirtMm(ref.nestingMagnetMm, savedUnitMm);
+  const skirtGrownMm = traySkirtMm(ref, layout.heightUnitMm) - traySkirtMm(ref, savedUnitMm);
   const riseMm =
     ref.assembledRiseMm + grownMm + skirtGrownMm - (low ? (ref.lowProfileRiseDeltaMm ?? 0) : 0);
   if (ref.seatedLid === undefined) return riseMm;

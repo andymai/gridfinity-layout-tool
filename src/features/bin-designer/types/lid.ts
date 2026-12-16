@@ -829,7 +829,7 @@ export type HingeAxisSource = Pick<LidGeometrySource, 'heightUnitMm'> & {
 export function hingeAxisAboveLipTopMm(params: HingeAxisSource): number {
   return (
     -LID_TOP_THICKNESS_BASE -
-    lidAnchorZ(params.heightUnitMm, LID_FIT_CLEARANCE, params.lid.extraHeightMm)
+    lidAnchorZ(params.heightUnitMm, LID_FIT_CLEARANCE, builtExtraHeightMm(params))
   );
 }
 
@@ -907,8 +907,16 @@ export function resolveLidTrayBreakdown(params: LidGeometrySource): {
 }
 
 /**
+ * The extra height (mm) a lid is built with: the knob's, or more where a short
+ * height unit leaves the skirt no room to take the stacking lip under the plate.
+ */
+export function builtExtraHeightMm(params: HingeAxisSource): number {
+  return Math.max(params.lid.extraHeightMm, LID_MIN_DEPTH_MM - params.heightUnitMm);
+}
+
+/**
  * Total cavity depth (mm) added below the standard one-grid-unit lid — the
- * `extraHeightMm` knob PLUS however much the floor plate grew past its 0.8mm
+ * {@link builtExtraHeightMm} PLUS however much the floor plate grew past its 0.8mm
  * baseline. Feeds `lidAnchorZ`/`lidWallBottomZ` everywhere.
  *
  * Why the plate growth belongs here: the floor is built downward from the top
@@ -925,7 +933,7 @@ export function resolveLidCavityExtraMm(params: LidGeometrySource): number {
   // plane for a joint this lid does not have, and `tallLidShortBin` would warn
   // about a lever arm that is not there.
   if (isSlideLid(params.lid)) return 0;
-  return params.lid.extraHeightMm + (resolveLidPlateThickness(params) - LID_TOP_THICKNESS_BASE);
+  return builtExtraHeightMm(params) + (resolveLidPlateThickness(params) - LID_TOP_THICKNESS_BASE);
 }
 
 /** Wall sides that can carry a click rail. Same axis convention as the bin. */
@@ -1409,6 +1417,19 @@ export const DEFAULT_LID_CONFIG: LidConfig = {
 export const LID_EXTRA_HEIGHT = 0.2;
 
 /**
+ * The least height unit plus extra height (mm) that holds a lid together: the
+ * lip's peak then stays below the plate, also once a plug with the stock relief
+ * has settled.
+ * One value for every attachment, so a placed design's height does not depend
+ * on one that its registry entry does not record.
+ */
+export const LID_MIN_DEPTH_MM =
+  GRIDFINITY_SPEC.LIP_HEIGHT -
+  LID_EXTRA_HEIGHT +
+  LID_TOP_THICKNESS_BASE +
+  Math.SQRT2 * (2 * LID_FIT_CLEARANCE + LID_SNAP_PLUG_CLEARANCE);
+
+/**
  * Anchor Z in lid-local coords — where the lid's mating cavity opens up to
  * receive the bin's stacking lip when the lid is snapped on.
  *
@@ -1715,7 +1736,9 @@ export const LID_CLICK_RAIL_BAND_BELOW_WALL_TOP =
  * 1. The pocket must fit under the floor plate — {@link LID_TOP_THICKNESS_BASE}
  *    of ceiling plus the magnet's own depth. The boss hangs from the cavity
  *    BOTTOM, so `extraCavityMm` lengthens the pillar rather than lifting the
- *    magnet, and a deeper lid still meets the same bin.
+ *    magnet, and a deeper lid still meets the same bin. The part of it that only
+ *    makes up for a short height unit does not count: it would push the boss
+ *    past the skirt.
  * 2. `lidWallBottomZ` — the bottom of the part's own mating skirt. The bin's pad
  *    is not a free-standing post: it welds into the interior walls, so its
  *    footprint reaches back OUT under that skirt ({@link LID_MAGNET_LIP_CLEARANCE}
@@ -1742,7 +1765,8 @@ export function lidRetentionInterfaceZ(
   extraCavityMm: number,
   magnetDepth: number
 ): number {
-  const pocketFitZ = -(LID_TOP_THICKNESS_BASE + magnetDepth) - extraCavityMm;
+  const addedMm = extraCavityMm - Math.max(0, LID_MIN_DEPTH_MM - heightUnitMm);
+  const pocketFitZ = -(LID_TOP_THICKNESS_BASE + magnetDepth) - Math.max(0, addedMm);
   const skirtBottomZ = lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, extraCavityMm);
   return Math.min(pocketFitZ, skirtBottomZ);
 }

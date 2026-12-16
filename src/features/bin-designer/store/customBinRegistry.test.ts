@@ -459,6 +459,31 @@ describe('customBinRegistry', () => {
       }
     });
 
+    it('round-trips the skirt of a tray base through storage', () => {
+      const tray = { trayExtraHeightMm: 0, nestingMagnetMm: 2 };
+      localStorage.setItem(
+        'gridfinity-custom-bins-v1',
+        JSON.stringify([{ ...makeRef('d1'), assembledRiseMm: 30, ...tray }])
+      );
+      expect(loadRegistry()[0]).toMatchObject(tray);
+    });
+
+    it('reads a nesting base that was saved with only its magnet depth', () => {
+      const nesting = registryHeightFields({
+        ...DEFAULT_BIN_PARAMS,
+        base: {
+          ...DEFAULT_BIN_PARAMS.base,
+          style: 'lid',
+          trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', floorAtBed: true },
+        },
+      });
+      const ref = { ...makeRef('d1'), height: DEFAULT_BIN_PARAMS.height, ...nesting };
+      const layout = { heightUnitMm: 4 };
+      expect(linkedRiseMm({ ...ref, trayExtraHeightMm: undefined }, layout)).toBe(
+        linkedRiseMm(ref, layout)
+      );
+    });
+
     it('round-trips the low-profile delta through storage', () => {
       localStorage.setItem(
         'gridfinity-custom-bins-v1',
