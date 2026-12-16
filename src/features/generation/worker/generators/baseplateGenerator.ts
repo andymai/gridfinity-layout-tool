@@ -420,10 +420,8 @@ export function buildBaseplateSolid(
   const pocketMaskHash = pocketDecisions ? hashPocketDecisions(pocketDecisions) : undefined;
 
   // Cached separately so that toggling magnets or connectors doesn't redo the
-  // pocket boolean cuts. Corner rounding is applied post-cache, but it is NOT
-  // independent of the cached slab when screws are on: radii move the per-cell
-  // screw-floor decision, which is why they join the key above.
-  const spKey = slabPocketsCacheKey(params, forExport, pocketMaskHash);
+  // pocket boolean cuts.
+  const spKey = slabPocketsCacheKey(params, forExport, screwHoles, pocketMaskHash);
   const cachedSlab = slabWithPocketsCache.get(spKey);
   let baseplate: Shape3D;
 
@@ -433,9 +431,7 @@ export function buildBaseplateSolid(
   } else {
     // Build solid slab with RECTANGULAR profile for caching; corner rounding
     // is applied as a post-cache step so a radius-only edit avoids the pocket
-    // re-cuts. With screws ON the pockets are NOT radius-independent — radii
-    // flip margin anchors to floor sites, changing which cells keep a floor —
-    // so the cache key carries the radii (and the magnet lattice) then.
+    // re-cuts, unless it moves a floor screw to another cell.
     //
     // The slab is also the material bound for the outline intersect below, so
     // it spans the nominal extent WIDENED by the outline's overhang:

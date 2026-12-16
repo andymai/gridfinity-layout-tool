@@ -303,6 +303,30 @@ export function pointInOutline(outline: DrawerOutline, x: number, y: number): bo
   return pointInPolyline(flattenOutline(outline), x, y);
 }
 
+function distanceToSegment(a: OutlinePoint, b: OutlinePoint, x: number, y: number): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len2));
+  return Math.hypot(a.x + t * dx - x, a.y + t * dy - y);
+}
+
+/** Whether a disc lies inside the outline (drawer-local mm), within {@link BOUNDARY_EPS}. */
+export function discInsideOutline(
+  outline: DrawerOutline,
+  x: number,
+  y: number,
+  radius: number
+): boolean {
+  const pts = flattenOutline(outline);
+  return (
+    pointInPolyline(pts, x, y) &&
+    pts.every(
+      (p, i) => distanceToSegment(p, pts[(i + 1) % pts.length], x, y) >= radius - BOUNDARY_EPS
+    )
+  );
+}
+
 /** Liang–Barsky: does segment a→b intersect the axis-aligned rect? */
 function segmentIntersectsRect(
   ax: number,

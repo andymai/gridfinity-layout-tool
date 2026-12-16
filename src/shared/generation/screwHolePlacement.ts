@@ -18,6 +18,7 @@ import type { ScrewCellCorner, ScrewHoleParams } from '@/core/types/baseplate';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { baseplateFloorDepthBeforeScrews } from '@/shared/printSettings/baseplateHeight';
 import { plateProfileHeightMm, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
+import { discInsideOutline } from '@/shared/utils/drawerOutlineGeometry';
 import {
   effectiveMarginBands,
   nearestWithLean,
@@ -26,6 +27,7 @@ import {
   screwHeadRecessDepth,
   screwSnapPreference,
   type ScrewJunctionSite,
+  type ScrewPieceInput,
   type ScrewSite,
   type ScrewSlot,
 } from './screwHolePlan';
@@ -182,6 +184,7 @@ export interface ScrewPlacementInput {
   readonly cellFilter?: (cell: CellInfo) => boolean;
   /** Junctions whose post holds the head; see {@link screwPlacementFor}. */
   readonly junctions?: readonly ScrewJunctionSite[];
+  readonly isInsidePerimeter?: ScrewPieceInput['isInsidePerimeter'];
 }
 
 /**
@@ -284,10 +287,9 @@ export function screwPlacementFor(
   };
   const { widthMm, depthMm } = plateFootprintMm(params);
   const classify = baseplateCellClassifier(params);
+  const { outline } = params;
   const outlineFilter =
-    params.outline !== undefined
-      ? (cell: CellInfo): boolean => classify(cell) === 'inside'
-      : undefined;
+    outline !== undefined ? (cell: CellInfo): boolean => classify(cell) === 'inside' : undefined;
   const insetCells = screwParams.edgeInsetCells ?? 0;
   const insetFilter = screwInsetCellFilter(insetCells, params.width, params.depth, pitch);
   const cellFilter =
@@ -323,6 +325,9 @@ export function screwPlacementFor(
     magnetAnchor: params.magnetAnchor,
     cellFilter,
     junctions: junctionInset === undefined ? junctions : junctions.filter(junctionInset),
+    isInsidePerimeter:
+      outline &&
+      ((x, y, radius) => discInsideOutline(outline, x + widthMm / 2, y + depthMm / 2, radius)),
   };
 }
 
@@ -348,6 +353,7 @@ export function planBaseplateScrewHoles(
       bands: effectiveMarginBands(params),
       cornerRadii: input.resolvedCornerRadii,
       junctions: input.junctions,
+      isInsidePerimeter: input.isInsidePerimeter,
       floorPadProvisioned: true,
     }),
     screwFloorCandidates(
