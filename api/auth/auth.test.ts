@@ -537,7 +537,8 @@ describe('logout', () => {
       const res = await logOut(body);
       expect(res._status).toBe(204);
       expect(redisStore.has('session:tok')).toBe(false);
-      expect(setCookies(res).some((c) => c.includes('Max-Age=0'))).toBe(true);
+      // A sign-in can have replaced it by the time that this answer arrives.
+      expect(setCookies(res)).toEqual([]);
     });
 
     it.each([
@@ -547,6 +548,13 @@ describe('logout', () => {
       const res = await logOut(body);
       expect(res._status).toBe(204);
       expect(redisStore.has('session:tok')).toBe(true);
+      expect(setCookies(res)).toEqual([]);
+    });
+
+    it('asks for another try when the session could not be deleted', async () => {
+      mockRedis.del.mockRejectedValueOnce(new Error('offline'));
+      const res = await logOut({ userId: 'u1', signedInAt: 200 });
+      expect(res._status).toBe(503);
       expect(setCookies(res)).toEqual([]);
     });
 

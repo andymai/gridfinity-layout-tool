@@ -9,6 +9,11 @@ import { isOk } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { closeDesignerDb, loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  DESIGNS_STORE,
+  DESIGN_VERSIONS_STORE,
+  getDb,
+} from '@/features/bin-designer/storage/designerDb';
 import { designAdapter } from './designAdapter';
 
 function deleteDb(name: string): Promise<void> {
@@ -24,6 +29,26 @@ beforeEach(async () => {
   localStorage.clear();
   closeDesignerDb();
   await deleteDb('gridfinity-designer-v1');
+});
+
+describe('designAdapter.wipe', () => {
+  it('also removes what the sync list leaves out', async () => {
+    await designAdapter.applyRemote({
+      id: 'synced',
+      payload: { name: 'Tray', params: DEFAULT_BIN_PARAMS },
+      modifiedAt: 1,
+    });
+    const db = await getDb();
+    await db.put(DESIGNS_STORE, { id: 'unreadable', kind: 'toolRack', name: 'Pegs' });
+    await db.put(DESIGN_VERSIONS_STORE, { id: 'v1', designId: 'unreadable', content: '?' });
+    expect((await designAdapter.list()).map((item) => item.id)).toEqual(['synced']);
+
+    await designAdapter.wipe?.();
+
+    expect(await db.count(DESIGNS_STORE)).toBe(0);
+    expect(await db.count(DESIGN_VERSIONS_STORE)).toBe(0);
+    expect(loadRegistry()).toEqual([]);
+  });
 });
 
 describe('designAdapter.applyRemote with real storage', () => {

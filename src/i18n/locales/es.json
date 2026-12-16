@@ -5286,6 +5286,7 @@
   "syncDialog.signOut.message": "¿Mantener tus {count} diseños, planos, bases y carpetas locales en este dispositivo? También puedes borrarlos.",
   "syncDialog.signOut.title": "Cerrar sesión",
   "syncDialog.signOut.wipe": "Borrar y cerrar sesión",
+  "syncDialog.signOut.failed": "No se pudo terminar de cerrar la sesión. Sigues con la sesión iniciada. Inténtalo de nuevo.",
   "tablet.layersCategories": "Layers y Categorías",
   "tablet.openInspectorPanel": "Abrir panel de inspector",
   "tablet.openLayersPanel": "Abrir panel de layers",

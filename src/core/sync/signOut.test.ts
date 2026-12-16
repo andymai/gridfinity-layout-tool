@@ -190,6 +190,20 @@ describe('runSignOut — wipe path', () => {
     expect(await eventStore.count()).toBe(0);
   });
 
+  it('removes nothing and fails when the event log cannot be emptied', async () => {
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    const run = vi.spyOn(eventDb, 'run').mockRejectedValue(new Error('no database'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+    run.mockRestore();
+    warn.mockRestore();
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(layouts.applyRemoteDelete).not.toHaveBeenCalled();
+    expect(onAnonymous).not.toHaveBeenCalled();
+  });
+
   it('logs edits again after a wipe that failed', async () => {
     clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
     await expect(

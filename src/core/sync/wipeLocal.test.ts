@@ -61,6 +61,20 @@ afterEach(() => {
 });
 
 describe('wipeLocal', () => {
+  it('lets a kind remove what its list leaves out, and reports a failure', async () => {
+    const wipe = vi.fn(() => Promise.resolve());
+    const applyRemoteDelete = vi.fn(() => Promise.resolve());
+    const list = () => Promise.resolve([{ id: 'd1', payload: {}, modifiedAt: 1 }]);
+    const designs = { ...NOTHING, list, applyRemoteDelete, wipe };
+    const withDesigns = { ...adapters, designs } as unknown as SyncAdapters;
+    await wipeLocal(withDesigns);
+    expect(wipe).toHaveBeenCalledOnce();
+    expect(applyRemoteDelete).not.toHaveBeenCalled();
+
+    wipe.mockRejectedValueOnce(new Error('no database'));
+    await expect(wipeLocal(withDesigns)).rejects.toThrow('no database');
+  });
+
   it('leaves no layout, no history and no label data on the device', async () => {
     const { activeLayoutId: id } = await startApp();
     await createSnapshot(id, useLayoutStore.getState().layout, 'before');

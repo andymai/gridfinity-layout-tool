@@ -10,6 +10,10 @@ export async function wipeLocal(adapters: SyncAdapters): Promise<void> {
   const kinds = Object.keys(adapters) as SyncKind[];
   for (const kind of kinds) {
     const adapter = adapters[kind];
+    if (adapter.wipe) {
+      await adapter.wipe();
+      continue;
+    }
     for (const item of await adapter.list()) {
       await adapter.applyRemoteDelete(item.id, { keepOpen: true });
     }

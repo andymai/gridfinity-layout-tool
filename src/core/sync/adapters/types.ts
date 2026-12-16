@@ -111,6 +111,13 @@ export interface SyncAdapter<T = unknown> {
    */
   applyRemoteDelete(id: string, options?: RemoteDeleteOptions): Promise<void>;
 
+  /**
+   * Removes every item of this kind from this device, for a wipe. It also removes
+   * the ones that `list` leaves out, and rejects when one could stay. Without it,
+   * a wipe deletes what `list` returns.
+   */
+  wipe?(): Promise<void>;
+
   /** After a wipe, removes the stored files that no item on this device names. */
   removeUnusedFiles?(): Promise<void>;
 

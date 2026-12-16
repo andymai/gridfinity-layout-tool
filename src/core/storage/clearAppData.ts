@@ -32,6 +32,9 @@ import {
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear } from './dataCleared';
 import { clearEventLog } from './backends/eventDb';
+import { createLogger } from '@/core/logger';
+
+const log = createLogger('ClearAppData');
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -65,7 +68,8 @@ const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY, PENDING_SIGN_OUT_KEY, DATA
  * what it removes, and empties the log of edits. The other tabs then start
  * again. The caller must do that for this one: `restartApp()`.
  *
- * A clear that fails leaves this tab in use, unless `everything` was to go.
+ * A clear that fails leaves this tab in use, unless `everything` was to go. The
+ * log comes first, so a clear that cannot empty it removes nothing and says so.
  */
 export async function runDataClear(
   clear: () => Promise<void>,
@@ -74,10 +78,14 @@ export async function runDataClear(
   beginDataClear(everything);
   let leave = everything;
   try {
+    if (!everything) await clearEventLog();
     await clear();
     leave = true;
   } finally {
-    await clearEventLog();
+    // Another tab can log an edit until it hears of the clear.
+    await clearEventLog().catch((error: unknown) => {
+      log.warn('The event log was not cleared', { error: String(error) });
+    });
     endDataClear(leave);
   }
 }

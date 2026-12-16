@@ -10,9 +10,12 @@ vi.mock('@/core/sync/signOut', () => ({ runSignOut: vi.fn() }));
 
 import { restartApp } from '@/core/storage/dataCleared';
 import { runSignOut } from '@/core/sync/signOut';
+import { useToastStore } from '@/core/store/toast';
+import { resetAllStores } from '@/test/testUtils';
 import { useSignOutFlow } from './useSignOutFlow';
 
 beforeEach(() => {
+  resetAllStores();
   vi.clearAllMocks();
 });
 
@@ -37,6 +40,19 @@ describe('useSignOutFlow', () => {
     vi.mocked(runSignOut).mockResolvedValue({ status });
     const { result } = renderHook(() => useSignOutFlow());
     await result.current.signOut();
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+
+  it('says that the person is still signed in when the sign-out failed', async () => {
+    vi.mocked(runSignOut).mockRejectedValue(new Error('no database'));
+    const { result } = renderHook(() => useSignOutFlow());
+    await result.current.signOut();
+    expect(useToastStore.getState().toasts).toEqual([
+      expect.objectContaining({
+        type: 'error',
+        message: expect.stringContaining('still signed in'),
+      }),
+    ]);
     expect(restartApp).not.toHaveBeenCalled();
   });
 

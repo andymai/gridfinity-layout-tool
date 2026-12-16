@@ -210,6 +210,11 @@ export async function deleteDesign(id: BaseplateDesignId): Promise<Result<void, 
   }
 }
 
+/** Removes every baseplate, also the rows that {@link listDesigns} cannot read. */
+export function clearDesigns(): Promise<void> {
+  return baseplateDb.run((db) => db.clear(DESIGNS_STORE));
+}
+
 type SaveDesignInput = Parameters<typeof saveDesign>[0];
 
 const pendingUpdates = new Map<BaseplateDesignId, Promise<unknown>>();

@@ -30,12 +30,13 @@ function isSameSession(record: SessionRecord, named: NamedSession): boolean {
  * POST /api/auth/logout
  *
  * Idempotent: works whether or not a session cookie is present, and whether
- * or not the underlying session exists in KV. Always clears the cookie and
- * returns 204.
+ * or not the underlying session exists in KV. Clears the cookie and returns
+ * 204.
  *
  * A body `{ userId, signedInAt }` names the one session to end, for a sign-out
  * that the app repeats later: the cookie can belong to a newer sign-in by then,
- * which stays as it is.
+ * which stays as it is. The cookie then stays too, and the app repeats the
+ * request until it gets a 204.
  *
  * CSRF defenses come from `checkCsrfDefense` (Origin + X-Requested-With).
  */
@@ -78,11 +79,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         logger.error('Logout: failed to delete session record', {
           error: error instanceof Error ? error.message : String(error),
         });
+        if (only) {
+          serviceUnavailable(res);
+          return;
+        }
         // Cookie still gets cleared below — user is signed out from their POV.
       }
     }
   }
 
-  clearSessionCookie(res);
+  // A newer sign-in can replace the cookie while this answer is on its way. The
+  // cookie of a session that no longer exists signs nobody in.
+  if (!only) clearSessionCookie(res);
   res.status(204).end();
 }

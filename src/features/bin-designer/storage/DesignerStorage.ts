@@ -35,7 +35,7 @@ import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
-import { getDb, DESIGNS_STORE } from './designerDb';
+import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
 import {
   deleteVersionsForDesign,
   listDesignVersions,
@@ -456,6 +456,15 @@ export async function deleteDesign(id: DesignId): Promise<Result<void, StorageEr
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }
+}
+
+/** Removes every design and version, also the rows that {@link listDesigns} cannot read. */
+export function clearDesigns(): Promise<void> {
+  return runOnDb(async (db) => {
+    const stores = [DESIGNS_STORE, DESIGN_VERSIONS_STORE];
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
+  });
 }
 
 /**

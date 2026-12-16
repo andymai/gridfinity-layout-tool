@@ -15,9 +15,14 @@ import {
 } from '@/features/bin-designer/sync/cutoutLibraryAdapters';
 import { baseplateAdapter } from '@/features/baseplate/sync/baseplateAdapter';
 import { restartApp } from '@/core/storage/dataCleared';
+import { createLogger } from '@/core/logger';
+import { useToastStore } from '@/core/store/toast';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut, type KeepLocalPromptResult } from '@/core/sync/signOut';
 import { SignOutDialog } from '@/core/sync/dialogs/SignOutDialog';
+import { useTranslation } from '@/i18n';
+
+const log = createLogger('SignOut');
 
 const ADAPTERS = {
   layouts: layoutAdapter,
@@ -36,6 +41,7 @@ interface SignOutFlow {
 }
 
 export function useSignOutFlow(): SignOutFlow {
+  const t = useTranslation();
   const setAnonymous = useSessionStore((s) => s.setAnonymous);
   const [prompt, setPrompt] = useState<{
     localCount: number;
@@ -43,16 +49,21 @@ export function useSignOutFlow(): SignOutFlow {
   } | null>(null);
 
   const signOut = useCallback(async () => {
-    const result = await runSignOut({
-      adapters: ADAPTERS,
-      promptKeepLocal: ({ localCount }) =>
-        new Promise<KeepLocalPromptResult>((resolve) => {
-          setPrompt({ localCount, resolve });
-        }),
-      onAnonymous: setAnonymous,
-    });
-    if (result.status === 'wiped') restartApp();
-  }, [setAnonymous]);
+    try {
+      const result = await runSignOut({
+        adapters: ADAPTERS,
+        promptKeepLocal: ({ localCount }) =>
+          new Promise<KeepLocalPromptResult>((resolve) => {
+            setPrompt({ localCount, resolve });
+          }),
+        onAnonymous: setAnonymous,
+      });
+      if (result.status === 'wiped') restartApp();
+    } catch (error: unknown) {
+      log.warn('Sign-out failed', { error: String(error) });
+      useToastStore.getState().addToast({ type: 'error', message: t('syncDialog.signOut.failed') });
+    }
+  }, [setAnonymous, t]);
 
   const dialog = prompt ? (
     <SignOutDialog

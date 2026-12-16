@@ -14,6 +14,7 @@ import type { ItemEnvelope } from '@/shared/types/item';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { importedMeshSchema } from '@/shared/items/importedMesh/descriptor';
 import {
+  clearDesigns,
   deleteDesign,
   detachVariant,
   listDesigns,
@@ -22,6 +23,7 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
+  rebuildRegistry,
   registerDesign,
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
@@ -310,6 +312,11 @@ export const designAdapter: DesignAdapter = {
   },
 
   onMissing: forgetHeldMeshes,
+
+  async wipe(): Promise<void> {
+    await clearDesigns();
+    rebuildRegistry([]);
+  },
 
   async removeUnusedFiles(): Promise<void> {
     await removeUnreferencedMeshFiles(await referencedMeshHashes());

@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { closeBaseplateDb } from '@/features/baseplate/storage/BaseplateStorage';
+import { loadRegistry } from '@/features/baseplate/store/baseplateRegistry';
 import { baseplateAdapter } from './baseplateAdapter';
 
 beforeEach(async () => {
@@ -13,6 +14,22 @@ beforeEach(async () => {
     req.onsuccess = () => resolve();
     req.onerror = () => resolve();
     req.onblocked = () => resolve();
+  });
+});
+
+describe('baseplateAdapter.wipe', () => {
+  it('removes every baseplate and its place in the library', async () => {
+    await baseplateAdapter.applyRemote({
+      id: 'baseplate_1_remote',
+      payload: { name: 'Drawer', params: DEFAULT_BASEPLATE_PARAMS },
+      modifiedAt: 1,
+    });
+    expect(loadRegistry()).toHaveLength(1);
+
+    await baseplateAdapter.wipe?.();
+
+    expect(await baseplateAdapter.list()).toEqual([]);
+    expect(loadRegistry()).toEqual([]);
   });
 });
 
