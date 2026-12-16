@@ -8,6 +8,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 
 // Mock i18n
@@ -21,6 +22,12 @@ interface Screen {
   isTablet: boolean;
   viewportWidth?: number;
 }
+interface PreviewFrame {
+  readonly outline?: DrawerOutline;
+  readonly width: number;
+  readonly depth: number;
+  readonly paddingLeft: number;
+}
 const mocks = vi.hoisted(() => ({
   responsive: {
     isDesktop: true,
@@ -29,7 +36,7 @@ const mocks = vi.hoisted(() => ({
     isTablet: false,
   } as Screen,
   drawerOutline: undefined as DrawerOutline | undefined,
-  previewOutline: { current: undefined as DrawerOutline | undefined },
+  previewProps: { current: undefined as PreviewFrame | undefined },
   bins: [] as unknown[],
   syncWithLayout: undefined as boolean | undefined,
   supportDue: false,
@@ -104,8 +111,8 @@ vi.mock('../BaseplatePanel/BaseplatePanel', () => ({
 }));
 
 vi.mock('../BaseplatePreview/BaseplatePreview', () => ({
-  BaseplatePreview: ({ outline }: { outline?: DrawerOutline }) => {
-    mocks.previewOutline.current = outline;
+  BaseplatePreview: (props: PreviewFrame) => {
+    mocks.previewProps.current = props;
     return <div data-testid="preview">Preview</div>;
   },
 }));
@@ -321,11 +328,11 @@ describe('BaseplatePage', () => {
     });
 
     render(<BaseplatePage />);
-    const live = mocks.previewOutline.current;
+    const live = mocks.previewProps.current?.outline;
     expect(live).toBeDefined();
 
     act(() => useBaseplatePageStore.getState().setPreview(null, { x: 3, y: 0 }));
-    const shown = mocks.previewOutline.current;
+    const shown = mocks.previewProps.current?.outline;
     expect(shown?.vertices).toHaveLength(live?.vertices.length ?? -1);
     const dx = (shown?.vertices ?? []).map((v, i) => v.x - (live?.vertices[i]?.x ?? NaN));
     const dy = (shown?.vertices ?? []).map((v, i) => v.y - (live?.vertices[i]?.y ?? NaN));
@@ -333,7 +340,24 @@ describe('BaseplatePage', () => {
     for (const d of dy) expect(d).toBeCloseTo(0, 9);
 
     act(() => useBaseplatePageStore.getState().clearPreview());
-    expect(mocks.previewOutline.current).toEqual(live);
+    expect(mocks.previewProps.current?.outline).toEqual(live);
+  });
+
+  it('frames a previewed size and padding, which the pieces on screen are built for', () => {
+    onTestFinished(() => useBaseplatePageStore.getState().clearPreview());
+    render(<BaseplatePage />);
+    expect(mocks.previewProps.current).toMatchObject({ width: 4, depth: 6, paddingLeft: 0 });
+
+    act(() =>
+      useBaseplatePageStore.getState().setPreviewParams({
+        ...DEFAULT_BASEPLATE_PARAMS,
+        syncWithLayout: false,
+        baseplateWidth: gridUnits(5),
+        baseplateDepth: gridUnits(3),
+        paddingLeft: mm(8),
+      })
+    );
+    expect(mocks.previewProps.current).toMatchObject({ width: 5, depth: 3, paddingLeft: 8 });
   });
 
   it('gives the build-plate loads their own sentence in the split banner', () => {

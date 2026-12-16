@@ -5,7 +5,8 @@ import { triggerDownload } from '@/shared/generation/exportUtils';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { mm } from '@/core/types';
+import { gridUnits, mm } from '@/core/types';
+import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { storedGenerationInput } from './storedGenerationInput';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -63,6 +64,7 @@ describe('useConnectorSampleExport', () => {
     resetAllStores();
     activeBridge = null;
     engineReadyOverride = null;
+    useBaseplatePageStore.setState(useBaseplatePageStore.getInitialState(), true);
     vi.mocked(triggerDownload).mockClear();
   });
 
@@ -154,6 +156,70 @@ describe('useConnectorSampleExport', () => {
     const sampled: unknown = exportConnectorSample.mock.calls[0][0];
     expect(sampled).toEqual(storedGenerationInput().params);
     expect(sampled).toMatchObject({ gridUnitMmY: 50, lowProfileBase: true });
+  });
+
+  it('makes a full-height sample of a stacked plate that exports as STEP, which never stacks', async () => {
+    const exportConnectorSample = vi.fn().mockResolvedValue({ data: new ArrayBuffer(8) });
+    activeBridge = { exportConnectorSample };
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          solidFloor: true,
+          stackPrint: { enabled: true, gapMm: mm(0.2) },
+        },
+      },
+    }));
+    const { result } = renderHook(() => useConnectorSampleExport());
+    const sampledFor = async (format: 'stl' | 'step'): Promise<unknown> => {
+      useBaseplatePageStore
+        .getState()
+        .setExportFileNameConfig({ style: 'descriptive', customName: '', format });
+      await act(async () => {
+        await result.current.downloadSample('stl');
+      });
+      return exportConnectorSample.mock.lastCall?.[0];
+    };
+
+    expect(await sampledFor('stl')).toMatchObject({ solidFloor: false, stackSeamTrimMm: 0.4 });
+    const step = await sampledFor('step');
+    expect(step).toMatchObject({ solidFloor: true });
+    expect(step).not.toHaveProperty('stackSeamTrimMm');
+  });
+
+  it('leaves out a screw pad that only a split piece needs when the plate exports whole', async () => {
+    const exportConnectorSample = vi.fn().mockResolvedValue({ data: new ArrayBuffer(8) });
+    activeBridge = { exportConnectorSample };
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        drawer: { ...state.layout.drawer, width: gridUnits(7), depth: gridUnits(7) },
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          screwHoles: {
+            enabled: true,
+            diameter: mm(3.4),
+            headStyle: 'countersink',
+            headDiameter: mm(6.5),
+            counterboreDepth: mm(2),
+            screwsPerPiece: 4,
+            edgeInsetCells: 0,
+          },
+        },
+      },
+    }));
+    const { result } = renderHook(() => useConnectorSampleExport());
+    const padFor = async (split: boolean): Promise<unknown> => {
+      act(() => useBaseplatePageStore.getState().setSplitExport(split));
+      await act(async () => {
+        await result.current.downloadSample('stl');
+      });
+      return exportConnectorSample.mock.lastCall?.[0].screwPadThicknessMm;
+    };
+
+    expect(await padFor(true)).toBeGreaterThan(0);
+    expect(await padFor(false)).toBe(0);
   });
 
   it('honors a custom base name in the downloaded filename', async () => {

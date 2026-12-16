@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
   box,
+  cut,
   getBounds,
   intersect,
   measureVolume,
@@ -275,6 +276,31 @@ describe('connectorSample — fit-sample tray', () => {
       const { data, fileName } = await exportConnectorSample(defaults(), 'step');
       expect(fileName).toBe('connector_fit_sample.step');
       expect(data.byteLength).toBeGreaterThan(0);
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  it(
+    'cuts the loose key of a stacked plate down from its full height, as the plate export does',
+    () => {
+      const looseKey = (overrides: Partial<ResolvedBaseplateParams>): Shape3D => {
+        const pieces = buildConnectorSampleTray(
+          defaults({ connectorStyle: 'dovetailKey', ...overrides })
+        );
+        pieces.slice(0, -1).forEach((p) => p.delete());
+        return pieces[pieces.length - 1];
+      };
+      const trimMm = 0.4;
+      const full = looseKey({});
+      const printed = looseKey({ stackSeamTrimMm: trimMm });
+      const b = getBounds(full);
+      const top = box(b.xMax - b.xMin + 2, b.yMax - b.yMin + 2, 1, {
+        at: [(b.xMin + b.xMax) / 2, (b.yMin + b.yMax) / 2, b.zMax - trimMm + 0.5],
+      });
+      const expected = unwrap(cut(full as ValidSolid, top));
+
+      expect(vol(printed)).toBeCloseTo(vol(expected), 3);
+      for (const s of [full, printed, top, expected]) s.delete();
     },
     TEST_TIMEOUT_MS
   );

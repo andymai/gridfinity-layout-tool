@@ -92,12 +92,7 @@ import {
 import { baseplateCellClassifier, plateCornerRadii } from '@/shared/generation/baseplateFrame';
 import { buildMountMagnetCutters } from './baseplateMountMagnets';
 import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
-import {
-  buildConnectors,
-  buildDovetailKey,
-  buildSnapClip,
-  buildSnapClipForPrint,
-} from './baseplateConnectors';
+import { buildConnectors, buildSnapClip } from './baseplateConnectors';
 import { snapClipLevels } from '@/shared/constants/connectors';
 import { creaseEdges } from './utils';
 import { buildBaseplateSTL } from './baseplateSTL';
@@ -105,6 +100,7 @@ import { buildOutlineDrawing } from './baseplateOutline';
 import type { DrawerOutline } from '@/core/types';
 import { insideAreaFraction, type RegionClass } from '@/shared/utils/drawerOutlineGeometry';
 import { EXPORT_ANGULAR_TOLERANCE_RAD, PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { buildLooseConnector } from './looseConnector';
 import {
   ecoJointCutouts,
   ecoKeepOuts,
@@ -898,18 +894,7 @@ export async function exportConnectorKey(
   angularTolerance?: number
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
   const params = sanitizeParams(rawParams);
-  const totalHeight = plateProfileHeightMm(params.lowProfileBase) + baseplateFloorDepth(params);
-  // Snap clip ships its own bed-flat part; dovetail key is the legacy default.
-  const fullKey =
-    params.connectorStyle === 'snapClip'
-      ? buildSnapClipForPrint(totalHeight, params.gridUnitMm, params.nozzleSizeMm)
-      : buildDovetailKey(totalHeight, params.gridUnitMm, socketHeightMm(params.lowProfileBase));
-  const seamTrim = params.stackSeamTrimMm ?? 0;
-  let key = fullKey;
-  if (seamTrim > 0) {
-    key = cutAboveZ(fullKey, totalHeight - seamTrim);
-    fullKey.delete();
-  }
+  const key = buildLooseConnector(params);
   try {
     const name = 'connector_key';
     if (format === 'step') {

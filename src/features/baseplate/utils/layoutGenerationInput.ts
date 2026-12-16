@@ -36,14 +36,16 @@ export interface StoredGenerationInput {
 /**
  * What the plate of a layout builds from, with no store: the page gives the
  * open layout, and an agent tool gives the layout that its link opens. A given
- * grid shift stands in for the drawer's own.
+ * grid shift stands in for the drawer's own. `split` is false for a plate that
+ * exports whole, whose screws land where one piece puts them.
  */
 export function layoutGenerationInput(
   layout: PlateLayout,
   stored: StoredBaseplateParams,
   nozzleSizeMm?: number,
   gridShift: { readonly x: number; readonly y: number } | null = null,
-  lowProfileBase?: boolean | null
+  lowProfileBase?: boolean | null,
+  split = true
 ): StoredGenerationInput {
   const bedWidthMm = layout.printBedSize;
   const bedDepthMm = layout.printBedDepth ?? layout.printBedSize;
@@ -61,7 +63,7 @@ export function layoutGenerationInput(
     gridShift?.x ?? layout.drawer.gridShiftX ?? 0,
     gridShift?.y ?? layout.drawer.gridShiftY ?? 0,
     lowProfileBase ?? layout.lowProfileBase,
-    { widthMm: bedWidthMm, depthMm: bedDepthMm }
+    split ? { widthMm: bedWidthMm, depthMm: bedDepthMm } : undefined
   );
   return { params, bedWidthMm, bedDepthMm };
 }

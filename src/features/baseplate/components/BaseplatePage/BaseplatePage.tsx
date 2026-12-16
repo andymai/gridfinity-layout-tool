@@ -84,17 +84,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const compactLinks = useCompactHeaderLinks();
   const { shouldShowQuickstart, markQuickstartSeen } = useBaseplateFirstRun();
 
-  const {
-    drawerWidth,
-    drawerDepth,
-    gridUnitMm,
-    gridUnitMmY,
-    baseplateParams,
-    defaultPrintBedSize,
-  } = useLayoutStore(
+  const { gridUnitMm, gridUnitMmY, baseplateParams, defaultPrintBedSize } = useLayoutStore(
     useShallow((state) => ({
-      drawerWidth: state.layout.drawer.width,
-      drawerDepth: state.layout.drawer.depth,
       gridUnitMm: state.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(state.layout),
       baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
@@ -150,7 +141,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const setExportFileNameConfig = useBaseplatePageStore((s) => s.setExportFileNameConfig);
   const tiling = useBaseplatePageStore((s) => s.tiling);
 
-  const [splitEnabled, setSplitEnabled] = useState(true);
+  const splitExport = useBaseplatePageStore((s) => s.splitExport);
+  const setSplitExport = useBaseplatePageStore((s) => s.setSplitExport);
   const [exportSuccess, setExportSuccess] = useState<{
     placeBins: boolean;
     support: boolean;
@@ -208,7 +200,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const showSplitBanner = !stackEnabled && tiling?.isSplit === true;
   // When stacking, a split drawer always takes the per-tower export path; the
   // user can't opt out, so there's no split checkbox to gate it.
-  const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitEnabled;
+  const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitExport;
   const isZipExport = stackEnabled ? stackFileCount > 1 : useSplitExport;
   const displayExtension = isZipExport ? '.zip' : FORMAT_EXTENSIONS[activeFormat];
 
@@ -256,21 +248,16 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     if (exportDialogOpen) trackExportOpened('baseplate');
   }, [exportDialogOpen]);
 
-  const { paddingLeft, paddingRight, paddingFront, paddingBack } = baseplateParams;
-  const synced = baseplateParams.syncWithLayout !== false;
-  const effectiveWidth = synced ? drawerWidth : (baseplateParams.baseplateWidth ?? drawerWidth);
-  const effectiveDepth = synced ? drawerDepth : (baseplateParams.baseplateDepth ?? drawerDepth);
-
   const preview = (
     <BaseplatePreview
-      width={effectiveWidth}
-      depth={effectiveDepth}
+      width={viewParams.width}
+      depth={viewParams.depth}
       gridUnitMm={gridUnitMm}
       gridUnitMmY={gridUnitMmY}
-      paddingLeft={paddingLeft}
-      paddingRight={paddingRight}
-      paddingFront={paddingFront}
-      paddingBack={paddingBack}
+      paddingLeft={viewParams.paddingLeft}
+      paddingRight={viewParams.paddingRight}
+      paddingFront={viewParams.paddingFront}
+      paddingBack={viewParams.paddingBack}
       outline={viewOutline}
     />
   );
@@ -442,8 +429,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
                   count: tiling.pieces.length,
                 })} ${t('baseplate.export.bedLoads', { count: tiling.bedLoads })}`,
                 checkboxLabel: t('baseplate.export.enableSplit'),
-                checked: splitEnabled,
-                onCheckedChange: setSplitEnabled,
+                checked: splitExport,
+                onCheckedChange: setSplitExport,
               }
             : null
         }

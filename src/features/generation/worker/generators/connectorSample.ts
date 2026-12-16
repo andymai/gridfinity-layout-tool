@@ -55,7 +55,6 @@ import {
   JBM_DIGIT_INK_PER_FONT,
 } from './couponHelpers';
 import {
-  socketHeightMm,
   COPLANAR_MARGIN,
   TONGUE_PROTRUSION,
   TONGUE_BASE_HALF,
@@ -73,8 +72,6 @@ import {
   makePuzzleTongue,
   makePuzzleGroove,
   makeSnapPocket,
-  buildDovetailKey,
-  buildSnapClipForPrint,
 } from './baseplateConnectors';
 import { buildTextSolid, planTextForHost } from './textBuilder';
 import type { TextHostOptions } from './textBuilder';
@@ -82,6 +79,7 @@ import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { sanitizeParams } from './baseplateSlab';
 import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { buildLooseConnector } from './looseConnector';
 
 /** Fit-offset ladder swept across the columns, centered on nominal (0). */
 const SAMPLE_OFFSETS: readonly number[] = [-0.1, -0.05, 0, 0.05, 0.1];
@@ -303,7 +301,6 @@ export function buildConnectorSampleTray(rawParams: ResolvedBaseplateParams): Sh
   // totalHeight NaN and corrupt every coupon, pocket, and clip.
   const params = sanitizeParams(rawParams);
   const totalHeight = baseplateTotalHeight(params);
-  const gridUnitMm = params.gridUnitMm;
 
   // Size the offset label so its stems clear the nozzle bead, then size the
   // coupon (and hence the tray pitch) to hold it — both grow with the nozzle.
@@ -377,10 +374,7 @@ export function buildConnectorSampleTray(rawParams: ResolvedBaseplateParams): Sh
     // into the pre-lift frame so it rests on the bed after the global lift.
     if (style.loose) {
       const looseX = originX + nCols * colPitch;
-      const part =
-        style.loose === 'clip'
-          ? buildSnapClipForPrint(totalHeight, gridUnitMm, params.nozzleSizeMm)
-          : buildDovetailKey(totalHeight, gridUnitMm, socketHeightMm(params.lowProfileBase));
+      const part = buildLooseConnector(params);
       const placed = translate(part, [looseX, cellY, -totalHeight]);
       part.delete();
       pieces.push(placed);
