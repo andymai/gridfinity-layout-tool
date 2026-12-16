@@ -331,7 +331,7 @@ export function generateBaseplateDirect(
       addCellHoles(cell);
     }
     // Over-tile margin tiles: the corner magnets that fit, else a single
-    // centered magnet — mirrors buildPartialCellMagnetHoles in the BREP build so
+    // centered magnet — mirrors planPartialCellMagnetPockets in the BREP build so
     // the draft preview matches the exported plate.
     if (overTile) {
       const margins: SideMargins = {

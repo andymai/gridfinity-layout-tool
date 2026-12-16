@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolvePitch, isAnisotropicPitch, pitchFromParams, pitchKeySegments } from './gridPitch';
+import { resolvePitch, pitchFromParams, pitchKeySegments } from './gridPitch';
 import { SIZE } from './generatorConstants';
 
 describe('gridPitch', () => {
@@ -18,20 +18,6 @@ describe('gridPitch', () => {
 
     it('honors a custom fallback', () => {
       expect(resolvePitch(undefined, 50)).toEqual({ x: 50, y: 50 });
-    });
-  });
-
-  describe('isAnisotropicPitch', () => {
-    it('is false for a scalar (square)', () => {
-      expect(isAnisotropicPitch(42)).toBe(false);
-    });
-
-    it('is false for an equal-axis pitch', () => {
-      expect(isAnisotropicPitch({ x: 42, y: 42 })).toBe(false);
-    });
-
-    it('is true when axes differ', () => {
-      expect(isAnisotropicPitch({ x: 42, y: 22 })).toBe(true);
     });
   });
 

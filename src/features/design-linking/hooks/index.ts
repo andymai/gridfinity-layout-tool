@@ -4,7 +4,6 @@
 
 export { useBinLinking } from './useBinLinking';
 export { useLinkedDesign } from './useLinkedDesign';
-export { useLinkedBins } from './useLinkedBins';
 export { useQuickExport } from './useQuickExport';
 export { useDesignSavedListener } from './useDesignSavedListener';
 export { useBinResizedListener } from './useBinResizedListener';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { conceptDomain, relatedTerms, relatedTermsForQuery, termsInDomain } from './semantics';
+import { conceptDomain, relatedTerms, relatedTermsForQuery } from './semantics';
 
 describe('conceptDomain', () => {
   it('maps umbrella words to their domain', () => {
@@ -39,14 +39,5 @@ describe('relatedTerms / relatedTermsForQuery', () => {
 
   it('returns nothing for an unrelated query', () => {
     expect(relatedTermsForQuery('banana')).toEqual([]);
-  });
-});
-
-describe('termsInDomain', () => {
-  it('returns catalog terms within a domain only', () => {
-    const fasteners = termsInDomain('fasteners');
-    expect(fasteners).toContain('screw');
-    expect(fasteners).toContain('bolt');
-    expect(fasteners).not.toContain('screwdriver');
   });
 });

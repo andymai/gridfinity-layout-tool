@@ -24,10 +24,8 @@ vi.mock('@/core/storage/backends/indexedDB', () => ({
 import {
   inferDrawerPurpose,
   loadLabelSizes,
-  recordLabelSize,
   recordLayoutLabelSizes,
   getLabelSizeConsistency,
-  calculateConsistencyRate,
   initLabelSizesCache,
   clearLabelSizesCache,
 } from '@/shared/analytics/purposeInference';
@@ -187,39 +185,6 @@ describe('purposeInference', () => {
       const result = loadLabelSizes();
       expect(result).toEqual({});
     });
-
-    it('returns cached data after recording', () => {
-      recordLabelSize('abc12345', '2x2x3');
-
-      const result = loadLabelSizes();
-      expect(result['abc12345']).toContain('2x2x3');
-    });
-  });
-
-  describe('recordLabelSize', () => {
-    it('records a new label-size association', () => {
-      recordLabelSize('abc12345', '2x2x3');
-
-      const stored = loadLabelSizes();
-      expect(stored['abc12345']).toContain('2x2x3');
-    });
-
-    it('does not duplicate sizes for same label', () => {
-      recordLabelSize('abc12345', '2x2x3');
-      recordLabelSize('abc12345', '2x2x3');
-
-      const stored = loadLabelSizes();
-      expect(stored['abc12345'].filter((s: string) => s === '2x2x3').length).toBe(1);
-    });
-
-    it('adds multiple different sizes for same label', () => {
-      recordLabelSize('abc12345', '2x2x3');
-      recordLabelSize('abc12345', '3x3x6');
-
-      const stored = loadLabelSizes();
-      expect(stored['abc12345']).toContain('2x2x3');
-      expect(stored['abc12345']).toContain('3x3x6');
-    });
   });
 
   describe('recordLayoutLabelSizes', () => {
@@ -309,44 +274,6 @@ describe('purposeInference', () => {
 
       // Should only have one entry for the duplicate label
       expect(result).toHaveLength(1);
-    });
-  });
-
-  describe('calculateConsistencyRate', () => {
-    it('returns null for layout with no labeled bins', () => {
-      const layout = createTestLayout([{ x: 0, y: 0, width: 2, depth: 2 }]);
-
-      const result = calculateConsistencyRate(layout);
-      expect(result).toBeNull();
-    });
-
-    it('returns 1.0 when all labels are consistent', () => {
-      const layout = createTestLayout([
-        { x: 0, y: 0, width: 2, depth: 2, height: 3, label: 'screwdriver' },
-        { x: 2, y: 0, width: 3, depth: 3, height: 6, label: 'wrench' },
-      ]);
-
-      const result = calculateConsistencyRate(layout);
-      expect(result).toBe(1.0);
-    });
-
-    it('returns fraction when some labels are inconsistent', () => {
-      // First, record a size for screwdriver
-      const layout1 = createTestLayout([
-        { x: 0, y: 0, width: 2, depth: 2, height: 3, label: 'screwdriver' },
-      ]);
-      recordLayoutLabelSizes(layout1);
-
-      // Then check with different size for screwdriver but new label for wrench
-      const layout2 = createTestLayout([
-        { x: 0, y: 0, width: 3, depth: 3, height: 6, label: 'screwdriver' }, // Inconsistent
-        { x: 3, y: 0, width: 2, depth: 2, height: 3, label: 'wrench' }, // Consistent (new)
-      ]);
-
-      const result = calculateConsistencyRate(layout2);
-
-      // 1 consistent, 1 inconsistent = 0.5
-      expect(result).toBe(0.5);
     });
   });
 });

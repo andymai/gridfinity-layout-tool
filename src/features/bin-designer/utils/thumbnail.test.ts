@@ -17,7 +17,6 @@ import { LineMaterial, LineSegments2, LineSegmentsGeometry } from 'three-stdlib'
 import type { WebGLRenderer } from 'three';
 import {
   captureThumbnail,
-  captureThumbnailPNG,
   captureCommunityThumbnails,
   exportCommunityGlb,
   setPreviewCanvas,
@@ -134,128 +133,6 @@ describe('thumbnail', () => {
 
     setPreviewCanvas(mockCanvas);
     expect(captureThumbnail()).toBeNull();
-  });
-});
-
-describe('captureThumbnailPNG', () => {
-  let mockCanvas: HTMLCanvasElement;
-  let mockCtx: CanvasRenderingContext2D;
-
-  beforeEach(() => {
-    mockCanvas = document.createElement('canvas');
-    mockCanvas.width = 800;
-    mockCanvas.height = 600;
-
-    mockCtx = {
-      drawImage: vi.fn(),
-    } as unknown as CanvasRenderingContext2D;
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
-      this: HTMLCanvasElement,
-      contextId: string
-    ) {
-      if (contextId === '2d' && this !== mockCanvas) {
-        return mockCtx;
-      }
-      return null;
-    } as typeof HTMLCanvasElement.prototype.getContext);
-  });
-
-  afterEach(() => {
-    clearPreviewCanvas();
-    vi.restoreAllMocks();
-  });
-
-  it('returns null when no canvas is registered', async () => {
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('draws center-cropped to 256x256', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    const mockBlob = {
-      arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)),
-    } as unknown as Blob;
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(mockBlob);
-    });
-
-    await captureThumbnailPNG();
-
-    // Source 800x600, crop to 600x600 centered (srcX=100, srcY=0)
-    expect(mockCtx.drawImage).toHaveBeenCalledWith(mockCanvas, 100, 0, 600, 600, 0, 0, 256, 256);
-  });
-
-  it('returns Uint8Array from blob', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    const pngData = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
-    const mockBlob = {
-      arrayBuffer: () => Promise.resolve(pngData.buffer),
-    } as unknown as Blob;
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(mockBlob);
-    });
-
-    const result = await captureThumbnailPNG();
-    expect(result).toBeInstanceOf(Uint8Array);
-    expect(result?.length).toBe(4);
-  });
-
-  it('returns null when toBlob returns null', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(null);
-    });
-
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('returns null when arrayBuffer rejects', async () => {
-    setPreviewCanvas(mockCanvas);
-
-    const mockBlob = {
-      arrayBuffer: () => Promise.reject(new Error('read failed')),
-    } as unknown as Blob;
-
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-      _cb: BlobCallback
-    ) {
-      _cb(mockBlob);
-    });
-
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('returns null if getContext fails', async () => {
-    vi.restoreAllMocks();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-
-    setPreviewCanvas(mockCanvas);
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
-  });
-
-  it('returns null if canvas throws (tainted)', async () => {
-    vi.restoreAllMocks();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
-      throw new Error('Canvas is tainted');
-    });
-
-    setPreviewCanvas(mockCanvas);
-    const result = await captureThumbnailPNG();
-    expect(result).toBeNull();
   });
 });
 
@@ -433,17 +310,6 @@ describe('captures on a custom preview background', () => {
     captureThumbnail();
 
     expect(cameras).toEqual([ortho, ortho]);
-  });
-
-  it('draws the 3MF thumbnail from a theme-color frame', async () => {
-    useSettingsStore.getState().updateSetting('previewBackground', '#ffffff');
-    const renderedInTheme = registerRenderer();
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(null));
-
-    await captureThumbnailPNG();
-
-    expect(renderedInTheme).toEqual([true, false]);
-    expect(drawnInTheme).toEqual([true]);
   });
 
   it('captures the current view as it is for the theme default', () => {

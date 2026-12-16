@@ -8,31 +8,16 @@ import {
   attachmentHoleStyle,
   baseplateTakesMagnetChamfer,
   magnetChamferBlocker,
-  isPlainMagnetHole,
   magnetBoreProfile,
   magnetBoreRadiusAt,
   magnetBoreSegments,
   magnetChamferFits,
   magnetHoleStyleFrom,
   magnetHoleStyleKey,
-  magnetMouthRadius,
 } from './magnetHoleStyle';
 
 const RIBS = { crushRibs: true, chamfer: false };
 const BOTH = { crushRibs: true, chamfer: true };
-
-describe('magnetHoleStyleFrom', () => {
-  it('reads absent flags as off', () => {
-    expect(magnetHoleStyleFrom({})).toEqual(PLAIN_MAGNET_HOLE);
-    expect(magnetHoleStyleFrom({ magnetCrushRibs: true })).toEqual(RIBS);
-    expect(attachmentHoleStyle({ magnetChamfer: true })).toEqual({
-      crushRibs: false,
-      chamfer: true,
-    });
-    expect(isPlainMagnetHole(PLAIN_MAGNET_HOLE)).toBe(true);
-    expect(isPlainMagnetHole(RIBS)).toBe(false);
-  });
-});
 
 describe('magnetHoleStyleKey', () => {
   it('is empty for a plain bore so existing cache keys stay byte-identical', () => {
@@ -81,11 +66,6 @@ describe('bore profile', () => {
 });
 
 describe('chamfer', () => {
-  it('widens the mouth by the chamfer only when on', () => {
-    expect(magnetMouthRadius(3.25, PLAIN_MAGNET_HOLE)).toBe(3.25);
-    expect(magnetMouthRadius(3.25, BOTH)).toBe(3.25 + MAGNET_CHAMFER_MM);
-  });
-
   it('fits only where the wall beyond the mouth survives', () => {
     expect(magnetChamferFits(MAGNET_CHAMFER_MM + MAGNET_CHAMFER_MIN_WALL_MM)).toBe(true);
     expect(magnetChamferFits(MAGNET_CHAMFER_MM + MAGNET_CHAMFER_MIN_WALL_MM - 0.01)).toBe(false);

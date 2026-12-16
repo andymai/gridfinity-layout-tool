@@ -676,30 +676,3 @@ export interface WallPatternSavings {
   readonly patternEstimate: PrintEstimate;
   readonly standardEstimate: PrintEstimate;
 }
-
-/**
- * Compare wall-pattern-enabled vs standard bin to calculate material savings.
- */
-export function calculateWallPatternSavings(
-  params: BinParams,
-  printSettings: PrintSettings = DEFAULT_PRINT_SETTINGS
-): WallPatternSavings {
-  const patternEstimate = estimatePrint(params, printSettings);
-
-  // Compute standard estimate with wall pattern disabled
-  const standardParams: BinParams = {
-    ...params,
-    wallPattern: { enabled: false, pattern: 'honeycomb' },
-  };
-  const standardEstimate = estimatePrint(standardParams, printSettings);
-
-  const savingsPercent =
-    standardEstimate.volumeMm3 > 0
-      ? Math.round(
-          ((standardEstimate.volumeMm3 - patternEstimate.volumeMm3) / standardEstimate.volumeMm3) *
-            100
-        )
-      : 0;
-
-  return { savingsPercent, patternEstimate, standardEstimate };
-}

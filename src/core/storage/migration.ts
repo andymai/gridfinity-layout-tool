@@ -15,16 +15,6 @@ import * as backend from './backend';
 import * as localStorage from './backends/localStorage';
 import * as indexedDB from './backends/indexedDB';
 import type { Layout } from '@/core/types';
-import type { Result, Unit, StorageError } from '@/core/result';
-import {
-  ok,
-  err,
-  OK,
-  isOk,
-  storageNotFound,
-  storageUnavailable,
-  storageNetworkError,
-} from '@/core/result';
 import { LAYOUT_KEY_PREFIX, MIGRATION_FLAG_KEY } from './storageKeys';
 import { getLayoutStorageKey } from './LayoutService';
 
@@ -39,20 +29,6 @@ interface BulkMigrationResult {
   migratedCount: number;
   skippedCount: number;
   errors: string[];
-}
-
-interface MigrationStatus {
-  localStorageCount: number;
-  indexedDBCount: number;
-  migrationComplete: boolean;
-}
-
-/**
- * Statistics returned by bulk migration Result functions.
- */
-export interface MigrationStats {
-  migratedCount: number;
-  skippedCount: number;
 }
 
 function getLocalStorageLayoutIds(): string[] {
@@ -174,157 +150,9 @@ export async function migrateAllLayoutsToIndexedDB(): Promise<BulkMigrationResul
   return result;
 }
 
-export async function getMigrationStatus(): Promise<MigrationStatus> {
-  const localStorageIds = getLocalStorageLayoutIds();
-
-  let indexedDBIds: string[] = [];
-  try {
-    indexedDBIds = await backend.getIndexedDBLayoutIds();
-  } catch {
-    // IndexedDB not available
-  }
-
-  return {
-    localStorageCount: localStorageIds.length,
-    indexedDBCount: indexedDBIds.length,
-    migrationComplete: window.localStorage.getItem(MIGRATION_FLAG_KEY) === 'true',
-  };
-}
-
 /**
  * Clear the migration flag (for testing or re-migration).
  */
 export function clearMigrationFlag(): void {
   window.localStorage.removeItem(MIGRATION_FLAG_KEY);
-}
-
-// Result-Based Migration Functions
-
-/**
- * Migrate a single layout from localStorage to IndexedDB with Result-based error handling.
- *
- * @example
- * ```ts
- * const result = await migrateLayoutToIndexedDBResult('layout-123');
- * if (isOk(result)) {
- *   console.log('Migration succeeded');
- * } else {
- *   console.error(getUserMessage(result.error));
- * }
- * ```
- */
-export async function migrateLayoutToIndexedDBResult(
-  layoutId: string
-): Promise<Result<Unit, StorageError>> {
-  try {
-    const layout = loadLayoutFromLocalStorage(layoutId);
-
-    if (!layout) {
-      return err(storageNotFound(getLayoutStorageKey(layoutId)));
-    }
-
-    await indexedDB.saveLayout(layoutId, layout);
-
-    return OK;
-  } catch (error) {
-    return err(storageNetworkError(error));
-  }
-}
-
-/**
- * Migrate all layouts from localStorage to IndexedDB with Result-based error handling.
- * This is the main migration function to call during app initialization.
- *
- * Returns Ok with migration statistics on success, or Err if IndexedDB is unavailable.
- * Individual layout migration failures are tracked but don't cause overall failure.
- *
- * @example
- * ```ts
- * const result = await migrateAllLayoutsToIndexedDBResult();
- * if (isOk(result)) {
- *   const { migratedCount, skippedCount } = result.value;
- *   console.log(`Migrated ${migratedCount}, skipped ${skippedCount}`);
- * } else {
- *   console.error(getUserMessage(result.error));
- * }
- * ```
- */
-export async function migrateAllLayoutsToIndexedDBResult(): Promise<
-  Result<MigrationStats, StorageError>
-> {
-  const stats: MigrationStats = {
-    migratedCount: 0,
-    skippedCount: 0,
-  };
-
-  // Check if IndexedDB is available
-  if (!(await backend.isIndexedDBAvailable())) {
-    return err(storageUnavailable('indexedDB'));
-  }
-
-  const localStorageIds = getLocalStorageLayoutIds();
-
-  if (localStorageIds.length === 0) {
-    // Nothing to migrate, but set flag to skip future checks
-    window.localStorage.setItem(MIGRATION_FLAG_KEY, 'true');
-    return ok(stats);
-  }
-
-  // Get existing IndexedDB layout IDs to avoid overwriting
-  const indexedDBIds = new Set(await backend.getIndexedDBLayoutIds());
-
-  // Migrate each layout. Track failures so the migration flag is only set
-  // when every layout moved successfully — otherwise a partial failure would
-  // permanently block retry and silently strand the remaining localStorage
-  // layouts.
-  let failureCount = 0;
-  for (const layoutId of localStorageIds) {
-    // Skip if already in IndexedDB
-    if (indexedDBIds.has(layoutId)) {
-      stats.skippedCount++;
-      continue;
-    }
-
-    const migrationResult = await migrateLayoutToIndexedDBResult(layoutId);
-
-    if (isOk(migrationResult)) {
-      stats.migratedCount++;
-    } else {
-      failureCount++;
-    }
-  }
-
-  // Only mark migration complete when every layout succeeded. Mirrors the
-  // non-Result variant above.
-  if (failureCount === 0) {
-    window.localStorage.setItem(MIGRATION_FLAG_KEY, 'true');
-  }
-
-  return ok(stats);
-}
-
-/**
- * Get the current migration status with Result-based error handling.
- * This function doesn't fail, but uses Result for consistency with other migration APIs.
- */
-export async function getMigrationStatusResult(): Promise<Result<MigrationStatus, StorageError>> {
-  const localStorageIds = getLocalStorageLayoutIds();
-
-  let indexedDBIds: string[];
-  try {
-    indexedDBIds = await backend.getIndexedDBLayoutIds();
-  } catch {
-    // IndexedDB not available - return status without indexedDB count
-    return ok({
-      localStorageCount: localStorageIds.length,
-      indexedDBCount: 0,
-      migrationComplete: window.localStorage.getItem(MIGRATION_FLAG_KEY) === 'true',
-    });
-  }
-
-  return ok({
-    localStorageCount: localStorageIds.length,
-    indexedDBCount: indexedDBIds.length,
-    migrationComplete: window.localStorage.getItem(MIGRATION_FLAG_KEY) === 'true',
-  });
 }

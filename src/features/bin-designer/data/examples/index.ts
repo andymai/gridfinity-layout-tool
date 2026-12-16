@@ -1,5 +1,4 @@
 import type { ExampleDesign } from '@/features/bin-designer/types/exampleGallery';
-import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
 import { WALL_CUTOUT_EXAMPLES } from './cutouts';
 import { SCOOP_EXAMPLES } from './scoops';
 import { LID_EXAMPLES } from './lids';
@@ -21,7 +20,3 @@ export const EXAMPLE_DESIGNS: readonly ExampleDesign[] = [
   ...INDEX_BLOCK_EXAMPLES,
   ...KEYHOLE_BLOCK_EXAMPLES,
 ];
-
-export function getExamplesByTechnique(technique: ExampleTechnique): ExampleDesign[] {
-  return EXAMPLE_DESIGNS.filter((e) => e.techniques.includes(technique));
-}

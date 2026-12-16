@@ -7,7 +7,6 @@ import {
 } from '@/shared/items/assembly/descriptor';
 import {
   alignSnap,
-  rotationRingRadiusMm,
   snapAngleDeg,
   resolvePlacedParts,
   snapCoord,
@@ -175,14 +174,5 @@ describe('alignSnap', () => {
     expect(result.guideY).toBeNull();
     expect(result.x).toBeCloseTo(40.4, 6);
     expect(result.y).toBeCloseTo(21.3, 6);
-  });
-});
-
-describe('rotationRingRadiusMm', () => {
-  it('clears the part footprint with a margin, never cramped', () => {
-    const wide = { node: { type: 'block', params: { width: 60, depth: 20, height: 20 } } };
-    expect(rotationRingRadiusMm(wide as never)).toBe(38);
-    const tiny = { node: { type: 'post', params: { diameter: 8, height: 40 } } };
-    expect(rotationRingRadiusMm(tiny as never)).toBe(14);
   });
 });

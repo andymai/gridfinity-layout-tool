@@ -7,7 +7,6 @@ import {
   deleteLayoutSync,
   saveLibrary,
   loadLibrary,
-  hasLegacyLayout,
   migrateFromLegacyStorage,
   initializeLayoutLibrary,
   getLayoutStorageKey,
@@ -306,18 +305,6 @@ describe('storage-library', () => {
       // loadLibrary validates structure only; orphan cleanup is in reconcileLibraryAsync
       expect(loaded).not.toBeNull();
       expect(loaded!.entries).toHaveLength(3);
-    });
-  });
-
-  describe('hasLegacyLayout', () => {
-    it('returns true when legacy key exists', () => {
-      localStorage.setItem(LEGACY_STORAGE_KEY, '{}');
-
-      expect(hasLegacyLayout()).toBe(true);
-    });
-
-    it('returns false when legacy key does not exist', () => {
-      expect(hasLegacyLayout()).toBe(false);
     });
   });
 

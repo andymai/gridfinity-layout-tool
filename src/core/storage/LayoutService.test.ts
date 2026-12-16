@@ -112,6 +112,28 @@ describe('storage', () => {
       expect(result.layout?.bins[0].layerId).toBe(STAGING_ID);
     });
 
+    it('keeps what each bin holds', () => {
+      const items = [{ id: 'i1', name: 'M3 screws', qty: 40 }];
+      const json = JSON.stringify({
+        ...defaultLayout,
+        bins: [
+          {
+            id: 'holder',
+            x: 0,
+            y: 0,
+            width: 1,
+            depth: 1,
+            height: 3,
+            layerId: defaultLayout.layers[0].id,
+            category: defaultLayout.categories[0].id,
+            items,
+          },
+        ],
+      });
+
+      expect(importLayoutJSON(json).layout?.bins[0].items).toEqual(items);
+    });
+
     it('updates bin references to new layer and category IDs', () => {
       const layoutWithBin = {
         ...defaultLayout,

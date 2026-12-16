@@ -23,7 +23,6 @@ import { trackEvent, getDeviceType } from './trackEvent';
 export { getDeviceType, trackEvent };
 export {
   trackLayoutSnapshot,
-  track3DPreview,
   trackLayoutAction,
   trackFillOperation,
   trackPaintMode,
@@ -47,7 +46,6 @@ export {
   captureException,
   getLayoutContext,
   trackLayoutSaveFailure,
-  trackShareFailure,
   trackTemplateLoadError,
 } from './eventsErrors';
 export {

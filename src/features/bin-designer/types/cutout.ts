@@ -772,7 +772,7 @@ export interface Cutout {
   readonly engraveLabel?: boolean;
   /**
    * @deprecated Superseded by {@link textAnchor}. Read only to migrate
-   * pre-anchor designs (via `TEXT_SIDE_TO_ANCHOR`); new writes set `textAnchor`
+   * pre-anchor designs (in `resolveCutoutTextAnchor`); new writes set `textAnchor`
    * and leave this untouched. Ignored when `textAnchor` is present.
    */
   readonly textSide?: CutoutTextSide;

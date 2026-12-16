@@ -79,17 +79,6 @@ export function trackLayoutSaveFailure(
 }
 
 /**
- * Track cloud share failures.
- * Called when share create/update/delete fails.
- */
-export function trackShareFailure(errorCode: string, errorMessage: string): void {
-  trackEvent('share_failure', {
-    error_code: errorCode,
-    error_message: errorMessage,
-  });
-}
-
-/**
  * Track template load failures from the inspiration gallery.
  */
 export function trackTemplateLoadError(templateId: string, errorMessage: string): void {

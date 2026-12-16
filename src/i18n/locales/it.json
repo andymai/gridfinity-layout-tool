@@ -5343,7 +5343,6 @@
   "toast.layoutLimitReached": "Limite di layout raggiunto ({max}). Elimina un layout che non ti serve più, poi riprova.",
   "toast.layoutImported": "Importato \"{name}\"",
   "toast.layoutNotFound": "Layout non trovato",
-  "toast.layoutRecovered": "Layout recuperato dall'archivio di backup",
   "toast.layoutRenameFailed": "Rinomina del layout non riuscita",
   "toast.layoutSaveFailed": "Salvataggio del layout non riuscito",
   "toast.layoutSwitchFailed": "Cambio del layout non riuscito",

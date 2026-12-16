@@ -5585,7 +5585,6 @@
   "toast.layoutLimitReached": "Досягнуто ліміту розкладок ({max}). Видаліть розкладку, яка вам більше не потрібна, і спробуйте ще раз.",
   "toast.layoutImported": "Імпортовано «{name}»",
   "toast.layoutNotFound": "Розкладку не знайдено",
-  "toast.layoutRecovered": "Розкладку відновлено з резервного сховища",
   "toast.layoutRenameFailed": "Не вдалося перейменувати розкладку",
   "toast.layoutSaveFailed": "Не вдалося зберегти розкладку",
   "toast.layoutSwitchFailed": "Не вдалося переключити розкладку",

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  dimensionsMatch,
   compareDimensions,
   checkSyncEligibility,
   checkBatchSyncEligibility,
@@ -47,51 +46,6 @@ function makeLayout(overrides: Partial<Layout> = {}): Layout {
 }
 
 describe('linkingRules', () => {
-  describe('dimensionsMatch', () => {
-    it('returns true for identical dimensions', () => {
-      const a: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      const b: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      expect(dimensionsMatch(a, b)).toBe(true);
-    });
-
-    it('returns false when width differs', () => {
-      const a: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      const b: SyncableDimensions = { width: 3, depth: 3, height: 4 };
-      expect(dimensionsMatch(a, b)).toBe(false);
-    });
-
-    it('returns false when depth differs', () => {
-      const a: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      const b: SyncableDimensions = { width: 2, depth: 4, height: 4 };
-      expect(dimensionsMatch(a, b)).toBe(false);
-    });
-
-    it('returns false when height differs', () => {
-      const a: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      const b: SyncableDimensions = { width: 2, depth: 3, height: 5 };
-      expect(dimensionsMatch(a, b)).toBe(false);
-    });
-
-    it('handles fractional dimensions (half-bin mode)', () => {
-      const a: SyncableDimensions = { width: 2.5, depth: 3.5, height: 4 };
-      const b: SyncableDimensions = { width: 2.5, depth: 3.5, height: 4 };
-      expect(dimensionsMatch(a, b)).toBe(true);
-    });
-
-    it('returns true within tolerance for floating point', () => {
-      const a: SyncableDimensions = { width: 2.0000001, depth: 3, height: 4 };
-      const b: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      expect(dimensionsMatch(a, b)).toBe(true);
-    });
-
-    it('respects custom tolerance', () => {
-      const a: SyncableDimensions = { width: 2.1, depth: 3, height: 4 };
-      const b: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      expect(dimensionsMatch(a, b, 0.001)).toBe(false);
-      expect(dimensionsMatch(a, b, 0.2)).toBe(true);
-    });
-  });
-
   describe('compareDimensions', () => {
     it('returns matched true when dimensions are equal', () => {
       const design: SyncableDimensions = { width: 2, depth: 3, height: 4 };

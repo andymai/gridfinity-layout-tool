@@ -351,19 +351,6 @@ function addSizeToLabel(data: Record<string, string[]>, labelHash: string, size:
 }
 
 /**
- * Record a label->size association from the current layout.
- *
- * @param labelHash - Hash of the label
- * @param size - Bin size as "WxDxH" string
- */
-export function recordLabelSize(labelHash: string, size: string): void {
-  if (!cacheLoaded) return; // Skip until cache is initialized from IDB
-  const data = loadLabelSizes();
-  addSizeToLabel(data, labelHash, size);
-  saveLabelSizes(data);
-}
-
-/**
  * Extract and record all label->size associations from a layout.
  */
 export function recordLayoutLabelSizes(layout: Layout): void {
@@ -428,18 +415,4 @@ export function getLabelSizeConsistency(
   }
 
   return results;
-}
-
-/**
- * Calculate overall label-size consistency rate for a layout.
- *
- * @param layout - Layout to analyze
- * @returns Consistency rate (0-1), or null if no labeled bins
- */
-export function calculateConsistencyRate(layout: Layout): number | null {
-  const consistency = getLabelSizeConsistency(layout);
-  if (consistency.length === 0) return null;
-
-  const consistentCount = consistency.filter((c) => c.isConsistent).length;
-  return consistentCount / consistency.length;
 }

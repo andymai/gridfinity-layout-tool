@@ -2,7 +2,6 @@ import { describe, it, expect, afterEach } from 'vitest';
 import {
   footprintsOverlap,
   getDisplayLayers,
-  isInBlockedZone,
   linkedExcessCacheKey,
   linkedExcessUnits,
   registerLinkedExcessResolver,
@@ -107,50 +106,5 @@ describe('getDisplayLayers', () => {
   it('handles single element', () => {
     const single: Layer[] = [{ id: layerId('only'), name: 'Only', height: heightUnits(3) }];
     expect(getDisplayLayers(single)).toEqual(single);
-  });
-});
-
-describe('isInBlockedZone', () => {
-  const blockedZones: BlockedZone[] = [
-    {
-      x: gridUnits(0),
-      y: gridUnits(0),
-      width: gridUnits(2),
-      depth: gridUnits(2),
-      sourceBinId: binId('bin1'),
-      sourceLayerId: LAYER_1,
-    },
-    {
-      x: gridUnits(5),
-      y: gridUnits(5),
-      width: gridUnits(3),
-      depth: gridUnits(3),
-      sourceBinId: binId('bin2'),
-      sourceLayerId: LAYER_1,
-    },
-  ];
-
-  it('returns zone when position is inside', () => {
-    const result = isInBlockedZone(1, 1, blockedZones);
-    expect(result).not.toBeNull();
-    expect(result?.sourceBinId).toBe('bin1');
-  });
-
-  it('returns null when position is outside all zones', () => {
-    expect(isInBlockedZone(3, 3, blockedZones)).toBeNull();
-  });
-
-  it('returns zone at boundary (inclusive start)', () => {
-    expect(isInBlockedZone(0, 0, blockedZones)).not.toBeNull();
-    expect(isInBlockedZone(5, 5, blockedZones)).not.toBeNull();
-  });
-
-  it('returns null at boundary (exclusive end)', () => {
-    expect(isInBlockedZone(2, 0, blockedZones)).toBeNull();
-    expect(isInBlockedZone(0, 2, blockedZones)).toBeNull();
-  });
-
-  it('returns null for empty zones array', () => {
-    expect(isInBlockedZone(0, 0, [])).toBeNull();
   });
 });

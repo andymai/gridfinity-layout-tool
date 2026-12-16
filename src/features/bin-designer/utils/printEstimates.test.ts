@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   estimatePrint,
-  calculateWallPatternSavings,
   formatPrintTime,
   formatFilament,
 } from '@/features/bin-designer/utils/printEstimates';
@@ -950,39 +949,6 @@ describe('printEstimates', () => {
         compartments: { ...base.compartments, floorRaises: [10, null] },
       };
       expect(estimatePrint(raised).volumeMm3).toBeGreaterThan(estimatePrint(base).volumeMm3);
-    });
-  });
-
-  describe('calculateWallPatternSavings', () => {
-    it('returns zero savings when wall pattern disabled', () => {
-      const savings = calculateWallPatternSavings(DEFAULT_BIN_PARAMS);
-      expect(savings.savingsPercent).toBe(0);
-    });
-
-    it('returns positive savings when honeycomb enabled on tall bin', () => {
-      const params: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        height: 6,
-        wallPattern: { enabled: true, pattern: 'honeycomb' as const },
-      };
-      const savings = calculateWallPatternSavings(params);
-      expect(savings.savingsPercent).toBeGreaterThan(0);
-      expect(savings.patternEstimate.volumeMm3).toBeLessThan(savings.standardEstimate.volumeMm3);
-    });
-
-    it('removes less material as the struts thicken', () => {
-      const base: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        height: 6,
-        wallPattern: { enabled: true, pattern: 'honeycomb' as const },
-      };
-      const thin = calculateWallPatternSavings(base);
-      const thick = calculateWallPatternSavings({
-        ...base,
-        wallPattern: { ...base.wallPattern, webThickness: 2.4 },
-      });
-      expect(thick.patternEstimate.volumeMm3).toBeGreaterThan(thin.patternEstimate.volumeMm3);
-      expect(thick.savingsPercent).toBeLessThan(thin.savingsPercent);
     });
   });
 

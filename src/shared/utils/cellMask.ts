@@ -423,18 +423,6 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
 }
 
 /**
- * Classify a mask for filename / UI labelling.
- *
- * v1 returns only `'rectangle'` or `'custom'`. Classifying L/T/U/plus
- * reliably needs care (orientations, aspect ratios, mixed-resolution
- * half-cells) — deferred to a follow-up once real users produce shapes
- * we can eyeball.
- */
-export function classifyShape(mask: CellMask): 'rectangle' | 'custom' {
-  return isAllFilled(mask) ? 'rectangle' : 'custom';
-}
-
-/**
  * True if every mask cell overlapping the rectangle `[leftUnit, leftUnit+wUnits) ×
  * [bottomUnit, bottomUnit+dUnits)` (in grid units, origin bottom-left of the bin)
  * is filled. Used by the generator to decide whether a per-cell socket / feature

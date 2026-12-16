@@ -5585,7 +5585,6 @@
   "toast.layoutLimitReached": "Osiągnięto limit układów ({max}). Usuń układ, którego już nie potrzebujesz, i spróbuj ponownie.",
   "toast.layoutImported": "Zaimportowano \"{name}\"",
   "toast.layoutNotFound": "Nie znaleziono układu",
-  "toast.layoutRecovered": "Układ odzyskany z magazynu zapasowego",
   "toast.layoutRenameFailed": "Nie udało się zmienić nazwy układu",
   "toast.layoutSaveFailed": "Nie udało się zapisać układu",
   "toast.layoutSwitchFailed": "Nie udało się przełączyć układu",

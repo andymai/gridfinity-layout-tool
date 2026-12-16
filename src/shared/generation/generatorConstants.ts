@@ -33,14 +33,11 @@ export const SOCKET_HEIGHT = GRIDFINITY.SOCKET_HEIGHT;
 export const MIN_BODY_WALL_MM = DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM;
 export const SOCKET_SMALL_TAPER = GRIDFINITY.SOCKET_SMALL_TAPER;
 export const SOCKET_BIG_TAPER = GRIDFINITY.SOCKET_BIG_TAPER;
-export const SOCKET_VERTICAL_PART = SOCKET_HEIGHT - SOCKET_SMALL_TAPER - SOCKET_BIG_TAPER;
 export const SOCKET_TAPER_WIDTH = SOCKET_SMALL_TAPER + SOCKET_BIG_TAPER;
 export const PLATE_PROFILE_HEIGHT = GRIDFINITY.BASEPLATE_HEIGHT;
 export const PLATE_SMALL_TAPER = GRIDFINITY.BASEPLATE_SMALL_TAPER;
 export const PLATE_BIG_TAPER = GRIDFINITY.BASEPLATE_BIG_TAPER;
-export const PLATE_VERTICAL_PART = PLATE_PROFILE_HEIGHT - PLATE_SMALL_TAPER - PLATE_BIG_TAPER;
 export const PLATE_TAPER_WIDTH = PLATE_SMALL_TAPER + PLATE_BIG_TAPER;
-export const TOP_FILLET = GRIDFINITY.TOP_FILLET;
 export const LIP_SMALL_TAPER = GRIDFINITY.LIP_SMALL_TAPER; // 0.7mm bottom chamfer
 export const LIP_VERTICAL_PART = GRIDFINITY.LIP_VERTICAL_PART; // 1.8mm vertical
 export const LIP_BIG_TAPER = GRIDFINITY.LIP_BIG_TAPER; // 1.9mm top chamfer
@@ -168,14 +165,6 @@ export function pocketProfileFor(plateProfileHeight: number): TaperProfile {
 
 export const FOOT_PROFILE: TaperProfile = footProfileFor(SOCKET_HEIGHT);
 export const POCKET_PROFILE: TaperProfile = pocketProfileFor(PLATE_PROFILE_HEIGHT);
-
-/** Magnet position offsets relative to cell center (4 corners per cell) */
-export const MAGNET_OFFSETS: ReadonlyArray<readonly [number, number]> = [
-  [-HOLE_OFFSET, -HOLE_OFFSET],
-  [HOLE_OFFSET, -HOLE_OFFSET],
-  [HOLE_OFFSET, HOLE_OFFSET],
-  [-HOLE_OFFSET, HOLE_OFFSET],
-];
 
 /** Compute pocket corner radius for a given cell size (clamped to fit) */
 export function pocketCornerRadius(cellW_mm: number, cellD_mm: number): number {

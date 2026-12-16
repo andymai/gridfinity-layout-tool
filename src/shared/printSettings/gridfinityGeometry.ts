@@ -63,7 +63,6 @@ export const GRIDFINITY_SPEC = {
   SOCKET_HEIGHT: 4.75, // mm total socket depth below bin floor
   SOCKET_SMALL_TAPER: 0.8, // mm bottom 45° chamfer (matches BASE_BOTTOM_FILLET)
   SOCKET_BIG_TAPER: 2.15, // mm upper 45° chamfer
-  // Derived: SOCKET_VERTICAL_PART = SOCKET_HEIGHT - SMALL_TAPER - BIG_TAPER = 1.8mm
   // Derived: SOCKET_TAPER_WIDTH = SMALL_TAPER + BIG_TAPER = 2.95mm (inset from outer edge)
 
   // Baseplate pocket profile: the socket profile offset outward by TOLERANCE/2
@@ -86,9 +85,6 @@ export const GRIDFINITY_SPEC = {
   // shrinks by TOLERANCE, so the 0.25mm radius difference is what carries the
   // clearance around the corners.
   BOX_CORNER_RADIUS: 3.75, // mm
-
-  // Fillets (used for BREP generation)
-  TOP_FILLET: 0, // mm — original spec has no fillet at stacking lip peak
 } as const;
 
 /**

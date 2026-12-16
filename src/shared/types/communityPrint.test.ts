@@ -33,7 +33,6 @@ import {
   COMMUNITY_PRINT_THUMB_MAX_EDGE_PX,
   COMMUNITY_PRINT_PRINTER_OTHER_MAX_LENGTH,
   COMMUNITY_PRINT_RANGES,
-  communityPrintId,
 } from './communityPrint';
 import { COMMUNITY_PRINTER_OTHER, COMMUNITY_PRINTERS, printerLabel } from './communityPrinters';
 
@@ -117,11 +116,5 @@ describe('printer list hygiene', () => {
     for (const id of storedIds) {
       expect(ids).toContain(id);
     }
-  });
-});
-
-describe('communityPrintId', () => {
-  it('pairs the design and author ids, matching the server response', () => {
-    expect(communityPrintId('abc123def456', 'f'.repeat(32))).toBe(`abc123def456:${'f'.repeat(32)}`);
   });
 });

@@ -133,12 +133,3 @@ function getResponsiveState(): ResponsiveState {
     isLandscape,
   };
 }
-
-/**
- * Utility to check if current device prefers touch input.
- * Can be used for conditional rendering of touch-specific UI.
- */
-export function prefersTouch(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(pointer: coarse)').matches;
-}

@@ -133,11 +133,7 @@ function hashPocketDecisions(decisions: ReadonlyArray<'full' | 'clipped' | 'none
   return (h >>> 0).toString(36);
 }
 
-export {
-  clearBaseplateCaches,
-  getBaseplateCacheStats,
-  resetBaseplateCacheStats,
-} from './baseplateCaches';
+export { clearBaseplateCaches } from './baseplateCaches';
 
 /**
  * Diagnostic probe invoked at each baseplate construction milestone.

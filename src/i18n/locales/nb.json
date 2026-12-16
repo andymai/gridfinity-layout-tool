@@ -5343,7 +5343,6 @@
   "toast.layoutLimitReached": "Grensen for layouter er nådd ({max}). Slett en layout du ikke lenger trenger, og prøv igjen.",
   "toast.layoutImported": "Importert \"{name}\"",
   "toast.layoutNotFound": "Layout ikke funnet",
-  "toast.layoutRecovered": "Layout gjenopprettet fra sikkerhetskopi",
   "toast.layoutRenameFailed": "Kunne ikke gi nytt navn til layout",
   "toast.layoutSaveFailed": "Kunne ikke lagre layout",
   "toast.layoutSwitchFailed": "Kunne ikke bytte layout",

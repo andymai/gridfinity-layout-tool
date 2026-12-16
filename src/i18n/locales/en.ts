@@ -1963,7 +1963,6 @@ const en: Record<string, string> = {
   'scan.error.expired': 'This scan link expired. Start a new scan from your computer.',
   'scan.error.expiredAssistant': 'This scan link expired. Ask your assistant for a new one.',
   'scan.error.full': 'This scan takes no more photos. Ask your assistant for a new scan link.',
-  'toast.layoutRecovered': 'Layout recovered from backup storage',
   'toast.layoutNotFound': 'Layout not found',
   'toast.layoutSwitchFailed': 'Failed to switch layout',
   'toast.layoutCreateFailed': 'Failed to create layout',

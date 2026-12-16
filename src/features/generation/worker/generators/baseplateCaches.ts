@@ -9,7 +9,6 @@
  */
 
 import type { Shape3D } from 'brepjs';
-import type { CacheStats } from './lruCache';
 import { LRUCache, runEach } from './lruCache';
 
 const disposeShape = (_key: string, shape: Shape3D): void => {
@@ -37,15 +36,4 @@ export const slabWithPocketsCache = new LRUCache<Shape3D>(
 /** Clear all baseplate shape caches, disposing WASM handles. */
 export function clearBaseplateCaches(): void {
   runEach([() => pocketTemplateCache.dispose(), () => slabWithPocketsCache.dispose()]);
-}
-
-/** Collect stats from all baseplate LRU caches. */
-export function getBaseplateCacheStats(): CacheStats[] {
-  return [pocketTemplateCache, slabWithPocketsCache].map((c) => c.getStats());
-}
-
-/** Reset stats counters on all baseplate LRU caches. */
-export function resetBaseplateCacheStats(): void {
-  pocketTemplateCache.resetStats();
-  slabWithPocketsCache.resetStats();
 }

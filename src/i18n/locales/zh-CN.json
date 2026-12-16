@@ -5222,7 +5222,6 @@
   "toast.layoutLimitReached": "已达到布局上限（{max}）。请删除不再需要的布局后重试。",
   "toast.layoutImported": "已导入“{name}”",
   "toast.layoutNotFound": "未找到布局",
-  "toast.layoutRecovered": "已从备份存储恢复布局",
   "toast.layoutRenameFailed": "重命名布局失败",
   "toast.layoutSaveFailed": "保存布局失败",
   "toast.layoutSwitchFailed": "切换布局失败",

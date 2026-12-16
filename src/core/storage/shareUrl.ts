@@ -4,8 +4,6 @@
  * layout file, deflated; `layoutLinkImport` opens it), and `/l/{id}` cloud
  * shares.
  */
-import { err, ok, validationImportFailed } from '@/core/result';
-import type { Result, ValidationError } from '@/core/result';
 import type { Layout } from '@/core/types';
 import { isLegacyUUID, isValidLayoutId } from '@/shared/utils/uuid';
 import { importLayoutJSON } from './ShareService';
@@ -69,20 +67,6 @@ export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; e
 }
 
 /**
- * Decode a layout from URL-encoded string with Result-based error handling.
- * Returns Ok with layout on success, or Err with ValidationImportError.
- */
-export function decodeLayoutResult(encoded: string): Result<Layout, ValidationError> {
-  const { layout, errors } = decodeLayoutFromURL(encoded);
-
-  if (layout === null) {
-    return err(validationImportFailed(errors));
-  }
-
-  return ok(layout);
-}
-
-/**
  * Generate a shareable URL for a layout.
  * The layout is encoded in the URL hash.
  */
@@ -129,21 +113,6 @@ export function getSharedLayoutFromURL(): { layout: Layout | null; errors: strin
 
   const encoded = hash.slice(7); // Remove '#share='
   return decodeLayoutFromURL(encoded);
-}
-
-/**
- * Check if the current URL contains a shared layout with Result-based error handling.
- * Returns null if no shared layout in URL (not an error).
- * Returns Ok with layout if found and valid, Err with ValidationError if found but invalid.
- */
-export function getSharedLayoutResult(): Result<Layout, ValidationError> | null {
-  if (typeof window === 'undefined') return null;
-
-  const hash = window.location.hash;
-  if (!hash.startsWith('#share=')) return null;
-
-  const encoded = hash.slice(7); // Remove '#share='
-  return decodeLayoutResult(encoded);
 }
 
 /**

@@ -13,8 +13,8 @@ import { validateImport } from '@/shared/utils/validation';
 import { generateBinId, generateLayerId, generateCategoryId, STAGING_ID } from '@/core/constants';
 import type { Layout, LayerId, CategoryId, DesignId } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
-import type { Result, StorageMeshMissingError, ValidationError } from '@/core/result';
-import { ok, err, validationImportFailed, isOk } from '@/core/result';
+import type { Result, StorageMeshMissingError } from '@/core/result';
+import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
@@ -204,29 +204,6 @@ export function importLayoutJSON(json: string): { layout: Layout | null; errors:
   } catch (e) {
     return { layout: null, errors: [`Parse error: ${(e as Error).message}`] };
   }
-}
-
-/**
- * Import layout from JSON string with Result-based error handling.
- * Returns Ok with layout on success, or Err with ValidationImportError.
- *
- * @example
- * ```ts
- * const result = importLayoutResult(json);
- * match(result, {
- *   ok: (layout) => applyLayout(layout),
- *   err: (error) => showErrors(error.errors)
- * });
- * ```
- */
-export function importLayoutResult(json: string): Result<Layout, ValidationError> {
-  const { layout, errors } = importLayoutJSON(json);
-
-  if (layout === null) {
-    return err(validationImportFailed(errors));
-  }
-
-  return ok(layout);
 }
 
 /**

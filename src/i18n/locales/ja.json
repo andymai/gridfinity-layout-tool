@@ -5222,7 +5222,6 @@
   "toast.layoutLimitReached": "レイアウトの上限({max})に達しました。不要なレイアウトを削除してから、もう一度お試しください。",
   "toast.layoutImported": "「{name}」をインポートしました",
   "toast.layoutNotFound": "レイアウトが見つかりません",
-  "toast.layoutRecovered": "バックアップストレージからレイアウトを復旧しました",
   "toast.layoutRenameFailed": "レイアウト名の変更に失敗しました",
   "toast.layoutSaveFailed": "レイアウトの保存に失敗しました",
   "toast.layoutSwitchFailed": "レイアウトの切り替えに失敗しました",

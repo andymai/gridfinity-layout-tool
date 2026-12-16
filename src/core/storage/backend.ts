@@ -6,9 +6,7 @@
  * - Sync operations: localStorage only (for initialization)
  *
  * When IndexedDB is available, async saves go ONLY to IndexedDB to avoid
- * filling the ~5 MB localStorage quota. The sync init path reads from
- * localStorage for fast startup; if a layout is missing there but exists
- * in IndexedDB, useIndexedDBRecovery restores it asynchronously.
+ * filling the ~5 MB localStorage quota.
  */
 
 import * as localStorage from './backends/localStorage';
