@@ -10,16 +10,12 @@
  *     RIGHT of travel), verified end-to-end by extruded volume — an inverted
  *     sign would ADD the circular segment instead of biting it out, which the
  *     volume assertion separates by ~30%.
- *
- * Run per kernel:
- *   pnpm exec vitest run --config vitest.profile.config.ts sagittaArcConvention
- *   BREPJS_KERNEL=manifold pnpm exec vitest run --config vitest.profile.config.ts sagittaArcConvention
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { DrawerOutline } from '@/core/types';
-import { buildOutlineDrawing } from '../baseplateOutline';
-import { getKernelName, initBrepjs } from './wasmInit';
+import { buildOutlineDrawing } from './baseplateOutline';
+import { getKernelName, initBrepjs } from './__kernel-tests__/wasmInit';
 
 beforeAll(async () => {
   await initBrepjs();

@@ -57,6 +57,7 @@ const heavyGeneratorIncludes = [
   'src/features/generation/worker/generators/slideLidSeating.scenario.test.ts',
   'src/features/generation/worker/generators/fitTestSlice.scenario.test.ts',
   'src/features/generation/worker/generators/labelPlateBuilder.test.ts',
+  'src/features/generation/worker/generators/wallCutoutSweep.kernel.test.ts',
 ];
 
 const GENERATOR_TEST_TIMEOUT_MS = 120_000;

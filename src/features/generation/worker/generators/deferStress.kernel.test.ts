@@ -5,8 +5,8 @@
  * through the body+socket mesh merge (multicolor).
  */
 import { describe, it, beforeAll, expect } from 'vitest';
-import { initBrepjs, getGenerateBin } from './wasmInit';
-import { buildParams } from './scenarioTypes';
+import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 
 beforeAll(async () => {

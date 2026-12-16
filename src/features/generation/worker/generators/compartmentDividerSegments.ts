@@ -88,8 +88,8 @@ export function buildTiltedWallSegment(
     // `x += driftAlong · (1 − z/height)`: the top edge (z=height) stays put and
     // the foot (z=0) slides `driftAlong` down +X. Because the shear direction
     // lies in the wall plane, it does not change the plane's normal and so keeps
-    // the perpendicular thickness exactly `thickness` (see __kernel-tests__/
-    // dividerRake). Composing lean + shear reproduces the true foot line where a
+    // the perpendicular thickness exactly `thickness` (see
+    // dividerRake.kernel.test.ts). Composing lean + shear reproduces the true foot line where a
     // single rigid tilt cannot.
     const canonical = scope.register(buildLeaningPrism(len, leanAcross, thickness, height));
     const sheared =
