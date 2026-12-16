@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.586.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.586.0...gridfinity-layout-tool-v4.586.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **factory:** keep skill files out of agent tasks ([#6180](https://github.com/andymai/gridfinity-layout-tool/issues/6180)) ([13499b3](https://github.com/andymai/gridfinity-layout-tool/commit/13499b31bca64925724f713b1903c368c2eebe73))
+* **generation:** keep the kernel start alive while its download makes progress ([#6177](https://github.com/andymai/gridfinity-layout-tool/issues/6177)) ([b779a50](https://github.com/andymai/gridfinity-layout-tool/commit/b779a507deab9a30b94741f048f645ae5bd22a4a))
+* **grid-editor:** load the banana model only when it is turned on ([#6179](https://github.com/andymai/gridfinity-layout-tool/issues/6179)) ([78f03f6](https://github.com/andymai/gridfinity-layout-tool/commit/78f03f6e4acb5c6cf7192a6cea4a3f6dd319d9e9)), closes [#6175](https://github.com/andymai/gridfinity-layout-tool/issues/6175)
+* **pwa:** name the deployment on requests for files that a release removes ([#6181](https://github.com/andymai/gridfinity-layout-tool/issues/6181)) ([33b9e3a](https://github.com/andymai/gridfinity-layout-tool/commit/33b9e3a28048d3dd7cb7dbd2c5cb64c7acafaec2))
+
 ## [4.586.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.585.0...gridfinity-layout-tool-v4.586.0) (2026-12-16)
 
 
