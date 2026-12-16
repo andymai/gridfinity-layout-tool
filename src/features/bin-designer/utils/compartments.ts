@@ -7,18 +7,19 @@
  * - Validating rectangular compartment constraints
  * - Deriving divider wall segments from the cell map
  *
- * ID remapping lives in ./compartmentRemap and label-tab fit in
+ * ID remapping lives in shared/utils/compartmentRemap and label-tab fit in
  * ./compartmentTabFit; both are re-exported below, so this stays the one import
  * path for the compartment model.
  */
 
 import type { CompartmentConfig, DividerOverride } from '../types';
-import { renumberCompartments } from './compartmentRemap';
+import { renumberCompartments } from '@/shared/utils/compartmentRemap';
 import {
+  compartmentsAreAdjacent,
   getCompartmentIds,
   getCellsForCompartment,
   isRectangularCompartment,
-} from './compartmentGrid';
+} from '@/shared/utils/compartmentGrid';
 export {
   getCellId,
   cellIndex,
@@ -29,7 +30,7 @@ export {
   getCompartmentCount,
   isRectangularSelection,
   isRectangularCompartment,
-} from './compartmentGrid';
+} from '@/shared/utils/compartmentGrid';
 
 // Grid Creation
 
@@ -544,32 +545,6 @@ export {
 } from './compartmentTabFit';
 export type { CompartmentTabSpan, LabelTabFit, TabAnchorSide } from './compartmentTabFit';
 
-/**
- * True when two compartments share at least one cell-boundary edge. With the
- * existing rectangle constraint, that boundary is automatically contiguous;
- * no further "single segment" check is needed in practice.
- */
-function compartmentsAreAdjacent(config: CompartmentConfig, a: number, b: number): boolean {
-  const { cols, rows, cells } = config;
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const id = cells[row * cols + col];
-      if (id !== a && id !== b) continue;
-      // Check right neighbor
-      if (col + 1 < cols) {
-        const r = cells[row * cols + (col + 1)];
-        if ((id === a && r === b) || (id === b && r === a)) return true;
-      }
-      // Check bottom neighbor
-      if (row + 1 < rows) {
-        const d = cells[(row + 1) * cols + col];
-        if ((id === a && d === b) || (id === b && d === a)) return true;
-      }
-    }
-  }
-  return false;
-}
-
 // Merge / Split Operations
 
 /**
@@ -597,7 +572,7 @@ export function mergeCells(
   // selection being connected says nothing about what it leaves behind.
   if (!allCompartmentsContiguous(config.cols, newCells)) return null;
 
-  return renumberCompartments(config, newCells, config.backgroundIds).config;
+  return renumberCompartments(config, newCells).config;
 }
 
 /**
@@ -623,7 +598,7 @@ export function splitCompartment(
     }
   }
 
-  return renumberCompartments(config, newCells, config.backgroundIds).config;
+  return renumberCompartments(config, newCells).config;
 }
 
 /**
@@ -676,15 +651,10 @@ export {
   normalizeIds,
   normalizeIdsWithRemap,
   remapBackgroundIds,
-  remapCompartmentColors,
-  remapCompartmentColorScopes,
-  remapFloorRaises,
   remapCompartmentTexts,
   remapDividerOverrides,
   remapDrawnUnitCells,
-  remapLabelIcons,
-  remapLabelPlateWidths,
-} from './compartmentRemap';
+} from '@/shared/utils/compartmentRemap';
 
 // Wall Segment Derivation
 

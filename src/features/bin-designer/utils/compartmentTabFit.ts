@@ -9,7 +9,7 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { getCompartmentBounds, isRectangularCompartment } from './compartmentGrid';
+import { getCompartmentBounds, isRectangularCompartment } from '@/shared/utils/compartmentGrid';
 
 /** Which wall of a row a label tab hangs from. */
 export type TabAnchorSide = 'back' | 'front';

@@ -42,7 +42,7 @@ import type { InteriorCard } from '@/features/bin-designer/types/interior';
 import { INTERIOR_CARDS } from '@/features/bin-designer/types/interior';
 import { isSlideLid, lidHasFill } from '@/features/bin-designer/types/lid';
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
-import { getCompartmentCount } from '@/features/bin-designer/utils/compartmentGrid';
+import { getCompartmentCount } from '@/shared/utils/compartmentGrid';
 import { checkLidCompatibility } from '@/features/bin-designer/utils/lidCompatibility';
 import type { LidCompatibilityIssue } from '@/features/bin-designer/utils/lidCompatibility';
 import { deriveBodyType } from '@/features/bin-designer/components/panel/BaseSection/bodyType';

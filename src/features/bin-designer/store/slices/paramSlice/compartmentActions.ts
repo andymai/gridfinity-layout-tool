@@ -24,22 +24,9 @@ import {
 } from '@/features/bin-designer/utils/compartments';
 import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
-import { regridCompartments } from '@/features/bin-designer/utils/paramWrite';
+import { regridCompartments, withSlot } from '@/shared/utils/compartmentRemap';
 import { castDraft } from 'immer';
 import type { Set, Get } from './types';
-
-/** Undefined once every slot is null, so the field drops out of persisted JSON. */
-function withSlot<T>(
-  prev: readonly (T | null)[],
-  index: number,
-  value: T | null
-): (T | null)[] | undefined {
-  const next = prev.slice();
-  while (next.length <= index) next.push(null);
-  next[index] = value;
-  while (next.length > 0 && next[next.length - 1] === null) next.pop();
-  return next.length > 0 ? next : undefined;
-}
 
 export function createCompartmentActions(set: Set, get: Get) {
   return {
@@ -186,15 +173,9 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state);
-        const next = prev.slice();
-        while (next.length <= compartmentId) next.push(null);
-        next[compartmentId] = widthU;
-        while (next.length > 0 && next[next.length - 1] === null) next.pop();
         state.params.compartments = {
           ...state.params.compartments,
-          // Reset to undefined when every entry is auto — dropped from
-          // persisted JSON on stringify (same convention as compartmentTexts).
-          labelPlateWidths: next.length > 0 ? next : undefined,
+          labelPlateWidths: withSlot(prev, compartmentId, widthU),
         };
       });
     },
@@ -208,16 +189,9 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state, { affectsGeometry: false });
-        const next = prev.slice();
-        while (next.length <= compartmentId) next.push(null);
-        next[compartmentId] = icon;
-        while (next.length > 0 && next[next.length - 1] === null) next.pop();
         state.params.compartments = {
           ...state.params.compartments,
-          // Reset to undefined when no compartment carries an icon — dropped
-          // from persisted JSON on stringify (same convention as
-          // compartmentTexts).
-          labelIcons: next.length > 0 ? next : undefined,
+          labelIcons: withSlot(prev, compartmentId, icon),
         };
       });
     },
@@ -250,13 +224,9 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state);
-        const next = prev.slice();
-        while (next.length <= compartmentId) next.push(null);
-        next[compartmentId] = value;
-        while (next.length > 0 && next[next.length - 1] === null) next.pop();
         state.params.compartments = {
           ...state.params.compartments,
-          floorRaises: next.length > 0 ? next : undefined,
+          floorRaises: withSlot(prev, compartmentId, value),
         };
       });
     },

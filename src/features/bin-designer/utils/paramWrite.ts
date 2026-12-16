@@ -1,6 +1,5 @@
-import type { BinParams, BinStyle, CompartmentConfig } from '@/features/bin-designer/types';
+import type { BinParams, BinStyle } from '@/features/bin-designer/types';
 import { resolveConstraints } from '@/shared/constraints';
-import { carryCompartmentTextsByPosition } from '@/features/bin-designer/utils/compartmentRemap';
 import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
 import { syncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
@@ -53,39 +52,6 @@ export function withStoreSyncs(params: BinParams): BinParams {
   return withResolvedCutoutDepths(
     withSyncedWallDraft(withoutSlantLip(withSyncedLidHeight(params)))
   );
-}
-
-/**
- * A fresh uniform grid of `cols × rows`, as the grid buttons make it. Labels
- * carry by position where they fit; the metadata of the old grid's cells,
- * dividers, plates and colors drops, since it names cells the grid lost.
- */
-export function regridCompartments(
-  compartments: CompartmentConfig,
-  cols: number,
-  rows: number
-): { readonly compartments: CompartmentConfig; readonly droppedCount: number } {
-  const carried = carryCompartmentTextsByPosition(compartments, cols, rows);
-  const {
-    compartmentTexts: _t,
-    labelPlateWidths: _w,
-    labelIcons: _i,
-    dividerOverrides: _o,
-    compartmentColors: _c,
-    compartmentColorScopes: _cs,
-    ...keep
-  } = compartments;
-  const hasCarried = carried.texts.some((text) => text.length > 0);
-  return {
-    compartments: {
-      ...keep,
-      cols,
-      rows,
-      cells: Array.from({ length: rows * cols }, (_, i) => i),
-      ...(hasCarried ? { compartmentTexts: carried.texts } : {}),
-    },
-    droppedCount: carried.droppedCount,
-  };
 }
 
 /**

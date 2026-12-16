@@ -13,6 +13,7 @@ import {
   isNestingBase,
 } from '@/shared/types/bin';
 import type { FeatureKey, FeatureManifest } from './types';
+import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import { defaultInteriorFilletMm, interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 
 /**
@@ -154,7 +155,7 @@ export const FEATURE_MANIFESTS: Record<FeatureKey, FeatureManifest> = {
     apply: (p, enabled) =>
       enabled
         ? {} // Enabling requires explicit grid size — no-op
-        : { compartments: { ...p.compartments, cols: 1, rows: 1, cells: [0] } },
+        : { compartments: regridCompartments(p.compartments, 1, 1).compartments },
   },
 
   scoop: {
