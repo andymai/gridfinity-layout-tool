@@ -20,7 +20,8 @@ function buildWarnings(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): De
   const warnings: DesignWarning[] = [];
   const pending = mesh.pendingCutouts ?? [];
   if (pending.length > 0) {
-    const ids = pending.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS);
+    // Cut as read_my_cutouts cuts them, so the two reads name a pocket alike.
+    const ids = pending.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS).map((id) => id.slice(0, 64));
     warnings.push({ code: 'meshFilesPending', ids, total: pending.length });
   }
   const stem = mesh.typeStem;

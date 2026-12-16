@@ -45,7 +45,6 @@ export interface PreparedMeshes {
    * fine for a preview that says so, never for an export.
    */
   readonly pending: boolean;
-  /** The ids of the cutouts left out. */
   readonly pendingCutouts: readonly string[];
   /** A request built from the same params or item, as the worker gets it. */
   readonly apply: (message: WorkerMessage) => WorkerMessage;
@@ -90,13 +89,13 @@ async function prepareParams(
   if (!changed) return { params, pending: false, pendingCutouts: [] };
   const left = (c: BinParams['cutouts'][number]): boolean =>
     c.shape === 'mesh' && pendingIds.has(c.meshId ?? '');
-  const pendingCutouts = params.cutouts.filter(left).map((c) => c.id);
-  const cutouts =
-    pendingCutouts.length === 0 ? params.cutouts : params.cutouts.filter((c) => !left(c));
+  const dropped = params.cutouts.filter(left);
+  const cutouts = dropped.length === 0 ? params.cutouts : params.cutouts.filter((c) => !left(c));
   return {
     params: { ...params, meshAssets: next, cutouts },
     pending: pendingIds.size > 0,
-    pendingCutouts,
+    // A hidden pocket stays out of the build after its file arrives too.
+    pendingCutouts: dropped.filter((c) => c.hidden !== true).map((c) => c.id),
   };
 }
 

@@ -145,6 +145,15 @@ describe('designScreenOf', () => {
     expect(designScreen.safeParse(screen).success).toBe(true);
   });
 
+  it('cuts a long pocket id as read_my_cutouts does, so the read still passes its schema', () => {
+    const long = 'p'.repeat(70);
+    const screen = designScreenOf(built({ pendingCutouts: [long] }), NOZZLE);
+    expect(screen.warnings).toEqual([
+      { code: 'meshFilesPending', ids: [long.slice(0, 64)], total: 1 },
+    ]);
+    expect(designScreen.safeParse(screen).success).toBe(true);
+  });
+
   it('names a label plate as the host of a dropped caption in socket mode', () => {
     const { params } = useDesignerStore.getState();
     const socket = { ...params, label: { ...params.label, mode: 'socket' as const } };
