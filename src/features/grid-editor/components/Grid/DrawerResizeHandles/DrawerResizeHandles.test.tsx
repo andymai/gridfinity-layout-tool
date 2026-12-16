@@ -46,6 +46,21 @@ describe('DrawerResizeHandles', () => {
     expect(handles.length).toBe(3);
   });
 
+  it('keeps a touch drag from scrolling the grid, which would cancel the resize', () => {
+    const { container } = render(
+      <DrawerResizeHandles
+        gridWidth={400}
+        gridHeight={320}
+        columnLabelHeight={24}
+        axisLabelsVisible={true}
+        resizeDirection={null}
+        shouldPulse={false}
+        onResizeStart={mockOnResizeStart}
+      />
+    );
+    expect(container.querySelectorAll('.group.touch-none')).toHaveLength(3);
+  });
+
   it('calls onResizeStart with "width" when clicking right edge handle', () => {
     const { container } = render(
       <DrawerResizeHandles

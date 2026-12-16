@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
 import { useCurrentLocale, useTranslation } from '@/i18n';
@@ -33,6 +34,15 @@ export function useAskAiChat(): ChatSnapshot {
 
 /** Puts a tool on screen, and resolves with its adapter once the tool holds its work. Null when it cannot. */
 export type OpenTool = (tool: AskAiMode) => Promise<AskAiAdapter | null>;
+
+/** Starts before an apply. The result gives the undo step that the apply made, if it made one. */
+function watchUndoStep(): () => HistoryEntry | undefined {
+  const before = useHistoryStore.getState().past.at(-1);
+  return () => {
+    const newest = useHistoryStore.getState().past.at(-1);
+    return newest === before ? undefined : newest;
+  };
+}
 
 /**
  * Gives the chat what it needs from the app: the reader's language and
@@ -130,6 +140,7 @@ export function useChatBridge(
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
           const rows = decisionRows(call, t);
+          const madeStep = watchUndoStep();
           const result = await applyBaseplateCall(call, mutations, tool?.checkChange);
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
@@ -138,7 +149,7 @@ export function useChatBridge(
               .record(
                 call.id,
                 { outcome: 'applied', summary: call.title, ...(rows ? { rows } : {}) },
-                useHistoryStore.getState().past.at(-1)
+                madeStep()
               );
           }
           return result;
@@ -152,6 +163,7 @@ export function useChatBridge(
         );
         // Before the write: ghosts that saw the applied layout would run the set on it again.
         adapter?.clearPreview?.();
+        const madeStep = watchUndoStep();
         const result = await applyChange(call, mutations);
         if (result.outcome === 'applied') {
           useAskAiPrefs.getState().markApplied();
@@ -162,7 +174,7 @@ export function useChatBridge(
               summary: call.title,
               ...(preview.kind === 'preview' ? { grid: preview.grid, bins: preview.bins } : {}),
             },
-            useHistoryStore.getState().past.at(-1)
+            madeStep()
           );
         }
         return result;

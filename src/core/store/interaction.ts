@@ -3,6 +3,7 @@ import type {
   BinCellMask,
   BinId,
   DesignId,
+  Drawer,
   GridUnits,
   HeightUnits,
   Interaction,
@@ -29,6 +30,8 @@ export type DropTarget = 'staging' | null;
 
 // Module-level timeout ID for screen reader announcements
 let liveMessageTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+export type DrawerSize = Pick<Drawer, 'width' | 'depth'>;
 
 export interface PaintSize {
   width: number;
@@ -89,6 +92,14 @@ interface InteractionState {
   newDesignDraw: boolean;
   newDesignBinId: BinId | null;
 
+  /**
+   * The size that a drawer edge is being dragged to, on the dragged axes only:
+   * a collaborator can change the other one during the drag. The layout itself
+   * keeps its size until the drag ends: autosave and collaborators read it, and
+   * a smaller drawer with bins outside it stashes them when it is next loaded.
+   */
+  drawerSizePreview: Partial<DrawerSize> | null;
+
   // Keyboard modes
   keyboardDragMode: boolean;
   keyboardResizeMode: boolean;
@@ -124,6 +135,8 @@ interface InteractionActions {
   recordNewDesignBin: (binId: BinId) => void;
   takeNewDesignBin: () => BinId | null;
 
+  setDrawerSizePreview: (size: Partial<DrawerSize> | null) => void;
+
   // Keyboard modes
   setKeyboardDragMode: (enabled: boolean) => void;
   setKeyboardResizeMode: (enabled: boolean) => void;
@@ -142,6 +155,7 @@ export const INITIAL_INTERACTION_STATE = {
   placement: null as Placement | null,
   newDesignDraw: false,
   newDesignBinId: null as BinId | null,
+  drawerSizePreview: null as Partial<DrawerSize> | null,
   keyboardDragMode: false,
   keyboardResizeMode: false,
   liveMessage: null as string | null,
@@ -253,6 +267,8 @@ export const useInteractionStore = create<InteractionStore>((set, get) => ({
     if (id !== null) set({ newDesignBinId: null });
     return id;
   },
+
+  setDrawerSizePreview: (size) => set({ drawerSizePreview: size }),
 
   // Keyboard mode actions
   setKeyboardDragMode: (enabled) =>

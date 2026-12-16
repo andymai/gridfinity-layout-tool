@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  useInteractionStore,
   useSelectionStore,
   useToastStore,
   useHalfGridModeStore,
@@ -33,6 +34,19 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawer.width).toBe(10);
       expect(result.current.drawer.depth).toBe(8);
       expect(result.current.drawer.height).toBe(12);
+    });
+
+    it('shows the size that a drawer edge is being dragged to, in units and in mm', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() =>
+        useInteractionStore
+          .getState()
+          .setDrawerSizePreview({ width: gridUnits(9), depth: gridUnits(8) })
+      );
+
+      expect(result.current.drawer.width).toBe(9);
+      expect(result.current.realWorldDimensions.width).toBe(9 * 42);
     });
 
     it('handleDrawerWidthChange increases width by step', () => {

@@ -6,7 +6,7 @@ import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
-import { useAskAiDecisions } from '../store/askAiDecisions';
+import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
 import { readPhotoOutlines } from '../utils/photoTrace';
 import { useChatBridge } from './useAskAiChat';
 
@@ -75,6 +75,27 @@ describe('the chat bridge', () => {
     expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
     expect(binsAtClear).toEqual([0]);
     expect(useAskAiDecisions.getState().decisions.toolu_add).toMatchObject({ outcome: 'applied' });
+  });
+
+  it('gives a change set that alters nothing no Undo, not the one of the edit before it', async () => {
+    renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+    const bridge = held.bridge as ChatBridge;
+    const { layout } = useLayoutStore.getState();
+    await bridge.apply(addBin);
+    expect(undoStepOf('toolu_add')).toEqual(layout);
+
+    const { width, depth } = layout.drawer;
+    const result = await bridge.apply({
+      ...addBin,
+      id: 'toolu_same',
+      data: {
+        input: { summary: 'Same size', ops: [{ op: 'setGridSize', width, depth }] },
+        layoutId: 'desk',
+      },
+    });
+
+    expect(result).toMatchObject({ outcome: 'applied' });
+    expect(undoStepOf('toolu_same')).toBeUndefined();
   });
 
   it('keeps the settings of an applied design change for its Applied row', async () => {

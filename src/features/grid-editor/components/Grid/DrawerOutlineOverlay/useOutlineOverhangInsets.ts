@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { getCellSizeY } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { drawerFrameOverhang } from '@/shared/utils/outlineFrame';
 
 export interface OutlineOverhangInsets {
@@ -29,9 +30,9 @@ export interface OutlineOverhangInsets {
  * the SVG larger, which extends the scrollable area and stays reachable.
  */
 export function useOutlineOverhangInsets(cellSize: number, gap: number): OutlineOverhangInsets {
-  const { drawer, baseplateParams, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const drawer = useShownDrawer();
+  const { baseplateParams, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((s) => ({
-      drawer: s.layout.drawer,
       baseplateParams: s.layout.baseplateParams,
       gridUnitMm: s.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(s.layout),

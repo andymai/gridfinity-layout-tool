@@ -461,6 +461,16 @@ describe('Grid', () => {
 
       expect(screen.getByTestId('collab-overlay')).toBeInTheDocument();
     });
+
+    it('takes the collab overlay off while a drawer edge is dragged', () => {
+      useCollabModeMock.mockReturnValue({ isCollaborative: true });
+      useInteractionStore.setState({
+        drawerSizePreview: { width: gridUnits(4), depth: gridUnits(4) },
+      });
+      render(<Grid collabOverlay={<div data-testid="collab-overlay" />} />);
+
+      expect(screen.queryByTestId('collab-overlay')).not.toBeInTheDocument();
+    });
   });
 
   describe('paint mode', () => {
