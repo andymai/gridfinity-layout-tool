@@ -12,6 +12,7 @@
  * path for the compartment model.
  */
 
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { CompartmentConfig, DividerOverride } from '../types';
 import { renumberCompartments } from '@/shared/utils/compartmentRemap';
 import {
@@ -149,11 +150,6 @@ export function validateCompartmentGrid(config: CompartmentConfig): number[] {
 
 // Divider Override Validation
 
-/** Maximum absolute offset in mm for a single divider endpoint. Generous —
- *  the worker will additionally clip the divider to the bin interior at
- *  generation time, but this stops absurd inputs before they hit storage. */
-export const DIVIDER_OFFSET_MAX_MM = 3000;
-
 /** Absolute schema bound. The reachable lean is much smaller and bin-dependent
  *  (see `getDividerGeometry`). */
 export const DIVIDER_RAKE_MAX_DEG = 80;
@@ -191,8 +187,8 @@ export function validateDividerOverride(
   if (!ids.has(compartmentA) || !ids.has(compartmentB)) return 'unknown-compartment';
   if (!Number.isFinite(offsetStart) || !Number.isFinite(offsetEnd)) return 'offset-not-finite';
   if (
-    Math.abs(offsetStart) > DIVIDER_OFFSET_MAX_MM ||
-    Math.abs(offsetEnd) > DIVIDER_OFFSET_MAX_MM
+    Math.abs(offsetStart) > DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM ||
+    Math.abs(offsetEnd) > DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM
   ) {
     return 'offset-out-of-bounds';
   }

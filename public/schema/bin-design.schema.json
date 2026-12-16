@@ -1211,10 +1211,7 @@
           "type": "number",
           "minimum": -5,
           "maximum": 20,
-          "x-constant": {
-            "minimum": "MIN_CUTOUT_GAP_MM",
-            "maximum": "MAX_CUTOUT_GAP_MM"
-          },
+          "x-constant": { "minimum": "MIN_CUTOUT_GAP_MM", "maximum": "MAX_CUTOUT_GAP_MM" },
           "default": 1.2,
           "description": "The gap in mm between kept-apart cutouts, and between one and the walls of a rectangular bin. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line."
         },
@@ -1908,6 +1905,12 @@
         },
         "plateFitOffset": {
           "type": "number",
+          "minimum": -0.2,
+          "maximum": 0.5,
+          "x-constant": {
+            "minimum": "LABEL_PLATE_FIT_OFFSET_MIN",
+            "maximum": "LABEL_PLATE_FIT_OFFSET_MAX"
+          },
           "description": "Fit offset in mm applied to a socket's pocket. Positive is looser. Only meaningful in 'socket' mode."
         },
         "socketStyle": {

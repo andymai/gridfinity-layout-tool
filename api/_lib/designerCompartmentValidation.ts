@@ -288,8 +288,8 @@ export function validateCompartments(compartments: unknown): string | null {
     }
   }
   // Optional per-divider tilt overrides. Holds the offsets to the widest bin and
-  // the canonical pair ordering rule (compartmentA < compartmentB) so a direct HTTP POST can't smuggle in
-  // unordered or absurd overrides that bypass the store action. Also
+  // the pairs to the canonical order (compartmentA < compartmentB), so a direct
+  // HTTP POST can't smuggle in overrides that bypass the store action. Also
   // verifies (1) both compartment IDs actually exist in cells and (2) the
   // pair is adjacent — same checks the client validator does.
   if (compartments.dividerOverrides !== undefined) {

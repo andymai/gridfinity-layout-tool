@@ -118,6 +118,7 @@ const schema = JSON.parse(
 const FULL_DESIGN: Json = {
   ...DEFAULT_BIN_PARAMS,
   base: { ...DEFAULT_BIN_PARAMS.base, trayBottom: DEFAULT_TRAY_BOTTOM },
+  label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
   compartments: {
     cols: 2,
     rows: 1,
@@ -142,6 +143,7 @@ const FULL_DESIGN: Json = {
 // Limits that depend on another field, which a range cannot state.
 const DEPENDS_ON_ANOTHER_FIELD = new Set([
   'height', // a base-only bin may be lower than other bins
+  'label.height', // more than the shelf's depth
   'compartments.cols', // with `cells`
   'compartments.rows',
   'compartments.dividerOverrides.0.compartmentA', // with `cells`
