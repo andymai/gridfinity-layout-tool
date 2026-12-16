@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TOOL_SET_LIMITS } from '@/shared/types/toolSet';
 import type { ToolFamilyId, ToolUnits } from '@/shared/types/toolSet';
 import { CUTOUT_READER_LIMITS } from './cutoutReader';
+import { CUTOUT_CHANGE_LIMITS } from './cutoutChangeLimits';
 import { designApplied, formatDesignApplied } from './designScreen';
 import { isBoundedJson } from './designReader';
 import { PHOTO_TRACE_REF } from './photoScanRef';
@@ -13,62 +14,7 @@ import { PHOTO_TRACE_REF } from './photoScanRef';
  */
 export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
 
-/** The cutout editor's own limits, which a test pins to its constants. */
-export const CUTOUT_CHANGE_LIMITS = {
-  CHANGES: 40,
-  /** The farthest a pocket may sit from the floor's lower-left corner, in mm; the floor limits it further. */
-  POSITION_MM: 1000,
-  /** The smallest and the largest pocket size, in mm. */
-  SIZE_MIN_MM: 2,
-  SIZE_MM: 1000,
-  /** The shallowest and the deepest pocket, in mm; the fill depth limits it further. */
-  DEPTH_MIN_MM: 0.5,
-  DEPTH_MM: 500,
-  LABEL: 50,
-  POLYGON_SIDES: { min: 3, max: 12 },
-  /** The most points of one ring of a drawn pocket, and the most islands in it. */
-  PATH_POINTS: 200,
-  PATH_HOLES: 64,
-  /** The longest SVG path data of a drawn pocket, in characters. */
-  PATH_DATA: 8000,
-  /** How far a trapezoid's narrow end may narrow, as a fraction of its width, either way. */
-  TAPER: 0.95,
-  CLEARANCE_MM: 5,
-  CHAMFER_MM: 5,
-  LEAN_DEG: 80,
-  FLOOR_MM: 350,
-  OPEN_SIDE_MIN_MM: 1,
-  REPEAT_COUNT: 50,
-  REPEAT_LABELS: 400,
-  REPEAT_PITCH_MM: { min: 1, max: 200 },
-  /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
-  TOOL_SET_LABEL_MIN_MM: 2,
-  /** The widest gap that Auto-arrange's control takes, in mm. */
-  ARRANGE_GAP_MAX_MM: 20,
-  /**
-   * The bin sizes that the designer takes, in grid units, in half-unit steps.
-   * The design rules' check also holds width × depth to the designer's footprint cap.
-   */
-  BIN_UNITS: { min: 0.5, max: 50 },
-  /** Less plastic than this between two cuts, or in a wall, prints weak; the pocket checks' floor. */
-  WALL_MIN_MM: 1.2,
-  /** The thinnest floor under a pocket that the pocket checks pass, and that their fix leaves. */
-  FLOOR_MIN_MM: 1.2,
-  /** The widest Simplify and Round inside corners of the Outline cleanup, and their steps, in mm. */
-  SMOOTH_SIMPLIFY_MAX_MM: 2,
-  SMOOTH_ROUND_MAX_MM: 5,
-  SMOOTH_SIMPLIFY_STEP_MM: 0.05,
-  SMOOTH_ROUND_STEP_MM: 0.5,
-  /**
-   * The most cleanups in one call, and what they may cost in all, as the pockets
-   * stood: the mm of their rings as cut, and SMOOTH_POINT_COST for each point.
-   * Each cleanup runs on the reader's main thread. The rule bounds its work for
-   * each unit of this cost, so the time of one call follows the two.
-   */
-  SMOOTHS: 8,
-  SMOOTH_COST: 1000,
-  SMOOTH_POINT_COST: 0.01,
-} as const;
+export { CUTOUT_CHANGE_LIMITS };
 
 /** The pocket shapes that a change can add and size; the others only move, turn, relabel or go. */
 export const SIZED_POCKET_SHAPES = ['rectangle', 'circle', 'slot', 'polygon', 'trapezoid'] as const;
@@ -86,6 +32,7 @@ export const POCKET_FIELDS = [
   'label',
   'taper',
   'sides',
+  'hidden',
 ] as const;
 
 /** The options of a pocket that a change sets as the editor's own controls do. */
@@ -534,7 +481,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), label, a trapezoid\'s taper, or a polygon\'s sides (3 to 12; the polygon keeps its depth and its middle, and its width follows). "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot, polygon or trapezoid), x, y, width and depth in mm, and optional rotation, cutDepth, label, sides and taper. "new.<n>" with shape path and trace adds a pocket with the outline of a tool from read_photo_outlines: trace is the id that the read names, such as "3f9a2c.t1", x and y in mm place the lower-left corner of its box, and rotation, cutDepth and label are optional. The outline lies with its long side along x. Give lengthMm, the real length of that side in mm, when the trace has no scale or the reader measured the tool. A trapezoid\'s width is its wider end and its depth its length; taper narrows its top end (toward +y before any turn) to width × (1 − taper), or its bottom end to width × (1 + taper) when negative, from -0.95 to 0.95, 0.5 when left out. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out; a gap under 1.2 leaves plastic thinner than prints well between the pockets and beside the wall, which the card flags, and goes down to two lines of the reader\'s nozzle, 0.8 at a 0.4 mm nozzle), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both. "smooth.<n>" runs the cutout editor\'s Outline cleanup on a traced or drawn pocket (shape path): id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). As the builder cuts them, the cleaned pocket never reaches inside the original, so the pocket never gets tighter. At most 8 cleanups go in one call, and pockets that are long or detailed in all go in more than one call. Cleanups and arrange ops go in separate calls. ' +
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), label, a trapezoid\'s taper, a polygon\'s sides (3 to 12; the polygon keeps its depth and its middle, and its width follows), or hidden (true keeps the pocket but cuts nothing, as the editor\'s Hide does; false cuts it again). "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot, polygon or trapezoid), x, y, width and depth in mm, and optional rotation, cutDepth, label, sides and taper. "new.<n>" with shape path and trace adds a pocket with the outline of a tool from read_photo_outlines: trace is the id that the read names, such as "3f9a2c.t1", x and y in mm place the lower-left corner of its box, and rotation, cutDepth and label are optional. The outline lies with its long side along x. Give lengthMm, the real length of that side in mm, when the trace has no scale or the reader measured the tool. A trapezoid\'s width is its wider end and its depth its length; taper narrows its top end (toward +y before any turn) to width × (1 − taper), or its bottom end to width × (1 + taper) when negative, from -0.95 to 0.95, 0.5 when left out. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out; a gap under 1.2 leaves plastic thinner than prints well between the pockets and beside the wall, which the card flags, and goes down to two lines of the reader\'s nozzle, 0.8 at a 0.4 mm nozzle), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both. "smooth.<n>" runs the cutout editor\'s Outline cleanup on a traced or drawn pocket (shape path): id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). As the builder cuts them, the cleaned pocket never reaches inside the original, so the pocket never gets tighter. At most 8 cleanups go in one call, and pockets that are long or detailed in all go in more than one call. Cleanups and arrange ops go in separate calls. ' +
           CUTOUT_CHANGE_MORE_TEXT +
           ' ' +
           KNIFE_SLOT_TEXT

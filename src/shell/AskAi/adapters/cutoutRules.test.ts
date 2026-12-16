@@ -121,6 +121,17 @@ describe('cutoutRules', () => {
     expect(added.cutouts).toEqual(params().cutouts);
   });
 
+  it("hides and shows a pocket as the shape list's Hide and Show do", () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const hidden = rules.update(params(), 'b', { hidden: true });
+    useDesignerStore.getState().hideCutouts(['b']);
+    expect(hidden.cutouts).toEqual(params().cutouts);
+
+    const shown = rules.update(hidden, 'b', { hidden: false });
+    useDesignerStore.getState().showCutouts(['b']);
+    expect(shown.cutouts).toEqual(params().cutouts);
+  });
+
   it('adds a trapezoid with its taper, as the editor stores one', () => {
     const rules = cutoutRules(DESIGN_RULES);
     const chisel = { shape: 'trapezoid', x: 40, y: 2, width: 12, depth: 30, taper: -0.3 } as const;

@@ -18,6 +18,7 @@ type Pocket = {
   label?: string;
   zIndex?: number;
   rotation?: number;
+  hidden?: boolean;
   cutDepth?: number;
 };
 
@@ -317,6 +318,31 @@ describe('prepareCutoutChanges', () => {
     expect(run([{ path: 'p1.width', value: 1 }])).toMatchObject({ data: { path: 'p1.width' } });
     expect(run([{ path: 'new.1', value: { ...pocket, width: 1 } }])).toMatchObject({
       data: { path: 'new.1' },
+    });
+  });
+
+  it("hides a pocket of any shape and shows it again, as the editor's Hide does", () => {
+    const hidden = run([
+      { path: 'm1.hidden', value: true },
+      { path: 'p1.hidden', value: true },
+    ]);
+    if (hidden.kind !== 'preview') throw new Error(JSON.stringify(hidden));
+    expect(list(hidden.params).flatMap((p) => (p.hidden === true ? [p.id] : []))).toEqual([
+      'p1',
+      'm1',
+    ]);
+    expect(hidden.rows.map((r) => [r.kind, r.id])).toEqual([
+      ['change', 'p1'],
+      ['change', 'm1'],
+    ]);
+
+    const shown = run([{ path: 'p1.hidden', value: false }], hidden.params);
+    if (shown.kind !== 'preview') throw new Error(JSON.stringify(shown));
+    expect(list(shown.params).find((p) => p.id === 'p1')?.hidden).toBe(false);
+
+    expect(run([{ path: 'p1.hidden', value: 'yes' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.hidden', reason: 'hidden takes true or false.' },
     });
   });
 
