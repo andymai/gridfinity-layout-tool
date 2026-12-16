@@ -5,7 +5,8 @@ const triangles = (stl: ArrayBuffer): number => new DataView(stl).getUint32(80, 
 
 describe('extrudedStl', () => {
   it('leaves out the stem between two lobes, which has no width', () => {
-    const x = 40.9;
+    // Here the shared signedArea misses 0 for the stem, and the export gets a sliver.
+    const x = 10.4;
     const [foot, low, high] = [10.1, 40.7, 80.3].map((y) => ({ x, y }));
     const lobe = (at: { x: number; y: number }) => [
       at,
