@@ -878,7 +878,6 @@ export function useLidSection() {
       relieveInterior: lid.relieveInterior,
       fillAvailable: attachmentTakesFill(lid.attachment),
       fill: lid.fill === true,
-      // The fill overrides the relief, so its toggle would do nothing.
       relieveInteriorDisabledReason: relieveInteriorLock(params, t),
       // Sliding lid. `slidePlan` carries the resolver's own account of the
       // joint — the free span the sag warning is about and the thickness that

@@ -24,8 +24,6 @@ export function useKnifeRestSection() {
   const enabled = rest?.enabled === true;
   const style: KnifeRestStyle = rest ? knifeRestStyle(rest) : 'companion';
 
-  // The resolver that the worker builds from, so the panel never explains a
-  // refusal that the generator did not make.
   const plan = useMemo(() => knifeRestProbe(params), [params]);
 
   const write = useCallback(

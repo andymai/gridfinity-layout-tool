@@ -109,8 +109,6 @@ export function useBaseSection() {
   const trayBottom = resolveTrayBottomConfig(base.trayBottom, params.lid.retentionMagnet);
   const hasHalfSockets = base.halfSockets;
   const holes = useHoleOptions(base, updateBase);
-  // The picker shows what a locked axis is built with rather than the stored
-  // choice. The stored value is left alone so it comes back when the blocker does.
   const hasDetachableFeet = hasDetachableFeetFor(base);
   const {
     lockedX: footLatticeLockedX,
@@ -125,6 +123,8 @@ export function useBaseSection() {
   const footLatticeInert = footLatticeLockedX && footLatticeLockedY;
   const footLatticeNoteKey = footLatticeLockReason ?? 'binDesigner.footLattice.hint';
   const footLatticeDetailKey = FOOT_LATTICE_DETAIL[footLatticeNoteKey];
+  // The picker shows what a locked axis is built with rather than the stored
+  // choice. The stored value is left alone so it comes back when the blocker does.
   const footLatticeX = footLatticeLockedX
     ? DEFAULT_FOOT_LATTICE
     : (base.footLatticeX ?? DEFAULT_FOOT_LATTICE);

@@ -7,6 +7,7 @@ import {
   effectiveLabelSocketClearance,
 } from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { overhangEnabled } from '@/shared/utils/overhang';
 import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import type { KnifeRestPlan } from '@/shared/utils/knifeRestPlan';
@@ -61,8 +62,14 @@ function engineLock(params: BinParams, feature: FeatureKey, t: TFunction): Lock 
   return reason ? t(reason) : undefined;
 }
 
-const patternTooLarge = (params: BinParams): string | undefined =>
-  fitsPatternSize(params.width, params.depth) ? undefined : 'binDesigner.size.patternNeedsSmallBin';
+function patternLock(params: BinParams, feature: FeatureKey, enabled: boolean, t: TFunction): Lock {
+  if (!enabled && !fitsPatternSize(params.width, params.depth)) {
+    return t('binDesigner.size.patternNeedsSmallBin', {
+      max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
+    });
+  }
+  return engineLock(params, feature, t);
+}
 
 // ── Base ─────────────────────────────────────────────────────────────
 
@@ -92,14 +99,13 @@ export const detachableFeetLock = (params: BinParams, t: TFunction): Lock =>
     : t('binDesigner.detachableFeetNeedsThickerWall');
 
 /**
- * Why the magnet chamfer cannot open on this base, as a translation key. The
- * lead-in needs wall around the hole: a lightweight base keeps only a thin pad
- * and nesting magnets sit in bosses.
+ * The lead-in needs wall around the hole: a lightweight base keeps only a thin
+ * pad and nesting magnets sit in bosses.
  */
-export function magnetChamferBlockerKey(base: BaseConfig): string | null {
-  if (base.lightweight) return 'binDesigner.base.magnetChamferLightweight';
-  if (isNestingBase(base)) return 'binDesigner.base.magnetChamferNesting';
-  return null;
+export function magnetChamferLock(base: BaseConfig, t: TFunction): Lock {
+  if (base.lightweight) return t('binDesigner.base.magnetChamferLightweight');
+  if (isNestingBase(base)) return t('binDesigner.base.magnetChamferNesting');
+  return undefined;
 }
 
 export interface FootLatticeLocks {
@@ -132,12 +138,13 @@ export function footLatticeLocks(params: BinParams): FootLatticeLocks {
   return { lockedX, lockedY, reasonKey };
 }
 
-export function floorPatternLock(params: BinParams, t: TFunction): Lock {
-  const enabled = (params.floorPattern ?? DEFAULT_FLOOR_PATTERN_CONFIG).enabled;
-  const tooLarge = enabled ? undefined : patternTooLarge(params);
-  if (tooLarge) return t(tooLarge, { max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION });
-  return engineLock(params, 'floorPattern', t);
-}
+export const floorPatternLock = (params: BinParams, t: TFunction): Lock =>
+  patternLock(
+    params,
+    'floorPattern',
+    (params.floorPattern ?? DEFAULT_FLOOR_PATTERN_CONFIG).enabled,
+    t
+  );
 
 // ── Top rim ──────────────────────────────────────────────────────────
 
@@ -217,11 +224,8 @@ export function labelSocketPlan(params: BinParams, nozzleSizeMm: number): LabelS
 export const labelSocketLockFrom = (plan: LabelSocketPlan, t: TFunction): Lock =>
   plan.anyFits ? undefined : t('binDesigner.tabMode.socketTooNarrow');
 
-export function wallPatternLock(params: BinParams, t: TFunction): Lock {
-  const tooLarge = params.wallPattern.enabled ? undefined : patternTooLarge(params);
-  if (tooLarge) return t(tooLarge, { max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION });
-  return engineLock(params, 'wallPattern', t);
-}
+export const wallPatternLock = (params: BinParams, t: TFunction): Lock =>
+  patternLock(params, 'wallPattern', params.wallPattern.enabled, t);
 
 export function dividerPatternLock(params: BinParams, t: TFunction): Lock {
   // Solid first: `base.solid` and `style === 'solid'` move together, so a solid
@@ -310,7 +314,11 @@ export const interiorFilletLock = (params: BinParams, t: TFunction): Lock =>
 
 // ── Add-ons ──────────────────────────────────────────────────────────
 
-/** Planned as if on, so the panel knows whether this bin could carry a rest at all. */
+/**
+ * Planned as if on, so the panel knows whether this bin could carry a rest at
+ * all. The worker's own resolver, so the panel never explains a refusal that
+ * the generator did not make.
+ */
 export const knifeRestProbe = (params: BinParams): KnifeRestPlan | null =>
   planKnifeRest({ ...params, knifeRest: { ...(params.knifeRest ?? {}), enabled: true } });
 
@@ -320,11 +328,8 @@ export const knifeRestLockFrom = (plan: KnifeRestPlan | null, t: TFunction): Loc
 /** The section's own walls and thickness can clear a lack of room, and a tab already on can always be changed back. */
 export function pullTabLock(params: BinParams, t: TFunction): Lock {
   const reason = pullTabUnavailableReason(params);
-  return reason &&
-    !resolvePullTab(params.pullTab).enabled &&
-    reason !== 'binDesigner.pullTab.noRoom'
-    ? t(reason)
-    : undefined;
+  if (!reason || reason === 'binDesigner.pullTab.noRoom') return undefined;
+  return resolvePullTab(params.pullTab).enabled ? undefined : t(reason);
 }
 
 /** An open editor stays closable, so an oversized loaded design can drop its mask. */
@@ -341,7 +346,12 @@ export function customShapeLock(
       });
 }
 
-/** Probed with the tray on whatever the toggle says, so the panel knows whether this bin could carry one. */
+/**
+ * Probed with the tray on whatever the toggle says, so the panel knows whether
+ * this bin could carry one. The worker's own resolver, so the panel never
+ * explains a rejection that the generator did not make. `binDimensions`
+ * mirrors the worker's `deriveDimensions`.
+ */
 export function slideTrayProbe(params: BinParams): SlideGeometry {
   const dim = binDimensions(params);
   return resolveSlideGeometry({
@@ -471,20 +481,20 @@ export interface ControlLock {
 
 /**
  * Each control that the bin designer's panel locks for these settings, with its
- * reason. A control inside a part that is off is left out, as the panel hides
- * it: the magnet chamfer with no magnets, the label mode with no label tabs.
+ * reason. A control inside a part that is off or locked is left out, because
+ * the panel shows a toggle's own controls only while it is on and live.
  */
 export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts): ControlLock[] {
-  const locks: [string, Lock][] = [];
-  const add = (control: string, lock: Lock): void => {
-    locks.push([control, lock]);
+  const locks: ControlLock[] = [];
+  const add = (control: string, reason: Lock): void => {
+    if (reason !== undefined) locks.push({ control, reason });
   };
   const base = params.base;
 
-  add('base.magnet', magnetLock(params, t));
-  if (hasMountingMagnets(base)) {
-    const chamfer = magnetChamferBlockerKey(base);
-    add('base.magnetChamfer', chamfer === null ? undefined : t(chamfer));
+  const magnet = magnetLock(params, t);
+  add('base.magnet', magnet);
+  if (hasMountingMagnets(base) && magnet === undefined) {
+    add('base.magnetChamfer', magnetChamferLock(base, t));
   }
   add('base.screw', screwLock(params, t));
   add('base.feet', detachableFeetLock(params, t));
@@ -502,15 +512,16 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('base.lipNotches', lipNotchesLock(params, t));
 
   for (const card of INTERIOR_CARDS) add(`interior.${card}`, interiorCardLock(params, card, t));
-  // The pocket editor opens from the Solid card only.
   if (params.style === 'solid') add('cutouts', cutoutsLock(params, t));
 
-  add('label.enabled', labelTabsLock(params, t));
-  if (params.label.enabled) {
+  const labelTabs = labelTabsLock(params, t);
+  add('label.enabled', labelTabs);
+  if (params.label.enabled && labelTabs === undefined) {
     add('label.mode.socket', labelSocketLockFrom(labelSocketPlan(params, facts.nozzleSizeMm), t));
   }
-  add('wallPattern.enabled', wallPatternLock(params, t));
-  if (params.wallPattern.enabled) {
+  const wallPattern = wallPatternLock(params, t);
+  add('wallPattern.enabled', wallPattern);
+  if (params.wallPattern.enabled && wallPattern === undefined) {
     add('wallPattern.dividers', dividerPatternLock(params, t));
   }
   add(
@@ -531,13 +542,17 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('pullTab.enabled', pullTabLock(params, t));
   add('cellMask', customShapeLock(params, t, facts.shapeEditorOpen));
   add('slide.enabled', slideTrayLockFrom(slideTrayProbe(params), t));
-  add('overhang', overhangLock(params, t));
-  if (overhangLock(params, t) === undefined) add('overhang.feet', overhangFeetLock(params, t));
+  const overhang = overhangLock(params, t);
+  add('overhang', overhang);
+  if (overhangEnabled(params.overhang) && overhang === undefined) {
+    add('overhang.feet', overhangFeetLock(params, t));
+  }
   add('slant', slantLock(params, t));
 
   add('lid.enabled', lidLock(params, t));
+  // The lid's controls follow the stored flag, so they show under a locked lid too.
   if (params.lid.enabled) add('lid.relieveInterior', relieveInteriorLock(params, t));
   add('splitConnectors.enabled', splitAlignmentLock(params, t));
 
-  return locks.flatMap(([control, reason]) => (reason === undefined ? [] : [{ control, reason }]));
+  return locks;
 }

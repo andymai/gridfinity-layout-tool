@@ -8,12 +8,6 @@ import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { SLIDE_CONSTRAINTS } from '@/features/bin-designer/types/slide';
 import type { SectionMeta } from '../types';
 
-/**
- * Every rejection except `disabled` maps to copy explaining why nothing
- * appeared. Exhaustive by construction: a new reason added to the resolver
- * fails the switch's type check rather than silently rendering nothing, which
- * is the whole reason the reasons are typed.
- */
 export function useSlideTraySection() {
   const { slide, updateSlide, params } = useDesignerStore(
     useShallow((s) => ({
@@ -24,11 +18,7 @@ export function useSlideTraySection() {
   );
   const t = useTranslation();
 
-  // Resolved from the SAME function the worker builds from, so the panel can
-  // never explain a rejection the generator did not actually make. The designer's
-  // `binDimensions` deliberately mirrors the worker's `deriveDimensions`.
   const geometry = useMemo(() => slideTrayProbe(params), [params]);
-
   const blockedReason = slideTrayLockFrom(geometry, t);
 
   const setMount = useCallback(

@@ -523,15 +523,10 @@ export function useLabelTabsSection() {
     updateLabel,
   ]);
 
-  // Swappable-label socket mode. The plan is the same math the
-  // worker runs, so pickers/warnings can never disagree with the geometry.
   const isSocketMode = (label.mode ?? 'text') === 'socket';
 
   const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
 
-  // Socket segment disabled when no standard plate fits anywhere, even
-  // bin-spanning \u2014 sockets are never emitted at nonstandard widths.
-  const socketUnavailable = !socketPlan.anyFits;
   // No compartment is wide enough for a plate, so every row takes one
   // full-width plate whatever the per-compartment/per-row choice says.
   const rowsForced = isSocketMode && socketPlan.spanningWidthU !== null;
@@ -817,7 +812,6 @@ export function useLabelTabsSection() {
       compartmentTextRows,
       rowTextRows,
       isSocketMode,
-      socketUnavailable,
       socketLock: labelSocketLockFrom(socketPlan, t),
       rowsForced,
       shownPlateCount: labelPlates?.plates.length ?? 0,

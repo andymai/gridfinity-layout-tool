@@ -82,7 +82,7 @@ Inline prose is one line, at most 90 characters (`panelCopyLength.test.ts`).
 An evergreen explanation goes behind an info dot (`info` on `Hint`,
 `FieldLabel`, `SubHeader` or `FeatureToggle`) under a key ending in `Detail`.
 A blocked reason or warning stays inline, or the state it reports disappears.
-Each lock rule lives in `utils/controlLocks.ts`, and the section hooks call it.
+Each control's lock rule lives in `utils/controlLocks.ts`, and the section hooks call it.
 A lock built in a hook is missing from `controlLocks()`, the list for readers
 outside the panel. A rule says why a control locks; `controlLocks()` adds where
 the control shows.

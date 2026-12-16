@@ -142,7 +142,50 @@ describe('controlLocks', () => {
     const locks = locked(bin({ base: base({ feet: 'detachable' }) }));
     expect(locks['base.halfSockets']).toBe('binDesigner.detachableFeet.supersedes');
     expect(locks['base.lightweight']).toBe('binDesigner.detachableFeet.supersedes');
-    expect(locks['overhang.feet']).toBe('binDesigner.detachableFeet.supersedes');
+    expect(locks['overhang.feet']).toBeUndefined();
+  });
+
+  it('locks the overhang feet under detachable feet while the overhang is on', () => {
+    const feet = base({ feet: 'detachable' });
+    const sides = { left: 0, right: 0, front: 0, back: 0 };
+    const flagged = bin({ base: feet, overhang: { ...sides, enabled: true } });
+    expect(locked(flagged)['overhang.feet']).toBe('binDesigner.detachableFeet.supersedes');
+    const legacy = bin({ base: feet, overhang: { ...sides, left: 5 } });
+    expect(locked(legacy)['overhang.feet']).toBe('binDesigner.detachableFeet.supersedes');
+    const off = bin({ base: feet, overhang: { ...sides, left: 5, enabled: false } });
+    expect(locked(off)['overhang.feet']).toBeUndefined();
+    const shaped = locked(bin({ ...L_SHAPE, base: feet, overhang: { ...sides, enabled: true } }));
+    expect(shaped.overhang).toBe('binDesigner.shape.custom.unavailable');
+    expect(shaped['overhang.feet']).toBeUndefined();
+  });
+
+  it('leaves out the controls inside a toggle that is locked', () => {
+    const nesting = (over: Over = {}): BinParams =>
+      bin({
+        base: base({
+          style: 'lid',
+          trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true, attachment: 'magnetic' },
+        }),
+        ...over,
+      });
+    expect(locked(nesting())['base.magnetChamfer']).toBe('binDesigner.base.magnetChamferNesting');
+    const maskLocked = locked(nesting(L_SHAPE));
+    expect(maskLocked['base.magnet']).toBeDefined();
+    expect(maskLocked['base.magnetChamfer']).toBeUndefined();
+
+    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+    expect(locked(bin({ width: 0.5, label }))['label.mode.socket']).toBeDefined();
+    const short = locked(bin({ width: 0.5, height: 1, label }));
+    expect(short['label.enabled']).toBeDefined();
+    expect(short['label.mode.socket']).toBeUndefined();
+
+    const wallPattern = { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true };
+    expect(locked(bin({ wallPattern }))['wallPattern.dividers']).toBe(
+      'binDesigner.walls.pattern.dividers.noDividers'
+    );
+    const tile = locked(bin({ wallPattern, base: base({ tile: true }) }));
+    expect(tile['wallPattern.enabled']).toBeDefined();
+    expect(tile['wallPattern.dividers']).toBeUndefined();
   });
 
   it('locks the stacking lip under a slant, and keeps the slant itself live', () => {

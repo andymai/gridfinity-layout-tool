@@ -151,8 +151,6 @@ export function PullTabSection() {
       label={t('binDesigner.pullTab.title')}
       checked={tab.enabled}
       onChange={() => update({ enabled: !tab.enabled })}
-      // The section's own walls and thickness can clear a lack of room, and a
-      // tab already on can always be changed back, so neither locks the switch.
       disabledReason={pullTabLock(params, t)}
       badge={
         <FeatureTip

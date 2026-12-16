@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { BaseConfig } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
-import { magnetChamferBlockerKey } from '@/features/bin-designer/utils/controlLocks';
+import { magnetChamferLock } from '@/features/bin-designer/utils/controlLocks';
 
 export function useHoleOptions(
   base: BaseConfig,
@@ -16,7 +16,6 @@ export function useHoleOptions(
   readonly setCornerHolesOnly: (on: boolean) => void;
 } {
   const t = useTranslation();
-  const blocker = magnetChamferBlockerKey(base);
   // Off is absence, not `false`, so an untouched design hashes the same.
   const setCrushRibs = useCallback(
     (on: boolean) => updateBase({ magnetCrushRibs: on || undefined }),
@@ -33,7 +32,7 @@ export function useHoleOptions(
   return {
     crushRibs: base.magnetCrushRibs === true,
     chamfer: base.magnetChamfer === true,
-    chamferUnavailable: blocker ? t(blocker) : undefined,
+    chamferUnavailable: magnetChamferLock(base, t),
     setCrushRibs,
     setChamfer,
     cornerHolesOnly: base.cornerHolesOnly === true,

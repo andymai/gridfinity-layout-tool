@@ -189,7 +189,6 @@ export function useShapeSection() {
     [width, depth, t]
   );
 
-  // An open editor stays closable so an oversized loaded design can drop its mask.
   const disabledReason = customShapeLock({ width, depth, cellMask }, t, shapeEditorOpen);
 
   return {
