@@ -8,9 +8,14 @@ import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { loadDesign, type BinParams, type SavedDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { bridgeManager, type CombinedExportResult } from '@/shared/generation/bridge';
+import {
+  bridgeManager,
+  type CombinedExportResult,
+  type GenerationBridge,
+} from '@/shared/generation/bridge';
 import { triggerDownload } from '@/shared/generation/exportUtils';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type * as BinParts from '@/features/bin-designer/utils/binParts';
 import type * as FileNaming from '@/features/bin-designer/utils/fileNaming';
 import type * as Validation from '@/features/bin-designer/utils/validation';
 import type * as ExportUtils from '@/shared/generation/exportUtils';
@@ -18,6 +23,9 @@ import { useQuickExport } from './useQuickExport';
 
 vi.mock('@/features/bin-designer', async () => ({
   loadDesign: vi.fn(),
+  exportSplitParts: (
+    await vi.importActual<typeof BinParts>('@/features/bin-designer/utils/binParts')
+  ).exportSplitParts,
   generateFileName: vi.fn(() => 'box.stl'),
   placedFileName: (
     await vi.importActual<typeof FileNaming>('@/features/bin-designer/utils/fileNaming')
@@ -58,19 +66,32 @@ function piece(label: string, byte = 0): CombinedExportResult['pieces'][number] 
   return { data: new Uint8Array([byte, byte, byte, byte]).buffer, label };
 }
 
+async function downloaded(): Promise<[string, Record<string, number>]> {
+  const [blob, name] = vi.mocked(triggerDownload).mock.calls[0];
+  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+  return [name, Object.fromEntries(Object.entries(files).map(([file, bytes]) => [file, bytes[0]]))];
+}
+
 const toastMessages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
 
 describe('useQuickExport', () => {
   const exportCombined = vi.fn<
     (params: BinParams, format: string) => Promise<CombinedExportResult>
   >(async () => ({ pieces: [piece('bin')], format: 'stl' }));
+  const exportSplitBin = vi.fn<GenerationBridge['exportSplitBin']>(async () => ({
+    pieces: [
+      { ...piece('A1', 1), col: 0, row: 0 },
+      { ...piece('B1', 2), col: 1, row: 0 },
+    ],
+  }));
 
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
-    vi.mocked(bridgeManager.acquire).mockResolvedValue({ exportCombined } as unknown as Awaited<
-      ReturnType<typeof bridgeManager.acquire>
-    >);
+    vi.mocked(bridgeManager.acquire).mockResolvedValue({
+      exportCombined,
+      exportSplitBin,
+    } as unknown as Awaited<ReturnType<typeof bridgeManager.acquire>>);
   });
 
   async function runExport(bin: Partial<Bin> = {}): Promise<void> {
@@ -217,12 +238,50 @@ describe('useQuickExport', () => {
     });
     await runExport();
     expect(triggerDownload).toHaveBeenCalledTimes(1);
-    const [blob, name] = vi.mocked(triggerDownload).mock.calls[0];
-    expect(name).toBe('box.zip');
-    const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
-    expect(
-      Object.fromEntries(Object.entries(files).map(([file, bytes]) => [file, bytes[0]]))
-    ).toEqual({ 'box_bin.stl': 1, 'box_lid.stl': 2, 'box_feet.stl': 3, 'box_dividers.stl': 4 });
+    expect(await downloaded()).toEqual([
+      'box.zip',
+      { 'box_bin.stl': 1, 'box_lid.stl': 2, 'box_feet.stl': 3, 'box_dividers.stl': 4 },
+    ]);
+  });
+
+  describe('a bin that is larger than the print bed', () => {
+    const size = { width: 8, depth: 1 };
+    const place = { width: gridUnits(8), depth: gridUnits(1) };
+
+    it('is cut into pieces that fit, each in its own file', async () => {
+      vi.mocked(loadDesign).mockResolvedValue(ok(design(size)));
+      await runExport(place);
+      expect(exportCombined).not.toHaveBeenCalled();
+      const [, cutsX, cutsY] = exportSplitBin.mock.calls[0];
+      expect([cutsX, cutsY]).toEqual([[0], []]);
+      expect(await downloaded()).toEqual(['box_split.zip', { 'box_A1.stl': 1, 'box_B1.stl': 2 }]);
+    });
+
+    it('ships its other parts with the pieces, cut for the same bed', async () => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, feet: 'detachable' as const };
+      vi.mocked(loadDesign).mockResolvedValue(ok(design({ ...size, base })));
+      exportCombined.mockResolvedValueOnce({
+        pieces: [piece('bin', 3), piece('feet', 4)],
+        format: 'stl',
+      });
+      await runExport(place);
+      expect(await downloaded()).toEqual([
+        'box_split.zip',
+        { 'box_A1.stl': 1, 'box_B1.stl': 2, 'box_feet.stl': 4 },
+      ]);
+      expect(exportCombined.mock.calls[0]).toMatchObject([
+        size,
+        'stl',
+        { bedFit: { printBed: { widthMm: 256, depthMm: 256 } } },
+      ]);
+    });
+
+    it('prints whole where its design says so', async () => {
+      vi.mocked(loadDesign).mockResolvedValue(ok(design({ ...size, splitToFitBed: false })));
+      await runExport(place);
+      expect(exportSplitBin).not.toHaveBeenCalled();
+      expect(vi.mocked(triggerDownload).mock.calls[0][1]).toBe('box.stl');
+    });
   });
 
   it('sizes a label socket for the configured nozzle', async () => {

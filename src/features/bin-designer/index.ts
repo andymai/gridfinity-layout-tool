@@ -82,6 +82,7 @@ export type { UseBinDefaults } from './hooks/useBinDefaults';
 // would drag three core onto first paint (this module is eagerly imported by App
 // and the sync flows). fileNaming and compartments are three-free.
 export { generateFileName, placedFileName } from './utils/fileNaming';
+export { exportSplitParts } from './utils/binParts';
 export { designFootprint, isBinDesign, isLayoutPlaceableDesign } from './utils/designKind';
 // Exposed for the layout 3D preview (shared/hooks/useLinkedDesignDividers) to
 // derive compartment divider walls for bins linked to saved designs.
