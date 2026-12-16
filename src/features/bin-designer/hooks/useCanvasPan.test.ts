@@ -1,17 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act, fireEvent, cleanup } from '@testing-library/react';
 import { createElement } from 'react';
-import { useBentoPan, type BentoPanApi } from './useBentoPan';
+import { useCanvasPan, type CanvasPanApi } from './useCanvasPan';
 
 function mount(zoom = 2) {
   const setCameraCenter = vi.fn();
-  let api: BentoPanApi | null = null;
+  let api: CanvasPanApi | null = null;
   function Harness() {
-    api = useBentoPan(setCameraCenter, zoom);
+    api = useCanvasPan(setCameraCenter, zoom);
     return createElement('div');
   }
   render(createElement(Harness));
-  const current = (): BentoPanApi => {
+  const current = (): CanvasPanApi => {
     if (!api) throw new Error('hook not mounted');
     return api;
   };
@@ -28,13 +28,13 @@ function mount(zoom = 2) {
           clientX,
           clientY,
           preventDefault: () => undefined,
-        } as unknown as React.PointerEvent);
+        });
       });
       return handled;
     },
-    move(clientX: number, clientY: number) {
+    move(clientX: number, clientY: number, buttons = 4) {
       act(() => {
-        window.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY }));
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY, buttons }));
       });
     },
     up() {
@@ -56,7 +56,7 @@ const applyLastUpdate = (
   return updater(prev);
 };
 
-describe('useBentoPan', () => {
+describe('useCanvasPan', () => {
   beforeEach(() => {
     cleanup();
   });
@@ -73,6 +73,15 @@ describe('useBentoPan', () => {
 
     h.up();
     expect(h.api.isPanning).toBe(false);
+  });
+
+  it('ends the pan on a move with no button down', () => {
+    const h = mount(1);
+    h.pointerDown(1, 100, 100);
+    h.move(140, 60, 0);
+
+    expect(h.api.isPanning).toBe(false);
+    expect(h.setCameraCenter).not.toHaveBeenCalled();
   });
 
   it('left-button pans only while Space is held', () => {
