@@ -124,7 +124,8 @@ function formatWarning(warning: DesignWarning): string {
 
 /** What a lock's name means, where it is not a setting path of the read. */
 const LOCK_LABELS: Partial<Record<LockedControl, string>> = {
-  'base.magnet': 'magnet holes (base.style)',
+  'base.magnet':
+    'magnet holes (base.style, or base.trayBottom.attachment magnetic on a Nesting base)',
   'base.screw': 'screw holes (base.style)',
   'interior.standard': 'the Grid dividers interior (style standard)',
   'interior.bento': 'the Bento interior (style standard with moved walls)',

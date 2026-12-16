@@ -26,12 +26,14 @@ const isSetting = (path: string): boolean => {
 const built: DesignScreen = { build: 'built', failure: null, warnings: [], moreWarnings: 0 };
 
 describe('the locked list of the design screen', () => {
-  it('names each lock by a setting of the bin design file', () => {
+  it('names each lock by settings of the bin design file', () => {
     for (const control of LOCKED_CONTROLS) {
       const label = lockLabel(control);
-      // A label names its setting in parentheses, first: "(base.style)", "(style solid)".
-      const path = label === control ? control : /\(([\w.]+)/.exec(label)?.[1];
-      expect(path && isSetting(path), `${control}: ${label}`).toBe(true);
+      // A label names its setting in parentheses, first: "(base.style)", "(style solid)",
+      // and each other dotted path in it is a setting too.
+      const first = label === control ? control : /\(([\w.]+)/.exec(label)?.[1];
+      const paths = new Set([first, ...(label.match(/\b\w+(?:\.\w+)+\b/g) ?? [])]);
+      for (const path of paths) expect(path && isSetting(path), `${control}: ${path}`).toBe(true);
     }
   });
 
