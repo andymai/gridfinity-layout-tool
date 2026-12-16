@@ -150,7 +150,7 @@ export function PhoneScanDialog() {
           <Suspense
             fallback={
               <div className="flex flex-1 items-center justify-center">
-                <Spinner size="md" />
+                <Spinner size="md" label={t('common.loading')} />
               </div>
             }
           >

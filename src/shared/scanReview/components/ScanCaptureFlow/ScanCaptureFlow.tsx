@@ -394,7 +394,10 @@ export function ScanCaptureFlow(props: ScanCaptureFlowProps) {
           {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
 
           {status.kind === 'processing' && (
-            <div className="flex flex-col items-center gap-3 py-16 text-content-secondary">
+            <div
+              role="status"
+              className="flex flex-col items-center gap-3 py-16 text-content-secondary"
+            >
               <Spinner size="md" />
               <p className="text-sm">{t('scan.processing')}</p>
             </div>

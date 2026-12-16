@@ -105,7 +105,7 @@ describe('BottomSheet', () => {
     );
 
     act(() => {
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(document.body, { key: 'Escape' });
     });
 
     expect(useMobileStore.getState().activeMobilePanel).toBeNull();
@@ -389,6 +389,16 @@ describe('BottomSheet', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
 
     expect(useMobileStore.getState().activeMobilePanel).toBeNull();
+  });
+
+  it('stays open when a field inside takes Escape to cancel an edit', () => {
+    const view = render(
+      <BottomSheet title="Test Panel">
+        <input aria-label="Width" onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()} />
+      </BottomSheet>
+    );
+    fireEvent.keyDown(view.getByLabelText('Width'), { key: 'Escape' });
+    expect(useMobileStore.getState().activeMobilePanel).toBe('layers');
   });
 
   describe('with a question over it', () => {

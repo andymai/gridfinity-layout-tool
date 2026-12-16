@@ -168,7 +168,10 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
             }}
           >
             {session.loading ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 text-content-secondary">
+              <div
+                role="status"
+                className="flex h-full flex-col items-center justify-center gap-3 text-content-secondary"
+              >
                 <Spinner size="md" />
                 <p className="text-sm">{t('scan.processing')}</p>
               </div>

@@ -143,15 +143,16 @@ export function BottomSheet({ children, title }: BottomSheetProps) {
     [closeMobilePanel]
   );
 
-  // Close on escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && !e.defaultPrevented) {
         closeMobilePanel();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    // On the document, to run before the app shortcuts: they are on the window and
+    // prevent the default of every Escape, so only a child's can be told apart here.
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeMobilePanel]);
 
   useBodyScrollLock(isOpen);
