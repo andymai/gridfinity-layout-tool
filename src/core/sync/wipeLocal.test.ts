@@ -234,6 +234,22 @@ describe('the start of the app', () => {
     expect(await getAllLayoutIds()).toEqual([]);
   });
 
+  it('can finish any wipe whose page closes halfway', async () => {
+    await startApp();
+    const halfway: Array<string | null> = [];
+    logged.wipe.mockImplementationOnce(() => Promise.resolve(void halfway.push(pending())));
+    await runWipe(withDesigns);
+    expect(halfway).toEqual(['1']);
+    expect(pending()).toBeNull();
+  });
+
+  it('drops a wipe that failed while the page stays open', async () => {
+    await startApp();
+    logged.wipe.mockRejectedValueOnce(new Error('no database'));
+    await expect(runWipe(withDesigns)).rejects.toThrow('no database');
+    expect(pending()).toBeNull();
+  });
+
   it('wipes nothing that nobody asked for', async () => {
     await startApp();
     await finishPendingWipe(withDesigns);

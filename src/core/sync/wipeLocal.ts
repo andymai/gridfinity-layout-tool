@@ -73,10 +73,18 @@ export async function finishPendingWipe(adapters: SyncAdapters): Promise<void> {
 export function runWipe(adapters: SyncAdapters): Promise<void> {
   return queueLibraryWrite(() =>
     runDataClear(async () => {
-      // First: edits that stay queued would reach the next account.
-      await clearOutbox();
-      await wipeLocal(adapters);
-      clearLastSignedInUserId();
+      const askedBefore = isWipePending();
+      noteWipe();
+      try {
+        // First: edits that stay queued would reach the next account.
+        await clearOutbox();
+        await wipeLocal(adapters);
+        clearLastSignedInUserId();
+      } catch (error: unknown) {
+        // Whoever noted it earlier decides whether it is still wanted.
+        if (!askedBefore) withdrawWipe();
+        throw error;
+      }
       await removeFiles(adapters);
     })
   );
@@ -85,7 +93,8 @@ export function runWipe(adapters: SyncAdapters): Promise<void> {
 /**
  * Once nothing else can fail: after a wipe that fails, the open design and the
  * saves that waited still need their files. Files that stay are left to the
- * next start, because this page no longer has a layout to go on with.
+ * next start, because this page no longer has a layout to go on with. The wipe
+ * stays noted for it.
  */
 async function removeFiles(adapters: SyncAdapters): Promise<void> {
   try {
@@ -96,7 +105,6 @@ async function removeFiles(adapters: SyncAdapters): Promise<void> {
     withdrawWipe();
   } catch (error: unknown) {
     log.warn('A wipe left files', { error: String(error) });
-    noteWipe();
   }
 }
 
