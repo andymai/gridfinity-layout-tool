@@ -77,7 +77,8 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
     ctx.onAnonymous();
     return { status: choice === 'wipe' ? 'wiped' : 'kept' };
   } catch (error: unknown) {
-    // The next start ends the session, from the note.
+    // The other tab's clear removes the same data, and the next start ends the
+    // session, from the note.
     if (error instanceof ClearRefusedError) return { status: 'wiped' };
     withdrawSignOut(user);
     throw error;
