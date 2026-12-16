@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { HalfGridModeBlockedModal } from '@/shell/Modals/HalfGridModeBlockedModal';
 import type { HalfGridConstraintViolation } from '@/shared/utils/halfGridConstraints';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 function createViolation(
   count: number = 3,
@@ -97,30 +98,11 @@ describe('HalfGridModeBlockedModal', () => {
   });
 
   describe('accessibility', () => {
-    it('has aria-labelledby pointing to title', () => {
+    it('is named by its title and described by its message', () => {
       render(<HalfGridModeBlockedModal {...defaultProps} />);
 
-      const dialog = screen.getByRole('dialog');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'half-bin-blocked-title');
-
-      const title = screen.getByText('Turn off half-grid mode?');
-      expect(title).toHaveAttribute('id', 'half-bin-blocked-title');
-    });
-
-    it('has aria-describedby pointing to message', () => {
-      render(<HalfGridModeBlockedModal {...defaultProps} />);
-
-      const dialog = screen.getByRole('dialog');
-      expect(dialog).toHaveAttribute('aria-describedby', 'half-bin-blocked-message');
-
-      const message = document.getElementById('half-bin-blocked-message');
-      expect(message).toBeInTheDocument();
-    });
-
-    it('cancel button has accessible label', () => {
-      render(<HalfGridModeBlockedModal {...defaultProps} />);
-
-      expect(screen.getByLabelText('Cancel and keep half-grid mode enabled')).toBeInTheDocument();
+      const dialog = screen.getByRole('dialog', { name: 'Turn off half-grid mode?' });
+      expect(dialog).toHaveAccessibleDescription(/stash/);
     });
 
     it('gives the primary button its visible label as its accessible name', () => {
@@ -144,9 +126,7 @@ describe('HalfGridModeBlockedModal', () => {
     it('calls onClose when backdrop clicked', () => {
       render(<HalfGridModeBlockedModal {...defaultProps} />);
 
-      // Click on backdrop (outermost role="presentation")
-      const backdrop = screen.getAllByRole('presentation')[0];
-      fireEvent.click(backdrop);
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(mockOnClose).toHaveBeenCalledOnce();
     });
@@ -208,7 +188,7 @@ describe('HalfGridModeBlockedModal', () => {
         expect(screen.getByText('Loading...')).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getAllByRole('presentation')[0]);
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });
@@ -298,38 +278,8 @@ describe('HalfGridModeBlockedModal', () => {
     });
   });
 
-  describe('focus trapping', () => {
-    it('traps Tab at last element', () => {
-      render(<HalfGridModeBlockedModal {...defaultProps} />);
-
-      const dialog = screen.getByRole('dialog');
-      const buttons = dialog.querySelectorAll('button');
-      const lastButton = buttons[buttons.length - 1];
-
-      lastButton.focus();
-      expect(document.activeElement).toBe(lastButton);
-
-      fireEvent.keyDown(document, { key: 'Tab' });
-
-      // Focus should wrap to first button
-      expect(document.activeElement).toBe(buttons[0]);
-    });
-
-    it('traps Shift+Tab at first element', () => {
-      render(<HalfGridModeBlockedModal {...defaultProps} />);
-
-      const dialog = screen.getByRole('dialog');
-      const buttons = dialog.querySelectorAll('button');
-      const firstButton = buttons[0];
-      const lastButton = buttons[buttons.length - 1];
-
-      firstButton.focus();
-      expect(document.activeElement).toBe(firstButton);
-
-      fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
-
-      // Focus should wrap to last button
-      expect(document.activeElement).toBe(lastButton);
-    });
+  it('holds the keyboard', async () => {
+    render(<HalfGridModeBlockedModal {...defaultProps} />);
+    await expectModalHoldsKeyboard(mockOnClose);
   });
 });

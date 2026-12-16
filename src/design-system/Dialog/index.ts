@@ -7,6 +7,7 @@ export {
   registerDialog,
   unregisterDialog,
   isTopmostDialog,
+  layerAboveDialog,
 } from './Dialog';
 export type {
   DialogProps,

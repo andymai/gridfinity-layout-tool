@@ -9,24 +9,18 @@
  * broken if the helper diverges.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { calcMaxGridUnits } from '@/core/constants';
 import { fillGaps as runFillGaps } from '@/shared/utils/fill';
 import { layerId as toLayerId, categoryId as toCategoryId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  layerId: z.string().min(1),
-  categoryId: z.string().min(1),
-  halfGridMode: z.boolean().optional(),
-});
+import { binFillGapsSchema } from '@/core/cqrs/validation/schemas';
 
 export const fillGaps = defineCommand({
   type: 'bin.fillGaps',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binFillGapsSchema,
   emitted: 'bin.layerFilled',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

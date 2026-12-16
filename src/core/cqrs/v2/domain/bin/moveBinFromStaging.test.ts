@@ -3,6 +3,9 @@ import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { layerId, heightUnits } from '@/core/types';
+import type { Layout } from '@/core/types';
+import { applyEvent } from '@/core/cqrs/projection/replay';
+import type { EventMeta } from '@/core/cqrs/types';
 import { moveBinFromStaging } from './moveBinFromStaging';
 import { makeLayout, makeBin } from './_testHelpers';
 
@@ -23,6 +26,28 @@ describe('v2 bin.moveFromStaging', () => {
     if (!isOk(result)) return;
     expect(result.value.event.payload.height).toBe(heightUnits(5));
     expect(result.value.event.payload.layerId).toBe(layerId('layer_1'));
+  });
+
+  it('drops an overhang that was measured for another spot', () => {
+    const bin = makeBin('bin_1', {
+      layerId: STAGING_ID,
+      overhang: { left: 5, right: 0, front: 5, back: 0 },
+    });
+    const layout = makeLayout({ bins: [bin] });
+    const move = (x: number, y: number): Layout => {
+      const result = moveBinFromStaging.handle(
+        { id: 'bin_1', layerId: 'layer_1', x, y },
+        { aggregate: layout }
+      );
+      if (!isOk(result)) throw new Error('refused');
+      const event = { type: moveBinFromStaging.emitted, payload: result.value.event.payload };
+      const moved = produce(layout, (draft) => moveBinFromStaging.apply(event, draft));
+      const meta = {} as EventMeta;
+      expect(applyEvent(layout, { ...event, meta })).toEqual(moved);
+      return moved;
+    };
+    expect(move(2, 1).bins[0].overhang).toBeUndefined();
+    expect(move(0, 0).bins[0].overhang).toEqual(bin.overhang);
   });
 
   it('checks the bin with the overhang the move keeps', () => {

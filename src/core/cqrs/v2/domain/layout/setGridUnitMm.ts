@@ -6,20 +6,18 @@
  * Captures `previousMm` for undo.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { clamp } from '@/shared/utils/math';
 import { mm } from '@/core/types';
 import { GRID_PITCH_MM_MAX, gridPitchFloors } from '@/shared/utils/drawerOutline';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ mm: z.number() });
+import { layoutSetGridUnitMmSchema } from '@/core/cqrs/validation/schemas';
 
 export const setGridUnitMm = defineCommand({
   type: 'layout.setGridUnitMm',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetGridUnitMmSchema,
   emitted: 'layout.gridUnitMmSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

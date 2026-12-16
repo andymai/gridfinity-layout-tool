@@ -80,8 +80,8 @@ describe('landUpdates', () => {
         both
       )
     ).toMatchObject({ lands: false, refused: 'second' });
-    expect(landUpdates([{ id: first.id, updates: { x: gridUnits(2) } }], both)).toEqual({
-      lands: true,
-    });
+    const landed = landUpdates([{ id: first.id, updates: { x: gridUnits(2) } }], both);
+    if (!landed.lands) throw new Error('expected the update to land');
+    expect(landed.layout.bins.map((bin) => bin.x)).toEqual([2, 4]);
   });
 });

@@ -19,9 +19,7 @@ import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useTranslation } from '@/i18n';
 import type { BinId } from '@/core/types';
 import { binId as toBinId } from '@/core/types';
-import { isOk } from '@/core/result';
-import { isBinLocked } from '@/shared/utils/binLocation';
-import { quarterTurnUpdates } from '@/shared/utils/rotation';
+import { turnBin } from '@/shared/utils/turnBin';
 import { packBins } from '@/features/staging/utils/packing';
 import {
   useStagingResize,
@@ -228,20 +226,13 @@ export function Staging({ tabs }: StagingProps = {}) {
       const bin = stagingBins.find((b) => b.id === brandedBinId);
       if (!bin) return;
 
-      if (isBinLocked(bin)) {
-        addToast(t('toast.binSizeLocked'), 'info');
-        return;
+      const turned = turnBin(bin, { layout, updateBin, addToast, t });
+      // A square bin makes at most a half turn, which has a message of its own.
+      if (turned && bin.width !== bin.depth) {
+        addToast(t('toast.binRotated'), 'success');
       }
-
-      // The result has to leave the batch callback: returning from inside it
-      // only ends the callback, so the toast used to claim success for a
-      // rotation the command had rejected.
-      const rotated = batch(() => isOk(updateBin(brandedBinId, quarterTurnUpdates(bin))));
-      if (!rotated) return;
-
-      addToast(t('toast.binRotated'), 'success');
     },
-    [stagingBins, updateBin, addToast, t]
+    [stagingBins, layout, updateBin, addToast, t]
   );
 
   const handleClearStaging = () => {

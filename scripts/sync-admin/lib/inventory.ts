@@ -80,7 +80,7 @@ async function listBlobs(opts: BuildOpts, progress: Progress): Promise<BlobRow[]
 
 /**
  * `users:{uid}:index:{kind}` → its parts, or null for anything else the glob
- * happens to reach. Sibling keys (`indexUpdatedAt`, `tombstoneSweptAt`) can't
+ * happens to reach. Sibling keys (`indexUpdatedAt`, `tombstoneSweep`) can't
  * match `users:*:index:*` today, but a future one shouldn't become an index row.
  */
 export function parseIndexKey(key: string): { uid: string; kind: Kind } | null {

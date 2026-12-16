@@ -153,7 +153,7 @@ The existing share endpoints (`/api/share`) run `filterLayoutContent` because sh
 3. Remove what the account put in the community: its published designs with their files, its likes, its reports and its print reports
 4. Release the Ko-fi supporter link and pull the public badge (`unlinkSupporterAccount`)
 5. Leave every held mesh file's holder set (`releaseAllAccountMeshes`); the files are shared by content hash, so they stay. A mesh upload records its hold only while its session exists, so this must follow step 1
-6. `DEL users:{uid}:*` (indexes, profile, sessions set, indexUpdatedAt, tombstoneSweptAt, meshes, meshUsage, proposals) and the account's community sets
+6. `DEL users:{uid}:*` (indexes, profile, sessions set, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets
 7. End the grants again, and drop the copies kept before the writes of assistants (`revokeAllGrants`, `dropAccountVersions`). A pending code makes a grant and `keep` adds a copy only while the profile key exists, so this must follow step 6
 8. Clear session cookie on responding device
 

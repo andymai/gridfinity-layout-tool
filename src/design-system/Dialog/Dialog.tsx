@@ -6,6 +6,7 @@
  */
 
 export { useDialogStack, registerDialog, unregisterDialog, isTopmostDialog } from './dialogStack';
+export { layerAboveDialog } from './layerAboveDialog';
 export { useFocusTrap } from './useFocusTrap';
 export type { DialogInitialFocus } from './useFocusTrap';
 export { useBodyScrollLock } from './useBodyScrollLock';

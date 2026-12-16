@@ -27,6 +27,7 @@ import { logger } from '../../_lib/logger.js';
 import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
 import { requireSession } from '../../_lib/session.js';
 import { deleteBlob, getJson, putJson } from '../../_lib/blobStore.js';
+import { syncItemBlobPath, type SyncItemKind } from '../../_lib/redisKeys.js';
 import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
 import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
@@ -57,16 +58,6 @@ function rejectedField(error: string): string {
 
 export { MESH_MISSING_STATUS };
 
-export type SyncResourceKind =
-  | 'layouts'
-  | 'designs'
-  | 'baseplates'
-  | 'designVersions'
-  | 'folders'
-  | 'cutoutItems'
-  | 'cutoutFolders'
-  | 'settings';
-
 export interface SyncEnvelope {
   modifiedAt: number;
   schemaVersion: number;
@@ -93,7 +84,7 @@ export type BuildPutResult<TEnvelope> =
     };
 
 export interface SyncResourceConfig<TEnvelope extends SyncEnvelope> {
-  kind: SyncResourceKind;
+  kind: SyncItemKind;
   /** Key carrying the payload in the PUT body (`layout`/`design`/`baseplate`). */
   payloadKey: string;
   isValidId: (id: string) => boolean;
@@ -121,7 +112,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
   config: SyncResourceConfig<TEnvelope>
 ): (req: VercelRequest, res: VercelResponse) => Promise<void> {
   const blobPath = (userId: string, id: string): string =>
-    `users/${userId}/${config.kind}/${id}.json`;
+    syncItemBlobPath(userId, config.kind, id);
 
   async function handleGet(
     res: VercelResponse,

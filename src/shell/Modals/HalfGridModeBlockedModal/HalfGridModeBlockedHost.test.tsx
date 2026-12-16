@@ -171,7 +171,7 @@ describe('HalfGridModeBlockedHost', () => {
     useHalfGridModeStore.getState().requestHalfGridToggle();
     render(<HalfGridModeBlockedHost />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel and keep half-grid mode enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(layerOf(half)).toBe(layerId);
     expect(useHalfGridModeStore.getState().halfGridMode).toBe(true);

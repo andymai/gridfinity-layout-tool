@@ -1,15 +1,7 @@
 // @vitest-environment node
 /**
- * Regression tests for the split-bin stacking lip footprint.
- *
- * When a bin has a stacking lip and is split into pieces, the lip is built
- * separately and fused onto each piece (splitBinBuilder). That separate lip
- * build must use the same footprint as the body — the custom cell mask (L/U
- * shapes) and the overhang. Previously it was built as a bare nominal-size
- * rectangle, so:
- *   - Custom shapes: the rectangular lip juts out over the cleared notch.
- *   - Overhung bins: the lip falls short of the overhung body edge.
- * Both surface as a "missing / broken stacking lip" on the split pieces.
+ * The stacking lip of a split bin follows its footprint: it keeps out of the
+ * notch of a custom shape, and reaches the edge of an overhung body.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';

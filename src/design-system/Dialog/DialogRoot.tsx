@@ -270,7 +270,7 @@ export function DialogRoot({
   const titleId = useId();
   const descriptionId = useId();
 
-  const { depth } = useDialogStack(dialogId, open);
+  const { depth } = useDialogStack(dialogId, open, containKeyboard ? contentRef : undefined);
 
   const [titleRegistrations, registerTitle] = useRegistrationCount();
   const [descriptionRegistrations, registerDescription] = useRegistrationCount();

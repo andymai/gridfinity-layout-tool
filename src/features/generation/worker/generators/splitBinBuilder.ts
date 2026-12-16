@@ -2,36 +2,23 @@
  * Split bin operations — cutting, tessellating, and exporting bin pieces.
  *
  * Handles splitting a full bin solid into grid-aligned pieces via boolean
- * intersection, with optional stacking lip separation and split connectors.
+ * intersection, with split connectors.
  */
 
-import { box, unwrap, fuse, cut, translate, intersect, getBounds, setShapeOrigin } from 'brepjs';
-import type { Shape3D, ValidSolid } from 'brepjs';
+import { box, unwrap, intersect, getBounds } from 'brepjs';
 import type { BinParams, SplitConnectorConfig } from '@/shared/types/bin';
-import { resolveLipTip } from '@/shared/types/bin';
 import type { ExportFormat } from '../../bridge/types';
 
 import { CLEARANCE } from './generatorTypes';
-import { FeatureTag } from './featureTags';
-import { LIP_HEIGHT, LIP_TAPER_WIDTH } from './generatorConstants';
 import { pitchFromParams } from './gridPitch';
-import { buildTopShape } from './boxBuilder';
-import { LIP_NOTCH_REACH_MM } from '@/shared/utils/lipNotchPlan';
 import { generateBin } from './binOrchestrator';
 import { getLastSolid, setLastSolid } from './shapeCache';
 import { applySplitConnectors, computeCutFaces } from './splitConnectorBuilder';
 import { maskCutFaces } from './splitMaskCutFaces';
 import type { BinGeometryContext } from './splitConnectorBuilder';
-import { buildLipSlotCuts } from './slotBuilder';
-import { buildWallCutoutCuts, interiorDividerTopZ } from './wallCutoutBuilder';
-import { buildLipBreachChannels } from './cutoutBuilder';
-import { isAbortError } from './utils/abort';
 import { resolveOverhang } from './overhang';
 import { isPartialMask, regionHasFilledCell } from '@/shared/utils/cellMask';
-import { createInitialContext, deriveDimensions } from './pipeline/context';
-import { buildWallPatterns } from './wallPatternBuilder';
-import { buildKumikoWallPatterns } from './kumikoWrapBuilder';
-import { fuseAllOrNull } from './utils/shapeOps';
+import { deriveDimensions } from './pipeline/context';
 import { splitConnectorsSuppressedByBase } from '@/shared/generation/splitUtils';
 import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
@@ -110,11 +97,6 @@ export function shiftCutPlanesOffCellBoundaries(
  * cut and returned; the rest are skipped before any boolean work. The full bin
  * solid is still generated (it's the input to every cut), but the per-piece
  * intersect — the dominant split cost — runs only for the requested pieces.
- *
- * When the bin has a stacking lip, the body and lip are split separately and
- * then fused per-piece. This avoids an OCCT bug where intersecting the fused
- * bin+lip solid crashes at certain wall thicknesses (e.g. 1.6mm) due to
- * complex BREP topology at the lip-wall junction.
  */
 function splitSolidIntoPieces(
   params: BinParams,
@@ -124,19 +106,9 @@ function splitSolidIntoPieces(
   pieceIndices?: ReadonlySet<number>
 ): SplitPieceInfo[] {
   // Cut planes are vertical, but a slanted body crosses them at an angle, so
-  // the connectors and the per-piece lip would land off their faces.
+  // the connectors would land off their faces.
   if (resolveSlant(params)) throw new Error('A slanted bin cannot be split');
-  const hasLip = params.base.stackingLip;
-
-  // Generate body solid. When the bin has a stacking lip, leave the LIP SOLID
-  // out to avoid OCCT boolean intersection crashes; it is split separately and
-  // fused onto each piece below.
-  //
-  // `omitLipSolid` is what says so, and it says only that. Clearing
-  // `base.stackingLip` said it by telling the whole pipeline the bin had no
-  // lip, and every feature that anchors to the rim believed it: a piece came
-  // out a different shape from the same region of the unsplit bin.
-  generateBin(params, undefined, true, undefined, undefined, hasLip);
+  generateBin(params, undefined, true);
 
   const bodySolid = getLastSolid();
   if (!bodySolid) {
@@ -164,21 +136,10 @@ function splitSolidIntoPieces(
       ? { ...rawConnectorConfig, enabled: false }
       : rawConnectorConfig;
 
-  // Bin geometry context for connector placement. Taken from
-  // `deriveDimensions` rather than recomputed: the body being split comes from
-  // `generateBin`, so any second opinion about where its floor and rim sit puts
-  // the separately-built lip, the wall-cutout cutters and the connector frame
-  // somewhere the body is not. A tray bin is what exposed this — its
-  // floor sits on a skirt, not on the bed.
   const splitDims = deriveDimensions(params, true);
   const totalHeight = splitDims.totalHeight;
   const wallHeight = splitDims.wallHeight;
   const floorZ = splitDims.baseOffsetZ;
-  // Read, never restated: `baseOffsetZ + wallHeight + tileFloorHeight` looks
-  // like the rim and is one term short of it, because an `extraWallHeightMm`
-  // collar raises the outer box and the lip together while `wallHeight` stays
-  // nominal. The lip built at that Z fuses a collar's worth down the OUTSIDE of
-  // the wall, leaving the piece's top face bare — a split bin that cannot stack.
   const wallTopZ = splitDims.wallTopZ;
   // Z extent a split piece of the body should retain. The body spans 0..wallTopZ,
   // which equals `totalHeight` plus the collar for socketed and flat bases,
@@ -201,200 +162,10 @@ function splitSolidIntoPieces(
     : 0;
   const lossFloorZ = Math.max(0, expectedBodyZ - maxWallCutoutDropMm);
 
-  // An overhang grows the outer body past the nominal grid footprint;
-  // both the lip and the outermost cutting boxes must track it. Suppressed for
-  // partial masks, matching the geometry pipeline.
+  // An overhang grows the outer body past the nominal grid footprint, and the
+  // outermost cutting boxes must track it. Suppressed for partial masks,
+  // matching the geometry pipeline.
   const overhang = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
-
-  // Build lip solid separately if needed. The lip's base plane is seated on
-  // wallTopZ (= totalHeight for both flat and socket bases after the
-  // socket Z-offset applied in generateBin).
-  //
-  // Pass cellMask + overhang so the lip footprint matches the body. A no-op for
-  // a plain rectangular bin with no overhang; for a custom shape (L/U) or any
-  // overhang it avoids a full-rectangle, nominal-size lip that juts past or
-  // falls short of the actual body edge once fused per-piece.
-  // Interior frame for anything cut INTO the freshly-built lip, taken from
-  // `deriveDimensions` for the same reason the Z terms above are: the body it
-  // has to line up with was built from those numbers.
-  //
-  // Recomputing them off the nominal footprint (`width * pitch - CLEARANCE`)
-  // silently drops the overhang, which the lip solid itself does carry — so a
-  // wall cutout was cut into the body at the overhang-expanded interior and
-  // into the lip at the nominal one, and the two openings did not line up. An
-  // asymmetric overhang also shifts the interior's centre, which is what
-  // `innerOffsetX/Y` carries; a symmetric one only mis-sizes the cutter.
-  // Invisible below a few mm, because the cutter overshoots its opening by
-  // more than that.
-  const { innerW, innerD, innerOffsetX, innerOffsetY } = splitDims;
-  const shiftToInterior = (tool: Shape3D, dz = 0): Shape3D => {
-    if (innerOffsetX === 0 && innerOffsetY === 0 && dz === 0) return tool;
-    const shifted = translate(tool, [innerOffsetX, innerOffsetY, dz]);
-    tool.delete();
-    return shifted;
-  };
-
-  let lipSolid: Shape3D | undefined;
-  if (hasLip) {
-    const lipBase = buildTopShape(
-      params.width,
-      params.depth,
-      // A base-only bin drops the angled support, exactly as `shellStage` does:
-      // it hangs LIP_TAPER_WIDTH below the lip's base plane to blend into a wall,
-      // and a tray's is zero, so the support would land inside the foot's taper
-      // and fill it out to full width. Split pieces must match the whole bin.
-      !splitDims.isTile,
-      { x: gridUnitMmX, y: gridUnitMmY },
-      params.cellMask,
-      overhang,
-      resolveLipTip(params.base),
-      // Notched on the whole bin's lattice, so each piece's notches land where
-      // the unsplit bin's do.
-      splitDims.lipNotches
-        ? { fractionalEdgeX: params.fractionalEdgeX, fractionalEdgeY: params.fractionalEdgeY }
-        : undefined,
-      splitDims.lipSupportDepth
-    );
-    // The same plane `shellStage` seats an unsplit bin's lip on, so the
-    // piece's rim lands where the whole bin's does. `buildTopShape` carries its
-    // own material below that plane, so the fuse gets a volumetric overlap
-    // rather than a shared edge (which comes out as degenerate faces).
-    lipSolid = translate(lipBase, [0, 0, wallTopZ]);
-    lipBase.delete();
-    // The whole bin's lip carries this tag from `shellStage`. Stamped before
-    // the cuts below so their faces keep the cutters' own tags, as there.
-    setShapeOrigin(lipSolid, FeatureTag.LIP);
-
-    // For slotted bins, cut divider notches through the lip so removable
-    // dividers can slide in from the top. The wall slot cuts already live in
-    // the body solid (applied by the normal pipeline), but the lip is built
-    // fresh here and would otherwise block the dividers.
-    //
-    // The body's wall slots were positioned with the lip overhang as their edge
-    // inset, the same as any unsplit bin's, so the lip cuts have to use it too
-    // or the dividers will not slide through.
-    if (params.style === 'slotted') {
-      const lipInfo = {
-        wallHeight: wallTopZ,
-        lipHeight: LIP_HEIGHT,
-        lipTaperWidth: LIP_TAPER_WIDTH,
-        supportDepth: splitDims.lipSupportDepth,
-        ...(splitDims.lipNotches && { inwardReach: LIP_NOTCH_REACH_MM }),
-      };
-      const rawLipCuts = buildLipSlotCuts(
-        params,
-        innerW,
-        innerD,
-        lipInfo,
-        Math.max(0, LIP_TAPER_WIDTH - params.wallThickness)
-      );
-      const lipCuts = rawLipCuts === null ? null : shiftToInterior(rawLipCuts);
-      if (lipCuts) {
-        try {
-          const newLip = unwrap(cut(lipSolid as ValidSolid, lipCuts as ValidSolid));
-          lipSolid.delete();
-          lipSolid = newLip;
-        } finally {
-          lipCuts.delete();
-        }
-      }
-    }
-
-    // Wall patterns cut the lip for the same reason, and it is easy to miss
-    // why: a hex sits well below the rim, so it looks like it could not reach
-    // the lip at all. The lip's angled support hangs `lipSupportDepth` BELOW
-    // its own base plane, and the pattern band's top clears that by ~0.5mm at
-    // most, less on a thin wall, where the support reaches deeper. Whether any
-    // element actually lands in the overlap is down to how the stamp calculator
-    // laid the rows out, so a bin at one scale is untouched and the same bin one
-    // notch bolder has the top row of holes plugged flat by material fused on
-    // after the cut. An unsplit bin cuts body and lip in one pass and never has
-    // the chance.
-    //
-    // The standing rule this is the third instance of: anything that cuts the
-    // wall has to be handed to the lip here too.
-    if (params.wallPattern.enabled) {
-      const patternCtx = createInitialContext(params, undefined, true, undefined, undefined, true);
-      const patternShapes = [
-        ...buildWallPatterns(patternCtx).shapes,
-        ...buildKumikoWallPatterns(patternCtx).shapes,
-      ];
-      // Lowest lip material anywhere: the bottom of the support wedge, in the
-      // cutters' own body-local frame. Read off `wallTopZ` (less the floor lift
-      // that converts to it) rather than restated from `wallHeight`, which is
-      // one term short of the rim on a bin carrying an `extraWallHeightMm`
-      // collar or a tray's floor.
-      const lipReach = wallTopZ - floorZ - splitDims.lipSupportDepth;
-      // Asked of the built solids rather than recomputed from the layout, so it
-      // cannot drift from where the stamps actually ended up. A bin whose top
-      // row stops short of the wedge (the default scale does) skips the fuse and
-      // the boolean both, and is the common case.
-      const reachesLip = patternShapes.some((shape) => getBounds(shape).zMax > lipReach);
-      const fused = reachesLip ? fuseAllOrNull(patternShapes) : null;
-      if (fused) {
-        // Pattern cutters come out in body-local Z (floor at 0) already carrying
-        // the overhang's interior offset, so only the floor lift is left.
-        const positioned = floorZ === 0 ? fused : translate(fused, [0, 0, floorZ]);
-        try {
-          const newLip = unwrap(cut(lipSolid as ValidSolid, positioned as ValidSolid));
-          lipSolid.delete();
-          lipSolid = newLip;
-        } finally {
-          if (positioned !== fused) positioned.delete();
-          if (!patternShapes.includes(fused)) fused.delete();
-        }
-      }
-      for (const shape of patternShapes) shape.delete();
-    }
-
-    // Wall cutouts pass through wall and lip alike, and the body already has
-    // its half from the pipeline. The freshly-built lip would otherwise seal
-    // the opening back up, so cut it with the same tool the body got: same
-    // `hasLip=true` cutter, shifted up by floorZ to convert body-local Z (floor
-    // at Z=0) into absolute bin Z (socket bottom at Z=0).
-    // A solid bin's open-top channels and knife exits pass through the lip
-    // too, and they are refused under a taper exactly as the body's are.
-    if (params.base.solid && !overhang.taper) {
-      let lip: Shape3D = lipSolid;
-      for (const tool of buildLipBreachChannels(params, innerW, innerD, wallHeight)) {
-        const positioned = shiftToInterior(tool, floorZ);
-        try {
-          const newLip: Shape3D = unwrap(cut(lip as ValidSolid, positioned as ValidSolid));
-          lip.delete();
-          lip = newLip;
-        } catch {
-          /* one failed channel leaves the lip whole there, as an unsplit bin's cutAllBisect would */
-        } finally {
-          positioned.delete();
-        }
-      }
-      lipSolid = lip;
-    }
-
-    if (params.walls.enabled) {
-      const wallCuts = buildWallCutoutCuts(
-        params,
-        innerW,
-        innerD,
-        wallHeight,
-        splitDims.collarHeight,
-        true,
-        interiorDividerTopZ(params, splitDims),
-        0,
-        splitDims.compartmentsBakedIntoShell
-      );
-      if (wallCuts) {
-        const positioned = shiftToInterior(wallCuts, floorZ);
-        try {
-          const newLip = unwrap(cut(lipSolid as ValidSolid, positioned as ValidSolid));
-          lipSolid.delete();
-          lipSolid = newLip;
-        } finally {
-          positioned.delete();
-        }
-      }
-    }
-  }
 
   // A cut plane on a socket-cell boundary (depth=10 split 5+5 cuts at y=0, the
   // wall shared by two cells) puts a cut face within 0.01mm of that wall, where
@@ -449,9 +220,6 @@ function splitSolidIntoPieces(
   try {
     // Validate requested indices against the col-major flat index space
     // (flatIndex = col * numRows + row), matching the pool's distributeRoundRobin.
-    // Must run inside the try so the finally still disposes lipSolid and resets
-    // the shape cache on a bad index (a lipped bin would otherwise leak lipSolid
-    // and leave the lipless body solid cached as export-quality).
     if (pieceIndices) {
       for (const idx of pieceIndices) {
         if (idx < 0 || idx >= numCols * numRows) {
@@ -524,23 +292,9 @@ function splitSolidIntoPieces(
           }
           throw new Error(
             `Split piece ${colLabel}${row + 1} lost geometry: ` +
-              `expected body Z≈${expectedBodyZ.toFixed(1)}mm (lip fused separately), got ${actualZ.toFixed(1)}mm. ` +
+              `expected body Z≈${expectedBodyZ.toFixed(1)}mm, got ${actualZ.toFixed(1)}mm. ` +
               `This usually means a cut plane landed coplanar with an internal wall — please report this bug.`
           );
-        }
-
-        // Split and fuse lip piece using the same cutting box
-        if (lipSolid) {
-          try {
-            const lipPiece = unwrap(intersect(lipSolid, cuttingBox));
-            const oldPiece = piece;
-            piece = unwrap(fuse(oldPiece, lipPiece));
-            oldPiece.delete();
-            lipPiece.delete();
-          } catch (e) {
-            if (isAbortError(e)) throw e;
-            // Lip fuse failed — export piece without lip (non-critical degradation)
-          }
         }
 
         cuttingBox.delete();
@@ -600,15 +354,8 @@ function splitSolidIntoPieces(
       }
     }
   } finally {
-    if (lipSolid) lipSolid.delete();
-
-    // The solid cached in lastSolid was generated with `omitLipSolid` (the lip
-    // is fused per piece instead, to avoid OCCT boolean crashes). Mark it as
-    // NOT export-quality so that a subsequent exportBin(params) call
-    // regenerates a whole bin instead of reusing the body-only solid.
-    // Without this, exportBin would export a bin missing its stacking lip, and
-    // the mixed tessellation left by the boolean operations can cause
-    // StlAPI.Write to fail with "Failed to write STL file".
+    // The pieces share faces with this solid, so tessellating them leaves it
+    // with a mix of tolerances that OCCT's STL writer can refuse.
     setLastSolid(getLastSolid(), false);
   }
 

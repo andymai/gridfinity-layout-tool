@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useInlineEdit } from './useInlineEdit';
 
+const escape = (): React.KeyboardEvent =>
+  ({ key: 'Escape', preventDefault: vi.fn() }) as unknown as React.KeyboardEvent;
+
 describe('useInlineEdit', () => {
   it('starts with isEditing false', () => {
     const { result } = renderHook(() => useInlineEdit({ initialValue: 'test', onSave: vi.fn() }));
@@ -112,12 +115,20 @@ describe('useInlineEdit', () => {
       result.current.handleChange('new value');
     });
     act(() => {
-      result.current.handleKeyDown({ key: 'Escape' } as React.KeyboardEvent);
+      result.current.handleKeyDown(escape());
     });
 
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.isEditing).toBe(false);
     expect(result.current.editingValue).toBe('test'); // Reset to initial
+  });
+
+  it('spends the Escape, so a dialog around the field stays open', () => {
+    const { result } = renderHook(() => useInlineEdit({ initialValue: 'test', onSave: vi.fn() }));
+    act(() => result.current.startEditing());
+    const key = escape();
+    act(() => result.current.handleKeyDown(key));
+    expect(key.preventDefault).toHaveBeenCalledTimes(1);
   });
 
   it('resets editingValue to initialValue when startEditing is called', () => {
@@ -133,7 +144,7 @@ describe('useInlineEdit', () => {
       result.current.handleChange('changed');
     });
     act(() => {
-      result.current.handleKeyDown({ key: 'Escape' } as React.KeyboardEvent);
+      result.current.handleKeyDown(escape());
     });
 
     rerender({ initialValue: 'updated' });
@@ -175,7 +186,7 @@ describe('useInlineEdit', () => {
       result.current.handleChange('abandoned');
     });
     act(() => {
-      result.current.handleKeyDown({ key: 'Escape' } as React.KeyboardEvent);
+      result.current.handleKeyDown(escape());
     });
     // Browsers (not jsdom) fire this when the focused input leaves the DOM, and
     // the handler still closes over the pre-Escape draft.
@@ -194,7 +205,7 @@ describe('useInlineEdit', () => {
       result.current.startEditing();
     });
     act(() => {
-      result.current.handleKeyDown({ key: 'Escape' } as React.KeyboardEvent);
+      result.current.handleKeyDown(escape());
     });
     act(() => {
       result.current.startEditing();

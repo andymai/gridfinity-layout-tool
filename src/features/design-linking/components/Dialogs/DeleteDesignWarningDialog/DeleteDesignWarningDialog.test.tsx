@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { DeleteDesignWarningDialog } from './DeleteDesignWarningDialog';
 import { resetAllStores } from '@/test/testUtils';
 import { useLinkingStore } from '../../../store';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 // Mock stores
 vi.mock('../../../store', () => ({
@@ -30,7 +31,7 @@ describe('DeleteDesignWarningDialog', () => {
 
   it('does not render when pendingDeleteWarning is null', () => {
     render(<DeleteDesignWarningDialog />);
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('renders dialog when pendingDeleteWarning is set', () => {
@@ -48,7 +49,7 @@ describe('DeleteDesignWarningDialog', () => {
     });
 
     render(<DeleteDesignWarningDialog />);
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('displays design name', () => {
@@ -78,7 +79,7 @@ describe('DeleteDesignWarningDialog', () => {
     });
 
     render(<DeleteDesignWarningDialog />);
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('calls onCancel and hides dialog on cancel', () => {
@@ -136,5 +137,21 @@ describe('DeleteDesignWarningDialog', () => {
 
     render(<DeleteDesignWarningDialog />);
     expect(screen.getByText(/designLinking.deleteWarning.linkedBinsCount/)).toBeInTheDocument();
+  });
+
+  it('holds the keyboard', async () => {
+    const hide = vi.fn();
+    vi.mocked(useLinkingStore).mockReturnValue({
+      pendingDeleteWarning: {
+        designName: 'Test Design',
+        linkedBinIds: ['bin-1'],
+        onConfirm: vi.fn(),
+        onCancel: vi.fn(),
+      },
+      hideDeleteWarning: hide,
+    });
+
+    render(<DeleteDesignWarningDialog />);
+    await expectModalHoldsKeyboard(hide);
   });
 });

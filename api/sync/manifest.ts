@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
-import { getIndex, getIndexUpdatedAt } from '../_lib/userIndex.js';
+import { SYNC_ITEM_KINDS, type SyncItemKind } from '../_lib/redisKeys.js';
+import { getIndexes, getIndexUpdatedAt } from '../_lib/userIndex.js';
 import { cutoutLibrarySyncEnabled } from '../_lib/cutoutLibraryValidation.js';
 import { settingsSyncEnabled } from '../_lib/settingsSyncValidation.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
@@ -12,7 +13,7 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  * Returns the user's full per-kind index plus an `indexUpdatedAt`
  * timestamp the client uses for `If-Modified-Since` polling.
  *
- *   200  → { layouts, designs, baseplates, designVersions, folders, cutoutItems?, cutoutFolders?, settings?: { [id]: IndexEntry }, indexUpdatedAt }
+ *   200  → { [kind]: { [id]: IndexEntry }, indexUpdatedAt }, without the kinds whose switch is off
  *   304  → empty body when the client's `If-Modified-Since` >= the
  *          server's `users:{uid}:indexUpdatedAt` (no scan needed).
  *
@@ -29,12 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   try {
     const indexUpdatedAt = await getIndexUpdatedAt(redis, session.userId);
 
-    const library = cutoutLibrarySyncEnabled();
-    const settingsServed = settingsSyncEnabled();
-    const servedGated = [
-      ...(library ? CUTOUT_LIBRARY_KINDS : []),
-      ...(settingsServed ? (['settings'] as const) : []),
-    ];
+    const servedGated = GATED_KINDS.filter((kind) => GATES[kind]());
     const ifModifiedSince = parseIfModifiedSinceHeader(req);
     if (
       ifModifiedSince !== null &&
@@ -46,37 +42,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
-    const [
-      layouts,
-      designs,
-      baseplates,
-      designVersions,
-      folders,
-      cutoutItems,
-      cutoutFolders,
-      settings,
-    ] = await Promise.all([
-      getIndex(redis, session.userId, 'layouts'),
-      getIndex(redis, session.userId, 'designs'),
-      getIndex(redis, session.userId, 'baseplates'),
-      getIndex(redis, session.userId, 'designVersions'),
-      getIndex(redis, session.userId, 'folders'),
-      library ? getIndex(redis, session.userId, 'cutoutItems') : null,
-      library ? getIndex(redis, session.userId, 'cutoutFolders') : null,
-      settingsServed ? getIndex(redis, session.userId, 'settings') : null,
-    ]);
+    // A kind is absent while its kill switch is off: the client pushes only the kinds listed here.
+    const served = SYNC_ITEM_KINDS.filter((kind) => !isGated(kind) || GATES[kind]());
+    const indexes = await getIndexes(redis, session.userId, served);
 
-    res.status(200).json({
-      layouts,
-      designs,
-      baseplates,
-      designVersions,
-      folders,
-      // Absent while the kill switch is off: the client pushes only the kinds listed here.
-      ...(cutoutItems && cutoutFolders ? { cutoutItems, cutoutFolders } : {}),
-      ...(settings ? { settings } : {}),
-      indexUpdatedAt,
-    });
+    res.status(200).json({ ...indexes, indexUpdatedAt });
   } catch (error) {
     logger.error('sync/manifest failed', {
       userId: session.userId,
@@ -86,7 +56,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 }
 
-const CUTOUT_LIBRARY_KINDS = ['cutoutItems', 'cutoutFolders'] as const;
+const GATES = {
+  cutoutItems: cutoutLibrarySyncEnabled,
+  cutoutFolders: cutoutLibrarySyncEnabled,
+  settings: settingsSyncEnabled,
+} satisfies Partial<Record<SyncItemKind, () => boolean>>;
+type GatedKind = keyof typeof GATES;
+const isGated = (kind: SyncItemKind): kind is GatedKind => Object.hasOwn(GATES, kind);
+const GATED_KINDS = SYNC_ITEM_KINDS.filter(isGated);
 
 /**
  * Whether the client reads the same gated kinds as served (`X-Sync-Served`,

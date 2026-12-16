@@ -2103,56 +2103,6 @@ function cradleChannels(
 }
 
 /**
- * The breach channels a split bin's freshly built lip has to be cut with: the
- * body already carries its half from the pipeline, and a lip fused on
- * afterwards would seal every open-top channel and knife exit back up. Same
- * tools, same body-local frame, so `splitBinBuilder` shifts them exactly as it
- * shifts the wall-cutout tools. Tunnels stop below the lip and are left out.
- */
-export function buildLipBreachChannels(
-  params: BinParams,
-  innerW: number,
-  innerD: number,
-  wallHeight: number
-): Shape3D[] {
-  if (!params.base.solid) return [];
-  const solidSurfaceZ = wallHeight - params.cutoutConfig.topOffset;
-  if (solidSurfaceZ <= 0) return [];
-  const frame: BreachFrame = {
-    innerW,
-    innerD,
-    solidSurfaceZ,
-    pocketFloorZ: pocketFloorMm(cutoutDepthFrame(params)),
-    wallHeight,
-    originX: -innerW / 2,
-    originY: -innerD / 2,
-  };
-  const tag = (): number => 0;
-  const visible = {
-    ...params,
-    cutouts: params.cutouts.filter((c) => c.hidden !== true && c.shape !== 'mesh'),
-  };
-  // The body learned which groups' booleans built nothing while cutting its
-  // cavities; the lip has to find out the same way, or it would breach over a
-  // cavity that is not there. Only groups that open a wall are rebuilt.
-  const emptyOwners = new Set<string>();
-  const seen = new Set<string>();
-  for (const c of visible.cutouts) {
-    if (c.groupId === null || seen.has(c.groupId)) continue;
-    seen.add(c.groupId);
-    const members = visible.cutouts.filter((m) => m.groupId === c.groupId);
-    if (!members.some((m) => effectiveOpenSides(m, visible).length > 0)) continue;
-    const built = buildGroupedCutouts(members, solidSurfaceZ, frame.originX, frame.originY);
-    if (built.length === 0) for (const m of members) emptyOwners.add(m.id);
-    for (const shape of built) shape.delete();
-  }
-  return [
-    ...buildKnifeBreachChannels(visible, frame, tag),
-    ...buildOpenSideChannels(visible, frame, tag, emptyOwners, true),
-  ];
-}
-
-/**
  * Open-end channels for `knifeSlot` cutouts: a straight continuation of the
  * slot from its open end out through the perimeter wall, floor-level up
  * through the rim, collar and stacking lip, so the bolster stops at the block

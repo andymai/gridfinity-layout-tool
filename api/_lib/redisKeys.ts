@@ -64,15 +64,23 @@
 
 import { createHash } from 'node:crypto';
 
-export type SyncItemKind =
-  | 'layouts'
-  | 'designs'
-  | 'baseplates'
-  | 'designVersions'
-  | 'folders'
-  | 'cutoutItems'
-  | 'cutoutFolders'
-  | 'settings';
+/** Every kind of item that an account syncs. Mirrors `SyncAdapters` in src/core/sync. */
+export const SYNC_ITEM_KINDS = [
+  'layouts',
+  'designs',
+  'baseplates',
+  'designVersions',
+  'folders',
+  'cutoutItems',
+  'cutoutFolders',
+  'settings',
+] as const;
+export type SyncItemKind = (typeof SYNC_ITEM_KINDS)[number];
+
+/** Blob path of one synced item's envelope; its index entry is in {@link userIndexKey}. */
+export function syncItemBlobPath(userId: string, kind: SyncItemKind, id: string): string {
+  return `users/${userId}/${kind}/${id}.json`;
+}
 
 export const COMMUNITY_INDEX_SORTS = ['newest', 'remixes', 'likes', 'prints'] as const;
 export type CommunityIndexSort = (typeof COMMUNITY_INDEX_SORTS)[number];
@@ -319,8 +327,13 @@ export function userIndexUpdatedAtKey(userId: string): string {
   return `users:${userId}:indexUpdatedAt`;
 }
 
-/** Ms timestamp of the last tombstone sweep — gates how often `upsertEntry` HGETALLs. */
-export function userTombstoneSweptAtKey(userId: string): string {
+/** Held for as long as one kind's old tombstones need no new sweep. */
+export function userTombstoneSweepKey(userId: string, kind: SyncItemKind): string {
+  return `users:${userId}:tombstoneSweep:${kind}`;
+}
+
+/** No longer written. Older accounts still hold it, with no expiry. */
+export function legacyTombstoneSweptAtKey(userId: string): string {
   return `users:${userId}:tombstoneSweptAt`;
 }
 

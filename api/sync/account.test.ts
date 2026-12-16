@@ -361,6 +361,8 @@ describe('DELETE /api/sync/account', () => {
     redisStore.set('session:tok-b', 'b');
     redisStore.set('users:user-1:profile', '{}');
     redisStore.set('users:user-1:indexUpdatedAt', '12345');
+    redisStore.set('users:user-1:tombstoneSweptAt', '12345');
+    redisStore.set('users:user-1:tombstoneSweep:folders', '1');
     setHash('users:user-1:index:layouts', { 'lay-1': '{}', 'lay-2': '{}' });
     setHash('users:user-1:index:designs', { 'des-1': '{}' });
     blobStore.set('users/user-1/layouts/lay-1.json', {});
@@ -380,6 +382,7 @@ describe('DELETE /api/sync/account', () => {
     // KV state gone.
     expect(redisStore.has('users:user-1:profile')).toBe(false);
     expect(redisStore.has('users:user-1:indexUpdatedAt')).toBe(false);
+    expect([...redisStore.keys()].filter((key) => key.includes('tombstone'))).toEqual([]);
     expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
     expect(redisHashes.has('users:user-1:index:designs')).toBe(false);
     expect(redisSets.has('users:user-1:sessions')).toBe(false);

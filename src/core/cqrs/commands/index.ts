@@ -70,7 +70,7 @@ export type {
 
 export type { DesignerCommand, DesignerSaveCommand } from './designerCommands';
 
-export type { RestoreCommand, RestoreLayoutCommand } from './restoreCommands';
+export type { RestoreCommand, RestoreLayoutCommand, SelectionSnapshot } from './restoreCommands';
 
 // ui.* PostHog analytics events flow through trackEvent() in
 // `@/shared/analytics/posthog` directly — they're not CQRS commands

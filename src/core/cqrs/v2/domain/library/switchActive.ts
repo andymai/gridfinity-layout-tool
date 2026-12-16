@@ -4,18 +4,16 @@
  * handles lookup downstream.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { layoutId as toLayoutId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ layoutId: z.string().min(1) });
+import { librarySwitchActiveSchema } from '@/core/cqrs/validation/librarySchemas';
 
 export const switchActive = defineCommand({
   type: 'library.switchActive',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: librarySwitchActiveSchema,
   emitted: 'library.activeLayoutSwitched',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },

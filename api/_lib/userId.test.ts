@@ -14,7 +14,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { resolveUserId } from './userId';
-import { communityPublishedKey, userIdentityKey, userIndexKey, userProfileKey } from './redisKeys';
+import {
+  communityPublishedKey,
+  SYNC_ITEM_KINDS,
+  userIdentityKey,
+  userIndexKey,
+  userProfileKey,
+} from './redisKeys';
 
 const SALT = 'test-salt';
 
@@ -109,10 +115,10 @@ describe('resolveUserId', () => {
     // expired profile and fully intact data, so probing the profile alone
     // signed them into an empty account and stranded everything they owned.
     it.each([
-      ['layouts index', (uid: string) => userIndexKey(uid, 'layouts')],
-      ['designs index', (uid: string) => userIndexKey(uid, 'designs')],
-      ['baseplates index', (uid: string) => userIndexKey(uid, 'baseplates')],
-      ['published set', (uid: string) => communityPublishedKey(uid)],
+      ...SYNC_ITEM_KINDS.map(
+        (kind) => [`${kind} index`, (uid: string) => userIndexKey(uid, kind)] as const
+      ),
+      ['published set', (uid: string) => communityPublishedKey(uid)] as const,
     ])('adopts on a surviving %s when the profile has expired', async (_label, keyFor) => {
       const legacy = legacyUserId('google', 'dormant');
       redis.strings.set(keyFor(legacy), 'present');

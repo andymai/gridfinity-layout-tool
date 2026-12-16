@@ -12,12 +12,11 @@
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useHistoryStore, captureSelectionSnapshot } from '@/core/cqrs/undo/historyStore';
-import type { SelectionSnapshot } from '@/core/cqrs/undo/historyStore';
 import type { Layout } from '@/core/types';
 import { isOk } from '@/core/result';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { isSameValue } from '@/shared/utils/isSameValue';
-import type { Command, CommandType } from '../commands';
+import type { Command, CommandType, SelectionSnapshot } from '../commands';
 import type { DomainEvent } from '../events';
 import type { CommandResult, NextFn } from '../types';
 import { getMiddlewareFlags } from './middlewareConfig';

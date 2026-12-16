@@ -3,10 +3,11 @@ import { useInteractionStore, useViewStore, useLayoutStore, useToastStore } from
 import { useHalfGridModeStore } from '@/core/store';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { canSwapBins, findBinAtPosition } from '@/shared/utils/position';
-import { canPlaceShifted, snapGroupDelta } from '@/shared/utils/snap';
+import { canPlaceGroup, snapGroupDelta } from '@/shared/utils/snap';
 import { constrainGroupDelta } from './selection';
 import { capturePointer } from './interaction';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
+import { placeCopies } from '@/shared/utils/binCopy';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { STAGING_ID, getBaseCellSize } from '@/core/constants';
 import { isOk } from '@/core/result';
@@ -236,23 +237,19 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
           // A copy only exists once the drag leaves its cell; in place, the drop
           // makes nothing, so there is no copy to check or snap.
           const asCopies = interaction.duplicate === true && (deltaX !== 0 || deltaY !== 0);
-          for (const bin of draggedBins) {
-            const result = canPlaceShifted(
-              bin,
-              deltaX,
-              deltaY,
-              activeLayerId,
-              layout,
-              otherBinIds,
-              asCopies
-            );
-
-            if (!result.valid) {
-              allValid = false;
-              invalidReason = result.reason;
-              blockingInfo = result.blockingInfo;
-              break;
-            }
+          const result = canPlaceGroup(
+            draggedBins,
+            deltaX,
+            deltaY,
+            activeLayerId,
+            layout,
+            otherBinIds,
+            asCopies
+          );
+          if (!result.valid) {
+            allValid = false;
+            invalidReason = result.reason;
+            blockingInfo = result.blockingInfo;
           }
 
           // Smart snap: if placement is invalid due to collision and Ctrl not held, try nearby positions
@@ -377,26 +374,21 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
       if (deltaX !== 0 || deltaY !== 0) {
         if (interaction.duplicate) {
           // Duplicate mode: create copies at new position, keep originals in place
+          const placed = placeCopies(
+            findBinsByIds(layout, interaction.binIds),
+            deltaX,
+            deltaY,
+            activeLayerId,
+            layout
+          );
+          if (!placed.valid) {
+            addToast(getPlacementErrorMessage(t, placed.reason, placed.blockingInfo), 'info');
+            return;
+          }
           const newBinIds: BinId[] = [];
           execute(() => {
-            for (const binId of interaction.binIds) {
-              const bin = findBinById(layout, binId);
-              if (!bin) continue;
-
-              const addResult = addBin({
-                layerId: activeLayerId,
-                x: (bin.x + deltaX) as GridUnits,
-                y: (bin.y + deltaY) as GridUnits,
-                width: bin.width,
-                depth: bin.depth,
-                height: bin.height, // Keep original height - don't auto-adjust to layer minimum
-                clearanceHeight: bin.clearanceHeight,
-                category: bin.category,
-                label: bin.label,
-                notes: bin.notes,
-                customProperties: bin.customProperties,
-                items: bin.items,
-              });
+            for (const copy of placed.copies) {
+              const addResult = addBin(copy);
               if (isOk(addResult)) {
                 newBinIds.push(addResult.value);
               }

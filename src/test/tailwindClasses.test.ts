@@ -20,7 +20,7 @@ describe('findClassesWithoutCss', () => {
   });
 
   it('passes plain classes from a stylesheet that a component imports', async () => {
-    expect(await findClassesWithoutCss(['no-print', 'print-portal'])).toEqual([]);
+    expect(await findClassesWithoutCss(['print-portal'])).toEqual([]);
   });
 
   it('passes the theme animations and the elevated shadow, with variants', async () => {

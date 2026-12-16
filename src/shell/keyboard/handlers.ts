@@ -11,17 +11,17 @@
 
 import { useLayoutStore } from '@/core/store/layout';
 import { SHORTCUTS, STAGING_ID, hasFractionalDimensions } from '@/core/constants';
-import { canPlaceBin } from '@/shared/utils/validation';
-import { isBinLocked, planBinRotation } from '@/shared/utils/binLocation';
+import { copySources } from '@/shared/utils/binCopy';
 import { getLayerBins } from '@/shared/utils/bins';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { groupMoveLands, moveOrder } from '@/shared/hooks/interactions/moveOrder';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
-import { expandPairIds, pairPartner } from '@/shared/utils/binPairs';
+import { expandPairIds } from '@/shared/utils/binPairs';
+import { turnBin } from '@/shared/utils/turnBin';
 import { findNearestBin } from '@/features/grid-editor/utils/navigation';
 import { isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
-import type { Bin, BinId, GridUnits } from '@/core/types';
+import type { Bin, BinId } from '@/core/types';
 import type { KeyboardContext } from './types';
 
 function isShortcut(key: string, shortcuts: readonly string[]): boolean {
@@ -91,7 +91,7 @@ export function handleDuplicate(e: KeyboardEvent, ctx: KeyboardContext): boolean
   e.preventDefault();
   ctx.batch(() => {
     const newIds: BinId[] = [];
-    for (const binId of ctx.selectedBinIds) {
+    for (const binId of copySources(ctx.selectedBinIds, ctx.layout.bins)) {
       const result = ctx.duplicateBin(binId);
       if (isOk(result)) {
         newIds.push(result.value);
@@ -236,64 +236,7 @@ export function handleRotate(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   const bin = findBinById(ctx.layout, ctx.selectedBinIds[0]);
   if (!bin) return true;
 
-  if (isBinLocked(bin)) {
-    ctx.addToast(ctx.t('toast.binSizeLocked'), 'info');
-    return true;
-  }
-
-  // A paired bin rotates as a unit: both rectangles turn a quarter about the
-  // pair's combined footprint so block, gap and rest keep their arrangement.
-  const partner = pairPartner(bin, ctx.layout.bins);
-  if (partner) {
-    if (isBinLocked(partner)) {
-      ctx.addToast(ctx.t('toast.binSizeLocked'), 'info');
-      return true;
-    }
-    const pieces = [bin, partner];
-    const cx =
-      (Math.min(...pieces.map((p) => p.x)) + Math.max(...pieces.map((p) => p.x + p.width))) / 2;
-    const cy =
-      (Math.min(...pieces.map((p) => p.y)) + Math.max(...pieces.map((p) => p.y + p.depth))) / 2;
-    // Clockwise quarter about (cx, cy); half-unit snap keeps an odd combined
-    // span on the grid.
-    const rotated = pieces.map((p) => ({
-      id: p.id,
-      x: (Math.round((cx + (p.y - cy)) * 2) / 2) as GridUnits,
-      y: (Math.round((cy - (p.x + p.width - cx)) * 2) / 2) as GridUnits,
-      width: p.depth,
-      depth: p.width,
-      height: p.height,
-      linkedDesignId: p.linkedDesignId,
-    }));
-    const excludeIds = new Set(pieces.map((p) => p.id));
-    const allValid = rotated.every(
-      (r) => r.x >= 0 && r.y >= 0 && canPlaceBin(r, bin.layerId, ctx.layout, r.id, excludeIds).valid
-    );
-    if (!allValid) {
-      ctx.addToast(ctx.t('toast.pairRotateBlocked'), 'error');
-      return true;
-    }
-    ctx.batch(() => {
-      for (const r of rotated) {
-        ctx.updateBin(r.id, { x: r.x, y: r.y, width: r.width, depth: r.depth });
-      }
-    });
-    return true;
-  }
-
-  const plan = planBinRotation(bin, ctx.layout);
-  if (!plan.valid) {
-    ctx.addToast(ctx.t(plan.messageKey), 'error');
-    return true;
-  }
-
-  if (!ctx.batch(() => isOk(ctx.updateBin(bin.id, plan.updates)))) return true;
-
-  if (plan.movedTo) {
-    ctx.addToast(ctx.t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-  } else if (plan.halfTurnedInPlace) {
-    ctx.addToast(ctx.t('toast.binHalfTurned'), 'info');
-  }
+  turnBin(bin, ctx);
   return true;
 }
 
