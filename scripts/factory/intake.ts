@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import {
   buildTriagePrompt,
   composeSpecBody,
+  specLabel,
   isBot,
   outcomeMarker,
   parseSkillDescription,
@@ -138,7 +139,7 @@ function publish(issue: number, config: FactoryConfig): void {
   const maintainer = `@${config.maintainers[0]}`;
   const kind = triageKind(detail);
   const parsed = parseTriage(session.result, askedBefore(issue), repo(), kind);
-  const text = postedText(parsed, issue);
+  const text = postedText(parsed, issue, kind);
   const problem = text === null ? null : renderedProblem(renderMarkdown(text), repo());
   const result: TriageResult = problem === null ? parsed : { status: 'invalid', reason: problem };
   switch (result.status) {
@@ -152,18 +153,20 @@ function publish(issue: number, config: FactoryConfig): void {
           '-f',
           `title=${result.title}`,
           '-f',
-          `body=${composeSpecBody(result.body, issue)}`,
+          `body=${composeSpecBody(result.body, issue, kind)}`,
           '-f',
-          `labels[]=${LABEL.proposed}`,
+          `labels[]=${specLabel(kind)}`,
         ]),
         'gh api issues'
       ) as { number: number };
       finish(
         issue,
         LABEL.triaged,
-        `${kind === 'error' ? 'I wrote this error up' : 'Thanks for the report. I wrote it up'} as task #${created.number}. A maintainer reviews the task before any work starts.`
+        kind === 'error'
+          ? `I wrote this error up as task #${created.number}, and the factory queued it.`
+          : `Thanks for the report. I wrote it up as task #${created.number}. A maintainer reviews the task before any work starts.`
       );
-      note(`Proposed #${created.number} for #${issue}.`);
+      note(`${kind === 'error' ? 'Queued' : 'Proposed'} #${created.number} for #${issue}.`);
       return;
     }
     case 'question':
