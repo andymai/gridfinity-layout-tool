@@ -15,6 +15,8 @@ const LIP_HEIGHT = GRIDFINITY_SPEC.LIP_HEIGHT;
 const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
 import type { SlideConfig } from '@/shared/types/bin';
 
+const NOT_THICKENED = { front: 0, back: 0, left: 0, right: 0 };
+
 /** A 3x2x6 bin at stock wall thickness. */
 function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInput> = {}) {
   const wallThickness = 1.2;
@@ -25,7 +27,8 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     innerW: outerW - 2 * wallThickness,
     innerD: outerD - 2 * wallThickness,
     wallThickness,
-    thickenedMm: { front: 0, back: 0 },
+    thickenedMm: NOT_THICKENED,
+    openFloor: false,
     wallHeight: 42,
     collarHeight: 0,
     hasLip: true,
@@ -182,7 +185,7 @@ describe('resolveSlideGeometry', () => {
     });
 
     it('reaches the outer face of a wall that a pull tab thickens inward', () => {
-      const g = rim({}, { thickenedMm: { front: 2.8, back: 0 } });
+      const g = rim({}, { thickenedMm: { ...NOT_THICKENED, front: 2.8 } });
       const inp = input({ railMount: 'rim' });
       const outer = inp.innerD / 2 + inp.wallThickness;
       const [front, back] = g.rails.map(sectionBounds);
@@ -214,6 +217,72 @@ describe('resolveSlideGeometry', () => {
         expect(Math.min(...g.rails.map((r) => sectionBounds(r).zMin))).toBeGreaterThan(0);
       }
     );
+
+    it.each([
+      [2, 1.6],
+      [2, 2.2],
+      [1.8, 1.2],
+      [4.1, 1.6],
+    ])('repeats no point where a %s mm chamfer just fits', (reach, thickness) => {
+      const g = rim(
+        { railProtrusionMm: reach, railThicknessMm: thickness },
+        { wallHeight: reach + 1, hasLip: false }
+      );
+      expect(g.rails).toHaveLength(6);
+      for (const { section } of g.rails) {
+        section.forEach(([y, z], i) => {
+          const [nextY, nextZ] = section[(i + 1) % section.length];
+          expect(Math.hypot(nextY - y, nextZ - z)).toBeGreaterThan(0.01);
+        });
+      }
+    });
+
+    it('slopes the whole shelf back to the wall over an open floor', () => {
+      const g = rim({ railProtrusionMm: 2 }, { wallHeight: 2, hasLip: false, openFloor: true });
+      expect(g.rejection).toBeNull();
+      const { section } = g.rails[0];
+      const wallY = -input().innerD / 2;
+      const underside = section.filter(([y, z]) => y >= wallY && z <= 2 + 1e-9);
+      expect(underside).toEqual([
+        [wallY + 2, 2],
+        [wallY, 0.5],
+      ]);
+    });
+
+    it('refuses a shelf that would hang flat over an open floor', () => {
+      const short = { wallHeight: 2, hasLip: false };
+      const g = rim({ railProtrusionMm: 6 }, { ...short, openFloor: true });
+      expect(g.rejection).toBe('rail-below-floor');
+      expect(g.rails).toEqual([]);
+      expect(rim({ railProtrusionMm: 6 }, short).rejection).toBeNull();
+      expect(rim({ railProtrusionMm: 6 }, { openFloor: true }).rejection).toBeNull();
+    });
+
+    it('refuses a bin with no wall to weld the shelf to', () => {
+      expect(rim({}, { wallHeight: 0, hasLip: false }).rejection).toBe('rail-below-floor');
+    });
+
+    it.each([
+      ['both side walls', { left: 2.8, right: 2.8 }],
+      ['the left wall', { left: 2.8, right: 0 }],
+      ['the right wall', { left: 0, right: 2.8 }],
+    ])('runs as far along the bin where a pull tab thickens %s', (_name, sides) => {
+      const plain = rim();
+      const { innerW } = input();
+      const g = rim(
+        {},
+        {
+          innerW: innerW - sides.left - sides.right,
+          thickenedMm: { ...NOT_THICKENED, ...sides },
+        }
+      );
+      const cavityCenter = (sides.left - sides.right) / 2;
+      expect(g.rails).toHaveLength(plain.rails.length);
+      g.rails.forEach((rail, i) => {
+        expect(rail.xMin + cavityCenter).toBeCloseTo(plain.rails[i].xMin, 9);
+        expect(rail.xMax + cavityCenter).toBeCloseTo(plain.rails[i].xMax, 9);
+      });
+    });
 
     it('stops the bars short of the corner arcs', () => {
       const g = rim();

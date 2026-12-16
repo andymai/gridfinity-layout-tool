@@ -29,8 +29,9 @@
  */
 
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
-import type { BinParams, SlideConfig } from '@/shared/types/bin';
+import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
+import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
 // cannot be imported here. This module is shared precisely so the panel can
@@ -129,6 +130,11 @@ export function shelfSection(
   };
 }
 
+/** How far a `rim` shelf's underside falls from its tip to the inner wall face. */
+function rimShelfDrop(reach: number, tipBottom: number): number {
+  return Math.min(reach + RAIL_FUSION_MARGIN_MM, tipBottom - RAIL_FUSION_MARGIN_MM);
+}
+
 /**
  * A `rim` track: a shelf across the wall and out over the opening, with its
  * guide standing on it over the wall. One section, because a guide that meets
@@ -138,32 +144,34 @@ export function shelfSection(
  * The underside rises from the chamfer's foot at the inner face to just under
  * the rim at the outer one, because a tapered wall falls away below the rim.
  * On a short bin the foot stops above the body's underside, where the socket
- * begins.
+ * begins. The chamfer then keeps its angle and ends in the floor slab, or,
+ * with an open floor below, flattens so that it still ends at the wall.
  */
 function rimTrackSection(
-  xEnd: number,
+  ends: { readonly xMin: number; readonly xMax: number },
   wallY: { readonly outer: number; readonly inner: number },
   inward: -1 | 1,
   slide: Pick<SlideConfig, 'railProtrusionMm' | 'railThicknessMm'>,
-  shelfTop: number
+  shelfTop: number,
+  openFloor: boolean
 ): SlideRailSection {
   const { railProtrusionMm: reach, railThicknessMm: thickness } = slide;
   const tipY = wallY.inner + inward * reach;
   const tipBottom = shelfTop - thickness;
-  const fullDrop = reach + RAIL_FUSION_MARGIN_MM;
-  const foot = Math.max(RAIL_FUSION_MARGIN_MM, tipBottom - fullDrop);
-  const footY = tipY - (inward * reach * (tipBottom - foot)) / fullDrop;
+  const drop = rimShelfDrop(reach, tipBottom);
+  const foot = tipBottom - drop;
+  const run = (reach * drop) / (reach + RAIL_FUSION_MARGIN_MM);
+  const endsInFloor = !openFloor && reach - run > MIN_SECTION_EDGE_MM;
   return {
-    xMin: -xEnd,
-    xMax: xEnd,
+    ...ends,
     section: [
       [wallY.outer, shelfTop + thickness],
       [wallY.inner, shelfTop + thickness],
       [wallY.inner, shelfTop],
       [tipY, shelfTop],
       [tipY, tipBottom],
-      [footY, foot],
-      ...(foot > tipBottom - fullDrop ? ([[wallY.inner, foot]] as const) : []),
+      ...(endsInFloor ? ([[tipY - inward * run, foot]] as const) : []),
+      [wallY.inner, foot],
       [wallY.outer, tipBottom - RAIL_FUSION_MARGIN_MM],
     ],
   };
@@ -211,8 +219,10 @@ export interface SlideGeometryInput {
   readonly innerW: number;
   readonly innerD: number;
   readonly wallThickness: number;
-  /** How much a pull tab thickens each rail's wall, toward the cavity. */
-  readonly thickenedMm: { readonly front: number; readonly back: number };
+  /** How much a pull tab thickens each wall, toward the cavity. */
+  readonly thickenedMm: Readonly<Record<PullTabOuterWall, number>>;
+  /** No floor slab under the cavity, so nothing holds up what hangs over it. */
+  readonly openFloor: boolean;
   readonly wallHeight: number;
   readonly collarHeight: number;
   readonly hasLip: boolean;
@@ -237,6 +247,12 @@ const MIN_TRAY_INTERIOR_MM = 2;
  * finished lip peak, which `base.lipTip` can lower by more than this.
  */
 const RAIL_FUSION_MARGIN_MM = 0.5;
+
+/** OCCT rejects a section whose neighbouring points coincide. */
+const MIN_SECTION_EDGE_MM = 0.01;
+
+/** The flattest underside that prints without support, as reach over drop. */
+const MAX_REACH_PER_DROP = 1.5;
 
 /**
  * End stops on a `rim` track, so the tray cannot run off the end.
@@ -310,6 +326,7 @@ export function slideInputFromDims(
     innerD: dim.innerD,
     wallThickness: params.wallThickness,
     thickenedMm: pullTabWallInset(params),
+    openFloor: isLiteFloorOpen(params),
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
     hasLip: dim.hasLip,
@@ -399,27 +416,36 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   // Keep the bars on the straight part of the wall: the footprint's corners are
   // arcs of BOX_CORNER_RADIUS, and a bar run into them would hang off the
   // silhouette. The gap is also what lets a neighbour's rail pick the track up.
-  const xEnd = innerW / 2 + wallThickness - BOX_CORNER_RADIUS;
-  if (xEnd <= 0) return none('bin-too-narrow');
+  const { front, back, left, right } = input.thickenedMm;
+  const endInset = BOX_CORNER_RADIUS - wallThickness;
+  const ends = { xMin: endInset - innerW / 2 - left, xMax: innerW / 2 + right - endInset };
+  const { xMin, xMax } = ends;
+  if (xMax <= xMin) return none('bin-too-narrow');
 
   const innerHalf = innerD / 2;
   const outerHalf = innerHalf + wallThickness;
-  const { front, back } = input.thickenedMm;
   const shelfInnerY = innerHalf - protrusion;
   if (shelfInnerY <= 0) return none('bin-too-shallow');
 
   const shelfTop = baseZ + thickness;
+  const drop = rimShelfDrop(protrusion, shelfTop - thickness);
+  if (drop <= 0 || (input.openFloor && protrusion > MAX_REACH_PER_DROP * drop)) {
+    return none('rail-below-floor');
+  }
+
   const trayDepth = innerD - 2 * clearance;
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');
 
+  const track = (outer: number, inner: number, inward: -1 | 1): SlideRailSection =>
+    rimTrackSection(ends, { outer, inner }, inward, slide, shelfTop, input.openFloor);
   const rails: SlideRailSection[] = [
-    rimTrackSection(xEnd, { outer: -outerHalf - front, inner: -innerHalf }, 1, slide, shelfTop),
-    rimTrackSection(xEnd, { outer: outerHalf + back, inner: innerHalf }, -1, slide, shelfTop),
+    track(-outerHalf - front, -innerHalf, 1),
+    track(outerHalf + back, innerHalf, -1),
   ];
 
   // End stops sit ON the shelf at both extremities, inside the guides, so they
   // meet the tray's floor edge rather than its wall.
-  const stopLen = Math.min(END_STOP_LENGTH_MM, xEnd);
+  const stopLen = Math.min(END_STOP_LENGTH_MM, (xMax - xMin) / 2);
   for (const sign of [-1, 1] as const) {
     for (const side of [-1, 1] as const) {
       // Inset from the very end: three solids terminating on one plane makes a
@@ -427,8 +453,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
       // with the end has nothing for the tray to seat against anyway.
       rails.push(
         boxSection(
-          sign < 0 ? -xEnd + END_STOP_BITE_MM : xEnd - END_STOP_BITE_MM - stopLen,
-          sign < 0 ? -xEnd + END_STOP_BITE_MM + stopLen : xEnd - END_STOP_BITE_MM,
+          sign < 0 ? xMin + END_STOP_BITE_MM : xMax - END_STOP_BITE_MM - stopLen,
+          sign < 0 ? xMin + END_STOP_BITE_MM + stopLen : xMax - END_STOP_BITE_MM,
           // Kept strictly on the shelf's EXPOSED top (inboard of the guide) so
           // each stop interpenetrates exactly one solid. Reaching the guide as
           // well makes a three-way junction the fuse leaves non-manifold.

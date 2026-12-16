@@ -9,8 +9,8 @@ import { importSTEP, intersect, measureVolume, mesh, translate, isOk as isBrepOk
 import type { Shape3D, ValidSolid } from 'brepjs';
 import { isOk } from '@/core/result';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
-import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
-import type { BinParams } from '@/shared/types/bin';
+import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
+import type { BinParams, PullTabOuterWall } from '@/shared/types/bin';
 import { DEFAULT_PULL_TAB, pullTabWallFields } from '@/shared/utils/pullTabPlan';
 import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
 import type { ExportFormat } from '../../bridge/types';
@@ -86,12 +86,12 @@ function stlBox(data: ArrayBuffer): BoundingBox {
   return boundingBox(stlVertices(data));
 }
 
-/** The box around the vertices at the heights that `keep` picks. */
-function stlBand(data: ArrayBuffer, keep: (z: number) => boolean): BoundingBox {
+/** The box around the vertices that `keep` picks by height and depth. */
+function stlBand(data: ArrayBuffer, keep: (z: number, y: number) => boolean): BoundingBox {
   const all = stlVertices(data);
   const kept: number[] = [];
   for (let i = 0; i < all.length; i += 3) {
-    if (keep(all[i + 2])) kept.push(all[i], all[i + 1], all[i + 2]);
+    if (keep(all[i + 2], all[i + 1])) kept.push(all[i], all[i + 1], all[i + 2]);
   }
   return boundingBox(Float32Array.from(kept));
 }
@@ -150,12 +150,12 @@ const overhung: BinParams = {
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
 const lipless = scenarioParams('rim track without a stacking lip');
-const pullTabRim = (wall: 'front' | 'back'): BinParams => ({
+const pullTabRim = (walls: PullTabOuterWall[]): BinParams => ({
   ...rim,
   width: 0.5,
   pullTab: {
     ...DEFAULT_PULL_TAB,
-    ...pullTabWallFields([wall]),
+    ...pullTabWallFields(walls),
     enabled: true,
     thickness: 4,
   },
@@ -195,13 +195,29 @@ describe('combined export: slide tray as the only extra part', () => {
   it.each(['front', 'back'] as const)(
     'keeps both guides where a pull tab thickens the %s wall',
     async (wall) => {
-      const params = pullTabRim(wall);
+      const params = pullTabRim([wall]);
       const { data } = await exportBin(params, 'stl');
       const above = trayOf(params).restZ + socketHeightMm(params.base.lowProfile) + 1;
       const guides = stlBand(data, (z) => z > above);
       const outer = (params.depth * 42 - 0.5) / 2;
       expect(guides.minY).toBeCloseTo(-outer, 1);
       expect(guides.maxY).toBeCloseTo(outer, 1);
+    },
+    180000
+  );
+
+  it.each<{ walls: PullTabOuterWall[] }>([{ walls: ['left', 'right'] }, { walls: ['left'] }])(
+    'runs a track to both ends of a bin with a pull tab on $walls',
+    async ({ walls }) => {
+      const params = pullTabRim(walls);
+      const { data } = await exportBin(params, 'stl');
+      const above = trayOf(params).restZ + socketHeightMm(params.base.lowProfile) + 1;
+      // The tab itself rises past the rim, so only the rail walls count.
+      const railWall = (params.depth * 42 - 0.5) / 2 - params.wallThickness - 0.01;
+      const guides = stlBand(data, (z, y) => z > above && Math.abs(y) > railWall);
+      const end = (params.width * 42 - 0.5) / 2 - GRIDFINITY_SPEC.BOX_CORNER_RADIUS;
+      expect(guides.minX).toBeCloseTo(-end, 1);
+      expect(guides.maxX).toBeCloseTo(end, 1);
     },
     180000
   );
