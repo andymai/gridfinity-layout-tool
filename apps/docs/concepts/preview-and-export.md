@@ -166,7 +166,7 @@ You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last chan
 
 ### The export stops with an error
 
-Read the message. For a timeout or a memory error, make the bin lower, or make the wall pattern bolder or turn it off. Then export again. See [The export stops with an error](../printing/troubleshooting#the-export-stops-with-an-error).
+Read the message. For a timeout or a memory error, make the bin lower, or make the wall pattern bolder or turn it off. Then export again. For another error, the export window shows <Ui k="binDesigner.findCause.start" />, the same check as the preview, on the export. See [The export stops with an error](../printing/troubleshooting#the-export-stops-with-an-error).
 
 The export builds the finest model of the three steps, so a very complex design can run out of time or memory in the browser.
 

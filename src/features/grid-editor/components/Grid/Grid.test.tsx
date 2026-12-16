@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type * as SharedHooks from '@/shared/hooks';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
   useLayoutStore,
@@ -439,7 +439,8 @@ describe('Grid', () => {
       if (loading !== null) fireEvent.pointerDown(loading);
       expect(useInteractionStore.getState().interaction).toBeNull();
       expect(await screen.findByRole('toolbar', { name: 'Placing "Tray"' })).toBeInTheDocument();
-      expect(container.querySelector('[data-placement-layer]')).not.toBeNull();
+      // The layer is a chunk of its own, which can arrive after the toolbar's.
+      await waitFor(() => expect(container.querySelector('[data-placement-layer]')).not.toBeNull());
       expect(container.querySelector('[data-placement-loading]')).toBeNull();
     });
   });

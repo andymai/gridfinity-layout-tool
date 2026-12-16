@@ -1,18 +1,13 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { parse } from 'opentype.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { getFont, loadFont } from 'brepjs/text';
+import { readTestFont } from '@/test/testTypeMeasurer';
 import { createTypeMeasurer, type GlyphFont } from './typeMeasurer';
-
-const FONT_DIR = resolve(import.meta.dirname, '..', 'fonts', 'assets');
 
 let font: GlyphFont;
 
-beforeAll(async () => {
-  const buf = readFileSync(resolve(FONT_DIR, 'AtkinsonHyperlegible-Regular.ttf'));
-  await loadFont(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), 'atkinson');
-  font = getFont('atkinson') as GlyphFont;
+beforeAll(() => {
+  font = parse(readTestFont('atkinson'));
 });
 
 describe('createTypeMeasurer', () => {

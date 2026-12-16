@@ -4,7 +4,7 @@ import type { BinParams } from '../types';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { findBuildCause, recordCauseSearch } from './findBuildCause';
 import type { TriedBuild } from './findBuildCause';
-import type { PreviewBuildFailure } from './designPreviewBuild';
+import type { BuildFailure } from './designPreviewBuild';
 import type * as BridgeModule from '@/shared/generation/bridge';
 
 const recordBuildDiagnosis = vi.hoisted(() => vi.fn());
@@ -14,10 +14,10 @@ vi.mock('@/shared/generation/bridge', async (importOriginal) => ({
 }));
 
 const base = DEFAULT_BIN_PARAMS;
-const failure: PreviewBuildFailure = {
+const failure: BuildFailure = {
   error: new Error('BRep failed'),
   kernel: 'occt-wasm',
-  draft: false,
+  stage: 'exact',
 };
 
 const params: BinParams = {

@@ -92,7 +92,7 @@ describe('recordDiagnosis', () => {
     recordDiagnosis({
       params: DEFAULT_BIN_PARAMS,
       kernel: 'manifold',
-      draft: true,
+      stage: 'draft',
       error,
       cause: 'handles',
     });
@@ -108,11 +108,27 @@ describe('recordDiagnosis', () => {
     });
   });
 
+  it('tags the diagnosis of a failed split export with the split stage', () => {
+    recordDiagnosis({
+      params: DEFAULT_BIN_PARAMS,
+      kernel: 'occt-wasm',
+      stage: 'split',
+      error: new WorkerRequestError('Split export failed', undefined, []),
+      cause: 'stacking_lip',
+    });
+
+    expect(recordMetric.mock.calls[0]?.[0].attributes).toMatchObject({
+      stage: 'split',
+      error_class: 'kernel',
+      cause: 'stacking_lip',
+    });
+  });
+
   it('counts nothing for a cancelled build', () => {
     recordDiagnosis({
       params: DEFAULT_BIN_PARAMS,
       kernel: 'occt-wasm',
-      draft: false,
+      stage: 'exact',
       error: new Error('Generation cancelled'),
       cause: 'none',
     });
