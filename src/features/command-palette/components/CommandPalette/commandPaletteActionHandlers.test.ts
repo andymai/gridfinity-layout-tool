@@ -7,7 +7,13 @@ import { useViewStore } from '@/core/store/view';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { connectSelectionPruning, eventBus } from '@/core/cqrs';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
-import { createTestBin, createTestLayout, getBinId, resetAllStores } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+  getBinId,
+  resetAllStores,
+} from '@/test/testUtils';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
@@ -503,5 +509,29 @@ describe('make-labels', () => {
     });
 
     expect(useViewStore.getState().labelsOpen).toBe(true);
+  });
+});
+
+describe('a knife block and its rest', () => {
+  beforeEach(() => {
+    resetAllStores();
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [...createTestKnifePair()] }) });
+  });
+
+  it('turn together', () => {
+    useSelectionStore.getState().setSelectedBins([binId('rest')]);
+    const { result } = renderHook(() => useActionHandlers());
+    act(() => result.current['rotate-bin']?.());
+    expect(placement('block')).toMatchObject({ x: 0, y: 4 });
+    expect(placement('rest')).toMatchObject({ x: 0, y: 2 });
+  });
+
+  it('duplicate as one block', () => {
+    useSelectionStore.getState().setSelectedBins([binId('block'), binId('rest')]);
+    const { result } = renderHook(() => useActionHandlers());
+    act(() => result.current['duplicate-selected']?.());
+    const copies = useLayoutStore.getState().layout.bins.slice(2);
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toMatchObject({ depth: 3, linkedDesignId: 'knives' });
   });
 });

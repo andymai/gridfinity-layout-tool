@@ -12,7 +12,13 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
-import { resetAllStores, getBinId, createTestBin, createTestLayout } from '@/test/testUtils';
+import {
+  resetAllStores,
+  getBinId,
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+} from '@/test/testUtils';
 import { binId as toBinId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, BinId, LayerId } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
@@ -609,6 +615,18 @@ describe('useKeyboard', () => {
       const selectedIds = useSelectionStore.getState().selectedBinIds;
       expect(selectedIds).toHaveLength(1);
       expect(selectedIds[0]).not.toBe(binId);
+    });
+
+    it('duplicates a knife block and its rest as one block', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [...createTestKnifePair()] }) });
+      useSelectionStore.getState().setSelectedBins([toBinId('rest'), toBinId('block')]);
+      renderHook(() => useKeyboard());
+
+      act(() => pressKey('d', { ctrlKey: true }));
+
+      const copies = useLayoutStore.getState().layout.bins.slice(2);
+      expect(copies).toHaveLength(1);
+      expect(copies[0]).toMatchObject({ depth: 3, linkedDesignId: 'knives' });
     });
 
     it('duplicates multiple selected bins', () => {

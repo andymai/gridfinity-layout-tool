@@ -24,6 +24,7 @@ import { clamp } from '@/shared/utils/math';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { planLayerMove } from '@/shared/utils/layerMove';
 import type { TFunction } from '@/i18n/context';
 import { emitLinkedBinResize } from './binInspectorTypes';
 
@@ -195,14 +196,16 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
       const targetLayer = layout.layers.find((l) => l.id === targetLayerId);
       if (!targetLayer) return;
 
-      const binsToMove = selectedBins.filter(
-        (b) => b.layerId !== STAGING_ID && b.layerId !== targetLayerId
+      const { moving, blocked } = planLayerMove(
+        selectedBins.map((b) => b.id),
+        targetLayerId,
+        layout
       );
-
-      if (binsToMove.length === 0) return;
+      const total = moving.length + blocked.length;
+      if (total === 0) return;
 
       const moved = batch(() =>
-        binsToMove.filter((b) => isOk(updateBin(b.id, { layerId: targetLayerId })))
+        moving.filter((b) => isOk(updateBin(b.id, { layerId: targetLayerId })))
       );
       if (moved.length === 0) {
         addToast(t('toast.noMovableCollisions'), 'error');
@@ -216,12 +219,12 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
         moved.length
       );
 
-      if (moved.length < binsToMove.length) {
+      if (moved.length < total) {
         addToast(
           t('toast.movedPartialToLayer', {
             moved: moved.length,
-            total: binsToMove.length,
-            blocked: binsToMove.length - moved.length,
+            total,
+            blocked: total - moved.length,
           }),
           'info'
         );
@@ -232,7 +235,7 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
         );
       }
     },
-    [selectedBins, layout.layers, updateBin, addToast, t]
+    [selectedBins, layout, updateBin, addToast, t]
   );
 
   return {
