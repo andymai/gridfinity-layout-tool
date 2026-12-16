@@ -89,7 +89,7 @@ A deletion syncs too. Delete an item on one device, and your other devices remov
 2. Click <Ui k="auth.signOut" />.
 3. In the <Ui k="syncDialog.signOut.title" /> dialog, pick what happens to the data on this device:
    - <Ui k="syncDialog.signOut.keep" /> keeps your layouts, designs, baseplates and folders on this device. Changes that didn't upload yet go to your account at the next sign-in.
-   - <Ui k="syncDialog.signOut.wipe" /> removes them from this device, with the history of your layouts. The copies in your account stay. Every open tab of the Layout Tool then starts again with an empty layout.
+   - <Ui k="syncDialog.signOut.wipe" /> removes them from this device, with the history of your layouts and your list for the [label maker](../printing/label-maker). The copies in your account stay. Every open tab of the Layout Tool then starts again with an empty layout.
 
 <Screenshot id="sharing-accounts-sign-out" alt="The pointer clicks the account button with your name at the bottom of the side panel. The menu shows the sync status, Settings and Sign out. The pointer clicks Sign out, and the Sign out dialog asks if you keep or wipe the data on this device." spec="Clip. Layout editor, desktop, signed in through routed made-up account data, with three layouts in the library. Click the account button, then Sign out, in a crop of the bottom of the side panel. Cut to the Sign out dialog." />
 
