@@ -188,8 +188,8 @@ export function gcCutoutGroupMetadata(state: Draft<DesignerState>): void {
  * by the cavity a shape has to fit in). The client refuses past it rather than
  * letting the write through, because the server rejects an oversized payload and
  * `migrateLidCutouts` truncates one on load — so without this an honest design
- * would be silently cut down somewhere the user never sees (CLAUDE.md gotcha
- * #13b: a server cap that rejects needs a client cap that refuses).
+ * would be silently cut down somewhere the user never sees.
+ * A server cap that rejects needs a client cap that refuses.
  *
  * Exported because a batch has to size its work BEFORE it starts. `addCutout`
  * refusing one at a time is enough to hold the cap, but not enough for a

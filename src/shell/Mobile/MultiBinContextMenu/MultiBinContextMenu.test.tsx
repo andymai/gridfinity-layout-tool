@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { STAGING_ID } from '@/core/constants';
 import type { BinId, LayerId } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/components/ContextMenu', () => ({
   ContextMenuContainer: ({ children }: { children: React.ReactNode }) => (
@@ -37,6 +38,7 @@ vi.mock('@/i18n', () => ({
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
+    recordAction: vi.fn(),
     trackDeletion: vi.fn(),
     trackQuickCorrect: vi.fn(),
     trackBinsDeletion: vi.fn(),
@@ -50,7 +52,8 @@ describe('MultiBinContextMenu', () => {
   });
 
   function addTestBin(targetLayerId: LayerId): BinId {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     addBin({
       layerId: targetLayerId,
       x: gridUnits(0),

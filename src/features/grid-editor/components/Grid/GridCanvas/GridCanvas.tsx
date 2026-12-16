@@ -10,6 +10,7 @@ import { toPixels } from '@/features/grid-editor/utils/fractionalPixels';
 import { Bin } from '../Bin';
 import { BrushHoverGhost } from '../BrushHoverGhost';
 import { getBlockedZones } from '@/shared/utils/restingStack';
+import { isInsideDrawer, useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { getLayerBins } from '@/shared/utils/bins';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
@@ -94,10 +95,10 @@ export function GridCanvas({
   renderSelectedBinAction,
 }: GridCanvasProps) {
   const t = useTranslation();
-  const { drawer, bins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const drawer = useShownDrawer();
+  const { placedBins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
-      drawer: state.layout.drawer,
-      bins: state.layout.bins,
+      placedBins: state.layout.bins,
       layers: state.layout.layers,
       categories: state.layout.categories,
       gridUnitMm: state.layout.gridUnitMm,
@@ -123,6 +124,12 @@ export function GridCanvas({
   const hasProposedGrid = useProposedBins((state) => state.proposal?.grid !== undefined);
 
   const paintSize = useInteractionStore((state) => state.paintSize);
+  const resizingDrawer = useInteractionStore((state) => state.drawerSizePreview !== null);
+
+  const bins = useMemo(
+    () => (resizingDrawer ? placedBins.filter((b) => isInsideDrawer(drawer, b)) : placedBins),
+    [placedBins, resizingDrawer, drawer]
+  );
 
   const { getGridCoords } = useGridCoords(gridRef);
 
@@ -464,21 +471,21 @@ export function GridCanvas({
           />
         ))}
 
-        {renderSelectedBinAction && (
+        {renderSelectedBinAction && !resizingDrawer && (
           <SelectedBinAction cellSize={cellSize} gap={gap} render={renderSelectedBinAction} />
         )}
 
         {/* Brush footprint preview that follows the cursor in paint mode */}
         <BrushHoverGhost gridRef={gridRef} cellSize={cellSize} gap={gap} />
 
-        {hasProposal && (
+        {hasProposal && !resizingDrawer && (
           <Suspense fallback={null}>
             <ProposedBins cellSize={cellSize} gap={gap} />
           </Suspense>
         )}
       </div>
 
-      {hasProposedGrid && (
+      {hasProposedGrid && !resizingDrawer && (
         <Suspense fallback={null}>
           <ProposedGrid cellSize={cellSize} gap={gap} />
         </Suspense>

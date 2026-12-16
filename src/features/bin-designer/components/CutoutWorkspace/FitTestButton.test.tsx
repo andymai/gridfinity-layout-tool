@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FitTestButton } from './FitTestButton';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { resetAllStores } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -110,7 +110,7 @@ describe('FitTestButton', () => {
 
   it('passes the configured print bed so an oversize card is split', async () => {
     setDesign({ width: 8 });
-    useLayoutStore.getState().setPrintBedSize(180, 180);
+    layoutCommands.setPrintBedSize(180, 180);
     render(<FitTestButton />);
     fireEvent.click(screen.getByRole('button', { name: BUTTON }));
     fireEvent.click(await screen.findByRole('button', { name: /download/i }));
@@ -121,7 +121,7 @@ describe('FitTestButton', () => {
 
   it('warns before export when the card will not fit the bed', async () => {
     setDesign({ width: 8 });
-    useLayoutStore.getState().setPrintBedSize(180, 180);
+    layoutCommands.setPrintBedSize(180, 180);
     render(<FitTestButton />);
     fireEvent.click(screen.getByRole('button', { name: BUTTON }));
     // The split is planned client-side from the same plan the worker cuts from,
@@ -199,7 +199,7 @@ describe('FitTestButton', () => {
 
   it('keeps an outline whole on a bed its card would overflow', async () => {
     setDesign({ width: 8 });
-    useLayoutStore.getState().setPrintBedSize(180, 180);
+    layoutCommands.setPrintBedSize(180, 180);
     render(<FitTestButton />);
     fireEvent.click(screen.getByRole('button', { name: BUTTON }));
     expect(await screen.findByText(/fitTest.warnSplit/)).toBeInTheDocument();
@@ -219,7 +219,7 @@ describe('FitTestButton', () => {
         openSides: [{ side: 'right' }],
       }),
     ]);
-    useLayoutStore.getState().setPrintBedSize(100, 100);
+    layoutCommands.setPrintBedSize(100, 100);
     render(<FitTestButton />);
     fireEvent.click(screen.getByRole('button', { name: BUTTON }));
     fireEvent.click(await screen.findByRole('radio', { name: OUTLINE }));

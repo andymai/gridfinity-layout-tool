@@ -391,7 +391,7 @@ export function computeWallClips(
   // The same resolver call the clip solid consumes (line above), so the key
   // and the geometry read one answer — a corner-radius edit reshapes the
   // clip's flared top, and a key without the radii served the square-corner
-  // clip and left pattern prisms standing in the flare (gotcha 5's jagged
+  // clip and left pattern prisms standing in the flare (README gotcha 5's jagged
   // edges, one slider drag away).
   const clipRadii = clip?.radii;
   const cutoutKeyPart = cutoutCfg?.enabled
@@ -544,8 +544,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
   if (!patternResult) return { shapes: patternCutTargets, keys: patternCutKeys };
 
   // patternResult.calculator is a StampPatternCalculator: getPatternDescriptors
-  // filters motif/wrapped-lattice patterns out of this pipeline (they build via
-  // motifBuilder / kumikoWrapBuilder).
+  // filters wrapped-lattice patterns out (they build via kumikoWrapBuilder).
   const { descriptors: wallDescriptors, calculator, patternHeight } = patternResult;
   const cutDepth = params.wallThickness * 4;
   const halfDepth = cutDepth / 2;

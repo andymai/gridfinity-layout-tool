@@ -6,13 +6,12 @@
  */
 
 import { useMemo } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { stackPrintStatusOf } from '../utils/plateWarnings';
 import type { StackPrintStatus, PhysicalStack } from '../utils/stackPrint';
+import { usePlateLayout } from './usePlateLayout';
 
 export interface StackPrintStatusInfo {
   readonly status: StackPrintStatus;
@@ -23,18 +22,7 @@ export interface StackPrintStatusInfo {
 }
 
 export function useStackPrintStatus(gapMm: number): StackPrintStatusInfo {
-  const { drawer, gridUnitMm, gridUnitMmY, lowProfileBase, printBedSize, printBedDepth, stored } =
-    useLayoutStore(
-      useShallow((s) => ({
-        drawer: s.layout.drawer,
-        gridUnitMm: s.layout.gridUnitMm,
-        gridUnitMmY: s.layout.gridUnitMmY,
-        lowProfileBase: s.layout.lowProfileBase,
-        printBedSize: s.layout.printBedSize,
-        printBedDepth: s.layout.printBedDepth,
-        stored: s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-      }))
-    );
+  const layout = usePlateLayout();
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
   const tiling = useBaseplatePageStore((s) => s.tiling);
@@ -42,26 +30,14 @@ export function useStackPrintStatus(gapMm: number): StackPrintStatusInfo {
   const { status, plan } = useMemo(
     () =>
       stackPrintStatusOf({
-        layout: { drawer, gridUnitMm, gridUnitMmY, lowProfileBase, printBedSize, printBedDepth },
-        stored,
+        layout,
+        stored: layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
         tiling,
         nozzleSizeMm,
         maxPrintHeightMm,
         gapMm,
       }),
-    [
-      drawer,
-      gridUnitMm,
-      gridUnitMmY,
-      lowProfileBase,
-      printBedSize,
-      printBedDepth,
-      stored,
-      tiling,
-      nozzleSizeMm,
-      maxPrintHeightMm,
-      gapMm,
-    ]
+    [layout, tiling, nozzleSizeMm, maxPrintHeightMm, gapMm]
   );
 
   // Margins are emitted only when detachMargins resolves on, so the tiling

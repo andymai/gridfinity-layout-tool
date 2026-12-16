@@ -24,7 +24,7 @@ import {
 import { dropCoincidentPoints } from '@/shared/utils/polyline';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
-import { railPlacements, splitRailsAroundGrip } from '@/shared/utils/lidRailPlan';
+import { lidRails } from '@/shared/utils/lidRailPlan';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 
 /** True when at least one side carries a rail, i.e. the lid is not friction-fit. */
@@ -122,7 +122,7 @@ export function addClickRails(
   inputs: LidInputs,
   originToTag?: Map<number, number>
 ): Shape3D {
-  const placements = splitRailsAroundGrip(railPlacements(inputs), inputs);
+  const placements = lidRails(inputs);
 
   // Cavity wall position in rail-local X (where +X is outward from the
   // spine). The spine sits at `lidCornerR` from the lid outer; the cavity

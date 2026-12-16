@@ -4,7 +4,7 @@ import {
   shouldGenerateLid,
   checkLidCompatibility,
   hasLidBlocker,
-} from '@/features/bin-designer/utils/lidCompatibility';
+} from '@/shared/utils/lidCompatibility';
 import { DEFAULT_LID_CONFIG } from '@/features/bin-designer/types/lid';
 import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import {

@@ -1,11 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import App from './App';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { useLayoutStore } from '@/core/store/layout';
-import { layoutId } from '@/core/types';
+import { binId, designId, layoutId } from '@/core/types';
 import { BREAKPOINTS } from '@/core/constants';
+import { useLinkingStore } from '@/features/design-linking/store';
+import en from '@/i18n/locales/en';
 
 const originalWidth = window.innerWidth;
 
@@ -40,6 +42,37 @@ describe('App live region', () => {
       expect(regions).toHaveLength(1);
       expect(regions[0]).toHaveAttribute('role', 'status');
       expect(regions[0]).toHaveAttribute('aria-live', 'polite');
+    },
+    30_000
+  );
+});
+
+// Its listeners sync designs and bins, so a second mount repeats every sync.
+describe('App design-linking dialogs', () => {
+  afterEach(() => {
+    setViewportWidth(originalWidth);
+    useLinkingStore.getState().hideDeleteWarning();
+  });
+
+  it.each([
+    ['mobile', 390],
+    ['tablet', BREAKPOINTS.MD],
+    ['desktop', BREAKPOINTS.LG],
+  ])(
+    'mounts them once on %s',
+    async (_shell, width) => {
+      setViewportWidth(width);
+      render(<App />);
+      act(() => {
+        useLinkingStore
+          .getState()
+          .showDeleteWarning(designId('d1'), 'Tray', [binId('b1')], vi.fn(), vi.fn());
+      });
+
+      const warning = { name: en['designLinking.deleteWarning.title'] };
+      await screen.findByRole('dialog', warning, { timeout: 15_000 });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      expect(screen.getAllByRole('dialog', warning)).toHaveLength(1);
     },
     30_000
   );

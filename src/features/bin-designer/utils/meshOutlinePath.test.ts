@@ -8,12 +8,12 @@ import { importMeshFromStl } from '@/features/generation/worker/generators/meshI
 import { buildSTLBuffer } from '@/shared/generation/export';
 import type { MeshAsset, MeshAssetRef, MeshOutlinePoint } from '@/shared/generation/meshAsset';
 import { EDIT_FIT_MM } from '@/shared/outlineCleanup';
-import { pointInPolygon, polygonArea } from '@/shared/scanTrace';
 import { cutoutOutlineRing, meshOutlineRings } from '@/shared/utils/cutoutOutline';
 import { pathCutoutOutline } from '@/shared/utils/pathCutoutOutline';
 import { MAX_PATH_POINTS, type Cutout } from '@/features/bin-designer/types';
 import { meshAsPathCutout } from './meshOutlinePath';
 import { meshOutlineBlock } from './meshOutlineBlock';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 type Pt = { readonly x: number; readonly y: number };
 

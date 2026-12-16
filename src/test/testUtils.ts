@@ -2,7 +2,16 @@ import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { expect } from 'vitest';
 import type { Bin, Layout, LayoutLibrary, BinId, LayoutId } from '@/core/types';
-import { binId, layerId, categoryId, layoutId, gridUnits, heightUnits, mm } from '@/core/types';
+import {
+  binId,
+  layerId,
+  categoryId,
+  designId,
+  layoutId,
+  gridUnits,
+  heightUnits,
+  mm,
+} from '@/core/types';
 import type { Result } from '@/core/result/types';
 import { isOk, isErr } from '@/core/result';
 import { createDefaultLayout } from '@/core/constants';
@@ -170,6 +179,22 @@ export function createTestBin(overrides: Partial<Bin> = {}): Bin {
     notes: '',
     ...overrides,
   };
+}
+
+/** A 1x3 knife block with its 1x1 handle rest a unit to the right. Both stand on `layer1`. */
+export function createTestKnifePair(
+  overrides: Partial<Bin> = {}
+): readonly [block: Bin, rest: Bin] {
+  const shared: Partial<Bin> = {
+    y: gridUnits(2),
+    linkedDesignId: designId('knives'),
+    pairId: 'pair',
+    ...overrides,
+  };
+  return [
+    createTestBin({ ...shared, id: binId('block'), depth: gridUnits(3), pairRole: 'block' }),
+    createTestBin({ ...shared, id: binId('rest'), x: gridUnits(2), pairRole: 'rest' }),
+  ];
 }
 
 /**
@@ -599,16 +624,6 @@ export function createStorageMock() {
         ) => {
           const updatedEntries = library.entries.map((e: { id: string; name: string }) =>
             e.id === layoutId ? { ...e, name: newName, modifiedAt: Date.now() } : e
-          );
-          return { ok: true, value: { ...library, entries: updatedEntries } };
-        }
-      ),
-    updateCloudShare: vi
-      .fn()
-      .mockImplementation(
-        (layoutId: string, cloudShare: unknown, library: { entries: Array<{ id: string }> }) => {
-          const updatedEntries = library.entries.map((e: { id: string }) =>
-            e.id === layoutId ? { ...e, cloudShare } : e
           );
           return { ok: true, value: { ...library, entries: updatedEntries } };
         }

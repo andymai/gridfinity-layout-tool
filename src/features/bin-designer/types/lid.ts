@@ -1316,7 +1316,7 @@ export interface LidConfig {
    * collapses a default-valued object back to absent — the same treatment
    * `cutouts` gets, for the same reason. `communityParamsFingerprint` hashes the
    * whole params object and keys both the duplicate guard and the moderation
-   * tombstone (CLAUDE.md gotcha #13a), so a field that were always present would
+   * tombstone, so a field that were always present would
    * re-hash every design already published and stop old takedowns matching a
    * re-publish. Read it through {@link resolveLidSlide}.
    */
@@ -1328,7 +1328,7 @@ export interface LidConfig {
    *
    * ABSENT rather than defaulted when it carries no opinion, and
    * `migrateParams` collapses a default-valued object back to absent — the
-   * same treatment `slide` gets, for the same reason (CLAUDE.md gotcha #13a:
+   * same treatment `slide` gets, for the same reason:
    * `communityParamsFingerprint` hashes the whole params object and keys the
    * moderation tombstone, so an always-present field would re-hash every
    * design already published). Read it through {@link resolveLidHinge}.
@@ -1344,10 +1344,10 @@ export interface LidConfig {
    *
    * ABSENT rather than `[]` when there are none, and `migrateParams` collapses an
    * empty array back to absent. `communityParamsFingerprint` hashes the whole
-   * params object and keys both the duplicate guard and the moderation tombstone
-   * (CLAUDE.md gotcha #13a), so a field that is always present would re-hash every
-   * design already published and stop old takedowns matching a re-publish. Same
-   * reason `migrateSurfaceText` collapses empty text to `undefined`.
+   * params object and keys both the duplicate guard and the moderation tombstone,
+   * so a field that is always present would re-hash every design already published
+   * and stop old takedowns matching a re-publish. Same reason `migrateSurfaceText`
+   * collapses empty text to `undefined`.
    */
   readonly cutouts?: Cutout[];
 }

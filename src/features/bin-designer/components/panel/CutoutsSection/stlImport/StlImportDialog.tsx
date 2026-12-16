@@ -84,7 +84,10 @@ export function StlImportDialog({
 
   return (
     <Dialog.Root open onClose={onCancel} size="md">
-      <Dialog.Header title={t('binDesigner.cutouts.stlImport.title')} />
+      <Dialog.Header
+        title={t('binDesigner.cutouts.stlImport.title')}
+        closeAriaLabel={t('common.closeDialog')}
+      />
       <Dialog.Body>
         <div className="flex flex-col gap-3">
           <div className="relative h-64 rounded-lg border border-stroke-subtle bg-surface overflow-hidden">

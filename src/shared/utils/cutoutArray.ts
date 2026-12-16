@@ -100,8 +100,8 @@ export interface ArrayInstance {
   readonly isMaster: boolean;
   /**
    * Index into {@link CutoutArrayConfig.labels} for this instance. Deliberately
-   * NOT the emission index: a grid is emitted bottom row first (Y is up, gotcha
-   * #1) while a label list is written the way it is read, top row first. See
+   * NOT the emission index: a grid is emitted bottom row first (Y is up)
+   * while a label list is written the way it is read, top row first. See
    * {@link arrayLabelOrder}.
    */
   readonly labelIndex: number;

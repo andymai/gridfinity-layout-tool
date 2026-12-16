@@ -15,8 +15,8 @@
  *    loose shapes into one rigid body for arranging and repeating, and carries
  *    no op.
  *
- * The two sets never overlap ({@link isBooleanGroup} / {@link isContainer}
- * decide by that rule). Keeping them disjoint is what makes nesting invisible
+ * The two sets never overlap ({@link isBooleanGroup} decides by that
+ * rule). Keeping them disjoint is what makes nesting invisible
  * to `cutoutBuilder`: it still partitions on `groupId`, and a boolean group's
  * membership can never be changed by wrapping it in something.
  *
@@ -166,19 +166,9 @@ export function unitSelectionIds(
   return new Set(cutouts.filter((c) => unitTag(c, context) === tag).map((c) => c.id));
 }
 
-/** Every cutout inside `groupId`, at any depth. */
-export function groupMembers(cutouts: readonly Cutout[], groupId: string): readonly Cutout[] {
-  return cutouts.filter((c) => groupChain(c).includes(groupId));
-}
-
 /** True when `groupId` reaches the generator and owns an op. */
 export function isBooleanGroup(cutouts: readonly Cutout[], groupId: string): boolean {
   return cutouts.some((c) => c.groupId === groupId);
-}
-
-/** True when `groupId` names an arrange-only container. */
-export function isContainer(cutouts: readonly Cutout[], groupId: string): boolean {
-  return cutouts.some((c) => parentGroups(c).includes(groupId));
 }
 
 /**

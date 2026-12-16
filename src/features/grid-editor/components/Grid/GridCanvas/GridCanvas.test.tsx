@@ -341,6 +341,95 @@ describe('GridCanvas', () => {
     });
   });
 
+  describe('While a drawer edge is dragged', () => {
+    it('leaves out the bins past the new edge, and draws them again when the drag ends', () => {
+      const { width, depth } = defaultLayout.drawer;
+      const at = (id: string, x: number, y: number): Bin => ({
+        id: binId(id),
+        layerId: defaultLayout.layers[0].id,
+        x: gridUnits(x),
+        y: gridUnits(y),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+        height: heightUnits(3),
+        category: defaultLayout.categories[0].id,
+        label: '',
+        notes: '',
+      });
+      useLayoutStore.setState({
+        layout: { ...defaultLayout, bins: [at('near', 0, 0), at('far', 0, depth - 1)] },
+      });
+      const { container } = renderGridCanvas();
+      const drawn = () =>
+        [...container.querySelectorAll('[data-bin-id]')].map((el) =>
+          el.getAttribute('data-bin-id')
+        );
+      expect(drawn()).toEqual(['near', 'far']);
+
+      act(() =>
+        useInteractionStore.getState().setDrawerSizePreview({ width, depth: gridUnits(depth - 1) })
+      );
+      expect(drawn()).toEqual(['near']);
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(drawn()).toEqual(['near', 'far']);
+    });
+
+    it('takes the selected bin action off until the drag ends', () => {
+      const selected: Bin = {
+        id: binId('selected'),
+        layerId: defaultLayout.layers[0].id,
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(3),
+        depth: gridUnits(3),
+        height: heightUnits(3),
+        category: defaultLayout.categories[0].id,
+        label: '',
+        notes: '',
+      };
+      useLayoutStore.setState({ layout: { ...defaultLayout, bins: [selected] } });
+      useSelectionStore.setState({ selectedBinIds: [selected.id] });
+      renderGridCanvas(() => <span data-testid="bin-action" />);
+      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(defaultLayout.drawer));
+      expect(screen.queryByTestId('bin-action')).not.toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
+    });
+
+    it('takes the proposed bins off until the drag ends', async () => {
+      renderGridCanvas();
+      act(() =>
+        showProposedBins({
+          bins: [
+            {
+              id: 'new',
+              layerId: defaultLayout.layers[0].id,
+              x: gridUnits(2),
+              y: gridUnits(0),
+              width: gridUnits(2),
+              depth: gridUnits(1),
+              label: 'M3',
+              color: '#3b82f6',
+            },
+          ],
+          leaving: [],
+        })
+      );
+      expect(await screen.findByText('M3')).toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(defaultLayout.drawer));
+      expect(screen.queryByText('M3')).not.toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(screen.getByText('M3')).toBeInTheDocument();
+      act(() => clearProposedBins());
+    });
+  });
+
   describe('Cursor styles', () => {
     it('shows crosshair cursor in normal mode', () => {
       const { container } = renderGridCanvas();

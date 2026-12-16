@@ -14,7 +14,7 @@ import {
   pullTabInRimShell,
 } from './pullTabPlan';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
 import type { BinParams, PullTabConfig, PullTabWall } from '@/shared/types/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { PULL_TAB_CENTER_MARGIN_MM } from './pullTabCenterPlan';

@@ -7,18 +7,18 @@
  * - Validating rectangular compartment constraints
  * - Deriving divider wall segments from the cell map
  *
- * ID remapping lives in ./compartmentRemap and label-tab fit in
+ * ID remapping lives in shared/utils/compartmentRemap and label-tab fit in
  * ./compartmentTabFit; both are re-exported below, so this stays the one import
  * path for the compartment model.
  */
 
 import type { CompartmentConfig, DividerOverride } from '../types';
-import { renumberCompartments } from './compartmentRemap';
+import { renumberCompartments } from '@/shared/utils/compartmentRemap';
 import {
   getCompartmentIds,
   getCellsForCompartment,
   isRectangularCompartment,
-} from './compartmentGrid';
+} from '@/shared/utils/compartmentGrid';
 export {
   getCellId,
   cellIndex,
@@ -29,7 +29,7 @@ export {
   getCompartmentCount,
   isRectangularSelection,
   isRectangularCompartment,
-} from './compartmentGrid';
+} from '@/shared/utils/compartmentGrid';
 
 // Grid Creation
 
@@ -146,90 +146,7 @@ export function validateCompartmentGrid(config: CompartmentConfig): number[] {
   return invalid;
 }
 
-// Divider Override Validation
-
-/** Maximum absolute offset in mm for a single divider endpoint. Generous —
- *  the worker will additionally clip the divider to the bin interior at
- *  generation time, but this stops absurd inputs before they hit storage. */
-export const DIVIDER_OFFSET_MAX_MM = 200;
-
-/** Absolute schema bound. The reachable lean is much smaller and bin-dependent
- *  (see `getDividerGeometry`). */
-export const DIVIDER_RAKE_MAX_DEG = 80;
-
-export type DividerOverrideValidationError =
-  | 'unordered-pair'
-  | 'self-pair'
-  | 'unknown-compartment'
-  | 'non-adjacent-compartments'
-  | 'non-rectangular-compartment'
-  | 'offset-not-finite'
-  | 'offset-out-of-bounds'
-  | 'rake-not-finite'
-  | 'rake-out-of-bounds'
-  | 'duplicate-pair';
-
-/**
- * Structural validation for a single `DividerOverride` against a compartment
- * config. Returns `null` if valid, or an error code suitable for displaying
- * a tooltip / rejecting a store mutation.
- *
- * Geometric viability (min compartment area, clearance to other dividers,
- * convexity of resulting wedges) is validated separately at drag-commit
- * time and at generation time — the helpers here are structural only so
- * the validator stays cheap to call from anywhere.
- */
-export function validateDividerOverride(
-  config: CompartmentConfig,
-  override: DividerOverride
-): DividerOverrideValidationError | null {
-  const { compartmentA, compartmentB, offsetStart, offsetEnd, rakeDeg } = override;
-  if (compartmentA === compartmentB) return 'self-pair';
-  if (compartmentA >= compartmentB) return 'unordered-pair';
-  const ids = new Set(config.cells);
-  if (!ids.has(compartmentA) || !ids.has(compartmentB)) return 'unknown-compartment';
-  if (!Number.isFinite(offsetStart) || !Number.isFinite(offsetEnd)) return 'offset-not-finite';
-  if (
-    Math.abs(offsetStart) > DIVIDER_OFFSET_MAX_MM ||
-    Math.abs(offsetEnd) > DIVIDER_OFFSET_MAX_MM
-  ) {
-    return 'offset-out-of-bounds';
-  }
-  if (rakeDeg !== undefined) {
-    if (!Number.isFinite(rakeDeg)) return 'rake-not-finite';
-    if (Math.abs(rakeDeg) > DIVIDER_RAKE_MAX_DEG) return 'rake-out-of-bounds';
-  }
-  if (!compartmentsAreAdjacent(config, compartmentA, compartmentB)) {
-    return 'non-adjacent-compartments';
-  }
-  if (
-    !isRectangularCompartment(config, compartmentA) ||
-    !isRectangularCompartment(config, compartmentB)
-  ) {
-    return 'non-rectangular-compartment';
-  }
-  return null;
-}
-
-/**
- * Validate a full list of overrides. Catches duplicates (same pair appearing
- * twice) in addition to per-entry structural checks.
- */
-export function validateDividerOverrides(
-  config: CompartmentConfig,
-  overrides: readonly DividerOverride[]
-): { ok: true } | { ok: false; index: number; error: DividerOverrideValidationError } {
-  const seen = new Set<string>();
-  for (let i = 0; i < overrides.length; i++) {
-    const o = overrides[i];
-    const err = validateDividerOverride(config, o);
-    if (err) return { ok: false, index: i, error: err };
-    const key = `${o.compartmentA}|${o.compartmentB}`;
-    if (seen.has(key)) return { ok: false, index: i, error: 'duplicate-pair' };
-    seen.add(key);
-  }
-  return { ok: true };
-}
+// Divider Overrides
 
 /**
  * One row in the panel's "Diagonal dividers" section: a pair of adjacent
@@ -544,32 +461,6 @@ export {
 } from './compartmentTabFit';
 export type { CompartmentTabSpan, LabelTabFit, TabAnchorSide } from './compartmentTabFit';
 
-/**
- * True when two compartments share at least one cell-boundary edge. With the
- * existing rectangle constraint, that boundary is automatically contiguous;
- * no further "single segment" check is needed in practice.
- */
-function compartmentsAreAdjacent(config: CompartmentConfig, a: number, b: number): boolean {
-  const { cols, rows, cells } = config;
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const id = cells[row * cols + col];
-      if (id !== a && id !== b) continue;
-      // Check right neighbor
-      if (col + 1 < cols) {
-        const r = cells[row * cols + (col + 1)];
-        if ((id === a && r === b) || (id === b && r === a)) return true;
-      }
-      // Check bottom neighbor
-      if (row + 1 < rows) {
-        const d = cells[(row + 1) * cols + col];
-        if ((id === a && d === b) || (id === b && d === a)) return true;
-      }
-    }
-  }
-  return false;
-}
-
 // Merge / Split Operations
 
 /**
@@ -597,7 +488,7 @@ export function mergeCells(
   // selection being connected says nothing about what it leaves behind.
   if (!allCompartmentsContiguous(config.cols, newCells)) return null;
 
-  return renumberCompartments(config, newCells, config.backgroundIds).config;
+  return renumberCompartments(config, newCells).config;
 }
 
 /**
@@ -623,7 +514,7 @@ export function splitCompartment(
     }
   }
 
-  return renumberCompartments(config, newCells, config.backgroundIds).config;
+  return renumberCompartments(config, newCells).config;
 }
 
 /**
@@ -676,15 +567,10 @@ export {
   normalizeIds,
   normalizeIdsWithRemap,
   remapBackgroundIds,
-  remapCompartmentColors,
-  remapCompartmentColorScopes,
-  remapFloorRaises,
   remapCompartmentTexts,
   remapDividerOverrides,
   remapDrawnUnitCells,
-  remapLabelIcons,
-  remapLabelPlateWidths,
-} from './compartmentRemap';
+} from '@/shared/utils/compartmentRemap';
 
 // Wall Segment Derivation
 
@@ -696,19 +582,3 @@ export {
   type WallSegment,
   type CompartmentGrid,
 } from '@/shared/utils/compartmentGeometry';
-
-// Migration from Legacy DividerConfig
-
-/**
- * Convert a legacy DividerConfig (uniform X×Y grid) to CompartmentConfig.
- * A divider config with x=2, y=1 becomes a 3×2 uniform grid.
- */
-export function fromDividerConfig(dividers: {
-  x: number;
-  y: number;
-  thickness: number;
-}): CompartmentConfig {
-  const cols = dividers.x + 1;
-  const rows = dividers.y + 1;
-  return createUniformGrid(cols, rows, dividers.thickness);
-}

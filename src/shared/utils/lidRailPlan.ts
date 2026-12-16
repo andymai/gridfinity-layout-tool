@@ -8,7 +8,8 @@
 
 import { maskToPolygon, MASK_CELL_SIZE } from '@/shared/utils/cellMask';
 import { binDipSplitsRails, LID_MIN_RAIL_LENGTH as MIN_RAIL_LENGTH } from '@/shared/types/bin';
-import type { BinParams, LidCompatibilitySide, LidRailSide } from '@/shared/types/bin';
+import type { BinParams, LidRailSide } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import {
   railSegmentsClearOfBlocks,
   railSegmentsClearOfLabelTabs,
@@ -310,6 +311,10 @@ export function splitRailsAroundGrip(
  */
 export function railPlacements(inputs: LidInputs): RailPlacement[] {
   return inputs.cellMask ? railPlacementsForPolygon(inputs) : railPlacementsForRectangle(inputs);
+}
+
+export function lidRails(inputs: LidInputs): RailPlacement[] {
+  return splitRailsAroundGrip(railPlacements(inputs), inputs);
 }
 
 export interface BinDipRailEffect {

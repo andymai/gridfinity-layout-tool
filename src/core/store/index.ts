@@ -1,6 +1,6 @@
 export { useLayoutStore } from './layout';
 export { useToastStore, INITIAL_TOAST_STATE } from './toast';
-export { useLibraryStore, computePreview, createDefaultLibrary } from './library';
+export { useLibraryStore, createDefaultLibrary } from './library';
 export { queueLibraryWrite, writeLibrary } from './libraryWrites';
 export {
   isPulledCopy,
@@ -57,13 +57,4 @@ export { useSharedWithMeStore, INITIAL_SHARED_WITH_ME_STATE } from './sharedWith
 export { useSnapshotStore, INITIAL_SNAPSHOT_STATE } from './snapshots';
 export type { SnapshotState } from './snapshots';
 
-// Extracted selectors (cross-store derived hooks)
-export {
-  selectBins,
-  selectLayers,
-  useActiveLayerBins,
-  useActiveLayer,
-  useLayerBinCounts,
-  useStagingBins,
-  useSelectedBins,
-} from './selectors';
+export { selectBins, useSelectedBins } from './selectors';

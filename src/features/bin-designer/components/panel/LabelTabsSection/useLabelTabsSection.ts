@@ -4,7 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { spanningCaptionRows } from '@/features/bin-designer/utils/labelTabText';
 import { getFeatureStatus } from '@/shared/constraints';

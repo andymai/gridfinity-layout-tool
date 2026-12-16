@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { binDimensions } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';

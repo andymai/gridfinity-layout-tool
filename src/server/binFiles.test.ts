@@ -16,8 +16,8 @@ import type * as WorkerContext from '@/features/generation/worker/handlers/worke
 import { handleExportCombined } from '@/features/generation/worker/handlers/exportHandler';
 import { runBaseplateSetup } from '@/agent/tools/baseplateSetup';
 import { baseplateSetupInput } from '@/agent/contract';
-import type { Layout } from '@/core/types';
-import { designId, gridUnits, heightUnits } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
+import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import {
   LAYOUT_FILE_BIN_FILES_MAX,
   LAYOUT_FILE_LABEL_PLATES_MAX,
@@ -269,6 +269,14 @@ const SOCKET_BIN: BinParams = {
   compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
 };
 
+/** How many bin files the export makes, where a bin that cannot be built gets none. */
+function binFilesOf(file: object): number {
+  const result = layoutExportForFiles(JSON.stringify(file));
+  if (!result.ok) throw new Error(result.error.reason);
+  expect(result.value.loaded[0].design).not.toBeNull();
+  return result.value.binFiles;
+}
+
 describe('layoutExportForFiles', () => {
   it('reads each linked design as the designer would, and a missing or refused one as null', () => {
     const read = layoutExportForFiles(
@@ -291,6 +299,110 @@ describe('layoutExportForFiles', () => {
   it('refuses a layout that the app does not import', () => {
     const read = layoutExportForFiles('{"linkedDesigns": []}');
     expect(read.ok).toBe(false);
+  });
+
+  it('refuses units that the app cannot set, which would size what the server builds', () => {
+    const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Cup', params: SMALL_BIN }])) as object;
+    expect(layoutExportForFiles(JSON.stringify({ ...file, gridUnitMm: 1e9 })).ok).toBe(false);
+    expect(layoutExportForFiles(JSON.stringify({ ...file, heightUnitMm: 1e9 })).ok).toBe(false);
+  });
+
+  it("checks a design in the layout's units, not only in those it was saved with", () => {
+    const split = {
+      ...SMALL_BIN,
+      compartments: {
+        ...SMALL_BIN.compartments,
+        cols: 4,
+        rows: 1,
+        cells: [0, 1, 2, 3],
+      },
+    };
+    const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params: split }])) as object;
+    expect(binFilesOf({ ...file })).toBe(1);
+    expect(binFilesOf({ ...file, gridUnitMm: 30 })).toBe(1);
+    expect(binFilesOf({ ...file, gridUnitMm: 8 })).toBe(0);
+  });
+
+  it('refuses a hollow bin that the grid unit leaves no cavity in, and says why', () => {
+    const file = JSON.parse(
+      layoutFile([{ id: 'd1', name: 'Cup', params: { ...SMALL_BIN, wallThickness: 2.4 } }])
+    ) as object;
+    expect(binFilesOf({ ...file, gridUnitMm: 8 })).toBe(1);
+    expect(binFilesOf({ ...file, gridUnitMm: 5 })).toBe(0);
+  });
+
+  it('takes a bin whose overhang makes room for its compartments', () => {
+    const split = {
+      ...SMALL_BIN,
+      compartments: { ...SMALL_BIN.compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
+    };
+    const wide = { ...split, overhang: { left: 4, right: 4, front: 0, back: 0 } };
+    const at = (params: object): number =>
+      binFilesOf({
+        ...(JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params }])) as object),
+        gridUnitMm: 10,
+      });
+    expect(at(split)).toBe(0);
+    expect(at(wide)).toBe(1);
+  });
+
+  it('takes a bin that reaches into the drawer margin far enough for its compartments', () => {
+    const split = {
+      ...SMALL_BIN,
+      compartments: { ...SMALL_BIN.compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
+    };
+    const wide = { enabled: true, left: 4, right: 4, front: 0, back: 0 };
+    const layoutWith = (bins: readonly Bin[]) => ({
+      ...createTestLayout({
+        drawer: { width: gridUnits(3), depth: gridUnits(1), height: heightUnits(6) },
+        gridUnitMm: mm(10),
+        bins: [...bins],
+      }),
+      linkedDesigns: [{ id: 'd1', name: 'Split', params: split }],
+    });
+    const plain = createTestBin({ x: gridUnits(1), linkedDesignId: designId('d1') });
+    const reaching = createTestBin({ overhang: wide, linkedDesignId: designId('d1') });
+    expect(binFilesOf(layoutWith([reaching]))).toBe(1);
+    expect(binFilesOf(layoutWith([plain]))).toBe(0);
+    expect(binFilesOf(layoutWith([reaching, plain]))).toBe(1);
+  });
+
+  it("refuses a bin too short for its base at the layout's height unit", () => {
+    const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: SMALL_BIN }])) as object;
+    const short = { ...SMALL_BIN, height: 2 };
+    const low = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: short }])) as object;
+    expect(binFilesOf({ ...file, heightUnitMm: 3 })).toBe(1);
+    expect(binFilesOf({ ...low, heightUnitMm: 4 })).toBe(1);
+    expect(binFilesOf({ ...low, heightUnitMm: 3 })).toBe(0);
+  });
+
+  it('checks a design the way that each of its bins stands', () => {
+    const long = {
+      ...SMALL_BIN,
+      width: 2,
+      compartments: { ...SMALL_BIN.compartments, cols: 5, rows: 1, cells: [0, 1, 2, 3, 4] },
+    };
+    const layoutWith = (pitch: readonly [number, number], bins: readonly Bin[]) => ({
+      ...createTestLayout({
+        drawer: { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(6) },
+        gridUnitMm: mm(pitch[0]),
+        gridUnitMmY: mm(pitch[1]),
+        bins: [...bins],
+      }),
+      linkedDesigns: [{ id: 'd1', name: 'Long', params: long }],
+    });
+    const asDesigned = createTestBin({ width: gridUnits(2), linkedDesignId: designId('d1') });
+    const turned = createTestBin({
+      x: gridUnits(2),
+      depth: gridUnits(2),
+      linkedDesignId: designId('d1'),
+    });
+    expect(binFilesOf(layoutWith([42, 8], [asDesigned]))).toBe(1);
+    expect(binFilesOf(layoutWith([42, 8], [asDesigned, turned]))).toBe(1);
+    expect(binFilesOf(layoutWith([8, 42], [turned]))).toBe(1);
+    expect(binFilesOf(layoutWith([8, 42], [asDesigned, turned]))).toBe(1);
+    // A knife rest has its block's design, and a footprint of its own.
+    expect(binFilesOf(layoutWith([42, 8], [asDesigned, { ...turned, pairRole: 'rest' }]))).toBe(1);
   });
 
   it('refuses a layout whose export makes more bin files than one link makes', () => {
@@ -320,7 +432,11 @@ describe('layoutExportForFiles', () => {
 
   it('refuses a layout whose label plates pass the limit, with one bin file for all', () => {
     // Socket plates repeat for each placed bin, stashed ones too, but the bins share a file.
-    const perBin = countLabelPlates([{ linkedDesignId: 'd1', label: '' }], () => SOCKET_BIN, 0.4);
+    const perBin = countLabelPlates(
+      createTestLayout({ bins: [createTestBin({ linkedDesignId: designId('d1') })] }),
+      () => SOCKET_BIN,
+      0.4
+    );
     expect(perBin).toBeGreaterThan(1);
     const count = Math.floor(LAYOUT_FILE_LABEL_PLATES_MAX / perBin) + 1;
     const stashed = Array.from({ length: count }, () =>

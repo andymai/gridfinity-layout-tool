@@ -10,6 +10,7 @@
  * The GPU trace service (services/trace) drives it.
  * scripts/build-trace-finish.ts bundles it for the service's image.
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { photoTraceNumbers } from '@/agent/tools/photoScan';
 import { finishPhoto, preparePhoto } from '@/shared/scanReview/photoFinish';
@@ -158,6 +159,7 @@ async function main(): Promise<void> {
 }
 
 const entry = process.argv.at(1);
-if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
+// Node resolves symlinks for `import.meta.url` but not for `argv`.
+if (entry !== undefined && import.meta.url === pathToFileURL(realpathSync(entry)).href) {
   await main();
 }

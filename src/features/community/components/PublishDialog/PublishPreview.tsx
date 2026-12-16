@@ -48,7 +48,10 @@ export function PublishPreview({ thumbnails, captureFailed, onRetry }: PublishPr
 
   if (thumbnails === null || count === 0) {
     return (
-      <div className="mx-auto flex aspect-square w-full max-w-[14rem] items-center justify-center gap-3 rounded-lg border border-stroke-subtle bg-surface-hover md:max-w-none">
+      <div
+        role="status"
+        className="mx-auto flex aspect-square w-full max-w-[14rem] items-center justify-center gap-3 rounded-lg border border-stroke-subtle bg-surface-hover md:max-w-none"
+      >
         <Spinner />
         <span className="text-sm text-content-secondary">
           {t('community.publish.form.preparingPreview')}

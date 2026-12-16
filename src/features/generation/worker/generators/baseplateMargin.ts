@@ -37,13 +37,13 @@ import {
   frameCells,
   toIndexedMeshData,
   MIN_PRINTABLE_TILE_MM,
-  resolveCornerRadii,
 } from './generatorTypes';
 import type { CellInfo, SideMargins } from './generatorTypes';
 import { buildEcoReliefCutters, buildSlabProfile, cutAboveZ } from './baseplateSlab';
 import { buildMarginSeamGroove, buildMarginSeamTongue } from './baseplateConnectors';
 import { railSeamFrame } from './connectorShapes';
 import { computeCellBoundariesMm, computeCellCentersMm } from './cellDecomposition';
+import { plateCornerRadii } from '@/shared/generation/baseplateFrame';
 import {
   ecoJointCutouts,
   ecoSeamKeepOuts,
@@ -54,7 +54,7 @@ import { getPocketTemplate } from './baseplatePockets';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
-import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 
 interface RailDims {
   readonly railW: number;
@@ -84,20 +84,7 @@ function railCornerRadii(
   railW: number,
   railD: number
 ): { tl: number; tr: number; bl: number; br: number } {
-  const {
-    paddingLeft: pl,
-    paddingRight: pr,
-    paddingFront: pf,
-    paddingBack: pb,
-    gridUnitMm,
-  } = params;
-  const totalW = params.width * gridUnitMm + pl + pr;
-  const totalD = params.depth * gridUnitMm + pf + pb;
-  // Match the body's cap (baseplateGenerator) so the shared corner has one
-  // radius, then fit it to the rail's own edges.
-  const minPadding = Math.min(Math.min(pl, pr), Math.min(pf, pb));
-  const bodyMax = Math.min(gridUnitMm / 2 + minPadding, Math.min(totalW, totalD) / 2 - 0.1);
-  const resolved = resolveCornerRadii(params, Math.max(0, bodyMax));
+  const resolved = plateCornerRadii(params);
   const owned = new Set(margin.ownedCorners);
   // An arc may take an edge's whole length when the corner at the other end of
   // that edge is square, which a rail end always is at its seam. Two rounded
@@ -308,10 +295,12 @@ export function generateMargin(
   const rail = buildMarginSolid(params, margin);
   try {
     const { railW, railD } = railDims(params, margin);
-    const maxDimension = Math.max(railW, railD);
-    const tolerance = forExport ? 0.01 : Math.min(0.4, Math.max(0.15, maxDimension / 600));
-    const angularTolerance = forExport ? 5 : 12;
-    const meshResult = mesh(rail, { tolerance, angularTolerance });
+    const { tolerance, angularToleranceRad } = computeTessellationTolerances(
+      forExport,
+      false,
+      Math.max(railW, railD)
+    );
+    const meshResult = mesh(rail, { tolerance, angularTolerance: angularToleranceRad });
     const edgeVerts: ArrayLike<number> =
       getKernelCapabilities().tessellationModel === 'build-time'
         ? creaseEdges(meshResult)

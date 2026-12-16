@@ -211,6 +211,3 @@ export function usePresence(): PresenceState {
     isCollaborative,
   };
 }
-
-// Re-export getInitials from its proper location
-export { getInitials } from '@/shared/utils/guestNames';

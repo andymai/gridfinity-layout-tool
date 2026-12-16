@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { BinSplitLines } from './BinSplitLines';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@react-three/fiber', () => ({
   Canvas: ({ children }: { children: ReactNode }) => <div data-testid="r3f-canvas">{children}</div>,
@@ -64,7 +64,7 @@ describe('BinSplitLines', () => {
     useDesignerStore.setState({
       params: DEFAULT_BIN_PARAMS,
     });
-    useLayoutStore.getState().setPrintBedSize(256);
+    layoutCommands.setPrintBedSize(256);
   });
 
   it('renders nothing when bin fits print bed', () => {
@@ -139,7 +139,7 @@ describe('BinSplitLines', () => {
 
   it("respects the layout's print bed size", () => {
     // Only fits 1 grid unit
-    useLayoutStore.getState().setPrintBedSize(80);
+    layoutCommands.setPrintBedSize(80);
 
     useDesignerStore.setState({
       params: {

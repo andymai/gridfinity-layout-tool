@@ -15,6 +15,8 @@
  * case of rectangular bins).
  */
 
+import { signedArea } from '@/shared/utils/polygon';
+
 /**
  * Always-half-bin-resolution cell mask. `cells` is row-major, origin bottom-left.
  *
@@ -376,18 +378,6 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
     return out;
   };
 
-  /** Signed area of a closed polygon — positive for CCW, negative for CW. */
-  const signedArea = (poly: readonly Point2[]): number => {
-    let a = 0;
-    const n = poly.length;
-    for (let i = 0; i < n; i++) {
-      const p = poly[i];
-      const q = poly[(i + 1) % n];
-      a += p.x * q.y - q.x * p.y;
-    }
-    return a / 2;
-  };
-
   // Chain edges into every closed loop. Consumption is tracked per edge (not
   // per start vertex) so both outgoing edges at a saddle can be walked.
   const loops: Point2[][] = [];
@@ -430,18 +420,6 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
   const result: readonly MaskLoop[] = [loops[outerIdx], ...holes];
   maskToPolygonCache.set(mask, result);
   return result;
-}
-
-/**
- * Classify a mask for filename / UI labelling.
- *
- * v1 returns only `'rectangle'` or `'custom'`. Classifying L/T/U/plus
- * reliably needs care (orientations, aspect ratios, mixed-resolution
- * half-cells) — deferred to a follow-up once real users produce shapes
- * we can eyeball.
- */
-export function classifyShape(mask: CellMask): 'rectangle' | 'custom' {
-  return isAllFilled(mask) ? 'rectangle' : 'custom';
 }
 
 /**

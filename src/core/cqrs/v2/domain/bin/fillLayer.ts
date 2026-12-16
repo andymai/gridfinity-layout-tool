@@ -6,26 +6,17 @@
  * everything it needs without reading transient store state.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
-import { CONSTRAINTS } from '@/core/constants';
 import { fillAllWithSize } from '@/shared/utils/fill';
 import { layerId as toLayerId, categoryId as toCategoryId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  layerId: z.string().min(1),
-  width: z.number().gt(0).max(CONSTRAINTS.GRID_MAX),
-  depth: z.number().gt(0).max(CONSTRAINTS.GRID_MAX),
-  categoryId: z.string().min(1),
-  halfGridMode: z.boolean().optional(),
-});
+import { binFillLayerSchema } from '@/core/cqrs/validation/schemas';
 
 export const fillLayer = defineCommand({
   type: 'bin.fillLayer',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binFillLayerSchema,
   emitted: 'bin.layerFilled',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

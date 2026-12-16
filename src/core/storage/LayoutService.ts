@@ -174,18 +174,6 @@ export async function loadLayoutResult(layoutId: string): Promise<Result<Layout,
 }
 
 /**
- * Delete a layout asynchronously with Result-based error handling.
- * Returns Ok on success (including when layout doesn't exist).
- */
-export async function deleteLayoutResult(layoutId: string): Promise<Result<void, StorageError>> {
-  const key = getLayoutStorageKey(layoutId);
-
-  return tryCatchAsync(
-    () => backend.deleteAsync(key),
-    (error): StorageError => storageUnavailable('indexedDB', error)
-  );
-}
-/**
  * Save a layout synchronously to localStorage.
  * Use only during initialization when async is not available.
  * Returns Result with StorageError if storage is full.
@@ -343,13 +331,6 @@ export function loadLibrary(): LayoutLibrary | null {
   }
 }
 
-/**
- * Check if legacy single-layout storage exists.
- */
-export function hasLegacyLayout(): boolean {
-  return backend.loadSync(LEGACY_STORAGE_KEY) !== null;
-}
-
 function loadLegacyLayout(): Layout | null {
   const data = backend.loadSync(LEGACY_STORAGE_KEY);
   return validateLoadedData('legacy', data, true);
@@ -401,67 +382,6 @@ export async function migrateFromLegacyStorage(): Promise<LayoutLibrary | null> 
   // 3. Only now is it safe to drop the legacy key.
   backend.deleteSync(LEGACY_STORAGE_KEY);
   return library;
-}
-
-/**
- * Migrate from legacy single-layout storage with Result-based error handling.
- * Returns Ok with the migrated library, or Err if migration fails.
- * Returns `Ok(null)` if no legacy layout exists (nothing to migrate).
- *
- * @example
- * ```ts
- * const result = await migrateFromLegacyStorageResult();
- * match(result, {
- *   ok: (library) => (library ? initializeWithLibrary(library) : createFresh()),
- *   err: (error) => {
- *     if (error.code === 'STORAGE_CORRUPTED') {
- *       console.warn('Legacy layout corrupted, starting fresh');
- *     } else {
- *       console.error('Migration failed:', getUserMessage(error));
- *     }
- *   },
- * });
- * ```
- */
-export async function migrateFromLegacyStorageResult(): Promise<
-  Result<LayoutLibrary | null, StorageError>
-> {
-  // Try to load legacy layout
-  let legacyData: Layout;
-  try {
-    const data = backend.loadSync(LEGACY_STORAGE_KEY);
-    if (!data) return ok(null); // No legacy layout exists
-
-    const result = parseLayoutData(data);
-    if (!result.success) {
-      return err(storageCorrupted(LEGACY_STORAGE_KEY, result.errors));
-    }
-
-    legacyData = result.layout;
-  } catch (error) {
-    return err(storageUnavailable('localStorage', error));
-  }
-
-  // Create new library from legacy layout
-  const layoutId = generateLayoutId();
-  const library = createLibraryWithLayout(layoutId, legacyData);
-
-  // 1. Blob first so it can be rolled back if the library write fails.
-  const layoutSaveResult = saveLayoutSync(layoutId, legacyData);
-  if (isErr(layoutSaveResult)) {
-    return err(layoutSaveResult.error);
-  }
-
-  // 2. Library commit point. Roll back the blob on failure so a new
-  //    layoutId on retry doesn't leave the previous orphan behind.
-  const librarySaveResult = await saveLibrary(library);
-  if (isErr(librarySaveResult)) {
-    backend.deleteSync(getLayoutStorageKey(layoutId));
-    return err(librarySaveResult.error);
-  }
-  backend.deleteSync(LEGACY_STORAGE_KEY);
-
-  return ok(library);
 }
 
 function createLibraryEntry(layoutId: LayoutId, layout: Layout): LayoutEntry {

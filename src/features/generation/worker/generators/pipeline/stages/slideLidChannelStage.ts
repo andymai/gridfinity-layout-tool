@@ -25,7 +25,9 @@
 import { unwrap, fuseAll, cutAll } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
-import { isSlideLid, shouldGenerateLid, slideLidPlanForParams } from '@/shared/types/bin';
+import { isSlideLid } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { checkCancelled } from '../../utils/abort';
 import { FeatureTag } from '../../featureTags';
 import { collectOrigins } from '../collectOrigins';

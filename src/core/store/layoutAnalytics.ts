@@ -3,13 +3,8 @@
  *
  * Reacts to store state changes and fires analytics events.
  * This keeps analytics concerns out of the store actions themselves,
- * making them pure state mutations that are easier to test.
- *
- * Note: fill-operation analytics (uniform/gaps fills) used to live here
- * via the `_fillMeta` side-channel set by bulkActions. As of the v2
- * defineCommand migration that path is gone — fill events now flow via
- * `cqrs/subscribers/fillAnalytics.ts` which subscribes to the
- * `bin.layerFilled` domain event directly.
+ * making them pure state mutations that are easier to test. Fills are counted
+ * in `cqrs/subscribers/fillAnalytics.ts`, from their event.
  */
 
 import { markFeatureUsed, trackPaintMode } from '@/shared/analytics/posthog';

@@ -402,15 +402,9 @@ function buildCornerSlabCutterByCuts(
       );
       families[2].push(toCornerAngle(swept, phiOf(uLow)));
     } else {
-      // Falling diagonal (φ decreases as z rises): needs a LEFT-handed helix,
-      // but occt-wasm's makeHelixWire has no handedness input (the brepjs
-      // left-handed flag is silently dropped — both flags produce the same
-      // right-handed sweep), so the sweep landed in the mirrored angular span
-      // and the wedge cut swallowed the true strut location (clipped pattern
-      // + holes on every corner). brepjs `mirror` on a helical sweep yields
-      // an empty solid, so instead approximate with straight chord boxes
-      // split under CHORD_MAX_PHI (same construction as non-vertical
-      // fillings; sagitta below print resolution).
+      // Falling diagonal (φ decreases as z rises): straight chord boxes split
+      // under CHORD_MAX_PHI, as for non-vertical fillings. A left-handed helix
+      // gives the exact surface too, but makes this cut a quarter slower.
       const phiA = phiOf(ua);
       const phiB = phiOf(ub);
       const steps = Math.max(1, Math.ceil(Math.abs(phiB - phiA) / CHORD_MAX_PHI));

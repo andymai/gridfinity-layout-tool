@@ -11,7 +11,13 @@
  */
 
 import type { Bin, Layout, ValidationReason } from '@/core/types';
-import { normalizeDrawerOutline } from './drawerOutline';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+  normalizeDrawerOutline,
+} from './drawerOutline';
 import { migrateLayoutFields } from './layoutMigration';
 import { dropOrphanedPairs } from './binPairs';
 import {
@@ -52,6 +58,12 @@ export const PLACEMENT_REASON_MESSAGE: Record<ValidationReason, string> = {
 export type ValidationSuccess = { valid: true; errors: readonly []; layout: Layout };
 export type ValidationFailure = { valid: false; errors: string[] };
 export type ImportValidationResult = ValidationSuccess | ValidationFailure;
+
+const UNIT_RANGES = [
+  ['gridUnitMm', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX],
+  ['gridUnitMmY', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX],
+  ['heightUnitMm', HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX],
+] as const;
 
 export function validateImport(data: unknown): ImportValidationResult {
   const errors: string[] = [];
@@ -99,6 +111,16 @@ export function validateImport(data: unknown): ImportValidationResult {
   }
   if (drawer.depth < CONSTRAINTS.GRID_MIN || drawer.depth > CONSTRAINTS.GRID_MAX) {
     errors.push(`Drawer depth must be ${CONSTRAINTS.GRID_MIN}-${CONSTRAINTS.GRID_MAX}`);
+  }
+
+  // The units size everything that the layout's bins are built from, and the
+  // server builds files from layouts that anyone sends.
+  for (const [key, min, max] of UNIT_RANGES) {
+    const value = layout[key];
+    if (value === undefined) continue;
+    if (typeof value !== 'number' || !(value >= min && value <= max)) {
+      errors.push(`${key} must be ${min}-${max}`);
+    }
   }
 
   // Layer constraints

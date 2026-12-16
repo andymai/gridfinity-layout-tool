@@ -139,6 +139,7 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                 selectedBins={group.selectedBins}
                 designGeometries={designGeometries}
                 gridUnitMm={gridUnitMm}
+                gridUnitMmY={gridUnitMmY}
                 explodedZOffset={group.explodedZOffset}
                 isActive={group.isActive}
                 drawerWidth={drawer.width}
@@ -161,6 +162,7 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                   binData={binData}
                   entry={entry}
                   gridUnitMm={gridUnitMm}
+                  gridUnitMmY={gridUnitMmY}
                 />
               ))}
 
@@ -171,6 +173,7 @@ export function IsometricPreview(props: IsometricPreviewProps) {
                   binData={binData}
                   designGeometries={designGeometries}
                   gridUnitMm={gridUnitMm}
+                  gridUnitMmY={gridUnitMmY}
                 />
               ))}
 

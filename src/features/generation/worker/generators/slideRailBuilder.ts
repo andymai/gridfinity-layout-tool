@@ -9,7 +9,6 @@
 
 import { draw, translate, withScope, clone, unwrap, fuse, cut } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
-import type { BinParams } from '@/shared/types/bin';
 import { sketch } from './meshUtils';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
@@ -159,11 +158,3 @@ export const slideRailsFeature: FeatureBuilder = {
 /** Re-exported so callers outside the pipeline can resolve the same geometry. */
 export type { SlideGeometryInput } from '@/shared/utils/slideGeometry';
 export { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
-
-/** Convenience for callers holding raw params rather than a pipeline context. */
-export function slideInputFromParams(
-  params: BinParams,
-  dims: Omit<SlideGeometryInput, 'slide' | 'wallThickness'>
-): SlideGeometryInput {
-  return { ...dims, slide: params.slide, wallThickness: params.wallThickness };
-}

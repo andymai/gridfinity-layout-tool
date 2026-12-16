@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
-import { withSyncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withLowProfileBase, withoutLowProfileBase } from './lowProfileBase';
 
 describe('withLowProfileBase', () => {

@@ -21,7 +21,6 @@ import {
   type CleanupSettings,
   type Pt,
 } from '@/shared/outlineCleanup';
-import { pointInPolygon, polygonArea } from '@/shared/scanTrace';
 import {
   drawnRegion,
   storedPatch,
@@ -33,6 +32,7 @@ import { applyCutoutPreview } from '../cutoutHelpers';
 import { getCutoutOutline } from '../cutoutOutline';
 import { cutsAsDrawn } from '../handlers/pathRings';
 import { MIN_MATERIAL_MM } from '../pocketChecks';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 /** Space between packed tools, at least: the editor's Arrange default. */
 const PACK_GAP_MM = 2;

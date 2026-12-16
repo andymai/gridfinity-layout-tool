@@ -2,8 +2,9 @@ import { LID_CORNER_RADIUS } from '@/features/bin-designer/types';
 import type { BinParams } from '@/features/bin-designer/types';
 import { isNestingBase } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { collarHeightMm } from '@/shared/utils/labelTabPlan';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { binDimensions, expandInteriorForOverhang } from './binDimensions';
+import { binDimensions, expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 
 export interface InteriorDimensions {
   readonly widthMm: number;
@@ -26,6 +27,16 @@ function nestingMouth(params: BinParams): { widthMm: number; depthMm: number } {
   return { widthMm: innerW, depthMm: innerD };
 }
 
+/** Floor top to wall top. Zero or less where the floor fills the wall. */
+export function cavityHeightMm(params: BinParams): number {
+  const { wallHeight, floorZ } = binDimensions(params);
+  const floorMm = resolveBinFloorMm(params);
+  // A Nesting body drops its floor onto the bed, under the skirt every other
+  // lid-mating base seats its floor on.
+  const floorTopZ = isNestingBase(params.base) ? floorMm : floorZ + floorMm;
+  return floorZ + wallHeight + collarHeightMm(params) - floorTopZ;
+}
+
 /**
  * Clear size of the empty cavity: floor top to wall top, wall to wall.
  *
@@ -40,16 +51,10 @@ function nestingMouth(params: BinParams): { widthMm: number; depthMm: number } {
 export function binInteriorDimensions(params: BinParams): InteriorDimensions | null {
   if (params.base.solid || isLiteFloorOpen(params) || isPartialMask(params.cellMask)) return null;
 
-  const { innerW, innerD, wallHeight, floorZ } = binDimensions(params);
+  const { innerW, innerD, wallHeight } = binDimensions(params);
   if (wallHeight <= 0) return null;
 
-  const rawCollar = params.extraWallHeightMm ?? 0;
-  const collarMm = Number.isFinite(rawCollar) ? Math.max(0, rawCollar) : 0;
-  const floorMm = resolveBinFloorMm(params);
-  // A Nesting body drops its floor onto the bed, under the skirt every other
-  // lid-mating base seats its floor on.
-  const floorTopZ = isNestingBase(params.base) ? floorMm : floorZ + floorMm;
-  const heightMm = floorZ + wallHeight + collarMm - floorTopZ;
+  const heightMm = cavityHeightMm(params);
   const mouth = isNestingBase(params.base) ? nestingMouth(params) : null;
   const widthMm = Math.min(innerW, mouth?.widthMm ?? innerW);
   const depthMm = Math.min(innerD, mouth?.depthMm ?? innerD);

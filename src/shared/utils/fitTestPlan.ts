@@ -9,7 +9,7 @@
  * so they all read this instead.
  *
  * The band's absolute Z is deliberately NOT here: the worker derives it from
- * `deriveDimensions` rather than restating the height chain (gotcha #14). This
+ * `deriveDimensions` rather than restating the height chain. This
  * plan answers how THICK the card is and what is in it, never where the bin's
  * fill surface sits.
  */
@@ -29,7 +29,8 @@ import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { polygonArea } from '@/shared/utils/polygon';
 
 /** One layer. A chamfered design's floor sits higher, see {@link fitTestThicknessRangeMm}. */
 export const FIT_TEST_MIN_THICKNESS_MM = 0.2;
@@ -99,7 +100,7 @@ export function defaultFitTestThicknessMm(params: BinParams): number {
  * actually offers below the fill surface. The editor lets `cutDepth` reach
  * the full `wallHeight`, and the builder clamps such a pocket to the solid
  * surface; a card sliced past that plane reaches into the Gridfinity socket,
- * whose feet are separate islands (CLAUDE.md gotcha #10) — an underside of
+ * whose feet are separate islands — an underside of
  * stubs that will not lie flat, with the stamp cut into mostly air.
  */
 export function fitTestThicknessRangeMm(params: BinParams): { min: number; max: number } {
@@ -486,7 +487,7 @@ export interface FitTestSplitPlan {
  * nominal figure calls an oversize card whole: the worker then measures the real
  * bounds, decides it does not fit, and re-runs this same plan — which hands back
  * one piece anyway. The dialog stays silent too, because it reads this plan.
- * Gotcha #8: anything bounding material by the extent has to widen by the
+ * Anything bounding material by the extent has to widen by the
  * overhang.
  */
 export function fitTestFootprintMm(params: BinParams): { width: number; depth: number } {
@@ -576,18 +577,6 @@ export function planFitTestSplit(
     pieceCount: (planX.planes.length + 1) * (planY.planes.length + 1),
     blockedSeams: planX.blocked + planY.blocked,
   };
-}
-
-/** Shoelace area of a closed polygon, sign-independent. */
-function polygonArea(points: readonly { readonly x: number; readonly y: number }[]): number {
-  if (points.length < 3) return 0;
-  let twice = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    twice += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(twice) / 2;
 }
 
 /** Area (mm²) a cutout's opening removes from the card's top face. */
@@ -727,7 +716,7 @@ export function sumOverCutouts(params: BinParams, valueOf: (cutout: Cutout) => n
  * and has no way to describe a slice, so the card needs its own term: the band
  * as a slab, less each opening's displacement within it. Not trusted on the
  * strength of the arithmetic — `fitTestSlice.scenario.test.ts` checks it
- * against `meshVolume` of real generated cards (gotcha #21).
+ * against `meshVolume` of real generated cards.
  */
 export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number): number {
   const { width, depth } = fitTestFootprintMm(params);

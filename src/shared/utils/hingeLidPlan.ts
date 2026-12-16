@@ -45,8 +45,7 @@
  * the two side shells (which would otherwise swing down into the lip), and
  * rounds the lid's nose into the tangent arc that reads as a piano hinge. A
  * feature added to the lid later is trimmed by it without its author knowing
- * the hinge exists — the same reason `lid.relieveInterior` runs last
- * (CLAUDE.md gotcha #18).
+ * the hinge exists — the same reason `lid.relieveInterior` runs last.
  *
  * The bin's half is the mirror of it:
  *
@@ -86,10 +85,8 @@
  * Compartment dividers and label tabs deliberately do NOT block, and saying so
  * is not an oversight. Both live inboard of the inner wall face and below the
  * rim; the barrel sits above the rim and hard against the OUTER face, so their
- * footprints and its envelope never meet. CLAUDE.md gotcha #19(b) is the
- * warning that which walls an obstruction takes is a question about its
- * footprint and never a property of its anchor — this is that question asked
- * in the other direction, and answered no.
+ * footprints and its envelope never meet. Which walls an obstruction takes is a
+ * question about its footprint and never a property of its anchor.
  *
  * Blocking is never a whole-wall disable. A cutout in the middle of a wide
  * wall leaves usable stretches either side, each of which carries its own
@@ -106,8 +103,7 @@
  * imports `lipGaps` to find its own blocks. That cycle is the reason, and it
  * is worth knowing before someone tries: the fix is to lift the block-finding
  * half out, not to add the import. Until then a consumer must call
- * `planHingeLid` directly. CLAUDE.md gotcha #19 is exactly this failure in the
- * other direction — a plan that says "no lip here" that nothing reads.
+ * `planHingeLid` directly.
  *
  * ── THE FRAME ────────────────────────────────────────────────────────────
  *
@@ -147,7 +143,7 @@ import {
 } from '@/features/bin-designer/types/lid';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { LidHingeCatch, LidRailSide } from '@/features/bin-designer/types/lid';
-import type { LidCompatibilitySide } from '@/features/bin-designer/utils/lidCompatibility';
+import type { LidCompatibilitySide } from './lidCompatibility';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
@@ -234,7 +230,7 @@ export interface HingeGeometry {
    * Derived from the lid rather than the bin: it is the plate underside's
    * plane, expressed in the bin's frame through the seam anchor that already
    * maps one to the other. Restating it from the bin's side would be a second
-   * copy of the chain CLAUDE.md gotcha #14 warns about.
+   * copy of that chain.
    */
   readonly axisAboveLipTopMm: number;
   /**

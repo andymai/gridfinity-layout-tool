@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { UnitsFold } from './UnitsFold';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resetAllStores } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 function toggle(): HTMLElement {
   return screen.getByRole('button', { name: /grid and height units/i });
@@ -37,7 +37,7 @@ describe('UnitsFold', () => {
 
   it('opens by itself when the grid unit is not standard', () => {
     act(() => {
-      useLayoutStore.getState().setGridUnitMm(40);
+      layoutCommands.setGridUnitMm(40);
     });
     render(<UnitsFold />);
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
@@ -46,7 +46,7 @@ describe('UnitsFold', () => {
 
   it('opens by itself when the height unit is not standard', () => {
     act(() => {
-      useLayoutStore.getState().setHeightUnitMm(10);
+      layoutCommands.setHeightUnitMm(10);
     });
     render(<UnitsFold />);
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
@@ -54,7 +54,7 @@ describe('UnitsFold', () => {
 
   it('shows distinct X and Y values when the grid is non-square', () => {
     act(() => {
-      useLayoutStore.getState().setGridUnitMmY(40);
+      layoutCommands.setGridUnitMmY(40);
     });
     render(<UnitsFold />);
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');

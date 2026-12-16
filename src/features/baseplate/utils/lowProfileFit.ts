@@ -1,5 +1,5 @@
 import type { Layout, StoredBaseplateParams } from '@/core/types';
-import { plateScrewPadMm } from './buildFullParams';
+import { plateScrewPadMm } from './layoutGenerationInput';
 import { snapClipFitsPlate } from './snapClipFit';
 
 export function lowProfileConnectorsFit(

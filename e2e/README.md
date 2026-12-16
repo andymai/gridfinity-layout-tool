@@ -4,7 +4,7 @@ Playwright browser tests covering all major features across 6 browser/device con
 
 ```mermaid
 graph TB
-    FIX[fixtures.ts<br/>50+ helpers] --> SPECS["27 Spec Files"]
+    FIX[fixtures.ts<br/>50+ helpers] --> SPECS["Spec Files"]
     UTIL[test-utils.ts<br/>storage, bin selection] --> FIX
     CFG[playwright.config.ts<br/>6 browsers, parallel] --> SPECS
     SPECS --> DT[Desktop<br/>Chromium, Firefox, WebKit]

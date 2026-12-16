@@ -3,19 +3,17 @@
  * reconstruct it (and so the audit log records what was deleted).
  */
 
-import { z } from 'zod';
 import { ok, err } from '@/core/result';
 import { layoutInvalidOperation } from '@/core/result';
 import { binId as toBinId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ id: z.string().min(1) });
+import { binDeleteSchema } from '@/core/cqrs/validation/schemas';
 
 export const deleteBin = defineCommand({
   type: 'bin.delete',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binDeleteSchema,
   emitted: 'bin.deleted',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

@@ -22,7 +22,6 @@ vi.mock('../panel/CutoutsSection/geometry', () => ({
     maxX: c.x + c.width,
     maxY: c.y + c.depth,
   })),
-  getEffectiveDepth: vi.fn((c: { depth: number }) => c.depth),
   distributeHorizontally: vi.fn(() => ({})),
   distributeVertically: vi.fn(() => ({})),
   centerInBin: vi.fn(() => ({})),

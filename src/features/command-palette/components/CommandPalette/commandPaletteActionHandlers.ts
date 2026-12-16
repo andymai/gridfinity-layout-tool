@@ -33,8 +33,10 @@ import { useMutations } from '@/shared/contexts';
 import { useLayoutSwitcher } from '@/shared/hooks';
 import { getStagingBins, getLayerBins } from '@/shared/utils';
 import { findBinById } from '@/shared/utils/entity';
-import { isBinLocked, planBinRotation } from '@/shared/utils/binLocation';
+import { copySources } from '@/shared/utils/binCopy';
+import { isBinLocked } from '@/shared/utils/binLocation';
 import { expandPairIds } from '@/shared/utils/binPairs';
+import { turnBin } from '@/shared/utils/turnBin';
 import { useAlignBins } from '@/shared/hooks/useAlignBins';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
@@ -137,13 +139,15 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   const paintSize = useInteractionStore((s) => s.paintSize);
   const setPaintSize = useInteractionStore((s) => s.setPaintSize);
   const addToast = useToastStore((s) => s.addToast);
-  const { fillLayerGaps, fillLayer } = useLayoutStore(
-    useShallow((s) => ({
-      fillLayerGaps: s.fillLayerGaps,
-      fillLayer: s.fillLayer,
-    }))
-  );
-  const { deleteBins, duplicateBin, updateBin, moveBinsToStaging, addLayer } = useMutations();
+  const {
+    deleteBins,
+    duplicateBin,
+    updateBin,
+    moveBinsToStaging,
+    addLayer,
+    fillLayer,
+    fillLayerGaps,
+  } = useMutations();
   const { createNewLayout, duplicateLayout, activeLayoutId } = useLayoutSwitcher();
   const { alignBins } = useAlignBins();
   const { rotateAll, matchHeight } = useSelectionActions();
@@ -255,17 +259,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       // rather than offering a command the store would reject in silence.
       if (!bin || isBinLocked(bin)) return null;
       return () => {
-        const plan = planBinRotation(bin, layout);
-        if (!plan.valid) {
-          addToast(t(plan.messageKey), 'error');
-          return;
-        }
-        if (!batch(() => isOk(updateBin(bin.id, plan.updates)))) return;
-        if (plan.movedTo) {
-          addToast(t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-        } else if (plan.halfTurnedInPlace) {
-          addToast(t('toast.binHalfTurned'), 'info');
-        }
+        turnBin(bin, { layout, updateBin, addToast, t });
       };
     };
 
@@ -284,7 +278,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
         ? () => {
             batch(() => {
               const newIds: BinId[] = [];
-              for (const id of selectedBinIds) {
+              for (const id of copySources(selectedBinIds, layout.bins)) {
                 const result = duplicateBin(id);
                 if (isOk(result)) {
                   newIds.push(binId(result.value));

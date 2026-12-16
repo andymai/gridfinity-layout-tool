@@ -8,6 +8,7 @@ import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import type { Layout, Bin, LayerId } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import { stampFor, type RoomLinkStamp } from '@/shared/utils/roomLinkStamp';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // Mock liveblocks hooks
 const mockUseStorage = vi.fn();
@@ -695,7 +696,7 @@ describe('useCollabSync', () => {
       const start = createTestLayout([createBinOnGrid('a')]);
       const room = await joinedRoomWith(start);
       const theirs = createTestLayout([createBinOnGrid('a'), createBinOnGrid('their-c')]);
-      useLayoutStore.getState().setName(start.name);
+      layoutCommands.setName(start.name);
       expect(useLayoutStore.getState().layout).toBe(start);
       expect(useLayoutStore.getState().lastEditSource).toBe('local');
 

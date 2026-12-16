@@ -26,6 +26,7 @@ graph TB
 | ----------------------- | -------------------------------------------------------------------- |
 | `setup.ts`              | Global mocks (i18n, DOM APIs, pointer capture), React cleanup        |
 | `testUtils.ts`          | Factory functions, store reset, Result helpers, storage/timer mocks  |
+| `layoutCommands.ts`     | Edits the layout store through the command bus, with no React tree   |
 | `mocks/three.ts`        | Three.js object mocks (Vector3, Color, BufferGeometry) for R3F tests |
 | `mocks/pwa-register.ts` | `useRegisterSW()` mock for PWA update tests                          |
 
@@ -47,6 +48,7 @@ graph TB
 ## Typical Test Pattern
 
 ```typescript
+import { layoutCommands } from '@/test/layoutCommands';
 import { resetAllStores, expectOk, createTestLayout } from '@/test/testUtils';
 
 describe('my feature', () => {
@@ -56,8 +58,8 @@ describe('my feature', () => {
 
   it('adds a bin', () => {
     const layout = createTestLayout();
-    const { addBin } = useLayoutStore.getState();
-    const result = addBin({ layerId: layout.layers[0].id, ... });
+    useLayoutStore.setState({ layout });
+    const result = layoutCommands.addBin({ layerId: layout.layers[0].id, ... });
     expect(expectOk(result)).toBeDefined();
   });
 });

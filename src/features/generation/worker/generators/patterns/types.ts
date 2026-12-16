@@ -7,15 +7,11 @@
  *   - `stamp`  — the fast path: a staggered grid of element centers, each
  *     stamped with one repeated shape (polygon or rounded rect). Honeycomb,
  *     round, diamond, triangle, and slots all use this.
- *   - `motif`  — the general path: a tiled unit cell of arbitrary 2D outlines
- *     (lines + arcs), in either `holes` (cut shapes out) or `lattice` (keep
- *     thin struts, open the rest) mode. Reserved for complex patterns such as
- *     asanoha / seigaiha. Typed and builder-supported here; no motif pattern
- *     ships in the registry yet.
+ *   - `wrapped-lattice` — stroked segments that wrap around all four walls
+ *     and the rounded corners (kumiko).
  *
- * Pure-math module — NO brepjs imports. Motif geometry is emitted as data
- * (`MotifPath`); the builder layer converts it into brepjs Drawings. Keeping
- * this layer WASM-free is what lets the calculators run in plain unit tests.
+ * Pure-math module — NO brepjs imports, which is what lets the calculators run
+ * in plain unit tests.
  */
 
 import type { KumikoBandConfig, KumikoLattice } from './kumiko/types';
@@ -63,46 +59,11 @@ export interface RectShape {
 export type ShapeDescriptor = PolygonShape | RectShape;
 
 /** Strategy discriminant for the pattern construction paths. */
-export type PatternStrategyKind = 'stamp' | 'motif' | 'wrapped-lattice';
-
-/** One segment of a motif outline, in cell-local coordinates (mm). */
-export type MotifSegment =
-  | { readonly kind: 'line'; readonly to: readonly [number, number] }
-  | { readonly kind: 'arc'; readonly to: readonly [number, number]; readonly sagitta: number };
-
-/** A single closed 2D outline within a motif unit cell (lines + arcs). */
-export interface MotifPath {
-  readonly start: readonly [number, number];
-  readonly segments: readonly MotifSegment[];
-  readonly closed: boolean;
-}
-
-/** Whether a motif's outlines are holes to remove or struts to keep. */
-export type MotifMode = 'holes' | 'lattice';
-
-/**
- * A repeating unit cell tiled across the wall panel.
- *
- * `holes` mode: outlines are cut out of the solid wall.
- * `lattice` mode: outlines are the solid struts to keep; the builder produces
- * `panel − struts` as the cut, so the wall opens up everywhere except the
- * struts (kumiko / asanoha behaviour).
- */
-export interface MotifCell {
-  readonly cellW: number;
-  readonly cellH: number;
-  /** Horizontal stagger applied to odd rows (mm). Defaults to 0. */
-  readonly rowOffset?: number;
-  readonly mode: MotifMode;
-  /** Bounding radius of the cell's features — feeds clip-border sizing. */
-  readonly boundingRadius: number;
-  /** Closed outlines for one unit cell, in cell-local coordinates. */
-  buildCellPaths(): readonly MotifPath[];
-}
+export type PatternStrategyKind = 'stamp' | 'wrapped-lattice';
 
 /** Members common to every pattern calculator, regardless of strategy. */
 export interface BasePatternCalculator {
-  /** Strategy discriminant — narrows the calculator to stamp vs motif. */
+  /** Strategy discriminant — narrows the calculator. */
   readonly strategy: PatternStrategyKind;
   /** Pattern type identifier, used for cache key generation. */
   getPatternType(): string;
@@ -136,16 +97,6 @@ export interface StampPatternCalculator extends BasePatternCalculator {
 }
 
 /**
- * General-path calculator: a tiled 2D motif. Reserved for complex patterns;
- * builder-supported and unit-tested, but not yet exposed in the registry.
- */
-export interface MotifPatternCalculator extends BasePatternCalculator {
-  readonly strategy: 'motif';
-  /** The unit cell to tile across the wall panel for the given fill area. */
-  getMotifCell(config: PatternGridConfig): MotifCell;
-}
-
-/**
  * Wrapped-lattice calculator (kumiko): stroked segments authored in unrolled
  * perimeter coordinates, wrapping continuously around all four walls and the
  * rounded corners. Built by `kumikoWrapBuilder`, not the stamp pipeline.
@@ -159,10 +110,7 @@ export interface WrappedLatticeCalculator extends BasePatternCalculator {
 }
 
 /** A wall pattern calculator — one of the strategies. */
-export type PatternCalculator =
-  | StampPatternCalculator
-  | MotifPatternCalculator
-  | WrappedLatticeCalculator;
+export type PatternCalculator = StampPatternCalculator | WrappedLatticeCalculator;
 
 /** Narrow a calculator to the stamp strategy. */
 export function isStampCalculator(c: PatternCalculator): c is StampPatternCalculator {

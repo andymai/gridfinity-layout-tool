@@ -10,6 +10,7 @@ import {
 } from '@/test/testUtils';
 import { gridUnits, heightUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // Mock analytics to avoid side effects
 vi.mock('@/shared/analytics/posthog', () => ({
@@ -99,7 +100,8 @@ describe('halfGridMode store', () => {
 
     it('bypasses validation (direct set)', () => {
       // Add a fractional bin
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0.5), // Fractional position
@@ -153,7 +155,8 @@ describe('halfGridMode store', () => {
       setHalfGridMode(true);
 
       // Add a bin with fractional position
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0.5), // Fractional position
@@ -187,7 +190,8 @@ describe('halfGridMode store', () => {
       const { setHalfGridMode, toggleHalfGridMode } = useHalfGridModeStore.getState();
       setHalfGridMode(true);
 
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0),
@@ -210,7 +214,8 @@ describe('halfGridMode store', () => {
       const { setHalfGridMode, toggleHalfGridMode } = useHalfGridModeStore.getState();
       setHalfGridMode(true);
 
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0),
@@ -234,7 +239,8 @@ describe('halfGridMode store', () => {
       setHalfGridMode(true);
 
       // Add a fractional bin to staging (should be ignored)
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: STAGING_ID,
         x: gridUnits(0.5), // Fractional position in staging
@@ -284,7 +290,8 @@ describe('halfGridMode store', () => {
       setHalfGridMode(true);
 
       // Add fractional bin
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0.5),
@@ -327,7 +334,8 @@ describe('halfGridMode store', () => {
       const { setHalfGridMode, toggleHalfGridMode } = useHalfGridModeStore.getState();
       setHalfGridMode(true);
 
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
 
       // Add multiple fractional bins
       addBin({
@@ -367,7 +375,8 @@ describe('halfGridMode store', () => {
 
   describe('requestHalfGridToggle', () => {
     function addHalfUnitBin() {
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       return getBinId(
         addBin({
           layerId: layout.layers[0].id,

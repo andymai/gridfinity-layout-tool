@@ -278,6 +278,11 @@ describe('validateImport', () => {
     expect(result.errors).toContain('Missing version');
   });
 
+  it.each(['', '  ', 1])('rejects %j as the version', (version) => {
+    const result = validateImport({ ...createTestLayout(), version });
+    expect(result.errors).toEqual(['Invalid version: must be a non-empty string']);
+  });
+
   it('rejects drawer out of range', () => {
     const layout = createTestLayout();
     layout.drawer.width = gridUnits(100);
@@ -490,6 +495,20 @@ describe('validateImport', () => {
     if (!result.valid) throw new Error(result.errors.join(', '));
     expect(result.layout.printBedSize).toBe(420);
     expect(result.layout).not.toHaveProperty('maxPrintSize');
+  });
+
+  it.each([
+    ['gridUnitMm', 1e9],
+    ['gridUnitMm', 0],
+    ['gridUnitMmY', 1e9],
+    ['gridUnitMmY', '42'],
+    ['heightUnitMm', 1e9],
+    ['heightUnitMm', -7],
+  ])('refuses %s: %s, which the app cannot set', (key, value) => {
+    const result = validateImport({ ...createTestLayout(), [key]: value });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toContain(key);
   });
 
   it('keeps the print bed and unit sizes a file provides', () => {

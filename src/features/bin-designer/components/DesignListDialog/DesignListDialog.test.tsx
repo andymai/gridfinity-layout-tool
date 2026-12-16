@@ -444,10 +444,25 @@ describe('DesignListDialog', () => {
   it('closes on backdrop click', async () => {
     render(<DesignListDialog open={true} onClose={onClose} />);
 
-    // Click the backdrop (role="presentation") directly, not the dialog
-    fireEvent.click(screen.getByRole('presentation'));
+    fireEvent.click(screen.getByTestId('dialog-overlay'));
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes only the tag dialog on the first Escape', async () => {
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tag' }));
+    expect(screen.getByRole('dialog', { name: /^Add tags to/ })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /^Add tags to/ })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('closes on close button click', async () => {
@@ -459,15 +474,11 @@ describe('DesignListDialog', () => {
   });
 
   it('renders isometric SVG thumbnails for designs', async () => {
-    const { container } = render(<DesignListDialog open={true} onClose={onClose} />);
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
 
-    await waitFor(() => {
-      expect(screen.getByText('Screw Bin')).toBeInTheDocument();
-    });
-
-    // The new UI uses SVG isometric thumbnails instead of img tags
-    const svgThumbnails = container.querySelectorAll('svg[aria-hidden="true"]');
-    expect(svgThumbnails.length).toBeGreaterThan(0);
+    const thumbnails = screen.getByRole('listbox').querySelectorAll('svg[aria-hidden="true"]');
+    expect(thumbnails.length).toBeGreaterThan(0);
   });
 
   it('shows design dimensions in list', async () => {

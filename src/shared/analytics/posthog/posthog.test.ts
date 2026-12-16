@@ -8,7 +8,6 @@ import {
   getDeviceType,
   trackLayoutSnapshot,
   trackEvent,
-  track3DPreview,
   trackLayoutAction,
   trackFillOperation,
   trackPaintMode,
@@ -531,14 +530,6 @@ describe('tracking functions', () => {
 
     it('handles undefined properties', () => {
       expect(() => trackEvent('test_event')).not.toThrow();
-    });
-  });
-
-  describe('track3DPreview', () => {
-    it('does not throw', () => {
-      expect(() => track3DPreview('opened')).not.toThrow();
-      expect(() => track3DPreview('expanded')).not.toThrow();
-      expect(() => track3DPreview('camera_preset', 'top')).not.toThrow();
     });
   });
 

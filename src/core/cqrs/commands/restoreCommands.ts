@@ -5,8 +5,20 @@
  */
 
 import type { BaseCommand } from '../types';
-import type { Layout } from '@/core/types';
-import type { SelectionSnapshot } from '../undo/historyStore';
+import type { BinId, CategoryId, LayerId, Layout } from '@/core/types';
+
+/**
+ * Subset of the selection store captured alongside the layout snapshot.
+ * Reverting these on undo restores the user's active layer/category/focus
+ * rather than silently resetting them to `layers[0]` via pruning.
+ */
+export interface SelectionSnapshot {
+  readonly activeLayerId: LayerId;
+  readonly activeCategoryId: CategoryId;
+  readonly selectedBinIds: ReadonlyArray<BinId>;
+  readonly focusedBinId: BinId | null;
+  readonly quickLabelBinId: BinId | null;
+}
 
 /**
  * `selection` carries the user's selection state at the moment the

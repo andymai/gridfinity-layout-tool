@@ -3,20 +3,16 @@
  * captures `previousName` for undo.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-});
+import { librarySetAuthorNameSchema } from '@/core/cqrs/validation/librarySchemas';
 
 export const setAuthorName = defineCommand({
   type: 'library.setAuthorName',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: librarySetAuthorNameSchema,
   emitted: 'library.authorNameSet',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },

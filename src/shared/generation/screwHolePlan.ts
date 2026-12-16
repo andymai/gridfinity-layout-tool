@@ -567,7 +567,8 @@ function assignAnchorSites(params: ScrewHoleParams, input: ScrewPieceInput): rea
     if (
       margin !== undefined &&
       discFitsRoundedRect(margin[0], margin[1], halfW, halfD, cornerR, headRadius) &&
-      input.isInsidePerimeter?.(margin[0], margin[1], headRadius) !== false
+      input.isInsidePerimeter?.(margin[0], margin[1], headRadius + SCREW_MARGIN_MIN_WALL_MM) !==
+        false
     ) {
       return { anchor, site: 'margin', target: [margin[0] + centerX, margin[1] + centerY] };
     }

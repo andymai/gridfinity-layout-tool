@@ -8,20 +8,17 @@
 
 import { describe, it, expect } from 'vitest';
 import { isOk, isErr } from '@/core/result';
-import {
-  arcGeometry,
-  flattenOutline,
-  polylineSignedArea,
-} from '@/shared/utils/drawerOutlineGeometry';
+import { arcGeometry, flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { parseSvgOutline } from './svgOutlineParser';
 import { largestLoop } from './fitLoop';
+import { polygonArea } from '@/shared/utils/polygon';
 
 function svg(body: string, attrs = 'viewBox="0 0 200 100"'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`;
 }
 
 const area = (vertices: Parameters<typeof flattenOutline>[0]['vertices']) =>
-  Math.abs(polylineSignedArea(flattenOutline({ vertices })));
+  polygonArea(flattenOutline({ vertices }));
 
 describe('parseSvgOutline', () => {
   it('reads a closed path', () => {

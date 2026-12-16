@@ -8,10 +8,8 @@
  */
 
 import { useCallback } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { mm, STACK_PRINT_DEFAULT_GAP_MM } from '@/core/types';
+import { gridUnits, mm, STACK_PRINT_DEFAULT_GAP_MM } from '@/core/types';
 import type { StackPrintParams } from '@/core/types';
 import { export3MF, buildSTLBuffer } from '@/shared/generation/export';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
@@ -20,10 +18,11 @@ import { isErr, getUserMessage } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useSampleExport } from '@/shared/hooks/useSampleExport';
 import type { SampleExportContext, UseSampleExportReturn } from '@/shared/hooks/useSampleExport';
-import { buildFullParams } from '../utils/buildFullParams';
+import { layoutGenerationInput } from '../utils/layoutGenerationInput';
 import { buildStackExportSoup } from '../utils/stackExport';
 import { FORMAT_MIME_TYPES, FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
+import { usePlateLayout } from './usePlateLayout';
 
 /** Default download name when the dialog isn't given a custom one. */
 export const STACK_SAMPLE_BASE_NAME = 'stack-fit-sample';
@@ -31,13 +30,8 @@ export const STACK_SAMPLE_BASE_NAME = 'stack-fit-sample';
 export function useStackSampleExport(): UseSampleExportReturn {
   const t = useTranslation();
 
-  const { gridUnitMm, baseplateParams, lowProfileBase } = useLayoutStore(
-    useShallow((state) => ({
-      gridUnitMm: state.layout.gridUnitMm,
-      baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-      lowProfileBase: state.layout.lowProfileBase,
-    }))
-  );
+  const layout = usePlateLayout();
+  const baseplateParams = layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
 
   const download = useCallback(
     async ({ bridge, format, baseName, printSettings }: SampleExportContext) => {
@@ -46,27 +40,20 @@ export function useStackSampleExport(): UseSampleExportReturn {
 
       // A clean 1×1 plate: synced to a 1×1 drawer, no padding, stack-enabled so
       // buildFullParams strips connectors/magnets/rounding for uniform tiles.
-      const sampleParams = {
-        ...buildFullParams(
-          {
-            ...baseplateParams,
-            syncWithLayout: true,
-            paddingLeft: mm(0),
-            paddingRight: mm(0),
-            paddingFront: mm(0),
-            paddingBack: mm(0),
-            overTile: false,
-            stackPrint: stack,
-          },
-          1,
-          1,
-          gridUnitMm,
-          'end',
-          'end',
-          printSettings.nozzleSizeMm
-        ),
-        ...(lowProfileBase === true ? { lowProfileBase: true } : {}),
-      };
+      const { params: sampleParams } = layoutGenerationInput(
+        { ...layout, drawer: { width: gridUnits(1), depth: gridUnits(1) } },
+        {
+          ...baseplateParams,
+          syncWithLayout: true,
+          paddingLeft: mm(0),
+          paddingRight: mm(0),
+          paddingFront: mm(0),
+          paddingBack: mm(0),
+          overTile: false,
+          stackPrint: stack,
+        },
+        printSettings.nozzleSizeMm
+      );
 
       const result = await bridge.exportBaseplate(sampleParams, 'stl');
       const parsed = parseSTLBinary(result.data);
@@ -89,7 +76,7 @@ export function useStackSampleExport(): UseSampleExportReturn {
       const blob = new Blob([buffer], { type: FORMAT_MIME_TYPES.stl });
       void deliverExport(blob, `${baseName}${FORMAT_EXTENSIONS.stl}`);
     },
-    [gridUnitMm, baseplateParams, lowProfileBase]
+    [layout, baseplateParams]
   );
 
   return useSampleExport({

@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SyncDimensionsDialog } from './SyncDimensionsDialog';
 import { resetAllStores } from '@/test/testUtils';
 import { useLinkingStore } from '../../../store';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 // Mock stores and hooks
 vi.mock('../../../store');
@@ -189,5 +190,27 @@ describe('SyncDimensionsDialog', () => {
 
     expect(mockDecline).toHaveBeenCalled();
     expect(mockHide).not.toHaveBeenCalled();
+  });
+
+  it('holds the keyboard', async () => {
+    const decline = vi.fn();
+    vi.mocked(useLinkingStore).mockReturnValue({
+      pendingSync: {
+        designName: 'Test Design',
+        designId: 'design-1',
+        binIds: ['bin-1'],
+        comparison: {
+          design: { width: 2, depth: 3, height: 5 },
+          bin: { width: 2, depth: 3, height: 4 },
+        },
+        eligibility: [{ binId: 'bin-1', canSync: true }],
+        binsHaveVaryingDimensions: false,
+      },
+      hideSyncDialog: vi.fn(),
+      declineSyncDialog: decline,
+    });
+
+    render(<SyncDimensionsDialog />);
+    await expectModalHoldsKeyboard(decline);
   });
 });

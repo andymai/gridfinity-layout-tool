@@ -6,33 +6,20 @@
  * pointer + params for undo. `designId === null` = detached inline draft.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { baseplateDesignId, effectiveGridUnitMmY } from '@/core/types';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { defineCommand } from '../../defineCommand';
+import { layoutSetActiveBaseplateSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from '../drawer/displacement';
 import type { ActiveBaseplateSetEvent } from '../../../events/drawerEvents';
-
-const payloadSchema = z.object({
-  designId: z.string().min(1).nullable(),
-  params: z.object({
-    magnetHoles: z.boolean(),
-    magnetDiameter: z.number(),
-    magnetDepth: z.number(),
-    paddingLeft: z.number(),
-    paddingRight: z.number(),
-    paddingFront: z.number(),
-    paddingBack: z.number(),
-  }),
-});
 
 export const setActiveBaseplate = defineCommand({
   type: 'layout.setActiveBaseplate',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetActiveBaseplateSchema,
   emitted: 'layout.activeBaseplateSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

@@ -12,11 +12,11 @@
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useHistoryStore, captureSelectionSnapshot } from '@/core/cqrs/undo/historyStore';
-import type { SelectionSnapshot } from '@/core/cqrs/undo/historyStore';
 import type { Layout } from '@/core/types';
 import { isOk } from '@/core/result';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
-import type { Command, CommandType } from '../commands';
+import { isSameValue } from '@/shared/utils/isSameValue';
+import type { Command, CommandType, SelectionSnapshot } from '../commands';
 import type { DomainEvent } from '../events';
 import type { CommandResult, NextFn } from '../types';
 import { getMiddlewareFlags } from './middlewareConfig';
@@ -29,6 +29,8 @@ let batchCommandType: CommandType | null = null;
 let batchCommandCount = 0;
 let batchMixed = false;
 let batchHalfGridMode = false;
+/** The edit was already on screen when the batch began, so its commands confirm it without a change */
+let batchHasLiveEdit = false;
 
 function recordBatchCommand(type: CommandType): void {
   if (batchCommandType === null) {
@@ -57,6 +59,12 @@ function resetBatchState(): void {
   batchCommandCount = 0;
   batchMixed = false;
   batchHalfGridMode = false;
+  batchHasLiveEdit = false;
+}
+
+/** Compared by value, because a command can replace an object with an equal one. */
+function hasChangedSince(before: Layout): boolean {
+  return !isSameValue(before, useLayoutStore.getState().layout);
 }
 
 export function undoCaptureMiddleware(
@@ -99,7 +107,7 @@ export function undoCaptureMiddleware(
     // limit), and that one must not count toward or name the batch.
     const before = useLayoutStore.getState().layout;
     const batched = next(command);
-    if (isOk(batched) && useLayoutStore.getState().layout !== before) {
+    if (isOk(batched) && (batchHasLiveEdit || hasChangedSince(before))) {
       recordBatchCommand(command.type);
     }
     return batched;
@@ -117,7 +125,9 @@ export function undoCaptureMiddleware(
 
   const result = next(command);
 
-  if (isOk(result)) {
+  // A command can succeed without a change (a fill with no room left). A step
+  // for it would undo nothing and drop the redo history.
+  if (isOk(result) && hasChangedSince(layout)) {
     useHistoryStore.getState().push(snapshot, command.type, selectionSnapshot);
     mlTracking.recordAction();
   }
@@ -191,27 +201,15 @@ function runBatch<T>(
   { layout: snapshot, selection: selectionSnapshot }: UndoStart,
   fn: () => T
 ): T {
-  const layout = useLayoutStore.getState().layout;
-
   resetBatchState();
   isBatching = true;
   batchHalfGridMode = useHalfGridModeStore.getState().halfGridMode;
+  batchHasLiveEdit = hasChangedSince(snapshot);
   try {
-    const result = fn();
-
-    // Check if layout actually changed (Immer produces new reference on mutation)
-    if (useLayoutStore.getState().layout !== layout) {
-      pushBatchEntry(snapshot, selectionSnapshot);
-    }
-
-    return result;
-  } catch (e: unknown) {
-    // Push undo snapshot even on error so partial mutations can be reverted
-    if (useLayoutStore.getState().layout !== layout) {
-      pushBatchEntry(snapshot, selectionSnapshot);
-    }
-    throw e;
+    return fn();
   } finally {
+    // Also after an error or a refused command: what stays in the layout can be undone.
+    if (hasChangedSince(snapshot)) pushBatchEntry(snapshot, selectionSnapshot);
     resetBatchState();
   }
 }

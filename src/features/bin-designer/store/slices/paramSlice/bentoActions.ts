@@ -6,7 +6,7 @@
  * invalid, and commits with ONE history entry.
  *
  * Actions return the affected compartment's post-normalization ID (IDs
- * renumber on every mutation, gotcha #6) so the workspace can keep its
+ * renumber on every mutation) so the workspace can keep its
  * selection pointed at the right compartment.
  */
 
@@ -26,6 +26,7 @@ import {
   type CellRect,
   type RegridResult,
 } from '@/features/bin-designer/utils/bentoDraw';
+import { hasCompartmentData } from '@/shared/utils/compartmentRemap';
 import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
 import { isErr } from '@/core/result';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
@@ -178,13 +179,7 @@ export function createBentoActions(set: Set, get: Get) {
       if (
         cleared.cells.length === compartments.cells.length &&
         cleared.cells.every((id, i) => id === compartments.cells[i]) &&
-        !compartments.compartmentTexts &&
-        !compartments.labelPlateWidths &&
-        !compartments.labelIcons &&
-        !compartments.dividerOverrides &&
-        !compartments.drawnUnitCells &&
-        !compartments.compartmentColors &&
-        !compartments.compartmentColorScopes
+        !hasCompartmentData({ ...compartments, backgroundIds: undefined })
       ) {
         return;
       }

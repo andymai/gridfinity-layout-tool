@@ -45,13 +45,3 @@ export function decompressLayout(compressed: string): Layout | null {
     return null;
   }
 }
-
-/**
- * Calculate the compression ratio (compressed size / original size).
- * A ratio less than 1 means compression was effective.
- * @returns Ratio between 0 and 1+ (lower is better compression)
- */
-export function getCompressionRatio(original: string, compressed: string): number {
-  if (original.length === 0) return 1;
-  return compressed.length / original.length;
-}

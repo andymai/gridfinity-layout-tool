@@ -396,7 +396,7 @@ export function PublishDialog() {
             </>
           ) : ownDesign.pending ? (
             <Dialog.Body>
-              <div className="flex min-h-24 items-center gap-3">
+              <div role="status" className="flex min-h-24 items-center gap-3">
                 <Spinner />
                 <span className="text-sm text-content-secondary">
                   {t('community.publish.loadingPublished')}

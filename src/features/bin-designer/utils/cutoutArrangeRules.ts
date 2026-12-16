@@ -31,7 +31,7 @@ import {
 } from '../components/panel/CutoutsSection/pocketChecks';
 import { DEFAULT_GROUP_OP } from '../types';
 import type { BinParams, Cutout } from '../types';
-import { cutoutInterior } from './binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 

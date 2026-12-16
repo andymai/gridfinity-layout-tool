@@ -196,7 +196,10 @@ export function ManageLibraryDialog({ onClose }: ManageLibraryDialogProps) {
   return (
     <>
       <Dialog.Root open onClose={onClose} size="xl">
-        <Dialog.Header title={t('binDesigner.cutouts.library.manage')} />
+        <Dialog.Header
+          title={t('binDesigner.cutouts.library.manage')}
+          closeAriaLabel={t('common.closeDialog')}
+        />
         <Dialog.Body>
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">

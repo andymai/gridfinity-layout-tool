@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
-import { layerId, gridUnits } from '@/core/types';
+import { layerId, gridUnits, heightUnits } from '@/core/types';
 import type * as PosthogModule from '@/shared/analytics/posthog';
 import { duplicateBin } from './duplicateBin';
 import { makeLayout, makeBin } from './_testHelpers';
@@ -44,6 +44,26 @@ describe('v2 bin.duplicate', () => {
     expect(isOk(result)).toBe(true);
     if (!isOk(result)) return;
     expect(result.value.event.payload.newBin.layerId).not.toBe(STAGING_ID);
+  });
+
+  it('skips a slot where the copy, clearance included, would not fit', () => {
+    const upperLayer = layerId('layer_2');
+    const source = makeBin('bin_1', { height: heightUnits(3), clearanceHeight: heightUnits(2) });
+    const layout = makeLayout({
+      layers: [
+        { id: layerId('layer_1'), name: 'Layer 1', height: heightUnits(3) },
+        { id: upperLayer, name: 'Layer 2', height: heightUnits(3) },
+      ],
+      bins: [source, makeBin('upper', { layerId: upperLayer, x: gridUnits(1) })],
+    });
+    const result = duplicateBin.handle({ id: 'bin_1' }, { aggregate: layout });
+    if (!isOk(result)) throw new Error('handle failed');
+    expect(result.value.event.payload.newBin).toMatchObject({
+      x: 0,
+      y: 1,
+      layerId: 'layer_1',
+      clearanceHeight: 2,
+    });
   });
 
   it('falls back to staging when no adjacent placement fits', () => {

@@ -5,7 +5,12 @@ import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
@@ -295,6 +300,29 @@ describe('useSelectionActions', () => {
       expect(moved.layerId).toBe(layerId('layer2'));
       expect(moved.height).toBe(3);
     });
+  });
+
+  it('moves a pair to a layer whole, or not at all', () => {
+    const above = layerId('layer2');
+    const pair = createTestKnifePair();
+    const blocking = createTestBin({
+      id: binId('above'),
+      layerId: above,
+      x: gridUnits(2),
+      y: gridUnits(2),
+    });
+    const [layer] = createTestLayout().layers;
+    const move = (bins: Bin[]) => {
+      useLayoutStore.setState({
+        layout: createTestLayout({ layers: [layer, { ...layer, id: above }], bins }),
+      });
+      useSelectionStore.setState({ selectedBinIds: [binId('block')] });
+      const { result } = renderHook(() => useSelectionActions());
+      act(() => result.current.moveToLayer(above));
+      return useLayoutStore.getState().layout.bins.map((bin) => bin.layerId);
+    };
+    expect(move([...pair])).toEqual([above, above]);
+    expect(move([...pair, blocking])).toEqual([layer.id, layer.id, above]);
   });
 
   describe('moveToStash', () => {

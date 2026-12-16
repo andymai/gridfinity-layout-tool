@@ -4,14 +4,14 @@ import { serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
 import { getJson } from '../_lib/blobStore.js';
 import {
-  getIndex,
+  getIndexes,
   getIndexUpdatedAt,
   type IndexEntry,
   type SyncItemKind,
 } from '../_lib/userIndex.js';
 import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
-import { communityPublishedKey } from '../_lib/redisKeys.js';
+import { communityPublishedKey, SYNC_ITEM_KINDS, syncItemBlobPath } from '../_lib/redisKeys.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 /**
@@ -19,12 +19,8 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  *
  * Stream a ZIP of the user's live data:
  *
- *   manifest.json        : { layouts, designs, baseplates, designVersions, folders, cutoutItems, cutoutFolders, settings: { [id]: IndexEntry }, community: [id], indexUpdatedAt, exportedAt }
- *   layouts/{id}.json    : full envelope for each non-tombstoned layout
- *   designs/{id}.json    : full envelope for each non-tombstoned design
- *   baseplates/{id}.json : full envelope for each non-tombstoned baseplate
- *   cutoutItems/{id}.json, cutoutFolders/{id}.json : the cutout library
- *   settings/{id}.json   : the settings that follow the account
+ *   manifest.json        : { [kind]: { [id]: IndexEntry }, community: [id], indexUpdatedAt, exportedAt }
+ *   {kind}/{id}.json     : full envelope for each non-tombstoned item of each kind
  *   community/{id}.json  : full record for each design the user published to
  *                          the community showcase (server-side user data that
  *                          may exist nowhere locally)
@@ -40,41 +36,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const { session, redis } = context;
 
   try {
-    const [
-      layoutsIndex,
-      designsIndex,
-      baseplatesIndex,
-      designVersionsIndex,
-      foldersIndex,
-      cutoutItemsIndex,
-      cutoutFoldersIndex,
-      settingsIndex,
-      indexUpdatedAt,
-      publishedIds,
-      meshes,
-    ] = await Promise.all([
-      getIndex(redis, session.userId, 'layouts'),
-      getIndex(redis, session.userId, 'designs'),
-      getIndex(redis, session.userId, 'baseplates'),
-      getIndex(redis, session.userId, 'designVersions'),
-      getIndex(redis, session.userId, 'folders'),
-      getIndex(redis, session.userId, 'cutoutItems'),
-      getIndex(redis, session.userId, 'cutoutFolders'),
-      getIndex(redis, session.userId, 'settings'),
+    const [indexes, indexUpdatedAt, publishedIds, meshes] = await Promise.all([
+      getIndexes(redis, session.userId, SYNC_ITEM_KINDS),
       getIndexUpdatedAt(redis, session.userId),
       redis.smembers(communityPublishedKey(session.userId)),
       listHeldMeshes(redis, session.userId),
     ]);
     const communityIds = [...publishedIds].sort();
 
-    const liveLayouts = filterLive(layoutsIndex);
-    const liveDesigns = filterLive(designsIndex);
-    const liveBaseplates = filterLive(baseplatesIndex);
-    const liveDesignVersions = filterLive(designVersionsIndex);
-    const liveFolders = filterLive(foldersIndex);
-    const liveCutoutItems = filterLive(cutoutItemsIndex);
-    const liveCutoutFolders = filterLive(cutoutFoldersIndex);
-    const liveSettings = filterLive(settingsIndex);
+    const live = SYNC_ITEM_KINDS.map((kind) => [kind, filterLive(indexes[kind])] as const);
 
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
@@ -89,14 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         strToU8(
           JSON.stringify(
             {
-              layouts: liveLayouts,
-              designs: liveDesigns,
-              baseplates: liveBaseplates,
-              designVersions: liveDesignVersions,
-              folders: liveFolders,
-              cutoutItems: liveCutoutItems,
-              cutoutFolders: liveCutoutFolders,
-              settings: liveSettings,
+              ...Object.fromEntries(live),
               community: communityIds,
               meshes: Object.fromEntries(
                 [...meshes].map(([hash, { sizeBytes }]) => [hash, { sizeBytes }])
@@ -111,14 +74,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         )
       );
       await Promise.all([
-        streamEnvelopes(addFile, session.userId, 'layouts', Object.keys(liveLayouts)),
-        streamEnvelopes(addFile, session.userId, 'designs', Object.keys(liveDesigns)),
-        streamEnvelopes(addFile, session.userId, 'baseplates', Object.keys(liveBaseplates)),
-        streamEnvelopes(addFile, session.userId, 'designVersions', Object.keys(liveDesignVersions)),
-        streamEnvelopes(addFile, session.userId, 'folders', Object.keys(liveFolders)),
-        streamEnvelopes(addFile, session.userId, 'cutoutItems', Object.keys(liveCutoutItems)),
-        streamEnvelopes(addFile, session.userId, 'cutoutFolders', Object.keys(liveCutoutFolders)),
-        streamEnvelopes(addFile, session.userId, 'settings', Object.keys(liveSettings)),
+        ...live.map(([kind, index]) =>
+          streamEnvelopes(addFile, session.userId, kind, Object.keys(index))
+        ),
         streamCommunityRecords(addFile, communityIds),
         streamMeshFiles(addFile, meshes),
       ]);
@@ -197,7 +155,7 @@ async function streamEnvelopes(
 ): Promise<void> {
   // Missing blobs (index/blob race) are skipped rather than failing the export.
   const envelopes = await Promise.all(
-    ids.map((id) => getJson<unknown>(`users/${userId}/${kind}/${id}.json`))
+    ids.map((id) => getJson<unknown>(syncItemBlobPath(userId, kind, id)))
   );
   for (let i = 0; i < ids.length; i++) {
     const envelope = envelopes[i];

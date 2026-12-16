@@ -20,7 +20,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type * as Validation from '../_lib/validation.js';
 import type * as ContentFilter from '../_lib/contentFilter.js';
 import type * as Blob from '@vercel/blob';
-import { BlobPreconditionFailedError } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { hashToken } from '../_lib/shared.js';
 
 const mocks = vi.hoisted(() => ({
@@ -273,9 +273,46 @@ describe('share/[id]', () => {
     expect(res._status).toBe(405);
   });
 
+  // The app drops its own record of a share, delete token included, on a 404.
+  describe.each([
+    ['head fails', () => mocks.head.mockRejectedValue(new Error('blob unavailable'))],
+    [
+      'the body does not load',
+      () => mocks.fetch.mockResolvedValue(new Response(null, { status: 503 })),
+    ],
+    [
+      'the CDN has a 404 for a blob that is there',
+      () => mocks.fetch.mockResolvedValue(new Response(null, { status: 404 })),
+    ],
+  ])('when %s', (_label, breakStorage) => {
+    it.each([
+      ['GET', {}],
+      ['PUT', { body: { deleteToken: TOKEN, permission: 'edit' } }],
+      ['DELETE', { headers: { 'x-delete-token': TOKEN } }],
+    ])('%s answers 500, and changes nothing', async (method, request) => {
+      primeBlobFetch(shareBlob());
+      mocks.redisGet.mockResolvedValue(correctHash);
+      breakStorage();
+      const res = await handle(method, request);
+      expect(res._status).toBe(500);
+      expect(mocks.put).not.toHaveBeenCalled();
+      expect(mocks.del).not.toHaveBeenCalled();
+    });
+  });
+
   describe('GET', () => {
     it('404s when the blob is missing', async () => {
-      mocks.head.mockRejectedValue(new Error('gone'));
+      mocks.head.mockRejectedValue(new BlobNotFoundError());
+      const res = await handle('GET');
+      expect(res._status).toBe(404);
+    });
+
+    it('404s when the blob goes before its body is read', async () => {
+      primeBlobFetch(shareBlob());
+      mocks.head
+        .mockResolvedValueOnce({ url: BLOB_URL, etag: '"etag-1"', uploadedAt: UPLOADED_AT })
+        .mockRejectedValue(new BlobNotFoundError());
+      mocks.fetch.mockResolvedValue(new Response(null, { status: 404 }));
       const res = await handle('GET');
       expect(res._status).toBe(404);
     });
@@ -850,7 +887,7 @@ describe('share/[id]', () => {
         primeBlobFetch(shareBlob());
         mocks.head
           .mockResolvedValueOnce({ url: BLOB_URL, etag: '"etag-1"', uploadedAt: UPLOADED_AT })
-          .mockRejectedValue(new Error('not found'));
+          .mockRejectedValue(new BlobNotFoundError());
         mocks.redisGet.mockResolvedValue(correctHash);
         mocks.put.mockRejectedValueOnce(new BlobPreconditionFailedError());
         const res = await handle('PUT', {

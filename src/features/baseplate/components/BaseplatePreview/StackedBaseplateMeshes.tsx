@@ -5,18 +5,14 @@
 
 import { useEffect, useMemo } from 'react';
 import { Text } from '@react-three/drei';
-import { useShallow } from 'zustand/react/shallow';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
-import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StackPrintParams } from '@/core/types';
-import { STACK_PRINT_DEFAULT_COPIES, effectiveGridUnitMmY } from '@/core/types';
+import { STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { MESH_MATERIAL_PROPS, EDGE_MATERIAL_PROPS } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
-import { buildFullParams } from '../../utils/buildFullParams';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import { pieceToBaseplateParams, bodyParamsForDetach } from '../../utils/splitPlanner';
 import {
   planStackPrint,
@@ -68,35 +64,8 @@ export function StackedBaseplateMeshes({
   onBounds,
 }: StackedBaseplateMeshesProps) {
   const colors = usePreviewColors();
-  const {
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    baseplateParams,
-  } = useLayoutStore(
-    useShallow((s) => ({
-      drawerWidth: s.layout.drawer.width,
-      drawerDepth: s.layout.drawer.depth,
-      // A custom perimeter now stacks; pass it so the preview's
-      // fingerprint grouping matches the shaped tiles generation produced.
-      drawerOutline: s.layout.drawer.outline,
-      gridUnitMm: s.layout.gridUnitMm,
-      gridUnitMmY: effectiveGridUnitMmY(s.layout),
-      fractionalEdgeX: s.layout.drawer.fractionalEdgeX ?? 'end',
-      fractionalEdgeY: s.layout.drawer.fractionalEdgeY ?? 'end',
-      gridShiftX: s.layout.drawer.gridShiftX ?? 0,
-      gridShiftY: s.layout.drawer.gridShiftY ?? 0,
-      baseplateParams: s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-    }))
-  );
-  const lowProfileBase = useShownLowProfileBase();
-  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const fullParams = useShownPlateParams();
+  const { gridUnitMm, lowProfileBase } = fullParams;
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
   const tiling = useBaseplatePageStore((s) => s.tiling);
@@ -105,21 +74,6 @@ export function StackedBaseplateMeshes({
 
   // Kept apart from the separation slider: a shaped plate's flip scans its outline.
   const towerPlan = useMemo(() => {
-    const fullParams = buildFullParams(
-      baseplateParams,
-      drawerWidth,
-      drawerDepth,
-      gridUnitMm,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-      drawerOutline,
-      undefined,
-      gridUnitMmY,
-      gridShiftX,
-      gridShiftY,
-      lowProfileBase
-    );
     const cap = stackHeightCap(maxPrintHeightMm, stackedPlateHeightMm(lowProfileBase), stack.gapMm);
     const plan = planStackPrint(
       tiling,
@@ -208,25 +162,7 @@ export function StackedBaseplateMeshes({
       : towers;
 
     return { towers: positionedTowers, plan: filteredPlan };
-  }, [
-    baseplateParams,
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    lowProfileBase,
-    nozzleSizeMm,
-    maxPrintHeightMm,
-    tiling,
-    singleMesh,
-    pieceMeshes,
-    stack,
-  ]);
+  }, [fullParams, lowProfileBase, maxPrintHeightMm, tiling, singleMesh, pieceMeshes, stack]);
 
   const preview = useMemo(
     () =>

@@ -1,20 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { unzipSync } from 'fflate';
-import { designId } from '@/core/types';
+import { binId, designId, gridUnits, layerId, mm } from '@/core/types';
+import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
-import { useSettingsStore } from '@/core/store';
-import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { loadDesign, type BinParams, type SavedDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { bridgeManager, type CombinedExportResult } from '@/shared/generation/bridge';
 import { triggerDownload } from '@/shared/generation/exportUtils';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type * as FileNaming from '@/features/bin-designer/utils/fileNaming';
+import type * as Validation from '@/features/bin-designer/utils/validation';
 import type * as ExportUtils from '@/shared/generation/exportUtils';
 import { useQuickExport } from './useQuickExport';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer', async () => ({
   loadDesign: vi.fn(),
   generateFileName: vi.fn(() => 'box.stl'),
+  placedFileName: (
+    await vi.importActual<typeof FileNaming>('@/features/bin-designer/utils/fileNaming')
+  ).placedFileName,
+  placedBuildProblem: (
+    await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
+  ).placedBuildProblem,
 }));
 
 vi.mock('@/shared/generation/bridge', () => ({
@@ -48,6 +58,8 @@ function piece(label: string, byte = 0): CombinedExportResult['pieces'][number] 
   return { data: new Uint8Array([byte, byte, byte, byte]).buffer, label };
 }
 
+const toastMessages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
+
 describe('useQuickExport', () => {
   const exportCombined = vi.fn<
     (params: BinParams, format: string) => Promise<CombinedExportResult>
@@ -61,19 +73,89 @@ describe('useQuickExport', () => {
     >);
   });
 
-  async function runExport(label = 'Box'): Promise<void> {
+  async function runExport(bin: Partial<Bin> = {}): Promise<void> {
     const { result } = renderHook(() => useQuickExport());
-    await act(() => result.current.exportToSTL(D1, 'Box', label));
+    await act(() =>
+      result.current.exportToSTL(D1, 'Box', createTestBin({ linkedDesignId: D1, ...bin }))
+    );
   }
 
-  async function exportedParams(label: string): Promise<BinParams> {
-    await runExport(label);
+  async function exportedParams(bin: Partial<Bin> = {}): Promise<BinParams> {
+    await runExport(bin);
     return exportCombined.mock.calls[0][0];
   }
 
+  it('exports nothing where the grid makes the compartments too small to build', async () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 4, cells: [0, 1, 2, 3] };
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 1, depth: 1, compartments })));
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(8) }) });
+    await runExport();
+    expect(exportCombined).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual([
+      "Not exported: the compartments are too small at this layout's grid unit",
+    ]);
+  });
+
+  it('exports nothing where the height unit makes the bin too short for its base', async () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, spacer: true };
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ height: 1, base })));
+    useLayoutStore.setState({ layout: createTestLayout({ heightUnitMm: mm(3) }) });
+    await runExport();
+    expect(exportCombined).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual([
+      "Not exported: the bin is too short for its base at this layout's height unit",
+    ]);
+  });
+
+  it('exports nothing where the grid makes the bin too narrow for a foot', async () => {
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 0.5, depth: 1 })));
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(15) }) });
+    await runExport();
+    expect(exportCombined).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual([
+      "Not exported: the bin is too narrow for a foot at this layout's grid unit",
+    ]);
+  });
+
+  it('exports the block of a pair from its handle rest', async () => {
+    const pairId = 'pair-1';
+    const block = createTestBin({
+      id: binId('block'),
+      linkedDesignId: D1,
+      x: gridUnits(3),
+      width: gridUnits(1),
+      depth: gridUnits(2),
+      pairId,
+      pairRole: 'block',
+    });
+    const rest = createTestBin({
+      id: binId('rest'),
+      linkedDesignId: D1,
+      pairId,
+      pairRole: 'rest',
+    });
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 2, depth: 1 })));
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        gridUnitMm: mm(60),
+        gridUnitMmY: mm(50),
+        bins: [block, rest],
+      }),
+    });
+    await runExport(block);
+    await runExport(rest);
+    const [fromBlock, fromRest] = exportCombined.mock.calls.map(([params]) => params);
+    expect(fromBlock).toMatchObject({ gridUnitMm: 50, gridUnitMmY: 60 });
+    expect(fromRest).toEqual(fromBlock);
+    const names = vi.mocked(triggerDownload).mock.calls.map(([, name]) => name);
+    expect(names).toEqual(['box_pos3-0.stl', 'box_pos3-0.stl']);
+  });
+
   it('prints the bin label in a blank single caption', async () => {
     vi.mocked(loadDesign).mockResolvedValue(ok(design()));
-    expect((await exportedParams('Screws')).compartments.compartmentTexts).toEqual(['Screws']);
+    expect((await exportedParams({ label: 'Screws' })).compartments.compartmentTexts).toEqual([
+      'Screws',
+    ]);
   });
 
   it('keeps the design caption when it has its own', async () => {
@@ -84,7 +166,9 @@ describe('useQuickExport', () => {
         })
       )
     );
-    expect((await exportedParams('Screws')).compartments.compartmentTexts).toEqual(['HARDWARE']);
+    expect((await exportedParams({ label: 'Screws' })).compartments.compartmentTexts).toEqual([
+      'HARDWARE',
+    ]);
   });
 
   it('downloads a lone body as a plain STL', async () => {
@@ -92,6 +176,37 @@ describe('useQuickExport', () => {
     await runExport();
     expect(triggerDownload).toHaveBeenCalledTimes(1);
     expect(vi.mocked(triggerDownload).mock.calls[0][1]).toBe('box.stl');
+  });
+
+  it('names the file of a bin that its place changes apart from the file of its design', async () => {
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 2, depth: 1 })));
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) }),
+    });
+    const at = { x: gridUnits(3), y: gridUnits(0) };
+    await runExport({ ...at, width: gridUnits(2), depth: gridUnits(1) });
+    await runExport({ ...at, width: gridUnits(1), depth: gridUnits(2) });
+    await runExport({ ...at, width: gridUnits(2), depth: gridUnits(1), label: 'Screws' });
+    expect(vi.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual([
+      'box.stl',
+      'box_pos3-0.stl',
+      'box (Screws).stl',
+    ]);
+  });
+
+  it('names two bins at one position apart by their layers', async () => {
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 2, depth: 1 })));
+    const layout = createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) });
+    const [bottom] = layout.layers;
+    const upper = { ...bottom, id: layerId('upper'), name: 'Upper' };
+    useLayoutStore.setState({ layout: { ...layout, layers: [bottom, upper] } });
+    const turned = { width: gridUnits(1), depth: gridUnits(2) };
+    await runExport({ ...turned, layerId: bottom.id });
+    await runExport({ ...turned, layerId: upper.id });
+    expect(vi.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual([
+      'box_pos0-0.stl',
+      'box_pos0-0_layer2.stl',
+    ]);
   });
 
   it('ships feet, lid and dividers alongside the body in a ZIP', async () => {
@@ -120,6 +235,23 @@ describe('useQuickExport', () => {
     vi.mocked(loadDesign).mockResolvedValue(
       ok(design({ label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket' } }))
     );
-    expect((await exportedParams('Box')).nozzleSizeMm).toBe(0.6);
+    expect((await exportedParams()).nozzleSizeMm).toBe(0.6);
+  });
+
+  it('gives the bin the file that the layout export gives it', async () => {
+    const layout = createTestLayout({ gridUnitMm: mm(50), heightUnitMm: mm(10) });
+    useLayoutStore.setState({ layout });
+    const saved = design();
+    vi.mocked(loadDesign).mockResolvedValue(ok(saved));
+    const bin: Partial<Bin> = {
+      linkedDesignId: D1,
+      overhang: { left: 4, right: 0, front: 0, back: 0, feet: false },
+    };
+
+    const params = await exportedParams(bin);
+
+    expect(params).toMatchObject({ gridUnitMm: 50, heightUnitMm: 10, overhang: { left: 4 } });
+    if (!saved.params) throw new Error('expected a parametric design');
+    expect(params).toEqual(placedBinExport(createTestBin(bin), saved.params, layout).params);
   });
 });

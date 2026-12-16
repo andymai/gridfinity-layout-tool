@@ -158,9 +158,6 @@ describe('applyEvent', () => {
     const result = applyEvent(layout, event);
     expect(result.layers).toHaveLength(1);
     expect(result.layers[0].id).toBe('layer_2');
-    // Match the live store (layerActions.ts): bins on the deleted layer are
-    // displaced to staging, not deleted. Replay must preserve this or users
-    // debugging via event replay silently lose bins that the real user still has.
     expect(result.bins).toHaveLength(2);
     const displaced = result.bins.find((b) => b.id === 'bin_1');
     expect(displaced?.layerId).toBe(STAGING_ID);

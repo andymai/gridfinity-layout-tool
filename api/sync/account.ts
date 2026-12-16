@@ -5,9 +5,8 @@ import { logger } from '../_lib/logger.js';
 import { clearSessionCookie } from '../_lib/cookies.js';
 import { deleteBlob } from '../_lib/blobStore.js';
 import {
-  COMMUNITY_INDEX_SORTS,
+  legacyTombstoneSweptAtKey,
   communityAuthorKey,
-  communityChildrenKey,
   communityDesignKey,
   communityIndexKey,
   communityLikedKey,
@@ -17,9 +16,10 @@ import {
   communityPrintReportsKey,
   communityPublishedKey,
   communityReportedKey,
-  communityReportReasonKey,
   communityReportsKey,
   sessionKey,
+  SYNC_ITEM_KINDS,
+  syncItemBlobPath,
   userIndexKey,
   userIndexUpdatedAtKey,
   userMeshesKey,
@@ -27,21 +27,22 @@ import {
   userProfileKey,
   userProposalsKey,
   userSessionsKey,
-  userTombstoneSweptAtKey,
+  userTombstoneSweepKey,
 } from '../_lib/redisKeys.js';
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
-  adjustRemixCredit,
   communityDesignBlobPath,
   readCommunityDesignBlob,
   type CommunityDesignRecord,
 } from '../_lib/communityStore.js';
 import {
   clearCommunityCoverIfFromPhotos,
+  communityPrintAssetUrls,
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
 } from '../_lib/communityPrintStore.js';
+import { removeCommunityDesignState } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
@@ -55,18 +56,16 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  *
  *   1. Sessions   : DEL session:{token} for every token in the user's set
  *                   (so other tabs/devices flip to anonymous on next sync)
- *   2. Blobs      : del() each layouts/{id}.json, designs/{id}.json, baseplates/{id}.json,
- *                   designVersions/{id}.json, folders/{id}.json,
- *                   cutoutItems/{id}.json, cutoutFolders/{id}.json, settings/{id}.json
+ *   2. Blobs      : del() every synced item of each kind
  *   3. Community  : delete each published design (record/thumbnail/mesh blobs,
  *                   card hash, per-design sets, membership in the parent's
- *                   children set, every liker's reverse liked set, sort-index
+ *                   children set, the reverse set of each liker and reporter, sort-index
  *                   memberships), un-like everything
  *                   in the reverse liked set, un-report everything in the
  *                   reverse reported set
  *   3c. Meshes    : leave every stored mesh file's holder set
  *   4. KV keys    : drop indexes, profile, sessions set, indexUpdatedAt,
- *                   tombstoneSweptAt, held meshes, liked/published/reported
+ *                   tombstone sweeps, held meshes, liked/published/reported
  *                   sets, author set
  *   4b. Assistants: end every OAuth grant, so each connected assistant loses access,
  *                   and drop the copies kept before the writes of assistants
@@ -105,31 +104,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // 2. Delete every blob this user owns. Errors per-blob are logged but
     //    don't block the cascade: leftover blobs are storage cost only,
     //    not a correctness issue, and re-issuing the request will retry.
-    const layoutIds = await redis.hkeys(userIndexKey(userId, 'layouts'));
-    const designIds = await redis.hkeys(userIndexKey(userId, 'designs'));
-    const baseplateIds = await redis.hkeys(userIndexKey(userId, 'baseplates'));
-    const designVersionIds = await redis.hkeys(userIndexKey(userId, 'designVersions'));
-    const folderIds = await redis.hkeys(userIndexKey(userId, 'folders'));
-    const cutoutItemIds = await redis.hkeys(userIndexKey(userId, 'cutoutItems'));
-    const cutoutFolderIds = await redis.hkeys(userIndexKey(userId, 'cutoutFolders'));
-    const settingsIds = await redis.hkeys(userIndexKey(userId, 'settings'));
-
-    await Promise.all([
-      ...layoutIds.map((id) => deleteBlobSafe(`users/${userId}/layouts/${id}.json`, userId)),
-      ...designIds.map((id) => deleteBlobSafe(`users/${userId}/designs/${id}.json`, userId)),
-      ...baseplateIds.map((id) => deleteBlobSafe(`users/${userId}/baseplates/${id}.json`, userId)),
-      ...designVersionIds.map((id) =>
-        deleteBlobSafe(`users/${userId}/designVersions/${id}.json`, userId)
-      ),
-      ...folderIds.map((id) => deleteBlobSafe(`users/${userId}/folders/${id}.json`, userId)),
-      ...cutoutItemIds.map((id) =>
-        deleteBlobSafe(`users/${userId}/cutoutItems/${id}.json`, userId)
-      ),
-      ...cutoutFolderIds.map((id) =>
-        deleteBlobSafe(`users/${userId}/cutoutFolders/${id}.json`, userId)
-      ),
-      ...settingsIds.map((id) => deleteBlobSafe(`users/${userId}/settings/${id}.json`, userId)),
-    ]);
+    const blobPaths = await Promise.all(
+      SYNC_ITEM_KINDS.map(async (kind) =>
+        (await redis.hkeys(userIndexKey(userId, kind))).map((id) =>
+          syncItemBlobPath(userId, kind, id)
+        )
+      )
+    );
+    await Promise.all(blobPaths.flat().map((path) => deleteBlobSafe(path, userId)));
 
     // 3. Community cascade. The record blob is read first because it is the
     //    only place the revision-stamped thumbnail/mesh blob URLs live; a
@@ -140,58 +122,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     );
 
     await Promise.all(
-      publishedIds.flatMap((id, i) => {
+      publishedIds.map(async (id, i) => {
         const record = records[i];
         const assetUrls = record ? [...record.thumbnails, record.meshUrl] : [];
-        return [
+        await Promise.all([
           deleteBlobSafe(communityDesignBlobPath(id), userId),
           ...assetUrls.map((url) => deleteBlobSafe(url, userId)),
-        ];
+        ]);
+        await removeCommunityDesignState(redis, id, record, userId);
       })
     );
-
-    if (publishedIds.length > 0) {
-      // Mirrors the single-design DELETE handler: each liker's reverse liked
-      // set must drop these ids before the likes sets are deleted, or other
-      // users keep phantom hearts pointing at dead designs forever.
-      const likerSets = await Promise.all(
-        publishedIds.map((id) => redis.smembers(communityLikesKey(id)))
-      );
-      await Promise.all(
-        publishedIds.flatMap((id, i) =>
-          likerSets[i].map((liker) => redis.srem(communityLikedKey(liker), id))
-        )
-      );
-      await Promise.all(
-        COMMUNITY_INDEX_SORTS.map((sort) => redis.zrem(communityIndexKey(sort), ...publishedIds))
-      );
-      // A remix must also leave its parent's children set, mirroring the
-      // single-design DELETE handler; otherwise a live parent keeps a
-      // dangling child id forever.
-      await Promise.all(
-        publishedIds.flatMap((id, i) => {
-          const parentId = records[i]?.lineage?.parentId;
-          return parentId === undefined ? [] : [redis.srem(communityChildrenKey(parentId), id)];
-        })
-      );
-      // A1: deleting a remix returns its credit to the parent and root,
-      // matching the single-design DELETE handler.
-      await Promise.all(
-        publishedIds.flatMap((_id, i) => {
-          const lineage = records[i]?.lineage;
-          return !lineage ? [] : [adjustRemixCredit(redis, lineage.parentId, lineage.rootId, -1)];
-        })
-      );
-      await redis.del(
-        ...publishedIds.flatMap((id) => [
-          communityDesignKey(id),
-          communityLikesKey(id),
-          communityChildrenKey(id),
-          communityReportsKey(id),
-          communityReportReasonKey(id),
-        ])
-      );
-    }
 
     const likedIds = await redis.smembers(communityLikedKey(userId));
     for (const likedId of likedIds) {
@@ -269,18 +209,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     // 4. Drop all per-user KV state in one DEL.
     await redis.del(
-      userIndexKey(userId, 'layouts'),
-      userIndexKey(userId, 'designs'),
-      userIndexKey(userId, 'baseplates'),
-      userIndexKey(userId, 'designVersions'),
-      userIndexKey(userId, 'folders'),
-      userIndexKey(userId, 'cutoutItems'),
-      userIndexKey(userId, 'cutoutFolders'),
-      userIndexKey(userId, 'settings'),
+      ...SYNC_ITEM_KINDS.map((kind) => userIndexKey(userId, kind)),
       userIndexUpdatedAtKey(userId),
       userProfileKey(userId),
       userSessionsKey(userId),
-      userTombstoneSweptAtKey(userId),
+      legacyTombstoneSweptAtKey(userId),
+      ...SYNC_ITEM_KINDS.map((kind) => userTombstoneSweepKey(userId, kind)),
       userMeshesKey(userId),
       userMeshUsageKey(userId),
       userProposalsKey(userId),
@@ -354,20 +288,13 @@ async function purgeCommunityPrints(
 
     await deleteCommunityPrint(redis, designId, authorPublicId, userId);
 
-    // Resync only a design whose card still exists. The community cascade
-    // above has already DEL'd the cards for designs this user published, and
-    // HSET would recreate one as a malformed, never-expiring hash holding
-    // nothing but `prints` — the exact index/blob drift `pnpm sync-admin`
-    // exists to hunt. A user printing their own design is the common case.
-    if ((await redis.exists(communityDesignKey(designId))) === 1) {
-      await syncCommunityPrintCount(redis, designId).catch(() => undefined);
-    }
+    await syncCommunityPrintCount(redis, designId).catch(() => undefined);
 
     if (print.photos.length > 0) {
       // A design's cover can point at one of these photos; clearing it keeps
       // the gallery card from rendering a now-deleted image.
       await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
-      await Promise.all(print.photos.map((url) => deleteBlobSafe(url, userId)));
+      await Promise.all(communityPrintAssetUrls(print).map((url) => deleteBlobSafe(url, userId)));
     }
   }
 

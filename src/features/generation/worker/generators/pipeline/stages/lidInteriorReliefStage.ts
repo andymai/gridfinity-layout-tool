@@ -30,7 +30,9 @@
 import { draw, cut, fuseAll, translate, unwrap } from 'brepjs';
 import type { Shape3D, ValidSolid, Drawing } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
-import { interiorReliefActive, isSlideLid, slideLidPlanForParams } from '@/shared/types/bin';
+import { isSlideLid } from '@/shared/types/bin';
+import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { slideTravelsAlongX } from '@/shared/utils/slideLidPlan';
 import { slideLidPlateTopZ } from '../../slideLidChannel';
 import { lidKeepoutRing, lidKeepoutSlabs } from '@/shared/constants/lidKeepout';
@@ -138,7 +140,7 @@ function buildPolygonRing(
  * recessed placement everything above that belongs to the stacking lip, and a
  * cutter reaching into the lip's angled support would back-fill the taper a
  * foot has to seat in — a bin that looks perfect and will not sit in a
- * baseplate (CLAUDE.md gotcha #10).
+ * baseplate.
  */
 function relieveSlideTravel(ctx: PipelineContext): PipelineContext {
   if (!ctx.solid) return ctx;

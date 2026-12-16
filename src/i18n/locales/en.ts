@@ -1063,7 +1063,6 @@ const en: Record<string, string> = {
   'layouts.folders.movedToRoot': 'Moved out of its folder',
   'layouts.folders.expand': 'Expand',
   'layouts.folders.collapse': 'Collapse',
-  'layouts.createNewLayoutHint': 'Start with a blank canvas',
   'layouts.shareLayout': 'Share layout',
   'layouts.searchPlaceholder': 'Search layouts...',
   'layouts.layoutNamePlaceholder': 'Layout name',
@@ -1964,7 +1963,6 @@ const en: Record<string, string> = {
   'scan.error.expired': 'This scan link expired. Start a new scan from your computer.',
   'scan.error.expiredAssistant': 'This scan link expired. Ask your assistant for a new one.',
   'scan.error.full': 'This scan takes no more photos. Ask your assistant for a new scan link.',
-  'toast.layoutRecovered': 'Layout recovered from backup storage',
   'toast.layoutNotFound': 'Layout not found',
   'toast.layoutSwitchFailed': 'Failed to switch layout',
   'toast.layoutCreateFailed': 'Failed to create layout',
@@ -2234,7 +2232,6 @@ const en: Record<string, string> = {
     '{count} bin has a half-unit size or position. To turn off half-grid mode, move it to the stash.',
   'halfBinBlocked.stashMessage_other':
     '{count} bins have a half-unit size or position. To turn off half-grid mode, move them to the stash.',
-  'halfBinBlocked.cancelAriaLabel': 'Cancel and keep half-grid mode enabled',
   'halfBinBlocked.confirm': 'Move to stash and turn off',
   'halfBinBlocked.errorFallback': 'An error occurred while moving bins',
 
@@ -3121,11 +3118,11 @@ const en: Record<string, string> = {
     '{side} rail auto-disabled by a feature conflict (see compatibility notes)',
   'binDesigner.lid.conflictBadgeLabel': 'Conflicts with the click-lock lid',
   'binDesigner.lid.outerDimensions': '{width} × {depth} × {height} mm',
-  'binDesigner.lid.railsCount': 'Rails: {length} mm × {count} walls',
+  'binDesigner.lid.railsCount': 'Rails: {count} × {length} mm',
   'binDesigner.lid.railsTwoAxis':
     'Rails: {longCount} × {longLength} mm + {shortCount} × {shortLength} mm',
-  'binDesigner.lid.railsRange': 'Rails: {count} walls, {min}–{max} mm',
-  'binDesigner.lid.railsNone': 'No rails (walls too short)',
+  'binDesigner.lid.railsRange': 'Rails: {count} × {min}–{max} mm',
+  'binDesigner.lid.railsNone': 'No rails',
   'binDesigner.preview.lidClosed': 'Closed',
   'binDesigner.preview.lidHingeSlider': 'Swing the hinged lid open, in degrees',
   'binDesigner.preview.degreeUnit': '°',
@@ -3705,14 +3702,6 @@ const en: Record<string, string> = {
   'binDesigner.splitConnectorNozzleNoticeShort': 'Connectors sized for a {nozzle}mm nozzle.',
   'binDesigner.splitAssembled': 'Assembled',
   'binDesigner.splitExploded': 'Exploded',
-  'binDesigner.cutouts.instructions':
-    'Draw rectangles, circles, and custom pen paths as tool-shaped recesses in the solid bin top.',
-  'binDesigner.cutouts.taperBandHint':
-    'Hatched edge: a cutout that reaches the floor is trimmed here so the flared wall stays solid.',
-  'binDesigner.cutouts.taperBandHintShort':
-    'Hatched edge: cutouts that reach the floor are trimmed here.',
-  'binDesigner.cutouts.instructionsWorkspaceHint':
-    'Open the full editor for precise control, rulers, and alignment tools.',
   'binDesigner.cutouts.pointerTool': 'Select',
   'binDesigner.cutouts.addRectangle': 'Rectangle',
   'binDesigner.cutouts.addCircle': 'Circle',
@@ -4114,7 +4103,6 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.arrange.sendBackward': 'Send backward',
   'binDesigner.cutouts.arrange.bringToFront': 'Bring to front',
   'binDesigner.cutouts.arrange.sendToBack': 'Send to back',
-  'binDesigner.cutouts.nSelected': '{count} cutouts selected',
   'binDesigner.cutouts.summary_one': '{count} cutout',
   'binDesigner.cutouts.summary_other': '{count} cutouts',
   'binDesigner.cutouts.paste': 'Paste',
@@ -6689,6 +6677,12 @@ const en: Record<string, string> = {
   'designLinking.toast.unknownDesign': 'Unknown design',
   'designLinking.toast.exported': 'Exported "{name}"',
   'designLinking.toast.exportFailed': 'Failed to export bin design',
+  'designLinking.toast.exportTooSmall':
+    "Not exported: the compartments are too small at this layout's grid unit",
+  'designLinking.toast.exportTooNarrow':
+    "Not exported: the bin is too narrow for a foot at this layout's grid unit",
+  'designLinking.toast.exportTooShort':
+    "Not exported: the bin is too short for its base at this layout's height unit",
   'designLinking.toast.deleted': 'Deleted "{name}"',
   'designLinking.toast.deleteFailed': 'Failed to delete bin design',
   'designLinking.toast.updatedFrom_one': 'Updated {count} bin from "{name}"',
@@ -7284,6 +7278,7 @@ const en: Record<string, string> = {
   'cloudShare.error.offlineShare': "You're offline. Connect to the internet to share.",
   'cloudShare.error.offlineUpdate': "You're offline. Connect to the internet to update.",
   'cloudShare.error.offlineDelete': "You're offline. Connect to the internet to delete.",
+  'cloudShare.error.unsavedPreview': 'Save this layout to My Layouts, then share it.',
   'cloudShare.error.noExistingShare': 'No existing share to update.',
   'cloudShare.error.shareWasDeleted': 'Share was deleted. Create a new share instead.',
   'cloudShare.error.unableToUpdate': 'Unable to update share. Create a new share instead.',

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { contentBounds } from './libraryContent';
 import { thumbnailHost } from './thumbnailHost';
 

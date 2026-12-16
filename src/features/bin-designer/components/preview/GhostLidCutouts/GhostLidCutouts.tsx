@@ -16,7 +16,7 @@
  *   and rides the explode slider, so these outlines have to travel with it. They
  *   are built in LID-LOCAL Z and the group carries them, exactly as `LidMesh`
  *   does — deriving a world Z here instead would be a second copy of the mating
- *   arithmetic that CLAUDE.md gotcha #14 is about.
+ *   arithmetic.
  */
 
 import { useMemo } from 'react';

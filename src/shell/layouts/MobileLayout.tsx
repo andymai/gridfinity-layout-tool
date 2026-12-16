@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { useMobileStore } from '@/core/store/mobile';
+import { useMobileStore, type MobilePanel } from '@/core/store/mobile';
 import { useViewStore } from '@/core/store/view';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShellGrid } from './ShellGrid';
@@ -25,12 +25,6 @@ import type { SaveStatus } from '@/shared/hooks';
 import { useOnboarding } from '@/features/onboarding';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 
-// Lazy load design-linking dialogs
-const DesignLinkingDialogs = lazyWithRetry(() =>
-  import('@/features/design-linking/components/DesignLinkingDialogs').then(
-    namedExport('DesignLinkingDialogs')
-  )
-);
 // Participants panel pulls the Liveblocks client (usePresence); collab is opt-in.
 const ParticipantsPanel = lazyWithRetry(() =>
   import('@/shell/Collab/ParticipantsPanel').then(namedExport('ParticipantsPanel'))
@@ -101,11 +95,6 @@ export function MobileLayout({
         />
       )}
 
-      {/* Design linking dialogs */}
-      <Suspense fallback={null}>
-        <DesignLinkingDialogs />
-      </Suspense>
-
       {/* Mobile help modal (touch gestures guide) */}
       {isMobileHelpOpen && (
         <Suspense fallback={null}>
@@ -122,7 +111,7 @@ export function MobileLayout({
 /**
  * Mobile panel content based on active panel type.
  */
-function MobilePanelContent({ panel }: { panel: string }) {
+function MobilePanelContent({ panel }: { panel: NonNullable<MobilePanel> }) {
   const content = (() => {
     switch (panel) {
       case 'layers':
@@ -143,14 +132,10 @@ function MobilePanelContent({ panel }: { panel: string }) {
             <ParticipantsPanel />
           </Suspense>
         );
-      default:
-        return null;
     }
   })();
 
-  if (!content) return null;
-
-  const panelNames: Record<string, string> = {
+  const panelNames: Record<NonNullable<MobilePanel>, string> = {
     layers: 'Layers',
     inspector: 'Inspector',
     categories: 'Categories',
@@ -160,7 +145,5 @@ function MobilePanelContent({ panel }: { panel: string }) {
     participants: 'Collaborators',
   };
 
-  return (
-    <PanelErrorBoundary panelName={panelNames[panel] || 'Panel'}>{content}</PanelErrorBoundary>
-  );
+  return <PanelErrorBoundary panelName={panelNames[panel]}>{content}</PanelErrorBoundary>;
 }

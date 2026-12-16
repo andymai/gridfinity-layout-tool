@@ -179,25 +179,6 @@ export interface BinDimensions {
   readonly isSlotted: boolean;
   readonly hasLip: boolean;
   /**
-   * The shell leaves the lip solid OUT, while every other dimension still
-   * describes a bin that has one.
-   *
-   * Set only by `splitSolidIntoPieces`, which builds the lip separately and
-   * fuses it per piece to dodge an OCCT crash at the lip-wall junction. It used
-   * to say so by clearing `base.stackingLip`, which also told every feature
-   * builder the bin was lipless: the interior ceiling rose by `LIP_SMALL_TAPER`,
-   * a scoop lost the inward offset that keeps its exit flush with the lip's
-   * inner face, and a cutout's shoulder round-over seated on the wall top. Each
-   * one made a split piece a different shape from the same region of the
-   * unsplit bin.
-   *
-   * `shellKey` carries it, because the shell is the one thing it changes.
-   * Never true without {@link hasLip}: a bin with no lip has no lip solid to
-   * omit, and `deriveDimensions` normalizes the caller's request against it so
-   * one shape can never get two shell-cache keys.
-   */
-  readonly omitLipSolid: boolean;
-  /**
    * Whether the stacking lip gets its angled 45° support — the wedge that blends
    * the lip's inward jut down into the wall it sits on.
    *
@@ -205,9 +186,9 @@ export interface BinDimensions {
    * BELOW the lip's own base plane, and that plane is `boxWallHeight`, so
    * on a wall shorter than `LIP_TAPER_WIDTH` the support reaches
    * past the wall bottom and lands inside the socket's upper taper, back-filling
-   * it to full width. The foot then stops seating in a baseplate (CLAUDE.md
-   * gotcha #10) — and the solid stays watertight and correctly sized, so no
-   * bounding-box or manifold check sees it.
+   * it to full width. The foot then stops seating in a baseplate — and the solid
+   * stays watertight and correctly sized, so no bounding-box or manifold check sees
+   * it.
    *
    * Derived once here because three consumers have to agree: the fuse path passes
    * it to `buildTopShape`, the base-only path reads it instead of hardcoding
@@ -225,7 +206,7 @@ export interface BinDimensions {
   readonly lipSupportDepth: number;
   /**
    * The lip carries a notch at every internal grid line. Resolved once so the
-   * shell key and every lip builder (`shellStage`, `splitBinBuilder`) agree.
+   * shell key and the lip builders agree.
    */
   readonly lipNotches: boolean;
   readonly interiorHeight: number;

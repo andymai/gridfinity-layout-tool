@@ -26,9 +26,10 @@ import type { SaveStatus } from '@/shared/types/saveStatus';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
-  mlTracking: { trackSnapshot: vi.fn() },
+  mlTracking: { recordAction: vi.fn(), trackSnapshot: vi.fn() },
 }));
 
 const EMPTY: LayoutLibrary = {
@@ -110,7 +111,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
     await settle(() => autosave.result.current);
 
     act(() => {
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
     });
     await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
     await settle(() => autosave.result.current);
@@ -147,7 +148,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
 
     // The save reads this copy, then waits behind the held queue turn.
     act(() => {
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
     });
     await act(async () => {
       vi.advanceTimersByTime(3000);
@@ -224,7 +225,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
     // An edit of the second layout waits in the queue, the first layout opens
     // again, and another tab saves the first layout.
     act(() => {
-      useLayoutStore.getState().setName('Second, edited');
+      layoutCommands.setName('Second, edited');
     });
     await act(async () => {
       vi.advanceTimersByTime(3000);
@@ -242,7 +243,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
 
     // This tab edits the first layout, which still holds the older copy.
     act(() => {
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
     });
     await settle(() => autosave.result.current);
 

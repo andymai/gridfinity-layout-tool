@@ -110,6 +110,8 @@
     "binDesigner.lid.attachment.friction",
     "binDesigner.lid.gripHeightAuto",
     "binDesigner.lid.outerDimensions",
+    "binDesigner.lid.railsCount",
+    "binDesigner.lid.railsRange",
     "binDesigner.lid.railsTwoAxis",
     "binDesigner.lid.summary",
     "binDesigner.lid.text.rotation",

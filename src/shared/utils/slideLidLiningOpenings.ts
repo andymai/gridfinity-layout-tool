@@ -8,7 +8,7 @@
  * bridges the window and nothing warns, so the lining is cut back there.
  */
 
-import type { LidCompatibilitySide } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import type { LipGap } from '@/shared/utils/lipGapPlan';
 import type {
   SlideLidGeometry,

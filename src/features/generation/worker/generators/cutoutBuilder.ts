@@ -74,7 +74,6 @@ import {
   hasCutSize,
   planCutoutCuts,
 } from '@/shared/utils/cutoutCutPlan';
-import { pointInPolyline } from '@/shared/utils/drawerOutlineGeometry';
 import { combineGroupSolids } from './cutoutGroupOps';
 import {
   resolveScoop,
@@ -119,6 +118,7 @@ import {
   cutoutUnitKey,
   cutoutColorTag,
 } from '@/shared/generation/cutoutColorUnits';
+import { pointInPolygon } from '@/shared/utils/polygon';
 /** Axis-aligned bounding box in XY. */
 export interface AABB {
   readonly minX: number;
@@ -2103,56 +2103,6 @@ function cradleChannels(
 }
 
 /**
- * The breach channels a split bin's freshly built lip has to be cut with: the
- * body already carries its half from the pipeline, and a lip fused on
- * afterwards would seal every open-top channel and knife exit back up. Same
- * tools, same body-local frame, so `splitBinBuilder` shifts them exactly as it
- * shifts the wall-cutout tools. Tunnels stop below the lip and are left out.
- */
-export function buildLipBreachChannels(
-  params: BinParams,
-  innerW: number,
-  innerD: number,
-  wallHeight: number
-): Shape3D[] {
-  if (!params.base.solid) return [];
-  const solidSurfaceZ = wallHeight - params.cutoutConfig.topOffset;
-  if (solidSurfaceZ <= 0) return [];
-  const frame: BreachFrame = {
-    innerW,
-    innerD,
-    solidSurfaceZ,
-    pocketFloorZ: pocketFloorMm(cutoutDepthFrame(params)),
-    wallHeight,
-    originX: -innerW / 2,
-    originY: -innerD / 2,
-  };
-  const tag = (): number => 0;
-  const visible = {
-    ...params,
-    cutouts: params.cutouts.filter((c) => c.hidden !== true && c.shape !== 'mesh'),
-  };
-  // The body learned which groups' booleans built nothing while cutting its
-  // cavities; the lip has to find out the same way, or it would breach over a
-  // cavity that is not there. Only groups that open a wall are rebuilt.
-  const emptyOwners = new Set<string>();
-  const seen = new Set<string>();
-  for (const c of visible.cutouts) {
-    if (c.groupId === null || seen.has(c.groupId)) continue;
-    seen.add(c.groupId);
-    const members = visible.cutouts.filter((m) => m.groupId === c.groupId);
-    if (!members.some((m) => effectiveOpenSides(m, visible).length > 0)) continue;
-    const built = buildGroupedCutouts(members, solidSurfaceZ, frame.originX, frame.originY);
-    if (built.length === 0) for (const m of members) emptyOwners.add(m.id);
-    for (const shape of built) shape.delete();
-  }
-  return [
-    ...buildKnifeBreachChannels(visible, frame, tag),
-    ...buildOpenSideChannels(visible, frame, tag, emptyOwners, true),
-  ];
-}
-
-/**
  * Open-end channels for `knifeSlot` cutouts: a straight continuation of the
  * slot from its open end out through the perimeter wall, floor-level up
  * through the rim, collar and stacking lip, so the bolster stops at the block
@@ -2161,7 +2111,7 @@ export function buildLipBreachChannels(
  * Deliberately NOT passed through `clipToInterior` — breaching the wall is the
  * point. Restricted to ungrouped, axis-aligned, untapered hosts: a boolean
  * group makes the final cavity unknowable here, a rotated exit would need an
- * angled lip-gap plan the lid machinery doesn't model (gotcha #19), and the
+ * angled lip-gap plan the lid machinery doesn't model, and the
  * tapered envelope has no straight wall to exit square through.
  */
 function buildKnifeBreachChannels(
@@ -2349,11 +2299,11 @@ export function labelCenterInFootprint(cutout: Cutout, lx: number, ly: number): 
         cutout.depth
       );
       if (pts.length < 3) return Math.abs(lx) <= hw && Math.abs(ly) <= hd;
-      return pointInPolyline(pts, lx, ly);
+      return pointInPolygon({ x: lx, y: ly }, pts);
     }
     case 'trapezoid': {
       const outline = trapezoidOutline(cutout);
-      return outline !== null && pointInPolyline(outline, lx, ly);
+      return outline !== null && pointInPolygon({ x: lx, y: ly }, outline);
     }
     case 'slot':
     case 'knifeSlot':
@@ -2365,8 +2315,8 @@ export function labelCenterInFootprint(cutout: Cutout, lx: number, ly: number): 
       // on the island as cut: the clearance strip round it is pocket floor.
       const islands = pathHoleCuts(cutout, clearedProfile(cutout).clearance, 0);
       return (
-        pointInPolyline(outline, lx, ly) &&
-        !islands.some((island) => pointInPolyline(island.base, lx, ly))
+        pointInPolygon({ x: lx, y: ly }, outline) &&
+        !islands.some((island) => pointInPolygon({ x: lx, y: ly }, island.base))
       );
     }
     case 'mesh':

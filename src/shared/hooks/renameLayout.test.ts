@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDefaultLayout } from '@/core/constants';
+import { CONSTRAINTS, createDefaultLayout } from '@/core/constants';
 import {
   createLayoutEntry,
   loadLayoutAsync,
@@ -14,6 +14,7 @@ import { useLibraryStore } from '@/core/store/library';
 import { isErr, isOk } from '@/core/result';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { renameLibraryLayout } from './renameLayout';
 
@@ -112,6 +113,13 @@ describe('renameLibraryLayout', () => {
     expect(isOk(result)).toBe(true);
     expect(entryName(open)).toBe('Garage drawer');
     expect(setName).toHaveBeenCalledWith('Garage drawer');
+  });
+
+  it('gives the entry and the editor the same name when it is too long', async () => {
+    const [open] = await seed('Workbench drawer', 'Desk');
+    expectOk(await renameLibraryLayout(open, 'Garage '.repeat(20), layoutCommands));
+    expect(entryName(open)).toHaveLength(CONSTRAINTS.NAME_MAX_LENGTH);
+    expect(useLayoutStore.getState().layout.name).toBe(entryName(open));
   });
 
   it('renames another layout without touching the editor', async () => {

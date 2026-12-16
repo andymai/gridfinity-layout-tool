@@ -6,7 +6,6 @@
  * validation per bin.
  */
 
-import { z } from 'zod';
 import { ok, err, validationInvalidLayer } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
@@ -17,11 +16,7 @@ import { getRestingStack, newViolations, resolveRestingStack } from '@/shared/ut
 import type { Bin, Layout } from '@/core/types';
 import { binId as toBinId, layerId as toLayerId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  ids: z.array(z.string().min(1)).readonly(),
-  layerId: z.string().min(1),
-});
+import { binRestoreFromStagingSchema } from '@/core/cqrs/validation/schemas';
 
 function cellKeys(bin: Bin): string[] {
   const keys: string[] = [];
@@ -111,7 +106,7 @@ export const restoreBinsFromStaging = defineCommand({
   type: 'bin.restoreFromStaging',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binRestoreFromStagingSchema,
   emitted: 'bin.restoredFromStaging',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

@@ -8,14 +8,12 @@ import {
   attachmentHoleStyle,
   baseplateTakesMagnetChamfer,
   magnetChamferBlocker,
-  isPlainMagnetHole,
   magnetBoreProfile,
   magnetBoreRadiusAt,
   magnetBoreSegments,
   magnetChamferFits,
   magnetHoleStyleFrom,
   magnetHoleStyleKey,
-  magnetMouthRadius,
 } from './magnetHoleStyle';
 
 const RIBS = { crushRibs: true, chamfer: false };
@@ -29,8 +27,6 @@ describe('magnetHoleStyleFrom', () => {
       crushRibs: false,
       chamfer: true,
     });
-    expect(isPlainMagnetHole(PLAIN_MAGNET_HOLE)).toBe(true);
-    expect(isPlainMagnetHole(RIBS)).toBe(false);
   });
 });
 
@@ -81,11 +77,6 @@ describe('bore profile', () => {
 });
 
 describe('chamfer', () => {
-  it('widens the mouth by the chamfer only when on', () => {
-    expect(magnetMouthRadius(3.25, PLAIN_MAGNET_HOLE)).toBe(3.25);
-    expect(magnetMouthRadius(3.25, BOTH)).toBe(3.25 + MAGNET_CHAMFER_MM);
-  });
-
   it('fits only where the wall beyond the mouth survives', () => {
     expect(magnetChamferFits(MAGNET_CHAMFER_MM + MAGNET_CHAMFER_MIN_WALL_MM)).toBe(true);
     expect(magnetChamferFits(MAGNET_CHAMFER_MM + MAGNET_CHAMFER_MIN_WALL_MM - 0.01)).toBe(false);

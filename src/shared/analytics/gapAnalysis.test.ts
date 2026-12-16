@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { analyzeGaps, calculateFillPercentage } from '@/shared/analytics/gapAnalysis';
+import { analyzeGaps } from '@/shared/analytics/gapAnalysis';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
 
@@ -173,72 +173,6 @@ describe('gapAnalysis', () => {
 
       // 2*2 + 2*2 = 8 cells out of 80 = 10%
       expect(result.fillPct).toBe(10);
-    });
-  });
-
-  describe('calculateFillPercentage', () => {
-    it('returns 0 for empty layer', () => {
-      const layout = createTestLayout();
-      const result = calculateFillPercentage(layout, layerId('layer1'));
-
-      expect(result).toBe(0);
-    });
-
-    it('calculates percentage correctly', () => {
-      const layout = createTestLayout({
-        bins: [
-          {
-            id: binId('bin1'),
-            layerId: layerId('layer1'),
-            x: gridUnits(0),
-            y: gridUnits(0),
-            width: gridUnits(4),
-            depth: gridUnits(4),
-            height: heightUnits(3),
-            category: categoryId('cat1'),
-            label: '',
-            notes: '',
-          },
-        ],
-      });
-
-      const result = calculateFillPercentage(layout, layerId('layer1'));
-
-      // 4*4 = 16 out of 80 = 20%
-      expect(result).toBe(20);
-    });
-
-    it('returns 100 for fully filled layer', () => {
-      const layout = createTestLayout({
-        bins: [
-          {
-            id: binId('bin1'),
-            layerId: layerId('layer1'),
-            x: gridUnits(0),
-            y: gridUnits(0),
-            width: gridUnits(10),
-            depth: gridUnits(8),
-            height: heightUnits(3),
-            category: categoryId('cat1'),
-            label: '',
-            notes: '',
-          },
-        ],
-      });
-
-      const result = calculateFillPercentage(layout, layerId('layer1'));
-
-      expect(result).toBe(100);
-    });
-
-    it('handles empty drawer', () => {
-      const layout = createTestLayout({
-        drawer: { width: gridUnits(0), depth: gridUnits(0), height: heightUnits(0) },
-      });
-
-      const result = calculateFillPercentage(layout, layerId('layer1'));
-
-      expect(result).toBe(0);
     });
   });
 });

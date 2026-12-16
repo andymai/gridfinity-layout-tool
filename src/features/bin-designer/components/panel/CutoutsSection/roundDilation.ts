@@ -1,4 +1,5 @@
 import polygonClipping, { type MultiPolygon, type Ring } from 'polygon-clipping';
+import { signedArea } from '@/shared/utils/polygon';
 
 interface Pt {
   readonly x: number;
@@ -13,16 +14,6 @@ const ARC_STEPS = 24;
  * on near-coincident edges, and a coarser grid makes them coincide.
  */
 const SNAPS_PER_MM = [1e6, 1e4];
-
-function signedArea(ring: readonly Pt[]): number {
-  let sum = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    sum += a.x * b.y - b.x * a.y;
-  }
-  return sum / 2;
-}
 
 /**
  * The raw offset: an arc about every convex corner, and a detour through the

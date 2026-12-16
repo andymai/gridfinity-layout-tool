@@ -2097,7 +2097,7 @@ describe('migrateParams - compartment texts', () => {
   });
 
   it('keeps a list of texts as it is, with its empty entries', () => {
-    expect(withTexts(['M3', '', 'M5', ''])).toEqual(['M3', '', 'M5', '']);
+    expect(withTexts(['', 'M5', ''])).toEqual(['', 'M5', '']);
   });
 
   it('drops a value that is no list', () => {
@@ -2314,7 +2314,7 @@ describe('migrateParams - cutout top offset coercion (#3697)', () => {
   });
 
   it('clamps an offset no bin could have', () => {
-    expect(migrate(1e9)).toBe(350);
+    expect(migrate(1e9)).toBe(DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM);
   });
 });
 

@@ -122,14 +122,6 @@ export type CutoutTextAnchor = TextAnchor;
 /** Legacy 4-side picker for cutout labels, retained for migration. */
 export type CutoutTextSide = 'top' | 'bottom' | 'left' | 'right';
 
-/** Maps the legacy 4-side picker onto the 9-point anchor grid for migration. */
-export const TEXT_SIDE_TO_ANCHOR: Record<CutoutTextSide, TextAnchor> = {
-  top: 'top',
-  bottom: 'bottom',
-  left: 'left',
-  right: 'right',
-} as const;
-
 /** Free fine-tune nudge (mm, WORLD coords) added to the anchored position. */
 export interface TextOffset {
   readonly x: number;

@@ -2,13 +2,12 @@
 /**
  * The knife block's handle rest as an export piece.
  *
- * The rest is a second printed part, so the failure modes are the ones gotcha
- * 20 describes and none of them show up in a byte length or a piece count: a
- * companion pass that quietly re-emits the whole bin is a valid file of a
- * plausible size, and a compound that never translated the rest is a valid
- * assembly with two solids occupying the same space. So every geometric claim
- * here is made by reading the exported buffer back and measuring the shape it
- * describes.
+ * The rest is a second printed part, and none of its failure modes show up in a
+ * byte length or a piece count: a companion pass that quietly re-emits the whole
+ * bin is a valid file of a plausible size, and a compound that never translated the
+ * rest is a valid assembly with two solids occupying the same space. So every
+ * geometric claim here is made by reading the exported buffer back and measuring
+ * the shape it describes.
  */
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { importSTEP, mesh, isOk as isBrepOk } from 'brepjs';

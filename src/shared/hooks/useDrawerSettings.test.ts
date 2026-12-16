@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  useInteractionStore,
   useSelectionStore,
   useToastStore,
   useHalfGridModeStore,
@@ -15,6 +16,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { gridUnits, heightUnits, mm } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('useDrawerSettings', () => {
   beforeEach(() => {
@@ -33,6 +35,19 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawer.width).toBe(10);
       expect(result.current.drawer.depth).toBe(8);
       expect(result.current.drawer.height).toBe(12);
+    });
+
+    it('shows the size that a drawer edge is being dragged to, in units and in mm', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() =>
+        useInteractionStore
+          .getState()
+          .setDrawerSizePreview({ width: gridUnits(9), depth: gridUnits(8) })
+      );
+
+      expect(result.current.drawer.width).toBe(9);
+      expect(result.current.realWorldDimensions.width).toBe(9 * 42);
     });
 
     it('handleDrawerWidthChange increases width by step', () => {
@@ -149,7 +164,7 @@ describe('useDrawerSettings', () => {
     });
 
     it('uses 0.5 step when drawer has fractional width', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(10.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(10.5) });
       const { result } = renderHook(() => useDrawerSettings());
 
       expect(result.current.widthStep).toBe(0.5);
@@ -157,7 +172,7 @@ describe('useDrawerSettings', () => {
     });
 
     it('uses 0.5 step when drawer has fractional depth', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(8.5) });
       const { result } = renderHook(() => useDrawerSettings());
 
       expect(result.current.depthStep).toBe(0.5);
@@ -178,7 +193,7 @@ describe('useDrawerSettings', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
 
       const layout = useLayoutStore.getState().layout;
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0),
         y: gridUnits(0),

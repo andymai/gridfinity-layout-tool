@@ -20,7 +20,7 @@
  * The band's top is the SOLID FILL SURFACE, not the rim: `wallTopZ` also
  * carries the exterior-wall collar, which stands proud of the material the
  * cutouts are cut into. It is reached by subtracting named dimensions from
- * `wallTopZ` rather than restating the height chain (gotcha #14), and taking it
+ * `wallTopZ` rather than restating the height chain, and taking it
  * from there drops the stacking lip for free, since the lip lives above the rim.
  *
  * Mesh imprints follow the split-export route exactly: they never exist on the
@@ -63,7 +63,7 @@ import { unwrapExportBlob } from './utils/exportUnwrap';
 
 /** XY margin on the band box, so the intersect bounds material in Z only. A
  *  perimeter can sit outside the nominal extent under overhang or a custom
- *  shape (gotcha #8), and this card must never be the thing that clips it. */
+ *  shape, and this card must never be the thing that clips it. */
 const BAND_BOX_XY_MARGIN_MM = 200;
 
 /** Depth of the underside stamp (mm). Deep enough to read, shallow enough that
@@ -160,7 +160,7 @@ function stampLine(
  * still a valid, plausibly-sized export.
  *
  * Subtracted from `wallTopZ` by named dimensions rather than restating the
- * `baseOffsetZ + wallHeight` chain (gotcha #14).
+ * `baseOffsetZ + wallHeight` chain.
  */
 export function fitTestBandTopZ(params: BinParams): number {
   const dims = deriveDimensions(params, true);
@@ -374,7 +374,7 @@ export const FIT_TEST_BASE_NAME = 'fit-test';
  * Mirrors `exportBin`'s format policy exactly: a design with mesh imprints has
  * its pockets subtracted post-tessellation, so no solid describes them and STEP
  * is refused rather than shipping a valid, plausibly-sized file that quietly
- * lost every scanned pocket (gotcha #20).
+ * lost every scanned pocket.
  */
 export async function exportFitTestSlice(
   params: BinParams,

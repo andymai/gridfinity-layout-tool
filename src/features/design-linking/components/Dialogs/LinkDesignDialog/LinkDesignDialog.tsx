@@ -7,7 +7,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { isOk } from '@/core/result';
 import {
   designFootprint,
@@ -19,7 +18,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLinkingStore } from '../../../store';
 import { footprintFitsAllowingRotation } from '../../../domain';
 import { useBinLinking } from '../../../hooks';
-import { Button, IconButton, Input, XIcon } from '@/design-system';
+import { Button, Dialog, IconButton, Input, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
 
 export function LinkDesignDialog() {
@@ -101,25 +100,6 @@ export function LinkDesignDialog() {
     };
   }, [pendingLinkDesign]);
 
-  // Keyboard handling
-  useEffect(() => {
-    if (!pendingLinkDesign) return;
-
-    document.body.style.overflow = 'hidden';
-
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleCancel();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.body.style.overflow = '';
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [pendingLinkDesign, handleCancel]);
-
   if (!pendingLinkDesign) return null;
 
   const { width, depth } = pendingLinkDesign.footprint;
@@ -128,88 +108,62 @@ export function LinkDesignDialog() {
   const hasSearchResults = filteredDesigns.length > 0;
   const isSearching = searchQuery.trim().length > 0;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 flex items-center justify-center z-50 animate-fade-in bg-overlay-dark"
-      onClick={handleCancel}
-      role="presentation"
-    >
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="link-design-title"
-        className="max-w-lg w-full mx-4 max-h-[70vh] overflow-hidden animate-scale-in bg-surface-secondary border border-stroke rounded-[var(--radius-xl)] flex flex-col"
-        style={{ boxShadow: 'var(--shadow-xl)' }}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        tabIndex={-1}
-      >
-        {/* Header - compact */}
-        <div className="flex items-center justify-between border-b border-stroke-subtle px-4 py-3 flex-shrink-0">
-          <div>
-            <h2 id="link-design-title" className="text-base font-semibold text-content">
-              {t('designLinking.linkDialog.title')}
-            </h2>
-            <p className="text-xs text-content-secondary mt-0.5">
-              {width === depth
-                ? t('designLinking.linkDialog.footprint', { width, depth })
-                : t('designLinking.linkDialog.footprintRotatable', { width, depth })}
-            </p>
-          </div>
-          <IconButton
-            onClick={handleCancel}
-            touchTarget={false}
-            className="text-content-secondary hover:text-content"
-            aria-label={t('common.close')}
-          >
-            <XIcon size="md" />
-          </IconButton>
-        </div>
+  return (
+    <Dialog.Root open onClose={handleCancel} size="lg" className="max-h-[70vh]">
+      <Dialog.Header
+        title={t('designLinking.linkDialog.title')}
+        bordered
+        closeAriaLabel={t('common.close')}
+      />
 
-        {/* Search input - shown when enough designs */}
-        {showSearch && (
-          <div className="px-4 py-2 border-b border-stroke-subtle flex-shrink-0">
-            <div className="relative">
-              <svg
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-content-tertiary pointer-events-none"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('designLinking.linkDialog.searchPlaceholder')}
-                fullWidth
-                // Room for the absolutely-positioned search icon.
-                className="pl-8"
+      {/* Search input - shown when enough designs */}
+      {showSearch && (
+        <Dialog.SubHeader>
+          <div className="relative">
+            <svg
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-content-tertiary pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
               />
-              {searchQuery && (
-                <IconButton
-                  onClick={() => setSearchQuery('')}
-                  size="sm"
-                  touchTarget={false}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-content-tertiary hover:text-content"
-                  aria-label={t('common.clear')}
-                >
-                  <XIcon size="sm" />
-                </IconButton>
-              )}
-            </div>
+            </svg>
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('designLinking.linkDialog.searchPlaceholder')}
+              fullWidth
+              // Room for the absolutely-positioned search icon.
+              className="pl-8"
+            />
+            {searchQuery && (
+              <IconButton
+                onClick={() => setSearchQuery('')}
+                size="sm"
+                touchTarget={false}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-content-tertiary hover:text-content"
+                aria-label={t('common.clear')}
+              >
+                <XIcon size="sm" />
+              </IconButton>
+            )}
           </div>
-        )}
+        </Dialog.SubHeader>
+      )}
 
-        {/* Design list - scrollable */}
-        <div className="flex-1 overflow-y-auto px-4 py-2 min-h-0" aria-busy={loading}>
+      <Dialog.Body>
+        <div className="py-3" aria-busy={loading}>
+          <p className="mb-3 text-xs text-content-secondary">
+            {width === depth
+              ? t('designLinking.linkDialog.footprint', { width, depth })
+              : t('designLinking.linkDialog.footprintRotatable', { width, depth })}
+          </p>
           {loading ? (
             /* Loading skeleton */
             <div className="space-y-2">
@@ -398,15 +352,12 @@ export function LinkDesignDialog() {
             </ul>
           )}
         </div>
-
-        {/* Footer - compact */}
-        <div className="flex justify-end gap-2 border-t border-stroke-subtle px-4 py-3 flex-shrink-0">
-          <Button variant="secondary" onClick={handleCancel}>
-            {t('common.cancel')}
-          </Button>
-        </div>
-      </div>
-    </div>,
-    document.body
+      </Dialog.Body>
+      <Dialog.Footer bordered>
+        <Button variant="secondary" onClick={handleCancel}>
+          {t('common.cancel')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Root>
   );
 }

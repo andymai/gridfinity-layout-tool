@@ -9,6 +9,8 @@
  * https://github.com/kennetek/gridfinity-rebuilt-openscad
  */
 
+import type { BaseConfig } from '@/shared/types/bin';
+
 /** All Gridfinity dimension constants in millimeters.
  *
  * Dimensions for interoperability with the open Gridfinity ecosystem.
@@ -63,7 +65,6 @@ export const GRIDFINITY_SPEC = {
   SOCKET_HEIGHT: 4.75, // mm total socket depth below bin floor
   SOCKET_SMALL_TAPER: 0.8, // mm bottom 45° chamfer (matches BASE_BOTTOM_FILLET)
   SOCKET_BIG_TAPER: 2.15, // mm upper 45° chamfer
-  // Derived: SOCKET_VERTICAL_PART = SOCKET_HEIGHT - SMALL_TAPER - BIG_TAPER = 1.8mm
   // Derived: SOCKET_TAPER_WIDTH = SMALL_TAPER + BIG_TAPER = 2.95mm (inset from outer edge)
 
   // Baseplate pocket profile: the socket profile offset outward by TOLERANCE/2
@@ -86,9 +87,6 @@ export const GRIDFINITY_SPEC = {
   // shrinks by TOLERANCE, so the 0.25mm radius difference is what carries the
   // clearance around the corners.
   BOX_CORNER_RADIUS: 3.75, // mm
-
-  // Fillets (used for BREP generation)
-  TOP_FILLET: 0, // mm — original spec has no fillet at stacking lip peak
 } as const;
 
 /**
@@ -112,6 +110,22 @@ function bandCutMm(lowProfile: boolean | undefined): number {
 /** Depth of a bin's base socket (mm) — the foot a seated bin stands on. */
 export function socketHeightMm(lowProfile: boolean | undefined): number {
   return GRIDFINITY_SPEC.SOCKET_HEIGHT - bandCutMm(lowProfile);
+}
+
+/**
+ * Wall height for a given base: a socketless base has no socket to subtract.
+ *
+ * A base-only bin is 0 by definition, mirroring `deriveDimensions`. Without
+ * this branch the ghost overlays and the validator would place an interior rim
+ * the mesh does not build.
+ */
+export function baseWallHeight(
+  base: Pick<BaseConfig, 'style' | 'tile' | 'lowProfile'>,
+  totalH: number
+): number {
+  if (base.style === 'flat' || base.style === 'lid') return totalH;
+  if (base.tile === true) return 0;
+  return totalH - socketHeightMm(base.lowProfile);
 }
 
 /** Depth of a baseplate pocket's tapered profile (mm). */

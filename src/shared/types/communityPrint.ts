@@ -12,7 +12,6 @@
  * cross-boundary equality test in `communityPrint.test.ts` guards against drift.
  */
 
-/** Registered in scripts/check-union-exhaustiveness.sh. */
 export const COMMUNITY_PRINT_MATERIALS = ['pla', 'petg', 'abs', 'asa', 'tpu', 'other'] as const;
 
 export type CommunityPrintMaterial = (typeof COMMUNITY_PRINT_MATERIALS)[number];
@@ -23,7 +22,6 @@ export type CommunityPrintMaterial = (typeof COMMUNITY_PRINT_MATERIALS)[number];
  * The highest-value field in the feature: "8 as designed, 4 adjusted" is
  * decision-grade information for the next printer, and unlike a like or a
  * view it cannot be produced without having printed the thing.
- * Registered in scripts/check-union-exhaustiveness.sh.
  */
 export const COMMUNITY_PRINT_FIT_VERDICTS = ['as-designed', 'adjusted', 'did-not-fit'] as const;
 
@@ -33,7 +31,6 @@ export type CommunityPrintFitVerdict = (typeof COMMUNITY_PRINT_FIT_VERDICTS)[num
  * `hidden` = auto-hidden after the report threshold or a deny-listed author;
  * `removed` = owner delete / admin purge. Mirrors CommunityDesignStatus so the
  * moderation vocabulary stays one concept across the feature.
- * Registered in scripts/check-union-exhaustiveness.sh.
  */
 export type CommunityPrintStatus = 'live' | 'hidden' | 'removed';
 
@@ -145,8 +142,4 @@ export interface CommunityPrintSummary {
   readonly medianPrintMinutes: number | null;
   /** Median filament grams across prints that reported it, null when none did. */
   readonly medianFilamentGrams: number | null;
-}
-
-export function communityPrintId(designId: string, authorPublicId: string): string {
-  return `${designId}:${authorPublicId}`;
 }

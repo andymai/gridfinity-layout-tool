@@ -64,6 +64,31 @@ describe('migrateLayoutFields', () => {
     expect(bins[1].items).toEqual([{ id: 'i1', name: 'Screws' }]);
   });
 
+  it('holds a taper lean to its range and drops a malformed fit field alone', () => {
+    const sides = { left: 1, right: 0, front: 0, back: 0 };
+    const draft = { profile: 'draft', bandHeight: 0 };
+    const migrated = migrate({
+      bins: [
+        {
+          id: 'b0',
+          marginTaper: { ...draft, angleDeg: 60 },
+          overhang: { ...sides, taper: { ...draft, ...sides, angleDeg: { ...sides, left: 60 } } },
+        },
+        { id: 'b1', label: 'kept', marginTaper: {}, overhang: { ...sides, taper: {} } },
+        { id: 'b2', overhang: { left: 1 } },
+      ],
+    });
+    expect(migrated.bins).toEqual([
+      {
+        id: 'b0',
+        marginTaper: { ...draft, angleDeg: 45 },
+        overhang: { ...sides, taper: { ...draft, ...sides, angleDeg: { ...sides, left: 45 } } },
+      },
+      { id: 'b1', label: 'kept', overhang: sides },
+      { id: 'b2' },
+    ]);
+  });
+
   it('keeps a well-formed placed slant and drops a malformed one alone', () => {
     const result = migrate({
       bins: [

@@ -6,6 +6,7 @@ import { useInteractionStore } from '@/core/store/interaction';
 import { gridUnits, heightUnits } from '@/core/types';
 import { getBinId } from '@/test/testUtils';
 import { createMockGridRef, setupStores } from './useInteraction.testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('cancel', () => {
   beforeEach(() => {
@@ -99,7 +100,8 @@ describe('cleanup on unmount', () => {
   });
 
   it('cleans up while resize interaction is active', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -130,7 +132,8 @@ describe('cleanup on unmount', () => {
   });
 
   it('cleans up while drag interaction is active', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 

@@ -189,23 +189,3 @@ export function analyzeGaps(
     gapFit,
   };
 }
-
-/**
- * Quick fill percentage calculation (without full gap analysis).
- * Use this when you only need fill % and not the largest gap.
- *
- * Handles half-bin mode by using actual bin dimensions rather than rounding.
- */
-export function calculateFillPercentage(layout: Layout, layerId: LayerId): number {
-  const { drawer } = layout;
-  const totalArea = drawer.width * drawer.depth;
-
-  if (totalArea === 0) return 0;
-
-  let occupiedArea = 0;
-  for (const bin of getLayerBins(layout.bins, layerId)) {
-    occupiedArea += bin.width * bin.depth;
-  }
-
-  return Math.round((occupiedArea / totalArea) * 100);
-}

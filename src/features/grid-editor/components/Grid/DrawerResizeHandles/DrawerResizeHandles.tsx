@@ -43,7 +43,7 @@ export const DrawerResizeHandles = memo(function DrawerResizeHandles({
     <>
       {/* Right edge resize handle */}
       <div
-        className="absolute top-0 flex items-center justify-center group"
+        className="absolute top-0 flex items-center justify-center group touch-none"
         style={{
           left: gridWidth,
           height: gridHeight,
@@ -66,7 +66,7 @@ export const DrawerResizeHandles = memo(function DrawerResizeHandles({
 
       {/* Bottom edge resize handle - positioned below column labels */}
       <div
-        className="absolute left-0 flex items-center justify-center group"
+        className="absolute left-0 flex items-center justify-center group touch-none"
         style={{
           top: gridHeight + (axisLabelsVisible ? columnLabelHeight : 0),
           width: gridWidth,
@@ -89,7 +89,7 @@ export const DrawerResizeHandles = memo(function DrawerResizeHandles({
 
       {/* Corner resize handle - positioned below column labels */}
       <div
-        className="absolute flex items-center justify-center group"
+        className="absolute flex items-center justify-center group touch-none"
         style={{
           left: gridWidth,
           top: gridHeight + (axisLabelsVisible ? columnLabelHeight : 0),

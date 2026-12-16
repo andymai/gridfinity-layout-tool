@@ -9,16 +9,28 @@ interface SelectedBinProps {
   binData: BinRenderData;
   designGeometries: Map<BinId, DesignGeometryEntry>;
   gridUnitMm: number;
+  gridUnitMmY: number;
 }
 
 /**
  * A selected bin with glow: renders the linked design's real mesh when it is
  * resolved, otherwise the stylized box (with divider fallback).
  */
-export function SelectedBin({ binData, designGeometries, gridUnitMm }: SelectedBinProps) {
+export function SelectedBin({
+  binData,
+  designGeometries,
+  gridUnitMm,
+  gridUnitMmY,
+}: SelectedBinProps) {
   const entry = designEntryFor(binData, designGeometries);
   return entry ? (
-    <LinkedBinMesh binData={binData} entry={entry} gridUnitMm={gridUnitMm} isSelected={true} />
+    <LinkedBinMesh
+      binData={binData}
+      entry={entry}
+      gridUnitMm={gridUnitMm}
+      gridUnitMmY={gridUnitMmY}
+      isSelected={true}
+    />
   ) : (
     shapeBoxes(binData).map((part, i) => (
       <BinMesh

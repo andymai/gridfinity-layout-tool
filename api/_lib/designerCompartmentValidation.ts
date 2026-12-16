@@ -283,16 +283,12 @@ export function validateCompartments(compartments: unknown): string | null {
   // dividers are rejected at a height its own walls reach.
   if (compartments.dividerHeight !== undefined) {
     const h = compartments.dividerHeight;
-    if (h !== 'auto' && (!isNumber(h) || !inRange(h, 0, CONSTRAINTS.MAX_LABEL_TAB_HEIGHT))) {
-      return `compartments.dividerHeight must be 'auto' or a number 0-${CONSTRAINTS.MAX_LABEL_TAB_HEIGHT}`;
+    if (h !== 'auto' && (!isNumber(h) || !inRange(h, 0, CONSTRAINTS.MAX_WALL_HEIGHT_MM))) {
+      return `compartments.dividerHeight must be 'auto' or a number 0-${CONSTRAINTS.MAX_WALL_HEIGHT_MM}`;
     }
   }
-  // Optional per-divider tilt overrides. Mirrors the client-side
-  // `DIVIDER_OFFSET_MAX_MM = 200` cap and the canonical pair ordering rule
-  // (compartmentA < compartmentB) so a direct HTTP POST can't smuggle in
-  // unordered or absurd overrides that bypass the store action. Also
-  // verifies (1) both compartment IDs actually exist in cells and (2) the
-  // pair is adjacent — same checks the client validator does.
+  // The app takes its pairs from `getEligibleDividers`, which gives them in this
+  // order and only where two compartments touch.
   if (compartments.dividerOverrides !== undefined) {
     if (!Array.isArray(compartments.dividerOverrides)) {
       return 'compartments.dividerOverrides must be an array';
@@ -305,6 +301,7 @@ export function validateCompartments(compartments: unknown): string | null {
       if (typeof cell === 'number' && Number.isInteger(cell)) knownIds.add(cell);
     }
     const seenPairs = new Set<string>();
+    const maxOffset = CONSTRAINTS.MAX_DIVIDER_OFFSET_MM;
     for (let i = 0; i < compartments.dividerOverrides.length; i++) {
       const o = compartments.dividerOverrides[i] as Record<string, unknown>;
       if (!isObject(o)) {
@@ -325,11 +322,11 @@ export function validateCompartments(compartments: unknown): string | null {
       if (!compartmentsAreAdjacent(compartments, o.compartmentA, o.compartmentB)) {
         return `compartments.dividerOverrides[${i}] compartments are not adjacent`;
       }
-      if (!isNumber(o.offsetStart) || !inRange(o.offsetStart, -200, 200)) {
-        return `compartments.dividerOverrides[${i}].offsetStart must be -200..200`;
+      if (!isNumber(o.offsetStart) || !inRange(o.offsetStart, -maxOffset, maxOffset)) {
+        return `compartments.dividerOverrides[${i}].offsetStart must be -${maxOffset}..${maxOffset}`;
       }
-      if (!isNumber(o.offsetEnd) || !inRange(o.offsetEnd, -200, 200)) {
-        return `compartments.dividerOverrides[${i}].offsetEnd must be -200..200`;
+      if (!isNumber(o.offsetEnd) || !inRange(o.offsetEnd, -maxOffset, maxOffset)) {
+        return `compartments.dividerOverrides[${i}].offsetEnd must be -${maxOffset}..${maxOffset}`;
       }
       // Absolute bound only; the client clamps to the bin's own envelope. Past
       // +-80 the tangent runs away fast enough that a rounded value swings the
@@ -419,9 +416,9 @@ export function validateCompartments(compartments: unknown): string | null {
   // Optional off-grid stash (Bento workspace). Entries are free-floating
   // footprints with an optional label. MAX_STASH_ENTRIES is the server half
   // of the cap contract — the client refuses to stash past it, so an honest
-  // payload is never rejected here (gotcha 13b). The label field name must
+  // payload is never rejected here. The label field name must
   // stay `label`: `collectDesignText` moderates object properties by their
-  // own key and 'label' is already in TEXT_BEARING_KEYS (gotcha 13c).
+  // own key and 'label' is already in TEXT_BEARING_KEYS.
   if (compartments.stash !== undefined) {
     if (!Array.isArray(compartments.stash)) {
       return 'compartments.stash must be an array';

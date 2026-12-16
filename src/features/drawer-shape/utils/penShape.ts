@@ -11,11 +11,8 @@
  */
 
 import type { DrawerOutline, OutlineVertex } from '@/core/types';
-import {
-  arcGeometry,
-  flattenOutline,
-  polylineSignedArea,
-} from '@/shared/utils/drawerOutlineGeometry';
+import { arcGeometry, flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
+import { signedArea } from '@/shared/utils/polygon';
 
 /**
  * Radius (mm) of a drawn handle, as a fraction of the drawer's longest side, so
@@ -70,7 +67,7 @@ export function clampToDrawer(
 /** Whether the loop as drawn winds clockwise, so it needs reversing to store. */
 export function isClockwise(vertices: readonly OutlineVertex[]): boolean {
   if (vertices.length < 3) return false;
-  return polylineSignedArea(flattenOutline({ vertices: [...vertices] })) < 0;
+  return signedArea(flattenOutline({ vertices: [...vertices] })) < 0;
 }
 
 /**
@@ -290,18 +287,6 @@ export function insertVertex(vertices: readonly OutlineVertex[], index: number):
     }
   }
   return out;
-}
-
-/**
- * Remove a vertex. Returns the input unchanged when it would leave a triangle.
- *
- * The predecessor's bulge described an arc ending at the removed corner; after
- * the join it would describe a different arc, to a different endpoint, so the
- * segment spanning the gap is straightened rather than left curving somewhere
- * nobody asked for.
- */
-export function removeVertex(vertices: readonly OutlineVertex[], index: number): OutlineVertex[] {
-  return removeVertices(vertices, new Set([index]));
 }
 
 /** The drawer rectangle as a CCW loop, the starting point for a new sketch. */

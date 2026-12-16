@@ -1,8 +1,8 @@
 import { create } from 'zustand';
-import type { Layout, BinId, LayerId, CategoryId } from '@/core/types';
-import type { CommandType } from '@/core/cqrs/commands';
+import type { Layout } from '@/core/types';
+import type { CommandType, RestoreLayoutCommand, SelectionSnapshot } from '@/core/cqrs/commands';
 import { createCommand } from '@/core/cqrs/commands';
-import { commandBus } from '@/core/cqrs/bus/commandBus';
+import type { CommandBus } from '@/core/cqrs/bus/commandBus';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
@@ -11,19 +11,6 @@ import { CONSTRAINTS } from '@/core/constants';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { getCommandDescriptionKey } from '@/core/cqrs/commandDescriptions';
 import { getStaticTranslation } from '@/i18n';
-
-/**
- * Subset of the selection store captured alongside the layout snapshot.
- * Reverting these on undo restores the user's active layer/category/focus
- * rather than silently resetting them to `layers[0]` via pruning.
- */
-export interface SelectionSnapshot {
-  readonly activeLayerId: LayerId;
-  readonly activeCategoryId: CategoryId;
-  readonly selectedBinIds: ReadonlyArray<BinId>;
-  readonly focusedBinId: BinId | null;
-  readonly quickLabelBinId: BinId | null;
-}
 
 export function captureSelectionSnapshot(): SelectionSnapshot {
   const s = useSelectionStore.getState();
@@ -70,6 +57,21 @@ function entryForCurrentState(entry: HistoryEntry): HistoryEntry {
   };
 }
 
+let restoreBus: Pick<CommandBus, 'dispatch'> | null = null;
+
+export function connectHistory(bus: Pick<CommandBus, 'dispatch'>): void {
+  restoreBus = bus;
+}
+
+/** Taken before the stacks move, so a failure leaves them as they were. */
+function restorer(): (payload: RestoreLayoutCommand['payload']) => void {
+  const bus = restoreBus;
+  if (!bus) throw new Error('Undo ran before the command bus loaded');
+  return (payload) => {
+    bus.dispatch(createCommand('layout.restore', payload));
+  };
+}
+
 interface HistoryState {
   past: HistoryEntry[];
   future: HistoryEntry[];
@@ -99,9 +101,8 @@ interface HistoryState {
  * `restore` middleware profile keeps it from being captured itself.
  *
  * Lives under `cqrs/undo/` (not `core/store/`) because undo is a CQRS
- * concern. The static import cycle (historyStore → commandBus →
- * middleware → historyStore) is benign — no functions execute at
- * module-init time, so by first user action all bindings are populated.
+ * concern. The bus imports this store through its middleware, so the store
+ * gets the bus from {@link connectHistory} and does not import it.
  */
 export const useHistoryStore = create<HistoryState>((set, get) => ({
   past: [],
@@ -128,6 +129,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   undo: () => {
     const { past } = get();
     if (past.length === 0) return;
+    const restore = restorer();
 
     const previousEntry = past[past.length - 1];
     const reverse = entryForCurrentState(previousEntry);
@@ -141,14 +143,12 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       canRedo: true,
     }));
 
-    commandBus.dispatch(
-      createCommand('layout.restore', {
-        layout: previous,
-        direction: 'undo',
-        selection: previousEntry.selection,
-        halfGridMode: previousEntry.halfGridMode,
-      })
-    );
+    restore({
+      layout: previous,
+      direction: 'undo',
+      selection: previousEntry.selection,
+      halfGridMode: previousEntry.halfGridMode,
+    });
 
     // Show undo toast with action description
     useToastStore.getState().addToast({
@@ -167,6 +167,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   redo: () => {
     const { future } = get();
     if (future.length === 0) return;
+    const restore = restorer();
 
     const nextEntry = future[0];
     const { layout: next, commandType, commandCount } = nextEntry;
@@ -178,14 +179,12 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       canRedo: state.future.length > 1,
     }));
 
-    commandBus.dispatch(
-      createCommand('layout.restore', {
-        layout: next,
-        direction: 'redo',
-        selection: nextEntry.selection,
-        halfGridMode: nextEntry.halfGridMode,
-      })
-    );
+    restore({
+      layout: next,
+      direction: 'redo',
+      selection: nextEntry.selection,
+      halfGridMode: nextEntry.halfGridMode,
+    });
 
     // Show redo toast with action description
     useToastStore.getState().addToast({

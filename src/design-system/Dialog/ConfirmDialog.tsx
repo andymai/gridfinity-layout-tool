@@ -26,15 +26,13 @@ export interface ConfirmDialogProps {
 
   /**
    * Label for the confirm button.
-   * @default 'Confirm'
    */
-  confirmText?: string;
+  confirmText: string;
 
   /**
    * Label for the cancel button.
-   * @default 'Cancel'
    */
-  cancelText?: string;
+  cancelText: string;
 
   /**
    * Whether the action is destructive (uses danger variant).
@@ -48,6 +46,11 @@ export interface ConfirmDialogProps {
    * @default false
    */
   busy?: boolean;
+
+  /**
+   * Extra content between the message and the error line.
+   */
+  children?: ReactNode;
 
   /**
    * Error line rendered below the message.
@@ -79,6 +82,7 @@ export interface ConfirmDialogProps {
  *   title="Delete Layout"
  *   message="This action cannot be undone."
  *   confirmText="Delete"
+ *   cancelText="Cancel"
  *   destructive
  *   onConfirm={handleDelete}
  *   onCancel={() => setShowDelete(false)}
@@ -89,6 +93,8 @@ export interface ConfirmDialogProps {
  *   isOpen={open}
  *   title="Convert layout"
  *   message="Bins will be remapped to the half-grid."
+ *   confirmText="Convert"
+ *   cancelText="Cancel"
  *   icon={<GridIcon size="md" />}
  *   busy={isRemediating}
  *   error={remediationError}
@@ -100,10 +106,11 @@ export function ConfirmDialog({
   isOpen,
   title,
   message,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   destructive = false,
   busy = false,
+  children,
   error,
   icon,
   onConfirm,
@@ -111,8 +118,11 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <DialogRoot open={isOpen} onClose={onCancel} size="md" dismissable={!busy}>
+      {/* No close button: Cancel does the same, so focus opens on the safe
+          action and nothing here needs a label of its own. */}
       <DialogHeader
         title={title}
+        showCloseButton={false}
         leading={
           icon ? (
             <div
@@ -129,6 +139,7 @@ export function ConfirmDialog({
       />
       <DialogBody>
         <p className="text-sm text-content-secondary">{message}</p>
+        {children}
         {error && (
           <Alert intent="error" className="mt-3">
             {error}

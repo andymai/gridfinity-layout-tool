@@ -110,7 +110,11 @@ export function PhoneScanDialog() {
       fullScreen="always"
       closeOnOverlayClick={false}
     >
-      <Dialog.Header title={t('binDesigner.cutouts.scanImport.title')} bordered />
+      <Dialog.Header
+        title={t('binDesigner.cutouts.scanImport.title')}
+        closeAriaLabel={t('common.closeDialog')}
+        bordered
+      />
       {pending ? (
         <>
           <Dialog.Body>
@@ -146,7 +150,7 @@ export function PhoneScanDialog() {
           <Suspense
             fallback={
               <div className="flex flex-1 items-center justify-center">
-                <Spinner size="md" />
+                <Spinner size="md" label={t('common.loading')} />
               </div>
             }
           >

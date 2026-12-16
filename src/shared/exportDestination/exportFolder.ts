@@ -1,6 +1,6 @@
 import type { IDBPDatabase } from 'idb';
-import { createDbAccessor } from '@/core/storage';
-import type { DbAccessor } from '@/core/storage';
+import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import type { DbAccessor } from '@/core/storage/backends/openSingleton';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { useSettingsStore } from '@/core/store/settings';

@@ -3,6 +3,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { gridUnits, heightUnits } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('bin displacement logic', () => {
   beforeEach(() => {
@@ -11,7 +12,8 @@ describe('bin displacement logic', () => {
 
   describe('drawer resize causing bins to move to staging', () => {
     it('moves bins to staging when drawer width shrinks below bin position', () => {
-      const { addBin, updateDrawer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateDrawer } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -40,7 +42,8 @@ describe('bin displacement logic', () => {
     });
 
     it('moves bins to staging when drawer depth shrinks below bin position', () => {
-      const { addBin, updateDrawer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateDrawer } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -67,7 +70,8 @@ describe('bin displacement logic', () => {
     });
 
     it('keeps bins in place when drawer resize does not affect them', () => {
-      const { addBin, updateDrawer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateDrawer } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -94,7 +98,8 @@ describe('bin displacement logic', () => {
     });
 
     it('moves only affected bins when multiple exist', () => {
-      const { addBin, updateDrawer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateDrawer } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -138,7 +143,8 @@ describe('bin displacement logic', () => {
     });
 
     it('displaces bin when it partially exceeds new drawer bounds', () => {
-      const { addBin, updateDrawer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateDrawer } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -167,7 +173,7 @@ describe('bin displacement logic', () => {
 
   describe('drawer height changes', () => {
     it('clamps drawer height to the tallest stack, not the sum of layer heights', () => {
-      const { updateDrawer, addLayer, addBin } = useLayoutStore.getState();
+      const { updateDrawer, addLayer, addBin } = layoutCommands;
       const upper = addLayer();
       if (!upper.ok) throw new Error('addLayer failed');
       const { layers, categories } = useLayoutStore.getState().layout;
@@ -198,7 +204,7 @@ describe('bin displacement logic', () => {
     });
 
     it('allows increasing drawer height freely', () => {
-      const { updateDrawer } = useLayoutStore.getState();
+      const { updateDrawer } = layoutCommands;
 
       updateDrawer({ height: heightUnits(20) });
 
@@ -209,7 +215,8 @@ describe('bin displacement logic', () => {
 
   describe('collision prevention when adding bins', () => {
     it('returns error when adding bin that would collide with existing', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -244,7 +251,8 @@ describe('bin displacement logic', () => {
     });
 
     it('allows adding bin adjacent to existing bin', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -278,7 +286,8 @@ describe('bin displacement logic', () => {
     });
 
     it('allows adding bin in same footprint on different layer', () => {
-      const { addBin, addLayer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addLayer } = layoutCommands;
       const layer1Id = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -322,7 +331,8 @@ describe('bin displacement logic', () => {
 
   describe('staging to grid movement', () => {
     it('successfully moves bin from staging to valid grid position', () => {
-      const { addBin, moveBinFromStaging, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, moveBinFromStaging } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -351,7 +361,8 @@ describe('bin displacement logic', () => {
     });
 
     it('fails to move bin from staging to occupied position', () => {
-      const { addBin, moveBinFromStaging, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, moveBinFromStaging } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -392,7 +403,8 @@ describe('bin displacement logic', () => {
     });
 
     it('fails to move bin from staging to out-of-bounds position', () => {
-      const { addBin, moveBinFromStaging, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, moveBinFromStaging } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -420,9 +432,9 @@ describe('bin displacement logic', () => {
       expect(bin.layerId).toBe(STAGING_ID);
     });
 
-    it('updates bin height to match target layer height', () => {
-      const { addBin, addLayer, updateLayer, moveBinFromStaging, layout } =
-        useLayoutStore.getState();
+    it('keeps the height of the bin on a layer of another height', () => {
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addLayer, updateLayer, moveBinFromStaging } = layoutCommands;
       const categoryId = layout.categories[0].id;
 
       // Add second layer with different height
@@ -447,15 +459,15 @@ describe('bin displacement logic', () => {
       // Move to layer 2
       moveBinFromStaging(addResultValue, layer2ResultValue, 0, 0);
 
-      // Bin height should match layer 2 height
       const bin = useLayoutStore.getState().layout.bins[0];
-      expect(bin.height).toBe(5);
+      expect(bin).toMatchObject({ layerId: layer2ResultValue, height: 3 });
     });
   });
 
   describe('duplicate displacement to staging', () => {
     it('moves duplicate to staging when no adjacent space available', () => {
-      const { fillLayer, duplicateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { fillLayer, duplicateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -475,7 +487,8 @@ describe('bin displacement logic', () => {
     });
 
     it('places duplicate adjacent when space is available', () => {
-      const { addBin, duplicateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, duplicateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 

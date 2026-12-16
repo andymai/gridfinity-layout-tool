@@ -105,14 +105,15 @@ async function binId(s: DocsSession, text: string | RegExp): Promise<string> {
 async function linkBin(s: DocsSession, id: string, design: string): Promise<void> {
   await s.page.evaluate(
     async ([bin, linked]) => {
-      const { useLayoutStore } = (await import(
-        '/src/core/store/layout/index.ts' satisfies string
+      const { commandBus, createCommand } = (await import(
+        '/src/core/cqrs/index.ts' satisfies string
       )) as {
-        useLayoutStore: {
-          getState(): { updateBin(id: string, u: object): { ok: boolean; error?: unknown } };
-        };
+        commandBus: { dispatch(command: unknown): { ok: boolean; error?: unknown } };
+        createCommand: (type: string, payload: object) => unknown;
       };
-      const res = useLayoutStore.getState().updateBin(bin, { linkedDesignId: linked });
+      const res = commandBus.dispatch(
+        createCommand('bin.update', { id: bin, updates: { linkedDesignId: linked } })
+      );
       if (!res.ok) throw new Error(`could not link ${bin}: ${JSON.stringify(res.error)}`);
     },
     [id, design] as const
@@ -1777,7 +1778,7 @@ async function boardBox(s: DocsSession): Promise<Rect> {
       '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { params: object } } };
     const { cutoutInterior } = (await import(
-      '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+      '/src/shared/utils/binDimensions.ts' satisfies string
     )) as { cutoutInterior: (p: object) => { innerW: number; innerD: number } };
     const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     const rulers = [...document.querySelectorAll('svg')].filter((svg) => {
@@ -1938,7 +1939,7 @@ async function pocketTools(s: DocsSession, fingers = true): Promise<void> {
         planFingerAccess: (pocket: Cut, board: unknown, maxCutDepth: number) => object | null;
       };
       const { binDimensions } = (await import(
-        '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+        '/src/shared/utils/binDimensions.ts' satisfies string
       )) as { binDimensions: (params: unknown) => { wallHeight: number } };
       const store = useDesignerStore;
       const tools = store.getState().params.cutouts;

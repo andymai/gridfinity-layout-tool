@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import type { OutlineVertex } from '@/core/types';
 import { OUTLINE_MAX_VERTICES } from '@/shared/utils/drawerOutline';
-import { flattenOutline, polylineSignedArea } from '@/shared/utils/drawerOutlineGeometry';
+import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { ensureMinVertices, simplifyLoop } from './simplifyLoop';
+import { polygonArea, signedArea } from '@/shared/utils/polygon';
 
 /** `n` points sampled around a circle — the shape a flattened curve produces. */
 function circle(n: number, r = 200): OutlineVertex[] {
@@ -89,9 +90,9 @@ describe('ensureMinVertices', () => {
   });
 
   it('changes no geometry, only how it is described', () => {
-    const before = Math.abs(polylineSignedArea(flattenOutline({ vertices: twoArcCircle })));
+    const before = polygonArea(flattenOutline({ vertices: twoArcCircle }));
     const after = Math.abs(
-      polylineSignedArea(flattenOutline({ vertices: ensureMinVertices(twoArcCircle) }))
+      signedArea(flattenOutline({ vertices: ensureMinVertices(twoArcCircle) }))
     );
     expect(after).toBeCloseTo(before, 4);
   });

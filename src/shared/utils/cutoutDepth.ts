@@ -12,13 +12,13 @@
 
 import type { BinParams, Cutout, CutoutDepthMode, CutoutShape } from '@/shared/types/bin';
 import {
-  binDimensions,
   hasDetachableFeet,
   isCradle,
   MAX_CUTOUT_FLOOR_MM,
   MAX_LEANED_CUT_DEPTH_MM,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from './cellMask';
 import { clearedProfile } from './cutoutFit';

@@ -197,7 +197,6 @@ vi.mock('@/core/storage', async (importOriginal) => {
           return { ok: true, value: { ...library, entries: updatedEntries } };
         }
       ),
-    updateCloudShare: vi.fn(() => ({ ok: true, value: {} })),
     computePreview: vi.fn(() => mockPreview),
     getSharedLayoutFromURL: vi.fn(() => null),
     getCloudShareIdFromURL: vi.fn(() => null),
@@ -290,22 +289,9 @@ describe('LayoutManagerModal Accessibility', () => {
   });
 
   describe('ARIA attributes', () => {
-    it('has role="dialog" and aria-modal', () => {
+    it('is a dialog named after its title', () => {
       render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
-
-      const dialog = screen.getByRole('dialog');
-      expect(dialog).toBeInTheDocument();
-      expect(dialog).toHaveAttribute('aria-modal', 'true');
-    });
-
-    it('has aria-labelledby pointing to title', () => {
-      render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
-
-      const dialog = screen.getByRole('dialog');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'layout-manager-title');
-
-      const title = screen.getByText('Layouts');
-      expect(title).toHaveAttribute('id', 'layout-manager-title');
+      expect(screen.getByRole('dialog', { name: 'Layouts' })).toBeInTheDocument();
     });
 
     it('layout list has role="listbox" with aria-label', () => {
@@ -358,12 +344,9 @@ describe('LayoutManagerModal Accessibility', () => {
   });
 
   describe('keyboard navigation', () => {
-    it('focuses close button on mount', async () => {
+    it('opens with the focus on the dialog, not on one of its actions', () => {
       render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
-
-      await waitFor(() => {
-        expect(document.activeElement).toHaveAttribute('aria-label', 'Close layouts dialog');
-      });
+      expect(screen.getByRole('dialog')).toHaveFocus();
     });
 
     it('closes on Escape key', async () => {
@@ -376,10 +359,10 @@ describe('LayoutManagerModal Accessibility', () => {
 
     it('closes on Escape pressed inside the dialog', async () => {
       render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
-      const close = screen.getByRole('button', { name: 'Close layouts dialog' });
-      await waitFor(() => expect(close).toHaveFocus());
 
-      fireEvent.keyDown(close, { key: 'Escape' });
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Close layouts dialog' }), {
+        key: 'Escape',
+      });
 
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
@@ -486,57 +469,6 @@ describe('LayoutManagerModal Accessibility', () => {
 
       await waitFor(() => {
         expect(mockOnClose).toHaveBeenCalled();
-      });
-    });
-  });
-
-  describe('focus trapping', () => {
-    it('traps focus within modal', async () => {
-      render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
-
-      // Get all focusable elements
-      const dialog = screen.getByRole('dialog');
-      const focusableElements = dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled])'
-      );
-
-      expect(focusableElements.length).toBeGreaterThan(0);
-
-      // Focus last element
-      act(() => {
-        focusableElements[focusableElements.length - 1].focus();
-      });
-
-      // Tab should wrap to first element
-      act(() => {
-        fireEvent.keyDown(document, { key: 'Tab' });
-      });
-
-      await waitFor(() => {
-        expect(document.activeElement).toBe(focusableElements[0]);
-      });
-    });
-
-    it('shift+tab wraps to last element from first', async () => {
-      render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
-
-      const dialog = screen.getByRole('dialog');
-      const focusableElements = dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled])'
-      );
-
-      // Focus first element
-      act(() => {
-        focusableElements[0].focus();
-      });
-
-      // Shift+Tab should wrap to last element
-      act(() => {
-        fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
-      });
-
-      await waitFor(() => {
-        expect(document.activeElement).toBe(focusableElements[focusableElements.length - 1]);
       });
     });
   });
@@ -786,11 +718,7 @@ describe('LayoutManagerModal Accessibility', () => {
     it('closes when clicking backdrop', () => {
       render(<LayoutManagerModal isOpen={true} onClose={mockOnClose} />);
 
-      // Multiple elements may have role="presentation"; the backdrop is the first (outermost) one
-      const backdrop = screen.getAllByRole('presentation')[0];
-      act(() => {
-        fireEvent.click(backdrop);
-      });
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(mockOnClose).toHaveBeenCalled();
     });

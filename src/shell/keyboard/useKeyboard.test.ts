@@ -12,9 +12,16 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
-import { resetAllStores, getBinId, createTestBin, createTestLayout } from '@/test/testUtils';
+import {
+  resetAllStores,
+  getBinId,
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+} from '@/test/testUtils';
 import { binId as toBinId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, BinId, LayerId } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 function createKeyboardEvent(key: string, options: Partial<KeyboardEventInit> = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', {
@@ -50,7 +57,8 @@ describe('useKeyboard', () => {
   describe('delete shortcut', () => {
     it('deletes selected bins on Delete key', () => {
       // Setup: add a bin and select it
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -85,7 +93,8 @@ describe('useKeyboard', () => {
     });
 
     it('deletes selected bins on Backspace key', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -114,7 +123,8 @@ describe('useKeyboard', () => {
     });
 
     it('deletes multiple selected bins', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -191,7 +201,8 @@ describe('useKeyboard', () => {
     });
 
     it('moves focus to the nearest surviving bin after deleting the focused bin', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
       const makeBin = (x: number) =>
@@ -226,7 +237,8 @@ describe('useKeyboard', () => {
     });
 
     it('clears focus when the focused bin is deleted and none remain', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -257,7 +269,8 @@ describe('useKeyboard', () => {
     });
 
     it('leaves focus untouched when the deleted bin is not the focused one', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
       const makeBin = (x: number) =>
@@ -291,7 +304,8 @@ describe('useKeyboard', () => {
     });
 
     it('does nothing when no bins selected', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -320,7 +334,8 @@ describe('useKeyboard', () => {
 
   describe('escape shortcut', () => {
     it('clears selection on Escape', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -447,7 +462,8 @@ describe('useKeyboard', () => {
     });
 
     it('keeps plain keys off a focused switch, so they cannot edit the layout', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const id = getBinId(
         addBin({
           layerId: layout.layers[0].id,
@@ -566,7 +582,8 @@ describe('useKeyboard', () => {
 
   describe('duplicate shortcut', () => {
     it('duplicates selected bin on Ctrl+D', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -600,8 +617,21 @@ describe('useKeyboard', () => {
       expect(selectedIds[0]).not.toBe(binId);
     });
 
+    it('duplicates a knife block and its rest as one block', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [...createTestKnifePair()] }) });
+      useSelectionStore.getState().setSelectedBins([toBinId('rest'), toBinId('block')]);
+      renderHook(() => useKeyboard());
+
+      act(() => pressKey('d', { ctrlKey: true }));
+
+      const copies = useLayoutStore.getState().layout.bins.slice(2);
+      expect(copies).toHaveLength(1);
+      expect(copies[0]).toMatchObject({ depth: 3, linkedDesignId: 'knives' });
+    });
+
     it('duplicates multiple selected bins', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -693,7 +723,8 @@ describe('useKeyboard', () => {
 
   describe('nudge shortcuts', () => {
     it('nudges bin up on ArrowUp', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -724,7 +755,8 @@ describe('useKeyboard', () => {
     });
 
     it('nudges bin down on ArrowDown', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -755,7 +787,8 @@ describe('useKeyboard', () => {
     });
 
     it('nudges bin left on ArrowLeft', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -786,7 +819,8 @@ describe('useKeyboard', () => {
     });
 
     it('nudges bin right on ArrowRight', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -817,7 +851,8 @@ describe('useKeyboard', () => {
     });
 
     it('does not nudge when move would be invalid', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -848,7 +883,8 @@ describe('useKeyboard', () => {
     });
 
     it('does not nudge bins in staging', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const categoryId = layout.categories[0].id;
 
       // Add bin to staging
@@ -878,7 +914,8 @@ describe('useKeyboard', () => {
     });
 
     it('nudges multiple selected bins together', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -959,7 +996,8 @@ describe('useKeyboard', () => {
 
   describe('rotate shortcut', () => {
     it('rotates selected bin on R key', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -999,7 +1037,8 @@ describe('useKeyboard', () => {
     });
 
     it('does nothing when multiple bins selected', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1053,7 +1092,7 @@ describe('useKeyboard', () => {
         },
       });
       const binId = getBinId(
-        useLayoutStore.getState().addBin({
+        layoutCommands.addBin({
           layerId: layout.layers[0].id,
           x: gridUnits(0),
           y: gridUnits(0),
@@ -1083,7 +1122,7 @@ describe('useKeyboard', () => {
   describe('layer navigation shortcuts', () => {
     it('moves to next layer on W key', () => {
       // Add another layer
-      const { addLayer } = useLayoutStore.getState();
+      const { addLayer } = layoutCommands;
       addLayer();
 
       const layers = useLayoutStore.getState().layout.layers;
@@ -1100,7 +1139,7 @@ describe('useKeyboard', () => {
 
     it('moves to previous layer on S key', () => {
       // Add another layer
-      const { addLayer } = useLayoutStore.getState();
+      const { addLayer } = layoutCommands;
       addLayer();
 
       const layers = useLayoutStore.getState().layout.layers;
@@ -1144,7 +1183,8 @@ describe('useKeyboard', () => {
 
   describe('bin selection cycling shortcuts', () => {
     it('selects next bin on D key', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1187,7 +1227,8 @@ describe('useKeyboard', () => {
     });
 
     it('selects previous bin on A key', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1230,7 +1271,8 @@ describe('useKeyboard', () => {
     });
 
     it('wraps to first bin when at end', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1285,7 +1327,7 @@ describe('useKeyboard', () => {
 
   describe('category cycling shortcuts', () => {
     it('cycles active category on [ key when no bin selected', () => {
-      useLayoutStore.getState().addCategory({ name: 'Second', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Second', color: '#00FF00' });
 
       const updatedCategories = useLayoutStore.getState().layout.categories;
       useSelectionStore.setState({ activeCategoryId: updatedCategories[1].id });
@@ -1300,7 +1342,7 @@ describe('useKeyboard', () => {
     });
 
     it('cycles active category on ] key when no bin selected', () => {
-      useLayoutStore.getState().addCategory({ name: 'Second', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Second', color: '#00FF00' });
 
       const updatedCategories = useLayoutStore.getState().layout.categories;
       useSelectionStore.setState({ activeCategoryId: updatedCategories[0].id });
@@ -1315,7 +1357,8 @@ describe('useKeyboard', () => {
     });
 
     it('changes bin category on [ key when bin selected', () => {
-      const { addBin, layout, addCategory } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addCategory } = layoutCommands;
       const layerId = layout.layers[0].id;
 
       addCategory({ name: 'Second', color: '#00FF00' });
@@ -1346,7 +1389,8 @@ describe('useKeyboard', () => {
     });
 
     it('changes bin category on ] key when bin selected', () => {
-      const { addBin, layout, addCategory } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addCategory } = layoutCommands;
       const layerId = layout.layers[0].id;
 
       addCategory({ name: 'Second', color: '#00FF00' });
@@ -1377,7 +1421,8 @@ describe('useKeyboard', () => {
     });
 
     it('wraps category from last to first without setting undefined', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categories = layout.categories;
 
@@ -1410,7 +1455,8 @@ describe('useKeyboard', () => {
     });
 
     it('wraps category from first to last with [ key', () => {
-      const { addBin, layout, addCategory } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addCategory } = layoutCommands;
       const layerId = layout.layers[0].id;
 
       addCategory({ name: 'Extra', color: '#FF0000' });
@@ -1446,7 +1492,8 @@ describe('useKeyboard', () => {
 
   describe('quick label shortcut', () => {
     it('opens quick label on L key with single selection', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1520,7 +1567,8 @@ describe('useKeyboard', () => {
 
   describe('select all shortcut', () => {
     function addBinOn(layerId: LayerId, x: number): BinId {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       return getBinId(
         addBin({
           layerId,
@@ -1537,7 +1585,7 @@ describe('useKeyboard', () => {
     }
 
     function seedTwoLayersAndStash(): { activeIds: BinId[] } {
-      useLayoutStore.getState().addLayer();
+      layoutCommands.addLayer();
       const [bottom, top] = useLayoutStore.getState().layout.layers;
       const activeIds = [addBinOn(bottom.id, 0), addBinOn(bottom.id, 2)];
       addBinOn(top.id, 4);
@@ -1747,7 +1795,8 @@ describe('useKeyboard', () => {
 
   describe('input field handling', () => {
     it('ignores shortcuts when typing in input', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1804,7 +1853,8 @@ describe('useKeyboard', () => {
     it('opens the turn-off dialog, not a toast, when a half-unit bin blocks the H key', () => {
       useHalfGridModeStore.setState({ halfGridMode: true });
 
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const binId = getBinId(
         addBin({
           layerId: layout.layers[0].id,
@@ -1837,7 +1887,8 @@ describe('useKeyboard', () => {
 
   describe('spatial navigation', () => {
     it('uses spatial navigation when focused bin exists but no selection', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -1889,7 +1940,8 @@ describe('useKeyboard', () => {
 
   describe('disabled option', () => {
     function addSelectedBin(width = 2, depth = 2): ReturnType<typeof getBinId> {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const binId = getBinId(
         addBin({
           layerId: layout.layers[0].id,

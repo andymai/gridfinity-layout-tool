@@ -4,6 +4,7 @@ import { findPaper } from './paperDetect';
 import { detectReference, traceScene } from './traceScene';
 import { CARD_HEIGHT_MM, CARD_WIDTH_MM } from './cardDetect';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 const F = 900;
 const DIST = 900;
@@ -36,18 +37,6 @@ const TABLE = [70, 55, 40] as const;
 const PAPER = [238, 238, 232] as const;
 const RED = [200, 60, 40] as const;
 
-function inside(p: Point, poly: readonly Point[]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      hit = !hit;
-    }
-  }
-  return hit;
-}
-
 /** Later layers paint over earlier ones; each is a polygon in millimetres. */
 function render(
   cam: (p: Point) => Point,
@@ -59,7 +48,7 @@ function render(
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       let colour = table;
-      for (const [poly, c] of drawn) if (inside({ x, y }, poly)) colour = c;
+      for (const [poly, c] of drawn) if (pointInPolygon({ x, y }, poly)) colour = c;
       const o = (y * W + x) * 4;
       data[o] = colour[0];
       data[o + 1] = colour[1];

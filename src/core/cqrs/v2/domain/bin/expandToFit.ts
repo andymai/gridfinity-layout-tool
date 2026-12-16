@@ -15,17 +15,13 @@
  * its payload alone.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
 import type { BinId, GridUnits, OverhangConfig } from '@/core/types';
 import { binId as toBinId, gridUnits } from '@/core/types';
 import { resolveExpandToFit } from '@/shared/utils/expandToFit';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  ids: z.array(z.string().min(1)).min(1),
-});
+import { binExpandToFitSchema } from '@/core/cqrs/validation/schemas';
 
 export interface ExpandedPlacement {
   readonly id: BinId;
@@ -46,7 +42,7 @@ export const expandToFit = defineCommand({
   type: 'bin.expandToFit',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binExpandToFitSchema,
   emitted: 'bin.expandedToFit',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

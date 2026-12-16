@@ -46,8 +46,7 @@ import {
 import type { LidConfig } from '../types/lid';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '../types/text';
 import type { TextStyleDefaults } from '../types/text';
-import { MAX_CUTOUT_TOP_OFFSET_MM } from '../utils/cutoutFill';
-import { withSyncedLidHeight } from '../utils/lidHeightUnits';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import {
   DEFAULT_BIN_PARAMS,
@@ -101,6 +100,7 @@ import { migrateSurfaceText, migrateWallLabelSlots } from './paramMigrationText'
 import {
   migrateBentoCompartmentFields,
   migrateCompartmentTexts,
+  migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
@@ -192,11 +192,13 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
   // Migrate old DividerConfig to CompartmentConfig
   let compartmentsConfig = DEFAULT_BIN_PARAMS.compartments;
   if (params.compartments !== undefined) {
-    compartmentsConfig = migrateCompartmentTexts(
-      migrateBentoCompartmentFields({
-        ...DEFAULT_BIN_PARAMS.compartments,
-        ...params.compartments,
-      })
+    compartmentsConfig = migrateStaleCompartmentData(
+      migrateCompartmentTexts(
+        migrateBentoCompartmentFields({
+          ...DEFAULT_BIN_PARAMS.compartments,
+          ...params.compartments,
+        })
+      )
     );
   } else if (params.dividers !== undefined) {
     // Legacy format: DividerConfig → CompartmentConfig
@@ -391,7 +393,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     topOffset: clampNumber(
       rawCutoutConfig.topOffset,
       0,
-      MAX_CUTOUT_TOP_OFFSET_MM,
+      DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM,
       DEFAULT_CUTOUT_CONFIG.topOffset
     ),
   });

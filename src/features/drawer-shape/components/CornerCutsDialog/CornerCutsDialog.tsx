@@ -166,7 +166,10 @@ export function CornerCutsDialog({ open, onClose }: CornerCutsDialogProps) {
 
   return (
     <Dialog.Root open={open} onClose={handleClose} size="md">
-      <Dialog.Header title={t('drawerShape.corners.title')} />
+      <Dialog.Header
+        title={t('drawerShape.corners.title')}
+        closeAriaLabel={t('common.closeDialog')}
+      />
       <Dialog.Body>
         <div className="grid grid-cols-2 gap-3">
           {CORNER_LAYOUT.map(([key, labelKey]) => {

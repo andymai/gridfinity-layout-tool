@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import { filterDisplayName } from './contentFilter.js';
-import { supportersDonorsKey } from './redisKeys.js';
+import { supportersDonorsKey, supportersTotalsKey } from './redisKeys.js';
 
 /**
  * One supporter as served to the page. `name` is null for anyone shown
@@ -117,7 +117,7 @@ const SANITIZE_INPUT_CAP = MAX_DISPLAY_NAME_LENGTH * 8;
 const MESSAGE_SANITIZE_INPUT_CAP = MAX_MESSAGE_LENGTH * 2;
 
 /** Webhook dedupe markers only need to outlive Ko-fi's retry window. */
-export const MESSAGE_DEDUPE_TTL_SECONDS = 7 * 24 * 60 * 60;
+const MESSAGE_DEDUPE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 /**
  * Derive a stable, pseudonymous donor id from a Ko-fi email.
@@ -270,50 +270,91 @@ export function mergeDonorRecord(
 }
 
 const RECORD_ATTEMPTS = 3;
+const DONOR_CHANGED = -1;
 
-const COMPARE_AND_SET = `
-if (redis.call('HGET', KEYS[1], ARGV[1]) or '') == ARGV[2] then
-  redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])
-  return 1
+// One script, so that a delivery which fails part way has written nothing: a
+// retry that merged the same payment again would bring back a message which the
+// supporter has cleared since. Redis keeps the writes of a script that stops on
+// an error, so HINCRBY, which refuses a total that is not a number, goes first.
+const RECORD_PAYMENT = `
+if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+if ARGV[1] ~= '' and ARGV[4] ~= '1'
+  and (redis.call('HGET', KEYS[2], ARGV[1]) or '') ~= ARGV[2] then
+  return ${DONOR_CHANGED}
 end
-return 0`;
+if tonumber(ARGV[7]) > 0 then redis.call('HINCRBY', KEYS[3], ARGV[6], ARGV[7]) end
+if ARGV[1] ~= '' then redis.call('HSET', KEYS[2], ARGV[1], ARGV[3]) end
+redis.call('SET', KEYS[1], '1', 'EX', ARGV[5])
+return 1`;
 
-interface DonorRedis extends Redis {
-  donorCompareAndSet(key: string, field: string, expected: string, value: string): Promise<number>;
+interface PaymentRedis extends Redis {
+  recordKofiPayment(
+    messageKey: string,
+    donorsKey: string,
+    totalsKey: string,
+    field: string,
+    expected: string,
+    value: string,
+    overwrite: '0' | '1',
+    ttlSeconds: number,
+    currency: string,
+    amountMinor: number
+  ): Promise<number>;
 }
 
 // Registered lazily and per instance, like `ensureMeshScripts` in meshIndex.ts.
-function ensureDonorScript(redis: Redis): DonorRedis {
-  const client = redis as DonorRedis;
-  if (typeof client.donorCompareAndSet !== 'function') {
-    client.defineCommand('donorCompareAndSet', { numberOfKeys: 1, lua: COMPARE_AND_SET });
+function ensurePaymentScript(redis: Redis): PaymentRedis {
+  const client = redis as PaymentRedis;
+  if (typeof client.recordKofiPayment !== 'function') {
+    client.defineCommand('recordKofiPayment', { numberOfKeys: 3, lua: RECORD_PAYMENT });
   }
   return client;
 }
 
+export interface KofiPayment {
+  /** The donor's hash field and the record this payment gives. Null writes no donor. */
+  readonly donor: { readonly field: string; readonly record: SupporterRecord } | null;
+  /** Null when the amount or the currency is unknown. */
+  readonly paid: { readonly currency: string; readonly amountMinor: number } | null;
+}
+
 /**
- * Write a payment into its donor's field, merged with what is there. The
- * compare-and-set means a self-service edit landing between the read and the
- * write is merged on the next attempt instead of overwritten. The last attempt
- * writes unconditionally: Ko-fi never replays, so losing the payment is worse
- * than losing a concurrent edit.
+ * Records a payment once: the donor, merged with what is stored, the amount and
+ * the mark that the delivery is handled. False when an earlier delivery of the
+ * same payment did so.
+ *
+ * A self-service edit that lands between the read and the write is merged on the
+ * next attempt instead of overwritten. The last attempt writes unconditionally:
+ * Ko-fi never replays, so losing the payment is worse than losing a concurrent
+ * edit.
  */
-export async function recordDonor(
+export async function recordPayment(
   redis: Redis,
-  field: string,
-  incoming: SupporterRecord
-): Promise<void> {
-  const key = supportersDonorsKey();
-  const client = ensureDonorScript(redis);
+  messageKey: string,
+  { donor, paid }: KofiPayment
+): Promise<boolean> {
+  const donorsKey = supportersDonorsKey();
+  const client = ensurePaymentScript(redis);
   for (let attempt = 1; ; attempt++) {
-    const raw = await client.hget(key, field);
-    const merged = mergeDonorRecord(raw === null ? null : parseDonorRecord(raw), incoming);
-    const value = serializeDonorRecord(merged);
-    if (attempt === RECORD_ATTEMPTS) {
-      await client.hset(key, field, value);
-      return;
-    }
-    if ((await client.donorCompareAndSet(key, field, raw ?? '', value)) === 1) return;
+    const raw = donor ? await client.hget(donorsKey, donor.field) : null;
+    const value = donor
+      ? serializeDonorRecord(
+          mergeDonorRecord(raw === null ? null : parseDonorRecord(raw), donor.record)
+        )
+      : '';
+    const outcome = await client.recordKofiPayment(
+      messageKey,
+      donorsKey,
+      supportersTotalsKey(),
+      donor?.field ?? '',
+      raw ?? '',
+      value,
+      attempt === RECORD_ATTEMPTS ? '1' : '0',
+      MESSAGE_DEDUPE_TTL_SECONDS,
+      paid?.currency ?? '',
+      paid?.amountMinor ?? 0
+    );
+    if (outcome !== DONOR_CHANGED) return outcome === 1;
   }
 }
 

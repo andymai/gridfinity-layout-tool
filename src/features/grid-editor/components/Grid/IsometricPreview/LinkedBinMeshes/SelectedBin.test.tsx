@@ -50,7 +50,12 @@ describe('SelectedBin', () => {
     const binData = makeBinData({ bin: createTestBin({ id: B1, linkedDesignId: D1 }) });
 
     const { queryByTestId } = render(
-      <SelectedBin binData={binData} designGeometries={geometries} gridUnitMm={42} />
+      <SelectedBin
+        binData={binData}
+        designGeometries={geometries}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
     );
 
     expect(queryByTestId('linked-bin-mesh')).not.toBeNull();
@@ -60,7 +65,12 @@ describe('SelectedBin', () => {
 
   it('falls back to the stylized box for unlinked or unresolved bins', () => {
     const { queryByTestId } = render(
-      <SelectedBin binData={makeBinData()} designGeometries={new Map()} gridUnitMm={42} />
+      <SelectedBin
+        binData={makeBinData()}
+        designGeometries={new Map()}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
     );
 
     expect(queryByTestId('box-bin-mesh')).not.toBeNull();
@@ -78,7 +88,12 @@ describe('SelectedBin', () => {
     });
 
     const { getAllByTestId } = render(
-      <SelectedBin binData={binData} designGeometries={new Map()} gridUnitMm={42} />
+      <SelectedBin
+        binData={binData}
+        designGeometries={new Map()}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
     );
 
     expect(getAllByTestId('box-bin-mesh')).toHaveLength(2);

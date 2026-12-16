@@ -18,6 +18,7 @@ import type { SaveResult } from '@/core/storage';
 import { resetAllStores } from '@/test/testUtils';
 import { layoutId } from '@/core/types';
 import type { Layout, LayoutLibrary } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // The save's entry and id are not what these tests check.
 const savedTo = (library: LayoutLibrary) => ok({ library } as SaveResult);
@@ -119,13 +120,13 @@ describe('open layout saves', () => {
       pullInto('pulled');
       expect(isPulledCopy(readOpenLayout())).toBe(true);
 
-      useLayoutStore.getState().setName('edited');
+      layoutCommands.setName('edited');
       expect(isPulledCopy(readOpenLayout())).toBe(false);
     });
 
     it('is not the pulled copy once a write of another copy starts, even if the store returns to it', () => {
       const pulled = pullInto('undone');
-      useLayoutStore.getState().setName('edited');
+      layoutCommands.setName('edited');
       noteOpenLayoutWrite(readOpenLayout());
 
       useLayoutStore.getState().importLayout(pulled, layoutId('undone'), 'local');

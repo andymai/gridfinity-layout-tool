@@ -92,12 +92,7 @@ import {
 import { baseplateCellClassifier, plateCornerRadii } from '@/shared/generation/baseplateFrame';
 import { buildMountMagnetCutters } from './baseplateMountMagnets';
 import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
-import {
-  buildConnectors,
-  buildDovetailKey,
-  buildSnapClip,
-  buildSnapClipForPrint,
-} from './baseplateConnectors';
+import { buildConnectors, buildSnapClip } from './baseplateConnectors';
 import { snapClipLevels } from '@/shared/constants/connectors';
 import { creaseEdges } from './utils';
 import { buildBaseplateSTL } from './baseplateSTL';
@@ -105,6 +100,7 @@ import { buildOutlineDrawing } from './baseplateOutline';
 import type { DrawerOutline } from '@/core/types';
 import { insideAreaFraction, type RegionClass } from '@/shared/utils/drawerOutlineGeometry';
 import { EXPORT_ANGULAR_TOLERANCE_RAD, PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { buildLooseConnector } from './looseConnector';
 import {
   ecoJointCutouts,
   ecoKeepOuts,
@@ -137,11 +133,7 @@ function hashPocketDecisions(decisions: ReadonlyArray<'full' | 'clipped' | 'none
   return (h >>> 0).toString(36);
 }
 
-export {
-  clearBaseplateCaches,
-  getBaseplateCacheStats,
-  resetBaseplateCacheStats,
-} from './baseplateCaches';
+export { clearBaseplateCaches } from './baseplateCaches';
 
 /**
  * Diagnostic probe invoked at each baseplate construction milestone.
@@ -424,10 +416,8 @@ export function buildBaseplateSolid(
   const pocketMaskHash = pocketDecisions ? hashPocketDecisions(pocketDecisions) : undefined;
 
   // Cached separately so that toggling magnets or connectors doesn't redo the
-  // pocket boolean cuts. Corner rounding is applied post-cache, but it is NOT
-  // independent of the cached slab when screws are on: radii move the per-cell
-  // screw-floor decision, which is why they join the key above.
-  const spKey = slabPocketsCacheKey(params, forExport, pocketMaskHash);
+  // pocket boolean cuts.
+  const spKey = slabPocketsCacheKey(params, forExport, screwHoles, pocketMaskHash);
   const cachedSlab = slabWithPocketsCache.get(spKey);
   let baseplate: Shape3D;
 
@@ -437,9 +427,7 @@ export function buildBaseplateSolid(
   } else {
     // Build solid slab with RECTANGULAR profile for caching; corner rounding
     // is applied as a post-cache step so a radius-only edit avoids the pocket
-    // re-cuts. With screws ON the pockets are NOT radius-independent — radii
-    // flip margin anchors to floor sites, changing which cells keep a floor —
-    // so the cache key carries the radii (and the magnet lattice) then.
+    // re-cuts, unless it moves a floor screw to another cell.
     //
     // The slab is also the material bound for the outline intersect below, so
     // it spans the nominal extent WIDENED by the outline's overhang:
@@ -898,18 +886,7 @@ export async function exportConnectorKey(
   angularTolerance?: number
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
   const params = sanitizeParams(rawParams);
-  const totalHeight = plateProfileHeightMm(params.lowProfileBase) + baseplateFloorDepth(params);
-  // Snap clip ships its own bed-flat part; dovetail key is the legacy default.
-  const fullKey =
-    params.connectorStyle === 'snapClip'
-      ? buildSnapClipForPrint(totalHeight, params.gridUnitMm, params.nozzleSizeMm)
-      : buildDovetailKey(totalHeight, params.gridUnitMm, socketHeightMm(params.lowProfileBase));
-  const seamTrim = params.stackSeamTrimMm ?? 0;
-  let key = fullKey;
-  if (seamTrim > 0) {
-    key = cutAboveZ(fullKey, totalHeight - seamTrim);
-    fullKey.delete();
-  }
+  const key = buildLooseConnector(params);
   try {
     const name = 'connector_key';
     if (format === 'step') {

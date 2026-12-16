@@ -10,6 +10,7 @@
  * This avoids expensive mesh-based volume integration.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   isNestingBase,
@@ -28,7 +29,6 @@ import {
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { baseWallHeight } from './binDimensions';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {
@@ -468,7 +468,7 @@ function computeBinVolume(params: BinParams): number {
  *
  * The prism overstates: the interior corners are rounded and the stacking lip's
  * taper eats the top of the fill. Fitted against generated geometry, never
- * derived from the profile (gotcha #21) — `printEstimates.solidFill.scenario`
+ * derived from the profile — `printEstimates.solidFill.scenario`
  * regenerates 2x2x3u, 2x2x6u and 3x2x4u solid bins, with and without cutouts,
  * and takes `meshVolume`. At this value the worst residual is 0.6%; the raw
  * prism runs 2.4% high. Re-run that test before changing it.
@@ -675,31 +675,4 @@ export interface WallPatternSavings {
   readonly savingsPercent: number;
   readonly patternEstimate: PrintEstimate;
   readonly standardEstimate: PrintEstimate;
-}
-
-/**
- * Compare wall-pattern-enabled vs standard bin to calculate material savings.
- */
-export function calculateWallPatternSavings(
-  params: BinParams,
-  printSettings: PrintSettings = DEFAULT_PRINT_SETTINGS
-): WallPatternSavings {
-  const patternEstimate = estimatePrint(params, printSettings);
-
-  // Compute standard estimate with wall pattern disabled
-  const standardParams: BinParams = {
-    ...params,
-    wallPattern: { enabled: false, pattern: 'honeycomb' },
-  };
-  const standardEstimate = estimatePrint(standardParams, printSettings);
-
-  const savingsPercent =
-    standardEstimate.volumeMm3 > 0
-      ? Math.round(
-          ((standardEstimate.volumeMm3 - patternEstimate.volumeMm3) / standardEstimate.volumeMm3) *
-            100
-        )
-      : 0;
-
-  return { savingsPercent, patternEstimate, standardEstimate };
 }

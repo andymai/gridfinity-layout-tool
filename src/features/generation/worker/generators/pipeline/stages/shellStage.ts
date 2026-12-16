@@ -39,10 +39,12 @@ import { maskHasHoles } from '../../maskPolygon';
 import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../labelTabBuilder';
 import { hasOverhang, overhangKey } from '../../overhang';
 import {
-  buildCompartmentCavityDrawings,
-  buildCompartmentsCacheKey,
   compartmentsAreRectangular,
   hasMultipleCompartments,
+} from '@/shared/utils/compartmentCavities';
+import {
+  buildCompartmentCavityDrawings,
+  buildCompartmentsCacheKey,
 } from '../../compartmentBuilder';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
@@ -193,7 +195,6 @@ export const shellStage: PipelineStage = {
       const integratedLip =
         !activePullTab(params) &&
         dim.hasLip &&
-        !dim.omitLipSolid &&
         !dim.solid &&
         !dim.compartmentsBakedIntoShell &&
         getKernelCapabilities().tessellationModel === 'build-time' &&
@@ -246,7 +247,7 @@ export const shellStage: PipelineStage = {
             dim.overhang
           );
           collectOrigins(floor, FeatureTag.BASE, originToTag);
-          if (!dim.hasLip || dim.omitLipSolid) return floor;
+          if (!dim.hasLip) return floor;
 
           // `includeLip: false` drops the angled support a lip normally hangs
           // BELOW its own base plane (to -LIP_TAPER_WIDTH) to blend into the
@@ -323,7 +324,7 @@ export const shellStage: PipelineStage = {
         );
         collectOrigins(binBody, FeatureTag.BASE, originToTag);
 
-        if (dim.hasLip && !dim.omitLipSolid) {
+        if (dim.hasLip) {
           try {
             const lipBase = scope.register(
               buildTopShape(

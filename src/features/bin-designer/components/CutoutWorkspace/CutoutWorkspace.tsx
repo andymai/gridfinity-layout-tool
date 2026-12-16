@@ -23,7 +23,7 @@ import {
 } from '@/features/bin-designer/store';
 import { unitTag } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { MAX_LID_CUTOUTS, type Cutout } from '@/features/bin-designer/types';
-import { cutoutInterior, cutoutTaperBand } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { useCutoutInteraction } from '../panel/CutoutsSection/useCutoutInteraction';
 import { useSpacingRule } from '../panel/CutoutsSection/useSpacingRule';

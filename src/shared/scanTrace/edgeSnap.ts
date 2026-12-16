@@ -22,6 +22,7 @@
 import { polylineCrosses } from '@/shared/utils/outlineSegments';
 import type { ImageDataLike, Point } from './types';
 import { toLab } from './colorSegment';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface EdgeSnapOptions {
   readonly reach?: number;
@@ -80,16 +81,6 @@ function resample(ring: readonly Point[], spacing: number): Point[] {
     walked += length;
   }
   return out;
-}
-
-function signedArea(ring: readonly Point[]): number {
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
 }
 
 function median(values: number[]): number {

@@ -195,6 +195,7 @@ export {
   registerDialog,
   unregisterDialog,
   isTopmostDialog,
+  layerAboveDialog,
 } from './Dialog';
 export type {
   DialogProps,
@@ -212,9 +213,6 @@ export type {
 // Menu (compound: Menu.Root, Menu.Item, Menu.Divider)
 export { Menu } from './Menu';
 export type { MenuProps, MenuItemProps } from './Menu';
-
-export { ToastContainer } from './Toast';
-export type { ToastContainerProps, ToastData, ToastType } from './Toast';
 
 // Icons
 export {

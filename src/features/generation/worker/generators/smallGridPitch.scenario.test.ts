@@ -22,6 +22,7 @@ import { assertStructurallyValid, boundingBox } from './__kernel-tests__/meshAss
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { generateBin } from './binGenerator';
 import { generateLid } from './lidOrchestrator';
@@ -143,6 +144,38 @@ describe('grid pitch range', () => {
     // footprint floor exists so this never reaches brepjs as a degenerate draw.
     const p: BinParams = { ...params(MIN_PITCH, false), width: 0.5, depth: 1 };
     expect(() => generateBin(p, undefined, true)).toThrow(/at least one cell required/);
+  });
+
+  it('throws for a missing foot on the bins that a layout skips for one, and no others', () => {
+    const builds = (p: BinParams): boolean => {
+      try {
+        return generateBin(p, undefined, true).vertices.length > 0;
+      } catch {
+        return false;
+      }
+    };
+    for (const gridUnitMm of [4, 15, 16]) {
+      for (const width of [0.5, 1, 1.5]) {
+        for (const base of [{}, { halfSockets: true }, { footLatticeX: 'half' }] as const) {
+          const p: BinParams = {
+            ...params(gridUnitMm, false),
+            width,
+            gridUnitMmY: undefined,
+            base: { ...DEFAULT_BIN_PARAMS.base, solid: true, ...base },
+          };
+          expect(builds(p), JSON.stringify({ gridUnitMm, width, base })).toBe(!tooNarrowForFeet(p));
+        }
+      }
+      const strip: BinParams = {
+        ...params(gridUnitMm, false),
+        width: 1.5,
+        depth: 1,
+        gridUnitMmY: undefined,
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+        cellMask: { cols: 3, rows: 2, cells: [0, 0, 1, 0, 0, 1] },
+      };
+      expect(builds(strip), `strip at ${gridUnitMm}`).toBe(!tooNarrowForFeet(strip));
+    }
   });
 
   it('builds a non-square pitch whose axes straddle the old threshold', () => {

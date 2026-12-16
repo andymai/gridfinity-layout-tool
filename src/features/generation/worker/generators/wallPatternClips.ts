@@ -199,7 +199,7 @@ export function applyWallPatternClips(
     if (textClip && textClip.segments.length > 0) {
       tools.push(...buildHandleClipBoxes(textClip));
     }
-    // Sliding-tray rail (gotcha 5): the rail is fused BEFORE the pattern cut,
+    // Sliding-tray rail (README gotcha 5): the rail is fused BEFORE the pattern cut,
     // so without clearing this band the pattern carves it away and the feature
     // silently disappears. Same box shape as a handle/text clip.
     if (slideClip && slideClip.segments.length > 0) {

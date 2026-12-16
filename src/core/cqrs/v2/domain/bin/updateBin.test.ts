@@ -480,6 +480,17 @@ describe('v2 bin.update', () => {
       expect(isOk(result) && result.value.event.payload.changes.cellMask).toEqual(L);
     });
 
+    it('keeps the rest beside a shaped knife block a rectangle when it resizes', () => {
+      const layout = makeLayout({
+        bins: [
+          makeBin('bin_1', { linkedDesignId: designId('d_l'), pairId: 'p_1', pairRole: 'rest' }),
+        ],
+      });
+      const result = link(layout, { width: 2, depth: 2 });
+      expect(isOk(result)).toBe(true);
+      expect(isOk(result) && 'cellMask' in result.value.event.payload.changes).toBe(false);
+    });
+
     it('leaves the shape alone on an update that neither links nor resizes', () => {
       const layout = makeLayout({
         bins: [makeBin('bin_1', { ...shaped, linkedDesignId: designId('d_l') })],

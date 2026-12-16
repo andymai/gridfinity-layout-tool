@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from 'react';
+import { layerAboveDialog } from '@/design-system';
 import { useMenuKeyboardNav } from './useMenuKeyboardNav';
 
 interface UseAnchoredMenuOptions {
@@ -31,7 +36,24 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
     onCloseRef.current?.();
   }, []);
 
-  const onMenuKeyDown = useMenuKeyboardNav({ isOpen, menuRef, onClose: close });
+  const closeToButton = useCallback(() => {
+    menuButtonRef.current?.focus();
+    close();
+  }, [close]);
+
+  const onNavKeyDown = useMenuKeyboardNav({ isOpen, menuRef, onClose: closeToButton });
+  const onMenuKeyDown = useCallback(
+    (e: ReactKeyboardEvent) => {
+      // The menu is outside the modal in the DOM, where the modal's focus trap does not hear Tab.
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        closeToButton();
+        return;
+      }
+      onNavKeyDown(e);
+    },
+    [closeToButton, onNavKeyDown]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,6 +85,7 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
         const openAbove = spaceBelowPx < MIN_SPACE_BELOW_PX;
         setMenuStyle({
           position: 'fixed',
+          zIndex: layerAboveDialog(button),
           right: window.innerWidth - rect.right,
           // Clamps content taller than the available side regardless of cause
           // (a longer-language label set, a deep menu, a short viewport) so the
@@ -82,10 +105,12 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
   const withClose = useCallback(
     (action: () => void) => (e: ReactMouseEvent) => {
       e.stopPropagation();
+      // First, so a field or a dialog that the action opens can take it over.
+      if (isOpen) menuButtonRef.current?.focus();
       action();
       close();
     },
-    [close]
+    [isOpen, close]
   );
 
   return { isOpen, menuStyle, menuButtonRef, menuRef, toggle, close, withClose, onMenuKeyDown };

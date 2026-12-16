@@ -10,11 +10,8 @@
  * ones are intrinsically drawn; bare 1×1 draws are the one case that needs
  * the persisted `drawnUnitCells` marker.
  *
- * Every mutation here rebuilds `cells` and funnels through
- * `normalizeIdsWithRemap`, threading ALL parallel arrays (gotcha #6) and
- * pruning divider overrides whose pair is no longer adjacent — a moved
- * compartment keeps its ID but not its neighbours, and the server validator
- * rejects non-adjacent pairs.
+ * Every mutation here rebuilds `cells` and ends in `rebuild`, so every field
+ * that names a compartment follows it.
  */
 
 import type { CellRect, CompartmentConfig, StashedCompartment } from '../types';
@@ -29,9 +26,12 @@ import {
   getCellsForCompartment,
   getCompartmentBounds,
   getCompartmentReadingOrder,
-  validateDividerOverride,
 } from './compartments';
-import { renumberCompartments } from './compartmentRemap';
+import {
+  renumberCompartments,
+  withoutCompartmentData,
+  withSlot,
+} from '@/shared/utils/compartmentRemap';
 
 export interface DrawResult {
   readonly config: CompartmentConfig;
@@ -180,8 +180,7 @@ function mergeBackgroundRuns(
 }
 
 /**
- * Normalize a rebuilt cells array and thread every parallel structure through
- * the remap, then drop divider overrides whose pair stopped being adjacent.
+ * Renumber a rebuilt cells array, with the leftover regions worked out again.
  * All mutations in this module end here.
  */
 function rebuild(
@@ -191,20 +190,7 @@ function rebuild(
   const merged = config.mergeBackground
     ? mergeBackgroundRuns(config, newCells)
     : { cells: newCells, backgroundIds: [] };
-  const { config: renumbered, remap } = renumberCompartments(
-    config,
-    merged.cells,
-    merged.backgroundIds.length > 0 ? merged.backgroundIds : undefined
-  );
-  let next: CompartmentConfig = renumbered;
-  const overrides = next.dividerOverrides;
-  if (overrides && overrides.length > 0) {
-    const kept = overrides.filter((o) => validateDividerOverride(next, o) === null);
-    if (kept.length !== overrides.length) {
-      next = { ...next, dividerOverrides: kept.length > 0 ? kept : undefined };
-    }
-  }
-  return { config: next, remap };
+  return renumberCompartments(config, merged.cells, merged.backgroundIds);
 }
 
 function addDrawnUnitCell(config: CompartmentConfig, id: number): CompartmentConfig {
@@ -402,36 +388,18 @@ export function duplicateCompartment(
   let next = rebuilt;
   const label = next.compartmentTexts?.[srcId];
   if (label) next = writeText(next, newId, label);
-  const plate = next.labelPlateWidths?.[srcId];
-  if (plate !== null && plate !== undefined) {
-    const widths = (next.labelPlateWidths ?? []).slice();
-    while (widths.length <= newId) widths.push(null);
-    widths[newId] = plate;
-    next = { ...next, labelPlateWidths: widths };
-  }
-  const icon = next.labelIcons?.[srcId];
-  if (icon !== null && icon !== undefined) {
-    const icons = (next.labelIcons ?? []).slice();
-    while (icons.length <= newId) icons.push(null);
-    icons[newId] = icon;
-    next = { ...next, labelIcons: icons };
-  }
-  // Colour rides along like the other decorations — a duplicate that comes
-  // out unpainted makes the user re-pick the swatch per copy.
-  const color = next.compartmentColors?.[srcId];
-  if (color !== null && color !== undefined) {
-    const colors = (next.compartmentColors ?? []).slice();
-    while (colors.length <= newId) colors.push(null);
-    colors[newId] = color;
-    next = { ...next, compartmentColors: colors };
-    const scope = next.compartmentColorScopes?.[srcId];
-    if (scope !== null && scope !== undefined) {
-      const scopes = (next.compartmentColorScopes ?? []).slice();
-      while (scopes.length <= newId) scopes.push(null);
-      scopes[newId] = scope;
-      next = { ...next, compartmentColorScopes: scopes };
-    }
-  }
+  const copy = <T>(slots: readonly (T | null)[]): (T | null)[] | undefined =>
+    withSlot(slots, newId, slots[srcId] ?? null);
+  next = {
+    ...next,
+    ...(next.labelPlateWidths && { labelPlateWidths: copy(next.labelPlateWidths) }),
+    ...(next.labelIcons && { labelIcons: copy(next.labelIcons) }),
+    ...(next.compartmentColors && { compartmentColors: copy(next.compartmentColors) }),
+    ...(next.compartmentColorScopes && {
+      compartmentColorScopes: copy(next.compartmentColorScopes),
+    }),
+    ...(next.floorRaises && { floorRaises: copy(next.floorRaises) }),
+  };
   return { config: next, id: newId };
 }
 
@@ -651,29 +619,12 @@ export function resizeGridPreservingCompartments(
 }
 
 /**
- * Clear every drawn compartment back to background grid. Labels, plate
- * decoration, colours and divider overrides go with them; the stash is
- * untouched. Every per-compartment array must be dropped here (gotcha 6's
- * grid-reset half): the rebuilt grid regenerates ids from scratch, so a kept
- * entry paints or captions an unrelated cell.
+ * Clear every drawn compartment back to background grid, with everything that
+ * was said about it. The stash is untouched.
  */
 export function clearDrawnCompartments(config: CompartmentConfig): CompartmentConfig {
-  const cells: number[] = [];
-  for (let i = 0; i < config.cols * config.rows; i++) {
-    cells.push(i);
-  }
-  const {
-    compartmentTexts: _texts,
-    labelPlateWidths: _widths,
-    labelIcons: _icons,
-    dividerOverrides: _overrides,
-    drawnUnitCells: _drawn,
-    compartmentColors: _colors,
-    compartmentColorScopes: _scopes,
-    backgroundIds: _background,
-    ...keep
-  } = config;
+  const cells = Array.from({ length: config.cols * config.rows }, (_, i) => i);
   // Through the funnel so an empty grid in `mergeBackground` mode comes out as
   // the one pocket it should be, not the field of cells it was built as.
-  return rebuild({ ...keep, cells }, cells).config;
+  return rebuild({ ...withoutCompartmentData(config), cells }, cells).config;
 }

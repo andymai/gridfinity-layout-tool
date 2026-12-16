@@ -8,7 +8,7 @@ import type {
 } from '@/features/bin-designer/types';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { LidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
-import type { TaperBandSides } from '@/features/bin-designer/utils/binDimensions';
+import type { TaperBandSides } from '@/shared/utils/binDimensions';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { ResizeHandle, InteractionMode, PreviewMap } from '../useCutoutInteraction';
 import type { SegmentHoverInfo } from '../handlers';

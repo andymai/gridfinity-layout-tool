@@ -6,21 +6,19 @@
  * tests that assert specific failure types.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutLastEntity, layoutInvalidOperation } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import type { Category } from '@/core/types';
 import { categoryId as toCategoryId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ id: z.string().min(1) });
+import { categoryDeleteSchema } from '@/core/cqrs/validation/schemas';
 
 export const deleteCategory = defineCommand({
   type: 'category.delete',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: categoryDeleteSchema,
   emitted: 'category.deleted',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

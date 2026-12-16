@@ -3,32 +3,37 @@
  * A split piece must be the same shape as the region of the unsplit bin it
  * came from.
  *
- * Split bins leave the lip solid out of the body and fuse a separately-built
- * one onto each piece, to dodge an OCCT crash at the lip-wall junction. Two
- * families of defect come out of that, and both are asserted here as a delta
- * against the same bin unsplit, because a scenario snapshot is a triangle
- * count and every shape involved has a plausible one.
+ * Asserted as a delta against the same bin unsplit, because a scenario snapshot
+ * is a triangle count and every shape involved has a plausible one.
  *
- * 1. The body was told the bin had NO lip (`base.stackingLip` cleared rather
- *    than `omitLipSolid` set), so every feature anchored to the rim moved: the
- *    interior ceiling rose by `LIP_SMALL_TAPER`, and a scoop lost the inward
- *    offset that keeps its exit flush with the lip's inner face.
- * 2. Anything that cuts the wall has to be handed to the separately-built lip
- *    too, or material fused on after the cut fills the opening back in. Wall
- *    cutouts and divider slots were; wall patterns were not.
- *
- * The probes differ because the defects live in different places. A rim-anchored
- * feature moves the top surface over the cavity; a plugged pattern element is a
- * hole inside the wall's own thickness, which a ray over the cavity never
- * touches.
+ * The probes differ because the features do. A rim-anchored one moves the top
+ * surface over the cavity; a wall pattern is a hole inside the wall's own
+ * thickness, which a ray over the cavity never touches.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
+import { DEFAULT_LID_HINGE_CONFIG, DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
 import type { BinParams, SplitConnectorConfig } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
-import { initBrepjs, getGenerateBin, getGenerateSplitPreview } from './__kernel-tests__/wasmInit';
-import { columnCrossings } from './__kernel-tests__/meshAssertions';
+import { isOk } from '@/core/result';
+import { parseSTLBinary } from '@/shared/generation/stlParser';
+import {
+  getExportSplitBin,
+  getGenerateBin,
+  getGenerateSplitPreview,
+  initBrepjs,
+} from './__kernel-tests__/wasmInit';
+
+import { columnCrossings, meshVolume } from './__kernel-tests__/meshAssertions';
+import { buildParams } from './__kernel-tests__/scenarioTypes';
+import { cradle } from './scenarios/cradle';
+import { knifeBlock } from './scenarios/knifeBlock';
+import { slideTray } from './scenarios/slideTray';
+import { spacer } from './scenarios/spacer';
+import { wallLabelSlots } from './scenarios/wallLabelSlots';
+import { SEAM_GAP } from './splitBinBuilder';
+import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from './utils/tolerances';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -168,14 +173,10 @@ function bodySurfaces(mesh: MeshData, x: number, y: number): number[] {
 describe('rim-anchored features sit where the unsplit bin puts them', () => {
   const CASES: ReadonlyArray<{ readonly name: string; readonly params: BinParams }> = [
     {
-      // Was 2.40mm low: `computeLipOffset` returns 0 without a lip, so the ramp
-      // started at the wall's inner face instead of the lip's.
       name: 'scoop ramp',
       params: { ...BASE, scoop: { ...BASE.scoop, enabled: true } },
     },
     {
-      // Was 0.70mm proud: the shelf hangs from `interiorHeight`, which is
-      // `wallHeight - LIP_SMALL_TAPER` only on a bin that knows it has a lip.
       name: 'label shelf',
       params: { ...BASE, label: { ...BASE.label, enabled: true } },
     },
@@ -206,7 +207,7 @@ describe('rim-anchored features sit where the unsplit bin puts them', () => {
   );
 });
 
-describe('a wall pattern is not plugged by the lip fused on after it', () => {
+describe('a wall pattern is open through the lip', () => {
   // Bold enough that the top row of stamps reaches above
   // `wallHeight - LIP_TAPER_WIDTH`, which is where the lip's
   // angled support reaches DOWN to. At the default scale the row stops short and
@@ -244,7 +245,7 @@ describe('a wall pattern is not plugged by the lip fused on after it', () => {
   }, 120000);
 });
 
-describe('an open-side channel is not sealed by the lip fused on after it', () => {
+describe('an open-side channel is open through the lip', () => {
   // A solid 3x4 with a pocket that leaves through the +X wall, split along
   // Y=0 so the channel lands on one piece's freshly built lip.
   const params: BinParams = {
@@ -289,4 +290,145 @@ describe('an open-side channel is not sealed by the lip fused on after it', () =
     expect(result.sampled).toBeGreaterThan(20);
     expect(result.worst, `worst column at ${result.worstAt}`).toBeLessThanOrEqual(RIM_TOLERANCE);
   }, 120000);
+});
+
+const withLid = (lid: Partial<BinParams['lid']>): BinParams => ({
+  ...BASE,
+  lid: { ...BASE.lid, enabled: true, ...lid },
+});
+
+const LID_CASES: ReadonlyArray<{ readonly name: string; readonly params: BinParams }> = [
+  {
+    name: 'hinge knuckles and their pockets',
+    params: withLid({ attachment: 'hinge', hinge: DEFAULT_LID_HINGE_CONFIG }),
+  },
+  {
+    name: 'grip dip',
+    params: withLid({
+      grip: {
+        ...BASE.lid.grip,
+        mode: 'scallop',
+        binDip: true,
+        sides: { front: true, back: true, left: false, right: false },
+      },
+    }),
+  },
+  {
+    name: 'sliding lid finger catch',
+    params: withLid({
+      attachment: 'slide',
+      relieveInterior: true,
+      slide: { ...DEFAULT_LID_SLIDE_CONFIG, pull: 'catch' },
+    }),
+  },
+];
+
+describe("a lid's half of the rim survives the split", () => {
+  it.each(LID_CASES)(
+    '$name',
+    ({ params }) => {
+      const whole = getGenerateBin()(params, undefined, true);
+      const plain = getGenerateBin()(BASE, undefined, true);
+      const split = getGenerateSplitPreview()(params, [], [0], NO_CONNECTORS);
+      expect(split.pieces).toHaveLength(2);
+
+      const halfW = (params.width * GRID_UNIT - 0.5) / 2;
+      const halfD = (params.depth * GRID_UNIT - 0.5) / 2;
+      const points: Array<readonly [number, number]> = [];
+      for (const inset of [0.4, 1, 2.2, 3]) {
+        for (let x = -halfW + 6; x <= halfW - 6; x += 0.7) {
+          points.push([x, -halfD + inset] as const, [x, halfD - inset] as const);
+        }
+        for (let y = -halfD + 6; y <= halfD - 6; y += 0.7) {
+          if (Math.abs(y) < 4) continue;
+          points.push([-halfW + inset, y] as const, [halfW - inset, y] as const);
+        }
+      }
+
+      const lidShape = points.filter(
+        ([x, y]) => Math.abs(topSurface(whole, x, y)[0] - topSurface(plain, x, y)[0]) > 1
+      );
+      expect(lidShape.length).toBeGreaterThan(20);
+
+      const result = sweep(whole, pieceFrames(split.pieces, params), points, topSurface);
+      expect(result.sampled).toBeGreaterThan(1000);
+      expect(result.worst, `worst column at ${result.worstAt}`).toBeLessThanOrEqual(RIM_TOLERANCE);
+    },
+    120000
+  );
+});
+
+function stlMesh(data: ArrayBuffer): MeshData {
+  const parsed = parseSTLBinary(data);
+  if (!isOk(parsed)) throw new Error('STL parse failed');
+  const { vertices, normals } = parsed.value;
+  return {
+    vertices,
+    normals,
+    indices: Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i),
+    edgeVertices: new Float32Array(),
+    triangleCount: vertices.length / 9,
+  };
+}
+
+describe('the pieces add up to the whole bin', () => {
+  // Holds only with both sides meshed at export tolerance: the preview facets curves more coarsely.
+  const TOLERANCE_MM3 = 1;
+
+  /** Area of the face that the cut left on one side of a piece (mm²). */
+  function cutFaceArea({ vertices, indices }: MeshData, axis: 0 | 1, side: 'min' | 'max'): number {
+    const other = axis === 0 ? 1 : 0;
+    let plane = side === 'min' ? Infinity : -Infinity;
+    for (let i = axis; i < vertices.length; i += 3) plane = Math[side](plane, vertices[i]);
+    let area = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+      if ([a, b, c].some((v) => Math.abs(vertices[v + axis] - plane) > 1e-3)) continue;
+      const [u1, v1] = [
+        vertices[b + other] - vertices[a + other],
+        vertices[b + 2] - vertices[a + 2],
+      ];
+      const [u2, v2] = [
+        vertices[c + other] - vertices[a + other],
+        vertices[c + 2] - vertices[a + 2],
+      ];
+      area += Math.abs(u1 * v2 - u2 * v1) / 2;
+    }
+    return area;
+  }
+
+  const CASES = [
+    ...[...spacer, ...cradle, ...wallLabelSlots, ...slideTray, ...knifeBlock].map((scenario) => ({
+      name: `${scenario.category}: ${scenario.name}`,
+      params: buildParams(scenario.params),
+      timeout: scenario.timeout,
+    })),
+    ...LID_CASES.map(({ name, params }) => ({ name: `lid: ${name}`, params, timeout: undefined })),
+  ].filter(({ params }) => params.base.stackingLip);
+
+  for (const { name, params, timeout } of CASES) {
+    it(
+      name,
+      async () => {
+        const axis = params.width >= 2 ? 0 : 1;
+        const whole = meshVolume(getGenerateBin()(params, undefined, true));
+        const cut = await getExportSplitBin()(
+          params,
+          axis === 0 ? [5] : [],
+          axis === 0 ? [] : [5],
+          EXPORT_TOLERANCE,
+          EXPORT_ANGULAR_TOLERANCE_RAD,
+          NO_CONNECTORS
+        );
+        expect(cut.pieces).toHaveLength(2);
+        const pieces = cut.pieces.map(({ data }) => stlMesh(data));
+        const split = meshVolume(pieces[0]) + meshVolume(pieces[1]);
+        const faces = [cutFaceArea(pieces[0], axis, 'max'), cutFaceArea(pieces[1], axis, 'min')];
+        const seam = (SEAM_GAP * (faces[0] + faces[1])) / 2;
+        expect(seam).toBeGreaterThan(0);
+        expect(Math.abs(whole - split - seam)).toBeLessThan(TOLERANCE_MM3);
+      },
+      2 * (timeout ?? 60_000)
+    );
+  }
 });

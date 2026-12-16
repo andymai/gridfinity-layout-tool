@@ -14,17 +14,16 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
-import type { BinParams, DividerOverride, LidCompatibilitySide } from '@/shared/types/bin';
-// Imported from their own modules rather than the `@/shared/types/bin` barrel,
-// which re-exports `lidCompatibility` — the one consumer that has to import
-// this file. Type-only imports above are erased and carry no such edge.
+import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import {
   buildOverrideLookup,
   dividerFootDrift,
   findPairAwareRuns,
   overrideKey,
-} from '@/features/bin-designer/utils/compartments';
+} from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { clickRailZBandAboveFloor, labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import type { WallSpanBlock } from '@/shared/utils/labelTabPlan';
@@ -72,7 +71,7 @@ function crossingHalfSpan(thickness: number, segLen: number, drift: number): num
  *
  * Returns nothing when the bin builds no divider walls at all: a polygon mask
  * (compartments are gated off), a solid or slotted style, a single compartment,
- * or cells too small for `buildCompartmentWallsInScope`'s viability guard. A
+ * or a grid that {@link compartmentsCanBeBuilt} refuses. A
  * block that no divider backs would cost a rail for nothing.
  */
 export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[] {
@@ -90,10 +89,7 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
   if (!dims) return [];
   const { innerW, innerD, interiorHeight, collarHeight } = dims;
 
-  // Same heuristic `buildCompartmentWallsInScope` and `compartmentCavitiesAreViable`
-  // bail on, so a grid too fine to produce walls produces no blocks either.
-  if ((innerW - (cols - 1) * thickness) / cols < thickness * 2) return [];
-  if ((innerD - (rows - 1) * thickness) / rows < thickness * 2) return [];
+  if (!compartmentsCanBeBuilt(params, dims)) return [];
 
   // A divider stands on the floor, so only its top can reach the band. An
   // explicit `dividerHeight` that ends below the rail fouls nothing, and a tall

@@ -27,12 +27,9 @@ import {
 import type { CommunityDesignRecord } from '../_lib/communityStore.js';
 import type { SessionRecord } from '../_lib/session.js';
 import {
-  communityAuthorKey,
-  communityChildrenKey,
   communityDenylistKey,
   communityDesignKey,
   communityExportedKey,
-  communityLikedKey,
   communityLikesKey,
   communityModeratedContentKey,
   communityOpenedKey,
@@ -56,7 +53,7 @@ const mocks = vi.hoisted(() => ({
   readCommunityDesignBlob: vi.fn(),
   writeCommunityDesignBlob: vi.fn(),
   writeCommunityCard: vi.fn(),
-  removeFromCommunityIndexes: vi.fn(),
+  removeCommunityDesignState: vi.fn(),
   deleteCommunityDesignBlob: vi.fn(),
   setCommunityDesignStatus: vi.fn(),
   toggleCommunityLike: vi.fn(),
@@ -117,6 +114,10 @@ vi.mock('../_lib/communityQuota.js', () => ({
 const printStoreMocks = vi.hoisted(() => ({ readCommunityPrints: vi.fn() }));
 vi.mock('../_lib/communityPrintStore.js', () => printStoreMocks);
 
+vi.mock('../_lib/communityRemoval.js', () => ({
+  removeCommunityDesignState: mocks.removeCommunityDesignState,
+}));
+
 vi.mock('../_lib/communityStore.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
@@ -124,7 +125,6 @@ vi.mock('../_lib/communityStore.js', async (importOriginal) => {
     readCommunityDesignBlob: mocks.readCommunityDesignBlob,
     writeCommunityDesignBlob: mocks.writeCommunityDesignBlob,
     writeCommunityCard: mocks.writeCommunityCard,
-    removeFromCommunityIndexes: mocks.removeFromCommunityIndexes,
     deleteCommunityDesignBlob: mocks.deleteCommunityDesignBlob,
     setCommunityDesignStatus: mocks.setCommunityDesignStatus,
     toggleCommunityLike: mocks.toggleCommunityLike,
@@ -198,7 +198,9 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline } {
     exec: vi.fn(async () => Array.from({ length: queuedOps }, () => [null, 1] as [null, unknown])),
   };
   const redis: FakeRedis = {
-    sismember: vi.fn(async (key: string) => (key === communityDenylistKey() ? 0 : 1)),
+    sismember: vi.fn(async (key: string) =>
+      key === communityDenylistKey() || key === communityModeratedContentKey() ? 0 : 1
+    ),
     // Supporter-badge lookup: nobody badged by default, so the detail response
     // stays the same shape every existing assertion was written against.
     smismember: vi.fn(async (_key: string, ...members: string[]) => members.map(() => 0)),
@@ -316,7 +318,7 @@ describe('community/[id]', () => {
     mocks.readCommunityDesignBlob.mockResolvedValue(designRecord());
     mocks.writeCommunityDesignBlob.mockResolvedValue('https://blob.example/design.json');
     mocks.writeCommunityCard.mockResolvedValue(undefined);
-    mocks.removeFromCommunityIndexes.mockResolvedValue(undefined);
+    mocks.removeCommunityDesignState.mockResolvedValue(undefined);
     mocks.deleteCommunityDesignBlob.mockResolvedValue(undefined);
     mocks.put.mockImplementation((path: unknown) =>
       Promise.resolve({ url: `https://blob.example/${String(path)}` })
@@ -714,6 +716,17 @@ describe('community/[id]', () => {
       expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
     });
 
+    it('refuses an edit into content that moderation took down', async () => {
+      redis.sismember.mockImplementation((key: unknown) =>
+        key === communityPublishedKey(USER_ID) || key === communityModeratedContentKey() ? 1 : 0
+      );
+      const res = await handle('PUT', { body: publishPayload() });
+      expect(res._status).toBe(403);
+      expect((res._body as { error: string }).error).not.toMatch(/hidden|report|moderat/i);
+      expect(mocks.put).not.toHaveBeenCalled();
+      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+    });
+
     it('consumes the manage budget, not the publish budget, and never consults quota', async () => {
       const res = await handle('PUT', { body: publishPayload() });
       expect(res._status).toBe(200);
@@ -916,7 +929,6 @@ describe('community/[id]', () => {
         },
       });
       mocks.readCommunityDesignBlob.mockResolvedValue(record);
-      redis.smembers.mockResolvedValue(['liker-1', 'liker-2']);
 
       const res = await handle('DELETE');
       expect(res._status).toBe(200);
@@ -924,20 +936,12 @@ describe('community/[id]', () => {
 
       expect(mocks.del).toHaveBeenCalledWith([...record.thumbnails, record.meshUrl]);
       expect(mocks.deleteCommunityDesignBlob).toHaveBeenCalledWith(VALID_ID);
-      expect(mocks.removeFromCommunityIndexes).toHaveBeenCalledWith(redis, VALID_ID);
-      expect(pipeline.del).toHaveBeenCalledWith(
-        communityDesignKey(VALID_ID),
-        communityLikesKey(VALID_ID),
-        communityReportsKey(VALID_ID),
-        communityReportReasonKey(VALID_ID),
-        communityChildrenKey(VALID_ID)
+      expect(mocks.removeCommunityDesignState).toHaveBeenCalledWith(
+        redis,
+        VALID_ID,
+        record,
+        USER_ID
       );
-      const sremCalls = pipeline.srem.mock.calls;
-      expect(sremCalls).toContainEqual([communityAuthorKey('author-public-id'), VALID_ID]);
-      expect(sremCalls).toContainEqual([communityPublishedKey(USER_ID), VALID_ID]);
-      expect(sremCalls).toContainEqual([communityChildrenKey(PARENT_ID), VALID_ID]);
-      expect(sremCalls).toContainEqual([communityLikedKey('liker-1'), VALID_ID]);
-      expect(sremCalls).toContainEqual([communityLikedKey('liker-2'), VALID_ID]);
     });
 
     it('rejects a caller whose published set does not contain the id', async () => {
@@ -946,7 +950,7 @@ describe('community/[id]', () => {
       expect(res._status).toBe(404);
       expect(mocks.del).not.toHaveBeenCalled();
       expect(mocks.deleteCommunityDesignBlob).not.toHaveBeenCalled();
-      expect(pipeline.exec).not.toHaveBeenCalled();
+      expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
     });
 
     it('admin token purges without a session and without a published-set entry', async () => {
@@ -955,8 +959,12 @@ describe('community/[id]', () => {
       expect(res._status).toBe(200);
       expect(mocks.requireSession).not.toHaveBeenCalled();
       expect(mocks.deleteCommunityDesignBlob).toHaveBeenCalledWith(VALID_ID);
-      const sremKeys = pipeline.srem.mock.calls.map((call) => call[0] as string);
-      expect(sremKeys.some((key) => key.startsWith('community:published:'))).toBe(false);
+      expect(mocks.removeCommunityDesignState).toHaveBeenCalledWith(
+        redis,
+        VALID_ID,
+        expect.objectContaining({ id: VALID_ID }),
+        null
+      );
     });
 
     it('rejects a wrong admin token without deleting anything', async () => {
@@ -966,15 +974,14 @@ describe('community/[id]', () => {
       expect(mocks.requireSession).not.toHaveBeenCalled();
       expect(mocks.del).not.toHaveBeenCalled();
       expect(mocks.deleteCommunityDesignBlob).not.toHaveBeenCalled();
-      expect(pipeline.exec).not.toHaveBeenCalled();
+      expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
     });
 
     it('falls back to owner authorization when COMMUNITY_ADMIN_TOKEN is unset', async () => {
       const res = await handle('DELETE', { headers: { 'x-admin-token': 'anything' } });
       expect(res._status).toBe(200);
       expect(mocks.requireSession).toHaveBeenCalledTimes(1);
-      const sremCalls = pipeline.srem.mock.calls;
-      expect(sremCalls).toContainEqual([communityPublishedKey(USER_ID), VALID_ID]);
+      expect(mocks.removeCommunityDesignState.mock.lastCall?.[3]).toBe(USER_ID);
     });
 
     it('uses owner authorization when the admin token is configured but no header is sent', async () => {
@@ -982,8 +989,7 @@ describe('community/[id]', () => {
       const res = await handle('DELETE');
       expect(res._status).toBe(200);
       expect(mocks.requireSession).toHaveBeenCalledTimes(1);
-      const sremCalls = pipeline.srem.mock.calls;
-      expect(sremCalls).toContainEqual([communityPublishedKey(USER_ID), VALID_ID]);
+      expect(mocks.removeCommunityDesignState.mock.lastCall?.[3]).toBe(USER_ID);
     });
 
     it('rate limits owner deletes on the manage budget, not the publish budget', async () => {
@@ -1013,7 +1019,7 @@ describe('community/[id]', () => {
       redis.hgetall.mockResolvedValue({});
       const res = await handle('DELETE');
       expect(res._status).toBe(404);
-      expect(pipeline.exec).not.toHaveBeenCalled();
+      expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
     });
 
     it('finishes cleaning Redis state when only the card hash remains', async () => {
@@ -1023,24 +1029,7 @@ describe('community/[id]', () => {
       expect(res._status).toBe(200);
       expect(mocks.del).not.toHaveBeenCalled();
       expect(mocks.deleteCommunityDesignBlob).not.toHaveBeenCalled();
-      const sremCalls = pipeline.srem.mock.calls;
-      expect(sremCalls).toContainEqual([communityAuthorKey('author-public-id'), VALID_ID]);
-      expect(sremCalls).toContainEqual([communityPublishedKey(USER_ID), VALID_ID]);
-    });
-
-    it('removes the child from its parent children set on a card-hash-only retry', async () => {
-      mocks.readCommunityDesignBlob.mockResolvedValue(null);
-      redis.hgetall.mockResolvedValue({
-        id: VALID_ID,
-        authorPublicId: 'author-public-id',
-        parentId: 'parentabc123',
-      });
-      const res = await handle('DELETE');
-      expect(res._status).toBe(200);
-      expect(pipeline.srem.mock.calls).toContainEqual([
-        communityChildrenKey('parentabc123'),
-        VALID_ID,
-      ]);
+      expect(mocks.removeCommunityDesignState).toHaveBeenCalledWith(redis, VALID_ID, null, USER_ID);
     });
 
     it('rejects an owner unpublish of a moderated (hidden) design (A2)', async () => {
@@ -1052,7 +1041,7 @@ describe('community/[id]', () => {
       expect((res._body as { code: string }).code).toBe('UNDER_REVIEW');
       expect(mocks.del).not.toHaveBeenCalled();
       expect(mocks.deleteCommunityDesignBlob).not.toHaveBeenCalled();
-      expect(pipeline.exec).not.toHaveBeenCalled();
+      expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
     });
 
     it('lets an admin purge a hidden design despite the owner gate (A2)', async () => {
@@ -1063,35 +1052,6 @@ describe('community/[id]', () => {
       const res = await handle('DELETE', { headers: { 'x-admin-token': 'admin-secret' } });
       expect(res._status).toBe(200);
       expect(mocks.deleteCommunityDesignBlob).toHaveBeenCalledWith(VALID_ID);
-    });
-
-    it("clears each reporter's reverse reported set before deleting the reports set (A15)", async () => {
-      redis.smembers.mockImplementation((key: string) =>
-        key === communityReportsKey(VALID_ID) ? ['reporter-1', 'reporter-2'] : []
-      );
-      const res = await handle('DELETE');
-      expect(res._status).toBe(200);
-      const sremCalls = pipeline.srem.mock.calls;
-      expect(sremCalls).toContainEqual([communityReportedKey('reporter-1'), VALID_ID]);
-      expect(sremCalls).toContainEqual([communityReportedKey('reporter-2'), VALID_ID]);
-    });
-
-    it('returns remix credit to the parent and root when a remix is deleted (A1)', async () => {
-      mocks.readCommunityDesignBlob.mockResolvedValue(
-        designRecord({
-          lineage: {
-            parentId: PARENT_ID,
-            rootId: 'RootDesign01',
-            parentName: 'P',
-            parentAuthorName: 'PA',
-            rootAuthorName: 'RA',
-          },
-        })
-      );
-      const res = await handle('DELETE');
-      expect(res._status).toBe(200);
-      expect(redis.hincrby).toHaveBeenCalledWith(communityDesignKey(PARENT_ID), 'remixes', -1);
-      expect(redis.hincrby).toHaveBeenCalledWith(communityDesignKey('RootDesign01'), 'remixes', -1);
     });
   });
 
@@ -1337,7 +1297,7 @@ describe('community/[id]', () => {
         withSessionRejected();
         const res = await handle('POST', { body: reportBody });
         expect(res._status).toBe(401);
-        expect(pipeline.exec).not.toHaveBeenCalled();
+        expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
       });
 
       it('rejects an unknown reason before touching Redis', async () => {
@@ -1353,14 +1313,14 @@ describe('community/[id]', () => {
         });
         expect(res._status).toBe(400);
         expect((res._body as { code: string }).code).toBe('CONTENT_BLOCKED');
-        expect(pipeline.exec).not.toHaveBeenCalled();
+        expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
       });
 
       it('404s a report on a non-live design', async () => {
         redis.hget.mockResolvedValue('removed');
         const res = await handle('POST', { body: reportBody });
         expect(res._status).toBe(404);
-        expect(pipeline.exec).not.toHaveBeenCalled();
+        expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
       });
 
       it('records the report in both the design set and the reverse index', async () => {
@@ -1469,7 +1429,7 @@ describe('community/[id]', () => {
         const res = await handle('POST', { body: reportBody });
         expect(res._status).toBe(403);
         expect((res._body as { code: string }).code).toBe('UNAUTHORIZED');
-        expect(pipeline.exec).not.toHaveBeenCalled();
+        expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
       });
     });
 

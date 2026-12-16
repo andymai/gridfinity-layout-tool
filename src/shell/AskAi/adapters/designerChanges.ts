@@ -44,7 +44,7 @@ import { getEnglishText } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
-import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
+import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameSettings } from '@/agent/changes/settingsPatch';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import * as Pockets from './designPockets';

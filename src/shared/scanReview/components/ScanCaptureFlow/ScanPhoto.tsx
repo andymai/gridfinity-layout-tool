@@ -90,7 +90,7 @@ export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoP
         <ServerTraceLayer width={image.width} height={image.height} state={sharpen} />
         {trace?.redrawing && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface/40">
-            <Spinner size="sm" />
+            <Spinner size="sm" label={t('common.loading')} />
           </div>
         )}
       </div>

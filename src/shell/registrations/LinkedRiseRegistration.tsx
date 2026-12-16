@@ -6,6 +6,7 @@ import { registerLinkedSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGri
 import type { LinkedSplitGrid } from '@/shared/utils/splitFootCells';
 import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer';
 import type { CustomBinRef } from '@/features/bin-designer';
+import { isRebuiltInLayout, linkedRiseMm } from '@/shared/utils/linkedRise';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Bin, DesignId } from '@/core/types';
 
@@ -56,20 +57,14 @@ registerLinkedExcessResolver(
   (bin: Bin): number => {
     if (bin.linkedDesignId === undefined) return 0;
     const ref = refs().get(bin.linkedDesignId);
-    if (ref?.assembledRiseMm === undefined) return 0;
     const { layout } = useLayoutStore.getState();
-    // Only a parametric bin is rebuilt on the layout's foot; an assembly or an
-    // imported mesh keeps the stock one.
-    const isBin = ref.kind === undefined || ref.kind === 'bin';
-    const low = layout.lowProfileBase === true && isBin;
+    const riseMm = ref && linkedRiseMm(ref, layout);
+    if (ref === undefined || riseMm === undefined) return 0;
     return linkedStackExcessUnits(
       bin.height,
       layout.heightUnitMm,
-      {
-        riseMm: ref.assembledRiseMm - (low ? (ref.lowProfileRiseDeltaMm ?? 0) : 0),
-        hasLip: ref.hasLip,
-      },
-      stackJunctionMm(low)
+      { riseMm, hasLip: ref.hasLip },
+      stackJunctionMm(layout.lowProfileBase === true && isRebuiltInLayout(ref))
     );
   },
   (): unknown => {

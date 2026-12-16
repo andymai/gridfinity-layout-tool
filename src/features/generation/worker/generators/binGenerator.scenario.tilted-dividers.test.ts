@@ -126,8 +126,8 @@ describe('tilted dividers through full pipeline', () => {
   // across-run component of the drift sheared the foot off its run and left it
   // short of a wall, a wedge that poked past the compartment. Built from the
   // isolated divider walls so the check reads the divider's own foot,
-  // not the bin body around it. (dividerRake.test.ts proves thickness and exact
-  // placement under the profile kernel harness; this is the CI-gated tripwire.)
+  // not the bin body around it. (dividerRake.kernel.test.ts proves thickness and exact
+  // placement.)
   it('compound angle + lean divider keeps its foot spanning the full run', async () => {
     const { mesh } = await import('brepjs');
     const { buildCompartmentWalls } = await import('./compartmentBuilder');

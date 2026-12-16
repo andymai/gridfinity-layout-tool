@@ -91,6 +91,14 @@ describe('dividerRailBlocks', () => {
     });
   });
 
+  it('blocks the divider between wide compartments of cells too narrow for a wall', () => {
+    const cells = [0, 0, 0, 0, 1, 1, 1, 1];
+    const small = { width: 1, depth: 1 };
+    const blocks = dividerRailBlocks(bin({ cols: 8, rows: 1, thickness: 3, cells }, small));
+    expect(blocks).toEqual(dividerRailBlocks(bin({ ...TWO_COLUMNS, thickness: 3 }, small)));
+    expect(blocks).not.toEqual([]);
+  });
+
   describe('the divider has to reach the band', () => {
     it('an explicit dividerHeight below it costs no rail', () => {
       expect(dividerRailBlocks(bin({ ...TWO_COLUMNS, dividerHeight: 12 }))).toEqual([]);

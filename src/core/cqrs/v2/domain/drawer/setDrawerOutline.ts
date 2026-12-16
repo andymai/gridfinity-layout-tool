@@ -9,7 +9,6 @@
  * staging) so `apply()` and replay stay deterministic.
  */
 
-import * as z from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
 import type { BinId, DrawerOutline } from '@/core/types';
@@ -22,12 +21,8 @@ import {
   validateOutline,
 } from '@/shared/utils/drawerOutline';
 import { defineCommand } from '../../defineCommand';
+import { drawerSetOutlineSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from './displacement';
-import { drawerOutlineSchema } from '../../../validation/outlineSchema';
-
-const payloadSchema = z.object({
-  outline: drawerOutlineSchema.nullable(),
-});
 
 /** True when the outline traces the full rectangle (every segment straight
  * and hugging a boundary line) — stored as "no outline". */
@@ -52,7 +47,7 @@ export const setDrawerOutline = defineCommand({
   type: 'drawer.setOutline',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: drawerSetOutlineSchema,
   emitted: 'drawer.outlineSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

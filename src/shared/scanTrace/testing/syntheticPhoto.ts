@@ -10,6 +10,7 @@
  */
 
 import type { ImageDataLike, Point } from '../types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 export type Rgb = readonly [number, number, number];
 
@@ -46,16 +47,6 @@ const toSrgb = (light: number): number => {
   return 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 };
 
-function insidePolygon(x: number, y: number, poly: readonly Point[]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
-  }
-  return hit;
-}
-
 /** Share of each pixel that `poly` covers. A pixel is the unit square centred on its coordinate. */
 function coverage(poly: readonly Point[], width: number, height: number): Float32Array {
   const out = new Float32Array(width * height);
@@ -70,7 +61,12 @@ function coverage(poly: readonly Point[], width: number, height: number): Float3
       let hits = 0;
       for (let sy = 0; sy < SUPER; sy++) {
         for (let sx = 0; sx < SUPER; sx++) {
-          if (insidePolygon(x - 0.5 + (sx + 0.5) / SUPER, y - 0.5 + (sy + 0.5) / SUPER, poly)) {
+          if (
+            pointInPolygon(
+              { x: x - 0.5 + (sx + 0.5) / SUPER, y: y - 0.5 + (sy + 0.5) / SUPER },
+              poly
+            )
+          ) {
             hits++;
           }
         }
@@ -157,7 +153,7 @@ export function signedDistance(p: Point, poly: readonly Point[]): number {
   for (let i = 0; i < poly.length; i++) {
     least = Math.min(least, toSegment(p, poly[i], poly[(i + 1) % poly.length]));
   }
-  return insidePolygon(p.x, p.y, poly) ? -least : least;
+  return pointInPolygon(p, poly) ? -least : least;
 }
 
 /** Points along a closed polygon, about `step` apart. */

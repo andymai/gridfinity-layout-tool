@@ -39,7 +39,7 @@ ALLOWED_CROSS_FEATURE=(
 VIOLATIONS_FOUND=0
 
 # Get files to check
-# See check-union-exhaustiveness.sh: `pnpm run <script> -- --flag` forwards the
+# `pnpm run <script> -- --flag` forwards the
 # separator literally, and taking it for a filename makes the gate pass on
 # nothing. Fail instead.
 if [[ "$1" == "--" || ( "$1" == -* && "$1" != "--staged" ) ]]; then
