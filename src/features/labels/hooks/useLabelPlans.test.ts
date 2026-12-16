@@ -15,8 +15,8 @@ vi.mock('@/shared/hooks/useTypeMeasurer', () => ({
 
 const initial = useLabelListStore.getState();
 
-beforeAll(async () => {
-  mocks.measurer = await loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
+beforeAll(() => {
+  mocks.measurer = loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
 });
 
 beforeEach(() => {
