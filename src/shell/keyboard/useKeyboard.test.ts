@@ -939,6 +939,22 @@ describe('useKeyboard', () => {
 
       expect(useLayoutStore.getState().layout.bins.map((b) => b.x)).toEqual([left, right]);
     });
+
+    it.each([
+      ['every selected bin', []],
+      ['one of the selected bins', ['kept']],
+    ])('does nothing when a sync has removed %s', (_name, kept) => {
+      const bins = kept.map((id) => createTestBin({ id: toBinId(id), x: gridUnits(2) }));
+      useLayoutStore.setState({ layout: createTestLayout({ bins }) });
+      useSelectionStore.getState().setSelectedBins([...kept, 'gone'].map((id) => toBinId(id)));
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey('ArrowRight');
+      });
+
+      expect(useLayoutStore.getState().layout.bins).toEqual(bins);
+    });
   });
 
   describe('rotate shortcut', () => {

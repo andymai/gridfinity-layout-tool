@@ -372,6 +372,8 @@ export function handleNudge(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   if (e.key === SHORTCUTS.NUDGE_LEFT) dx = -increment;
   if (e.key === SHORTCUTS.NUDGE_RIGHT) dx = increment;
 
+  // A pulled layout can drop a bin that is still selected.
+  if (selectedBins.length < nudgeIds.length) return true;
   if (selectedBins.some((bin) => bin.layerId === STAGING_ID)) return true;
   const ordered = moveOrder(selectedBins, dx, dy, null, ctx.layout);
   if (!groupMoveLands(ordered, dx, dy, null, ctx.layout)) return true;

@@ -45,11 +45,11 @@ describe('MultiBinContextMenu Layer', () => {
     expect(useHistoryStore.getState().past).toHaveLength(1);
   });
 
-  it('says how many bins stay in the stash', () => {
-    const blocker = createTestBin({ id: binId('on'), layerId: L1, x: gridUnits(2) });
+  it('restores the bins that fit and says how many stay in the stash', () => {
+    const blocker = createTestBin({ id: binId('on'), layerId: L1, x: gridUnits(0) });
     restore([blocker, stashed('a', 0), stashed('b', 2)], ['a', 'b']);
 
-    expect(layers()).toEqual({ on: L1, a: L1, b: STAGING_ID });
+    expect(layers()).toEqual({ on: L1, a: STAGING_ID, b: L1 });
     expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
       'Restored 1/2 from stash (1 still in stash)'
     );
