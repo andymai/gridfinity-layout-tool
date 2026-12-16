@@ -495,7 +495,7 @@ function BinPreviewCanvas({
             onRetry={handleRetry}
             onRevert={handleRevert}
             canRevert={canRevert}
-            findCause={<FindCause />}
+            findCause={isBinKind ? <FindCause /> : undefined}
           />
         )
       ) : (

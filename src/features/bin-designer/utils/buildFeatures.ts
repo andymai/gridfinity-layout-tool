@@ -105,7 +105,6 @@ export type BuildCulprit =
   | { readonly kind: 'feature'; readonly id: BuildFeatureId }
   | { readonly kind: 'pocket'; readonly id: string };
 
-/** What `params` turns on, in the order that a diagnosis tries them: features, then pockets. */
 export function buildCulprits(params: BinParams): BuildCulprit[] {
   const features = FEATURE_IDS.filter((id) => FEATURES[id].on(params)).map((id): BuildCulprit => ({
     kind: 'feature',
@@ -117,7 +116,6 @@ export function buildCulprits(params: BinParams): BuildCulprit[] {
   return [...features, ...pockets];
 }
 
-/** The write that turns `culprit` off. The fix and the diagnosis's build both use it. */
 export function culpritOff(params: BinParams, culprit: BuildCulprit): Partial<BinParams> {
   if (culprit.kind === 'feature') return FEATURES[culprit.id].off(params);
   return {
@@ -125,12 +123,10 @@ export function culpritOff(params: BinParams, culprit: BuildCulprit): Partial<Bi
   };
 }
 
-/** `params` after the fix of `culprit`, as the designer store writes it. */
 export function withCulpritOff(params: BinParams, culprit: BuildCulprit): BinParams {
   return paramsAfterSet(params, culpritOff(params, culprit));
 }
 
-/** `params` with every culprit off at once. */
 export function withEveryCulpritOff(
   params: BinParams,
   culprits: readonly BuildCulprit[]

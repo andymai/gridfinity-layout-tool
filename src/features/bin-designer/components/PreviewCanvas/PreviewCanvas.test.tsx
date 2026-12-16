@@ -1,7 +1,7 @@
 import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
 import { useToastStore } from '@/core/store/toast';
@@ -386,6 +386,22 @@ describe('PreviewCanvas', () => {
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Find the cause' })).toBeInTheDocument();
   });
+
+  it.each(['toolRack', 'importedMesh'] as const)(
+    'offers no cause search when a %s fails, since it does not build from the bin settings',
+    (itemKind) => {
+      onTestFinished(() => useDesignerStore.setState({ itemKind: 'bin' }));
+      useDesignerStore.setState({
+        itemKind,
+        wasmStatus: 'ready',
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'error', mesh: null },
+      });
+      render(<PreviewCanvas />);
+
+      expect(screen.getByText('Generation failed')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Find the cause' })).not.toBeInTheDocument();
+    }
+  );
 
   it('renders canvas when mesh is available', () => {
     useDesignerStore.setState({

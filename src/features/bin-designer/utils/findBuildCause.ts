@@ -29,10 +29,6 @@ export interface CauseSearch {
   readonly failure: PreviewBuildFailure | null;
 }
 
-/**
- * Builds `params`, then the bin with every culprit off, then with each culprit
- * off alone, and stops at the first answer. Null when `signal` aborts first.
- */
 export async function findBuildCause(
   params: BinParams,
   signal: AbortSignal,
@@ -67,10 +63,7 @@ export async function findBuildCause(
   return found({ kind: 'none' });
 }
 
-/**
- * One build as the designer's preview runs it, apart from the store and the
- * metrics. Rejects when the engine cannot start, which says nothing of the design.
- */
+/** Rejects when the engine cannot start: that failure says nothing about the design. */
 export async function tryPreviewBuild(params: BinParams, signal: AbortSignal): Promise<TriedBuild> {
   if (isErr(validateParamsCompartments(params))) return { built: false, failure: null };
   const out: { tried: TriedBuild | null; unavailable: string | null } = {
