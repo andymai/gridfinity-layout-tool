@@ -181,7 +181,6 @@ function estimateOverhang(params: BinParams): ResolvedOverhang {
 
 const HEIGHT_STEPS = 16;
 
-/** Volume of a section that changes between two heights (mm³). */
 function overHeight(z0: number, z1: number, section: (z: number) => number): number {
   const dz = (z1 - z0) / HEIGHT_STEPS;
   let volume = 0;

@@ -318,7 +318,6 @@ export function effectiveDividerHeight(params: BinParams): number {
 
 /** One cell's length of a divider, in mm from the interior's centre. */
 interface DividerSegment {
-  /** The axis it runs along. */
   readonly axis: 'x' | 'y';
   /** Where it crosses the other axis. */
   readonly at: number;
@@ -351,7 +350,6 @@ export function dividerSegments(
   return segments;
 }
 
-/** Summed length of every interior divider wall segment (mm). */
 export function totalDividerLength(params: BinParams, innerW: number, innerD: number): number {
   return dividerSegments(params, innerW, innerD).reduce((sum, s) => sum + s.to - s.from, 0);
 }

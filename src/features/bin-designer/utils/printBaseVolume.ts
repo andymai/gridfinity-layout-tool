@@ -35,13 +35,10 @@ import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { buildOverrideLookup } from './compartments';
 import { roundedRectArea, sweptVolume } from './printFootprint';
 
-/** Thinnest foot the cup builder still hollows, across its inner size (mm). */
 const MIN_CUP_MM = 0.2;
 
 interface SocketFeet {
-  /** The feet on the bin's own grid. */
   readonly own: readonly CellInfo[];
-  /** The feet under the part of the body that overhangs it. */
   readonly overhanging: readonly CellInfo[];
 }
 
@@ -78,7 +75,6 @@ function pitchOf(params: BinParams): { x: number; y: number } {
   return { x: params.gridUnitMm, y: params.gridUnitMmY ?? params.gridUnitMm };
 }
 
-/** The feet that the worker's socket walk grows under this bin. */
 export function socketFeet(params: BinParams, overhang: ResolvedOverhang): SocketFeet {
   const { base, width, depth, cellMask } = params;
   const pitch = pitchOf(params);
@@ -173,7 +169,6 @@ function compartmentFloors(params: BinParams): readonly Rect[] {
   return floors;
 }
 
-/** The four openings that the crossed ribs under a relieved foot leave. */
 function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly Rect[] {
   const half = UNDERSIDE_SUPPORT_RIB_MM / 2;
   const left = { x0: -Infinity, x1: x - half };
@@ -188,10 +183,6 @@ function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly Rect[] {
   ];
 }
 
-/**
- * What the cup in one foot of a lightweight base takes out of the foot and the
- * floor over it (mm³).
- */
 type CupVolume = (cell: CellInfo, footW: number, footD: number) => number;
 
 function cupVolume(params: BinParams, socketHeight: number, floorThickness: number): CupVolume {
@@ -244,7 +235,6 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
   };
 }
 
-/** The feet under a body with a socket (mm³), less what a lightweight base opens in its floor. */
 export function socketBaseVolume(
   params: BinParams,
   feet: SocketFeet,

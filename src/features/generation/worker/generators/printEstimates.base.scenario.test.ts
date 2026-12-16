@@ -1,5 +1,4 @@
 // @vitest-environment node
-/** The print estimate against the volume of the exported solid. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';

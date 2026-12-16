@@ -22,7 +22,6 @@ import {
 } from '@/shared/generation/generatorConstants';
 import { sweptVolume, type ShellFootprint } from './printFootprint';
 
-/** The wall of the bins that {@link LIP_SECTION_MM2} was measured on. */
 const SHELL_REFERENCE_WALL_MM = 1.2;
 
 /**
@@ -32,9 +31,8 @@ const SHELL_REFERENCE_WALL_MM = 1.2;
 const LIP_BAND_MM = 2.15;
 
 /**
- * Lip cross-section per mm of outer perimeter, and what the rounded corners take
- * back. Fitted on exported solids: a preview mesh holds the socket and the box
- * as overlapping shells, so its volume counts the overlap twice.
+ * Fit these on an exported solid: a preview mesh holds the socket and the box as
+ * overlapping shells, so its volume counts the overlap twice.
  */
 const LIP_SECTION_MM2 = 9.462;
 const LIP_CORNER_DEFICIT_MM3 = 131;
