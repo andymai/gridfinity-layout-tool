@@ -66,7 +66,7 @@ if (isSmokeMode()) {
   // pulls the editor, the 3D bundle, or the layout/library store hydration.
   void bootScanPage();
 } else {
-  followClearsInOtherTabs();
+  const stopFollowing = followClearsInOtherTabs();
   const firstVisit = isFirstVisit();
   // Initialize Posthog analytics (no-op in dev)
   initAnalytics();
@@ -128,7 +128,7 @@ if (isSmokeMode()) {
   // renders the real app layout — no Suspense spinner, no CLS.
   let initError: Error | undefined;
 
-  const hydrated = finishPendingWipe(syncAdapters)
+  const hydrated = finishPendingWipe(syncAdapters, stopFollowing)
     .then(initializeLayoutLibrary)
     .then(({ library, activeLayout }) => {
       useLibraryStore.getState().initLibrary(library);

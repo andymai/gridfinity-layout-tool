@@ -15,9 +15,14 @@ const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
 /**
  * Finishes a wipe that an earlier page did not. Runs before the app reads any
  * layout, and the app must not open after it fails: somebody else can sit here
- * by now, and what they make would go with the next try.
+ * by now, and what they make would go with the next try. The page then stops
+ * following the clears of other tabs: two tabs that both fail would start each
+ * other again without end.
  */
-export async function finishPendingWipe(adapters: SyncAdapters): Promise<void> {
+export async function finishPendingWipe(
+  adapters: SyncAdapters,
+  stopFollowing: () => void
+): Promise<void> {
   if (!isWipePending()) return;
   try {
     await runWipe(adapters);
@@ -26,6 +31,7 @@ export async function finishPendingWipe(adapters: SyncAdapters): Promise<void> {
   } catch (error: unknown) {
     // Another tab clears, and then starts this one again.
     if (error instanceof ClearRefusedError) return;
+    stopFollowing();
     throw new Error(`The data of the last sign-out could not be removed: ${String(error)}`, {
       cause: error,
     });

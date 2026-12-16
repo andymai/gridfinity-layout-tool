@@ -220,6 +220,7 @@ describe('the start of the app', () => {
   const pending = () => localStorage.getItem('gflt-pending-wipe');
   const logged = { ...NOTHING, wipe: vi.fn(() => Promise.resolve()) };
   const withDesigns = { ...adapters, designs: logged } as unknown as SyncAdapters;
+  const stopFollowing = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -228,7 +229,7 @@ describe('the start of the app', () => {
   it('finishes a wipe that the last page did not', async () => {
     await startApp();
     noteWipe();
-    await finishPendingWipe(withDesigns);
+    await finishPendingWipe(withDesigns, stopFollowing);
     expect(restartApp).toHaveBeenCalledOnce();
     expect(pending()).toBeNull();
     _resetAppDataCleared();
@@ -253,7 +254,7 @@ describe('the start of the app', () => {
 
   it('wipes nothing that nobody asked for', async () => {
     await startApp();
-    await finishPendingWipe(withDesigns);
+    await finishPendingWipe(withDesigns, stopFollowing);
     expect(logged.wipe).not.toHaveBeenCalled();
     expect(restartApp).not.toHaveBeenCalled();
     expect(await getAllLayoutIds()).toHaveLength(1);
@@ -266,12 +267,14 @@ describe('the start of the app', () => {
     const withFiles = { ...adapters, designs } as unknown as SyncAdapters;
     await wipeAndStartAgain(withFiles);
     expect(pending()).not.toBeNull();
-    await expect(finishPendingWipe(withFiles)).rejects.toThrow('some files are left');
+    await expect(finishPendingWipe(withFiles, stopFollowing)).rejects.toThrow(
+      'some files are left'
+    );
     expect(restartApp).not.toHaveBeenCalled();
 
     _resetAppDataCleared();
     removeUnusedFiles.mockResolvedValue(undefined);
-    await finishPendingWipe(withFiles);
+    await finishPendingWipe(withFiles, stopFollowing);
     expect(restartApp).toHaveBeenCalledOnce();
     expect(pending()).toBeNull();
   });
@@ -281,20 +284,22 @@ describe('the start of the app', () => {
     const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
       run(null);
     vi.stubGlobal('navigator', { locks: { request } });
-    await finishPendingWipe(withDesigns);
+    await finishPendingWipe(withDesigns, stopFollowing);
     vi.unstubAllGlobals();
     expect(pending()).not.toBeNull();
     expect(logged.wipe).not.toHaveBeenCalled();
     expect(restartApp).not.toHaveBeenCalled();
+    expect(stopFollowing).not.toHaveBeenCalled();
   });
 
   it('keeps the app closed while the wipe fails, and tries again', async () => {
     await startApp();
     noteWipe();
     logged.wipe.mockRejectedValueOnce(new Error('no database'));
-    await expect(finishPendingWipe(withDesigns)).rejects.toThrow('no database');
+    await expect(finishPendingWipe(withDesigns, stopFollowing)).rejects.toThrow('no database');
     expect(restartApp).not.toHaveBeenCalled();
-    await finishPendingWipe(withDesigns);
+    expect(stopFollowing).toHaveBeenCalledOnce();
+    await finishPendingWipe(withDesigns, stopFollowing);
     expect(restartApp).toHaveBeenCalledOnce();
     expect(pending()).toBeNull();
   });
