@@ -53,17 +53,24 @@ describe('FindCause', () => {
     expect(screen.getByRole('button', { name: 'Find the cause' })).toBeInTheDocument();
   });
 
-  it('names a pocket by its label, or by its place in the list, and hides it', async () => {
+  it('names a pocket by its name in the editor, or by its shape, and hides it', async () => {
     const pockets = [
-      { ...createDefaultCutout('a', 'rectangle', 5, 5, 5, 5), label: '' },
-      { ...createDefaultCutout('b', 'circle', 20, 20, 5, 5), label: 'Wrench' },
+      { ...createDefaultCutout('a', 'rectangle', 5, 5, 20, 15), label: 'Engraved text' },
+      {
+        ...createDefaultCutout('b', 'circle', 20, 20, 5, 5),
+        name: 'Wrench',
+        label: 'Engraved text',
+      },
     ];
-    useDesignerStore.setState({
-      params: { ...design, handles: { ...design.handles, enabled: false }, cutouts: pockets },
-    });
-    const hiddenB = (p: BinParams): boolean =>
-      p.cutouts.some((c) => c.id === 'b' && c.hidden !== true);
-    const { unmount } = render(<FindCause tryBuild={unless(hiddenB)} />);
+    const noHandles = {
+      ...design,
+      handles: { ...design.handles, enabled: false },
+      cutouts: pockets,
+    };
+    useDesignerStore.setState({ params: noHandles });
+    const shown = (id: string) => (p: BinParams) =>
+      p.cutouts.some((c) => c.id === id && c.hidden !== true);
+    const { unmount } = render(<FindCause tryBuild={unless(shown('b'))} />);
     fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
     expect(await screen.findByText('Cause: Pocket "Wrench"')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hide the pocket' }));
@@ -73,14 +80,10 @@ describe('FindCause', () => {
     ]);
     unmount();
 
-    const hiddenA = (p: BinParams): boolean =>
-      p.cutouts.some((c) => c.id === 'a' && c.hidden !== true);
-    useDesignerStore.setState({
-      params: { ...design, handles: { ...design.handles, enabled: false }, cutouts: pockets },
-    });
-    render(<FindCause tryBuild={unless(hiddenA)} />);
+    useDesignerStore.setState({ params: noHandles });
+    render(<FindCause tryBuild={unless(shown('a'))} />);
     fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
-    expect(await screen.findByText('Cause: Pocket 1')).toBeInTheDocument();
+    expect(await screen.findByText('Cause: Pocket "Rectangle 20×15"')).toBeInTheDocument();
   });
 
   it('says that the bin builds now when the same settings build', async () => {

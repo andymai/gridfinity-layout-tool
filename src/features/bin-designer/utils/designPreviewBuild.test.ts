@@ -9,6 +9,8 @@ import type * as BridgeModule from '@/shared/generation/bridge';
 const fake = vi.hoisted(() => {
   const unmute = vi.fn();
   const bridge = {
+    kernel: 'occt-wasm',
+    init: vi.fn(() => Promise.resolve()),
     isDestroyed: false,
     currentRequestId: null as string | null,
     requestMetrics: { mute: vi.fn(() => unmute) },
@@ -17,16 +19,22 @@ const fake = vi.hoisted(() => {
     generateSplitPreview: vi.fn(() => Promise.resolve({ pieces: [] })),
     cancel: vi.fn(),
   };
+  const draft = {
+    ...bridge,
+    kernel: 'manifold',
+    requestMetrics: { mute: vi.fn(() => unmute) },
+    generateImmediate: vi.fn(),
+  };
   const acquire = vi.fn(() => Promise.resolve(bridge));
-  return { bridge, unmute, acquire };
+  const acquirePreview = vi.fn((): Promise<typeof draft | null> => Promise.resolve(null));
+  return { bridge, draft, unmute, acquire, acquirePreview };
 });
 
 vi.mock('@/shared/generation/bridge', async (importOriginal) => ({
   ...(await importOriginal<typeof BridgeModule>()),
-  getActiveKernel: () => 'occt-wasm',
   bridgeManager: {
     acquire: () => fake.acquire() as unknown as Promise<GenerationBridge>,
-    acquirePreview: () => Promise.resolve(null),
+    acquirePreview: () => fake.acquirePreview() as unknown as Promise<GenerationBridge | null>,
     release: vi.fn(),
     releasePreview: vi.fn(),
   },
@@ -97,6 +105,21 @@ describe('buildDesignPreview', () => {
     });
   });
 
+  it('names the draft kernel for a design that builds as a draft only', async () => {
+    const error = new Error('Manifold failed');
+    fake.acquirePreview.mockResolvedValueOnce(fake.draft);
+    fake.bridge.estimateGenerate.mockResolvedValueOnce(10 * 60_000);
+    fake.draft.generateImmediate.mockRejectedValueOnce(error);
+    const onError = vi.fn();
+    await buildDesignPreview(job({ onError }));
+    expect(onError).toHaveBeenCalledWith('Manifold failed', {
+      error,
+      kernel: 'manifold',
+      draft: true,
+    });
+    expect(fake.bridge.generateImmediate).not.toHaveBeenCalled();
+  });
+
   it('cuts no split pieces when the job turns them off', async () => {
     const wide = { ...DEFAULT_BIN_PARAMS, width: 20, depth: 20 };
     await buildDesignPreview(job({ params: wide }));
@@ -129,6 +152,14 @@ describe('tryPreviewBuild', () => {
       compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 60 },
     };
     expect(await tryPreviewBuild(crowded, signal())).toEqual({ built: false, failure: null });
+    expect(fake.bridge.generateImmediate).not.toHaveBeenCalled();
+  });
+
+  it('rejects when a worker that a reset replaced cannot start', async () => {
+    fake.bridge.init.mockRejectedValueOnce(new Error('Worker failed to initialize: x'));
+    await expect(tryPreviewBuild(DEFAULT_BIN_PARAMS, signal())).rejects.toThrow(
+      'Worker failed to initialize'
+    );
     expect(fake.bridge.generateImmediate).not.toHaveBeenCalled();
   });
 

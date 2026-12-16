@@ -5,6 +5,7 @@ import type { TryBuild } from '../../utils/findBuildCause';
 import type { BuildCulprit } from '../../utils/buildFeatures';
 import { featureLabelKey } from '../../utils/buildFeatures';
 import { useDesignerStore } from '../../store';
+import { derivedLabel } from '../panel/CutoutsSection/shapeListModel';
 
 const BUTTON_CLASS =
   'inline-flex items-center rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content';
@@ -19,11 +20,12 @@ function useCulpritName(culprit: BuildCulprit | null): string {
   const cutouts = useDesignerStore((s) => s.params.cutouts);
   if (culprit === null) return '';
   if (culprit.kind === 'feature') return t(featureLabelKey(culprit.id));
-  const index = cutouts.findIndex((c) => c.id === culprit.id);
-  const label = index < 0 ? '' : cutouts[index].label.trim();
-  return label
-    ? t('binDesigner.findCause.pocketNamed', { name: label })
-    : t('binDesigner.findCause.pocketNumber', { number: index + 1 });
+  const pocket = cutouts.find((c) => c.id === culprit.id);
+  if (!pocket) return '';
+  const derived = derivedLabel(pocket);
+  return t('binDesigner.findCause.pocketNamed', {
+    name: pocket.name?.trim() || t(derived.key, derived.values),
+  });
 }
 
 export function FindCause({ tryBuild }: FindCauseProps) {

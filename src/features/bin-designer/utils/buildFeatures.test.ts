@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
+import { resolveSlant } from '@/shared/utils/slantPlan';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams } from '../types';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
@@ -100,6 +101,32 @@ describe('buildCulprits', () => {
     const culprits = buildCulprits(params);
     expect(culprits).toHaveLength(5);
     expect(buildCulprits(withEveryCulpritOff(params, culprits))).toEqual([]);
+  });
+});
+
+describe('a stored slant that a slide blocks', () => {
+  const blocked: BinParams = {
+    ...plain,
+    ...ON.slide,
+    ...ON.slant,
+    base: { ...base.base, stackingLip: true },
+  };
+
+  it('is no culprit while the slide blocks it', () => {
+    expect(resolveSlant(blocked)).toBeNull();
+    expect(buildCulprits(blocked)).toEqual([{ kind: 'feature', id: 'slide' }]);
+  });
+
+  it('comes back with the slide off, and the store drops the lip with it, as the fix writes', () => {
+    const fixed = withCulpritOff(blocked, { kind: 'feature', id: 'slide' });
+    expect(resolveSlant(fixed)).not.toBeNull();
+    expect(fixed.base.stackingLip).toBe(false);
+  });
+
+  it('stays off in the build with every culprit off', () => {
+    const bare = withEveryCulpritOff(blocked, buildCulprits(blocked));
+    expect(bare.slant).toBeUndefined();
+    expect(bare.slide.enabled).toBe(false);
   });
 });
 

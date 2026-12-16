@@ -8,7 +8,7 @@
 import { isErr } from '@/core/result';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
-import { bridgeManager, getActiveKernel } from '@/shared/generation/bridge';
+import { bridgeManager } from '@/shared/generation/bridge';
 import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
@@ -144,6 +144,18 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       }
     };
 
+  // A worker that a reset replaced starts again on the next send. Its failure
+  // to start says nothing about the design, so it carries no failure detail.
+  const engineReady = async (target: GenerationBridge): Promise<boolean> => {
+    try {
+      await target.init();
+      return true;
+    } catch (e) {
+      if (!aborted()) job.onError(e instanceof Error ? e.message : String(e));
+      return false;
+    }
+  };
+
   /** The split pieces of `params`, cut on `target`, when the design is larger than the bed. */
   const splitPieces = async (
     target: GenerationBridge,
@@ -179,14 +191,15 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       // background render does not wait for a result nobody will show.
       const send = <T>(target: GenerationBridge, request: () => Promise<T>): Promise<T> =>
         sendOwned(target, quiet(target, request), signal, lease.release);
-      let draftOnly = false;
+      let ranOn = bridge;
       try {
         const predictedMs = await bridge.estimateGenerate(genParams);
         if (aborted()) return;
         const draft = draftBridgeFor(genParams, draftBridge);
 
         if (draft && buildsDraftOnly(predictedMs, draft)) {
-          draftOnly = true;
+          ranOn = draft;
+          if (!(await engineReady(draft)) || aborted()) return;
           assertLiveIdle();
           const result = await send(draft, () => draft.generateImmediate(genParams, () => {}));
           if (aborted()) return;
@@ -196,6 +209,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
           return;
         }
 
+        if (!(await engineReady(bridge)) || aborted()) return;
         assertLiveIdle();
         const result = await send(bridge, () =>
           bridge.generateImmediate(genParams, undefined, true, exactTimeoutFloorMs(predictedMs))
@@ -208,11 +222,10 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       } catch (e) {
         if (aborted()) return;
         if (isCancel(e)) continue;
-        const kernel: KernelName = draftOnly ? 'manifold' : getActiveKernel();
         job.onError(e instanceof Error ? e.message : String(e), {
           error: e,
-          kernel,
-          draft: draftOnly,
+          kernel: ranOn.kernel,
+          draft: ranOn !== bridge,
         });
         return;
       } finally {

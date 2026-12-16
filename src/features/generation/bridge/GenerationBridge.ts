@@ -108,7 +108,7 @@ export { ExportTimeoutError } from './bridgeTypes';
 const INIT_TIMEOUT_MS = 60_000;
 
 export class GenerationBridge {
-  private readonly kernel: KernelName;
+  readonly kernel: KernelName;
   worker: Worker | null = null;
   initPromise: Promise<void> | null = null;
   currentRequestId: string | null = null;

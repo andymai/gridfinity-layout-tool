@@ -5153,12 +5153,11 @@ const en: Record<string, string> = {
   'binDesigner.findCause.stop': 'Stop',
   'binDesigner.findCause.found': 'Cause: {name}',
   'binDesigner.findCause.pocketNamed': 'Pocket "{name}"',
-  'binDesigner.findCause.pocketNumber': 'Pocket {number}',
   'binDesigner.findCause.turnOff': 'Turn it off',
   'binDesigner.findCause.hidePocket': 'Hide the pocket',
   'binDesigner.findCause.builds': 'The bin builds now. Retry to show it.',
   'binDesigner.findCause.base':
-    'The bin fails with every feature off. Its size, walls, dividers or shape cause it.',
+    'The bin still fails when this check turns off every feature that it can. The cause is in another setting, such as the size, the walls or the dividers.',
   'binDesigner.findCause.none': 'No one feature breaks this build. Two or more break it together.',
   'binDesigner.findCause.failed': 'The check could not run.',
   'binDesigner.revertedToWorking': 'Reverted to last working configuration',

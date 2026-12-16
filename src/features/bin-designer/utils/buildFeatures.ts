@@ -3,7 +3,7 @@ import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import type { BinParams } from '../types';
 import { hasDetachableFeet } from '../types/base';
-import { paramsAfterSet } from './paramWrite';
+import { paramsAfterSet, withStoreSyncs } from './paramWrite';
 
 interface FeatureSwitch {
   readonly on: (params: BinParams) => boolean;
@@ -124,14 +124,18 @@ export function culpritOff(params: BinParams, culprit: BuildCulprit): Partial<Bi
 }
 
 export function withCulpritOff(params: BinParams, culprit: BuildCulprit): BinParams {
-  return paramsAfterSet(params, culpritOff(params, culprit));
+  return withStoreSyncs(paramsAfterSet(params, culpritOff(params, culprit)));
 }
+
+const SLANT_OFF: BuildCulprit = { kind: 'feature', id: 'slant' };
 
 export function withEveryCulpritOff(
   params: BinParams,
   culprits: readonly BuildCulprit[]
 ): BinParams {
-  return culprits.reduce(withCulpritOff, params);
+  const bare = culprits.reduce(withCulpritOff, params);
+  // A stored slant that a culprit blocked comes back once that culprit is off.
+  return bare.slant === undefined ? bare : withCulpritOff(bare, SLANT_OFF);
 }
 
 export function featureLabelKey(id: BuildFeatureId): string {
