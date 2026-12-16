@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.586.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.585.0...gridfinity-layout-tool-v4.586.0) (2026-12-16)
+
+
+### Features
+
+* **ask-ai:** read what the baseplate tool shows, with the panel's warnings ([#6165](https://github.com/andymai/gridfinity-layout-tool/issues/6165)) [deploy] ([d5a5310](https://github.com/andymai/gridfinity-layout-tool/commit/d5a5310444d55e4202d4e65182b0ac95e97ac767))
+* **ask-ai:** read what the cutout editor shows, with the board's warnings ([#6170](https://github.com/andymai/gridfinity-layout-tool/issues/6170)) ([1f45604](https://github.com/andymai/gridfinity-layout-tool/commit/1f456040b3a3fb5676451b642781f8aba78b150c))
+* **factory:** queue a task from an error report without a maintainer's approval ([#6168](https://github.com/andymai/gridfinity-layout-tool/issues/6168)) ([2f44bb7](https://github.com/andymai/gridfinity-layout-tool/commit/2f44bb7f6129587c96fbdd471b760f88a78c23c8))
+* **mcp:** let an assistant report a missing tool or a problem ([#6176](https://github.com/andymai/gridfinity-layout-tool/issues/6176)) ([11fb368](https://github.com/andymai/gridfinity-layout-tool/commit/11fb368c0796c055c9a847b121da5f6f9afe0969))
+
+
+### Bug Fixes
+
+* **baseplate:** check snap clips and underside magnets on the plate that a STEP export builds ([#6169](https://github.com/andymai/gridfinity-layout-tool/issues/6169)) ([8a64793](https://github.com/andymai/gridfinity-layout-tool/commit/8a647932b86af8b9edeacbb072885f68390e311b))
+* **factory:** triage error reports for issues that a grouping rule collects ([#6167](https://github.com/andymai/gridfinity-layout-tool/issues/6167)) ([3ba46a3](https://github.com/andymai/gridfinity-layout-tool/commit/3ba46a3a4c49faa04aac78f54e61aa5fb6e57404))
+
 ## [4.585.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.584.0...gridfinity-layout-tool-v4.585.0) (2026-12-16)
 
 
