@@ -1,0 +1,23 @@
+src/shell/AskAi/adapters/appliedBuild.test.ts
+  s_37d1e98be2413d::t_471acec53a49b7 75-76
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_fd19a3970be4ff 5,22-24
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_37d1e98be2413d::t_471acec53a49b7 52-58,143-146,160,167-175,244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d6b9fae2c455dca9ac27a86b1b4d6f85d2a1223",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
