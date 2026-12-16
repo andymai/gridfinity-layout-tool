@@ -33,7 +33,7 @@ import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasAllEdgeSlots, isSeatedConnectorStyle } from '@/shared/types/bin';
 import { CONSTRAINTS } from '@/core/constants';
 import { resolveCornerRadii } from './generatorConstants';
-import { creaseEdges } from './utils';
+import { creaseEdges } from './utils/creaseEdges';
 import type { MeshData } from '../../bridge/types';
 import {
   plateProfileHeightMm,

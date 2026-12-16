@@ -10,6 +10,7 @@ import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
 import { minifyJsonAssets } from './scripts/vite-plugin-minify-json-assets';
 import { posthogSourcemaps } from './scripts/vite-plugin-posthog-sourcemaps';
+import { workerOnlyPackages } from './scripts/vite-plugin-worker-only';
 import {
   DESIGNER_CHUNKS,
   designerChunks,
@@ -177,6 +178,7 @@ export default defineConfig({
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
     collectPrecachedChunks(),
+    workerOnlyPackages(),
     posthogSourcemaps(),
     VitePWA({
       // 'prompt' so the smoke gate (src/shared/pwa/smokeGate.ts) controls activation.

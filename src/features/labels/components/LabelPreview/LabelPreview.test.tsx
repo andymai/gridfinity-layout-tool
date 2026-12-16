@@ -7,8 +7,8 @@ import { LabelPreview } from './LabelPreview';
 
 let measurer: TypeMeasurer;
 
-beforeAll(async () => {
-  measurer = await loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
+beforeAll(() => {
+  measurer = loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
 });
 
 describe('LabelPreview', () => {

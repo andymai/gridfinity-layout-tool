@@ -275,6 +275,30 @@ describe('bridge generation metrics', () => {
     expect(samples('generation.heap.peak')).toEqual([]);
   });
 
+  it('times no build while muted, and times the next one once unmuted', async () => {
+    bridge = await readyBridge();
+    const unmute = bridge.requestMetrics.mute();
+    const muted = bridge.generateImmediate(DEFAULT_BIN_PARAMS);
+    await vi.advanceTimersByTimeAsync(0);
+    currentWorker().respond(meshResult(requestIdOf('GENERATE')));
+    await muted;
+    await flushed();
+    expect(samples('generation.duration')).toEqual([]);
+
+    unmute();
+    unmute();
+    const timed = bridge.generateImmediate({ ...DEFAULT_BIN_PARAMS, width: 3 });
+    await vi.advanceTimersByTimeAsync(0);
+    const second = currentWorker()
+      .messages.filter((m) => m.type === 'GENERATE')
+      .at(-1);
+    if (second?.type !== 'GENERATE') throw new Error('No second GENERATE message');
+    currentWorker().respond(meshResult(second.payload.requestId));
+    await timed;
+    await flushed();
+    expect(samples('generation.duration')).toHaveLength(1);
+  });
+
   it('counts a miss, then a hit, in the result cache', async () => {
     bridge = await readyBridge();
     const generated = bridge.generateImmediate(DEFAULT_BIN_PARAMS);

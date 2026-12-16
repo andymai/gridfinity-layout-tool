@@ -36,6 +36,8 @@ const workerMesh = (marker: number) => ({
 
 const { bridge, draftBridge, manager } = vi.hoisted(() => {
   const bridge = {
+    kernel: 'occt-wasm',
+    init: vi.fn(() => Promise.resolve()),
     isDestroyed: false,
     currentRequestId: null as string | null,
     estimateGenerate: vi.fn(),
@@ -44,6 +46,8 @@ const { bridge, draftBridge, manager } = vi.hoisted(() => {
     cancel: vi.fn(),
   };
   const draftBridge = {
+    kernel: 'manifold',
+    init: vi.fn(() => Promise.resolve()),
     isDestroyed: false,
     currentRequestId: null as string | null,
     generateImmediate: vi.fn(),

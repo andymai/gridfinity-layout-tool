@@ -4,6 +4,7 @@
  * Error states include a retry button to recover from transient failures.
  */
 
+import type { ReactNode } from 'react';
 import type { WasmStatus, GenerationStatus } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import { Button } from '@/design-system';
@@ -21,6 +22,7 @@ interface PreviewSkeletonProps {
   onRevert?: () => void;
   /** Whether there's history to revert to */
   canRevert?: boolean;
+  findCause?: ReactNode;
 }
 
 export function PreviewSkeleton({
@@ -30,6 +32,7 @@ export function PreviewSkeleton({
   onRetry,
   onRevert,
   canRevert = false,
+  findCause,
 }: PreviewSkeletonProps) {
   const t = useTranslation();
   const getMessage = () => {
@@ -170,6 +173,7 @@ export function PreviewSkeleton({
             )}
           </div>
         )}
+        {buildFailed && findCause}
         {buildFailed && (
           <AskAiLink
             question={
