@@ -37,22 +37,6 @@ vi.mock('@/core/result', async (importOriginal) => {
   };
 });
 
-// Mock computePreview
-vi.mock('@/core/store/library', async () => {
-  const actual = await vi.importActual('@/core/store/library');
-  return {
-    ...actual,
-    computePreview: vi.fn(() => ({
-      drawerWidth: 10,
-      drawerDepth: 8,
-      drawerHeight: 12,
-      binCount: 0,
-      layerCount: 1,
-      binMap: [],
-    })),
-  };
-});
-
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, params?: Record<string, unknown>) => {
     if (params) {

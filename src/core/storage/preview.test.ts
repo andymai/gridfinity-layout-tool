@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computePreview } from './preview';
 import { createTestLayout, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
-import { categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { baseplateDesignId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
 
 describe('computePreview', () => {
   it('returns drawer dimensions', () => {
@@ -144,5 +144,13 @@ describe('computePreview', () => {
     const binMap = preview.binMap ?? [];
 
     expect(binMap[0]).toMatchObject({ x: 2, y: 3, w: 4, d: 5 });
+  });
+
+  it('names the saved baseplate, or null without one', () => {
+    expect(computePreview(createTestLayout()).baseplateId).toBeNull();
+    expect(
+      computePreview(createTestLayout({ activeBaseplateId: baseplateDesignId('plate-1') }))
+        .baseplateId
+    ).toBe('plate-1');
   });
 });

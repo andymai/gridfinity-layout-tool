@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
-import { useLibraryStore, computePreview } from '@/core/store/library';
+import { useLibraryStore } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import {
   getSharedLayoutFromURL,
   clearSharedLayoutFromURL,
+  computePreview,
   getCloudShareIdFromURL,
   clearCloudShareFromURL,
   PLAN_LINK_NEEDS_UPDATE,
