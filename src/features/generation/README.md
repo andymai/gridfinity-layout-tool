@@ -169,9 +169,8 @@ Pattern calculators in `worker/generators/patterns/` use a registry-based archit
 
 Add new patterns by implementing `PatternCalculator` interface and registering in `registry.ts`.
 
-Three calculator strategies exist: `stamp` (repeated shape at staggered centers — honeycomb,
-round, diamond, triangle, slots), `motif` (tiled 2D unit cell — builder-supported seam, nothing
-shipped), and `wrapped-lattice` (kumiko). Wrapped-lattice patterns are authored in unrolled
+Two calculator strategies exist: `stamp` (repeated shape at staggered centers — honeycomb,
+round, diamond, triangle, slots) and `wrapped-lattice` (kumiko). Wrapped-lattice patterns are authored in unrolled
 perimeter coordinates (`patterns/kumiko/segmentLattice.ts` — pure math, u-periodic triangular
 jigumi + per-vertex fillings) and built by `kumikoWrapBuilder.ts` as one continuous lattice
 around all four walls: flat spans as slab-minus-strut-prism cuts, corner arcs as annular wedges
