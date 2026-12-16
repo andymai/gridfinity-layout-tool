@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { convertPath } from './svgConvertPath';
 import { IDENTITY, type Matrix } from '@/shared/utils/svg';
 import type { ViewBox } from './types';
@@ -219,9 +219,9 @@ describe('convertPath subpaths and fill rules', () => {
     const d = Array.from({ length: 100 }, (_, i) => ring(49 - i * 0.45, 200, i % 2 === 1)).join(
       ' '
     );
-    const start = performance.now();
+    const start = cpuTimeMs();
     const specs = convertPath(withRule(d), IDENTITY, VIEW_BOX);
-    expect(performance.now() - start).toBeLessThan(timeLimitMs(3000));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(3000));
     expect(specs?.length).toBeGreaterThan(0);
   });
 

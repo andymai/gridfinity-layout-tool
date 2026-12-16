@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import {
   BEZIER_SEGMENTS,
   pathCutoutCut,
@@ -286,15 +286,15 @@ describe('polylineSelfIntersects', () => {
     const jitter = crowdedTop(50000, () => 0.2 * rand());
     const spiral = spiralBand(50000, 50);
     for (const shape of [zigzag, jitter, spiral]) {
-      const started = performance.now();
+      const started = cpuTimeMs();
       expect(polylineSelfIntersects(shape)).toBe(false);
-      expect(performance.now() - started).toBeLessThan(timeLimitMs(300));
+      expect(cpuTimeMs() - started).toBeLessThan(timeBudget(300));
     }
     const swapped = [...spiral];
     [swapped[100], swapped[40000]] = [swapped[40000], swapped[100]];
-    const started = performance.now();
+    const started = cpuTimeMs();
     expect(polylineSelfIntersects(swapped)).toBe(true);
-    expect(performance.now() - started).toBeLessThan(timeLimitMs(300));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(300));
   });
 
   it('compares every pair of a fan as large as a drawn path flattens to', () => {
@@ -305,9 +305,9 @@ describe('polylineSelfIntersects', () => {
 
   it('rejects a crafted 50,000-point fan instead of comparing every pair', () => {
     const fan = spikeFan(50000);
-    const started = performance.now();
+    const started = cpuTimeMs();
     expect(polylineSelfIntersects(fan)).toBe(true);
-    expect(performance.now() - started).toBeLessThan(timeLimitMs(1000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(1000));
     const path = fan.map((p) => ({ ...p, handleIn: null, handleOut: null, symmetric: false }));
     expect(pathCutoutOutline({ x: 0, y: 0, width: 100, depth: 100, path })).toBeNull();
   });

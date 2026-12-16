@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { timeLimitMs } from './timeLimit';
+import { cpuTimeMs, timeBudget } from './timeBudget';
 
 /**
  * A shared attack on every Ask AI proposal tool. The model's input is
@@ -303,9 +303,9 @@ export function describeHostileProposals(subject: HostileSubject): void {
     it.each(hostileCases(subject))('refuses $name', async (hostile) => {
       const input =
         hostile.raw !== undefined ? hostile.raw : subject.input(hostile.edits ?? [], hostile.extra);
-      const started = performance.now();
+      const started = cpuTimeMs();
       const run = await one(input);
-      const elapsed = performance.now() - started;
+      const elapsed = cpuTimeMs() - started;
       expect(run.settled, 'the refusal goes back at once').toMatchObject({ outcome: 'refused' });
       expect(subject.output.safeParse(run.settled).success, 'the server takes the refusal').toBe(
         true
@@ -331,7 +331,7 @@ export function describeHostileProposals(subject: HostileSubject): void {
       expect(run.applied).toBeNull();
       expect(subject.writes()).toBe(0);
       expect(subject.previews()).toBe(0);
-      expect(elapsed).toBeLessThan(timeLimitMs(100));
+      expect(elapsed).toBeLessThan(timeBudget(100));
     });
 
     it('refuses two sets of this tool in one request, and a set beside another tool', async () => {

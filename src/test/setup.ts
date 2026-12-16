@@ -4,6 +4,15 @@
 import 'fake-indexeddb/auto';
 import { vi } from 'vitest';
 import type { TranslationVars } from '@/i18n/types';
+import { WAIT_TIMEOUT_MS } from './waitTimeout';
+
+// Vitest has no setting for this.
+const { waitFor } = vi;
+vi.waitFor = (callback, options) =>
+  waitFor(
+    callback,
+    typeof options === 'number' ? options : { timeout: WAIT_TIMEOUT_MS, ...options }
+  );
 
 // Node 25+ exposes a built-in globalThis.localStorage getter that returns an empty
 // object ({}) with no methods, which shadows jsdom's real Storage-backed localStorage

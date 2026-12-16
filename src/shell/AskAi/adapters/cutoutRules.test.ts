@@ -54,7 +54,7 @@ import { withScanFit } from '@/features/bin-designer/components/panel/CutoutsSec
 import { SCAN_CLEARANCE_MM } from '@/shared/scanReview';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { pointInPolygon } from '@/shared/utils/polygon';
 
 type Settings = Record<string, unknown>;
@@ -861,11 +861,11 @@ describe('an Outline cleanup', () => {
         pocket('g', { shape: 'path', x: 20, y: 20, width: 100, depth: 15, path: outline, holes }),
       ],
     } as never);
-    const start = performance.now();
+    const start = cpuTimeMs();
     expect(
       tool.smooth(params(), { id: 'g', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
     ).toEqual({ outcome: 'slow' });
-    expect(performance.now() - start).toBeLessThan(timeBudget(3000));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(3000));
   });
 
   /** A comb of `count` teeth that stand `tall` on a 5 mm back, `gap` apart at `pitch`. */
@@ -896,14 +896,14 @@ describe('an Outline cleanup', () => {
   // No fit of such teeth holds them, so the hold pushes and measures to its last try.
   it('stops a cleanup that finds no hold at its work limit, and the smaller simplify that it names works', () => {
     solidBin([comb(15, 0.3, 0.15, 8)]);
-    const start = performance.now();
+    const start = cpuTimeMs();
     expect(smoothComb(0.3)).toEqual({ outcome: 'slow' });
-    const first = performance.now() - start;
+    const first = cpuTimeMs() - start;
     expect(first).toBeLessThan(timeBudget(3000));
     // The card, the preview and Apply each ask: only the first pays for the search.
-    const again = performance.now();
+    const again = cpuTimeMs();
     expect(smoothComb(0.3)).toEqual({ outcome: 'slow' });
-    expect(performance.now() - again).toBeLessThan(first / 4);
+    expect(cpuTimeMs() - again).toBeLessThan(first / 4);
     expect(smoothComb(0.1)).toMatchObject({ outcome: 'smoothed' });
   });
 

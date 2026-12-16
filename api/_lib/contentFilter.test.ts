@@ -10,6 +10,7 @@ import {
   filterSharedDesignsContent,
   filterDesignParamsContent,
 } from './contentFilter.js';
+import { cpuTimeMs, timeBudget } from '../../src/test/timeBudget';
 
 describe('filterLayoutContent', () => {
   describe('clean content', () => {
@@ -407,9 +408,9 @@ describe('filterDisplayName', () => {
   // quadratically on 'ononon…'. Callers must be able to hand it hostile text
   // without burning the request budget.
   it('does not blow up on input crafted against the handler pattern', () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     filterDisplayName('on'.repeat(100_000));
-    expect(performance.now() - started).toBeLessThan(150);
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(150));
   });
 });
 

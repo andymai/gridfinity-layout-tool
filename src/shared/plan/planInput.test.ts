@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planInput } from './planInput';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const bin = { label: 'M3', width: 1, depth: 1, height: 3 };
 const issues = (value: unknown): string[] => {
@@ -63,12 +63,12 @@ describe('planInput', () => {
   });
 
   it('checks a crafted layer number without counting up to it', () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const found = issues({
       grid: { width: 8, depth: 6 },
       bins: [{ ...bin, layer: 1_000_000_000 }],
     });
-    expect(performance.now() - started).toBeLessThan(timeBudget(500));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(500));
     expect(found.length).toBeLessThan(15);
   });
 
