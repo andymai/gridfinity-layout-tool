@@ -39,8 +39,16 @@ function createTestCommand(
   } as unknown as Command;
 }
 
-/** Create a next function that succeeds with empty events */
+/** A next function that succeeds and changes the layout, as a handler's event does */
 function successNext(): NextFn<Command, DomainEvent> {
+  return () => {
+    useLayoutStore.setState((state) => ({ layout: { ...state.layout } }));
+    return ok({ value: undefined, events: [] });
+  };
+}
+
+/** A next function that succeeds and changes nothing, as a fill with no room left does */
+function unchangedNext(): NextFn<Command, DomainEvent> {
   return () => ok({ value: undefined, events: [] });
 }
 
@@ -69,6 +77,17 @@ describe('undoCaptureMiddleware', () => {
     expect(history.past).toHaveLength(1);
     expect(history.past[0].layout.name).toBe('Before mutation');
     expect(history.canUndo).toBe(true);
+  });
+
+  it('keeps the history and the redo steps when a command changes nothing', () => {
+    const undone = { layout: createTestLayout(), commandType: 'unknown' as const };
+    useHistoryStore.setState({ future: [undone], canRedo: true });
+
+    const result = undoCaptureMiddleware(createTestCommand(), unchangedNext());
+
+    expect(result.ok).toBe(true);
+    expect(useHistoryStore.getState().past).toHaveLength(0);
+    expect(useHistoryStore.getState().future).toEqual([undone]);
   });
 
   it('does not push undo entry on failed command', () => {

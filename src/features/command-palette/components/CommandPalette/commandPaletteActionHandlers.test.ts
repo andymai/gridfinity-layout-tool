@@ -433,6 +433,12 @@ describe('useActionHandlers', () => {
       expect(useLayoutStore.getState().layout.bins.length).toBeGreaterThan(0);
       expect(useHistoryStore.getState().past).toHaveLength(1);
 
+      // The layer is full now, so a second fill must not add a step.
+      act(() => {
+        result.current[id]?.();
+      });
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
       act(() => useHistoryStore.getState().undo());
       expect(useLayoutStore.getState().layout.bins).toEqual([]);
     });

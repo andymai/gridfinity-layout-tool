@@ -117,7 +117,9 @@ export function undoCaptureMiddleware(
 
   const result = next(command);
 
-  if (isOk(result)) {
+  // A command can succeed without a change (a fill with no room left). A step
+  // for it would undo nothing and drop the redo history.
+  if (isOk(result) && useLayoutStore.getState().layout !== layout) {
     useHistoryStore.getState().push(snapshot, command.type, selectionSnapshot);
     mlTracking.recordAction();
   }
