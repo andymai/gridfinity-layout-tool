@@ -39,7 +39,6 @@ import { useDesignerStore } from '../../store';
 import { settleDesignSaves } from '../../hooks/designSaveGate';
 import type { ItemKind } from '@/shared/types/item';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
-import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { useToastStore } from '@/core/store/toast';
 import { showErrorToast } from '@/shared/hooks/useResultToast';
 import { useSettingsStore } from '@/core/store/settings';
@@ -50,6 +49,7 @@ import { ImportBinDialog, useImportBinDesign } from '../ImportBinDialog';
 import type { SavedDesign, BinParams } from '../../types';
 import { useThumbnailRegeneration } from '../../hooks/useThumbnailRegeneration';
 import { useTranslation } from '@/i18n';
+import { Dialog } from '@/design-system';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
@@ -101,11 +101,6 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   // Force list view on mobile
   const effectiveViewMode = isMobile ? 'list' : viewMode;
-
-  const dialogRef = useFocusTrap({
-    active: open,
-    onEscape: onClose,
-  });
 
   const loadDesign = useDesignerStore((s) => s.loadDesign);
   const openRef = useLatestRef(open);
@@ -633,39 +628,21 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     registerItemRef,
   };
 
-  if (!open) return null;
-
   return (
-    <div
-      ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-    >
-      <div
-        className="mx-4 max-h-[80vh] w-full max-w-4xl overflow-hidden rounded-xl border border-stroke-subtle bg-surface-secondary shadow-xl flex flex-col"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('binDesigner.savedDesigns')}
-      >
-        <DesignListHeader
-          showSelectButton={!showImport && designs.length > 0 && !selection.active}
-          optionsMenuOpen={optionsMenu.open}
-          customDefaultActive={customDefaultActive}
-          onEnterSelect={() => selection.enter()}
-          onShowImport={() => setShowImport(true)}
-          onNewDesign={handleNewDesign}
-          onOpenOptionsMenu={handleOpenOptionsMenu}
-          onClose={onClose}
-        />
+    <Dialog.Root open={open} onClose={onClose} size="4xl">
+      <DesignListHeader
+        showSelectButton={!showImport && designs.length > 0 && !selection.active}
+        optionsMenuOpen={optionsMenu.open}
+        customDefaultActive={customDefaultActive}
+        onEnterSelect={() => selection.enter()}
+        onShowImport={() => setShowImport(true)}
+        onNewDesign={handleNewDesign}
+        onOpenOptionsMenu={handleOpenOptionsMenu}
+      />
 
-        {/* Design list or import view */}
-        <div className="flex-1 min-h-0 flex flex-col px-5 py-3" aria-busy={loading}>
+      {/* Design list or import view */}
+      <Dialog.Body scroll={false}>
+        <div className="flex min-h-0 flex-1 flex-col pt-3" aria-busy={loading}>
           {showImport ? (
             <>
               <DesignImportView
@@ -761,7 +738,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
             />
           )}
         </div>
-      </div>
+      </Dialog.Body>
       <ConfirmDialog
         isOpen={showNewDesignConfirm}
         title={t('binDesigner.newDesign')}
@@ -797,6 +774,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         title={t('binDesigner.bulk.deleteTitle')}
         message={t('binDesigner.bulk.deleteConfirm', { count: selection.count })}
         confirmText={t('binDesigner.bulk.delete')}
+        destructive
         onConfirm={() => void handleBulkDelete()}
         onCancel={() => setShowBulkDeleteConfirm(false)}
       />
@@ -812,6 +790,6 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         }}
         onResetFactory={resetToFactory}
       />
-    </div>
+    </Dialog.Root>
   );
 }

@@ -26,15 +26,13 @@ export interface ConfirmDialogProps {
 
   /**
    * Label for the confirm button.
-   * @default 'Confirm'
    */
-  confirmText?: string;
+  confirmText: string;
 
   /**
    * Label for the cancel button.
-   * @default 'Cancel'
    */
-  cancelText?: string;
+  cancelText: string;
 
   /**
    * Whether the action is destructive (uses danger variant).
@@ -84,6 +82,7 @@ export interface ConfirmDialogProps {
  *   title="Delete Layout"
  *   message="This action cannot be undone."
  *   confirmText="Delete"
+ *   cancelText="Cancel"
  *   destructive
  *   onConfirm={handleDelete}
  *   onCancel={() => setShowDelete(false)}
@@ -94,6 +93,8 @@ export interface ConfirmDialogProps {
  *   isOpen={open}
  *   title="Convert layout"
  *   message="Bins will be remapped to the half-grid."
+ *   confirmText="Convert"
+ *   cancelText="Cancel"
  *   icon={<GridIcon size="md" />}
  *   busy={isRemediating}
  *   error={remediationError}
@@ -105,8 +106,8 @@ export function ConfirmDialog({
   isOpen,
   title,
   message,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   destructive = false,
   busy = false,
   children,

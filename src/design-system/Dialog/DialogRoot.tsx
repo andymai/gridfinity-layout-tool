@@ -179,13 +179,6 @@ export interface DialogRootProps extends ContentVariantProps {
   'aria-label'?: string;
 
   /**
-   * Stops keydown propagation at the dialog boundary so app-level shortcuts
-   * don't fire while the dialog is open.
-   * @default true
-   */
-  containKeyboard?: boolean;
-
-  /**
    * Additional classes for the overlay element.
    */
   overlayClassName?: string;
@@ -259,7 +252,6 @@ export function DialogRoot({
   dismissable = true,
   initialFocus = 'first',
   'aria-label': ariaLabel,
-  containKeyboard = true,
   overlayClassName,
   className,
 }: DialogRootProps) {
@@ -270,7 +262,7 @@ export function DialogRoot({
   const titleId = useId();
   const descriptionId = useId();
 
-  const { depth } = useDialogStack(dialogId, open, containKeyboard ? contentRef : undefined);
+  const { depth } = useDialogStack(dialogId, open, contentRef);
 
   const [titleRegistrations, registerTitle] = useRegistrationCount();
   const [descriptionRegistrations, registerDescription] = useRegistrationCount();
@@ -290,7 +282,7 @@ export function DialogRoot({
   const canDismiss = dismissable && closeOnEscape;
 
   // Handle Escape key (document level, for events that never enter the
-  // content — containKeyboard handles in-content Escape before it gets here)
+  // content: handleContentKeyDown takes an in-content Escape before it gets here)
   useEffect(() => {
     if (!open || !canDismiss) return;
 
@@ -320,14 +312,14 @@ export function DialogRoot({
 
   const handleContentKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (!containKeyboard) return;
       if (e.key === 'Escape' && !e.defaultPrevented && canDismiss && isTopmostDialog(dialogId)) {
         e.preventDefault();
         onClose();
       }
+      // Keeps the app's shortcuts quiet while the dialog is open.
       e.stopPropagation();
     },
-    [containKeyboard, canDismiss, onClose, dialogId]
+    [canDismiss, onClose, dialogId]
   );
 
   const requestClose = useCallback(() => {

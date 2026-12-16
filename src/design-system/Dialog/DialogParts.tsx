@@ -87,7 +87,7 @@ const sidebarVariants = cva(['flex-shrink-0', 'border-r border-stroke-subtle', '
 
 const paneVariants = cva(['flex-1', 'overflow-y-auto', 'p-[var(--space-2xl)]']);
 
-export interface DialogHeaderProps {
+interface DialogHeaderBaseProps {
   /**
    * Dialog title. When omitted, provide `aria-label` on Dialog.Root.
    */
@@ -113,22 +113,21 @@ export interface DialogHeaderProps {
   density?: 'default' | 'compact';
 
   /**
-   * Whether to show the close button.
-   * @default true
-   */
-  showCloseButton?: boolean;
-
-  /**
-   * Aria-label for the close button. Pass a translated string when available.
-   * @default 'Close dialog'
-   */
-  closeAriaLabel?: string;
-
-  /**
    * Trailing actions slot, rendered before the close button.
    */
   children?: ReactNode;
 }
+
+export type DialogHeaderProps = DialogHeaderBaseProps &
+  (
+    | {
+        /** @default true */
+        showCloseButton?: true;
+        /** A translated label for the close button. */
+        closeAriaLabel: string;
+      }
+    | { showCloseButton: false; closeAriaLabel?: undefined }
+  );
 
 export function DialogHeader({
   title,
@@ -136,7 +135,7 @@ export function DialogHeader({
   bordered = false,
   density = 'default',
   showCloseButton = true,
-  closeAriaLabel = 'Close dialog',
+  closeAriaLabel,
   children,
 }: DialogHeaderProps) {
   const { titleId, onClose, dismissable, registerTitle } = useDialogContext();

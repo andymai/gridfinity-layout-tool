@@ -184,6 +184,7 @@ export function SettingsModal({ isOpen, onClose, initialTab }: SettingsModalProp
           title={t('settings.resetTabDefaults')}
           message={t('settings.confirmResetAll')}
           confirmText={t('common.apply')}
+          cancelText={t('common.cancel')}
           onConfirm={handleResetAll}
           onCancel={() => setShowResetConfirm(false)}
         />

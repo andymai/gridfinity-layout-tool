@@ -379,7 +379,7 @@ Modal dialog with focus management.
 ```tsx
 // Confirmation dialog
 <Dialog.Root open={isOpen} onClose={close}>
-  <Dialog.Header title="Confirm Delete" />
+  <Dialog.Header title="Confirm Delete" closeAriaLabel={t('common.closeDialog')} />
   <Dialog.Body>
     Are you sure? This cannot be undone.
   </Dialog.Body>
@@ -391,7 +391,7 @@ Modal dialog with focus management.
 
 // Form dialog
 <Dialog.Root open={open} onClose={close} size="lg">
-  <Dialog.Header title="Edit Item" />
+  <Dialog.Header title="Edit Item" closeAriaLabel={t('common.closeDialog')} />
   <Dialog.Body>
     <form>
       <Input label="Name" />
@@ -409,7 +409,9 @@ Modal dialog with focus management.
 
 ## ConfirmDialog
 
-Pre-built confirmation dialog using Dialog compound parts.
+Pre-built confirmation dialog using Dialog compound parts. App code uses the one
+in `@/shared/components/ConfirmDialog`, which translates `cancelText` and closes
+after the confirm.
 
 ### Props
 
@@ -418,35 +420,11 @@ Pre-built confirmation dialog using Dialog compound parts.
 | `isOpen`      | `boolean`    | **required** | Open state                     |
 | `title`       | `string`     | **required** | Dialog title                   |
 | `message`     | `string`     | **required** | Confirmation message           |
-| `confirmText` | `string`     | `'Confirm'`  | Confirm button label           |
-| `cancelText`  | `string`     | `'Cancel'`   | Cancel button label            |
+| `confirmText` | `string`     | **required** | Confirm button label           |
+| `cancelText`  | `string`     | **required** | Cancel button label            |
 | `destructive` | `boolean`    | `false`      | Use danger variant for confirm |
 | `onConfirm`   | `() => void` | **required** | Confirm handler                |
 | `onCancel`    | `() => void` | **required** | Cancel/close handler           |
-
-### Examples
-
-```tsx
-// Destructive confirmation
-<ConfirmDialog
-  isOpen={showDelete}
-  title="Delete Layout"
-  message="This action cannot be undone."
-  confirmText="Delete"
-  destructive
-  onConfirm={handleDelete}
-  onCancel={() => setShowDelete(false)}
-/>
-
-// Non-destructive confirmation
-<ConfirmDialog
-  isOpen={showReset}
-  title="Reset Settings"
-  message="All settings will return to defaults."
-  onConfirm={handleReset}
-  onCancel={() => setShowReset(false)}
-/>
-```
 
 ---
 

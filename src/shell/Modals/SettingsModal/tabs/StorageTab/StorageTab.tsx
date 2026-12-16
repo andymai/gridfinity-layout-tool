@@ -189,6 +189,7 @@ function ClearAllDataButton() {
         isOpen={showConfirm}
         title={t('settings.storage.clearAllData')}
         message={t('settings.storage.confirmClearAll')}
+        confirmText={t('settings.storage.clearAllData')}
         onConfirm={handleConfirm}
         onCancel={() => setShowConfirm(false)}
         destructive

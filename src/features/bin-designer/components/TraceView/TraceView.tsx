@@ -152,7 +152,11 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
       closeOnEscape={!marking}
       closeOnOverlayClick={false}
     >
-      <Dialog.Header title={t('binDesigner.cutouts.traceView.title')} bordered />
+      <Dialog.Header
+        title={t('binDesigner.cutouts.traceView.title')}
+        closeAriaLabel={t('common.closeDialog')}
+        bordered
+      />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-[50vh] min-w-0 flex-1 flex-col">
           <div

@@ -110,7 +110,11 @@ export function PhoneScanDialog() {
       fullScreen="always"
       closeOnOverlayClick={false}
     >
-      <Dialog.Header title={t('binDesigner.cutouts.scanImport.title')} bordered />
+      <Dialog.Header
+        title={t('binDesigner.cutouts.scanImport.title')}
+        closeAriaLabel={t('common.closeDialog')}
+        bordered
+      />
       {pending ? (
         <>
           <Dialog.Body>

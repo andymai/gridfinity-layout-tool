@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useMobileStore } from '@/core/store';
-import { IconButton, XIcon } from '@/design-system';
+import { IconButton, useBodyScrollLock, XIcon } from '@/design-system';
 import { useResponsive } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
 
@@ -146,7 +146,8 @@ export function BottomSheet({ children, title }: BottomSheetProps) {
   // Close on escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      // A dialog over the sheet prevents the default of the key that closes it.
+      if (e.key === 'Escape' && isOpen && !e.defaultPrevented) {
         closeMobilePanel();
       }
     };
@@ -154,17 +155,7 @@ export function BottomSheet({ children, title }: BottomSheetProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeMobilePanel]);
 
-  // Lock body scroll when open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 

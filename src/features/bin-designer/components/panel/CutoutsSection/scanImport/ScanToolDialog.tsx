@@ -274,7 +274,10 @@ export function ScanToolDialog({
   return (
     <>
       <Dialog.Root open={open} onClose={handleClose} size="md">
-        <Dialog.Header title={t('binDesigner.cutouts.scanImport.title')} />
+        <Dialog.Header
+          title={t('binDesigner.cutouts.scanImport.title')}
+          closeAriaLabel={t('common.closeDialog')}
+        />
         <Dialog.Body>
           {stage.kind === 'awaiting' ? (
             <div className="flex flex-col items-center gap-4 py-2 text-center">
