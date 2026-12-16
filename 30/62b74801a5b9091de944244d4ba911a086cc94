@@ -1,0 +1,110 @@
+src/features/bin-designer/components/panel/ScoopSection/useScoopSection.ts
+  s_37d1e98be2413d::t_8200fe5caeba8d 6,230
+src/features/bin-designer/components/panel/OverhangSection/useOverhangSection.ts
+  s_37d1e98be2413d::t_904ae7583997e8 5,222,238
+src/features/bin-designer/components/panel/WallTextSection/useWallTextSection.ts
+  s_37d1e98be2413d::t_427368a1d7606d 12
+  s_37d1e98be2413d::t_d3547863b08888 46
+src/features/bin-designer/components/panel/SlantSection/useSlantSection.ts
+  s_37d1e98be2413d::t_c56828ece13fbd 8
+  s_37d1e98be2413d::t_89e4a290bb2eb8 11,93,130
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.tsx
+  s_37d1e98be2413d::t_9fc6bf80466085 35
+  s_37d1e98be2413d::t_35ed66bd3d88c1 42,96
+src/features/bin-designer/components/panel/PullTabSection/PullTabSection.tsx
+  s_37d1e98be2413d::t_247b7af854ac3f 4,156
+src/features/bin-designer/components/panel/BaseSection/useHoleOptions.ts
+  s_37d1e98be2413d::t_9fc6bf80466085 19
+  s_37d1e98be2413d::t_72c731a0c31ef9 4
+src/features/bin-designer/components/panel/ShapeSection/useShapeSection.ts
+  s_37d1e98be2413d::t_77a41695518271 12
+  s_37d1e98be2413d::t_247b7af854ac3f 11,193
+src/features/bin-designer/components/panel/LidSection/useLidSection.ts
+  s_37d1e98be2413d::t_8456acf741ed37 6-9,226
+  s_37d1e98be2413d::t_904ae7583997e8 227,882
+  s_37d1e98be2413d::t_3dba327bfaa079 5
+src/features/bin-designer/components/panel/SlantSection/SlantSection.tsx
+  s_37d1e98be2413d::t_89e4a290bb2eb8 18
+src/features/bin-designer/components/panel/InteriorSection/InteriorSection.tsx
+  s_37d1e98be2413d::t_ad22d7cdd98190 10,37-38,41
+  s_37d1e98be2413d::t_67fc4b5f90d799 14,40
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.tsx
+  s_37d1e98be2413d::t_47cd4f3417654d 167,171-172
+src/features/bin-designer/components/panel/FloorTextSection/useFloorTextSection.ts
+  s_37d1e98be2413d::t_427368a1d7606d 5,7
+  s_37d1e98be2413d::t_d3547863b08888 58
+src/features/bin-designer/components/panel/HandleSection/useHandleSection.ts
+  s_37d1e98be2413d::t_8200fe5caeba8d 7,159
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_37d1e98be2413d::t_08ab6f3f2ae9b1 80,84-87
+  s_37d1e98be2413d::t_e47c84c6f811d9 5,69-74,93,97
+  s_37d1e98be2413d::t_ce3345d144b37a 8-15,124-132,154-156,159-160,169-171,188-223
+  s_37d1e98be2413d::t_048b511ac80663 1-4,6-7,16-68,75-79,81-83,88-92,94-96,98-123,133-153,157-158,161-168,172-187,224-245
+src/features/bin-designer/components/panel/WallCutoutsSection/useWallCutoutsSection.ts
+  s_37d1e98be2413d::t_8200fe5caeba8d 6,249
+src/features/bin-designer/utils/controlLocks.ts
+  s_37d1e98be2413d::t_c56828ece13fbd 323-325
+  s_37d1e98be2413d::t_378cb62c7f32b7 5-8,18
+  s_37d1e98be2413d::t_0ebf62f96614d9 1-4,9-17,19-26,31-68,73-189,191-196,199-220,222-322,326-330,338-370,373-398,401-412,415-417,422-424,440-444,446-504,507-512,514-531,533-543
+  s_37d1e98be2413d::t_b17b76f4e47e45 30
+  s_37d1e98be2413d::t_1ef1d93c3f0cfb 221,513
+  s_37d1e98be2413d::t_247b7af854ac3f 331-337,532
+  s_37d1e98be2413d::t_94383e26716dc8 371-372
+  s_37d1e98be2413d::t_4fc015314a4e0c 197-198
+  s_37d1e98be2413d::t_1bbf544581b949 190,505-506
+  s_37d1e98be2413d::t_89e4a290bb2eb8 399-400,413-414,418-421
+  s_37d1e98be2413d::t_8456acf741ed37 425-439,445
+  s_37d1e98be2413d::t_72c731a0c31ef9 69-72
+  s_37d1e98be2413d::t_aa921a93f6088e 27-29
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_37d1e98be2413d::t_1faf97128d0ef4 138,530,578,821
+  s_37d1e98be2413d::t_4fc015314a4e0c 7,20-25
+src/features/bin-designer/components/panel/SlideTraySection/useSlideTraySection.ts
+  s_37d1e98be2413d::t_3d4c62163d9b74 5
+  s_37d1e98be2413d::t_af207b4b71fea3 30,32
+src/features/bin-designer/components/panel/OverhangSection/OverhangSection.tsx
+  s_37d1e98be2413d::t_904ae7583997e8 112
+src/features/bin-designer/components/panel/KnifeRestSection/useKnifeRestSection.ts
+  s_37d1e98be2413d::t_247b7af854ac3f 27-28
+  s_37d1e98be2413d::t_8200fe5caeba8d 5,29,57
+src/features/bin-designer/components/panel/SplitOptionsSection/SplitOptionsSection.tsx
+  s_37d1e98be2413d::t_d8071e70dcdde5 36
+  s_37d1e98be2413d::t_4b3a351f120804 106
+src/features/bin-designer/components/panel/InteriorSection/InteriorModes.tsx
+  s_37d1e98be2413d::t_76b1a30adc7140 96-97,103
+  s_37d1e98be2413d::t_b6d994acc89860 17
+src/features/bin-designer/components/panel/WallsSection/useWallsSection.ts
+  s_37d1e98be2413d::t_1ef1d93c3f0cfb 97,168,198-201,203
+  s_37d1e98be2413d::t_d3547863b08888 5,25-30
+src/features/bin-designer/components/panel/SplitOptionsSection/useSplitOptionsSection.ts
+  s_37d1e98be2413d::t_8a99632a11d6bd 90-91
+  s_37d1e98be2413d::t_4b3a351f120804 2-3,44,162
+src/features/bin-designer/components/panel/BaseSection/useBaseSection.ts
+  s_37d1e98be2413d::t_72c731a0c31ef9 198
+  s_37d1e98be2413d::t_1aa9c96768f870 115-118
+  s_37d1e98be2413d::t_1035335db2c21d 23-35
+  s_37d1e98be2413d::t_9fc6bf80466085 111
+  s_37d1e98be2413d::t_914ab7631233a5 112-113,241-244,425,516,565-566,602
+  s_37d1e98be2413d::t_5f12d3e0ab4535 119
+src/features/bin-designer/components/panel/InteriorFilletSection/useInteriorFilletSection.ts
+  s_37d1e98be2413d::t_8200fe5caeba8d 5,48
+src/features/bin-designer/components/panel/LidTextSection/useLidTextSection.ts
+  s_37d1e98be2413d::t_427368a1d7606d 7
+  s_37d1e98be2413d::t_d3547863b08888 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3062b74801a5b9091de944244d4ba911a086cc94",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
