@@ -25,7 +25,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { hasAnyClickRail } from './lidClickRail';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { LidInputs } from '@/shared/utils/lidInputs';
-import { builtBossFaceZ } from './retentionMagnetGeometry';
+import { lidBossFaceZ } from './lidConstants';
 
 /**
  * `BinParams` shaped so `resolveLidInputs` reads the tray's mating config.
@@ -80,7 +80,7 @@ export function trayBottomSkirtDepth(inputs: LidInputs): number {
     inputs.cavityExtraMm,
     hasAnyClickRail(inputs.clickRails)
   );
-  return inputs.retentionMagnets ? Math.max(skirt, -builtBossFaceZ(inputs)) : skirt;
+  return inputs.retentionMagnets ? Math.max(skirt, -lidBossFaceZ(inputs)) : skirt;
 }
 
 export function resolveTrayBottomInputs(params: BinParams): LidInputs {

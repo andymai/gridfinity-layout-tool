@@ -6,13 +6,20 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
-import { lidSeatedZOffset, lidZOffset, worstSeatInterference } from './__kernel-tests__/lidSeating';
+import { stackSeat } from './__kernel-tests__/binStacking';
+import {
+  lidSeatedZOffset,
+  lidZOffset,
+  magnetSeatGap,
+  worstSeatInterference,
+} from './__kernel-tests__/lidSeating';
 import { assertWatertight, boundingBox, meshVolume } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import {
   DEFAULT_TRAY_BOTTOM,
   LID_MAGNET_DEPTH_MAX_MM,
+  LID_MAGNET_SEAT_GAP,
   LID_MATE_CLEARANCE_MAX_MM,
 } from '@/shared/types/bin';
 import type { BinParams, LidAttachment, TrayAttachment } from '@/shared/types/bin';
@@ -94,31 +101,61 @@ it.each([0, 1, 4])(
   120_000
 );
 
+function magneticTray(heightUnitMm: number, floorAtBed: boolean, magnetDepth: number): BinParams {
+  const { lid, base } = DEFAULT_BIN_PARAMS;
+  const retentionMagnet = { ...lid.retentionMagnet, depth: magnetDepth };
+  const trayBottom = {
+    ...DEFAULT_TRAY_BOTTOM,
+    attachment: 'magnetic' as const,
+    floorAtBed,
+    retentionMagnet,
+  };
+  return {
+    ...DEFAULT_BIN_PARAMS,
+    width: 2,
+    depth: 2,
+    height: 6,
+    heightUnitMm,
+    base: { ...base, style: 'lid', stackingLip: true, trayBottom },
+    lid: { ...lid, enabled: false, retentionMagnet },
+  };
+}
+
 describe.each([
-  ['raised', false],
-  ['nesting', true],
-] as const)('a %s tray base', (_name, floorAtBed) => {
+  // A raised tray comes to rest on the lip, a nesting one on the magnet pads.
+  ['raised', false, LID_MAGNET_SEAT_GAP],
+  ['nesting', true, 0],
+] as const)('a %s tray base', (_name, floorAtBed, gapAtRestMm) => {
+  it.each(
+    [...LOW_UNITS, 7].flatMap((unit) =>
+      [2, LID_MAGNET_DEPTH_MAX_MM].map((magnetDepth): [number, number] => [unit, magnetDepth])
+    )
+  )(
+    'drops all the way onto a bin under a %s mm unit, with %s mm deep magnets',
+    (heightUnitMm, magnetDepth) => {
+      const bin = liddedBin(heightUnitMm, 'magnetic');
+      const retentionMagnet = { ...bin.lid.retentionMagnet, depth: magnetDepth };
+      const receiver = { ...bin, lid: { ...bin.lid, retentionMagnet } };
+      const lower = getGenerateBin()(receiver, undefined, true);
+      const tray = getGenerateBin()(
+        magneticTray(heightUnitMm, floorAtBed, magnetDepth),
+        undefined,
+        true
+      );
+      const dz = boundingBox(lower.vertices).maxZ - stackSeat(tray, lower).junctionMm;
+      expect(worstSeatInterference(lower, tray, dz).mm).toBeLessThan(0.05);
+      expect(magnetSeatGap(lower, tray, receiver, dz)).toBeCloseTo(gapAtRestMm, 1);
+    },
+    120_000
+  );
+
   it.each([3, 5, 7])(
     'stands on the bed with its deepest magnets, under a %s mm unit',
     (heightUnitMm) => {
-      const { lid, base } = DEFAULT_BIN_PARAMS;
-      const retentionMagnet = { ...lid.retentionMagnet, depth: LID_MAGNET_DEPTH_MAX_MM };
-      const trayBottom = {
-        ...DEFAULT_TRAY_BOTTOM,
-        attachment: 'magnetic' as const,
-        floorAtBed,
-        retentionMagnet,
-      };
-      const params: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        width: 2,
-        depth: 2,
-        height: 6,
-        heightUnitMm,
-        base: { ...base, style: 'lid', stackingLip: true, trayBottom },
-        lid: { ...lid, enabled: false, retentionMagnet },
-      };
-      const { minZ, maxZ } = boundingBox(getGenerateBin()(params, undefined, true).vertices);
+      const params = magneticTray(heightUnitMm, floorAtBed, LID_MAGNET_DEPTH_MAX_MM);
+      const mesh = getGenerateBin()(params, undefined, true);
+      assertWatertight(mesh, 'deep magnet tray');
+      const { minZ, maxZ } = boundingBox(mesh.vertices);
       expect(minZ).toBeCloseTo(0, 2);
       expect(maxZ).toBeCloseTo(assembledHeight(params).totalMm, 1);
     },

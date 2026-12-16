@@ -1768,6 +1768,27 @@ export function lidRetentionInterfaceZ(
 }
 
 /**
+ * Where the magnet bosses of a lid or a tray base end, in LID-LOCAL Z: one
+ * settle above {@link lidRetentionInterfaceZ}, because a relieved plug drops
+ * `mateRelief * √2` past its anchor. A nesting tray is laid out from the bed
+ * instead, so its bosses stay on the nominal plane.
+ */
+export function lidBossFaceZ(joint: {
+  readonly heightUnitMm: number;
+  readonly cavityExtraMm: number;
+  readonly retentionMagnetDepth: number;
+  readonly mateRelief: number;
+  readonly floorAtBed?: boolean;
+}): number {
+  const nominalZ = lidRetentionInterfaceZ(
+    joint.heightUnitMm,
+    joint.cavityExtraMm,
+    joint.retentionMagnetDepth
+  );
+  return joint.floorAtBed ? nominalZ : nominalZ + joint.mateRelief * Math.SQRT2;
+}
+
+/**
  * Depth of a tray bin's skirt — how far the mating geometry hangs
  * below its floor, and so how far the whole bin is lifted for Z=0 to stay the
  * absolute bottom.
@@ -1958,7 +1979,7 @@ export function attachmentTakesFill(attachment: LidAttachment): boolean {
  * The fill plug's underside in lid-local Z, or null without a plug: flush with
  * the magnet bosses' face on a magnetic lid, the skirt's bottom otherwise. The
  * seated lid drops `mateRelief * √2` below its anchor, so the plane is taken one
- * settle high, as `retentionBossFaceZ` takes the bosses.
+ * settle high, as `lidBossFaceZ` takes the bosses.
  */
 export function lidFillBottomZ(params: LidGeometrySource): number | null {
   if (!lidHasFill(params)) return null;

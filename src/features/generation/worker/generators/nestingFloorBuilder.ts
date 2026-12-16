@@ -1,16 +1,45 @@
 /** Close a lid-compatible base at the bed instead of bridging its whole mouth.
  * All coordinates are lid-local: the bin body begins at Z=0. */
 import { cut, fuse, intersect, isOk, simplify, translate, unwrap } from 'brepjs';
-import type { DisposalScope, Shape3D, ValidSolid } from 'brepjs';
+import type { DisposalScope, Shape3D, Sketch, ValidSolid } from 'brepjs';
 import type { PipelineContext } from './pipeline/types';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { buildOutlineDrawing } from './lidProfile';
-import { LIP_BIG_TAPER } from './generatorConstants';
+import { LIP_BIG_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
+import { plugInsetAtWallBottom } from './lidConstants';
 import { compartmentsAreRectangular } from '@/shared/utils/compartmentCavities';
 import { buildCompartmentCavityDrawings, buildCompartmentWalls } from './compartmentBuilder';
 
 // Overlap the old floor just enough to avoid coincident Boolean faces.
 const FLOOR_OVERLAP_MM = 0.01;
+
+/**
+ * The tapered plug, filled. Magnets can push the bed below the skirt, where the
+ * lip of the bin below stands further in: there the plug follows the lip's inner
+ * edge, as the skirt does above it.
+ */
+function buildPlugFill(inputs: LidInputs, bottom: number): Shape3D {
+  const { wallBottomZ, mateRelief } = inputs;
+  const plugInset = LIP_BIG_TAPER + mateRelief;
+  const sectionAt = (z: number, inset: number): Sketch =>
+    buildOutlineDrawing(inputs, inset).sketchOnPlane('XY', z) as Sketch;
+  if (bottom > wallBottomZ - FLOOR_OVERLAP_MM) {
+    return sectionAt(bottom, plugInset).extrude(FLOOR_OVERLAP_MM - bottom);
+  }
+  const narrowInset = LIP_TAPER_WIDTH + mateRelief;
+  const bendZ = wallBottomZ + plugInsetAtWallBottom(mateRelief) - plugInset;
+  const narrowZ = bendZ - (narrowInset - plugInset);
+  const lowest =
+    bottom < narrowZ - FLOOR_OVERLAP_MM
+      ? [sectionAt(bottom, narrowInset), sectionAt(narrowZ, narrowInset)]
+      : [sectionAt(bottom, Math.min(narrowInset, plugInset + bendZ - bottom))];
+  const [first, ...rest] = [
+    ...lowest,
+    sectionAt(bendZ, plugInset),
+    sectionAt(FLOOR_OVERLAP_MM, plugInset),
+  ];
+  return first.loftWith(rest, { ruled: true });
+}
 
 export function addNestingFloor(
   scope: DisposalScope,
@@ -23,11 +52,7 @@ export function addNestingFloor(
   const bottom = -dim.baseOffsetZ;
   // Fill the tapered plug before hollowing it. This also leaves material under
   // divider walls, so no part of their floor has to bridge the box's width.
-  const fill = scope.register(
-    buildOutlineDrawing(inputs, LIP_BIG_TAPER + inputs.mateRelief)
-      .sketchOnPlane('XY', bottom)
-      .extrude(dim.baseOffsetZ + FLOOR_OVERLAP_MM)
-  );
+  const fill = scope.register(buildPlugFill(inputs, bottom));
   let local = scope.register(unwrap(fuse(skirt as ValidSolid, fill as ValidSolid)));
   // The skirt and the fill share the bed plane and the plug's lowest band, so
   // the fuse leaves a seam in each. Merge them here, before the body joins:

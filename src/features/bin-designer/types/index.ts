@@ -164,6 +164,7 @@ export {
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
+  lidBossFaceZ,
   LID_CORNER_RADIUS,
   LID_TOP_THICKNESS_BASE,
   LID_TOP_THICKNESS_MIN_MM,

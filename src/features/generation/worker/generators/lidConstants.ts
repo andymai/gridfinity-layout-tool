@@ -28,6 +28,7 @@ import {
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
+  lidBossFaceZ,
 } from '@/shared/types/bin';
 
 /* ──────────────────────────────────────────────────────────────────────
@@ -51,6 +52,7 @@ export {
   lidAnchorZ,
   lidWallBottomZ,
   lidRetentionInterfaceZ,
+  lidBossFaceZ,
 };
 
 /** Side-wall thickness in the lip-mating zone. Derived: the outer chamfer
