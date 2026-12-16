@@ -52,7 +52,5 @@ export { useCollabMode, getCollabMode } from './useCollabMode';
 export type { CollabModeState } from './useCollabMode';
 export { useCollabPresence } from './useCollabPresence';
 export type { CollabPresenceActions } from './useCollabPresence';
-// useCollabSync imports the Liveblocks client (@/liveblocks.config)
-// at module load. This barrel is statically imported by eager code (layout-library
-// → App), so re-exporting them pulled the ~63 kB Liveblocks chunk onto first paint.
-// They're only used inside the lazy CollabProvider subtree — deep-import them there.
+// useCollabSync is not re-exported: it loads the Liveblocks client, and eager code
+// imports this barrel. Deep-import it inside the lazy CollabProvider subtree.
