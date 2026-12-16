@@ -217,7 +217,7 @@ export function MobileSettingsPanel() {
 
         <div className="space-y-3">
           <div>
-            <SettingsRow label="1 grid unit" unit="mm" variant="mobile">
+            <SettingsRow label={t('sidebar.gridUnit')} unit="mm" variant="mobile">
               <GridUnitInput
                 x={gridUnitMm}
                 y={gridUnitMmY}
@@ -233,7 +233,7 @@ export function MobileSettingsPanel() {
           </div>
 
           <div>
-            <SettingsRow label="1u height" unit="mm" variant="mobile">
+            <SettingsRow label={t('sidebar.heightUnit')} unit="mm" variant="mobile">
               <DeferredNumberInput
                 value={heightUnitMm}
                 onChange={setHeightUnitMm}

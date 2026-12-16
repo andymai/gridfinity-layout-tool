@@ -7,7 +7,13 @@
  */
 import type { BinParams, Cutout, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_GROUP_OP } from '@/shared/types/bin';
-import { arrayInstances, expandCutoutArray, groupRepeatConfig, instanceLabel } from './cutoutArray';
+import {
+  arrayCopyId,
+  arrayInstances,
+  expandCutoutArray,
+  groupRepeatConfig,
+  instanceLabel,
+} from './cutoutArray';
 import { cutterDepth, isThroughCut } from './cutoutDepth';
 import { effectiveSplit } from './cutoutSplit';
 
@@ -133,7 +139,7 @@ function placed(cutout: Cutout, index: number, { dx, dy, labelIndex }: GroupCopy
   });
   return {
     ...rest,
-    id: `${cutout.id}::a${index}`,
+    id: arrayCopyId(cutout.id, index),
     label: instanceLabel(cutout.label, cutout.array?.labels, labelIndex),
     x: cutout.x + dx,
     y: cutout.y + dy,

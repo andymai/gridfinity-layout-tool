@@ -92,7 +92,7 @@ export function DrawerShapeSection({ variant = 'desktop' }: DrawerShapeSectionPr
       <ShapeEditorDialog open={editorOpen} onClose={() => setEditorOpen(false)} />
       <CornerCutsDialog open={cornersOpen} onClose={() => setCornersOpen(false)} />
       {penLoaded && (
-        <PanelErrorBoundary panelName={t('drawerShape.penTitle')}>
+        <PanelErrorBoundary panelName="Drawer shape">
           <Suspense fallback={<LoadingFallback variant="overlay" />}>
             <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
           </Suspense>

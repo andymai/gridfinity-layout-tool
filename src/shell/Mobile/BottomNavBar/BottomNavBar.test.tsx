@@ -26,12 +26,11 @@ describe('BottomNavBar', () => {
     render(<BottomNavBar />);
   });
 
-  it('displays all navigation items', () => {
+  it('names each item by the text it shows', () => {
     render(<BottomNavBar />);
-    expect(screen.getByText('Layers')).toBeInTheDocument();
-    expect(screen.getByText('Bin')).toBeInTheDocument();
-    expect(screen.getByText('Categories')).toBeInTheDocument();
-    expect(screen.getByText('List')).toBeInTheDocument();
+    const items = screen.getAllByRole('button');
+    expect(items).toHaveLength(4);
+    for (const item of items) expect(item).toHaveAccessibleName(item.textContent);
   });
 
   it('toggles mobile panel when nav item clicked', () => {

@@ -112,7 +112,6 @@ export class ErrorBoundary extends Component<Props, State> {
                 />
               </svg>
             </div>
-            {/* eslint-disable i18next/no-literal-string -- translation keys for getStaticTranslation */}
             <h1 className="text-xl font-semibold mb-2 text-content">
               {getStaticTranslation('errorBoundary.heading')}
             </h1>
@@ -122,13 +121,11 @@ export class ErrorBoundary extends Component<Props, State> {
             <p className="text-sm text-content-tertiary mb-6">
               {getStaticTranslation('errorBoundary.hint')}
             </p>
-            {/* eslint-enable i18next/no-literal-string */}
             {error && (
               <pre className="text-left text-xs rounded-lg p-3 mb-6 overflow-auto max-h-32 text-error bg-surface-elevated border border-stroke-subtle">
                 {error.message}
               </pre>
             )}
-            {/* eslint-disable i18next/no-literal-string -- translation keys */}
             <div className="flex flex-wrap gap-3 justify-center">
               {isStaleBundle ? (
                 <Button variant="primary" onClick={this.handleReloadForUpdate}>
@@ -162,7 +159,6 @@ export class ErrorBoundary extends Component<Props, State> {
                 {getStaticTranslation('errorBoundary.backupError')}
               </p>
             )}
-            {/* eslint-enable i18next/no-literal-string */}
           </div>
         </div>
       );

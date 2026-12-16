@@ -244,7 +244,7 @@ export function ColorPicker({
               }}
               error={hexError}
               aria-label={t('binDesigner.colors.hexColor')}
-              placeholder="#000000" // eslint-disable-line i18next/no-literal-string -- hex format placeholder, not translatable
+              placeholder="#000000"
             />
           </div>
 
