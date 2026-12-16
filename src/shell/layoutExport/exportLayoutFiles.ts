@@ -296,10 +296,12 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // Phase 1.7 — swappable label plates for socket-mode designs:
   // bed-sized sheets in labels/. A plate failure must not
   // lose a good bin export, so it degrades to an archive without labels.
-  const platePlan = planLabelPlateExport(layout, loaded, printSettings.nozzleSizeMm, {
-    sheets: request.labelSheets ?? 'mixed',
-    withColors: projectMode,
-  });
+  const platePlan = planLabelPlateExport(
+    { ...layout, bins: layout.bins.filter((bin) => !plan.unbuildableBinIds.has(bin.id)) },
+    loaded,
+    printSettings.nozzleSizeMm,
+    { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }
+  );
   const labelFiles: ZipBinaryFile[] = [];
   const manifestLabels: ManifestLabelGroup[] = [];
   if (platePlan.groups.length > 0) {

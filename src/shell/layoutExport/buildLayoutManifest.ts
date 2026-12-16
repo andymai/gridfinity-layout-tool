@@ -9,6 +9,11 @@
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
 
+interface GridPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface ManifestBinEntry {
   /** Path inside the ZIP, e.g. `bins/box_1x1x6.stl`. */
   readonly path: string;
@@ -49,7 +54,7 @@ export interface ManifestBinEntry {
    * legitimately serve several positions. Sorted; the first element doubles as
    * the deterministic naming anchor.
    */
-  readonly atPositions?: readonly { readonly x: number; readonly y: number }[];
+  readonly atPositions?: readonly GridPosition[];
   readonly extended?: true;
   /** Built for bins that stand a quarter turn on a non-square grid. */
   readonly turned?: true;
@@ -62,8 +67,11 @@ export interface ManifestSkipped {
   readonly nonBinDesigns: number;
   /** Linked design ids that failed to load (deleted/stale). */
   readonly missingDesigns: number;
-  /** Designs whose compartments come out too small to build on this layout's grid. */
-  readonly unbuildableDesigns?: number;
+  /** Bins whose compartments come out too small to build on this layout's grid, by design. */
+  readonly unbuildable?: readonly {
+    readonly designName: string;
+    readonly positions: readonly GridPosition[];
+  }[];
   /** Imported-mesh designs skipped under STEP (a mesh has no BREP solid). */
   readonly meshDesignsStepSkipped?: number;
   /**
@@ -139,12 +147,12 @@ const MAX_LISTED_POSITIONS = 6;
  * serve many positions, and a singular label would read as "this part goes at
  * exactly one spot".
  */
-function positionLabel(positions: readonly { readonly x: number; readonly y: number }[]): string {
+function positionList(positions: readonly GridPosition[]): string {
   const shown = positions.slice(0, MAX_LISTED_POSITIONS);
   const coords = shown.map((p, i) => (i === 0 ? `grid (${p.x}, ${p.y})` : `(${p.x}, ${p.y})`));
   const hidden = positions.length - shown.length;
   if (hidden > 0) coords.push(`+${hidden} more`);
-  return positions.length === 1 ? `Position:  ${coords[0]}` : `Positions: ${coords.join(', ')}`;
+  return coords.join(', ');
 }
 
 /** `bins/box_2x2x3.stl` → `bins/box_2x2x3/`, the folder a split bin's pieces
@@ -223,7 +231,8 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
           ...(b.extended ? ['extended to fit'] : []),
           ...(b.turned ? ['turned a quarter'] : []),
         ];
-        lines.push(`    ${positionLabel(b.atPositions)} — ${why.join(', ')}`);
+        const label = b.atPositions.length === 1 ? 'Position:  ' : 'Positions: ';
+        lines.push(`    ${label}${positionList(b.atPositions)} — ${why.join(', ')}`);
       }
       if (b.companions && b.companions.length > 0) {
         lines.push(`    Includes:  ${b.companions.join(', ')}`);
@@ -336,9 +345,9 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       `  ${skipped.missingDesigns} linked ${plural(skipped.missingDesigns, 'design')} skipped (could not be loaded).`
     );
   }
-  if (skipped.unbuildableDesigns !== undefined && skipped.unbuildableDesigns > 0) {
+  for (const { designName, positions } of skipped.unbuildable ?? []) {
     skippedLines.push(
-      `  ${skipped.unbuildableDesigns} linked ${plural(skipped.unbuildableDesigns, 'design')} skipped (the compartments are too small on this layout's grid).`
+      `  ${positions.length} ${plural(positions.length, 'bin')} of ${designName} skipped (the compartments are too small on this layout's grid): ${positionList(positions)}.`
     );
   }
   if (skipped.meshDesignsStepSkipped !== undefined && skipped.meshDesignsStepSkipped > 0) {

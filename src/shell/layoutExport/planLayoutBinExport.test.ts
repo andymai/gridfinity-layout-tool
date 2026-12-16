@@ -254,7 +254,7 @@ describe('planLayoutBinExport', () => {
       expect(planOn(50, 50, { depth: 1 }, [asDesigned, turned]).manifestBins).toHaveLength(1);
     });
 
-    it('skips a bin whose compartments the grid makes too small, and counts its design', () => {
+    it('skips a bin whose compartments the grid makes too small, and says where it stands', () => {
       const four = {
         depth: 1,
         compartments: {
@@ -266,7 +266,10 @@ describe('planLayoutBinExport', () => {
       };
       const plan = planOn(42, 8, four, [asDesigned, turned]);
       expect(plan.exportable.map((e) => e.params.gridUnitMm)).toEqual([42]);
-      expect(plan.skipped.unbuildableDesigns).toBe(1);
+      expect(plan.skipped.unbuildable).toEqual([
+        { designName: 'Long', positions: [{ x: 3, y: 0 }] },
+      ]);
+      expect(plan.unbuildableBinIds).toEqual(new Set([turned.id]));
     });
   });
 

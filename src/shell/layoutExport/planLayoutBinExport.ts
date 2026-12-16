@@ -7,7 +7,7 @@
  * (no bridge, no IndexedDB) so the orchestration hook stays a thin shell.
  */
 
-import type { Bin, DesignId } from '@/core/types';
+import type { Bin, BinId, DesignId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
@@ -108,6 +108,7 @@ export interface LayoutBinExportPlan {
   readonly itemExportable: readonly LayoutItemExportable[];
   readonly manifestBins: ManifestBinEntry[];
   readonly skipped: ManifestSkipped;
+  readonly unbuildableBinIds: ReadonlySet<BinId>;
   readonly totals: { readonly filamentGrams: number; readonly printTimeMinutes: number };
 }
 
@@ -283,7 +284,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
   // than exported wrong — and,, rather than thrown on, which took
   // the entire ZIP down over one bin.
   const imprintStepSkipped = new Set<DesignId>();
-  const unbuildable = new Set<DesignId>();
+  const unbuildable = new Map<DesignId, Bin[]>();
   for (const b of bins) {
     if (b.linkedDesignId === undefined) continue;
     // The rest half of a knife-block pair is not its own part: the block's
@@ -299,7 +300,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     const { params, overhang, caption, turned, key } = placedBinExport(b, design.params, layout);
     // The worker builds such a bin with no dividers at all.
     if (isErr(validateParamsCompartments(params))) {
-      unbuildable.add(b.linkedDesignId);
+      unbuildable.set(b.linkedDesignId, [...(unbuildable.get(b.linkedDesignId) ?? []), b]);
       continue;
     }
     const existing = groups.get(key);
@@ -535,10 +536,14 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       unlinkedBins,
       nonBinDesigns,
       missingDesigns,
-      unbuildableDesigns: unbuildable.size,
+      unbuildable: [...unbuildable].map(([id, skipped]) => ({
+        designName: designById.get(id)?.name ?? '',
+        positions: skipped.map(({ x, y }) => ({ x, y })),
+      })),
       meshDesignsStepSkipped,
       imprintDesignsStepSkipped: imprintStepSkipped.size,
     },
+    unbuildableBinIds: new Set([...unbuildable.values()].flat().map((bin) => bin.id)),
     totals: { filamentGrams: totalGrams, printTimeMinutes: totalMinutes },
   };
 }
