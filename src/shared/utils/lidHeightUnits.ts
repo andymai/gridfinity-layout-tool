@@ -34,15 +34,40 @@ function topAtMm(params: AssembledHeightSource, extraHeightMm: number): number {
  * height unit the stock lid can sit below the rim, so its rise may be negative.
  */
 export function lidHeightUnitRange(params: AssembledHeightSource): LidUnitRange | null {
-  const unit = params.heightUnitMm;
-  if (!(unit > 0) || !hasSeatedLid(params)) return null;
-  const lowest = topAtMm(params, LID_EXTRA_HEIGHT_MIN_MM);
-  const min = Math.max(LID_HEIGHT_UNITS_MIN, Math.ceil(lowest / unit - EPS));
-  const max = Math.min(
-    LID_HEIGHT_UNITS_MAX,
-    Math.floor(topAtMm(params, LID_EXTRA_HEIGHT_MAX_MM) / unit + EPS)
+  if (!hasSeatedLid(params)) return null;
+  return unitRangeBetween(
+    topAtMm(params, LID_EXTRA_HEIGHT_MIN_MM),
+    topAtMm(params, LID_EXTRA_HEIGHT_MAX_MM),
+    params.heightUnitMm
   );
+}
+
+function unitRangeBetween(lowestMm: number, highestMm: number, unit: number): LidUnitRange | null {
+  if (!(unit > 0)) return null;
+  const min = Math.max(LID_HEIGHT_UNITS_MIN, Math.ceil(lowestMm / unit - EPS));
+  const max = Math.min(LID_HEIGHT_UNITS_MAX, Math.floor(highestMm / unit + EPS));
   return min <= max ? { min, max } : null;
+}
+
+const unitsWithin = (units: number, { min, max }: LidUnitRange): number =>
+  Math.min(Math.max(Math.round(units), min), max);
+
+/**
+ * Where the top of a lid sized as `units` stands above the rim, from its top
+ * with no extra height. Null when no whole unit is in reach. For a caller
+ * without the design's settings; {@link syncedLidHeight} is the rule itself.
+ */
+export function lidTopForUnitsMm(
+  units: number,
+  stockTopMm: number,
+  heightUnitMm: number
+): number | null {
+  const range = unitRangeBetween(
+    stockTopMm + LID_EXTRA_HEIGHT_MIN_MM,
+    stockTopMm + LID_EXTRA_HEIGHT_MAX_MM,
+    heightUnitMm
+  );
+  return range && unitsWithin(units, range) * heightUnitMm;
 }
 
 /**
@@ -82,7 +107,7 @@ export function syncedLidHeight(params: AssembledHeightSource): SyncedLidHeight 
   if (units === undefined) return null;
   const range = lidHeightUnitRange(params);
   if (!range) return null;
-  const effectiveUnits = Math.min(Math.max(Math.round(units), range.min), range.max);
+  const effectiveUnits = unitsWithin(units, range);
   return { effectiveUnits, extraHeightMm: extraHeightForLidUnits(params, effectiveUnits) };
 }
 

@@ -39,15 +39,7 @@ export const LinkedBinMesh = memo(function LinkedBinMesh({
 
   const { bin } = binData;
   const isRest = bin.pairRole === 'rest' && entry.rest !== undefined;
-  // Rest mesh extents carry the 0.5mm body clearance; snap to the half-unit
-  // grid or the rotation comparison (epsilon 1e-6) can never match.
-  const toHalfUnits = (mm: number, pitchMm: number): number => Math.round((mm / pitchMm) * 2) / 2;
-  const design = isRest
-    ? {
-        width: toHalfUnits(entry.rest.widthMm, gridUnitMm),
-        depth: toHalfUnits(entry.rest.depthMm, gridUnitMmY),
-      }
-    : entry;
+  const design = isRest ? entry.rest : entry;
   const { turn, scale } = designMeshTransform(bin, design, gridUnitMm, gridUnitMmY);
   const geometry = isRest ? entry.rest.geometry : entry.geometry;
 

@@ -392,7 +392,10 @@ describe('customBinRegistry', () => {
         {},
         { extraWallHeightMm: 5 },
         { lid },
+        { lid: { ...lid, heightUnits: 1 } },
         { lid: { ...lid, heightUnits: 3 } },
+        { lid: { ...lid, heightUnits: 3, stackableTop: true } },
+        { lid: { ...lid, heightUnits: 40 } },
         { lid: { ...lid, stackableTop: true } },
         { base: tray },
         { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
@@ -400,12 +403,16 @@ describe('customBinRegistry', () => {
       for (const design of designs) {
         const saved = withSyncedLidHeight({ ...DEFAULT_BIN_PARAMS, ...design });
         const ref = { ...makeRef('d1'), height: saved.height, ...registryHeightFields(saved) };
-        for (const heightUnitMm of [7, 8, 10]) {
-          const placed = withSyncedLidHeight({ ...saved, heightUnitMm });
-          expect(linkedRiseMm(ref, { heightUnitMm })).toBeCloseTo(
-            assembledHeight(placed).totalMm,
-            6
-          );
+        for (const heightUnitMm of [5, 7, 10, 22, 50]) {
+          for (const lowProfile of [false, true]) {
+            const placed = withSyncedLidHeight({
+              ...saved,
+              heightUnitMm,
+              base: { ...saved.base, lowProfile: lowProfile || undefined },
+            });
+            const layout = { heightUnitMm, lowProfileBase: lowProfile };
+            expect(linkedRiseMm(ref, layout)).toBeCloseTo(assembledHeight(placed).totalMm, 6);
+          }
         }
       }
     });

@@ -60,6 +60,7 @@ import {
 } from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
+import { pairPartner } from '@/shared/utils/binPairs';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { placedSideInDesign } from '@/shared/utils/placementTurn';
 import {
@@ -87,6 +88,8 @@ export interface LinkedDesignMesh {
    * Parametric bins only; a stored or assembled mesh has no body to extend.
    */
   readonly bodyBaseMm?: number;
+  /** The units that it was built in. Parametric bins only. */
+  readonly units?: LayoutUnits;
 }
 
 // Module-level cache shared across preview mounts. null = unsupported kind,
@@ -366,10 +369,15 @@ async function resolveDesignMesh(
   // Kernel-namespaced: this reader returns a hit and stops, with no regeneration
   // behind it, so a cross-engine hit would survive until LRU eviction.
   const persistKey = binMeshCacheKey(genParams, getActiveKernel());
-  const bodyBaseMm = binDimensions(genParams).floorZ;
+  const placedFacts = {
+    width: params.width,
+    depth: params.depth,
+    bodyBaseMm: binDimensions(genParams).floorZ,
+    units: request.units,
+  };
   const persisted = await loadPersistedBinMesh(persistKey);
   if (persisted) {
-    return { sig, mesh: persisted, width: params.width, depth: params.depth, bodyBaseMm };
+    return { sig, mesh: persisted, ...placedFacts };
   }
 
   // Cold path: generate the exact preview mesh in the worker (same flow as
@@ -385,7 +393,7 @@ async function resolveDesignMesh(
     const mesh = stripLabelPlates(result.mesh);
     if (result.meshesPending) waitingFor.push(...holderMeshHashes(design));
     else savePersistedBinMesh(persistKey, mesh);
-    return { sig, mesh, width: params.width, depth: params.depth, bodyBaseMm };
+    return { sig, mesh, ...placedFacts };
   } finally {
     bridgeManager.release();
   }
@@ -507,7 +515,9 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       } else if (parametric && bin.slant) {
         slant = { ...bin.slant, side: placedSideInDesign(bin.slant.side, bin, ref) };
       }
-      const placedUnits = unitsForPlacement(units, bin, ref);
+      // A rest comes out of its block's mesh, so it is built the way the block stands.
+      const block = bin.pairRole === 'rest' ? pairPartner(bin, bins) : undefined;
+      const placedUnits = unitsForPlacement(units, block ?? bin, ref);
       // Quantize the nozzle so float noise (e.g. 0.6000000000000001) can't
       // fragment the cache key into avoidable misses.
       const key = `${ref.id}:${ref.updatedAt}:n${nozzleSizeMm.toFixed(3)}${

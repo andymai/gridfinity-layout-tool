@@ -21,11 +21,13 @@ import { isOk, ok } from '@/core/result';
 import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backends/localStorage';
 import {
   assembledHeight,
+  hasSeatedLid,
+  lidTopAboveRimMm,
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
-import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
+import type { SavedLidUnits } from '@/shared/utils/linkedRise';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
@@ -109,6 +111,8 @@ export interface CustomBinRef {
    * another unit can tell the rise there. Absent where that is the height.
    */
   readonly riseHeightUnits?: number;
+  /** A lid sized in height units, which another unit resizes within its reach. */
+  readonly lidInUnits?: SavedLidUnits;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
    * below nor seats in a baseplate, so it stands on whatever is under it.
@@ -216,11 +220,16 @@ export function registryHeightFields(
   params: AssembledHeightSource
 ): Pick<
   CustomBinRef,
-  'assembledRiseMm' | 'lowProfileRiseDeltaMm' | 'riseHeightUnits' | 'socketless' | 'hasLip'
+  | 'assembledRiseMm'
+  | 'lowProfileRiseDeltaMm'
+  | 'riseHeightUnits'
+  | 'lidInUnits'
+  | 'socketless'
+  | 'hasLip'
 > {
   const standard = { ...params, base: { ...params.base, lowProfile: undefined } };
   const rise = assembledHeight(standard).totalMm;
-  const taller = withSyncedLidHeight({ ...standard, heightUnitMm: params.heightUnitMm + 1 });
+  const taller = { ...standard, heightUnitMm: params.heightUnitMm + 1 };
   const riseHeightUnits = Math.round((assembledHeight(taller).totalMm - rise) * 1e6) / 1e6;
   const lowRise = assembledHeight({
     ...params,
@@ -230,6 +239,18 @@ export function registryHeightFields(
     assembledRiseMm: rise,
     ...(Math.abs(rise - lowRise) > 1e-6 ? { lowProfileRiseDeltaMm: rise - lowRise } : {}),
     ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
+    ...(params.lid.heightUnits !== undefined && hasSeatedLid(standard)
+      ? {
+          lidInUnits: {
+            units: params.lid.heightUnits,
+            topMm: lidTopAboveRimMm(standard),
+            stockTopMm: lidTopAboveRimMm({
+              ...standard,
+              lid: { ...standard.lid, extraHeightMm: 0 },
+            }),
+          },
+        }
+      : {}),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -423,6 +444,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     assembledRiseMm,
     lowProfileRiseDeltaMm,
     riseHeightUnits,
+    lidInUnits,
     socketless,
     hasLip,
     knifeRest,
@@ -475,6 +497,10 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       ? { lowProfileRiseDeltaMm }
       : {}),
     ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
+    ...(() => {
+      const facts = parseLidInUnits(lidInUnits);
+      return facts ? { lidInUnits: facts } : {};
+    })(),
     ...(typeof socketless === 'boolean' ? { socketless } : {}),
     ...(typeof hasLip === 'boolean' ? { hasLip } : {}),
     ...(splitToFitBed === false ? { splitToFitBed } : {}),
@@ -542,6 +568,15 @@ function parseSplitGridFacts(raw: unknown): DesignSplitGridFacts | undefined {
     return undefined;
   }
   return { halfSockets, latticeX, latticeY, solid };
+}
+
+function parseLidInUnits(raw: unknown): SavedLidUnits | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { units, topMm, stockTopMm } = raw as Record<string, unknown>;
+  if (typeof units !== 'number' || typeof topMm !== 'number' || typeof stockTopMm !== 'number') {
+    return undefined;
+  }
+  return { units, topMm, stockTopMm };
 }
 
 function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {

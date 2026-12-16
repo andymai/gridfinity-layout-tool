@@ -413,6 +413,29 @@ describe('useLinkedDesignMeshes', () => {
     ]);
   });
 
+  it('builds a knife rest with its block, whichever way its own footprint lies', async () => {
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    const ref = makeRegistryRef();
+    mockUseCustomBins.mockReturnValue([ref]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) }),
+    });
+    const pair = { linkedDesignId: D1, pairId: 'p1' };
+    const size = { width: gridUnits(ref.width), depth: gridUnits(ref.depth) };
+    const swapped = { width: size.depth, depth: size.width };
+    const bins = [
+      createTestBin({ id: B1, ...pair, ...swapped }),
+      createTestBin({ id: binId('rest'), ...pair, ...size, pairRole: 'rest' }),
+    ];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(result.current.size).toBe(2));
+    expect(generateImmediate).toHaveBeenCalledTimes(1);
+    expect(generateImmediate.mock.calls[0][0]).toMatchObject({ gridUnitMm: 50, gridUnitMmY: 60 });
+    expect(result.current.get(B1)?.units).toMatchObject({ gridUnitMm: 50, gridUnitMmY: 60 });
+  });
+
   it('strips label plates before persisting a generated mesh', async () => {
     const mesh = { ...makeMesh(), labelPlates: { plates: [], omittedCount: 0 } };
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);

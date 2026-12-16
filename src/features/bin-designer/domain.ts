@@ -482,6 +482,7 @@ export function linkedDesignsForFiles<Id extends string>(
       readonly linkedDesignId?: Id;
       readonly width: number;
       readonly depth: number;
+      readonly pairRole?: string;
     }[];
   }
 ): { id: Id; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
@@ -518,10 +519,12 @@ export function linkedDesignsForFiles<Id extends string>(
     if (!read.ok) return { id, read: err({ label, reason: read.error.reason }) };
     const params = withLayoutUnits(read.value.params, layout);
     const unitSets = new Map(
-      bins.map((bin) => {
-        const units = unitsForPlacement(layout, bin, params);
-        return [layoutUnitsKey(units), units] as const;
-      })
+      bins
+        .filter((bin) => bin.pairRole !== 'rest')
+        .map((bin) => {
+          const units = unitsForPlacement(layout, bin, params);
+          return [layoutUnitsKey(units), units] as const;
+        })
     );
     const problem =
       [...unitSets.values()]

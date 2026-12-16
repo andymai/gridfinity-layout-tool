@@ -346,6 +346,10 @@ describe('layoutExportForFiles', () => {
     expect(firstDesign(layoutWith([42, 8], [asDesigned, turned]))).toBeNull();
     expect(firstDesign(layoutWith([8, 42], [turned]))).not.toBeNull();
     expect(firstDesign(layoutWith([8, 42], [asDesigned, turned]))).toBeNull();
+    // A knife rest has its block's design, and a footprint of its own.
+    expect(
+      firstDesign(layoutWith([42, 8], [asDesigned, { ...turned, pairRole: 'rest' }]))
+    ).not.toBeNull();
   });
 
   it('refuses a layout whose export makes more bin files than one link makes', () => {
