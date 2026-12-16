@@ -105,14 +105,15 @@ async function binId(s: DocsSession, text: string | RegExp): Promise<string> {
 async function linkBin(s: DocsSession, id: string, design: string): Promise<void> {
   await s.page.evaluate(
     async ([bin, linked]) => {
-      const { useLayoutStore } = (await import(
-        '/src/core/store/layout/index.ts' satisfies string
+      const { commandBus, createCommand } = (await import(
+        '/src/core/cqrs/index.ts' satisfies string
       )) as {
-        useLayoutStore: {
-          getState(): { updateBin(id: string, u: object): { ok: boolean; error?: unknown } };
-        };
+        commandBus: { dispatch(command: unknown): { ok: boolean; error?: unknown } };
+        createCommand: (type: string, payload: object) => unknown;
       };
-      const res = useLayoutStore.getState().updateBin(bin, { linkedDesignId: linked });
+      const res = commandBus.dispatch(
+        createCommand('bin.update', { id: bin, updates: { linkedDesignId: linked } })
+      );
       if (!res.ok) throw new Error(`could not link ${bin}: ${JSON.stringify(res.error)}`);
     },
     [id, design] as const

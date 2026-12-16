@@ -5,9 +5,9 @@
  *
  * A reconciler rather than per-flow wiring, so URL placement, manual linking,
  * community imports and design re-saves all converge on the same invariant.
- * Creation runs once per (bin, design) per session: if the user undoes the
- * auto-placement or deletes the rest alone, we respect that rather than
- * fighting the undo stack.
+ * Creation and removal each run once per (bin, design) per session: if the user
+ * undoes one, or deletes the rest alone, we respect that rather than fighting
+ * the undo stack.
  */
 
 import { useEffect, useRef } from 'react';
@@ -54,6 +54,7 @@ export function useKnifeRestPairing(): void {
   const bins = useLayoutStore((state) => state.layout.bins);
   const { addBin, updateBin, deleteBin } = useMutations();
   const attempted = useRef(new Set<string>());
+  const removed = useRef(new Set<string>());
 
   useEffect(() => {
     const { layout } = useLayoutStore.getState();
@@ -62,9 +63,14 @@ export function useKnifeRestPairing(): void {
     for (const bin of layout.bins) {
       if (bin.linkedDesignId === undefined) continue;
       const meta = byDesign.get(bin.linkedDesignId)?.knifeRest;
+      const key = `${bin.id}:${bin.linkedDesignId}`;
 
-      // A rest whose design no longer has a companion is stale geometry.
-      if (bin.pairRole === 'rest' && byDesign.has(bin.linkedDesignId) && meta === undefined) {
+      if (bin.pairRole === 'rest') {
+        if (meta !== undefined) removed.current.delete(key);
+        // A rest whose design no longer has a companion is stale geometry.
+        const isStale = meta === undefined && byDesign.has(bin.linkedDesignId);
+        if (!isStale || removed.current.has(key)) continue;
+        removed.current.add(key);
         const block = pairPartner(bin, layout.bins);
         batch(() => {
           deleteBin(bin.id);
@@ -73,8 +79,7 @@ export function useKnifeRestPairing(): void {
         continue;
       }
 
-      if (meta === undefined || bin.pairId !== undefined || bin.pairRole === 'rest') continue;
-      const key = `${bin.id}:${bin.linkedDesignId}`;
+      if (meta === undefined || bin.pairId !== undefined) continue;
       if (attempted.current.has(key)) continue;
       attempted.current.add(key);
 

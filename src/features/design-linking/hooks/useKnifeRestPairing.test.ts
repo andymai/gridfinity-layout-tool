@@ -92,4 +92,34 @@ describe('useKnifeRestPairing', () => {
     expect(bins()[0].pairId).toBeUndefined();
     expect(bins()[0].pairRole).toBeUndefined();
   });
+
+  it('leaves a removed rest in place once the user undoes the removal', () => {
+    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
+    act(() => saveBlock(withoutRest));
+
+    act(() => useHistoryStore.getState().undo());
+    expect(bins().map((bin) => bin.pairRole)).toEqual(['block', 'rest']);
+    expect(useHistoryStore.getState().canRedo).toBe(true);
+
+    act(() => useHistoryStore.getState().redo());
+    expect(bins()).toHaveLength(1);
+
+    act(() => useHistoryStore.getState().undo());
+    act(() => useHistoryStore.getState().undo());
+    expect(bins()).toHaveLength(1);
+    expect(useHistoryStore.getState().canUndo).toBe(false);
+  });
+
+  it('removes the rest again when the design gets it back and then loses it', () => {
+    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
+    act(() => saveBlock(withoutRest));
+    act(() => useHistoryStore.getState().undo());
+
+    act(() => saveBlock(KNIFE_BLOCK));
+    expect(bins()).toHaveLength(2);
+    act(() => saveBlock(withoutRest));
+    expect(bins()).toHaveLength(1);
+  });
 });
