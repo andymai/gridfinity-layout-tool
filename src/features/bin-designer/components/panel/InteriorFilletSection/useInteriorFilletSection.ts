@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { interiorFilletLock } from '@/features/bin-designer/utils/controlLocks';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { clamp } from '@/shared/utils/math';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
@@ -44,7 +45,7 @@ export function useInteriorFilletSection() {
     state: { enabled, radius, clamped },
     handlers: { toggle, setRadius },
     meta: {
-      disabledReason: status.reason ? t(status.reason) : undefined,
+      disabledReason: interiorFilletLock(params, t),
       summary: enabled && status.available ? `${radius}mm` : undefined,
     },
     t,

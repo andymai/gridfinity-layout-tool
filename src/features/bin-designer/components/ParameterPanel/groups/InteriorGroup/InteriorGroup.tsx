@@ -1,7 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { PanelSection } from '@/shared/components/PanelSection';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 import { FeatureGate } from '@/features/bin-designer/components/panel/FeatureGate';
@@ -13,24 +12,25 @@ import { InteriorFilletSection } from '@/features/bin-designer/components/panel/
 import { ScoopSection } from '@/features/bin-designer/components/panel/ScoopSection';
 import { KnifeRestSection } from '@/features/bin-designer/components/panel/KnifeRestSection';
 import { SlideTraySection } from '@/features/bin-designer/components/panel/SlideTraySection';
+import { customShapeGate } from '@/features/bin-designer/utils/controlLocks';
 
 export function InteriorGroup() {
   const t = useTranslation();
-  const { showLabelTabs, isCustomShape } = useDesignerStore(
+  const { showLabelTabs, footprintGate } = useDesignerStore(
     useShallow((s) => ({
       showLabelTabs: s.params.style === 'standard',
-      isCustomShape: isPartialMask(s.params.cellMask),
+      footprintGate: customShapeGate(s.params, t),
     }))
   );
 
-  const customShapeReason = t('binDesigner.shape.custom.unavailable');
-  const footprintFix = isCustomShape ? (
-    <DependencyHint
-      reason={customShapeReason}
-      actionLabel={t('binDesigner.dependency.editFootprint')}
-      onAction={() => jumpToDesignerControl('bd-shape')}
-    />
-  ) : null;
+  const footprintFix =
+    footprintGate !== undefined ? (
+      <DependencyHint
+        reason={footprintGate}
+        actionLabel={t('binDesigner.dependency.editFootprint')}
+        onAction={() => jumpToDesignerControl('bd-shape')}
+      />
+    ) : null;
 
   return (
     <div className="divide-y divide-stroke-subtle/50">
@@ -42,7 +42,7 @@ export function InteriorGroup() {
       {showLabelTabs && (
         <PanelSection helpTarget="bd-label-tabs">
           {footprintFix}
-          <FeatureGate disabled={isCustomShape} reason={customShapeReason}>
+          <FeatureGate disabled={footprintGate !== undefined} reason={footprintGate ?? ''}>
             <LabelTabsSection />
           </FeatureGate>
         </PanelSection>
@@ -55,7 +55,7 @@ export function InteriorGroup() {
       </PanelSection>
       <PanelSection helpTarget="bd-scoop">
         {footprintFix}
-        <FeatureGate disabled={isCustomShape} reason={customShapeReason}>
+        <FeatureGate disabled={footprintGate !== undefined} reason={footprintGate ?? ''}>
           <ScoopSection />
         </FeatureGate>
       </PanelSection>

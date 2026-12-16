@@ -2,21 +2,10 @@ import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import type { BinParams, TextAnchor, TextMode } from '@/features/bin-designer/types';
+import type { TextAnchor, TextMode } from '@/features/bin-designer/types';
 import { resolveFloorTextStyle } from '@/features/bin-designer/types';
-import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
+import { floorTextLock } from '@/features/bin-designer/utils/controlLocks';
 import { useCaptionToggle } from '../shared/useCaptionToggle';
-
-function unavailableKey(params: BinParams): string | undefined {
-  switch (floorTextHostBlock(params)) {
-    case 'polygon':
-      return 'binDesigner.walls.text.disabledPolygon';
-    case 'host':
-      return 'binDesigner.floor.text.disabled';
-    case null:
-      return undefined;
-  }
-}
 
 export function useFloorTextSection() {
   const t = useTranslation();
@@ -32,7 +21,6 @@ export function useFloorTextSection() {
   const text = params.surfaceText?.floorText ?? '';
   const hasText = text.trim() !== '';
   const style = resolveFloorTextStyle(params.textDefaults, params.surfaceText);
-  const reasonKey = unavailableKey(params);
 
   const clearText = useCallback(() => setFloorText(''), [setFloorText]);
   const { isOpen, toggle } = useCaptionToggle(hasText, clearText);
@@ -67,7 +55,7 @@ export function useFloorTextSection() {
       mode: style.mode,
       anchor: style.anchor,
       rotation: params.surfaceText?.floorTextRotation ?? 0,
-      disabledReason: reasonKey !== undefined ? t(reasonKey) : undefined,
+      disabledReason: floorTextLock(params, t),
     },
     handlers: {
       toggle,

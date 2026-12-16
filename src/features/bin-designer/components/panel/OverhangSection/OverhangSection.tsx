@@ -42,7 +42,7 @@ export function OverhangSection() {
   // Feet need base overhang to stand on, but stay togglable while already on —
   // otherwise dragging the base to 0 strands them checked and un-uncheckable.
   // Inert with detachable feet, and says so rather than looking live.
-  const feetEnabled = (state.hasBaseOverhang || state.feet) && !state.feetSuperseded;
+  const feetEnabled = (state.hasBaseOverhang || state.feet) && state.feetLock === undefined;
   const stacked = meta.stackedSliders;
 
   return (
@@ -109,9 +109,7 @@ export function OverhangSection() {
                 checked={state.feet}
                 onChange={handlers.toggleFeet}
                 disabled={!feetEnabled}
-                disabledReason={
-                  state.feetSuperseded ? t('binDesigner.detachableFeet.supersedes') : undefined
-                }
+                disabledReason={state.feetLock}
               />
             </div>
 

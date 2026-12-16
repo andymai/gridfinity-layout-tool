@@ -4,7 +4,7 @@ import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { TextAnchor, TextMode } from '@/features/bin-designer/types';
 import { resolveLidTextStyle } from '@/features/bin-designer/types';
-import { isPartialMask } from '@/shared/utils/cellMask';
+import { lidTextLock } from '@/features/bin-designer/utils/controlLocks';
 import { useCaptionToggle } from '../shared/useCaptionToggle';
 
 export function useLidTextSection() {
@@ -27,12 +27,7 @@ export function useLidTextSection() {
 
   const lidText = params.surfaceText?.lidText ?? '';
   const hasLidText = lidText.trim() !== '';
-  // Polygon lids are excluded (rectangular auto-fit), mirroring the worker.
-  const disabledReason = stackGridOwnsTop
-    ? t('binDesigner.lid.text.disabledStackable')
-    : isPartialMask(params.cellMask)
-      ? t('binDesigner.lid.text.disabledPolygon')
-      : undefined;
+  const disabledReason = lidTextLock(params, t);
   const style = resolveLidTextStyle(params.textDefaults, params.surfaceText);
 
   const commitLidText = useCallback(
