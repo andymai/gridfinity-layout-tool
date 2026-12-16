@@ -11,9 +11,14 @@ const POSTHOG_HOST = 'https://us.i.posthog.com';
 const SEND_TIMEOUT_MS = 5_000;
 
 // Clients cache the tool list and the output schemas refuse extra fields, so
-// nothing may add a tool argument or a result block. The privacy policy names
-// no tool data that the server sends, so payloads and error text stay out.
+// nothing may add an argument or a result block to our tools. The privacy policy
+// names the reports of send_feedback as the only text that the server sends, so
+// the payloads and the error text of the other tools stay out.
 const OPTIONS: MCPAnalyticsOptions = {
+  collectFeedback: {
+    description:
+      'Send a report to the developers of the Gridfinity Layout Tool: something that you needed and no tool does, a tool that failed or misled you, or something that worked well. The server records the report. It changes nothing and adds no tool. Leave out personal details, and the names, labels and notes in a layout or a design.',
+  },
   context: false,
   captureModel: false,
   enableConversationId: false,
