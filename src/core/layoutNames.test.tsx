@@ -9,25 +9,25 @@ import { useLibraryStore } from '@/core/store/library';
 import { duplicateEntry } from '@/core/cqrs/v2/domain/library/duplicateEntry';
 import { makeEntry, makeLibrary } from '@/core/cqrs/v2/domain/library/_testHelpers';
 import { layoutId } from '@/core/types';
-import { duplicateLayoutEntry } from './LayoutManager';
+import { duplicateLayoutEntry } from '@/core/storage/LayoutManager';
 import { layoutCopyName } from './layoutNames';
-import * as backend from './backend';
+import * as backend from '@/core/storage/backend';
 
 vi.unmock('@/i18n');
 
-vi.mock('./backend', () => ({
+vi.mock('@/core/storage/backend', () => ({
   saveSyncGeneric: vi.fn(),
   saveAsync: vi.fn(),
   loadAsync: vi.fn(),
   deleteAsync: vi.fn(),
 }));
 
-vi.mock('./backends/indexedDB', () => ({
+vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('./librarySync', () => ({
+vi.mock('@/core/storage/librarySync', () => ({
   notifyLibraryChanged: vi.fn(),
 }));
 

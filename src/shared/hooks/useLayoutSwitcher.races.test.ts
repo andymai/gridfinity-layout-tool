@@ -7,6 +7,7 @@ import { useMutations } from '@/shared/contexts/MutationsContext';
 import { connectLibraryPersistence, eventBus } from '@/core/cqrs';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
+import { layoutCopyName } from '@/core/layoutNames';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
@@ -14,7 +15,6 @@ import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import {
   createLayoutEntry,
-  layoutCopyName,
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
