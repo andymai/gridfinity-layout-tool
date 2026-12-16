@@ -20,7 +20,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type * as Validation from '../_lib/validation.js';
 import type * as ContentFilter from '../_lib/contentFilter.js';
 import type * as Blob from '@vercel/blob';
-import { BlobPreconditionFailedError } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { hashToken } from '../_lib/shared.js';
 
 const mocks = vi.hoisted(() => ({
@@ -275,7 +275,14 @@ describe('share/[id]', () => {
 
   describe('GET', () => {
     it('404s when the blob is missing', async () => {
-      mocks.head.mockRejectedValue(new Error('gone'));
+      mocks.head.mockRejectedValue(new BlobNotFoundError());
+      const res = await handle('GET');
+      expect(res._status).toBe(404);
+    });
+
+    it('404s when the CDN no longer has the body', async () => {
+      primeBlobFetch(shareBlob());
+      mocks.fetch.mockResolvedValue(new Response(null, { status: 404 }));
       const res = await handle('GET');
       expect(res._status).toBe(404);
     });
@@ -850,7 +857,7 @@ describe('share/[id]', () => {
         primeBlobFetch(shareBlob());
         mocks.head
           .mockResolvedValueOnce({ url: BLOB_URL, etag: '"etag-1"', uploadedAt: UPLOADED_AT })
-          .mockRejectedValue(new Error('not found'));
+          .mockRejectedValue(new BlobNotFoundError());
         mocks.redisGet.mockResolvedValue(correctHash);
         mocks.put.mockRejectedValueOnce(new BlobPreconditionFailedError());
         const res = await handle('PUT', {
@@ -1108,6 +1115,21 @@ describe('share/[id]', () => {
       mocks.redisGet.mockResolvedValue(correctHash);
       const res = await handle('DELETE', { headers: { 'x-delete-token': 'wrong' } });
       expect(res._status).toBe(401);
+      expect(mocks.del).not.toHaveBeenCalled();
+    });
+
+    // The app drops its own record of a share, delete token included, on a 404.
+    it.each([
+      ['head fails', () => mocks.head.mockRejectedValue(new Error('blob unavailable'))],
+      [
+        'the body does not load',
+        () => mocks.fetch.mockResolvedValue(new Response(null, { status: 503 })),
+      ],
+    ])('does not answer 404 when %s', async (_label, breakStorage) => {
+      primeBlobFetch(shareBlob());
+      breakStorage();
+      const res = await handle('DELETE', { headers: { 'x-delete-token': 'token' } });
+      expect(res._status).toBe(500);
       expect(mocks.del).not.toHaveBeenCalled();
     });
 

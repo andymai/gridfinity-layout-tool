@@ -9,8 +9,8 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { Redis } from 'ioredis';
-import { recordDonor } from './supporters.js';
-import { supportersDonorsKey } from './redisKeys.js';
+import { countPaymentOnce, recordDonor } from './supporters.js';
+import { supportersDonorsKey, supportersMessageKey, supportersTotalsKey } from './redisKeys.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
 
@@ -80,5 +80,37 @@ describe.skipIf(!REDIS_TEST_URL)('recordDonor (real Redis)', () => {
     const client = racing((reads) => JSON.stringify({ n: `Edit ${reads}`, t: '2026-07-01' }));
     await recordDonor(client, FIELD, { name: 'Jo', joinedAt: '2026-09-01', message: 'more' });
     expect(await stored()).toMatchObject({ m: 'more' });
+  });
+});
+
+describe.skipIf(!REDIS_TEST_URL)('countPaymentOnce (real Redis)', () => {
+  let redis: Redis;
+  const KEY = supportersMessageKey('m-1');
+  const totals = (): Promise<Record<string, string>> => redis.hgetall(supportersTotalsKey());
+
+  beforeAll(() => {
+    redis = new Redis(REDIS_TEST_URL as string);
+  });
+
+  afterAll(async () => {
+    await redis.quit();
+  });
+
+  beforeEach(async () => {
+    await redis.flushdb();
+  });
+
+  it('adds the amount of a payment once, however often it is delivered', async () => {
+    const paid = { currency: 'USD', amountMinor: 500 };
+    const results = await Promise.all([1, 2, 3].map(() => countPaymentOnce(redis, KEY, paid)));
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await totals()).toEqual({ USD: '500' });
+    expect(await redis.ttl(KEY)).toBeGreaterThan(0);
+  });
+
+  it('marks a payment without a known amount, and adds nothing', async () => {
+    expect(await countPaymentOnce(redis, KEY, null)).toBe(true);
+    expect(await countPaymentOnce(redis, KEY, null)).toBe(false);
+    expect(await totals()).toEqual({});
   });
 });

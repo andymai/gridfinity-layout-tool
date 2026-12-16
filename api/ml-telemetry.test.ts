@@ -198,6 +198,12 @@ describe('ml-telemetry', () => {
       expect(failureFields()).toEqual(['other']);
     });
 
+    it('counts an event that is not an object as a failure', async () => {
+      const res = await handle('POST', [null, 'text', 7]);
+      expect(res._body).toEqual({ ok: true, processed: 0, failed: 3 });
+      expect(failureFields()).toEqual(['other']);
+    });
+
     it('still buckets a known event type under its own name', async () => {
       await handle('POST', [{ type: 'bin_placed' }]);
       expect(failureFields()).toEqual(['bin_placed']);

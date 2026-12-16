@@ -1,7 +1,7 @@
-import { head } from '@vercel/blob';
 import { timingSafeEqual as nodeTimingSafeEqual } from 'node:crypto';
 import type { VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
+import { getJson, headBlob } from './blobStore.js';
 import { sharePermissionKey } from './redisKeys.js';
 
 /**
@@ -197,6 +197,7 @@ export function rateLimited(
   retryAfterSeconds: number | undefined,
   message = 'Too many requests. Try again later.'
 ): VercelResponse {
+  if (retryAfterSeconds !== undefined) res.setHeader('Retry-After', String(retryAfterSeconds));
   return res.status(429).json({
     error: message,
     code: ErrorCode.RATE_LIMITED,
@@ -264,17 +265,12 @@ export function getBaseUrl(): string {
 }
 
 /**
- * The stored share, or null when `head` fails or the blob fetch is not OK,
- * which the handlers answer with 404 (the behaviour they each had inline). A
- * rejected fetch or an unparsable body still throws, and the handler's own
- * catch turns that into a 500.
+ * The stored share, or null only when the blob is absent, which the handlers
+ * answer with 404. The client drops its record of a share on a 404, with the
+ * delete token in it, so a failure to reach storage must throw instead.
  */
 export async function loadShare(blobPath: string): Promise<ShareData | null> {
-  const blobInfo = await head(blobPath).catch(() => null);
-  if (!blobInfo) return null;
-  const response = await fetch(blobInfo.url);
-  if (!response.ok) return null;
-  return (await response.json()) as ShareData;
+  return getJson<ShareData>(blobPath);
 }
 
 /**
@@ -293,10 +289,11 @@ export async function loadShareVersion(blobPath: string): Promise<{
   readonly bodyEtag: string | null;
   readonly uploadedAt: Date;
 } | null> {
-  const blobInfo = await head(blobPath).catch(() => null);
+  const blobInfo = await headBlob(blobPath);
   if (!blobInfo) return null;
   const response = await fetch(blobInfo.url);
-  if (!response.ok) return null;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Share blob fetch failed: ${response.status}`);
   return {
     data: (await response.json()) as ShareData,
     etag: blobInfo.etag,

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import { filterDisplayName } from './contentFilter.js';
-import { supportersDonorsKey } from './redisKeys.js';
+import { supportersDonorsKey, supportersTotalsKey } from './redisKeys.js';
 
 /**
  * One supporter as served to the page. `name` is null for anyone shown
@@ -117,7 +117,7 @@ const SANITIZE_INPUT_CAP = MAX_DISPLAY_NAME_LENGTH * 8;
 const MESSAGE_SANITIZE_INPUT_CAP = MAX_MESSAGE_LENGTH * 2;
 
 /** Webhook dedupe markers only need to outlive Ko-fi's retry window. */
-export const MESSAGE_DEDUPE_TTL_SECONDS = 7 * 24 * 60 * 60;
+const MESSAGE_DEDUPE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 /**
  * Derive a stable, pseudonymous donor id from a Ko-fi email.
@@ -315,6 +315,44 @@ export async function recordDonor(
     }
     if ((await client.donorCompareAndSet(key, field, raw ?? '', value)) === 1) return;
   }
+}
+
+const COUNT_PAYMENT_ONCE = `
+if not redis.call('SET', KEYS[1], '1', 'EX', ARGV[1], 'NX') then return 0 end
+if tonumber(ARGV[3]) > 0 then redis.call('HINCRBY', KEYS[2], ARGV[2], ARGV[3]) end
+return 1`;
+
+interface PaymentRedis extends Redis {
+  countPaymentOnce(
+    messageKey: string,
+    totalsKey: string,
+    ttlSeconds: number,
+    currency: string,
+    amountMinor: number
+  ): Promise<number>;
+}
+
+/**
+ * Marks a delivery as handled and adds its amount to the total of its currency,
+ * in one step. False when an earlier delivery of the same payment did so.
+ */
+export async function countPaymentOnce(
+  redis: Redis,
+  messageKey: string,
+  paid: { readonly currency: string; readonly amountMinor: number } | null
+): Promise<boolean> {
+  const client = redis as PaymentRedis;
+  if (typeof client.countPaymentOnce !== 'function') {
+    client.defineCommand('countPaymentOnce', { numberOfKeys: 2, lua: COUNT_PAYMENT_ONCE });
+  }
+  const counted = await client.countPaymentOnce(
+    messageKey,
+    supportersTotalsKey(),
+    MESSAGE_DEDUPE_TTL_SECONDS,
+    paid?.currency ?? '',
+    paid?.amountMinor ?? 0
+  );
+  return counted === 1;
 }
 
 /**

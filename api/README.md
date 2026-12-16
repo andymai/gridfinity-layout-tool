@@ -152,12 +152,13 @@ recorded on delivery is gone. That drives three rules.
 - **Verify before touching Redis.** The token is compared (constant-time) before
   any I/O, so forged requests cost nothing. Rate limiting sits _behind_ that as a
   backstop for a leaked token — it is not the front door.
-- **Dedupe twice.** `message_id` guards Ko-fi's retries (`SET NX`), and the
-  donor id guards repeat donations from the same person — otherwise a monthly
-  subscriber earns a fresh bin every renewal.
+- **Dedupe twice.** `message_id` guards Ko-fi's retries, and the donor id guards
+  repeat donations from the same person. The delivery is marked as handled only
+  after the supporter is stored, so a retry of a failed delivery still counts.
 
-**Privacy.** Stored: a salted donor-id hash and a display name. Never stored:
-the email, the amount, or the supporter's message. `deriveDonorId` salts with
+**Privacy.** Stored: a salted donor-id hash, a display name, a join date and,
+for a public name only, the message. Never stored: the email, or the amount of
+any one person. `deriveDonorId` salts with
 `TOKEN_SALT` and refuses to derive an id without it — an _unsalted_ SHA-256 of
 an email is brute-forcible against a wordlist, so it would effectively still be
 an email.

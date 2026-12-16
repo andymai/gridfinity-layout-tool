@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
@@ -11,13 +11,9 @@ import {
   methodNotAllowed,
   sendError,
 } from './_lib/shared.js';
+import { supportersDonorsKey, supportersMessageKey } from './_lib/redisKeys.js';
 import {
-  supportersDonorsKey,
-  supportersMessageKey,
-  supportersTotalsKey,
-} from './_lib/redisKeys.js';
-import {
-  MESSAGE_DEDUPE_TTL_SECONDS,
+  countPaymentOnce,
   deriveDonorId,
   filterMessage,
   messageDedupeId,
@@ -28,6 +24,7 @@ import {
   parseKofiPayload,
   recordDonor,
   serializeDonorRecord,
+  type KofiPayload,
 } from './_lib/supporters.js';
 
 /** Cheap liveness probe used to tell a rate-limit rejection from a Redis outage. */
@@ -37,6 +34,32 @@ async function isRedisReachable(redis: Redis): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Puts the person behind a payment on the wall. A second call with the same payment changes nothing. */
+async function recordSupporter(
+  redis: Redis,
+  payload: KofiPayload,
+  messageId: string
+): Promise<void> {
+  const displayName = normalizeDisplayName(payload.from_name, payload.is_public);
+  // A message rides only with a public name: an opted-out supporter surfaces
+  // neither, so we don't even filter their words.
+  const message = displayName ? filterMessage(payload.message) : null;
+  const record = {
+    name: displayName,
+    joinedAt: normalizeJoinedAt(payload.timestamp),
+    message: message ?? undefined,
+  };
+  // No email (or no salt to hash it with) means we cannot recognise this
+  // person again. An id of the payment's own still gives them a bin instead of
+  // a collision with someone else.
+  const donorId = payload.email ? deriveDonorId(payload.email) : null;
+  if (donorId) {
+    await recordDonor(redis, donorId, record);
+  } else {
+    await redis.hset(supportersDonorsKey(), `anon-${messageId}`, serializeDonorRecord(record));
   }
 }
 
@@ -132,25 +155,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many webhook deliveries.');
     }
 
-    // Dedupe Ko-fi's retries. SET NX returns null when the key already exists.
-    const firstDelivery = await redis.set(
-      supportersMessageKey(messageDedupeId(payload.message_id)),
-      '1',
-      'EX',
-      MESSAGE_DEDUPE_TTL_SECONDS,
-      'NX'
-    );
-    if (firstDelivery === null) {
+    const messageId = messageDedupeId(payload.message_id);
+    const messageKey = supportersMessageKey(messageId);
+    if ((await redis.exists(messageKey)) === 1) {
       return res.status(200).json({ ok: true, deduped: true });
     }
 
-    // Collect-only running total, kept before the renewal short-circuit so it
-    // captures every payment (renewals included), not just first bins. Integer
-    // minor units via HINCRBY stay exact; the figure is never served to the page.
+    // Subscription renewals are the same person as the first payment. Skipping
+    // them keeps one bin per supporter even if the email is missing (below).
+    const renewal =
+      payload.is_subscription_payment === true && payload.is_first_subscription_payment === false;
+    // The supporter goes in before the delivery is marked as handled: Ko-fi
+    // retries a failure, and a retry that finds the mark writes nothing.
+    if (!renewal) await recordSupporter(redis, payload, messageId);
+
     const amountMinor = parseAmountMinorUnits(payload.amount);
     const currency = normalizeCurrency(payload.currency);
-    if (amountMinor !== null && amountMinor > 0 && currency) {
-      await redis.hincrby(supportersTotalsKey(), currency, amountMinor);
+    const paid = amountMinor !== null && currency ? { currency, amountMinor } : null;
+    if (!(await countPaymentOnce(redis, messageKey, paid))) {
+      return res.status(200).json({ ok: true, deduped: true });
     }
     captureServerEvent('kofi_payment_received', 'kofi-webhook', {
       amount_minor: amountMinor,
@@ -162,32 +185,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           : null,
     });
 
-    // Subscription renewals are the same person as the first payment. Skipping
-    // them keeps one bin per supporter even if the email is missing (below).
-    if (payload.is_subscription_payment && payload.is_first_subscription_payment === false) {
-      return res.status(200).json({ ok: true, renewal: true });
-    }
-
-    // No email (or no salt to hash it with) means we cannot recognise this
-    // person again — mint a random id so they still get a bin rather than
-    // silently colliding with someone else.
-    const donorId = payload.email ? deriveDonorId(payload.email) : null;
-    const displayName = normalizeDisplayName(payload.from_name, payload.is_public);
-    // A message rides only with a public name: an opted-out supporter surfaces
-    // neither, so we don't even filter their words.
-    const message = displayName ? filterMessage(payload.message) : null;
-    const record = {
-      name: displayName,
-      joinedAt: normalizeJoinedAt(payload.timestamp),
-      message: message ?? undefined,
-    };
-
-    if (donorId) {
-      await recordDonor(redis, donorId, record);
-    } else {
-      await redis.hset(supportersDonorsKey(), `anon-${randomUUID()}`, serializeDonorRecord(record));
-    }
-
+    if (renewal) return res.status(200).json({ ok: true, renewal: true });
     return res.status(200).json({ ok: true });
   } catch (error) {
     logger.error('Ko-fi webhook error', {
