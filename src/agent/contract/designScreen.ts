@@ -159,29 +159,38 @@ function formatWarnings(screen: Pick<DesignScreen, 'warnings' | 'moreWarnings'>)
   return [...screen.warnings.map(formatWarning), ...more];
 }
 
-function formatAppliedBuild(build: AppliedBuild | undefined): string {
+function formatAppliedBuild(build: AppliedBuild | undefined, what: string): string {
   if (build === undefined) return '';
   switch (build.state) {
     case 'built':
       return build.warnings.length === 0
-        ? ' The bin designer then built the applied settings, with no warnings.'
-        : ` The bin designer then built the applied settings, with these warnings:\n${formatWarnings(build).join('\n')}\n`;
+        ? ` The bin designer then built ${what}, with no warnings.`
+        : ` The bin designer then built ${what}, with these warnings:\n${formatWarnings(build).join('\n')}\n`;
     case 'failed':
-      return ` The bin designer then could not build the applied settings: ${formatFailure(build.failure)} The change stays applied. Say so, and do not say that the change works.`;
+      return ` The bin designer then could not build ${what}: ${formatFailure(build.failure)} The change stays applied. Say so, and do not say that the change works.`;
     case 'building':
-      return ` The bin designer still built the applied settings after ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so the result of that build is not known. Do not say that it built. A later read_my_design gives its result.`;
+      return ` The bin designer still built ${what} after ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so the result of that build is not known. Do not say that it built. A later read_my_design gives its result.`;
     case 'changed':
-      return " The design changed before the build of the applied settings ended, so that build's result is not known. read_my_design gives the design and its build as they are now.";
+      return ` The design changed before the build of ${what} ended, so that build's result is not known. read_my_design gives the design and its build as they are now.`;
     case 'unopened':
-      return ` The bin designer did not open the new design within ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so its build is not known. The design is saved. read_my_design gives the design that is open now.`;
+      return ` The bin designer did not open the design within ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so the build of ${what} is not known. read_my_design gives the design that is open now.`;
     case 'unknown':
-      return ' The reader left the bin designer, or stopped the answer, before the build of the applied settings ended, so its result is not known.';
+      return ` The reader left the bin designer, or stopped the answer, before the build of ${what} ended, so its result is not known.`;
   }
 }
 
-/** The text of {@link designApplied}, which goes after the sentence that names the Apply. */
-export const formatDesignApplied = (data: { build?: AppliedBuild } & ChangeChecks): string =>
-  `${formatAppliedBuild(data.build)}${formatChangeFindings(data)}`;
+/** The bin designer opened a new design, as far as the result tells: a result from before the build wait does not tell. */
+export const designOpened = (build: AppliedBuild | undefined): boolean =>
+  build === undefined ||
+  build.state === 'built' ||
+  build.state === 'failed' ||
+  build.state === 'building';
+
+/** The text of {@link designApplied}, which goes after the sentence that names the Apply. `what` names what the designer built. */
+export const formatDesignApplied = (
+  data: { build?: AppliedBuild } & ChangeChecks,
+  what = 'the applied settings'
+): string => `${formatAppliedBuild(data.build, what)}${formatChangeFindings(data)}`;
 
 /** What a lock's name means, where it is not a setting path of the read. */
 const LOCK_LABELS: Partial<Record<LockedControl, string>> = {

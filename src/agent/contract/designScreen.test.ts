@@ -140,10 +140,35 @@ describe('the build in the result of a design or pocket Apply', () => {
       'The design changed before the build of the applied settings ended'
     );
     expect(design({ build: { state: 'unopened', ...quiet } })).toContain(
-      'did not open the new design within 60 seconds, so its build is not known. The design is saved.'
+      'did not open the design within 60 seconds, so the build of the applied settings is not known.'
     );
     expect(design({ build: { state: 'unknown', ...quiet } })).toContain(
       'before the build of the applied settings ended, so its result is not known.'
+    );
+  });
+
+  it('says that the designer opened a new design only when the build shows it', () => {
+    const made = { created: true, designId: 'd1' };
+    expect(design(made)).toContain('("Taller"), with the id "d1", and the bin designer opened it.');
+    expect(design({ ...made, build: { state: 'built', ...quiet } })).toContain(
+      'and the bin designer opened it.'
+    );
+    for (const state of ['unopened', 'changed', 'unknown'] as const) {
+      const text = design({ ...made, build: { state, ...quiet } });
+      expect(text).toContain('and the app asked the bin designer to open it.');
+      expect(text).not.toContain('the bin designer opened');
+    }
+    const copy = design({ ...made, copy: true, build: { state: 'unopened', ...quiet } });
+    expect(copy).toContain('and the app asked the bin designer to open the copy.');
+  });
+
+  it('names the build of a card that made several designs as the first design', () => {
+    const several = { created: true, designId: 'd1', designIds: ['d1', 'd2'] };
+    expect(design(several)).not.toContain('did not build the others');
+    const built = design({ ...several, build: { state: 'built', ...quiet } });
+    expect(built).toContain('and the bin designer opened the first.');
+    expect(built).toContain(
+      'The bin designer builds only the design that it shows, so it did not build the others. The bin designer then built the first design, with no warnings.'
     );
   });
 
