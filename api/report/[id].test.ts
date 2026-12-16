@@ -6,6 +6,8 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type * as Blob from '@vercel/blob';
+import { BlobNotFoundError } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const mocks = vi.hoisted(() => ({
@@ -21,7 +23,8 @@ vi.mock('../_lib/rateLimit.js', () => ({
   getClientIP: () => '203.0.113.1',
 }));
 
-vi.mock('@vercel/blob', () => ({
+vi.mock('@vercel/blob', async (importOriginal) => ({
+  ...(await importOriginal<typeof Blob>()),
   head: mocks.head,
 }));
 
@@ -95,10 +98,17 @@ describe('report/[id]', () => {
   });
 
   it('404s when the reported share does not exist', async () => {
-    mocks.head.mockRejectedValue(new Error('not found'));
+    mocks.head.mockRejectedValue(new BlobNotFoundError());
     const res = await handle(VALID_ID);
     expect(res._status).toBe(404);
     expect((res._body as { code: string }).code).toBe('NOT_FOUND');
+  });
+
+  it('does not call a share missing when storage fails', async () => {
+    mocks.head.mockRejectedValue(new Error('blob unavailable'));
+    const res = await handle(VALID_ID);
+    expect(res._status).toBe(500);
+    expect(mocks.exec).not.toHaveBeenCalled();
   });
 
   it('accepts the report and increments the Redis counter', async () => {
