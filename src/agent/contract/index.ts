@@ -142,6 +142,15 @@ export {
 } from './cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutReader';
 export {
+  BUILD_CAUSE_LIMITS,
+  BUILD_FEATURE_NAMES,
+  FIND_BUILD_CAUSE,
+  findBuildCauseData,
+  findBuildCauseInput,
+  formatFindBuildCause,
+} from './buildCause';
+export type { BuildCauseFix, BuildFeatureName, FindBuildCauseData } from './buildCause';
+export {
   PHOTO_OUTLINE_LIMITS,
   PHOTO_SCALES,
   READ_PHOTO_OUTLINES,

@@ -31,6 +31,7 @@ import {
   formatProposeChanges,
   formatReadMyBaseplate,
   formatReadMyCutouts,
+  formatFindBuildCause,
   formatReadMyDesign,
   formatReadMyLayout,
   formatReadPhotoOutlines,
@@ -45,6 +46,7 @@ import {
   proposeChangesData,
   readMyBaseplateData,
   readMyCutoutsData,
+  findBuildCauseData,
   readMyDesignData,
   appReadMyLayoutData,
   readPhotoOutlinesData,
@@ -61,6 +63,7 @@ import type {
   ProposeChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
+  FindBuildCauseData,
   ReadMyDesignData,
   AppReadMyLayoutData,
   ReadPhotoOutlinesData,
@@ -213,6 +216,18 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       step: { key: 'readCutouts' },
       output: readMyCutoutsData,
       format: (data) => formatReadMyCutouts(data as ReadMyCutoutsData),
+    },
+  ],
+  [
+    'find_build_cause',
+    {
+      kind: 'yours',
+      label: () => 'Finding what breaks the build',
+      step: { key: 'findBuildCause' },
+      output: findBuildCauseData,
+      format: (data) => formatFindBuildCause(data as FindBuildCauseData),
+      unavailable:
+        'The app could not run the search in this browser, so the cause is not known. Do not guess one.',
     },
   ],
   [
