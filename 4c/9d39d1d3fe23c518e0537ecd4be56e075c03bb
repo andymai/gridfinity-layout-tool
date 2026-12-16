@@ -1,0 +1,121 @@
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/features/bin-designer/hooks/useExport.ts
+  s_37d1e98be2413d::t_72baebc819c4ea 30,51
+  s_37d1e98be2413d::t_7bf0fa8aa6eed0 52-54,122-126,157,377,487,606-613,628
+  s_37d1e98be2413d::t_cdec821db4b872 384,390,493-496
+  s_37d1e98be2413d::t_ad7ca4cefe7fc1 497-501,513,517-520,522
+  s_37d1e98be2413d::t_a4cefe3c09b515 261
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2153-2154
+src/features/bin-designer/components/FindCause/FindCause.test.tsx
+  s_37d1e98be2413d::t_8bec0851ca336a 151-158
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_df6fa0c962509d 4122-4123
+src/features/bin-designer/components/FindCause/FindCause.tsx
+  s_37d1e98be2413d::t_9a46a73ba91be8 17-18,34,76
+  s_37d1e98be2413d::t_1fcfa477067f6a 75,77-79
+src/features/bin-designer/utils/findBuildCause.test.ts
+  s_37d1e98be2413d::t_f8bbc098ba58e0 20
+  s_37d1e98be2413d::t_cf578d14044f81 7,17
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/features/bin-designer/utils/exportTrial.test.ts
+  s_37d1e98be2413d::t_588bb9bb5acb09 4,17-19,31-34,162-165
+  s_37d1e98be2413d::t_2da436e77cf1cf 83,145-158
+  s_37d1e98be2413d::t_27c2242bc73a68 67-74,76-78,81
+  s_37d1e98be2413d::t_781b6d4b307201 1-3,5-16,20-30,35-66,75,79-80,82,84-144,159-161,166-179
+src/features/generation/bridge/GenerationBridge.ts
+  s_37d1e98be2413d::t_1005d65789348d 552,567
+src/features/bin-designer/utils/binExportJobs.ts
+  s_37d1e98be2413d::t_871986ff2e23dc 28-32,37-38,45-49,64-65,93,101,103
+  s_37d1e98be2413d::t_f4ad5d3aa38df7 54-55,89-92,94
+  s_37d1e98be2413d::t_928fd85aab6b23 3-7,17
+  s_37d1e98be2413d::t_84187c5912890d 1-2,8-16,18-27,33-36,39-44,50-53,56-63,66-88,95-100,102,104-107
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_37d1e98be2413d::t_3d5525e284c8bd 18
+  s_37d1e98be2413d::t_e78d7a323462cf 35,112,156,282-296
+  s_37d1e98be2413d::t_74e5c375821560 297-298
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2261-2262
+src/features/bin-designer/utils/designPreviewBuild.ts
+  s_37d1e98be2413d::t_cf578d14044f81 13
+  s_37d1e98be2413d::t_27ca4033647c8d 32,38,41,236
+src/features/bin-designer/utils/findBuildCause.ts
+  s_37d1e98be2413d::t_cf578d14044f81 13,29,34
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2153-2154
+src/features/generation/bridge/requestMetricsSink.test.ts
+  s_37d1e98be2413d::t_27ca4033647c8d 95,111-126,131
+src/features/generation/bridge/requestMetrics.test.ts
+  s_37d1e98be2413d::t_42747aff199abf 374-413
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/features/bin-designer/hooks/useExport.test.ts
+  s_37d1e98be2413d::t_8296014dfb60cc 36-38
+  s_37d1e98be2413d::t_2da436e77cf1cf 949
+  s_37d1e98be2413d::t_e243a0183a187e 983-994,1015
+  s_37d1e98be2413d::t_655d736ccbc937 17-18,35,920-921,923-932,934-948,950-976,978-982,995-1000,1002-1014
+  s_37d1e98be2413d::t_d3ae96baa6a618 922,933,977,1001
+  s_37d1e98be2413d::t_a428590bed91be 1016
+apps/docs/concepts/preview-and-export.md
+  s_37d1e98be2413d::t_afa964b19dd35e 169
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_df6fa0c962509d 5164-5165
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2261-2262
+src/features/generation/bridge/requestMetricsSink.ts
+  s_37d1e98be2413d::t_4d01ecbc2969bc 207,214
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+apps/docs/printing/troubleshooting.md
+  s_37d1e98be2413d::t_afa964b19dd35e 152-153
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_37d1e98be2413d::t_9a46a73ba91be8 23,102,420,422-427
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2153-2154
+src/features/bin-designer/utils/designPreviewBuild.test.ts
+  s_37d1e98be2413d::t_f8bbc098ba58e0 105,135,162
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/features/generation/bridge/bridgeExports.ts
+  s_37d1e98be2413d::t_5fda99b6ccfb01 38
+  s_37d1e98be2413d::t_1005d65789348d 50,284-286
+  s_37d1e98be2413d::t_fef31b6fc36bd7 72-77,96,98,118-119,186,209,265
+src/shared/generation/bridge.ts
+  s_37d1e98be2413d::t_0d63078f9fed0c 20
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2189-2190
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_df6fa0c962509d 2225-2226
+src/features/bin-designer/utils/exportTrial.ts
+  s_37d1e98be2413d::t_b622c8c7befe2e 1,3-18,24-25,27-37,39-40,43-45,47-54
+  s_37d1e98be2413d::t_871986ff2e23dc 2,38,41,46
+  s_37d1e98be2413d::t_fb3b98e151c419 19-23
+  s_37d1e98be2413d::t_b4988bb5ba5e10 42
+  s_37d1e98be2413d::t_a37daaa6c4881a 26
+src/features/generation/bridge/bridgeTypes.ts
+  s_37d1e98be2413d::t_5fda99b6ccfb01 20,198-212
+  s_37d1e98be2413d::t_c3671b08eded30 190-191,195-197,213
+  s_37d1e98be2413d::t_0d63078f9fed0c 192-194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c9d39d1d3fe23c518e0537ecd4be56e075c03bb",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
