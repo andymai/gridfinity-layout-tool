@@ -16,7 +16,7 @@ import {
   type ShareResponse,
 } from '@/core/api/share';
 import { isOk, ok, getUserMessage } from '@/core/result';
-import type { ApiError, StorageError } from '@/core/result';
+import type { ApiError, Result, StorageError } from '@/core/result';
 import { copyToClipboard, loadLayoutResult } from '@/core/storage';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useMutations } from '@/shared/contexts/MutationsContext';
@@ -191,13 +191,9 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       const source = isTargetOpen
         ? ok(useLayoutStore.getState().layout)
         : await loadLayoutResult(targetLayoutId);
-      if (!mountedRef.current) return false;
-      if (!isOk(source)) {
-        handleError(source.error);
-        return false;
-      }
-
-      const result = await createShare(targetLayoutId, source.value, permission, authorName);
+      const result: Result<ShareResponse, ApiError | StorageError> = isOk(source)
+        ? await createShare(targetLayoutId, source.value, permission, authorName)
+        : source;
 
       // Prevent state updates if component unmounted during async operation
       if (!mountedRef.current) return false;
