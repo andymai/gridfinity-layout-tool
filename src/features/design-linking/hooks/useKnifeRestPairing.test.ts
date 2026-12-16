@@ -154,6 +154,19 @@ describe('useKnifeRestPairing', () => {
     expect(useHistoryStore.getState().canRedo).toBe(true);
   });
 
+  it('puts a rest back when the design loses it and gets it back, between visits', () => {
+    mountPairing().unmount();
+    expect(bins()).toHaveLength(2);
+
+    act(() => saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined }));
+    mountPairing().unmount();
+    expect(bins()).toHaveLength(1);
+
+    act(() => saveBlock(KNIFE_BLOCK));
+    mountPairing();
+    expect(bins().map((bin) => bin.pairRole)).toEqual(['block', 'rest']);
+  });
+
   it('cleans up each copy of a layout, whose bins keep their ids', () => {
     mountPairing();
     const paired = structuredClone(bins());

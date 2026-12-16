@@ -51,6 +51,8 @@ function restPosition(
 
 // Outside the component, as the undo history also outlives a visit to the
 // designer. A copy of a layout keeps its bin ids, so each key names the layout.
+// A rest that the design gains or loses later is a new change, so each set
+// forgets its key when the design's rest goes the other way.
 const attempted = new Set<string>();
 const removed = new Set<string>();
 
@@ -82,7 +84,11 @@ export function useKnifeRestPairing(): void {
         continue;
       }
 
-      if (meta === undefined || bin.pairId !== undefined) continue;
+      if (meta === undefined) {
+        if (byDesign.has(bin.linkedDesignId)) attempted.delete(key);
+        continue;
+      }
+      if (bin.pairId !== undefined) continue;
       if (attempted.has(key)) continue;
       attempted.add(key);
 
