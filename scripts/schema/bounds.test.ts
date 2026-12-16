@@ -63,6 +63,7 @@ import {
   LIP_TIP_STYLES,
   BIN_STYLES,
 } from '@/features/bin-designer/types/base';
+import { MAX_MASK_DIMENSION } from '@/shared/utils/cellMask';
 import { SCOOP_SIDES } from '@/shared/utils/scoopCalculations';
 import { PULL_TAB_WALLS } from '@/shared/utils/pullTabPlan';
 import { PULL_TAB_CENTER_AXES } from '@/shared/utils/pullTabCenterPlan';
@@ -72,7 +73,7 @@ import {
   SLOT_LAYOUTS,
 } from '@/features/bin-designer/types/dividers';
 import { FLOOR_PATTERN_TYPES } from '@/features/bin-designer/types/floor';
-import { SLIDE_RAIL_MOUNTS } from '@/features/bin-designer/types/slide';
+import { SLIDE_CONSTRAINTS, SLIDE_RAIL_MOUNTS } from '@/features/bin-designer/types/slide';
 import {
   CUTOUT_ARRAY_MODES,
   CUTOUT_OPEN_SIDES,
@@ -127,6 +128,16 @@ import {
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_EDGE_COUNT_MAX,
   LID_MAGNET_EDGE_COUNT_MIN,
+  LID_GRIP_COVERAGE_MAX,
+  LID_GRIP_COVERAGE_MIN,
+  LID_HINGE_FIT_MAX_MM,
+  LID_HINGE_FIT_MIN_MM,
+  LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_SLIDE_CLEARANCE_MIN_MM,
+  LID_TRAY_DEPTH_MAX_MM,
+  LID_TRAY_DEPTH_MIN_MM,
+  LID_TRAY_WALL_MAX_MM,
+  LID_TRAY_WALL_MIN_MM,
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_MIN_MM,
   LID_MATE_CLEARANCE_MAX_MM,
@@ -143,6 +154,7 @@ import {
   KNIFE_REST_MIN_GROOVE_DEPTH_MM,
 } from '@/features/bin-designer/types/knifeBlock';
 import {
+  MAX_TEXT_DRAFT_DEG,
   MIN_TEXT_DRAFT_DEG,
   TEXT_ANCHORS,
   TEXT_CASES,
@@ -215,6 +227,7 @@ const SOURCES: Record<string, unknown> = {
   SLANT_MAX_DEG,
   WALL_TAPER_PROFILES,
   PARTIAL_DIVIDER_STYLES,
+  SLIDE_CONSTRAINTS,
   SLIDE_RAIL_MOUNTS,
   SLOT_LAYOUTS,
   TEXT_ANCHORS,
@@ -257,6 +270,16 @@ const SOURCES: Record<string, unknown> = {
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_EDGE_COUNT_MAX,
   LID_MAGNET_EDGE_COUNT_MIN,
+  LID_GRIP_COVERAGE_MAX,
+  LID_GRIP_COVERAGE_MIN,
+  LID_HINGE_FIT_MAX_MM,
+  LID_HINGE_FIT_MIN_MM,
+  LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_SLIDE_CLEARANCE_MIN_MM,
+  LID_TRAY_DEPTH_MAX_MM,
+  LID_TRAY_DEPTH_MIN_MM,
+  LID_TRAY_WALL_MAX_MM,
+  LID_TRAY_WALL_MIN_MM,
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_MIN_MM,
   LID_MATE_CLEARANCE_MAX_MM,
@@ -274,9 +297,11 @@ const SOURCES: Record<string, unknown> = {
   MAX_CUTOUT_LEAN_DEG,
   MAX_SPLIT_POINT_MM,
   MAX_LID_CUTOUTS,
+  MAX_MASK_DIMENSION,
   MAX_POLYGON_SIDES,
   MAX_TRAPEZOID_TAPER,
   MIN_POLYGON_SIDES,
+  MAX_TEXT_DRAFT_DEG,
   MIN_TEXT_DRAFT_DEG,
   MOUNT_MAGNET_MAX_DEPTH_MM,
   MOUNT_MAGNET_MAX_DIAMETER_MM,

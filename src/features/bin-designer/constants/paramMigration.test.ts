@@ -2314,7 +2314,7 @@ describe('migrateParams - cutout top offset coercion (#3697)', () => {
   });
 
   it('clamps an offset no bin could have', () => {
-    expect(migrate(1e9)).toBe(350);
+    expect(migrate(1e9)).toBe(DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM);
   });
 });
 

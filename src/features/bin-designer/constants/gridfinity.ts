@@ -59,6 +59,12 @@ export const DESIGNER_CONSTRAINTS = {
   // 16x16x20 does the same and was legal at a MAX_HEIGHT of 20, so that is a
   // footprint ceiling height can also reach, not one height opened up.
   MAX_HEIGHT: 50,
+  // The tallest wall: MAX_HEIGHT units of the largest height unit (20 mm) plus
+  // MAX_EXTRA_WALL_HEIGHT.
+  MAX_WALL_HEIGHT_MM: 1100,
+  // The widest bin: MAX_DIMENSION units of the largest grid unit (60 mm). No
+  // divider can move farther.
+  MAX_DIVIDER_OFFSET_MM: 3000,
   HEIGHT_STEP: 1, // height units
   MIN_COMPARTMENT_GRID: 1, // min rows/cols
   // Max rows/cols, set by measured generation time across grid sizes (see
@@ -100,9 +106,9 @@ export const DESIGNER_CONSTRAINTS = {
   // height (computed at render time); the dynamic min is `tabDepth + 1` so
   // the gusset retains 1mm of clearance above the floor.
   MIN_LABEL_TAB_HEIGHT: 9, // mm — derived from MIN_LABEL_TAB_DEPTH + 1
-  // mm — MAX_HEIGHT (50) * heightUnitMm (7) + MAX_EXTRA_WALL_HEIGHT (100): the
-  // shelf rises into the collar with the lip.
-  MAX_LABEL_TAB_HEIGHT: 450,
+  // mm — the tallest wall (MAX_WALL_HEIGHT_MM): the shelf rises into the collar
+  // with the lip.
+  MAX_LABEL_TAB_HEIGHT: 1100,
   LABEL_TAB_HEIGHT_STEP: 1, // mm
   // Label lip: a raised rim on the tab's free edge to retain loose
   // labels. Height reserves that much shelf headroom so the rim tops at the
@@ -173,8 +179,8 @@ export const DESIGNER_CONSTRAINTS = {
   MAX_TAPER: 42, // mm (one full grid unit)
   TAPER_STEP: 0.5, // mm
   MIN_TAPER_BAND: 0, // mm — band height (how far up the wall the taper rises)
-  // mm — the tallest wall: MAX_HEIGHT units of the largest height unit (20 mm)
-  // plus MAX_EXTRA_WALL_HEIGHT. Clamped to the real wall height at build.
+  // mm — the tallest wall (MAX_WALL_HEIGHT_MM). Clamped to the real wall height
+  // at build.
   MAX_TAPER_BAND: 1100,
   TAPER_BAND_STEP: 0.5, // mm
   // Draft lean from vertical. Past 45° an outward wall prints as a steep overhang.

@@ -49,10 +49,12 @@
         "heightMm": {
           "type": "number",
           "minimum": 0,
+          "maximum": 1100,
           "default": 2,
           "x-constant": {
             "minimum": "ACCENT_BAND_MIN_MM",
-            "default": "ACCENT_BAND_DEFAULT_MM"
+            "default": "ACCENT_BAND_DEFAULT_MM",
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM"
           },
           "description": "Band height in mm."
         }
@@ -515,11 +517,19 @@
         "cols": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 32,
+          "x-constant": {
+            "maximum": "MAX_MASK_DIMENSION"
+          },
           "description": "Mask columns. Equals 2 * BinParams.width."
         },
         "rows": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 32,
+          "x-constant": {
+            "maximum": "MAX_MASK_DIMENSION"
+          },
           "description": "Mask rows. Equals 2 * BinParams.depth."
         },
         "cells": {
@@ -650,7 +660,11 @@
           "oneOf": [
             {
               "type": "number",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1100,
+              "x-constant": {
+                "maximum": "DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM"
+              }
             },
             {
               "const": "auto"
@@ -1167,6 +1181,10 @@
         "topOffset": {
           "type": "number",
           "minimum": 0,
+          "maximum": 1100,
+          "x-constant": {
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM"
+          },
           "description": "Lowers the solid fill surface below the rim in mm. 0 is flush with the rim."
         },
         "fillReference": {
@@ -1193,7 +1211,10 @@
           "type": "number",
           "minimum": -5,
           "maximum": 20,
-          "x-constant": { "minimum": "MIN_CUTOUT_GAP_MM", "maximum": "MAX_CUTOUT_GAP_MM" },
+          "x-constant": {
+            "minimum": "MIN_CUTOUT_GAP_MM",
+            "maximum": "MAX_CUTOUT_GAP_MM"
+          },
           "default": 1.2,
           "description": "The gap in mm between kept-apart cutouts, and between one and the walls of a rectangular bin. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line."
         },
@@ -1401,14 +1422,26 @@
         },
         "offsetStart": {
           "type": "number",
+          "minimum": -3000,
+          "maximum": 3000,
+          "x-constant": {
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM"
+          },
           "description": "Offset in mm at the divider's start end."
         },
         "offsetEnd": {
           "type": "number",
+          "minimum": -3000,
+          "maximum": 3000,
+          "x-constant": {
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM"
+          },
           "description": "Offset in mm at the divider's far end."
         },
         "rakeDeg": {
           "type": "number",
+          "minimum": -80,
+          "maximum": 80,
           "description": "Divider rake angle in degrees."
         }
       }
@@ -1915,7 +1948,7 @@
         "height": {
           "type": "number",
           "minimum": 9,
-          "maximum": 450,
+          "maximum": 1100,
           "x-constant": {
             "minimum": "DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT",
             "maximum": "DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_HEIGHT"
@@ -2109,8 +2142,12 @@
         },
         "coverage": {
           "type": "number",
-          "minimum": 0,
+          "minimum": 10,
           "maximum": 100,
+          "x-constant": {
+            "minimum": "LID_GRIP_COVERAGE_MIN",
+            "maximum": "LID_GRIP_COVERAGE_MAX"
+          },
           "description": "Percentage of each side the grip spans."
         },
         "heightMm": {
@@ -2142,7 +2179,12 @@
         },
         "fitClearanceMm": {
           "type": "number",
-          "minimum": 0,
+          "minimum": 0.15,
+          "maximum": 0.4,
+          "x-constant": {
+            "minimum": "LID_HINGE_FIT_MIN_MM",
+            "maximum": "LID_HINGE_FIT_MAX_MM"
+          },
           "description": "Hinge fit clearance in mm."
         }
       }
@@ -2202,7 +2244,12 @@
         },
         "clearanceMm": {
           "type": "number",
-          "minimum": 0,
+          "minimum": 0.1,
+          "maximum": 0.6,
+          "x-constant": {
+            "minimum": "LID_SLIDE_CLEARANCE_MIN_MM",
+            "maximum": "LID_SLIDE_CLEARANCE_MAX_MM"
+          },
           "description": "Fit clearance in mm."
         },
         "pull": {
@@ -2229,12 +2276,22 @@
         },
         "depthMm": {
           "type": "number",
-          "minimum": 0,
+          "minimum": 1,
+          "maximum": 30,
+          "x-constant": {
+            "minimum": "LID_TRAY_DEPTH_MIN_MM",
+            "maximum": "LID_TRAY_DEPTH_MAX_MM"
+          },
           "description": "Tray depth in mm."
         },
         "wallMm": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 1,
+          "maximum": 10,
+          "x-constant": {
+            "minimum": "LID_TRAY_WALL_MIN_MM",
+            "maximum": "LID_TRAY_WALL_MAX_MM"
+          },
           "description": "Tray wall thickness in mm."
         }
       }
@@ -2598,37 +2655,72 @@
         },
         "trayWidthUnits": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 16,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_TRAY_WIDTH_UNITS",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_TRAY_WIDTH_UNITS"
+          },
           "description": "Tray width in grid units."
         },
         "trayDepthMm": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 3,
+          "maximum": 140,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_TRAY_DEPTH_MM",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_TRAY_DEPTH_MM"
+          },
           "description": "Tray depth in mm."
         },
         "trayWallMm": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.4,
+          "maximum": 2.4,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_TRAY_WALL_MM",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_TRAY_WALL_MM"
+          },
           "description": "Tray wall thickness in mm."
         },
         "railDropMm": {
           "type": "number",
           "minimum": 0,
+          "maximum": 140,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_RAIL_DROP_MM",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_RAIL_DROP_MM"
+          },
           "description": "How far the rail sits below the rim in mm."
         },
         "railProtrusionMm": {
           "type": "number",
-          "minimum": 0,
+          "minimum": 0.8,
+          "maximum": 6,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_RAIL_PROTRUSION_MM",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_RAIL_PROTRUSION_MM"
+          },
           "description": "How far the rail protrudes inward in mm."
         },
         "railThicknessMm": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.8,
+          "maximum": 6,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_RAIL_THICKNESS_MM",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_RAIL_THICKNESS_MM"
+          },
           "description": "Rail thickness in mm."
         },
         "clearanceMm": {
           "type": "number",
-          "minimum": 0,
+          "minimum": 0.1,
+          "maximum": 2,
+          "x-constant": {
+            "minimum": "SLIDE_CONSTRAINTS.MIN_CLEARANCE_MM",
+            "maximum": "SLIDE_CONSTRAINTS.MAX_CLEARANCE_MM"
+          },
           "description": "Fit clearance in mm between rail and tray."
         }
       }
@@ -2858,10 +2950,14 @@
       "properties": {
         "x": {
           "type": "number",
+          "minimum": -500,
+          "maximum": 500,
           "description": "Horizontal nudge in mm."
         },
         "y": {
           "type": "number",
+          "minimum": -500,
+          "maximum": 500,
           "description": "Vertical nudge in mm."
         }
       }
@@ -2893,21 +2989,25 @@
         "depth": {
           "type": "number",
           "exclusiveMinimum": 0,
+          "maximum": 10,
           "description": "Engrave or emboss depth in mm."
         },
         "margin": {
           "type": "number",
           "minimum": 0,
+          "maximum": 50,
           "description": "Margin in mm around the text block."
         },
         "minFontSize": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 100,
           "description": "Lower bound in mm for auto-sized text."
         },
         "maxFontSize": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 200,
           "description": "Upper bound in mm for auto-sized text."
         },
         "anchor": {
@@ -2936,7 +3036,8 @@
         },
         "fixedSize": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 200,
           "description": "Font size in mm when sizeMode is 'fixed'."
         },
         "snapToScale": {
@@ -2949,6 +3050,8 @@
         },
         "tracking": {
           "type": "number",
+          "minimum": -0.5,
+          "maximum": 2,
           "description": "Letter spacing adjustment."
         },
         "autoTracking": {
@@ -2964,11 +3067,14 @@
         },
         "lineScale": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.1,
+          "maximum": 2,
           "description": "Line height multiplier."
         },
         "lineGap": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 4,
           "description": "Extra gap between lines in mm."
         },
         "cutProfile": {
@@ -2981,8 +3087,10 @@
         "draftAngleDeg": {
           "type": "number",
           "minimum": 3,
+          "maximum": 30,
           "x-constant": {
-            "minimum": "MIN_TEXT_DRAFT_DEG"
+            "minimum": "MIN_TEXT_DRAFT_DEG",
+            "maximum": "MAX_TEXT_DRAFT_DEG"
           },
           "description": "Draft angle in degrees. Only meaningful when cutProfile is 'drafted'."
         }
@@ -3014,21 +3122,25 @@
         "depth": {
           "type": "number",
           "exclusiveMinimum": 0,
+          "maximum": 10,
           "description": "Depth override in mm."
         },
         "margin": {
           "type": "number",
           "minimum": 0,
+          "maximum": 50,
           "description": "Margin override in mm."
         },
         "minFontSize": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 100,
           "description": "Minimum size override in mm."
         },
         "maxFontSize": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 200,
           "description": "Maximum size override in mm."
         },
         "anchor": {
@@ -3057,7 +3169,8 @@
         },
         "fixedSize": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 200,
           "description": "Fixed size override in mm."
         },
         "snapToScale": {
@@ -3070,6 +3183,8 @@
         },
         "tracking": {
           "type": "number",
+          "minimum": -0.5,
+          "maximum": 2,
           "description": "Tracking override."
         },
         "autoTracking": {
@@ -3085,11 +3200,14 @@
         },
         "lineScale": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.1,
+          "maximum": 2,
           "description": "Line height override."
         },
         "lineGap": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 4,
           "description": "Line gap override in mm."
         },
         "cutProfile": {
@@ -3102,14 +3220,17 @@
         "draftAngleDeg": {
           "type": "number",
           "minimum": 3,
+          "maximum": 30,
           "x-constant": {
-            "minimum": "MIN_TEXT_DRAFT_DEG"
+            "minimum": "MIN_TEXT_DRAFT_DEG",
+            "maximum": "MAX_TEXT_DRAFT_DEG"
           },
           "description": "Draft angle override in degrees."
         },
         "fontSizeOverride": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.5,
+          "maximum": 200,
           "description": "Hard font size in mm for this instance only, bypassing auto sizing."
         }
       }
@@ -3131,6 +3252,11 @@
         "extraHeightMm": {
           "type": "number",
           "minimum": 0,
+          "maximum": 100,
+          "x-constant": {
+            "minimum": "LID_EXTRA_HEIGHT_MIN_MM",
+            "maximum": "LID_EXTRA_HEIGHT_MAX_MM"
+          },
           "description": "Extra skirt depth in mm to clear contents protruding from the bin below."
         },
         "clickRails": {

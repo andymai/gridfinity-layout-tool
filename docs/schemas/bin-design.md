@@ -226,7 +226,7 @@ grid finishes in about 14s, while 16x16 reaches ~39s and risks a timeout.
 | `dividerOverrides`       | [`DividerOverride`](#divideroverride)[]       |          |         |                | Per-divider geometry overrides.                                                                                                                                                              |
 | `drawnUnitCells`         | `integer`[]                                   |          |         |                | Unit cells painted by the compartment drawing tool.                                                                                                                                          |
 | `stash`                  | [`StashedCompartment`](#stashedcompartment)[] |          |         | items <= 36    | Bento stash of saved compartment shapes.                                                                                                                                                     |
-| `dividerHeight`          | `number` \| `"auto"`                          |          |         | >= 0           | Divider wall height in mm. Shorter than the cavity leaves an open top between compartments. "auto" or omitted means full height.                                                             |
+| `dividerHeight`          | `number` \| `"auto"`                          |          |         | >= 0, <= 1100  | Divider wall height in mm. Shorter than the cavity leaves an open top between compartments. "auto" or omitted means full height.                                                             |
 | `mergeBackground`        | `boolean`                                     |          |         |                | Bento mode: leftover grid merges into one pocket per connected region instead of a field of 1x1 pockets, so the interior can take a C/L/S/T/U outline.                                       |
 | `backgroundIds`          | `integer`[]                                   |          |         |                | Ids of the merged leftover regions, so a multi-cell compartment nobody drew still reads as background.                                                                                       |
 
@@ -412,7 +412,7 @@ label plate instead of carrying engraved text.
 | `support`                | `"bracket"` \| `"solid"` \| `"fillet"`    | yes      |          |               | Support structure under the tab. 'bracket' is open gussets, 'solid' is a filled triangle, 'fillet' is a curve.                                                                                                                                                 |
 | `depth`                  | `number`                                  | yes      |          | >= 8, <= 50   | Tab depth in MILLIMETRES. The UI further clamps to min(50, innerDepth - 1) so the tab cannot span past the opposite wall.                                                                                                                                      |
 | `width`                  | `number`                                  | yes      |          | >= 10, <= 100 | Tab width as a PERCENTAGE of the compartment column width.                                                                                                                                                                                                     |
-| `height`                 | `number`                                  |          |          | >= 9, <= 450  | Z position in mm of the shelf TOP above the cavity floor. Absent means the wall top. Lowering it creates a tuck-under pocket between rim and shelf.                                                                                                            |
+| `height`                 | `number`                                  |          |          | >= 9, <= 1100 | Z position in mm of the shelf TOP above the cavity floor. Absent means the wall top. Lowering it creates a tuck-under pocket between rim and shelf.                                                                                                            |
 | `followsExtraWallHeight` | `boolean`                                 |          |          |               | Raise the shelf's ceiling with extraWallHeightMm, on a bin with no dividers. Absent keeps the ceiling of the bin without it, where older designs put the shelf. The designer sets it when you turn tabs on, set their height, or change the extra wall height. |
 | `lip`                    | `boolean`                                 |          |          |               | Add a raised rim on the tab's free edge to retain loose label cards.                                                                                                                                                                                           |
 | `lipHeight`              | `number`                                  |          |          | >= 0.4, <= 5  | Lip height in mm. Reserves that much shelf headroom.                                                                                                                                                                                                           |
@@ -495,11 +495,11 @@ the 2D editor and comes out as a plain rectangle in 3D.
 
 <!-- generated:start -->
 
-| Field           | Type                              | Required | Default | Constraint | Notes                                                                                                                     |
-| --------------- | --------------------------------- | -------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `topOffset`     | `number`                          | yes      |         | >= 0       | Lowers the solid fill surface below the rim in mm. 0 is flush with the rim.                                               |
-| `fillReference` | `"rim"` \| `"floor"`              |          | `"rim"` |            | Which end topOffset is held against when the bin's wall height changes.                                                   |
-| `spacing`       | [`CutoutSpacing`](#cutoutspacing) |          |         |            | The keep-apart rule for this bin's cutouts. Absent, the defaults apply, so only a cutout with keepApart true keeps apart. |
+| Field           | Type                              | Required | Default | Constraint    | Notes                                                                                                                     |
+| --------------- | --------------------------------- | -------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `topOffset`     | `number`                          | yes      |         | >= 0, <= 1100 | Lowers the solid fill surface below the rim in mm. 0 is flush with the rim.                                               |
+| `fillReference` | `"rim"` \| `"floor"`              |          | `"rim"` |               | Which end topOffset is held against when the bin's wall height changes.                                                   |
+| `spacing`       | [`CutoutSpacing`](#cutoutspacing) |          |         |               | The keep-apart rule for this bin's cutouts. Absent, the defaults apply, so only a cutout with keepApart true keeps apart. |
 
 <!-- generated:end -->
 
@@ -714,11 +714,11 @@ scoops and label tabs are skipped rather than approximated.
 
 <!-- generated:start -->
 
-| Field   | Type         | Required | Default | Constraint | Notes                                                       |
-| ------- | ------------ | -------- | ------- | ---------- | ----------------------------------------------------------- |
-| `cols`  | `integer`    | yes      |         | >= 1       | Mask columns. Equals 2 * BinParams.width.                   |
-| `rows`  | `integer`    | yes      |         | >= 1       | Mask rows. Equals 2 * BinParams.depth.                      |
-| `cells` | `0` \| `1`[] | yes      |         |            | Row-major occupancy, 0 or 1. Length MUST equal cols * rows. |
+| Field   | Type         | Required | Default | Constraint  | Notes                                                       |
+| ------- | ------------ | -------- | ------- | ----------- | ----------------------------------------------------------- |
+| `cols`  | `integer`    | yes      |         | >= 1, <= 32 | Mask columns. Equals 2 * BinParams.width.                   |
+| `rows`  | `integer`    | yes      |         | >= 1, <= 32 | Mask rows. Equals 2 * BinParams.depth.                      |
+| `cells` | `0` \| `1`[] | yes      |         |             | Row-major occupancy, 0 or 1. Length MUST equal cols * rows. |
 
 <!-- generated:end -->
 

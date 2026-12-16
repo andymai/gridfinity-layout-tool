@@ -152,7 +152,7 @@ export function validateCompartmentGrid(config: CompartmentConfig): number[] {
 /** Maximum absolute offset in mm for a single divider endpoint. Generous —
  *  the worker will additionally clip the divider to the bin interior at
  *  generation time, but this stops absurd inputs before they hit storage. */
-export const DIVIDER_OFFSET_MAX_MM = 200;
+export const DIVIDER_OFFSET_MAX_MM = 3000;
 
 /** Absolute schema bound. The reachable lean is much smaller and bin-dependent
  *  (see `getDividerGeometry`). */
