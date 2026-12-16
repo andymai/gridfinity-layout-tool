@@ -30,6 +30,8 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     wallThickness,
     thickenedMm: NOT_THICKENED,
     floorMm: 1.2,
+    floorCutMm: 0,
+    cavityCornerMm: 2.55,
     taper: null,
     wallHeight: 42,
     collarHeight: 0,
@@ -175,12 +177,20 @@ describe('resolveSlideGeometry', () => {
         resolveSlideGeometry(input({ railMount: 'interior', trayWidthUnits }, over)).rejection;
       expect(wide(2.5)).toBeNull();
       expect(wide(3)).toBe('tray-too-wide');
-      // 84 mm less the clearance, between walls 84.6 mm apart that each lean in by half a millimetre.
-      const snug = { innerW: 84.6, hasLip: false };
+      // 83.75 mm of tray in the middle of walls 84.6 mm apart, which lean in by half a millimetre.
+      const snug = { innerW: 84.6, hasLip: false, cavityCornerMm: 0 };
       expect(wide(2, snug)).toBeNull();
-      expect(wide(2, { ...snug, taper: chamferOf(42, { left: 1, right: 1 }) })).toBe(
-        'tray-too-wide'
-      );
+      expect(wide(2, { ...snug, taper: chamferOf(42, { left: 1 }) })).toBe('tray-too-wide');
+    });
+
+    it('rejects a tray whose corners meet the round corners of the cavity', () => {
+      const beside = (gapMm: number) =>
+        resolveSlideGeometry(
+          input({ railMount: 'interior', trayWidthUnits: 2 }, { innerW: 83.75 + 2 * gapMm })
+        ).rejection;
+      // 0.25 mm in front of the tray leaves a corner of 2.55 mm radius 1.45 mm wide there.
+      expect(beside(1.4)).toBe('tray-too-wide');
+      expect(beside(1.5)).toBeNull();
     });
 
     it('rejects a bin too shallow for the ledges to leave a floor', () => {
@@ -316,6 +326,16 @@ describe('resolveSlideGeometry', () => {
       expect(g.rails).toEqual([]);
       expect(rim({ railProtrusionMm: 6 }, short).rejection).toBeNull();
       expect(rim({ railProtrusionMm: 6 }, { floorMm: 0 }).rejection).toBeNull();
+    });
+
+    it('ends the shelf above the floor that a nesting base is cut open through', () => {
+      const thin = { wallHeight: 6, hasLip: false, floorMm: 2.4, floorCutMm: 2.4 };
+      const { section } = rim({ railProtrusionMm: 4 }, thin).rails[0];
+      const zs = section.map(([, z]) => z);
+      expect(Math.min(...zs)).toBeCloseTo(2.9, 9);
+      expect(zs.filter((z) => z === Math.min(...zs))).toHaveLength(1);
+      expect(rim({ railProtrusionMm: 6 }, thin).rejection).toBe('rim-too-low');
+      expect(rim({ railProtrusionMm: 6 }, { ...thin, floorCutMm: 0 }).rejection).toBeNull();
     });
 
     it('refuses a bin with no wall to weld the shelf to', () => {

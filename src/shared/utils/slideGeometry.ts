@@ -29,7 +29,9 @@
  */
 
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
+import { isNestingBase } from '@/shared/types/bin';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
+import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
@@ -131,9 +133,12 @@ export function shelfSection(
   };
 }
 
-/** How far a `rim` shelf's underside falls from its tip to the inner wall face. */
-function rimShelfDrop(reach: number, tipBottom: number): number {
-  return Math.min(reach + RAIL_FUSION_MARGIN_MM, tipBottom - RAIL_FUSION_MARGIN_MM);
+/**
+ * How far a `rim` shelf's underside falls from its tip to the inner wall face,
+ * which it meets above `lowest`.
+ */
+function rimShelfDrop(reach: number, tipBottom: number, lowest: number): number {
+  return Math.min(reach + RAIL_FUSION_MARGIN_MM, tipBottom - lowest - RAIL_FUSION_MARGIN_MM);
 }
 
 /**
@@ -154,12 +159,12 @@ function rimTrackSection(
   inward: -1 | 1,
   slide: Pick<SlideConfig, 'railProtrusionMm' | 'railThicknessMm'>,
   shelfTop: number,
-  floorMm: number
+  { floorMm, floorCutMm }: Pick<SlideGeometryInput, 'floorMm' | 'floorCutMm'>
 ): SlideRailSection {
   const { railProtrusionMm: reach, railThicknessMm: thickness } = slide;
   const tipY = wallY.inner + inward * reach;
   const tipBottom = shelfTop - thickness;
-  const drop = rimShelfDrop(reach, tipBottom);
+  const drop = rimShelfDrop(reach, tipBottom, floorCutMm);
   const foot = tipBottom - drop;
   const run = (reach * drop) / (reach + RAIL_FUSION_MARGIN_MM);
   const endsInFloor = foot < floorMm && reach - run > MIN_SECTION_EDGE_MM;
@@ -229,6 +234,10 @@ export interface SlideGeometryInput {
   readonly thickenedMm: Readonly<Record<PullTabOuterWall, number>>;
   /** Top of the floor slab, or 0 where the cavity opens into the feet. */
   readonly floorMm: number;
+  /** Up to here a nesting base is cut open below the cavity, after the rails are in. 0 elsewhere. */
+  readonly floorCutMm: number;
+  /** How round the cavity's upright corners are, in mm. */
+  readonly cavityCornerMm: number;
   readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
@@ -324,6 +333,7 @@ export function slideInputFromDims(
   },
   isPolygon: boolean
 ): SlideGeometryInput {
+  const floorMm = isLiteFloorOpen(params) ? 0 : resolveBinFloorMm(params);
   return {
     slide: params.slide,
     isSlotted: dim.isSlotted,
@@ -333,7 +343,13 @@ export function slideInputFromDims(
     innerD: dim.innerD,
     wallThickness: params.wallThickness,
     thickenedMm: pullTabWallInset(params),
-    floorMm: isLiteFloorOpen(params) ? 0 : resolveBinFloorMm(params),
+    floorMm,
+    floorCutMm: isNestingBase(params.base) ? floorMm : 0,
+    cavityCornerMm: Math.max(
+      BOX_CORNER_RADIUS - params.wallThickness,
+      interiorFilletRadiusMm(params),
+      0
+    ),
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
@@ -358,6 +374,16 @@ function wallStandsIn(input: SlideGeometryInput, z: number, sides: readonly Tape
 function shelfMeetsWalls(input: SlideGeometryInput, foot: number): boolean {
   const sides = ['front', 'back', 'left', 'right'] as const;
   return wallStandsIn(input, foot, sides) <= input.wallThickness / 2;
+}
+
+/** True when a tray at the middle of the cavity stands clear of its side walls and its corners. */
+function trayClearsSides(input: SlideGeometryInput, trayWidth: number, restZ: number): boolean {
+  const corner = input.cavityCornerMm;
+  const besideTray = (input.innerW - trayWidth) / 2 - wallStandsIn(input, restZ, ['left', 'right']);
+  if (besideTray < 0) return false;
+  const beforeTray = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);
+  if (besideTray >= corner || beforeTray >= corner) return true;
+  return Math.hypot(corner - besideTray, corner - beforeTray) <= corner;
 }
 
 export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
@@ -408,9 +434,7 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
     if (railBottom <= (input.floorMm || wallThickness)) return none('rail-below-floor');
     const trayMeetsWall = wallStandsIn(input, railTop, ['front', 'back']) > clearance;
     if (trayMeetsWall || !shelfMeetsWalls(input, railBottom)) return none('wall-tapers');
-    const spanAtRest =
-      innerW - wallStandsIn(input, railTop, ['left']) - wallStandsIn(input, railTop, ['right']);
-    if (trayWidth > spanAtRest) return none('tray-too-wide');
+    if (!trayClearsSides(input, trayWidth, railTop)) return none('tray-too-wide');
 
     // Tray runs BETWEEN the front and back walls, riding on the ledges.
     const trayDepth = innerD - 2 * clearance;
@@ -459,7 +483,7 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   if (shelfInnerY <= 0) return none('bin-too-shallow');
 
   const shelfTop = baseZ + thickness;
-  const drop = rimShelfDrop(protrusion, shelfTop - thickness);
+  const drop = rimShelfDrop(protrusion, shelfTop - thickness, input.floorCutMm);
   const foot = shelfTop - thickness - drop;
   if (drop <= 0 || (foot >= input.floorMm && protrusion > MAX_REACH_PER_DROP * drop)) {
     return none('rim-too-low');
@@ -470,7 +494,7 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');
 
   const track = (outer: number, inner: number, inward: -1 | 1): SlideRailSection =>
-    rimTrackSection(ends, { outer, inner }, inward, slide, shelfTop, input.floorMm);
+    rimTrackSection(ends, { outer, inner }, inward, slide, shelfTop, input);
   const rails: SlideRailSection[] = [
     track(-outerHalf - front, -innerHalf, 1),
     track(outerHalf + back, innerHalf, -1),

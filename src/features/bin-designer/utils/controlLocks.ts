@@ -1,7 +1,6 @@
 import type { LockedControl } from '@/agent/contract/lockedControls';
 import { isFractional } from '@/core/constants';
 import type { TFunction } from '@/i18n';
-import { SLIDE_CONSTRAINTS } from '@/features/bin-designer/types/slide';
 import { getFeatureStatus } from '@/shared/constraints';
 import type { FeatureKey } from '@/shared/constraints';
 import {
@@ -399,32 +398,30 @@ export const slideTrayLockFrom = (geometry: SlideGeometry, t: TFunction): Lock =
     ? t(SLIDE_REJECTION[geometry.rejection])
     : undefined;
 
-/** The settings that leave the tray the most room. Both ends of the clearance can be the way out. */
-const ROOMIEST_TRAYS = (['interior', 'rim'] as const).flatMap((railMount) =>
-  [SLIDE_CONSTRAINTS.MIN_CLEARANCE_MM, SLIDE_CONSTRAINTS.MAX_CLEARANCE_MM].map((clearanceMm) => ({
-    railMount,
-    clearanceMm,
-    railDropMm: SLIDE_CONSTRAINTS.MIN_RAIL_DROP_MM,
-    trayWidthUnits: SLIDE_CONSTRAINTS.MIN_TRAY_WIDTH_UNITS,
-  }))
-);
+/** The bins that no setting of the tray makes one for. */
+const TRAYLESS_BINS: ReadonlySet<SlideRejection | null> = new Set<SlideRejection>([
+  'no-cavity',
+  'slot-conflict',
+  'unsupported-shape',
+]);
 
 /**
- * Locks the switch only where no setting of the tray helps. Those settings show
- * only while the tray is on, so a locked switch would leave no way to them. A
- * tray that is on stays live, so it can be turned off.
+ * Locks the switch only where the kind of bin rules a tray out. The tray's
+ * settings show only while it is on, so for any other reason a locked switch
+ * would hide the way out. A tray that is on stays live, so it can be turned off.
  */
 export function slideTrayLock(
   params: BinParams,
   t: TFunction,
   geometry: SlideGeometry = slideTrayProbe(params)
 ): Lock {
-  if (params.slide.enabled || geometry.rejection === null) return undefined;
-  const settingsHelp = ROOMIEST_TRAYS.some(
-    (tray) => slideTrayProbe({ ...params, slide: { ...params.slide, ...tray } }).tray !== null
-  );
-  return settingsHelp ? undefined : slideTrayLockFrom(geometry, t);
+  if (params.slide.enabled || !TRAYLESS_BINS.has(geometry.rejection)) return undefined;
+  return slideTrayLockFrom(geometry, t);
 }
+
+/** Why the bin is built without the tray that the design asks for. */
+export const missingSlideTray = (params: BinParams, t: TFunction): Lock =>
+  params.slide.enabled ? slideTrayLockFrom(slideTrayProbe(params), t) : undefined;
 
 export const overhangLock = customShapeGate;
 

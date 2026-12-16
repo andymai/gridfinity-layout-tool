@@ -147,6 +147,15 @@ const overhung: BinParams = {
   overhang: { enabled: true, left: 6, right: 0, front: 4, back: 0, feet: false },
 };
 
+// Any wider and the tray meets the round corners of the cavity.
+const snugInterior: BinParams = {
+  ...shortInterior,
+  width: 2,
+  base: { ...shortInterior.base, stackingLip: false },
+  overhang: { enabled: true, left: 0, right: 5.6, front: 0, back: 0, feet: false },
+  slide: { ...shortInterior.slide, trayWidthUnits: 2 },
+};
+
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
 const lipless = scenarioParams('rim track without a stacking lip');
@@ -285,6 +294,7 @@ describe('combined export: slide tray as the only extra part', () => {
     ['interior', shortInterior],
     ['rim', rim],
     ['overhung interior', overhung],
+    ['snug interior', snugInterior],
     ['overhung rim', overhungRim],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',

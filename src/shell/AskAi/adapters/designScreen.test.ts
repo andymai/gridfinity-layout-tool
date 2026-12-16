@@ -195,6 +195,25 @@ describe('designScreenOf', () => {
     ]);
   });
 
+  it('says why a tray that is on is not built', () => {
+    const { params } = useDesignerStore.getState();
+    const withTray = (enabled: boolean, height: number) =>
+      designScreenOf(
+        built({}, { params: { ...params, height, slide: { ...params.slide, enabled } } }),
+        NOZZLE
+      );
+    const short = withTray(true, 3);
+    expect(short.warnings).toEqual([
+      {
+        code: 'slideTrayMissing',
+        reason: 'This bin is too short for the rail drop. Reduce the drop or make the bin taller.',
+      },
+    ]);
+    expect(designScreen.safeParse(short).success).toBe(true);
+    expect(withTray(true, 6).warnings).toEqual([]);
+    expect(withTray(false, 3).warnings).toEqual([]);
+  });
+
   it('keeps the stroke warning when the caption list passes the cap', () => {
     const many = Array.from({ length: 40 }, (_, index) => ({
       scope: 'compartment' as const,

@@ -345,6 +345,7 @@ describe('slideTrayLock', () => {
     ['rail-below-floor', bin(), { railDropMm: 0 }],
     ['tray-too-wide', bin({ width: 1, height: 6 }), { trayWidthUnits: 0.5 }],
     ['wall-tapers', bin({ height: 6, overhang: leaning }), { railDropMm: 0 }],
+    ['rail-below-floor', bin({ gridUnitMm: 8 }), { railDropMm: 0 }],
   ] as const)('stays open where a setting of the tray solves %s', (rejection, params, way) => {
     expect(slideTrayProbe(params).rejection).toBe(rejection);
     expect(slideTrayLock(params, t)).toBeUndefined();
