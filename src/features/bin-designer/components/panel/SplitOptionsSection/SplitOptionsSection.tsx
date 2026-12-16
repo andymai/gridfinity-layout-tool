@@ -33,6 +33,7 @@ export function SplitOptionsSection() {
     nozzleSizeMm,
     showNozzleNotice,
     alignmentUnavailable,
+    alignmentLock,
   } = useSplitOptionsSection();
 
   return (
@@ -102,11 +103,7 @@ export function SplitOptionsSection() {
             label={t('binDesigner.splitConnectors')}
             checked={config.enabled && !alignmentUnavailable}
             onChange={handlers.toggleEnabled}
-            disabledReason={
-              alignmentUnavailable
-                ? t('binDesigner.splitConnectorsUnavailableLightweight')
-                : undefined
-            }
+            disabledReason={alignmentLock}
           />
 
           <FeatureToggle

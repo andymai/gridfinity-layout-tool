@@ -3,6 +3,11 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import {
+  lidLock,
+  lidNeedsStackingLip,
+  relieveInteriorLock,
+} from '@/features/bin-designer/utils/controlLocks';
+import {
   LID_CLICK_RAIL_COVERAGE_OPTIONS,
   LID_FIT_CLEARANCE,
   LID_TOP_THICKNESS_MIN_MM,
@@ -10,7 +15,6 @@ import {
   LID_TOP_THICKNESS_MAX_MM,
   LID_TOP_THICKNESS_STEP_MM,
   LID_MAGNETIC_EXTRA_CLEARANCE,
-  lidHasFill,
   attachmentTakesFill,
   resolveLidMateRelief,
   resolveLidPlateThickness,
@@ -67,7 +71,6 @@ import {
 import type { LidCompatibilityId } from '@/features/bin-designer/utils/lidCompatibility';
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 import {
-  buildBlockerReason,
   computeRailSummary,
   fixableIdsFor,
   LID_TOP_SURFACES,
@@ -205,21 +208,8 @@ export function useLidSection() {
     return hasOverhang(resolved) ? overhangExpansion(resolved) : { addW: 0, addD: 0 };
   }, [params.cellMask, params.overhang]);
 
-  const blockerReason = useMemo(() => {
-    const blockers = compatibilityIssues.filter((i) => i.severity === 'blocker');
-    return buildBlockerReason(blockers, t);
-  }, [compatibilityIssues, t]);
-
-  // The toggle is disabled either because the bin has no stacking lip
-  // (existing gate) or because a feature blocker prevents the lid from
-  // working. Stacking-lip wins precedence — fix that first, then revisit.
-  // A sliding lid is held by a channel of its own, and its `flush` placement
-  // requires the lip to be ABSENT — so the precondition follows the attachment.
-  // `shouldGenerateLid` makes the same distinction; a second, differently-gated
-  // copy here is how a panel ends up refusing a lid the worker builds.
   const isSlide = isSlideLid(lid);
   const isHinge = isHingeLid(lid);
-  const needsStackingLip = !isSlide;
   // Resolved unconditionally: the adapter answers `'not-slide'` for any other
   // attachment, so the panel can read it without guarding first.
   const slidePlan = slideLidPlanForParams(params);
@@ -233,12 +223,8 @@ export function useLidSection() {
   // the worker builds from: the pin lengths it quotes are the ones the barrel
   // is actually bored for, and they change as the bin is resized.
   const hingePlan = planHingeLid(params);
-  // A slanted bin has no lip to turn back on, so its blocker speaks first.
-  const slanted = compatibilityIssues.some((i) => i.id === 'slanted');
-  const stackingLipMissing = needsStackingLip && !base.stackingLip && !slanted;
-  const disabledReason = stackingLipMissing
-    ? t('binDesigner.lid.requiresStackingLip')
-    : (blockerReason ?? undefined);
+  const stackingLipMissing = lidNeedsStackingLip(params, compatibilityIssues);
+  const disabledReason = lidLock(params, t, compatibilityIssues);
 
   // The body renders on the persisted flag alone: the hinge blockers are
   // resolved by controls inside it, so it cannot share the worker's gate.
@@ -893,9 +879,7 @@ export function useLidSection() {
       fillAvailable: attachmentTakesFill(lid.attachment),
       fill: lid.fill === true,
       // The fill overrides the relief, so its toggle would do nothing.
-      relieveInteriorDisabledReason: lidHasFill(params)
-        ? t('binDesigner.lid.relieveInteriorFillReason')
-        : undefined,
+      relieveInteriorDisabledReason: relieveInteriorLock(params, t),
       // Sliding lid. `slidePlan` carries the resolver's own account of the
       // joint — the free span the sag warning is about and the thickness that
       // would carry it — so the panel never restates arithmetic the worker

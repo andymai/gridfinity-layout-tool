@@ -15,9 +15,7 @@ const ANGLE_STEP_DEG = 5;
 
 export function SlantSection() {
   const { state, meta, handlers, t } = useSlantSection();
-  const unavailable = meta.blockerName
-    ? t('binDesigner.slant.unavailable', { feature: meta.blockerName })
-    : undefined;
+  const unavailable = meta.unavailable;
 
   const sides = (['back', 'front', 'left', 'right'] as const).map((side) => ({
     side,

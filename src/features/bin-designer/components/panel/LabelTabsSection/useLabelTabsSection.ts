@@ -4,7 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { spanningCaptionRows } from '@/features/bin-designer/utils/labelTabText';
 import { getFeatureStatus } from '@/shared/constraints';
@@ -12,13 +12,17 @@ import {
   LABEL_TAB_LIP_HEIGHT_DEFAULT_MM,
   MIN_LABEL_SOCKET_TAB_DEPTH_MM,
   defaultLabelShelfTopMm,
-  effectiveLabelSocketClearance,
   isLabelPlateIconId,
   labelShelfCeilingMm,
   resolveLabelShelfTopMm,
 } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
-import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import {
+  labelSocketLockFrom,
+  labelSocketPlan,
+  labelTabsLock,
+  labelTabsTooShort,
+} from '@/features/bin-designer/utils/controlLocks';
 import { labelShelfCollarMm, labelShelfCollarRoomMm } from '@/shared/utils/labelTabPlan';
 import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
@@ -131,14 +135,7 @@ export function useLabelTabsSection() {
     [wallHeightMm, stackingLip, params, label]
   );
 
-  // Dimensional constraint: cavity too shallow for a label tab. Gated on the
-  // physical wall height (mm), not the height unit count, so tall bins with a
-  // custom heightUnitMm (or flat bins) aren't wrongly disabled. Handled here
-  // (not in the constraint engine) because ConstraintRule.source requires a
-  // FeatureKey, and height is a dimension, not a toggleable feature. The collar
-  // room counts because turning tabs on marks the label to follow it.
-  const tooShort =
-    wallHeightMm + labelShelfCollarRoomMm(params) <= DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT;
+  const tooShort = labelTabsTooShort(params);
   const isUnavailable = !labelStatus.available || tooShort;
 
   const toggleLabelTabs = useCallback(() => {
@@ -530,15 +527,7 @@ export function useLabelTabsSection() {
   // worker runs, so pickers/warnings can never disagree with the geometry.
   const isSocketMode = (label.mode ?? 'text') === 'socket';
 
-  const socketPlan = useMemo(() => {
-    // Overhang-expanded, as the worker's label-tab frame is.
-    const { innerW } = cutoutInterior(params);
-    // Nozzle-scaled to match the worker's cut so pickers/warnings can never
-    // disagree with the geometry (a wider nozzle can drop a compartment from
-    // a 2U plate to 1U).
-    const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-    return planLabelSockets(compartments, innerW, clearanceMm, label.width);
-  }, [params, compartments, label.plateFitOffset, label.width, nozzleSizeMm]);
+  const socketPlan = useMemo(() => labelSocketPlan(params, nozzleSizeMm), [params, nozzleSizeMm]);
 
   // Socket segment disabled when no standard plate fits anywhere, even
   // bin-spanning \u2014 sockets are never emitted at nonstandard widths.
@@ -586,11 +575,7 @@ export function useLabelTabsSection() {
     return parts.join(' \u00b7 ');
   }, [label.enabled, label.support, label.width, label.alignment, isSocketMode, t]);
 
-  const disabledReason = tooShort
-    ? t('binDesigner.labelTabsUnavailableMinHeight')
-    : labelStatus.reason
-      ? t(labelStatus.reason)
-      : undefined;
+  const disabledReason = labelTabsLock(params, t);
 
   const meta = useMemo(
     () => ({
@@ -833,6 +818,7 @@ export function useLabelTabsSection() {
       rowTextRows,
       isSocketMode,
       socketUnavailable,
+      socketLock: labelSocketLockFrom(socketPlan, t),
       rowsForced,
       shownPlateCount: labelPlates?.plates.length ?? 0,
       omittedPlateCount: labelPlates?.omittedCount ?? 0,

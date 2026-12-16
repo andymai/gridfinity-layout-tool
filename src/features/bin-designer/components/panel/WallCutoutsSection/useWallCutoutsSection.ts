@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
+import { wallCutoutsLock } from '@/features/bin-designer/utils/controlLocks';
 import { getFeatureStatus } from '@/shared/constraints';
 import { isLidBlockedBySection } from '@/features/bin-designer/utils/lidCompatibility';
 import type {
@@ -245,7 +246,7 @@ export function useWallCutoutsSection() {
     );
   }, [walls.enabled, activeSides.length, params.compartments.cols, params.compartments.rows]);
 
-  const disabledReason = featureStatus.reason ? t(featureStatus.reason) : undefined;
+  const disabledReason = wallCutoutsLock(params, t);
 
   // True when the user's wall-cutout config is blocking the click-lock
   // lid right now (lid is enabled but all four walls have cutouts → no

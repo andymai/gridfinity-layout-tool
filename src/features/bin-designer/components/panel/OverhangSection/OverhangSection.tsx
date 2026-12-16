@@ -109,9 +109,7 @@ export function OverhangSection() {
                 checked={state.feet}
                 onChange={handlers.toggleFeet}
                 disabled={!feetEnabled}
-                disabledReason={
-                  state.feetSuperseded ? t('binDesigner.detachableFeet.supersedes') : undefined
-                }
+                disabledReason={state.feetLock}
               />
             </div>
 
