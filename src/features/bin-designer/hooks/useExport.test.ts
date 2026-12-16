@@ -941,11 +941,11 @@ describe('useExport', () => {
 
     it('offers a trial once the worker refuses the export', async () => {
       const { result } = renderHook(() => useExport());
-      expect(result.current.findCauseTrial).toBeNull();
+      expect(result.current.findCause).toBeNull();
 
       await failDownload(result, refusal());
 
-      expect(result.current.findCauseTrial).not.toBeNull();
+      expect(result.current.findCause).toMatchObject({ format: 'stl', split: false });
       expect(mockExportCombined.mock.calls[0]?.[2]).not.toMatchObject({ untracked: true });
     });
 
@@ -954,7 +954,7 @@ describe('useExport', () => {
 
       await failDownload(result, new WorkerRequestError('heap', 'OUT_OF_MEMORY'));
 
-      expect(result.current.findCauseTrial).toBeNull();
+      expect(result.current.findCause).toBeNull();
     });
 
     it('drops the trial when the settings change', async () => {
@@ -965,7 +965,7 @@ describe('useExport', () => {
         useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, height: 4 } });
       });
 
-      expect(result.current.findCauseTrial).toBeNull();
+      expect(result.current.findCause).toBeNull();
     });
 
     it('drops the trial when the next download starts', async () => {
@@ -977,7 +977,7 @@ describe('useExport', () => {
         void result.current.downloadBin('stl', CONFIG);
       });
 
-      expect(result.current.findCauseTrial).toBeNull();
+      expect(result.current.findCause).toBeNull();
     });
 
     it('drops the trial when the next split download starts', async () => {
@@ -989,7 +989,7 @@ describe('useExport', () => {
         void result.current.downloadSplit('stl', CONFIG);
       });
 
-      expect(result.current.findCauseTrial).toBeNull();
+      expect(result.current.findCause).toBeNull();
     });
 
     it('tries the export that failed, the split one included', async () => {
@@ -1001,8 +1001,9 @@ describe('useExport', () => {
         await result.current.downloadSplit('stl', CONFIG);
       });
       mockExportSplitBin.mockClear();
+      expect(result.current.findCause).toMatchObject({ format: 'stl', split: true });
 
-      const tried = await result.current.findCauseTrial?.(
+      const tried = await result.current.findCause?.trial(
         useDesignerStore.getState().params,
         new AbortController().signal
       );

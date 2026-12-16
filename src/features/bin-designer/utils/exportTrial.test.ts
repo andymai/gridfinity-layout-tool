@@ -28,8 +28,10 @@ vi.mock('@/shared/generation/bridge', async () => ({
 const BED = { printBedSize: 256, printBedDepth: undefined };
 const refusal = (): WorkerRequestError =>
   new WorkerRequestError('Combined export failed: degenerate geometry', 'BREP_BOOLEAN_FAILED');
-const withLid: BinParams = {
+// Past the 256 mm bed, so the dialog splits it.
+const wideWithLid: BinParams = {
   ...DEFAULT_BIN_PARAMS,
+  width: 8,
   lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
 };
 
@@ -102,10 +104,15 @@ describe('exportTrial', () => {
     expect(mocks.exportCombined).toHaveBeenCalledTimes(1);
   });
 
-  it('counts a timeout as not built', async () => {
-    mocks.exportCombined.mockRejectedValue(new ExportTimeoutError());
-
-    await expect(trial(DEFAULT_BIN_PARAMS, false)).resolves.toMatchObject({ built: false });
+  it('stops the search when the engine breaks, runs out or runs out of time', async () => {
+    for (const error of [
+      new WorkerRequestError('heap', 'OUT_OF_MEMORY'),
+      new WorkerRequestError('trap', 'KERNEL_CRASHED'),
+      new ExportTimeoutError(),
+    ]) {
+      mocks.exportCombined.mockRejectedValueOnce(error);
+      await expect(trial(DEFAULT_BIN_PARAMS, false)).rejects.toBe(error);
+    }
   });
 
   it('stops the search on a rejection that says nothing about the design', async () => {
@@ -118,7 +125,7 @@ describe('exportTrial', () => {
     const error = new WorkerRequestError('Split export failed: lost geometry');
     mocks.exportSplitBin.mockRejectedValue(error);
 
-    await expect(trial(withLid, true)).resolves.toEqual({
+    await expect(trial(wideWithLid, true)).resolves.toEqual({
       built: false,
       failure: { error, kernel: 'occt-wasm', stage: 'split' },
     });
@@ -130,7 +137,7 @@ describe('exportTrial', () => {
     const error = refusal();
     mocks.exportCombined.mockRejectedValue(error);
 
-    await expect(trial(withLid, true, 'step')).resolves.toEqual({
+    await expect(trial(wideWithLid, true, 'step')).resolves.toEqual({
       built: false,
       failure: { error, kernel: 'occt-wasm', stage: 'export' },
     });
@@ -142,6 +149,22 @@ describe('exportTrial', () => {
     );
   });
 
+  it('builds whole a candidate that the dialog would not split, such as one that leans', async () => {
+    const tall: BinParams = { ...DEFAULT_BIN_PARAMS, width: 8, depth: 8, height: 6 };
+    const leaning: BinParams = { ...tall, slant: { angleDeg: 30, side: 'back' } };
+    const error = refusal();
+    mocks.exportCombined.mockRejectedValue(error);
+
+    await expect(
+      exportTrial({ params: tall, split: true, format: 'stl' }, BED)(
+        leaning,
+        new AbortController().signal
+      )
+    ).resolves.toEqual({ built: false, failure: { error, kernel: 'occt-wasm', stage: 'export' } });
+    expect(mocks.exportSplitBin).not.toHaveBeenCalled();
+    expect(mocks.exportCombined).toHaveBeenCalledTimes(1);
+  });
+
   it('sends no companions after a stop during the pieces', async () => {
     const stop = new AbortController();
     mocks.exportSplitBin.mockImplementation(async () => {
@@ -150,13 +173,16 @@ describe('exportTrial', () => {
     });
 
     await expect(
-      exportTrial({ params: withLid, split: true, format: 'stl' }, BED)(withLid, stop.signal)
+      exportTrial({ params: wideWithLid, split: true, format: 'stl' }, BED)(
+        wideWithLid,
+        stop.signal
+      )
     ).resolves.toEqual({ built: false, failure: null });
     expect(mocks.exportCombined).not.toHaveBeenCalled();
   });
 
   it('sends each request of a split trial untracked', async () => {
-    await expect(trial(withLid, true)).resolves.toEqual({ built: true });
+    await expect(trial(wideWithLid, true)).resolves.toEqual({ built: true });
 
     expect(mocks.exportSplitBin).toHaveBeenCalledWith(
       expect.anything(),

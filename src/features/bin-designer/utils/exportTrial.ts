@@ -4,7 +4,7 @@ import type { GenerationMetricStage } from '@/shared/generation/generationMetric
 import { getErrorCode } from '@/shared/utils/errors';
 import type { BinParams, ExportFileFormat } from '../types';
 import type { LayoutPrintBed } from '../hooks/useLayoutPrintBed';
-import { splitBinExport, wholeBinExport } from './binExportJobs';
+import { offersSplit, splitBinExport, wholeBinExport } from './binExportJobs';
 import type { TryBuild } from './findBuildCause';
 import { validateParamsCompartments } from './validation';
 
@@ -28,7 +28,8 @@ export function causeSearchFits(error: unknown): boolean {
 
 /**
  * Builds the export that failed, in its format, once: a retry is for an
- * engine that failed, and the search asks about the design.
+ * engine that failed, and the search asks about the design. A candidate that
+ * the dialog would export whole, such as one whose slant comes back, builds whole.
  */
 export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild {
   return async (params, signal) => {
@@ -36,22 +37,23 @@ export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild
     if (stopped() || isErr(validateParamsCompartments(params))) {
       return { built: false, failure: null };
     }
-    let stage: GenerationMetricStage = failed.split ? 'split' : 'export';
+    const split = failed.split && offersSplit(params, bed);
+    let stage: GenerationMetricStage = split ? 'split' : 'export';
     try {
-      if (failed.split) {
-        const split = splitBinExport(params, failed.format, bed, { untracked: true });
-        await split.piecesOnBridge();
+      if (split) {
+        const job = splitBinExport(params, failed.format, bed, { untracked: true });
+        await job.piecesOnBridge();
         // A download stops the search, and the companions would claim the
         // combined slot from it.
         if (stopped()) return { built: false, failure: null };
         stage = 'export';
-        await split.companions?.();
+        await job.companions?.();
       } else {
         await wholeBinExport(params, failed.format, bed, { untracked: true })();
       }
       return { built: true };
     } catch (error) {
-      if (!isWorkerRefusal(error)) throw error;
+      if (!causeSearchFits(error)) throw error;
       return { built: false, failure: { error, kernel: getActiveKernel(), stage } };
     }
   };

@@ -16,6 +16,7 @@ import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import type * as SharedExportDialog from '@/shared/components/ExportDialog';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
+import type { ExportCauseSearch } from '@/features/bin-designer/hooks/useExport';
 
 const mockDownloadBin = vi.fn().mockResolvedValue(undefined);
 const mockDownloadSplit = vi.fn().mockResolvedValue(undefined);
@@ -32,7 +33,7 @@ let mockSplitState = {
   splitPieceCount: 1,
 };
 const mockDownloadPlates = vi.fn(async () => true);
-let mockFindCauseTrial: TryBuild | null = null;
+let mockFindCause: ExportCauseSearch | null = null;
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -109,7 +110,7 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     keptWhole: mockSplitState.keptWhole,
     splitPieceCount: mockSplitState.splitPieceCount,
     maxGridUnits: 6,
-    findCauseTrial: mockFindCauseTrial,
+    findCause: mockFindCause,
   }),
 }));
 
@@ -153,7 +154,7 @@ describe('ExportDialog', () => {
       splitPieceCount: 1,
     };
     mockPlates = [];
-    mockFindCauseTrial = null;
+    mockFindCause = null;
     setupStore();
   });
 
@@ -285,7 +286,7 @@ describe('ExportDialog', () => {
     unmount();
 
     const trial = vi.fn<TryBuild>().mockResolvedValue({ built: true });
-    mockFindCauseTrial = trial;
+    mockFindCause = { trial, format: 'stl', split: false };
     render(<ExportDialog />);
     expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
@@ -294,6 +295,18 @@ describe('ExportDialog', () => {
       await screen.findByText('The export works now. Download the bin again.')
     ).toBeInTheDocument();
     expect(trial).toHaveBeenCalledWith(useDesignerStore.getState().params, expect.any(AbortSignal));
+  });
+
+  it('hides the cause search while the dialog would send another export', () => {
+    const trial = vi.fn<TryBuild>();
+    mockFindCause = { trial, format: 'step', split: false };
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+    unmount();
+
+    mockFindCause = { trial, format: 'stl', split: true };
+    render(<ExportDialog />);
+    expect(screen.queryByText('The export of this bin failed.')).toBeNull();
   });
 
   it('offers no plate download for a bin without label plates', () => {

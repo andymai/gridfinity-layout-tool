@@ -119,11 +119,15 @@ interface UseExportReturn {
     config: ExportFileNameConfig,
     designName?: string
   ) => Promise<boolean>;
-  /**
-   * Builds the last export again, for the cause search: set while the worker
-   * refused that export of the settings that are live now.
-   */
-  readonly findCauseTrial: TryBuild | null;
+  /** Set while the worker refused the last export of the settings that are live now. */
+  readonly findCause: ExportCauseSearch | null;
+}
+
+export interface ExportCauseSearch {
+  /** Builds that export again, for the cause search. */
+  readonly trial: TryBuild;
+  readonly format: ExportFileFormat;
+  readonly split: boolean;
 }
 
 /** Args of the most recent export click — replayed when the engine becomes ready. */
@@ -603,10 +607,14 @@ export function useExport(): UseExportReturn {
     downloadSplitRef.current = downloadSplit;
   });
 
-  const findCauseTrial = useMemo(
-    () =>
+  const findCause = useMemo(
+    (): ExportCauseSearch | null =>
       failedExport?.params === params
-        ? exportTrial(failedExport, { printBedSize, printBedDepth })
+        ? {
+            trial: exportTrial(failedExport, { printBedSize, printBedDepth }),
+            format: failedExport.format,
+            split: failedExport.split,
+          }
         : null,
     [failedExport, params, printBedSize, printBedDepth]
   );
@@ -625,6 +633,6 @@ export function useExport(): UseExportReturn {
     keptWhole: bedFit.keptWhole,
     splitPieceCount,
     downloadSplit,
-    findCauseTrial,
+    findCause,
   };
 }

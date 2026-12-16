@@ -99,7 +99,7 @@ export function ExportDialog() {
     keptWhole,
     splitPieceCount,
     downloadSplit,
-    findCauseTrial,
+    findCause,
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
@@ -140,6 +140,11 @@ export function ExportDialog() {
   // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
   const offerSplit = params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
+  // The search builds the export that failed, which another choice here would not send.
+  const findCauseTrial =
+    findCause?.format === activeFormat && findCause.split === useSplitExport
+      ? findCause.trial
+      : null;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
   const slantFitsDiagonally = useMemo(
     () => slantedBinFitsOnlyDiagonally(params, printBedSize, printBedDepth),

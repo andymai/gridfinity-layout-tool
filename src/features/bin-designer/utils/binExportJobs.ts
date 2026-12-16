@@ -6,7 +6,7 @@ import type {
   SplitExportResult,
 } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
-import { binBedFit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
+import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '../constants/defaults';
 import type { BinParams, ExportFileFormat } from '../types';
@@ -47,6 +47,12 @@ export function wholeBinExport(
       onProgress,
       untracked,
     });
+}
+
+/** The export dialog's rule: a leaning bin, or one whose design keeps it whole, offers no split. */
+export function offersSplit(params: BinParams, bed: LayoutPrintBed): boolean {
+  const fit = binBedFit(params, bed.printBedSize, bed.printBedDepth);
+  return params.splitToFitBed !== false && (binNeedsSplit(params, fit) || fit.diagonal);
 }
 
 export interface SplitBinExport {
