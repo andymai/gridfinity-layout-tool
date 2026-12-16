@@ -4,22 +4,11 @@ import type { Shape3D } from 'brepjs';
 import type * as SocketBuilder from './socketBuilder';
 import { initTestKernel } from '@/test/initTestKernel';
 
-interface CellInfoLike {
-  widthUnits: number;
-  depthUnits: number;
-  centerX: number;
-  centerY: number;
-}
-
 const GRID_PLAN: SocketBuilder.SocketCellPlan = {
   halfSockets: false,
   latticeX: 'grid',
   latticeY: 'grid',
 };
-const plan = (
-  latticeX: SocketBuilder.FootLattice,
-  latticeY: SocketBuilder.FootLattice
-): SocketBuilder.SocketCellPlan => ({ halfSockets: false, latticeX, latticeY });
 const ALL_PLAN: SocketBuilder.SocketCellPlan = {
   halfSockets: true,
   latticeX: 'grid',
