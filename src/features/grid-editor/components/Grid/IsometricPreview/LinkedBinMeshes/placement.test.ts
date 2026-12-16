@@ -8,7 +8,6 @@ import { quarterTurnUpdates } from '@/shared/utils/rotation';
 import {
   designMeshTransform,
   placementTurnRadians,
-  isRotatedPlacement,
   designEntryFor,
   partitionByDesignMesh,
 } from './placement';
@@ -70,24 +69,6 @@ describe('designMeshTransform', () => {
     expect(size.x).toBeCloseTo(bin.width, 6);
     expect(size.y).toBeCloseTo((bin.depth * Y) / X, 6);
     expect(size.z).toBeCloseTo(21 / X, 6);
-  });
-});
-
-describe('isRotatedPlacement', () => {
-  it('is false when bin matches the design footprint', () => {
-    expect(isRotatedPlacement(2, 1, 2, 1)).toBe(false);
-  });
-
-  it('is true when bin dimensions are swapped relative to the design', () => {
-    expect(isRotatedPlacement(1, 2, 2, 1)).toBe(true);
-  });
-
-  it('is false for square designs (rotation is a no-op)', () => {
-    expect(isRotatedPlacement(2, 2, 2, 2)).toBe(false);
-  });
-
-  it('is false when dimensions mismatch entirely (stale link)', () => {
-    expect(isRotatedPlacement(3, 1, 2, 1)).toBe(false);
   });
 });
 

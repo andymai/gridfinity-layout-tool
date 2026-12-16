@@ -46,6 +46,7 @@ import { PublishForm } from './PublishForm';
 import type { PublishFormFields, PublishSignInDraft } from './PublishForm';
 import { presentPublishError } from './publishErrors';
 import { usePublishDialog } from './usePublishDialog';
+import { publicDesignUrl } from '../../utils/publicDesignUrl';
 
 function goTo(url: string): void {
   if (typeof window !== 'undefined') {
@@ -68,11 +69,6 @@ const PHASE_ANNOUNCE_KEYS: Partial<Record<string, string>> = {
   publishing: 'community.publish.announce.publishing',
   success: 'community.publish.announce.success',
 };
-
-function publicDesignUrl(id: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/community/d/${id}`;
-}
 
 export function PublishDialog() {
   const {

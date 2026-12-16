@@ -19,7 +19,7 @@ const DIMENSION_TOLERANCE = 0.001;
  * Check if a design fits a bin's footprint, allowing a 90° placement.
  *
  * The isometric preview has always rendered a linked design rotated when the
- * bin's footprint is the design's transpose (`isRotatedPlacement`), so an
+ * bin's footprint is the design's transpose (`isTurnedPlacement`), so an
  * 11.5×1.5 design genuinely fits a 1.5×11.5 bin — you print it once and drop it
  * in turned. The sync layer used to compare strictly, so swapping a design's
  * width and depth made every linked bin look mismatched and offered to unlink

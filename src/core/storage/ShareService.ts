@@ -19,6 +19,7 @@ import { getDesignStorePort } from './designStorePort';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
+import { djb2 } from '@/shared/utils/djb2';
 
 /** A design travelling with a layout: bin params, or an assembly's
  *  envelope + structure. Exactly one of the two shapes is populated. */
@@ -299,14 +300,6 @@ export async function restoreEmbeddedDesigns(
   }
 
   return { layout, importedDesignCount };
-}
-/** djb2 string hash → unsigned 32-bit hex (matches meshPersistence's pattern). */
-function djb2(str: string): string {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
-  }
-  return (hash >>> 0).toString(16);
 }
 
 /**

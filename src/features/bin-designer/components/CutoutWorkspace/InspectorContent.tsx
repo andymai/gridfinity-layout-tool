@@ -49,6 +49,7 @@ import { RepeatSuggestion } from './RepeatSuggestion';
 import type { SplitTool } from './CutoutSplitControls';
 import type { PointTool } from './CutoutPointControls';
 import { useRepeatSuggestion } from '@/features/bin-designer/hooks/useRepeatSuggestion';
+import { getEffective } from './effectiveField';
 
 /** Matches the per-cutout minimum the single-cutout inspector enforces. */
 const MIN_CUTOUT_SIZE_MM = 2;
@@ -100,17 +101,6 @@ interface InspectorContentProps {
   readonly growTarget?: GrowTarget | null;
   /** Resize the bin to {@link growTarget}. */
   readonly onGrowToFit?: () => void;
-}
-
-/** Effective field value, merging this cutout's live preview override. */
-function getEffective<K extends keyof Cutout>(
-  cutout: Cutout,
-  preview: ReadonlyMap<string, Partial<Cutout>>,
-  key: K
-): Cutout[K] {
-  const override = preview.get(cutout.id);
-  if (override && key in override) return override[key] as Cutout[K];
-  return cutout[key];
 }
 
 /** Shared value across multiple cutouts for a field; null when mixed. */

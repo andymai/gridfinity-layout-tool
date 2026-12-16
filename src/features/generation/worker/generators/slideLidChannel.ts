@@ -31,15 +31,14 @@ import {
 import type { DisposalScope, Shape3D, Sketch, ValidSolid } from 'brepjs';
 import { sketch } from './meshUtils';
 import type {
-  SlideLidBar,
   SlideLidBox,
   SlideLidFootprint,
   SlideLidDetent,
   SlideLidGeometry,
-  SlideLidMouthRelief,
   SlideLidWallLining,
 } from '@/shared/utils/slideLidPlan';
 import type { BinDimensions } from './pipeline/types';
+import { sweptBar } from './slideRailBuilder';
 
 /**
  * World Z of the plate's top plane.
@@ -55,15 +54,6 @@ export function slideLidPlateTopZ(dim: BinDimensions, geometry: SlideLidGeometry
 
 /** Coplanar bite (mm) so a fused bump has real volume to merge, not a face. */
 const DETENT_BITE_MM = 0.2;
-
-/** Sweep a YZ section along X — every bar, and every mouth relief. */
-function barSolid(scope: DisposalScope, bar: SlideLidBar | SlideLidMouthRelief): Shape3D {
-  const [first, ...rest] = bar.section;
-  let pen = draw([first[0], first[1]]);
-  for (const [y, z] of rest) pen = pen.lineTo([y, z]);
-  const extruded = scope.register(sketch(pen.close(), 'YZ').extrude(bar.xMax - bar.xMin));
-  return scope.register(translate(extruded, [bar.xMin, 0, 0]));
-}
 
 /**
  * A detent: a 45° gable in the XZ elevation, extruded across the shelf.
@@ -226,11 +216,11 @@ export function buildSlideLidChannel(
       into.push(unwrap(clone(positioned)));
     };
 
-    for (const relief of geometry.mouthReliefs) put(barSolid(scope, relief), mouthCuts);
+    for (const relief of geometry.mouthReliefs) put(sweptBar(scope, relief), mouthCuts);
     if (geometry.wallLining) put(liningSolid(scope, geometry.wallLining), linings);
-    for (const bar of geometry.bars) put(barSolid(scope, bar), additions);
+    for (const bar of geometry.bars) put(sweptBar(scope, bar), additions);
     for (const bar of geometry.entryBars) {
-      put(clipToFootprint(scope, barSolid(scope, bar), geometry.bodyFootprint), additions);
+      put(clipToFootprint(scope, sweptBar(scope, bar), geometry.bodyFootprint), additions);
     }
     for (const detent of geometry.detents) put(detentSolid(scope, detent), additions);
     put(notchSolid(scope, geometry.entryNotch), subtractions);

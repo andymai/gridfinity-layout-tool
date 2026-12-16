@@ -4,6 +4,7 @@ import { cut, cutAll, draw, fillet, isOk, unwrap } from 'brepjs';
 import type { DisposalScope, Drawing, Edge, Shape3D, Sketch, ValidSolid } from 'brepjs';
 import { COPLANAR_MARGIN } from './generatorConstants';
 import type { CompartmentFilletPlan, FilletPt, FilletVertex } from './interiorFilletPlan';
+import { lineIntersection } from './interiorFilletPlan';
 
 /** How far the cutter's top clears the grown air's, so no two faces coincide. */
 export const CUTTER_OVERSHOOT_MM = 1;
@@ -147,16 +148,9 @@ function offsetLoop(loop: readonly FilletVertex[], d: number): FilletVertex[] {
   return loop.map((v, i) => {
     const prev = shifted[(i - 1 + n) % n];
     const next = shifted[i];
-    const hit = intersect2d(prev.p, prev.dir, next.p, next.dir);
+    const hit = lineIntersection(prev.p, prev.dir, next.p, next.dir);
     return { ...v, ...(hit ?? { x: next.p.x, y: next.p.y }) };
   });
-}
-
-function intersect2d(p: FilletPt, d: FilletPt, q: FilletPt, e: FilletPt): FilletPt | null {
-  const den = d.x * e.y - d.y * e.x;
-  if (Math.abs(den) < 1e-9) return null;
-  const t = ((q.x - p.x) * e.y - (q.y - p.y) * e.x) / den;
-  return { x: p.x + t * d.x, y: p.y + t * d.y };
 }
 
 /** A closed outline with a tangent arc of `radii[i]` at each vertex that has one. */

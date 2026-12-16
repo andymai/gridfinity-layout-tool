@@ -48,6 +48,7 @@ import {
 } from './meshImprintTools';
 import { minTopShoulder } from '@/shared/generation/meshSection';
 import type { PreparedTool, ImprintFrame, Bounds2D } from './meshImprintTools';
+import { extractPositions } from './meshImport';
 
 /** FeatureTag.UNKNOWN — faces with no recorded provenance. */
 const TAG_UNKNOWN = 255;
@@ -348,7 +349,7 @@ export function imprintArrays(
     const outPositions =
       outMesh.numProp === 3
         ? outMesh.vertProperties
-        : stridePositions(outMesh.vertProperties, outMesh.numProp);
+        : extractPositions(outMesh.vertProperties, outMesh.numProp);
     const outIndices = outMesh.triVerts;
 
     let outFaceGroups: FaceGroupData[] | undefined;
@@ -382,17 +383,6 @@ export function imprintArrays(
   } finally {
     for (const m of disposals) m.delete();
   }
-}
-
-function stridePositions(vertProperties: Float32Array, numProp: number): Float32Array {
-  const vertexCount = vertProperties.length / numProp;
-  const positions = new Float32Array(vertexCount * 3);
-  for (let v = 0; v < vertexCount; v++) {
-    positions[v * 3] = vertProperties[v * numProp];
-    positions[v * 3 + 1] = vertProperties[v * numProp + 1];
-    positions[v * 3 + 2] = vertProperties[v * numProp + 2];
-  }
-  return positions;
 }
 
 /**
