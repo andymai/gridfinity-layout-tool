@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useUnitsFold } from './useUnitsFold';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { resetAllStores } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('useUnitsFold', () => {
   beforeEach(() => {
@@ -33,7 +35,7 @@ describe('useUnitsFold', () => {
   });
 
   it('reads a non-square Y pitch from the layout, not the design', () => {
-    useLayoutStore.getState().setGridUnitMmY(22);
+    layoutCommands.setGridUnitMmY(22);
     useDesignerStore.setState((s) => ({ params: { ...s.params, gridUnitMmY: 30 } }));
     const { result } = renderHook(() => useUnitsFold());
 
@@ -55,7 +57,7 @@ describe('useUnitsFold', () => {
   });
 
   it('handleGridUnitChange without Y clears the layout Y pitch (relinked)', () => {
-    useLayoutStore.getState().setGridUnitMmY(40);
+    layoutCommands.setGridUnitMmY(40);
     const { result } = renderHook(() => useUnitsFold());
 
     act(() => {
@@ -75,7 +77,7 @@ describe('useUnitsFold', () => {
     expect(useLayoutStore.getState().layout.gridUnitMmY).toBe(200);
   });
 
-  it('handleHeightUnitChange updates the layout store', () => {
+  it('handleHeightUnitChange updates the layout store, as a step that undo takes back', () => {
     const { result } = renderHook(() => useUnitsFold());
 
     act(() => {
@@ -84,10 +86,13 @@ describe('useUnitsFold', () => {
 
     expect(useLayoutStore.getState().layout.heightUnitMm).toBe(10);
     expect(result.current.nonStandard).toBe(true);
+
+    act(() => useHistoryStore.getState().undo());
+    expect(result.current.heightUnitMm).toBe(7);
   });
 
   it('treats a Y pitch equal to the standard X as standard', () => {
-    useLayoutStore.getState().setGridUnitMmY(42);
+    layoutCommands.setGridUnitMmY(42);
     const { result } = renderHook(() => useUnitsFold());
 
     expect(result.current.nonStandard).toBe(false);

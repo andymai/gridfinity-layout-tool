@@ -35,9 +35,8 @@ For CQRS commands/undo behind mutations see the state-and-cqrs skill; for compar
 
 ### Change staging/displacement semantics
 
-1. Store side: `src/core/store/layout/drawerActions.ts` (drawer shrink) and `layerActions.ts` (layer delete) both set `layerId = STAGING_ID` and preserve x/y.
-2. Mirror the change in the CQRS replay handlers `src/core/cqrs/v2/domain/drawer/updateDrawer.ts` and `src/core/cqrs/v2/domain/layer/deleteLayer.ts` — divergence silently corrupts undo/collab replay (see state-and-cqrs skill).
-3. Stash visuals: `src/features/staging/components/Staging/Staging.tsx` + `src/features/staging/utils/packing.ts`. Packed positions are recomputed per render — never persist them back to bins.
+1. `src/core/cqrs/v2/domain/drawer/updateDrawer.ts` (drawer shrink) and `src/core/cqrs/v2/domain/layer/deleteLayer.ts` (layer delete) set `layerId = STAGING_ID` and keep x/y. The same `apply` serves live edits and replay.
+2. Stash visuals: `src/features/staging/components/Staging/Staging.tsx` + `src/features/staging/utils/packing.ts`. Packed positions are recomputed per render — never persist them back to bins.
 
 ### Modify half-grid behavior
 

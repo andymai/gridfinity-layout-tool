@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store';
+import { designId, gridUnits } from '@/core/types';
+import type { Bin } from '@/core/types';
+import { registerDesign } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { LocalMutationsProvider } from '@/shared/contexts';
+import type { BinParams } from '@/shared/types/bin';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useKnifeRestPairing } from './useKnifeRestPairing';
+
+const BLOCK_ID = designId('knives');
+
+const KNIFE_BLOCK: BinParams = {
+  ...DEFAULT_BIN_PARAMS,
+  width: 6,
+  depth: 1,
+  height: 8,
+  base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+  cutouts: [
+    {
+      id: 'chef',
+      shape: 'knifeSlot',
+      x: 20,
+      y: 16,
+      width: 215,
+      depth: 3.8,
+      cutDepth: 51,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+      knife: {
+        bladeLengthMm: 205,
+        heelHeightMm: 47,
+        spineThicknessMm: 2.3,
+        handleWidthMm: 23,
+        handleHeightMm: 23,
+        openEnd: 'end',
+      },
+    },
+  ],
+  knifeRest: { enabled: true, gapMm: 84 },
+};
+
+const saveBlock = (params: BinParams): void => {
+  registerDesign({
+    id: BLOCK_ID,
+    name: 'Knife block',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    params,
+  });
+};
+
+const bins = (): Bin[] => useLayoutStore.getState().layout.bins;
+
+describe('useKnifeRestPairing', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetAllStores();
+    saveBlock(KNIFE_BLOCK);
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [
+          createTestBin({ width: gridUnits(6), depth: gridUnits(1), linkedDesignId: BLOCK_ID }),
+        ],
+      }),
+    });
+  });
+
+  it('puts the rest beside its block, as one step that undo takes back', () => {
+    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+
+    const [block, rest] = bins();
+    expect(rest).toMatchObject({ x: 8, y: 0, width: 1, depth: 1, height: 6, pairRole: 'rest' });
+    expect(block).toMatchObject({ pairId: rest.pairId, pairRole: 'block' });
+
+    act(() => useHistoryStore.getState().undo());
+    expect(bins()).toHaveLength(1);
+    expect(bins()[0].pairId).toBeUndefined();
+  });
+
+  it('takes the rest away when the design loses it, and unpairs the block', () => {
+    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    expect(bins()).toHaveLength(2);
+
+    act(() => saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined }));
+
+    expect(bins()).toHaveLength(1);
+    expect(bins()[0].pairId).toBeUndefined();
+    expect(bins()[0].pairRole).toBeUndefined();
+  });
+
+  it('leaves a removed rest in place once the user undoes the removal', () => {
+    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
+    act(() => saveBlock(withoutRest));
+
+    act(() => useHistoryStore.getState().undo());
+    expect(bins().map((bin) => bin.pairRole)).toEqual(['block', 'rest']);
+    expect(useHistoryStore.getState().canRedo).toBe(true);
+
+    act(() => useHistoryStore.getState().redo());
+    expect(bins()).toHaveLength(1);
+
+    act(() => useHistoryStore.getState().undo());
+    act(() => useHistoryStore.getState().undo());
+    expect(bins()).toHaveLength(1);
+    expect(useHistoryStore.getState().canUndo).toBe(false);
+  });
+
+  it('removes the rest again when the design gets it back and then loses it', () => {
+    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
+    act(() => saveBlock(withoutRest));
+    act(() => useHistoryStore.getState().undo());
+
+    act(() => saveBlock(KNIFE_BLOCK));
+    expect(bins()).toHaveLength(2);
+    act(() => saveBlock(withoutRest));
+    expect(bins()).toHaveLength(1);
+  });
+});

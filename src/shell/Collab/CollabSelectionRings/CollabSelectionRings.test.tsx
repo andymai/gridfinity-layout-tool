@@ -25,6 +25,7 @@ vi.mock('@/shared/hooks', () => ({
 }));
 
 import { useOthers } from '@/liveblocks.config';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('CollabSelectionRings', () => {
   beforeEach(() => {
@@ -60,7 +61,7 @@ describe('CollabSelectionRings', () => {
   });
 
   it('renders selection rings when users have selected bins', () => {
-    const { addBin } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = useLayoutStore.getState().layout.layers[0]?.id ?? brandLayerId('layer1');
     addBin({
       layerId,
@@ -93,7 +94,7 @@ describe('CollabSelectionRings', () => {
   });
 
   it('applies custom className', () => {
-    const { addBin } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = useLayoutStore.getState().layout.layers[0]?.id ?? brandLayerId('layer1');
     addBin({
       layerId,
@@ -126,7 +127,7 @@ describe('CollabSelectionRings', () => {
   });
 
   it('is aria-hidden for accessibility', () => {
-    const { addBin } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = useLayoutStore.getState().layout.layers[0]?.id ?? brandLayerId('layer1');
     addBin({
       layerId,
@@ -159,7 +160,7 @@ describe('CollabSelectionRings', () => {
   });
 
   it('skips bins in staging layer', () => {
-    const { addBin } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     addBin({
       layerId: STAGING_ID,
       x: gridUnits(0),

@@ -28,8 +28,7 @@ const splitChunkSizes = z
   .max(CONSTRAINTS.GRID_MAX * 2);
 
 // StoredBaseplateParams has many fields, most optional; the schema is permissive
-// (passes shape through). Validation focuses on the required boolean +
-// numeric fields v1 always supplies.
+// (passes shape through) and checks only the fields that are always there.
 const payloadSchema = z.object({
   params: z.object({
     magnetHoles: z.boolean(),

@@ -25,8 +25,6 @@ interface Placement {
   y: GridUnits;
 }
 
-/** Try the four cardinal offsets in v1's search order. Returns the first
- * placement that passes canPlaceBin, or null if none fit. */
 function findAdjacentPlacement(
   bin: Bin,
   layout: Parameters<typeof canPlaceBin>[2]
@@ -89,11 +87,8 @@ export const duplicateBin = defineCommand({
     // Resolve placement: staging bins always copy to staging (0, 0); grid
     // bins try the 4 adjacent slots and fall back to staging if none fit.
     //
-    // Note: the staging slot at (0, 0) is NOT validated against existing
-    // staging bins — duplicates can silently overlap there. This matches
-    // v1's behavior (binActions.duplicateBin via store.addBin, which also
-    // skips placement validation for STAGING_ID). Staging is a free-form
-    // bucket; callers don't rely on collision-free staging coordinates.
+    // Copies can overlap at (0, 0): the stash packs its bins for display and
+    // never reads their positions.
     const placement: Placement =
       source.layerId === STAGING_ID
         ? { layerId: STAGING_ID, x: gridUnits(0), y: gridUnits(0) }
@@ -116,11 +111,6 @@ export const duplicateBin = defineCommand({
       y: placement.y,
     };
 
-    // Mirror v1 behaviour: emit the granular bin-creation analytics event.
-    // The cqrs analytics middleware also tracks the command dispatch, but
-    // the per-method aggregation (added vs duplicated vs filled) lives in
-    // trackBinCreated. Future refinement: move this to a subscriber on
-    // bin.duplicated.
     trackBinCreated({
       method: 'duplicate',
       count: 1,

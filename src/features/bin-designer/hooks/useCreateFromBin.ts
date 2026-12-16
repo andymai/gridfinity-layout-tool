@@ -20,6 +20,7 @@ import { binId } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
 import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
+import { useMutations } from '@/shared/contexts';
 import { claimDesignOrigin } from '@/core/store/designOrigin';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import { withSyncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
@@ -110,7 +111,7 @@ export function useCreateFromBin(): void {
   const handled = useRef(false);
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const updateBin = useLayoutStore((s) => s.updateBin);
+  const { updateBin } = useMutations();
 
   useEffect(() => {
     // Only process once

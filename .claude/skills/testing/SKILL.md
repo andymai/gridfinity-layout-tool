@@ -58,7 +58,7 @@ Deeper docs: `src/test/README.md` and `e2e/README.md`. The enforced coverage num
 
 1. Sibling file `foo.test.ts` next to `foo.ts`.
 2. Import from `@/test/testUtils`: `resetAllStores`, `createTestLayout`, `createTestBin`, `expectOk`/`expectErr`/`getBinId`. Factories use deterministic IDs (`cat1`, `layer1`, `test-bin`) — `createDefaultLayout()` from `@/core/constants` generates random IDs, so ID assertions must use the factories.
-3. `beforeEach(() => resetAllStores())`, drive the store via `useLayoutStore.getState().addBin(...)`, unwrap `Result` values with `expectOk(result)`.
+3. `beforeEach(() => resetAllStores())`, drive the store via `addBin(...)` and the others in `@/test/layoutCommands`, unwrap `Result` values with `expectOk(result)`.
 4. For time-dependent code use `setupFakeTimers()` from `@/test/testUtils` and its `advanceTime(ms)` — raw `vi.advanceTimersByTime` does not advance `Date.now()` here, giving non-deterministic timestamps.
 5. Run: `pnpm run test:run <path-substring>` (add `-t "test name"` to narrow).
 

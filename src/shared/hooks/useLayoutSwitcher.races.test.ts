@@ -25,6 +25,7 @@ import { expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { CloudShareInfo, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import type { SaveStatus } from '@/shared/types/saveStatus';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
@@ -483,7 +484,7 @@ describe('useLayoutSwitcher library writes that overlap', () => {
     const [a] = await seed('A', 'B');
     const switcher = renderHook(() => useLayoutSwitcher());
     act(() => {
-      useLayoutStore.getState().setName('A mine');
+      layoutCommands.setName('A mine');
     });
     const stored = await loadLibraryAsync();
     if (!stored) throw new Error('no library in storage');

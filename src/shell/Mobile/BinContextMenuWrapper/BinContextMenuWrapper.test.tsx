@@ -4,6 +4,7 @@ import { BinContextMenuWrapper } from './BinContextMenuWrapper';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('../BinContextMenu', () => ({
   BinContextMenu: () => <div data-testid="bin-context-menu" />,
@@ -20,7 +21,8 @@ describe('BinContextMenuWrapper', () => {
   });
 
   it('renders without crashing', () => {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const activeLayerId = layout.layers[0]?.id ?? layerId('layer1');
     addBin({
       layerId: activeLayerId,

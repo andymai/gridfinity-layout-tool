@@ -30,6 +30,7 @@ import type { Bin, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { createTestBin, expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
 import { useCrossTabSync } from './useCrossTabSync';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const snapshotFailures = vi.hoisted(() => ({ left: 0 }));
 vi.mock('@/core/storage', async (importOriginal) => {
@@ -160,7 +161,7 @@ describe('catching up to another tab that saved the open layout', () => {
     it('keeps the edits, raises the conflict, and still refuses to write over the other save', async () => {
       const tab = await openStored();
       const base = openEntry(tab.id)?.modifiedAt;
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
       await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
 
       expect(await queueCatchUp()).toBe('conflict');
@@ -181,7 +182,7 @@ describe('catching up to another tab that saved the open layout', () => {
 
     it('goes on from a save that holds the same layout, as from a tab that only opened it', async () => {
       const tab = await openStored();
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
       const theirStamp = await otherTabSaves(tab, (l) => l);
 
       expect(await queueCatchUp()).toBe('adopted');
@@ -202,7 +203,7 @@ describe('catching up to another tab that saved the open layout', () => {
     it('goes on from every save while a joined collab room holds the layout', async () => {
       const tab = await openStored();
       noteRoomLayout(tab.id);
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
       await otherTabSaves(tab, (l) => ({ ...l, name: 'Room copy' }));
 
       expect(await queueCatchUp()).toBe('adopted');
@@ -220,7 +221,7 @@ describe('catching up to another tab that saved the open layout', () => {
         })),
       };
       useLibraryStore.getState().setLibrary(shared);
-      useLayoutStore.getState().setName('Mine');
+      layoutCommands.setName('Mine');
       await otherTabSaves({ ...tab, other: { ...tab.other, library: shared } }, (l) => ({
         ...l,
         name: 'Theirs',
@@ -234,8 +235,7 @@ describe('catching up to another tab that saved the open layout', () => {
   describe('ending a conflict', () => {
     async function conflicted(): Promise<OpenTab> {
       const tab = await openStored();
-      useLayoutStore.getState().setName('Mine');
-      useHistoryStore.getState().push(useLayoutStore.getState().layout, 'layout.setName');
+      layoutCommands.setName('Mine');
       await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
       expect(await queueCatchUp()).toBe('conflict');
       return tab;

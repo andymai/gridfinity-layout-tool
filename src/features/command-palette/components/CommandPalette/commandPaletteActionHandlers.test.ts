@@ -10,6 +10,7 @@ import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { createTestBin, createTestLayout, getBinId, resetAllStores } from '@/test/testUtils';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const L1 = layerId('layer1');
 const L2 = layerId('layer2');
@@ -447,7 +448,8 @@ describe('useActionHandlers', () => {
   describe('toggle-half-bin', () => {
     it('opens the shared turn-off dialog, not a toast, when a bin sits on a half unit', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
-      const { layout, addBin } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const id = getBinId(
         addBin({
           layerId: layout.layers[0].id,

@@ -22,6 +22,7 @@ import { binItemsSchema } from '../../../validation/binItems';
 import { slantSchema } from '../../../validation/slant';
 import { binCellMaskSchema } from '../../../validation/binCellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 const payloadSchema = z.object({
@@ -71,9 +72,10 @@ export const addBin = defineCommand({
     const linkedDesignId =
       payload.linkedDesignId !== undefined ? toDesignId(payload.linkedDesignId) : undefined;
     // A link takes the design's shape, which only frees cells of the rectangle.
+    const link = { linkedDesignId, pairRole: payload.pairRole };
     const cellMask = wellFormedCellMask(
-      payload.cellMask === undefined && linkedDesignId !== undefined
-        ? linkedCellMask(linkedDesignId)
+      payload.cellMask === undefined && sizedByLinkedDesign(link)
+        ? linkedCellMask(link.linkedDesignId)
         : payload.cellMask
     );
 

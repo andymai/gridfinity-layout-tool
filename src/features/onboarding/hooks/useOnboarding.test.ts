@@ -11,6 +11,7 @@ vi.mock('@/shared/analytics/posthog', () => ({
 }));
 
 import { trackEvent } from '@/shared/analytics/posthog';
+import { layoutCommands } from '@/test/layoutCommands';
 
 /** Set localStorage flags and sync the module-level cache */
 function setFlags(flags: Record<string, string>) {
@@ -32,7 +33,7 @@ function initStoresWithBins(binCount: number) {
   initStoresAsNewUser();
   const layout = useLayoutStore.getState().layout;
   for (let i = 0; i < binCount; i++) {
-    useLayoutStore.getState().addBin({
+    layoutCommands.addBin({
       x: gridUnits(i),
       y: gridUnits(0),
       width: gridUnits(1),
@@ -122,7 +123,7 @@ describe('useOnboarding', () => {
       // Simulate adding a bin
       const layout = useLayoutStore.getState().layout;
       act(() => {
-        useLayoutStore.getState().addBin({
+        layoutCommands.addBin({
           x: gridUnits(0),
           y: gridUnits(0),
           width: gridUnits(1),
@@ -162,7 +163,7 @@ describe('useOnboarding', () => {
       const layout = useLayoutStore.getState().layout;
       for (let i = 0; i < 3; i++) {
         act(() => {
-          useLayoutStore.getState().addBin({
+          layoutCommands.addBin({
             x: gridUnits(i),
             y: gridUnits(0),
             width: gridUnits(1),

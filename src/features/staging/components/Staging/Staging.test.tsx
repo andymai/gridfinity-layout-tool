@@ -12,6 +12,7 @@ import { revealBin } from '@/shared/events/revealBin';
 import { STAGING_ID } from '@/core/constants';
 import { binId, categoryId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => ({ isTouchDevice: false, isTablet: false, isMobile: false }),
@@ -669,7 +670,7 @@ describe('Staging', () => {
   describe('grid layout', () => {
     it('uses drawer width for grid width', () => {
       addStagedBins([{}]);
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(8) });
+      layoutCommands.updateDrawer({ width: gridUnits(8) });
 
       const { container } = render(<Staging />);
 
@@ -680,7 +681,7 @@ describe('Staging', () => {
 
     it('handles fractional drawer width', () => {
       addStagedBins([{}]);
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(8.5) });
 
       render(<Staging />);
 

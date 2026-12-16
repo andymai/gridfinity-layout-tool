@@ -23,6 +23,7 @@ vi.mock('@/shared/hooks', () => ({
 
 import { useOthers } from '@/liveblocks.config';
 import { cssValue } from '@/test/css';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('CollabGhosts', () => {
   beforeEach(() => {
@@ -77,7 +78,7 @@ describe('CollabGhosts', () => {
   });
 
   it('renders dragging ghost when user is dragging bins', () => {
-    const { addBin } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = useLayoutStore.getState().layout.layers[0]?.id ?? brandLayerId('layer1');
     addBin({
       layerId,
@@ -114,7 +115,7 @@ describe('CollabGhosts', () => {
   });
 
   it('renders resizing ghost when user is resizing bins', () => {
-    const { addBin } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = useLayoutStore.getState().layout.layers[0]?.id ?? brandLayerId('layer1');
     addBin({
       layerId,

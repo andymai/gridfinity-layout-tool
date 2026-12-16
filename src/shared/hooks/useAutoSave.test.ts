@@ -21,6 +21,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { Layout, LayoutLibrary, LayoutPreview } from '@/core/types';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/posthog', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -187,7 +188,7 @@ describe('useAutoSave', () => {
 
       // Change layout
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
 
       // Advance another 500ms (would be 1000ms total from original)
@@ -213,15 +214,15 @@ describe('useAutoSave', () => {
 
       // Make multiple rapid changes
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
       act(() => {
         timerUtils.advanceTime(200);
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(14), depth: gridUnits(12) });
+        layoutCommands.updateDrawer({ width: gridUnits(14), depth: gridUnits(12) });
       });
       act(() => {
         timerUtils.advanceTime(200);
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(16), depth: gridUnits(14) });
+        layoutCommands.updateDrawer({ width: gridUnits(16), depth: gridUnits(14) });
       });
 
       // Advance past debounce from last change
@@ -294,7 +295,8 @@ describe('useAutoSave', () => {
 
       // Modify layout
       act(() => {
-        const { addBin, layout } = useLayoutStore.getState();
+        const { layout } = useLayoutStore.getState();
+        const { addBin } = layoutCommands;
         addBin({
           layerId: layout.layers[0].id,
           x: gridUnits(0),
@@ -399,7 +401,7 @@ describe('useAutoSave', () => {
 
       // Trigger another save by changing layout
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
 
       await act(async () => {
@@ -428,7 +430,7 @@ describe('useAutoSave', () => {
 
       // Second failure
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
       await act(async () => {
         timerUtils.advanceTime(SAVE_DEBOUNCE_MS);
@@ -439,7 +441,7 @@ describe('useAutoSave', () => {
 
       // Third failure - should show persistent (non-auto-dismiss) toast
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(14), depth: gridUnits(12) });
+        layoutCommands.updateDrawer({ width: gridUnits(14), depth: gridUnits(12) });
       });
       await act(async () => {
         timerUtils.advanceTime(SAVE_DEBOUNCE_MS);
@@ -479,7 +481,7 @@ describe('useAutoSave', () => {
       );
 
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
 
       await act(async () => {
@@ -494,7 +496,7 @@ describe('useAutoSave', () => {
       saveLayoutWithMetadataMock.mockResolvedValue(err(storageQuotaExceeded()));
 
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(14), depth: gridUnits(12) });
+        layoutCommands.updateDrawer({ width: gridUnits(14), depth: gridUnits(12) });
       });
 
       await act(async () => {
@@ -535,7 +537,7 @@ describe('useAutoSave', () => {
 
       // Trigger a layout change
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
 
       await act(async () => {
@@ -621,7 +623,7 @@ describe('useAutoSave', () => {
 
       // Trigger a layout change to reset the debounce and use fresh state
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(15), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(15), depth: gridUnits(10) });
       });
 
       // Complete the debounce
@@ -659,7 +661,7 @@ describe('useAutoSave', () => {
 
     function editLayout(width: number): void {
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(width), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(width), depth: gridUnits(10) });
       });
     }
 
@@ -1017,7 +1019,7 @@ describe('useAutoSave', () => {
       renderHook(() => useAutoSave());
 
       act(() => {
-        useLayoutStore.getState().updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
+        layoutCommands.updateDrawer({ width: gridUnits(12), depth: gridUnits(10) });
       });
       expect(unloadIsBlocked()).toBe(true);
 

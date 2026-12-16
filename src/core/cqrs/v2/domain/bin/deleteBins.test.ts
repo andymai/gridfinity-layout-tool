@@ -25,7 +25,7 @@ describe('v2 bin.deleteBatch', () => {
     expect(ids).toContain(binId('bin_c'));
   });
 
-  it('returns an empty bin list when no ids match (lenient like v1)', () => {
+  it('returns an empty bin list when no ids match', () => {
     const layout = makeLayout({ bins: [makeBin('bin_a')] });
     const result = deleteBins.handle({ ids: ['bin_missing'] }, { aggregate: layout });
     expect(isOk(result)).toBe(true);

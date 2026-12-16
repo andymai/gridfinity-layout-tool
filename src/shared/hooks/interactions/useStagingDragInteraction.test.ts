@@ -11,12 +11,14 @@ import { binId as toBinId, gridUnits, heightUnits } from '@/core/types';
 import type { BinId, Coord } from '@/core/types';
 import type { RefObject } from 'react';
 import type { InteractionContext, PointerCaptureHandle } from '@/shared/hooks/interactions/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const coord = (x: number, y: number): Coord => ({ x: gridUnits(x), y: gridUnits(y) });
 
 // Mock ML tracking to avoid side effects
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
+    recordAction: vi.fn(),
     trackPlacement: vi.fn(),
     trackLayerMove: vi.fn(),
     trackDeletion: vi.fn(),
@@ -75,7 +77,8 @@ describe('useStagingDragInteraction', () => {
   });
 
   function addStagingBin(): BinId {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const categoryId = layout.categories[0].id;
 
     return getBinId(
@@ -94,7 +97,8 @@ describe('useStagingDragInteraction', () => {
   }
 
   function addGridBin(x: number, y: number): BinId {
-    const { addBin, layout } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
+    const { addBin } = layoutCommands;
     const layerId = layout.layers[0].id;
     const categoryId = layout.categories[0].id;
 
@@ -376,7 +380,8 @@ describe('useStagingDragInteraction', () => {
 
     it('snaps when blocked_zone detected', () => {
       // A bin on layer 0 reserves clearance that a bin on layer 1 cannot rest on
-      const { addBin, layout, addLayer } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addLayer } = layoutCommands;
       const categoryId = layout.categories[0].id;
       const layer0Id = layout.layers[0].id;
 

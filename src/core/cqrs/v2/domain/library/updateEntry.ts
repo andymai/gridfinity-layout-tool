@@ -15,10 +15,8 @@ import type { LayoutId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 
 // Match the central library.updateEntry schema (validation/librarySchemas.ts):
-// only {name?, preview?, author?} are accepted via the bus. v1's store action
-// supports `modifiedAt` and `forkedFrom` too, but the central validation
-// strips them before they reach the handler — so they're effectively v1
-// store-internal fields, not CQRS-reachable. v2 mirrors that boundary.
+// only {name?, preview?, author?} are accepted via the bus. The library store's
+// own action also takes `modifiedAt` and `forkedFrom`.
 const updatesSchema = z
   .object({
     name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),

@@ -8,9 +8,8 @@
  *    identical output (modulo the freshly-generated BinId).
  *
  * 2. apply() round-trip — applying the event produced by handle() to the
- *    same starting layout must produce the same Layout state as the v1
- *    native execution. This is the core invariant of v2: "the event payload
- *    + apply alone reproduce the mutation."
+ *    same starting layout must give the layout that holds the new bin: the
+ *    event payload and apply alone reproduce the mutation.
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
@@ -217,6 +216,14 @@ describe('v2 bin.add', () => {
       expect(isOk(result)).toBe(true);
       if (!isOk(result)) return;
       expect(result.value.event.payload.bin.cellMask).toEqual(L);
+    });
+
+    it('keeps the rest beside a shaped knife block a rectangle', () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const rest = { ...linked, pairId: 'p_1', pairRole: 'rest' as const };
+      const result = addBin.handle(rest, { aggregate: makeLayout() });
+      expect(isOk(result) && result.value.event.payload.bin.cellMask).toBeUndefined();
+      expect(isOk(addBin.handle(rest, { aggregate: makeLayout({ bins: [inNotch] }) }))).toBe(false);
     });
 
     it('takes the full rectangle for a design that the registry does not know', () => {

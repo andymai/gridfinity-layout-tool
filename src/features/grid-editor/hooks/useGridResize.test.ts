@@ -9,6 +9,7 @@ import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import { resetAllStores, createTestBin, getBinId } from '@/test/testUtils';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { Layout } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('useGridResize', () => {
   beforeEach(() => {
@@ -378,7 +379,8 @@ describe('useGridResize', () => {
     });
 
     it('ignores bins in staging when calculating clipped bins', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const categoryId = layout.categories[0].id;
 
       // Add bin to staging (not affected by grid resize)

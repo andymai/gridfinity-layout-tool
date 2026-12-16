@@ -14,9 +14,10 @@ import type { SaveStatus } from '@/shared/types/saveStatus';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
-  mlTracking: { trackSnapshot: vi.fn() },
+  mlTracking: { recordAction: vi.fn(), trackSnapshot: vi.fn() },
 }));
 
 function namedLayout(name: string): Layout {
@@ -115,7 +116,7 @@ describe('useAutoSave after sync pulls the open layout', () => {
     const unsubscribe = layoutAdapter.subscribe((change) => changes.push(change));
 
     act(() => {
-      useLayoutStore.getState().setName('A edited');
+      layoutCommands.setName('A edited');
     });
     await settle(() => autosave.result.current);
     unsubscribe();
@@ -141,7 +142,7 @@ describe('useAutoSave after sync pulls the open layout', () => {
     const unsubscribe = layoutAdapter.subscribe((change) => changes.push(change));
 
     act(() => {
-      useLayoutStore.getState().setName('A edited');
+      layoutCommands.setName('A edited');
     });
     await settle(() => autosave.result.current);
     unsubscribe();

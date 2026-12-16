@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { resetAllStores } from '@/test/testUtils';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // Mock ConfirmDialog to simplify testing
 vi.mock('@/shared/components/ConfirmDialog', () => ({
@@ -119,7 +120,7 @@ describe('CategoriesPanel', () => {
 
     it('updates selected bins when bins are selected', () => {
       // Add a bin and select it
-      const { addBin } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
@@ -243,7 +244,7 @@ describe('CategoriesPanel', () => {
   describe('delete category', () => {
     it('shows confirmation dialog when deleting category', () => {
       // Add third category so we can delete
-      useLayoutStore.getState().addCategory({ name: 'Third', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Third', color: '#00FF00' });
 
       render(<CategoriesPanel />);
 
@@ -261,7 +262,7 @@ describe('CategoriesPanel', () => {
     // read as leaving the edit unless the panel stands down. Each case waits
     // out the 50ms the panel takes to re-arm after the confirmation opens.
     async function openConfirmation(): Promise<void> {
-      useLayoutStore.getState().addCategory({ name: 'Third', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Third', color: '#00FF00' });
       render(<CategoriesPanel />);
       fireEvent.click(screen.getByRole('button', { name: /Edit Third/i }));
       await vi.advanceTimersByTimeAsync(100);
@@ -295,7 +296,7 @@ describe('CategoriesPanel', () => {
     });
 
     it('deletes category on confirm', () => {
-      useLayoutStore.getState().addCategory({ name: 'Third', color: '#00FF00' });
+      layoutCommands.addCategory({ name: 'Third', color: '#00FF00' });
 
       render(<CategoriesPanel />);
 
@@ -312,7 +313,7 @@ describe('CategoriesPanel', () => {
 
     it('prevents deleting category with bins', () => {
       // Add bin using coral category
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -357,7 +358,7 @@ describe('CategoriesPanel', () => {
   describe('bin count badges', () => {
     it('shows bin count for categories with bins', () => {
       // Add bins
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -368,7 +369,7 @@ describe('CategoriesPanel', () => {
         label: '',
         notes: '',
       });
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(2),
         y: gridUnits(0),
