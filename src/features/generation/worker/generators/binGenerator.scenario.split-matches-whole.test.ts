@@ -16,16 +16,24 @@ import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constant
 import { DEFAULT_LID_HINGE_CONFIG, DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
 import type { BinParams, SplitConnectorConfig } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
-import { initBrepjs, getGenerateBin, getGenerateSplitPreview } from './__kernel-tests__/wasmInit';
+import { isOk } from '@/core/result';
+import { parseSTLBinary } from '@/shared/generation/stlParser';
+import {
+  getExportSplitBin,
+  getGenerateBin,
+  getGenerateSplitPreview,
+  initBrepjs,
+} from './__kernel-tests__/wasmInit';
+
 import { columnCrossings, meshVolume } from './__kernel-tests__/meshAssertions';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
-import { deriveDimensions } from './pipeline/context';
 import { cradle } from './scenarios/cradle';
 import { knifeBlock } from './scenarios/knifeBlock';
 import { slideTray } from './scenarios/slideTray';
 import { spacer } from './scenarios/spacer';
 import { wallLabelSlots } from './scenarios/wallLabelSlots';
 import { SEAM_GAP } from './splitBinBuilder';
+import { EXPORT_ANGULAR_TOLERANCE_RAD, EXPORT_TOLERANCE } from './utils/tolerances';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -284,38 +292,39 @@ describe('an open-side channel is open through the lip', () => {
   }, 120000);
 });
 
-describe("a lid's half of the rim survives the split", () => {
-  const withLid = (lid: Partial<BinParams['lid']>): BinParams => ({
-    ...BASE,
-    lid: { ...BASE.lid, enabled: true, ...lid },
-  });
-  const CASES: ReadonlyArray<{ readonly name: string; readonly params: BinParams }> = [
-    {
-      name: 'hinge knuckles and their pockets',
-      params: withLid({ attachment: 'hinge', hinge: DEFAULT_LID_HINGE_CONFIG }),
-    },
-    {
-      name: 'grip dip',
-      params: withLid({
-        grip: {
-          ...BASE.lid.grip,
-          mode: 'scallop',
-          binDip: true,
-          sides: { front: true, back: true, left: false, right: false },
-        },
-      }),
-    },
-    {
-      name: 'sliding lid finger catch',
-      params: withLid({
-        attachment: 'slide',
-        relieveInterior: true,
-        slide: { ...DEFAULT_LID_SLIDE_CONFIG, pull: 'catch' },
-      }),
-    },
-  ];
+const withLid = (lid: Partial<BinParams['lid']>): BinParams => ({
+  ...BASE,
+  lid: { ...BASE.lid, enabled: true, ...lid },
+});
 
-  it.each(CASES)(
+const LID_CASES: ReadonlyArray<{ readonly name: string; readonly params: BinParams }> = [
+  {
+    name: 'hinge knuckles and their pockets',
+    params: withLid({ attachment: 'hinge', hinge: DEFAULT_LID_HINGE_CONFIG }),
+  },
+  {
+    name: 'grip dip',
+    params: withLid({
+      grip: {
+        ...BASE.lid.grip,
+        mode: 'scallop',
+        binDip: true,
+        sides: { front: true, back: true, left: false, right: false },
+      },
+    }),
+  },
+  {
+    name: 'sliding lid finger catch',
+    params: withLid({
+      attachment: 'slide',
+      relieveInterior: true,
+      slide: { ...DEFAULT_LID_SLIDE_CONFIG, pull: 'catch' },
+    }),
+  },
+];
+
+describe("a lid's half of the rim survives the split", () => {
+  it.each(LID_CASES)(
     '$name',
     ({ params }) => {
       const whole = getGenerateBin()(params, undefined, true);
@@ -349,39 +358,77 @@ describe("a lid's half of the rim survives the split", () => {
   );
 });
 
+function stlMesh(data: ArrayBuffer): MeshData {
+  const parsed = parseSTLBinary(data);
+  if (!isOk(parsed)) throw new Error('STL parse failed');
+  const { vertices, normals } = parsed.value;
+  return {
+    vertices,
+    normals,
+    indices: Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i),
+    edgeVertices: new Float32Array(),
+    triangleCount: vertices.length / 9,
+  };
+}
+
 describe('the pieces add up to the whole bin', () => {
-  /** What the coarser mesh of a piece can add on a curved face (mm³). */
-  const MESH_SLACK = 60;
+  // Holds only with both sides meshed at export tolerance: the preview facets curves more coarsely.
+  const TOLERANCE_MM3 = 1;
 
-  const CASES = [...spacer, ...cradle, ...wallLabelSlots, ...slideTray, ...knifeBlock]
-    .map(({ category, name, params }) => ({
-      name: `${category}: ${name}`,
-      params: buildParams(params),
-    }))
-    .filter(({ params }) => params.base.stackingLip);
+  /** Area of the face that the cut left on one side of a piece (mm²). */
+  function cutFaceArea({ vertices, indices }: MeshData, axis: 0 | 1, side: 'min' | 'max'): number {
+    const other = axis === 0 ? 1 : 0;
+    let plane = side === 'min' ? Infinity : -Infinity;
+    for (let i = axis; i < vertices.length; i += 3) plane = Math[side](plane, vertices[i]);
+    let area = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+      if ([a, b, c].some((v) => Math.abs(vertices[v + axis] - plane) > 1e-3)) continue;
+      const [u1, v1] = [
+        vertices[b + other] - vertices[a + other],
+        vertices[b + 2] - vertices[a + 2],
+      ];
+      const [u2, v2] = [
+        vertices[c + other] - vertices[a + other],
+        vertices[c + 2] - vertices[a + 2],
+      ];
+      area += Math.abs(u1 * v2 - u2 * v1) / 2;
+    }
+    return area;
+  }
 
-  it.each(CASES)(
-    '$name',
-    ({ params }) => {
-      const alongX = params.width >= 2;
-      const whole = meshVolume(getGenerateBin()(params, undefined, true));
-      const { pieces } = getGenerateSplitPreview()(
-        params,
-        alongX ? [5] : [],
-        alongX ? [] : [5],
-        NO_CONNECTORS
-      );
-      expect(pieces).toHaveLength(2);
+  const CASES = [
+    ...[...spacer, ...cradle, ...wallLabelSlots, ...slideTray, ...knifeBlock].map((scenario) => ({
+      name: `${scenario.category}: ${scenario.name}`,
+      params: buildParams(scenario.params),
+      timeout: scenario.timeout,
+    })),
+    ...LID_CASES.map(({ name, params }) => ({ name: `lid: ${name}`, params, timeout: undefined })),
+  ].filter(({ params }) => params.base.stackingLip);
 
-      const split = pieces.reduce(
-        (sum, piece) => sum + meshVolume({ ...piece, triangleCount: piece.indices.length / 3 }),
-        0
-      );
-      const span = (alongX ? params.depth : params.width) * GRID_UNIT;
-      const seam = SEAM_GAP * span * deriveDimensions(params, true).lipTopZ;
-      expect(whole - split).toBeGreaterThan(-MESH_SLACK);
-      expect(whole - split).toBeLessThan(seam + MESH_SLACK);
-    },
-    60000
-  );
+  for (const { name, params, timeout } of CASES) {
+    it(
+      name,
+      async () => {
+        const axis = params.width >= 2 ? 0 : 1;
+        const whole = meshVolume(getGenerateBin()(params, undefined, true));
+        const cut = await getExportSplitBin()(
+          params,
+          axis === 0 ? [5] : [],
+          axis === 0 ? [] : [5],
+          EXPORT_TOLERANCE,
+          EXPORT_ANGULAR_TOLERANCE_RAD,
+          NO_CONNECTORS
+        );
+        expect(cut.pieces).toHaveLength(2);
+        const pieces = cut.pieces.map(({ data }) => stlMesh(data));
+        const split = meshVolume(pieces[0]) + meshVolume(pieces[1]);
+        const faces = [cutFaceArea(pieces[0], axis, 'max'), cutFaceArea(pieces[1], axis, 'min')];
+        const seam = (SEAM_GAP * (faces[0] + faces[1])) / 2;
+        expect(seam).toBeGreaterThan(0);
+        expect(Math.abs(whole - split - seam)).toBeLessThan(TOLERANCE_MM3);
+      },
+      2 * (timeout ?? 60_000)
+    );
+  }
 });
