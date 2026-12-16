@@ -26,7 +26,7 @@ import type {
   GenerationTags,
 } from '@/shared/generation/generationMetrics';
 import type { KernelName, WorkerMessage } from './types';
-import { WorkerRequestError } from './bridgeTypes';
+import { ExportTimeoutError, WorkerRequestError } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
 
 const CANCELLED_MESSAGES = new Set([
@@ -161,6 +161,13 @@ export function classifyFailure(error: unknown, posted: boolean): FailureClassif
   return failed('worker_crash');
 }
 
+/** Only the bridge's own errors: their codes come from a fixed set, where any other error's could hold anything. */
+function bridgeErrorCode(error: unknown): string | undefined {
+  return error instanceof WorkerRequestError || error instanceof ExportTimeoutError
+    ? error.code
+    : undefined;
+}
+
 export { recordWorkerReset } from '@/shared/generation/generationMetrics';
 
 /** Main-thread times from `performance.now()`. */
@@ -190,7 +197,7 @@ export function recordRun(run: FinishedRun): void {
   }
   if (run.heapBytes !== null) recordHeapPeak(tags, run.heapBytes);
   if (errorClass !== null) {
-    recordGenerationFailure(tags, errorClass, { errorCode: getErrorCode(run.error) });
+    recordGenerationFailure(tags, errorClass, { errorCode: bridgeErrorCode(run.error) });
   }
 }
 
@@ -208,7 +215,7 @@ export function recordDiagnosis(run: DiagnosedRun): void {
   const { errorClass } = classifyFailure(run.error, true);
   if (errorClass === null) return;
   recordGenerationFailure(tags, errorClass, {
-    errorCode: getErrorCode(run.error),
+    errorCode: bridgeErrorCode(run.error),
     cause: run.cause,
   });
 }

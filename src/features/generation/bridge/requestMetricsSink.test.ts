@@ -62,6 +62,19 @@ describe('recordRun', () => {
     });
   });
 
+  it('names no code for an error that the bridge did not make', () => {
+    const error = Object.assign(new Error('Worker failed to start'), { code: 'my-bin-name' });
+    recordRun(run({ postedAt: null, failed: true, error }));
+
+    expect(recordMetric.mock.calls.at(-1)?.[0].attributes).not.toHaveProperty('error_code');
+  });
+
+  it('names the code of a timeout', () => {
+    recordRun(run({ failed: true, error: new ExportTimeoutError() }));
+
+    expect(recordMetric.mock.calls.at(-1)?.[0].attributes).toMatchObject({ error_code: 'TIMEOUT' });
+  });
+
   it('records the heap when the worker reported one', () => {
     recordRun(run({ heapBytes: 64 * 1024 * 1024 }));
 
