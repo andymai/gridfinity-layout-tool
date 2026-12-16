@@ -2757,6 +2757,7 @@
   "cloudShare.announce.shareUpdatedEdit": "공유를 업데이트했습니다. 이제 링크가 있는 누구나 편집할 수 있습니다.",
   "cloudShare.announce.shareUpdatedView": "공유를 업데이트했습니다. 링크가 있는 누구나 볼 수 있습니다.",
   "cloudShare.announce.sharedSuccess": "레이아웃을 성공적으로 공유했습니다. 링크를 클립보드에 복사했습니다.",
+  "cloudShare.error.unsavedPreview": "이 레이아웃을 내 레이아웃에 저장한 다음 공유하세요.",
   "cloudShare.error.noExistingShare": "업데이트할 기존 공유가 없습니다.",
   "cloudShare.error.offlineDelete": "오프라인 상태입니다. 삭제하려면 인터넷에 연결하세요.",
   "cloudShare.error.offlineShare": "오프라인 상태입니다. 공유하려면 인터넷에 연결하세요.",

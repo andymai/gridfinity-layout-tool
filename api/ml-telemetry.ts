@@ -221,7 +221,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       // bucket lives in a lifetime hash (ML_LIFETIME_KEYS — never expired,
       // never pruned), so an unrecognized type must collapse into one fixed
       // bucket rather than minting a permanent field per distinct string.
-      const maybeType = (event as Record<string, unknown>).type;
+      const maybeType = (event as Record<string, unknown> | null)?.type;
       const eventType =
         typeof maybeType === 'string' && KNOWN_EVENT_TYPES.has(maybeType) ? maybeType : 'other';
       failedByType[eventType] = (failedByType[eventType] || 0) + 1;

@@ -8,17 +8,10 @@ import {
   REMIX_UNCHANGED_RESPONSE,
 } from './communityRecord.js';
 import {
-  communityAuthorKey,
-  communityChildrenKey,
   communityDenylistKey,
   communityDesignKey,
-  communityLikedKey,
-  communityLikesKey,
   communityParamsHashKey,
   communityPublishedKey,
-  communityReportReasonKey,
-  communityReportedKey,
-  communityReportsKey,
 } from './redisKeys.js';
 import { checkRateLimit, getClientIP, getRedis } from './rateLimit.js';
 import { requireSession } from './session.js';
@@ -34,7 +27,6 @@ import {
   timingSafeCompare,
 } from './shared.js';
 import {
-  adjustRemixCredit,
   communityContentHash,
   communityMeshBlobPath,
   communityDesignContent,
@@ -43,12 +35,13 @@ import {
   deleteCommunityDesignBlob,
   deriveAssemblyMetrics,
   deriveCommunityMetrics,
+  isModeratedContent,
   readCommunityDesignBlob,
-  removeFromCommunityIndexes,
   writeCommunityCard,
   writeCommunityDesignBlob,
 } from './communityStore.js';
 import type { CommunityDesignRecord } from './communityStore.js';
+import { removeCommunityDesignState } from './communityRemoval.js';
 import { validateCommunityPublish } from './communityValidation.js';
 import { COMMUNITY_EXAMPLE_PARAM_HASHES } from './communityExampleParamHashes.js';
 import { designNotFound, readModerationStatus } from './communityDesignShared.js';
@@ -175,6 +168,24 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
       sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'design kind cannot change on update');
       return;
     }
+    const contentHash = communityContentHash({
+      content: communityDesignContent(payload),
+      name: payload.name,
+      description: payload.description,
+      category: payload.category,
+      authorName: payload.authorName,
+      lineage: existing.lineage,
+    });
+    // As on publish: neutral, so that the reply does not confirm a takedown.
+    if (await isModeratedContent(redis, contentHash)) {
+      return sendError(
+        res,
+        403,
+        ErrorCode.UNAUTHORIZED,
+        'Publishing is not available for this design.'
+      );
+    }
+
     const contentFingerprint = communityParamsFingerprint(communityDesignContent(payload));
     const previousFingerprint = communityParamsFingerprint(communityDesignContent(existing));
 
@@ -261,16 +272,7 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     // POST of the pre-edit content would 200 against this id and a POST of
     // the edited content would mint a duplicate design. Includes authorName +
     // lineage (A8) so it matches the publish-side hash.
-    await redis.hset(communityDesignKey(id), {
-      contentHash: communityContentHash({
-        content: communityDesignContent(payload),
-        name: payload.name,
-        description: payload.description,
-        category: payload.category,
-        authorName: payload.authorName,
-        lineage: existing.lineage,
-      }),
-    });
+    await redis.hset(communityDesignKey(id), { contentHash });
 
     // Keep the exact-duplicate index pointing at the edited params. Only a
     // still-live design is indexed (A4: never re-index a non-live design), and
@@ -370,12 +372,6 @@ export async function handleDelete(req: VercelRequest, res: VercelResponse, id: 
       }
     }
 
-    const authorPublicId = record?.authorPublicId ?? cardFields?.authorPublicId ?? '';
-    const cardParentId = cardFields?.parentId;
-    const parentId =
-      record?.lineage?.parentId ??
-      (cardParentId !== undefined && cardParentId !== '' ? cardParentId : undefined);
-
     // Blobs before Redis, assets before the record JSON: any failure leaves
     // enough state (record blob, then card hash) for a retry to find and
     // finish the cleanup instead of stranding public CDN content.
@@ -387,61 +383,7 @@ export async function handleDelete(req: VercelRequest, res: VercelResponse, id: 
       await deleteCommunityDesignBlob(id);
     }
 
-    const likers = await redis.smembers(communityLikesKey(id));
-    // A15: before deleting the reports set, drop this id from each reporter's
-    // reverse "reported" set, or those sets leak dead ids the account-deletion
-    // cascade would later walk.
-    const reporters = await redis.smembers(communityReportsKey(id));
-    await removeFromCommunityIndexes(redis, id);
-
-    const pipeline = redis.pipeline();
-    pipeline.del(
-      communityDesignKey(id),
-      communityLikesKey(id),
-      communityReportsKey(id),
-      communityReportReasonKey(id),
-      communityChildrenKey(id)
-    );
-    if (authorPublicId !== '') {
-      pipeline.srem(communityAuthorKey(authorPublicId), id);
-    }
-    // Admin purge cannot clear the owner's community:published slot: the
-    // record only carries the one-way authorPublicId hash, never the userId.
-    // The admin CLI reclaims that slot out of band.
-    if (ownerUserId !== null) {
-      pipeline.srem(communityPublishedKey(ownerUserId), id);
-    }
-    // Children keep their lineage snapshots; only the parent's membership
-    // link to this design is dropped.
-    if (parentId !== undefined) {
-      pipeline.srem(communityChildrenKey(parentId), id);
-    }
-    for (const liker of likers) {
-      pipeline.srem(communityLikedKey(liker), id);
-    }
-    for (const reporter of reporters) {
-      pipeline.srem(communityReportedKey(reporter), id);
-    }
-    const results = await pipeline.exec();
-    if (results === null) {
-      throw new Error('Community delete pipeline failed: redis connection lost');
-    }
-    for (const [pipelineError] of results) {
-      if (pipelineError) throw pipelineError;
-    }
-
-    // A1: a deleted remix returns its credit to the parent and root. The blob
-    // carries the rootId; a card-hash-only retry only knows the parent, which
-    // adjustRemixCredit credits once. Best-effort: the design is already gone.
-    if (parentId !== undefined) {
-      const rootId = record?.lineage?.rootId ?? parentId;
-      await adjustRemixCredit(redis, parentId, rootId, -1).catch((remixErr: unknown) => {
-        logger.warn('Community delete: remix credit decrement failed', {
-          id,
-          error: remixErr instanceof Error ? remixErr.message : String(remixErr),
-        });
-      });
-    }
+    await removeCommunityDesignState(redis, id, record, ownerUserId);
 
     return res.status(200).json({ success: true });
   } catch (error) {

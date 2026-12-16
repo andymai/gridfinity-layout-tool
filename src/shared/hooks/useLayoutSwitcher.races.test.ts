@@ -315,7 +315,7 @@ describe('useLayoutSwitcher library writes that overlap', () => {
 
     await act(async () => {
       const duplicate = switcher.result.current.duplicateLayout(a);
-      mutations.result.current.setCloudShare(b, share);
+      void mutations.result.current.setCloudShare(b, share);
       await duplicate;
     });
     const tokenOf = (library: LayoutLibrary | null): string | undefined =>

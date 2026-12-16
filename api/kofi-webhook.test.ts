@@ -13,11 +13,8 @@ const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   getRedis: vi.fn(),
   ping: vi.fn(),
-  set: vi.fn(),
-  hset: vi.fn(),
   hget: vi.fn(),
-  donorCompareAndSet: vi.fn(),
-  hincrby: vi.fn(),
+  recordKofiPayment: vi.fn(),
   captureServerEvent: vi.fn(),
 }));
 
@@ -27,6 +24,30 @@ vi.mock('./_lib/serverEvents.js', () => ({
 
 /** The `supporters:donors` hash, so a repeat payment can read what an earlier one wrote. */
 const donors = new Map<string, string>();
+const totals = new Map<string, number>();
+const handled = new Set<string>();
+/** The script's semantics in JS. `supporters.integration.test.ts` runs the script itself. */
+const recordKofiPayment = async (
+  messageKey: string,
+  _donorsKey: string,
+  _totalsKey: string,
+  field: string,
+  expected: string,
+  value: string,
+  overwrite: '0' | '1',
+  _ttlSeconds: number,
+  currency: string,
+  amountMinor: number
+): Promise<number> => {
+  if (handled.has(messageKey)) return 0;
+  if (field !== '') {
+    if (overwrite !== '1' && (donors.get(field) ?? '') !== expected) return -1;
+    donors.set(field, value);
+  }
+  handled.add(messageKey);
+  if (amountMinor > 0) totals.set(currency, (totals.get(currency) ?? 0) + amountMinor);
+  return 1;
+};
 const written = (): Record<string, unknown> => {
   expect(donors.size).toBe(1);
   return JSON.parse([...donors.values()][0]) as Record<string, unknown>;
@@ -94,28 +115,15 @@ describe('kofi-webhook', () => {
     process.env.KOFI_VERIFICATION_TOKEN = 'right-token';
     process.env.TOKEN_SALT = 'salt';
     mocks.ping.mockResolvedValue('PONG');
-    mocks.set.mockResolvedValue('OK');
     donors.clear();
-    mocks.hset.mockImplementation(async (_key: string, field: string, value: string) => {
-      donors.set(field, value);
-      return 1;
-    });
+    totals.clear();
+    handled.clear();
     mocks.hget.mockImplementation(async (_key: string, field: string) => donors.get(field) ?? null);
-    mocks.donorCompareAndSet.mockImplementation(
-      async (_key: string, field: string, prev: string, next: string) => {
-        if ((donors.get(field) ?? '') !== prev) return 0;
-        donors.set(field, next);
-        return 1;
-      }
-    );
-    mocks.hincrby.mockResolvedValue(1);
+    mocks.recordKofiPayment.mockImplementation(recordKofiPayment);
     mocks.getRedis.mockReturnValue({
       ping: mocks.ping,
-      set: mocks.set,
-      hset: mocks.hset,
       hget: mocks.hget,
-      donorCompareAndSet: mocks.donorCompareAndSet,
-      hincrby: mocks.hincrby,
+      recordKofiPayment: mocks.recordKofiPayment,
     });
     mocks.checkRateLimit.mockResolvedValue({ allowed: true, remaining: 59, resetAt: 0 });
   });
@@ -193,11 +201,57 @@ describe('kofi-webhook', () => {
   });
 
   it('deduplicates a retried delivery', async () => {
-    mocks.set.mockResolvedValue(null); // SET NX returns null when the key exists
-    const res = await handle(payload());
+    await handle(payload({ amount: '5.00', currency: 'USD', message: 'first' }));
+    const before = written();
+    const res = await handle(payload({ amount: '5.00', currency: 'USD', message: 'other' }));
     expect(res._status).toBe(200);
     expect((res._body as { deduped: boolean }).deduped).toBe(true);
+    expect(written()).toEqual(before);
+    expect(totals.get('USD')).toBe(500);
+  });
+
+  it('counts a payment once when two deliveries of it run together', async () => {
+    const delivery = payload({ amount: '5.00', currency: 'USD', email: undefined });
+    await Promise.all([handle(delivery), handle(delivery)]);
+    expect(donors.size).toBe(1);
+    expect(totals.get('USD')).toBe(500);
+    expect(mocks.captureServerEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['with an email', {}],
+    ['without an email', { email: undefined }],
+  ])('records the supporter on the retry when the first write fails (%s)', async (_label, over) => {
+    const delivery = payload({ amount: '5.00', currency: 'USD', ...over });
+    mocks.recordKofiPayment.mockRejectedValueOnce(new Error('ECONNRESET'));
+    const failed = await handle(delivery);
+    expect(failed._status).toBe(500);
     expect(donors.size).toBe(0);
+
+    const retried = await handle(delivery);
+    expect(retried._status).toBe(200);
+    expect(donors.size).toBe(1);
+    expect(totals.get('USD')).toBe(500);
+    expect(mocks.captureServerEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a cleared message cleared when Ko-fi sends the payment again', async () => {
+    const delivery = payload({ amount: '5.00', currency: 'USD', message: 'first words' });
+    mocks.recordKofiPayment.mockImplementationOnce(
+      async (...args: Parameters<typeof recordKofiPayment>) => {
+        await recordKofiPayment(...args);
+        throw new Error('ECONNRESET');
+      }
+    );
+    expect((await handle(delivery))._status).toBe(500);
+    const [field] = [...donors.keys()];
+    const cleared = JSON.stringify({ n: 'Jo Example', t: '2026-07-01T13:04:30.000Z' });
+    donors.set(field, cleared);
+
+    const retried = await handle(delivery);
+    expect((retried._body as { deduped: boolean }).deduped).toBe(true);
+    expect(donors.get(field)).toBe(cleared);
+    expect(totals.get('USD')).toBe(500);
   });
 
   it('ignores a subscription renewal so regulars keep one bin', async () => {
@@ -302,12 +356,12 @@ describe('kofi-webhook', () => {
 
   it('folds the amount into a collect-only per-currency total', async () => {
     await handle(payload({ amount: '5.00', currency: 'usd' }));
-    expect(mocks.hincrby).toHaveBeenCalledWith('supporters:totals', 'USD', 500);
+    expect(totals).toEqual(new Map([['USD', 500]]));
   });
 
   it('skips the total when the amount is missing or unparseable', async () => {
     await handle(payload({ amount: 'free', currency: 'USD' }));
-    expect(mocks.hincrby).not.toHaveBeenCalled();
+    expect(totals.size).toBe(0);
   });
 
   it('counts a renewal toward the total even though it creates no bin', async () => {
@@ -319,7 +373,7 @@ describe('kofi-webhook', () => {
         currency: 'EUR',
       })
     );
-    expect(mocks.hincrby).toHaveBeenCalledWith('supporters:totals', 'EUR', 300);
+    expect(totals).toEqual(new Map([['EUR', 300]]));
     expect(donors.size).toBe(0);
   });
 
@@ -378,7 +432,8 @@ describe('kofi-webhook', () => {
     });
 
     it('sends no event for a duplicate delivery', async () => {
-      mocks.set.mockResolvedValue(null);
+      await handle(payload({ amount: '5.00', currency: 'USD' }));
+      mocks.captureServerEvent.mockClear();
       await handle(payload({ amount: '5.00', currency: 'USD' }));
       expect(mocks.captureServerEvent).not.toHaveBeenCalled();
     });

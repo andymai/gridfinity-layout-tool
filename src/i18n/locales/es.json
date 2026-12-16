@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Compartición actualizada. Cualquiera con el enlace puede editar.",
   "cloudShare.announce.shareUpdatedView": "Compartición actualizada. Cualquiera con el enlace puede ver.",
   "cloudShare.announce.sharedSuccess": "Diseño compartido con éxito. Enlace copiado al portapapeles.",
+  "cloudShare.error.unsavedPreview": "Guarda este diseño en Mis Diseños y luego compártelo.",
   "cloudShare.error.noExistingShare": "No hay compartición existente para actualizar.",
   "cloudShare.error.offlineDelete": "Estás sin conexión. Conéctate a internet para eliminar.",
   "cloudShare.error.offlineShare": "Estás sin conexión. Conéctate a internet para compartir.",

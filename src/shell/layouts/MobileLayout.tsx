@@ -25,12 +25,6 @@ import type { SaveStatus } from '@/shared/hooks';
 import { useOnboarding } from '@/features/onboarding';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 
-// Lazy load design-linking dialogs
-const DesignLinkingDialogs = lazyWithRetry(() =>
-  import('@/features/design-linking/components/DesignLinkingDialogs').then(
-    namedExport('DesignLinkingDialogs')
-  )
-);
 // Participants panel pulls the Liveblocks client (usePresence); collab is opt-in.
 const ParticipantsPanel = lazyWithRetry(() =>
   import('@/shell/Collab/ParticipantsPanel').then(namedExport('ParticipantsPanel'))
@@ -100,11 +94,6 @@ export function MobileLayout({
           source={contextMenu.source}
         />
       )}
-
-      {/* Design linking dialogs */}
-      <Suspense fallback={null}>
-        <DesignLinkingDialogs />
-      </Suspense>
 
       {/* Mobile help modal (touch gestures guide) */}
       {isMobileHelpOpen && (

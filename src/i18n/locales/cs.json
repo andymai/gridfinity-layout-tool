@@ -2833,6 +2833,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Sdílení aktualizováno. Kdokoli s odkazem nyní může upravovat.",
   "cloudShare.announce.shareUpdatedView": "Sdílení aktualizováno. Kdokoli s odkazem může prohlížet.",
   "cloudShare.announce.sharedSuccess": "Rozvržení úspěšně sdíleno. Odkaz zkopírován do schránky.",
+  "cloudShare.error.unsavedPreview": "Nejdřív si toto rozvržení ulož do Mých rozvržení, pak ho sdílej.",
   "cloudShare.error.noExistingShare": "Není žádné existující sdílení k aktualizaci.",
   "cloudShare.error.offlineDelete": "Jsi offline. Připoj se k internetu pro smazání.",
   "cloudShare.error.offlineShare": "Jsi offline. Připoj se k internetu pro sdílení.",

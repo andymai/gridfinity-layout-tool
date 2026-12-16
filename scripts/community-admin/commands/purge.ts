@@ -1,11 +1,14 @@
 import { isValidShareId } from '../../../api/_lib/shared.js';
 import { deleteBlob } from '../../../api/_lib/blobStore.js';
-import { readCommunityCards, readCommunityDesignBlob } from '../../../api/_lib/communityStore.js';
-import { communityLikedKey } from '../../../api/_lib/redisKeys.js';
+import { removeCommunityDesignState } from '../../../api/_lib/communityRemoval.js';
+import {
+  communityDesignBlobPath,
+  readCommunityCards,
+  readCommunityDesignBlob,
+} from '../../../api/_lib/communityStore.js';
 import { logger } from '../../../api/_lib/logger.js';
 import type { Args } from '../lib/args.js';
 import { colors } from '../lib/output.js';
-import { planPurgeCleanup } from '../lib/purgePlan.js';
 import { connect } from '../lib/redis.js';
 
 export async function purge(args: Args): Promise<number> {
@@ -35,14 +38,17 @@ export async function purge(args: Args): Promise<number> {
       return 1;
     }
 
-    const plan = planPurgeCleanup(id, record, card);
+    const blobPaths = [
+      communityDesignBlobPath(id),
+      ...(record ? [...record.thumbnails, record.meshUrl] : []),
+    ].filter((path) => path !== '');
 
     // The takedown deletes every asset blob AND still completes the redis
     // cleanup below so the design leaves the gallery even if a blob delete
     // fails. But a failed delete FAILS LOUD (non-zero exit) instead of a silent
     // success, so the operator knows a world-readable blob may still be live.
     let blobDeleteFailed = false;
-    for (const path of plan.blobPaths) {
+    for (const path of blobPaths) {
       try {
         await deleteBlob(path);
       } catch (error) {
@@ -55,30 +61,10 @@ export async function purge(args: Args): Promise<number> {
       }
     }
 
-    // The cascade to each liker's reverse index needs the live membership of
-    // plan.likesKey, so it can't be part of the static plan (see purgePlan.ts).
-    const likerIds = await redis.smembers(plan.likesKey);
-
-    const pipeline = redis.pipeline();
-    pipeline.del(plan.hashKey);
-    for (const key of plan.indexKeys) pipeline.zrem(key, id);
-    if (plan.authorKey) pipeline.srem(plan.authorKey, id);
-    if (plan.parentChildKey) pipeline.srem(plan.parentChildKey, id);
-    pipeline.del(plan.reportsKey);
-    pipeline.del(plan.reportReasonKey);
-    pipeline.del(plan.likesKey);
-    pipeline.del(plan.childrenKey);
-    for (const userId of likerIds) pipeline.srem(communityLikedKey(userId), id);
-    const results = await pipeline.exec();
-    if (results === null) {
-      throw new Error('purge pipeline failed: redis connection lost');
-    }
-    for (const [error] of results) {
-      if (error) throw new Error(`purge pipeline failed: ${error.message}`);
-    }
+    await removeCommunityDesignState(redis, id, record, null);
 
     console.log(colors.cyan(`purged: ${id}`));
-    if (!plan.authorKey) {
+    if (!(record?.authorPublicId || card?.authorPublicId)) {
       console.log(
         colors.yellow('  author unresolved: community:author:{publicId} was not cleaned')
       );

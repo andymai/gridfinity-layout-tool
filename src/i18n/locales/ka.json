@@ -5748,6 +5748,7 @@
   "cloudShare.error.offlineShare": "ინტერნეტთან კავშირი არ გაქვთ. გასაზიარებლად დაუკავშირდით ინტერნეტს.",
   "cloudShare.error.offlineUpdate": "ინტერნეტთან კავშირი არ გაქვთ. განახლებისთვის დაუკავშირდით ინტერნეტს.",
   "cloudShare.error.offlineDelete": "ინტერნეტთან კავშირი არ გაქვთ. წასაშლელად დაუკავშირდით ინტერნეტს.",
+  "cloudShare.error.unsavedPreview": "ჯერ შეინახეთ ეს განლაგება ჩემს განლაგებებში, შემდეგ გააზიარეთ.",
   "cloudShare.error.noExistingShare": "გასაახლებელი არსებული გაზიარება არ არის.",
   "cloudShare.error.shareWasDeleted": "გაზიარება წაიშალა. სანაცვლოდ შექმენით ახალი გაზიარება.",
   "cloudShare.error.unableToUpdate": "გაზიარების განახლება შეუძლებელია. სანაცვლოდ შექმენით ახალი გაზიარება.",

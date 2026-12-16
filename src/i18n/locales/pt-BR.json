@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Compartilhamento atualizado. Qualquer pessoa com o link pode editar agora.",
   "cloudShare.announce.shareUpdatedView": "Compartilhamento atualizado. Qualquer pessoa com o link pode visualizar.",
   "cloudShare.announce.sharedSuccess": "Layout compartilhado com sucesso. Link copiado para a área de transferência.",
+  "cloudShare.error.unsavedPreview": "Salve este layout em Meus Layouts e depois compartilhe.",
   "cloudShare.error.noExistingShare": "Nenhum compartilhamento existente para atualizar.",
   "cloudShare.error.offlineDelete": "Você está offline. Conecte-se à internet para excluir.",
   "cloudShare.error.offlineShare": "Você está offline. Conecte-se à internet para compartilhar.",

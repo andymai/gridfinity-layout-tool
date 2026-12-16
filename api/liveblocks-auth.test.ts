@@ -14,6 +14,7 @@ const mockSession = {
 const mockPrepareSession = vi.fn().mockReturnValue(mockSession);
 const mockRedisGet = vi.fn();
 
+import type * as Blob from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 function createMockRequest(overrides: Partial<VercelRequest> = {}): VercelRequest {
@@ -71,6 +72,7 @@ function createShareData(permission: 'view' | 'edit') {
 describe('liveblocks-auth handler', () => {
   let handler: (req: VercelRequest, res: VercelResponse) => Promise<unknown>;
   let mockHead: ReturnType<typeof vi.fn>;
+  let missingBlob: Error;
 
   beforeEach(async () => {
     vi.stubEnv('LIVEBLOCKS_SECRET_KEY', 'sk_test_123');
@@ -85,9 +87,11 @@ describe('liveblocks-auth handler', () => {
 
     mockHead = vi.fn();
 
-    vi.doMock('@vercel/blob', () => ({
-      head: mockHead,
-    }));
+    vi.doMock('@vercel/blob', async (importOriginal) => {
+      const actual = await importOriginal<typeof Blob>();
+      missingBlob = new actual.BlobNotFoundError();
+      return { ...actual, head: mockHead };
+    });
     vi.doMock('@liveblocks/node', () => ({
       Liveblocks: class MockLiveblocks {
         prepareSession = mockPrepareSession;
@@ -173,7 +177,7 @@ describe('liveblocks-auth handler', () => {
     const req = createMockRequest();
     const res = createMockResponse();
 
-    mockHead.mockRejectedValueOnce(new Error('Not found'));
+    mockHead.mockRejectedValueOnce(missingBlob);
 
     await handler(req, res);
 
@@ -181,17 +185,16 @@ describe('liveblocks-auth handler', () => {
     expect(res._body).toEqual(expect.objectContaining({ error: 'Share not found' }));
   });
 
-  it('returns 404 when blob fetch fails', async () => {
+  it('returns 500 when storage fails, so the client can try again', async () => {
     const req = createMockRequest();
     const res = createMockResponse();
 
     mockHead.mockResolvedValueOnce({ url: 'https://blob.example.com/test' });
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
 
     await handler(req, res);
 
-    expect(res._status).toBe(404);
-    expect(res._body).toEqual(expect.objectContaining({ error: 'Share not found' }));
+    expect(res._status).toBe(500);
   });
 
   it('grants write access for edit permission', async () => {

@@ -137,13 +137,15 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   const paintSize = useInteractionStore((s) => s.paintSize);
   const setPaintSize = useInteractionStore((s) => s.setPaintSize);
   const addToast = useToastStore((s) => s.addToast);
-  const { fillLayerGaps, fillLayer } = useLayoutStore(
-    useShallow((s) => ({
-      fillLayerGaps: s.fillLayerGaps,
-      fillLayer: s.fillLayer,
-    }))
-  );
-  const { deleteBins, duplicateBin, updateBin, moveBinsToStaging, addLayer } = useMutations();
+  const {
+    deleteBins,
+    duplicateBin,
+    updateBin,
+    moveBinsToStaging,
+    addLayer,
+    fillLayer,
+    fillLayerGaps,
+  } = useMutations();
   const { createNewLayout, duplicateLayout, activeLayoutId } = useLayoutSwitcher();
   const { alignBins } = useAlignBins();
   const { rotateAll, matchHeight } = useSelectionActions();

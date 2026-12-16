@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Partage mis à jour. Toute personne avec le lien peut maintenant modifier.",
   "cloudShare.announce.shareUpdatedView": "Partage mis à jour. Toute personne avec le lien peut voir.",
   "cloudShare.announce.sharedSuccess": "Layout partagé avec succès. Lien copié dans le presse-papiers.",
+  "cloudShare.error.unsavedPreview": "Enregistrez ce layout dans Mes Layouts, puis partagez-le.",
   "cloudShare.error.noExistingShare": "Aucun partage existant à mettre à jour.",
   "cloudShare.error.offlineDelete": "Vous êtes hors ligne. Connectez-vous à internet pour supprimer.",
   "cloudShare.error.offlineShare": "Vous êtes hors ligne. Connectez-vous à internet pour partager.",

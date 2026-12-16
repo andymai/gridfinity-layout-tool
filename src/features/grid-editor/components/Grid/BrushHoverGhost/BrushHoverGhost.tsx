@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useInteractionStore, useLayoutStore, useHalfGridModeStore } from '@/core/store';
+import { useInteractionStore, useHalfGridModeStore } from '@/core/store';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useGridCoords, useGridTemplate } from '@/features/grid-editor/hooks';
 
 interface BrushHoverGhostProps {
@@ -21,7 +22,7 @@ export function BrushHoverGhost({ gridRef, cellSize, gap }: BrushHoverGhostProps
     useShallow((s) => ({ paintSize: s.paintSize, interaction: s.interaction }))
   );
   const halfGridMode = useHalfGridModeStore((s) => s.halfGridMode);
-  const drawer = useLayoutStore((s) => s.layout.drawer);
+  const drawer = useShownDrawer();
   const { getGridCoords } = useGridCoords(gridRef);
   const { getCssColForCell, getCssRowForCell, integerWidth, integerDepth } = useGridTemplate({
     drawer,

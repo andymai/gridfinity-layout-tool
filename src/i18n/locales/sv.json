@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Delning uppdaterad. Alla med länken kan nu redigera.",
   "cloudShare.announce.shareUpdatedView": "Delning uppdaterad. Alla med länken kan visa.",
   "cloudShare.announce.sharedSuccess": "Layout delades framgångsrikt. Länk kopierad till urklipp.",
+  "cloudShare.error.unsavedPreview": "Spara den här layouten till Mina layouter och dela den sedan.",
   "cloudShare.error.noExistingShare": "Ingen befintlig delning att uppdatera.",
   "cloudShare.error.offlineDelete": "Du är offline. Anslut till internet för att radera.",
   "cloudShare.error.offlineShare": "Du är offline. Anslut till internet för att dela.",

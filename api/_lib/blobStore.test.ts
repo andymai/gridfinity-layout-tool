@@ -118,8 +118,10 @@ describe('blobStore', () => {
       expect(await getJson<{ hello: string }>('x.json')).toEqual({ hello: 'world' });
     });
 
-    it('returns null when fetch returns 404', async () => {
-      mockHead.mockResolvedValue({ url: 'https://blob/x.json' });
+    it('returns null when the blob goes between head and fetch', async () => {
+      mockHead
+        .mockResolvedValueOnce({ url: 'https://blob/x.json' })
+        .mockRejectedValueOnce(new BlobNotFoundError());
       (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
         ok: false,
         status: 404,
@@ -127,6 +129,17 @@ describe('blobStore', () => {
       });
 
       expect(await getJson('x.json')).toBeNull();
+    });
+
+    it('throws when the CDN has a 404 for a blob that is there', async () => {
+      mockHead.mockResolvedValue({ url: 'https://blob/x.json' });
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ok: false,
+        status: 404,
+        statusText: 'Not Found',
+      });
+
+      await expect(getJson('x.json')).rejects.toThrow('404');
     });
 
     it('throws on non-404 fetch failures', async () => {
@@ -210,7 +223,7 @@ describe('blobStore', () => {
     it('returns null for a blob that is not there', async () => {
       mockHead.mockRejectedValueOnce(new BlobNotFoundError());
       expect(await getJsonVersion('x.json')).toBeNull();
-      mockHead.mockResolvedValue(HEAD);
+      mockHead.mockResolvedValueOnce(HEAD).mockRejectedValueOnce(new BlobNotFoundError());
       fetched(body('"abc"', 404));
       expect(await getJsonVersion('x.json')).toBeNull();
     });

@@ -2757,6 +2757,7 @@
   "cloudShare.announce.shareUpdatedEdit": "共有を更新しました。リンクを持つ人は誰でも編集できます。",
   "cloudShare.announce.shareUpdatedView": "共有を更新しました。リンクを持つ人は閲覧できます。",
   "cloudShare.announce.sharedSuccess": "レイアウトを共有しました。リンクをクリップボードにコピーしました。",
+  "cloudShare.error.unsavedPreview": "このレイアウトをマイレイアウトに保存してから共有してください。",
   "cloudShare.error.noExistingShare": "更新する既存の共有がありません。",
   "cloudShare.error.offlineDelete": "オフラインです。削除するにはインターネットに接続してください。",
   "cloudShare.error.offlineShare": "オフラインです。共有するにはインターネットに接続してください。",

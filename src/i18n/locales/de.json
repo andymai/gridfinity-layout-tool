@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Freigabe aktualisiert. Jeder mit dem Link kann jetzt bearbeiten.",
   "cloudShare.announce.shareUpdatedView": "Freigabe aktualisiert. Jeder mit dem Link kann ansehen.",
   "cloudShare.announce.sharedSuccess": "Layout erfolgreich geteilt. Link in die Zwischenablage kopiert.",
+  "cloudShare.error.unsavedPreview": "Speichern Sie dieses Layout zuerst in Ihren Layouts, bevor Sie es teilen.",
   "cloudShare.error.noExistingShare": "Keine bestehende Freigabe zum Aktualisieren.",
   "cloudShare.error.offlineDelete": "Sie sind offline. Stellen Sie eine Internetverbindung her, um zu löschen.",
   "cloudShare.error.offlineShare": "Sie sind offline. Stellen Sie eine Internetverbindung her, um zu teilen.",

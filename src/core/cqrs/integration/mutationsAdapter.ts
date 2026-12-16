@@ -222,14 +222,14 @@ export function createCqrsMutations(bus: CommandBus): Mutations {
       bus.dispatch(createCommand('layout.setActiveBaseplate', { designId, params }));
     },
 
-    setCloudShare(layoutId: LayoutId, share: CloudShareInfo): void {
-      void queueLibraryWrite(() => {
+    setCloudShare(layoutId: LayoutId, share: CloudShareInfo): Promise<void> {
+      return queueLibraryWrite(() => {
         bus.dispatch(createCommand('library.setCloudShare', { layoutId, shareInfo: share }));
       });
     },
 
-    clearCloudShare(layoutId: LayoutId): void {
-      void queueLibraryWrite(() => {
+    clearCloudShare(layoutId: LayoutId): Promise<void> {
+      return queueLibraryWrite(() => {
         bus.dispatch(createCommand('library.clearCloudShare', { layoutId }));
       });
     },
