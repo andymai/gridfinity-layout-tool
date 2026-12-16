@@ -23,12 +23,15 @@ describe('workerOnlyPackages', () => {
   it.each([
     ['a static import', `import { cut } from '${KERNEL}'; console.log(cut());`],
     ['a dynamic import', `import('${KERNEL}').then(({ cut }) => console.log(cut()));`],
+    ['an import with a query', `import { cut } from '${KERNEL}?v=1'; console.log(cut());`],
   ])('names the module that brings the kernel library into the page, for %s', async (_t, code) => {
+    const library = 'export const cut = () => Math.random();';
     await expect(
       buildPage({
         '/app/main.js': `import '/app/socket.js';`,
         '/app/socket.js': code,
-        [KERNEL]: 'export const cut = () => Math.random();',
+        [KERNEL]: library,
+        [`${KERNEL}?v=1`]: library,
       })
     ).rejects.toThrow(/through \/app\/socket\.js\./);
   });
