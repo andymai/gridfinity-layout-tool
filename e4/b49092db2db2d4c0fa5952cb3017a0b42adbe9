@@ -1,0 +1,50 @@
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_37d1e98be2413d::t_f1da32ccbefc3a 157-159
+  s_37d1e98be2413d::t_565759433cd679 145-156,160-188
+src/features/bin-designer/components/panel/BaseSection/useBaseSection.ts
+  s_37d1e98be2413d::t_30b409b030f592 126-127
+src/features/bin-designer/components/panel/OverhangSection/useOverhangSection.ts
+  s_37d1e98be2413d::t_8aa604c879bb27 114
+  s_37d1e98be2413d::t_565759433cd679 8
+.claude/skills/bin-designer/SKILL.md
+  s_37d1e98be2413d::t_c00d3b119bb3f5 85
+src/features/bin-designer/utils/controlLocks.ts
+  s_37d1e98be2413d::t_41a1b5b942e853 102-103,105-108
+  s_37d1e98be2413d::t_c00d3b119bb3f5 317-321,488-490,545-546,557
+  s_37d1e98be2413d::t_7a1fead1cf428c 331-332
+  s_37d1e98be2413d::t_8aa604c879bb27 10,484-485,494-497,517-519,522-524,547-549,553
+  s_37d1e98be2413d::t_78424c6efdb1a9 349-354
+  s_37d1e98be2413d::t_16dfd63d9971a2 65-72
+  s_37d1e98be2413d::t_ed726cea229c23 141-147
+  s_37d1e98be2413d::t_71e9537a7a271b 227-228
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_37d1e98be2413d::t_c00d3b119bb3f5 812,878
+src/features/bin-designer/components/panel/BaseSection/useHoleOptions.ts
+  s_37d1e98be2413d::t_1de0a4163dd07d 35
+  s_37d1e98be2413d::t_cfadb76572229e 4
+.claude/skills/i18n-changes/SKILL.md
+  s_37d1e98be2413d::t_07ef236e5d6452 63
+src/features/bin-designer/components/panel/SlantSection/SlantSection.tsx
+  s_37d1e98be2413d::t_8ac53b5ad86e38 30
+  s_37d1e98be2413d::t_91466eb1424187 44-45
+src/features/bin-designer/components/panel/OverhangSection/OverhangSection.tsx
+  s_37d1e98be2413d::t_1ee397d9a23bb0 45
+src/shared/utils/overhang.ts
+  s_37d1e98be2413d::t_8aa604c879bb27 108-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e4b49092db2db2d4c0fa5952cb3017a0b42adbe9",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
