@@ -1,0 +1,19 @@
+.github/workflows/ci.yml
+  s_37d1e98be2413d::t_bc427afdf78c01 327-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70d0182ca05b651b1dbc968959cf8690517e6528",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
