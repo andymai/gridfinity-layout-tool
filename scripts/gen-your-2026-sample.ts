@@ -24,11 +24,12 @@ import { initOcctWasmKernel } from '../src/features/generation/worker/generators
 import type { MeshData } from '../src/features/generation/bridge/types';
 import { designWork } from '../src/features/supporters/year/utils/designFeatures';
 import { meshTriangles } from '../src/features/supporters/year/utils/meshTriangles';
+import { TEXT_FONT_FILES } from '../src/shared/fonts/fontFiles';
 import { withSocketNozzle } from '../src/shared/generation/socketNozzle';
 import { DEFAULT_PRINT_SETTINGS } from '../src/shared/printSettings';
 import { estimateCommunityPrint } from '../src/shared/utils/communityPrintCost';
 import { knifeRestMatedOffset, planKnifeRest } from '../src/shared/utils/knifeRestPlan';
-import { TEXT_FONT_FILES, loadTestFonts } from '../src/test/loadTestFonts';
+import { loadTestFonts } from '../src/test/loadTestFonts';
 import { bounds, pad4, simplifyEdgeLines } from './lib/meshBake';
 
 const { processGlb } = gltfPipeline;

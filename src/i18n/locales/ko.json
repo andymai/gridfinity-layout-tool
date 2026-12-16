@@ -2150,6 +2150,8 @@
   "binDesigner.findCause.base": "이 확인 기능이 끌 수 있는 모든 기능을 꺼도 수납통 생성에 실패합니다. 원인은 크기, 벽, 칸막이 등 다른 설정에 있습니다.",
   "binDesigner.findCause.none": "이 확인 기능이 기능을 하나씩 꺼도 수납통 생성에 실패합니다. 모두 끄면 생성됩니다.",
   "binDesigner.findCause.failed": "확인을 실행할 수 없습니다.",
+  "binDesigner.findCause.exportFailed": "이 수납통을 내보내지 못했습니다.",
+  "binDesigner.findCause.exportBuilds": "이제 내보내기가 됩니다. 수납통을 다시 내려받으세요.",
   "binDesigner.revertedToWorking": "마지막으로 작동하던 구성으로 되돌렸습니다",
   "binDesigner.rowEngravedTextAriaLabel": "행 {n}의 라벨 텍스트",
   "binDesigner.rowNumberLabel": "행 {n}",
