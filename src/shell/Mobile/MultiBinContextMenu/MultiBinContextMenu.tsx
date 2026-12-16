@@ -10,12 +10,13 @@ import {
 } from '@/shared/components/ContextMenu';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
+import { useRestoreFromStash } from '@/shared/hooks/useRestoreFromStash';
 import { splitBinsByLocation } from '@/shared/utils';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { findBinsByIds } from '@/shared/utils/entity';
 import { expandPairIds } from '@/shared/utils/binPairs';
-import type { BinId, CategoryId, GridUnits, LayerId } from '@/core/types';
+import type { BinId, CategoryId, LayerId } from '@/core/types';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { MakeBentoDialog } from '@/features/design-linking';
@@ -56,6 +57,7 @@ export function MultiBinContextMenu({
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const addToast = useToastStore((state) => state.addToast);
   const { expandBins } = useExpandToFit();
+  const restoreFromStash = useRestoreFromStash();
   const [showLayerPicker, setShowLayerPicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
@@ -122,20 +124,10 @@ export function MultiBinContextMenu({
   };
 
   const handleMoveToLayer = (targetLayerId: LayerId) => {
-    const layer = layout.layers.find((l) => l.id === targetLayerId);
-    if (!layer) return;
-
-    batch(() => {
-      stagingBins.forEach((b) => {
-        // Move to layer - keep original height (don't auto-adjust to layer minimum)
-        updateBin(b.id, {
-          layerId: targetLayerId,
-          x: 0 as GridUnits,
-          y: 0 as GridUnits,
-        });
-      });
-    });
-    addToast(t('toast.binsMovedToLayer', { count: stagingBins.length }), 'success');
+    restoreFromStash(
+      stagingBins.map((b) => b.id),
+      targetLayerId
+    );
     onClose();
   };
 
