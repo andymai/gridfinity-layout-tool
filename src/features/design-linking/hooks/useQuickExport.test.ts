@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { unzipSync } from 'fflate';
-import { binId, designId, gridUnits, mm } from '@/core/types';
+import { binId, designId, gridUnits, layerId, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
 import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
@@ -191,6 +191,21 @@ describe('useQuickExport', () => {
       'box.stl',
       'box_pos3-0.stl',
       'box (Screws).stl',
+    ]);
+  });
+
+  it('names two bins at one position apart by their layers', async () => {
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 2, depth: 1 })));
+    const layout = createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) });
+    const [bottom] = layout.layers;
+    const upper = { ...bottom, id: layerId('upper'), name: 'Upper' };
+    useLayoutStore.setState({ layout: { ...layout, layers: [bottom, upper] } });
+    const turned = { width: gridUnits(1), depth: gridUnits(2) };
+    await runExport({ ...turned, layerId: bottom.id });
+    await runExport({ ...turned, layerId: upper.id });
+    expect(vi.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual([
+      'box_pos0-0.stl',
+      'box_pos0-0_layer2.stl',
     ]);
   });
 

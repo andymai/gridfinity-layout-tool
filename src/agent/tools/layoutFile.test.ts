@@ -218,6 +218,11 @@ describe('runCheckLayout', () => {
       expect(none.content).toContain(
         'The server makes no print file for the bins of "Long": compartments: '
       );
+      // Both ways round, with the pitch of the layout and not of the turned design.
+      const neither = await withFile({ ...layout, gridUnitMm: 10 }, 'stl');
+      expect(neither.content).toContain(
+        'the bins of "Long": compartments: At the layout\'s grid unit of 10 × 8 mm, the compartments are too small.'
+      );
     });
 
     it('asks for no file when the export makes more bin files than one link makes', async () => {

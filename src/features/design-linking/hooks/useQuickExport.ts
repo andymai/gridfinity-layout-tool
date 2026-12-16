@@ -114,7 +114,7 @@ export function useQuickExport(): UseQuickExportReturn {
                 design.name
               ),
               placed,
-              bin
+              { ...bin, layer: layout.layers.findIndex(({ id }) => id === bin.layerId) + 1 }
             );
           } else if (assembly) {
             pieces = [{ data: (await bridge.exportItem(assembly, 'stl')).data, label: 'item' }];

@@ -1,4 +1,5 @@
 import { CONSTRAINTS } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, DesignId, Layout } from '@/core/types';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
@@ -421,15 +422,16 @@ function placedLimit(design: BinParams, bin: Bin, layout: Layout): string | null
 function placedProblem(design: BinParams, bin: Bin, layout: Layout): string | null {
   const { params } = placedBinExport(bin, design, layout);
   const problem = placedBuildProblem(params);
+  const pitch = `${layout.gridUnitMm} × ${effectiveGridUnitMmY(layout)} mm`;
   switch (problem) {
     case null:
       return null;
     case 'feet':
-      return `base: At the layout's grid unit of ${params.gridUnitMm} × ${params.gridUnitMmY ?? params.gridUnitMm} mm, the bin is too narrow for a foot.`;
+      return `base: At the layout's grid unit of ${pitch}, the bin is too narrow for a foot.`;
     case 'height':
-      return `height: At the layout's height unit of ${params.heightUnitMm} mm, the bin is too short for its base.`;
+      return `height: At the layout's height unit of ${layout.heightUnitMm} mm, the bin is too short for its base.`;
     case 'compartments':
-      return `compartments: At the layout's grid unit of ${params.gridUnitMm} × ${params.gridUnitMmY ?? params.gridUnitMm} mm, the compartments are too small.`;
+      return `compartments: At the layout's grid unit of ${pitch}, the compartments are too small.`;
   }
 }
 

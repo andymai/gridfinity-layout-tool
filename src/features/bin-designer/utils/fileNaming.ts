@@ -143,16 +143,19 @@ function collectFeatures(params: BinParams): string[] {
  * The caption sits in parentheses because a companion part is written as
  * `<body>_<part>` and no such suffix can end in one: a bin labelled "lid" stays
  * off the plain variant's lid file. `_pos` precedes the coordinates because the
- * name can already carry a `WxDxH` token.
+ * name can already carry a `WxDxH` token. `layer` counts from the bottom, and
+ * tells apart two bins that stand at one position.
  */
 export function placedFileName(
   name: string,
   placed: Pick<PlacedBinExport, 'caption' | 'placeFits'>,
-  at: { readonly x: number; readonly y: number }
+  at: { readonly x: number; readonly y: number; readonly layer?: number }
 ): string {
   const caption =
     placed.caption === null ? '' : ` (${sanitizeFileName(placed.caption).replace(/[()]/g, '')})`;
-  const position = placed.placeFits.length > 0 ? `_pos${posToken(at.x)}-${posToken(at.y)}` : '';
+  const layer = at.layer !== undefined && at.layer > 1 ? `_layer${at.layer}` : '';
+  const position =
+    placed.placeFits.length > 0 ? `_pos${posToken(at.x)}-${posToken(at.y)}${layer}` : '';
   const dot = name.lastIndexOf('.');
   const [base, ext] = dot === -1 ? [name, ''] : [name.slice(0, dot), name.slice(dot)];
   return `${base}${caption}${position}${ext}`;
