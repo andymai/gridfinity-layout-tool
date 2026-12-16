@@ -8,6 +8,7 @@
 
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import type { PlaceFit } from '@/shared/utils/placedBinExport';
 
 interface GridPosition {
   readonly x: number;
@@ -44,10 +45,10 @@ export interface ManifestBinEntry {
    */
   readonly oversizedCompanions?: readonly string[];
   /**
-   * Every grid position this entry's mesh is placed at, present only for an
-   * extended or a turned variant. Several bins on one design can resolve to different
-   * overhangs, so the file name alone can't say which goes where — this is the
-   * readable mapping from part to place in the drawer.
+   * Every grid position this entry's mesh is placed at, present only when its
+   * place makes it another part than the design's own. The file name alone can't
+   * say which goes where — this is the readable mapping from part to place in
+   * the drawer.
    *
    * A list, not a single coordinate: entries are grouped by (design, resolved
    * overhang), so identical extended bins share one file and one file can
@@ -55,9 +56,7 @@ export interface ManifestBinEntry {
    * the deterministic naming anchor.
    */
   readonly atPositions?: readonly GridPosition[];
-  readonly extended?: true;
-  /** Built for bins that stand a quarter turn on a non-square grid. */
-  readonly turned?: true;
+  readonly placeFits?: readonly PlaceFit[];
 }
 
 export interface ManifestSkipped {
@@ -140,6 +139,12 @@ function plural(count: number, word: string): string {
 /** Cap on listed positions — beyond this the list stops being readable, and the
  *  remainder is stated rather than silently dropped. */
 const MAX_LISTED_POSITIONS = 6;
+
+const PLACE_FIT_TEXT: Readonly<Record<PlaceFit, string>> = {
+  extended: 'extended to fit',
+  slanted: 'slanted for its row',
+  turned: 'turned a quarter',
+};
 
 /**
  * `Position:  grid (2.5, 0)` for a single placement, `Positions: grid (0, 0),
@@ -224,13 +229,8 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       lines.push(`    Design:    ${b.designName}`);
       lines.push(`    Size:      ${b.widthUnits} × ${b.depthUnits} × ${b.heightUnits} units`);
       lines.push(`    Quantity:  ${b.quantity}`);
-      // Extended variants of one design differ only by overhang, so the file
-      // name alone can't say which goes where. This is that mapping.
       if (b.atPositions && b.atPositions.length > 0) {
-        const why = [
-          ...(b.extended ? ['extended to fit'] : []),
-          ...(b.turned ? ['turned a quarter'] : []),
-        ];
+        const why = (b.placeFits ?? []).map((fit) => PLACE_FIT_TEXT[fit]);
         const label = b.atPositions.length === 1 ? 'Position:  ' : 'Positions: ';
         lines.push(`    ${label}${positionList(b.atPositions)} — ${why.join(', ')}`);
       }

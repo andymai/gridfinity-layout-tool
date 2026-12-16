@@ -16,7 +16,12 @@ import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import { useLayoutStore } from '@/core/store/layout';
-import { generateFileName, loadDesign, validateParamsCompartments } from '@/features/bin-designer';
+import {
+  generateFileName,
+  loadDesign,
+  placedFileName,
+  validateParamsCompartments,
+} from '@/features/bin-designer';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useSettingsStore, useToastStore } from '@/core/store';
 import { isErr, isOk } from '@/core/result';
@@ -64,9 +69,9 @@ export function useQuickExport(): UseQuickExportReturn {
             ? { envelope: design.envelope, structure: design.structure }
             : null;
         if (!design.params && !assembly) return;
-        const placedParams = design.params && placedBinExport(bin, design.params, layout).params;
+        const placed = design.params && placedBinExport(bin, design.params, layout);
         // The worker builds such a bin with no dividers at all.
-        if (placedParams && isErr(validateParamsCompartments(placedParams))) {
+        if (placed && isErr(validateParamsCompartments(placed.params))) {
           addToast({
             message: t('designLinking.toast.exportFailed'),
             type: 'error',
@@ -79,10 +84,10 @@ export function useQuickExport(): UseQuickExportReturn {
         try {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
-          if (design.params && placedParams) {
+          if (placed) {
             // Combined, so the lid, dividers and detachable feet ship with the
             // body as they do from the designer.
-            const params = withSocketNozzle(placedParams, nozzleSizeMm);
+            const params = withSocketNozzle(placed.params, nozzleSizeMm);
             const bedFit = wholeBinPartsBedFit(
               params,
               nozzleSizeMm,
@@ -90,11 +95,15 @@ export function useQuickExport(): UseQuickExportReturn {
               layout.printBedDepth
             );
             pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
-            fileName = generateFileName(
-              design.params,
-              'stl',
-              design.exportFileNameConfig ?? 'descriptive',
-              design.name
+            fileName = placedFileName(
+              generateFileName(
+                placed.params,
+                'stl',
+                design.exportFileNameConfig ?? 'descriptive',
+                design.name
+              ),
+              placed,
+              bin
             );
           } else if (assembly) {
             pieces = [{ data: (await bridge.exportItem(assembly, 'stl')).data, label: 'item' }];

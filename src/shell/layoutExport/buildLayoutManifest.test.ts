@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { PlaceFit } from '@/shared/utils/placedBinExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { LayoutManifestInput } from './buildLayoutManifest';
 
@@ -248,7 +249,7 @@ describe('buildLayoutManifest', () => {
             path: 'bins/box_pos2p5-0.stl',
             quantity: 1,
             atPositions: [{ x: 2.5, y: 0 }],
-            extended: true,
+            placeFits: ['extended'],
           },
         ],
       })
@@ -256,12 +257,14 @@ describe('buildLayoutManifest', () => {
     expect(text).toContain('Position:  grid (2.5, 0) \u2014 extended to fit');
   });
 
-  it('states why a turned variant has its own positions', () => {
-    const turned = { ...base().bins[0], atPositions: [{ x: 3, y: 0 }], turned: true as const };
-    const textOf = (entry: typeof turned & { extended?: true }): string =>
-      buildLayoutManifest(base({ bins: [entry] }));
-    expect(textOf(turned)).toContain('grid (3, 0) \u2014 turned a quarter');
-    expect(textOf({ ...turned, extended: true })).toContain(
+  it('states why a variant has its own positions', () => {
+    const textOf = (placeFits: readonly PlaceFit[]): string =>
+      buildLayoutManifest(
+        base({ bins: [{ ...base().bins[0], atPositions: [{ x: 3, y: 0 }], placeFits }] })
+      );
+    expect(textOf(['turned'])).toContain('grid (3, 0) \u2014 turned a quarter');
+    expect(textOf(['slanted'])).toContain('grid (3, 0) \u2014 slanted for its row');
+    expect(textOf(['extended', 'turned'])).toContain(
       'grid (3, 0) \u2014 extended to fit, turned a quarter'
     );
   });
@@ -280,7 +283,7 @@ describe('buildLayoutManifest', () => {
               { x: 2.5, y: 0 },
               { x: 5, y: 0 },
             ],
-            extended: true,
+            placeFits: ['extended'],
           },
         ],
       })

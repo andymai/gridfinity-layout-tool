@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { generateFileName, sanitizeFileName, DEFAULT_EXPORT_FILE_NAME_CONFIG } from './fileNaming';
+import {
+  DEFAULT_EXPORT_FILE_NAME_CONFIG,
+  generateFileName,
+  placedFileName,
+  sanitizeFileName,
+} from './fileNaming';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams, ExportFileNameConfig } from '../types';
 
@@ -253,6 +258,19 @@ describe('sanitizeFileName', () => {
 
   it('should leave safe characters untouched', () => {
     expect(sanitizeFileName('my-bin_v2 (copy).txt')).toBe('my-bin_v2 (copy).txt');
+  });
+});
+
+describe('placedFileName', () => {
+  const at = { x: 2.5, y: 0 };
+
+  it('keeps the name of a bin that prints as its design', () => {
+    expect(placedFileName('Box.stl', { caption: null, placeFits: [] }, at)).toBe('Box.stl');
+  });
+
+  it('adds the caption, then the position', () => {
+    const placed = { caption: 'M3/M4 (long)', placeFits: ['turned'] as const };
+    expect(placedFileName('Box.stl', placed, at)).toBe('Box (M3_M4 long)_pos2p5-0.stl');
   });
 });
 

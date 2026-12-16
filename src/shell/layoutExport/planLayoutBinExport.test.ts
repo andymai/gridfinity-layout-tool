@@ -250,7 +250,7 @@ describe('planLayoutBinExport', () => {
       const [plain, other] = plan.manifestBins;
       expect(plain.atPositions).toBeUndefined();
       expect(other.path).toContain('_pos3-0');
-      expect(other).toMatchObject({ atPositions: [{ x: 3, y: 0 }], turned: true });
+      expect(other).toMatchObject({ atPositions: [{ x: 3, y: 0 }], placeFits: ['turned'] });
       expect(planOn(50, 50, { depth: 1 }, [asDesigned, turned]).manifestBins).toHaveLength(1);
     });
 
@@ -974,6 +974,12 @@ describe('planLayoutBinExport', () => {
       const rest = result.exportable.find((g) => g.params.slant?.endSupport !== true);
       expect(rest?.params.slant).toEqual(designSlant);
       expect(rest?.companions).not.toContain('slant-support');
+      expect(last?.path).toContain('_pos1-0');
+      expect(rest?.path).not.toContain('_pos');
+      expect(result.manifestBins.find((b) => b.path === last?.path)).toMatchObject({
+        atPositions: [{ x: 1, y: 0 }],
+        placeFits: ['slanted'],
+      });
     });
 
     it('keeps the design slant for a bin with none of its own', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { unzipSync } from 'fflate';
-import { designId, mm } from '@/core/types';
+import { designId, gridUnits, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
 import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
@@ -11,6 +11,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { bridgeManager, type CombinedExportResult } from '@/shared/generation/bridge';
 import { triggerDownload } from '@/shared/generation/exportUtils';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type * as FileNaming from '@/features/bin-designer/utils/fileNaming';
 import type * as Validation from '@/features/bin-designer/utils/validation';
 import type * as ExportUtils from '@/shared/generation/exportUtils';
 import { useQuickExport } from './useQuickExport';
@@ -18,6 +19,9 @@ import { useQuickExport } from './useQuickExport';
 vi.mock('@/features/bin-designer', async () => ({
   loadDesign: vi.fn(),
   generateFileName: vi.fn(() => 'box.stl'),
+  placedFileName: (
+    await vi.importActual<typeof FileNaming>('@/features/bin-designer/utils/fileNaming')
+  ).placedFileName,
   validateParamsCompartments: (
     await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
   ).validateParamsCompartments,
@@ -113,6 +117,22 @@ describe('useQuickExport', () => {
     await runExport();
     expect(triggerDownload).toHaveBeenCalledTimes(1);
     expect(vi.mocked(triggerDownload).mock.calls[0][1]).toBe('box.stl');
+  });
+
+  it('names the file of a bin that its place changes apart from the file of its design', async () => {
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 2, depth: 1 })));
+    useLayoutStore.setState({
+      layout: createTestLayout({ gridUnitMm: mm(60), gridUnitMmY: mm(50) }),
+    });
+    const at = { x: gridUnits(3), y: gridUnits(0) };
+    await runExport({ ...at, width: gridUnits(2), depth: gridUnits(1) });
+    await runExport({ ...at, width: gridUnits(1), depth: gridUnits(2) });
+    await runExport({ ...at, width: gridUnits(2), depth: gridUnits(1), label: 'Screws' });
+    expect(vi.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual([
+      'box.stl',
+      'box_pos3-0.stl',
+      'box (Screws).stl',
+    ]);
   });
 
   it('ships feet, lid and dividers alongside the body in a ZIP', async () => {

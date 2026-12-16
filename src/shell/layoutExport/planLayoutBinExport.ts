@@ -10,13 +10,12 @@
 import type { Bin, BinId, DesignId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
-import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
+import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
 import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
 import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { isErr } from '@/core/result';
-import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
@@ -41,7 +40,7 @@ import { dedupeFileNames } from './dedupeFileNames';
 import type { ManifestBinEntry, ManifestSkipped } from './buildLayoutManifest';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
-import type { PlacementLayout } from '@/shared/utils/placedBinExport';
+import type { PlaceFit, PlacementLayout } from '@/shared/utils/placedBinExport';
 
 /** A linked design id resolved against storage; `design` is null when it failed to load. */
 export interface LoadedDesign {
@@ -157,52 +156,10 @@ function wholeCompanions(companions: readonly string[]): string[] {
   return companions.filter((c) => c === 'feet');
 }
 
-/** Grid coordinate as a filename-safe token: `2.5` → `2p5` (a literal dot would
- *  read as a file extension). */
-function posToken(value: number): string {
-  return String(value).replace('.', 'p');
-}
-
-/**
- * Mark an extended or a turned variant with the grid position it was generated for.
- *
- * Several bins sharing one design can resolve to different overhangs — three
- * equal columns across a span that isn't a whole number of grid units produce
- * three distinct meshes. Naming them from position makes each file traceable to
- * a spot in the layout; the alternative (`dedupeFileNames` appending `-2`, `-3`)
- * distinguishes them only by the order the planner happened to encounter them,
- * which tells the user nothing about which one to print where.
- *
- * `_pos` rather than bare coordinates because generated names already carry a
- * `WxDxH` token, so an `x`-prefixed suffix would read as another dimension.
- */
-function withPositionSuffix(name: string, x: number, y: number): string {
-  return withNameSuffix(name, `_pos${posToken(x)}-${posToken(y)}`);
-}
-
-/**
- * Name a variant after the layout label it prints, which is how the user tells
- * the files apart. Companion parts are written as `<body>_<part>` and only body
- * names are deduped, so the label sits in parentheses: no `_<part>` suffix can
- * end in one, which keeps a bin labelled "lid" off the plain variant's lid file
- * and "Screws_lid" off the "Screws" variant's.
- */
-function withCaptionSuffix(name: string, caption: string): string {
-  return withNameSuffix(name, ` (${sanitizeFileName(caption).replace(/[()]/g, '')})`);
-}
-
-function withNameSuffix(name: string, suffix: string): string {
-  const dot = name.lastIndexOf('.');
-  const base = dot === -1 ? name : name.slice(0, dot);
-  const ext = dot === -1 ? '' : name.slice(dot);
-  return `${base}${suffix}${ext}`;
-}
-
 interface BinExportGroup {
   readonly design: SavedDesign;
   readonly params: BinParams;
-  readonly extended: boolean;
-  readonly turned: boolean;
+  readonly placeFits: readonly PlaceFit[];
   /** The layout label printed in the design's blank caption; null when it prints its own. */
   readonly caption: string | null;
   quantity: number;
@@ -297,7 +254,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       imprintStepSkipped.add(b.linkedDesignId);
       continue;
     }
-    const { params, overhang, caption, turned, key } = placedBinExport(b, design.params, layout);
+    const { params, caption, placeFits, key } = placedBinExport(b, design.params, layout);
     // The worker builds such a bin with no dividers at all.
     if (isErr(validateParamsCompartments(params))) {
       unbuildable.set(b.linkedDesignId, [...(unbuildable.get(b.linkedDesignId) ?? []), b]);
@@ -312,8 +269,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     const group: BinExportGroup = {
       design,
       params,
-      extended: overhang !== null,
-      turned,
+      placeFits,
       caption,
       quantity: 1,
       positions: [{ x: b.x, y: b.y }],
@@ -384,10 +340,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
         u.design.exportFileNameConfig ?? fileNameConfig,
         u.design.name
       );
-      const name = u.caption === null ? generated : withCaptionSuffix(generated, u.caption);
-      return u.extended || u.turned
-        ? withPositionSuffix(name, u.positions[0].x, u.positions[0].y)
-        : name;
+      return placedFileName(generated, u, u.positions[0]);
     }),
     ...meshUsable.map(
       (m) => `${importedMeshDescriptor.exportFileName(m.envelope, m.structure)}.${format}`
@@ -447,9 +400,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
           }
         : {}),
       ...(bedFits[i].keptWhole ? { keptWhole: true } : {}),
-      ...(u.extended || u.turned ? { atPositions: u.positions } : {}),
-      ...(u.extended ? { extended: true as const } : {}),
-      ...(u.turned ? { turned: true as const } : {}),
+      ...(u.placeFits.length > 0 ? { atPositions: u.positions, placeFits: u.placeFits } : {}),
     };
   });
 

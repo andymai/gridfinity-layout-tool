@@ -13,13 +13,15 @@ export interface PlacementLayout extends LayoutUnits, Pick<Layout, 'baseplatePar
   readonly drawer: Pick<Drawer, 'width' | 'depth'>;
 }
 
+/** `turned`: built on the pitches of a quarter turn, so it fits no bin that stands as designed. */
+export type PlaceFit = 'extended' | 'slanted' | 'turned';
+
 export interface PlacedBinExport {
   /** The design as this bin prints: its overhang, placed slant and caption, in the layout's units. */
   readonly params: BinParams;
-  readonly overhang: OverhangConfig | null;
   readonly caption: string | null;
-  /** Built on the pitches of a quarter turn, so it fits no bin that stands as designed. */
-  readonly turned: boolean;
+  /** What makes it another part than the design's own, for where the bin stands. */
+  readonly placeFits: readonly PlaceFit[];
   /** The same for two bins of one design that print as one file. */
   readonly key: string;
 }
@@ -53,7 +55,12 @@ export function placedBinExport(
   const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang)}|${placedSlantKey(placed)}|${
     turned ? 'turned' : ''
   }${caption === null ? '' : `|${caption}`}`;
-  return { params, overhang, caption, turned, key };
+  const placeFits: PlaceFit[] = [
+    ...(overhang ? (['extended'] as const) : []),
+    ...(placed ? (['slanted'] as const) : []),
+    ...(turned ? (['turned'] as const) : []),
+  ];
+  return { params, caption, placeFits, key };
 }
 
 /**
