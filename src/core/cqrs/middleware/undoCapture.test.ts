@@ -197,6 +197,25 @@ describe('undoCaptureMiddleware', () => {
     expect(history.past[0].layout.name).toBe('Original');
   });
 
+  it('does not name a batch after a command that replaced the layout with an equal one', () => {
+    const equalNext: NextFn<Command, DomainEvent> = () => {
+      const copy = structuredClone(useLayoutStore.getState().layout);
+      useLayoutStore.setState({ layout: copy });
+      return ok({ value: undefined, events: [] });
+    };
+    const first = { ...createTestCommand(), type: 'drawer.setOutline' } as Command;
+
+    batch(() => {
+      undoCaptureMiddleware(first, equalNext);
+      undoCaptureMiddleware(createTestCommand(), successNext());
+    });
+
+    const { past } = useHistoryStore.getState();
+    expect(past).toHaveLength(1);
+    expect(past[0]).toMatchObject({ commandType: 'bin.add' });
+    expect(past[0]?.commandCount).toBeUndefined();
+  });
+
   it('resets re-entrancy guard after command completes', () => {
     const layout = createTestLayout({ name: 'First' });
     useLayoutStore.setState({ layout });
@@ -348,6 +367,19 @@ describe('batchFrom', () => {
     ]);
   });
 
+  it('records the step when the final dispatch leaves the live layout untouched', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Before drag' }) });
+    const start = captureUndoStart();
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Final' }) });
+
+    batchFrom(start, () => undoCaptureMiddleware(createTestCommand(), unchangedNext()));
+
+    const { past } = useHistoryStore.getState();
+    expect(past.map((step) => [step.layout.name, step.commandType])).toEqual([
+      ['Before drag', 'bin.add'],
+    ]);
+  });
+
   it('records nothing when the final dispatch fails', () => {
     useLayoutStore.setState({ layout: createTestLayout({ name: 'Before drag' }) });
     const start = captureUndoStart();
@@ -355,6 +387,18 @@ describe('batchFrom', () => {
     batchFrom(start, () => undoCaptureMiddleware(createTestCommand(), failureNext()));
 
     expect(useHistoryStore.getState().past).toHaveLength(0);
+  });
+
+  it('records the step when the final dispatch fails and the live edit stays', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Before drag' }) });
+    const start = captureUndoStart();
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Frame 1' }) });
+
+    batchFrom(start, () => undoCaptureMiddleware(createTestCommand(), failureNext()));
+
+    expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual([
+      'Before drag',
+    ]);
   });
 
   it('defers to an enclosing batch, which owns the snapshot', () => {

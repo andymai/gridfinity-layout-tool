@@ -30,6 +30,8 @@ let batchCommandType: CommandType | null = null;
 let batchCommandCount = 0;
 let batchMixed = false;
 let batchHalfGridMode = false;
+/** The edit was already on screen when the batch began, so its commands confirm it without a change */
+let batchHasLiveEdit = false;
 
 function recordBatchCommand(type: CommandType): void {
   if (batchCommandType === null) {
@@ -58,16 +60,12 @@ function resetBatchState(): void {
   batchCommandCount = 0;
   batchMixed = false;
   batchHalfGridMode = false;
+  batchHasLiveEdit = false;
 }
 
-/**
- * Whether the layout, which was `before` ahead of the edit, differs from the
- * `start` that an undo step would restore. Compared by value, because a command
- * can replace an object with an equal one.
- */
-function hasChangedSince(before: Layout, start: Layout): boolean {
-  const { layout } = useLayoutStore.getState();
-  return layout !== before && !isSameValue(start, layout);
+/** Compared by value, because a command can replace an object with an equal one. */
+function hasChangedSince(before: Layout): boolean {
+  return !isSameValue(before, useLayoutStore.getState().layout);
 }
 
 export function undoCaptureMiddleware(
@@ -110,7 +108,7 @@ export function undoCaptureMiddleware(
     // limit), and that one must not count toward or name the batch.
     const before = useLayoutStore.getState().layout;
     const batched = next(command);
-    if (isOk(batched) && useLayoutStore.getState().layout !== before) {
+    if (isOk(batched) && (batchHasLiveEdit || hasChangedSince(before))) {
       recordBatchCommand(command.type);
     }
     return batched;
@@ -130,7 +128,7 @@ export function undoCaptureMiddleware(
 
   // A command can succeed without a change (a fill with no room left). A step
   // for it would undo nothing and drop the redo history.
-  if (isOk(result) && hasChangedSince(layout, layout)) {
+  if (isOk(result) && hasChangedSince(layout)) {
     useHistoryStore.getState().push(snapshot, command.type, selectionSnapshot);
     mlTracking.recordAction();
   }
@@ -204,26 +202,15 @@ function runBatch<T>(
   { layout: snapshot, selection: selectionSnapshot }: UndoStart,
   fn: () => T
 ): T {
-  const layout = useLayoutStore.getState().layout;
-
   resetBatchState();
   isBatching = true;
   batchHalfGridMode = useHalfGridModeStore.getState().halfGridMode;
+  batchHasLiveEdit = hasChangedSince(snapshot);
   try {
-    const result = fn();
-
-    if (hasChangedSince(layout, snapshot)) {
-      pushBatchEntry(snapshot, selectionSnapshot);
-    }
-
-    return result;
-  } catch (e: unknown) {
-    // Push undo snapshot even on error so partial mutations can be reverted
-    if (hasChangedSince(layout, snapshot)) {
-      pushBatchEntry(snapshot, selectionSnapshot);
-    }
-    throw e;
+    return fn();
   } finally {
+    // Also after an error or a refused command: what stays in the layout can be undone.
+    if (hasChangedSince(snapshot)) pushBatchEntry(snapshot, selectionSnapshot);
     resetBatchState();
   }
 }

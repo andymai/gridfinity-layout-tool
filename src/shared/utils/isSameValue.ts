@@ -7,10 +7,12 @@ export function isSameValue(a: unknown, b: unknown): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   if (Array.isArray(a) && a.length !== (b as unknown[]).length) return false;
-  const left = a as Readonly<Record<string, unknown>>;
-  const right = b as Readonly<Record<string, unknown>>;
-  return (
-    Object.keys(left).every((key) => isSameValue(left[key], right[key])) &&
-    Object.keys(right).every((key) => key in left || right[key] === undefined)
+  return [...Object.keys(a), ...Object.keys(b)].every((key) =>
+    isSameValue(ownValue(a, key), ownValue(b, key))
   );
+}
+
+/** A custom property can have the name of an inherited one, such as `toString`. */
+function ownValue(object: object, key: string): unknown {
+  return Object.hasOwn(object, key) ? (object as Record<string, unknown>)[key] : undefined;
 }

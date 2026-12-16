@@ -7,7 +7,8 @@ import { CONSTRAINTS } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import type { DrawerSize } from '@/core/store/interaction';
-import type { BinId } from '@/core/types';
+import { gridUnits } from '@/core/types';
+import type { BinId, GridUnits, Layout, LayoutId } from '@/core/types';
 
 /**
  * Grid Resize Hook
@@ -24,7 +25,7 @@ import type { BinId } from '@/core/types';
 export type ResizeDirection = 'width' | 'depth' | 'both' | null;
 
 export interface PendingResize {
-  /** The size asked for, on the dragged axes only. */
+  /** On the dragged axes only, so a collaborator's change to the other axis stays. */
   size: Partial<DrawerSize>;
   clippedBinIds: readonly BinId[];
 }
@@ -49,6 +50,24 @@ function changesSize(from: DrawerSize, size: Partial<DrawerSize>): boolean {
   return width !== from.width || depth !== from.depth;
 }
 
+/** The size that a request lands on, and the bins that no longer fit in it. */
+function resolveSize(
+  layout: Layout,
+  requested: Partial<DrawerSize>
+): { size: Partial<DrawerSize>; displacedBinIds: readonly BinId[] } {
+  const {
+    changes: { width, depth },
+    displacedBinIds,
+  } = resolveDrawerUpdate(layout, requested);
+  return {
+    size: {
+      ...(width !== undefined && { width }),
+      ...(depth !== undefined && { depth }),
+    },
+    displacedBinIds,
+  };
+}
+
 export interface UseGridResizeOptions {
   /** Cell size in pixels along X/columns (already scaled by zoom) */
   cellSize: number;
@@ -63,6 +82,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
   const cellSizeY = options.cellSizeY ?? cellSize;
 
   const setDrawerSizePreview = useInteractionStore((state) => state.setDrawerSizePreview);
+  const activeLayoutId = useLayoutStore((state) => state.activeLayoutId);
   const { updateDrawer } = useMutations();
 
   // Grid edge resize state
@@ -72,10 +92,19 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
     y: number;
     width: number;
     depth: number;
+    layoutId: LayoutId | null;
   } | null>(null);
+  /** The size under the pointer, which the outline can hold back from landing. */
+  const requestRef = useRef<{ size: Partial<DrawerSize>; resolvedFor: Layout } | null>(null);
 
   // Pending resize confirmation state
   const [pendingResize, setPendingResize] = useState<PendingResize | null>(null);
+  // The browser's Back button opens another layout without unmounting the grid.
+  const [pendingLayoutId, setPendingLayoutId] = useState(activeLayoutId);
+  if (pendingLayoutId !== activeLayoutId) {
+    setPendingLayoutId(activeLayoutId);
+    setPendingResize(null);
+  }
 
   // Track if grid resize handles should pulse (first load)
   const [shouldPulseResizeHandles, setShouldPulseResizeHandles] = useState(false);
@@ -113,13 +142,14 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
     target.setPointerCapture(e.pointerId);
     capturedPointerRef.current = { element: target, pointerId: e.pointerId };
     setResizeDirection(direction);
-    const { width, depth } = useLayoutStore.getState().layout.drawer;
-    setResizeStart({ x: e.clientX, y: e.clientY, width, depth });
+    const { layout, activeLayoutId: layoutId } = useLayoutStore.getState();
+    const { width, depth } = layout.drawer;
+    requestRef.current = null;
+    setResizeStart({ x: e.clientX, y: e.clientY, width, depth, layoutId });
   }, []);
 
   useEffect(() => {
     if (!resizeDirection || !resizeStart) return;
-    let asked: { width: number; depth: number } | null = null;
 
     const handlePointerMove = (e: PointerEvent) => {
       const dx = e.clientX - resizeStart.x;
@@ -128,33 +158,29 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       const cellStepY = cellSizeY + gap;
 
       // Depth increases downward on screen, so a positive dy deepens the drawer.
-      const along = (start: number, cells: number): number =>
-        clamp(start + cells, 1, CONSTRAINTS.GRID_MAX);
-      const next = {
-        width:
-          resizeDirection === 'depth'
-            ? resizeStart.width
-            : along(resizeStart.width, Math.round(dx / cellStep)),
-        depth:
-          resizeDirection === 'width'
-            ? resizeStart.depth
-            : along(resizeStart.depth, Math.round(dy / cellStepY)),
+      const along = (start: number, cells: number): GridUnits =>
+        gridUnits(clamp(start + cells, 1, CONSTRAINTS.GRID_MAX));
+      const requested = {
+        ...(resizeDirection !== 'depth' && {
+          width: along(resizeStart.width, Math.round(dx / cellStep)),
+        }),
+        ...(resizeDirection !== 'width' && {
+          depth: along(resizeStart.depth, Math.round(dy / cellStepY)),
+        }),
       };
-      // Resolving a size checks every placed bin, so only a new size is resolved.
-      if (next.width === asked?.width && next.depth === asked.depth) return;
-      asked = next;
-
       const { layout } = useLayoutStore.getState();
-      const {
-        changes: { width, depth },
-      } = resolveDrawerUpdate(layout, {
-        ...(resizeDirection !== 'depth' && { width: next.width }),
-        ...(resizeDirection !== 'width' && { depth: next.depth }),
-      });
-      const size = {
-        ...(width !== undefined && { width }),
-        ...(depth !== undefined && { depth }),
-      };
+      const last = requestRef.current;
+      // Resolving a size checks every placed bin, so nothing is resolved twice.
+      if (
+        last?.resolvedFor === layout &&
+        last.size.width === requested.width &&
+        last.size.depth === requested.depth
+      ) {
+        return;
+      }
+      requestRef.current = { size: requested, resolvedFor: layout };
+
+      const { size } = resolveSize(layout, requested);
       const shown = { ...layout.drawer, ...useInteractionStore.getState().drawerSizePreview };
       if (changesSize(shown, size)) setDrawerSizePreview(size);
     };
@@ -174,26 +200,32 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
 
     const endDrag = () => {
       releaseCapture();
+      requestRef.current = null;
       setDrawerSizePreview(null);
       setResizeDirection(null);
       setResizeStart(null);
     };
 
     const handlePointerUp = () => {
-      const size = useInteractionStore.getState().drawerSizePreview;
+      const requested = requestRef.current?.size;
       const { layout } = useLayoutStore.getState();
       const { drawer: before } = layout;
       endDrag();
-      if (size && changesSize(before, size)) {
-        const { displacedBinIds } = resolveDrawerUpdate(layout, size);
-        if (displacedBinIds.length > 0) {
-          setPendingResize({ size, clippedBinIds: displacedBinIds });
-        } else {
-          updateDrawer(size);
-          mlTracking.trackDrawerResize(before, { ...before, ...size }, 0);
-        }
+      if (!requested) return;
+      // Resolved again: a collaborator can change the outline after the last move.
+      const { size, displacedBinIds } = resolveSize(layout, requested);
+      if (!changesSize(before, size)) return;
+      if (displacedBinIds.length > 0) {
+        setPendingResize({ size, clippedBinIds: displacedBinIds });
+      } else {
+        updateDrawer(size);
+        mlTracking.trackDrawerResize(before, { ...before, ...size }, 0);
       }
     };
+
+    const unsubscribe = useLayoutStore.subscribe((state) => {
+      if (state.activeLayoutId !== resizeStart.layoutId) endDrag();
+    });
 
     document.addEventListener('pointermove', handlePointerMove);
     document.addEventListener('pointerup', handlePointerUp);
@@ -202,6 +234,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       document.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerup', handlePointerUp);
       document.removeEventListener('pointercancel', endDrag);
+      unsubscribe();
       releaseCapture();
     };
   }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, setDrawerSizePreview, updateDrawer]);
@@ -229,10 +262,10 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
     setPendingResize(null);
   }, [pendingResize, updateDrawer]);
 
-  // Cancel pending resize
+  // The dialog also cancels right after a confirm, which can have asked a new question.
   const cancelResize = useCallback(() => {
-    setPendingResize(null);
-  }, []);
+    setPendingResize((current) => (current === pendingResize ? null : current));
+  }, [pendingResize]);
 
   return {
     resizeDirection,

@@ -5,9 +5,9 @@ import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { STAGING_ID } from '@/core/constants';
+import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import { resetAllStores, createTestBin, getBinId } from '@/test/testUtils';
-import { binId, gridUnits, heightUnits, mm } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { Layout } from '@/core/types';
 
 describe('useGridResize', () => {
@@ -587,6 +587,92 @@ describe('useGridResize', () => {
       act(() => result.current.confirmResize());
       expect(result.current.pendingResize).toBeNull();
       expect(drawerWidth()).toBe(width - 2);
+    });
+
+    it('keeps the new question when the dialog closes itself after the confirm', () => {
+      const { result } = setup();
+      dragWidth(result, -2);
+      remoteChange((layout) => ({
+        ...layout,
+        bins: [...layout.bins, { ...layout.bins[0], id: binId('remote'), y: gridUnits(3) }],
+      }));
+
+      const { confirmResize, cancelResize } = result.current;
+      act(() => {
+        confirmResize();
+        cancelResize();
+      });
+
+      expect(result.current.pendingResize?.clippedBinIds).toHaveLength(2);
+    });
+
+    const openOtherLayout = () =>
+      act(() =>
+        useLayoutStore.setState({
+          layout: createDefaultLayout(),
+          activeLayoutId: layoutId('other'),
+        })
+      );
+
+    it('drops the question when another layout opens behind the dialog', () => {
+      const { result, width } = setup();
+      dragWidth(result, -2);
+
+      openOtherLayout();
+      expect(result.current.pendingResize).toBeNull();
+
+      act(() => result.current.confirmResize());
+      expect(drawerWidth()).toBe(width);
+    });
+
+    it('drops the drag when another layout opens under it', () => {
+      const { result, width } = setup();
+      moveWidth(result, 1);
+
+      openOtherLayout();
+      expect(useInteractionStore.getState().drawerSizePreview).toBeNull();
+
+      release();
+      expect(drawerWidth()).toBe(width);
+    });
+
+    it('commits the size asked for when the outline that held it is gone by the release', () => {
+      const { result } = setup();
+      const outline = {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 210, y: 0 },
+          { x: 210, y: 84 },
+          { x: 0, y: 168 },
+        ],
+      };
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          drawer: { ...layout.drawer, width: gridUnits(6), depth: gridUnits(4), outline },
+          bins: [],
+        },
+      }));
+      moveWidth(result, -3);
+      expect(useInteractionStore.getState().drawerSizePreview?.width).toBe(5);
+
+      remoteChange((layout) => ({ ...layout, drawer: { ...layout.drawer, outline: undefined } }));
+      release();
+
+      expect(drawerWidth()).toBe(3);
+    });
+
+    it('commits the size when the cell size changes between the last move and the release', () => {
+      const { width } = useLayoutStore.getState().layout.drawer;
+      const { result, rerender } = renderHook(
+        ({ cellSize }) => useGridResize({ cellSize, gap: 2 }),
+        { initialProps: { cellSize: 32 } }
+      );
+      moveWidth(result, 2);
+      rerender({ cellSize: 34 });
+      release();
+
+      expect(drawerWidth()).toBe(width + 2);
     });
 
     it('asks first, with the drawer and the bin as they were', () => {
