@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { compartmentsBakeIntoShell, compartmentsCanBeBuilt } from './compartmentCavities';
+import { buildOverrideLookup, type DividerOverride } from '@/shared/types/bin';
+import {
+  cavityCorners,
+  compartmentsBakeIntoShell,
+  compartmentsCanBeBuilt,
+} from './compartmentCavities';
 
 const bin = (
   compartments: Partial<BinParams['compartments']>,
@@ -33,8 +38,75 @@ describe('compartmentsBakeIntoShell', () => {
     expect(compartmentsBakeIntoShell(bin({ ...halves, dividerOverrides: leaning }), ROOMY)).toBe(
       false
     );
+    const parallel = [offset(0, 1, -10, 10), offset(0, 2, -10, 10)];
+    const quarters = { cols: 2, rows: 2, cells: [0, 1, 2, 3], dividerOverrides: parallel };
+    expect(compartmentsBakeIntoShell(bin(quarters), ROOMY)).toBe(false);
     const corner = { cols: 2, rows: 2, cells: [0, 0, 0, 1] };
     expect(compartmentsBakeIntoShell(bin(corner), ROOMY)).toBe(false);
+  });
+});
+
+const offset = (
+  compartmentA: number,
+  compartmentB: number,
+  offsetStart: number,
+  offsetEnd: number
+): DividerOverride => ({ compartmentA, compartmentB, offsetStart, offsetEnd });
+
+describe('cavityCorners', () => {
+  type Point = [number, number];
+  const corners = (params: BinParams, id: number) => {
+    const found = cavityCorners(
+      params,
+      ROOMY.innerW,
+      ROOMY.innerD,
+      id,
+      buildOverrideLookup(params.compartments.dividerOverrides)
+    );
+    if (!found) throw new Error(`no compartment ${id}`);
+    return found;
+  };
+  const distance = ([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number =>
+    Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay);
+
+  it('leaves a divider as thick as set, square to it, whatever the angles that meet', () => {
+    const quarters = bin({
+      cols: 2,
+      rows: 2,
+      cells: [0, 1, 2, 3],
+      dividerOverrides: [
+        offset(0, 1, -9, 5),
+        offset(2, 3, 5, -4),
+        offset(0, 2, 6, -2),
+        offset(1, 3, -2, 8),
+      ],
+    });
+    const [a, b, c, d] = [0, 1, 2, 3].map((id) => corners(quarters, id));
+    for (const [point, from, to] of [
+      [b.bl, a.br, a.tr],
+      [b.tl, a.br, a.tr],
+      [d.bl, c.br, c.tr],
+      [d.tl, c.br, c.tr],
+      [c.bl, a.tl, a.tr],
+      [c.br, a.tl, a.tr],
+      [d.bl, b.tl, b.tr],
+      [d.br, b.tl, b.tr],
+    ]) {
+      expect(distance(point, from, to)).toBeCloseTo(1.2, 9);
+    }
+  });
+
+  it('puts the divider on the line between its two offsets', () => {
+    const halves = bin({ cols: 2, cells: [0, 1], dividerOverrides: [offset(0, 1, -9, 5)] });
+    const [a, b] = [corners(halves, 0), corners(halves, 1)];
+    expect((a.br[0] + b.bl[0]) / 2).toBeCloseTo(-9, 9);
+    expect((a.tr[0] + b.tl[0]) / 2).toBeCloseTo(5, 9);
+    expect([a.bl, a.tl, b.br, b.tr]).toEqual([
+      [-20, -20],
+      [-20, 20],
+      [20, -20],
+      [20, 20],
+    ]);
   });
 });
 

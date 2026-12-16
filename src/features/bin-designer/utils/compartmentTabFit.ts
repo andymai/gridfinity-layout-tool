@@ -8,8 +8,12 @@
  * plate ships with no socket to click into.
  */
 
-import type { CompartmentConfig } from '../types';
-import { getCompartmentBounds, isRectangularCompartment } from '@/shared/utils/compartmentGrid';
+import type { CompartmentConfig, DividerOverride } from '../types';
+import {
+  crossingHalfSpan,
+  getCompartmentBounds,
+  isRectangularCompartment,
+} from '@/shared/utils/compartmentGrid';
 
 /** Which wall of a row a label tab hangs from. */
 export type TabAnchorSide = 'back' | 'front';
@@ -43,16 +47,20 @@ export interface CompartmentTabSpan {
  * side ('right'/'top') the most-negative. Taking the extreme is deliberate —
  * a tilted wall has two different endpoint offsets, and the compartment's
  * usable extent is bounded by whichever end intrudes furthest.
+ *
+ * Given `cellAlongMm`, the size of a cell along the edge, it also counts how
+ * much further than half its thickness an angled divider reaches.
  */
 export function dividerShift(
   config: CompartmentConfig,
   compartmentId: number,
   bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number },
-  side: 'left' | 'right' | 'bottom' | 'top'
+  side: 'left' | 'right' | 'bottom' | 'top',
+  cellAlongMm?: number
 ): number {
   const overrides = config.dividerOverrides;
   if (!overrides || overrides.length === 0) return 0;
-  const { cols, rows, cells } = config;
+  const { cols, rows, cells, thickness } = config;
   const isX = side === 'left' || side === 'right';
   const isNear = side === 'left' || side === 'bottom';
 
@@ -69,9 +77,18 @@ export function dividerShift(
   const spanStart = isX ? bounds.minRow : bounds.minCol;
   const spanEnd = isX ? bounds.maxRow : bounds.maxCol;
 
-  let shift = isNear ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  const neighbors: number[] = [];
   for (let i = spanStart; i <= spanEnd; i++) {
-    const neighborId = isX ? cells[i * cols + neighborIndex] : cells[neighborIndex * cols + i];
+    neighbors.push(isX ? cells[i * cols + neighborIndex] : cells[neighborIndex * cols + i]);
+  }
+  const reachOf = (neighborId: number, { offsetStart, offsetEnd }: DividerOverride): number => {
+    if (cellAlongMm === undefined) return 0;
+    const length = neighbors.filter((id) => id === neighborId).length * cellAlongMm;
+    return crossingHalfSpan(thickness, length, offsetEnd - offsetStart) - thickness / 2;
+  };
+
+  let shift = isNear ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  for (const neighborId of neighbors) {
     if (neighborId === compartmentId) continue;
     const a = Math.min(compartmentId, neighborId);
     const b = Math.max(compartmentId, neighborId);
@@ -79,8 +96,8 @@ export function dividerShift(
     // A bordering row/column with no override pins the boundary to its grid line.
     const stepShift = ov
       ? isNear
-        ? Math.max(ov.offsetStart, ov.offsetEnd)
-        : Math.min(ov.offsetStart, ov.offsetEnd)
+        ? Math.max(ov.offsetStart, ov.offsetEnd) + reachOf(neighborId, ov)
+        : Math.min(ov.offsetStart, ov.offsetEnd) - reachOf(neighborId, ov)
       : 0;
     shift = isNear ? Math.max(shift, stepShift) : Math.min(shift, stepShift);
   }

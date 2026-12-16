@@ -25,6 +25,16 @@ export function dividersFit(
   return fits(innerW, cols) && fits(innerD, rows);
 }
 
+/**
+ * Half of what a divider of `thickness` takes up along a grid line that it
+ * crosses, when it drifts `drift` sideways over a run of `length`. An angled
+ * divider takes up more than its thickness there.
+ */
+export function crossingHalfSpan(thickness: number, length: number, drift: number): number {
+  if (length <= 0) return thickness / 2;
+  return (thickness / 2) * Math.hypot(1, drift / length);
+}
+
 /** Get all unique compartment IDs in the grid */
 export function getCompartmentIds(config: CompartmentConfig): number[] {
   return [...new Set(config.cells)].sort((a, b) => a - b);

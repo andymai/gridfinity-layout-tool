@@ -92,6 +92,8 @@ describe('print estimate against the exported solid', () => {
   const magnets = { style: 'magnet' } as const;
   const both = { style: 'magnet_and_screw' } as const;
   const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -15, offsetEnd: 15 };
+  const level = { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0 };
+  const angled = { ...level, offsetStart: -30, offsetEnd: 30 };
   it.each<[string, BinParams]>([
     ['a standard base', on({})],
     ['half sockets', on({ halfSockets: true })],
@@ -119,6 +121,19 @@ describe('print estimate against the exported solid', () => {
     ['a spacer', on({ lightweight: true, spacer: true })],
     ['dividers', on({}, grid(4, 4, { thickness: 3 }))],
     ['dividers shorter than the bin', on({}, grid(2, 2, { dividerHeight: 10 }))],
+    ['an angled divider', on({}, grid(2, 1, { thickness: 4, dividerOverrides: [angled] }))],
+    [
+      'an angled divider shorter than the bin',
+      on({}, grid(2, 1, { thickness: 4, dividerHeight: 15, dividerOverrides: [angled] })),
+    ],
+    [
+      'a divider that leans',
+      on({}, grid(2, 1, { thickness: 4, dividerOverrides: [{ ...level, rakeDeg: 35 }] })),
+    ],
+    [
+      'an angled divider that leans',
+      on({}, grid(2, 1, { thickness: 4, dividerOverrides: [{ ...angled, rakeDeg: 20 }] })),
+    ],
     ['dividers across lightweight feet', on({ lightweight: true }, grid(3, 3))],
     [
       'dividers across lightweight half feet',

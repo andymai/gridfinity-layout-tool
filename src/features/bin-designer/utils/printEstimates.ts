@@ -470,14 +470,15 @@ function computeDividerVolume(
     const standing = (x0: number, x1: number, y0: number, y1: number): number =>
       Math.max(0, Math.min(x1, innerW / 2 - right) - Math.max(x0, left - innerW / 2)) *
       Math.max(0, Math.min(y1, innerD / 2 - back) - Math.max(y0, front - innerD / 2));
-    const runs = segments.reduce(
-      (sum, { axis, at, from, to }) =>
+    const runs = segments.reduce((sum, { axis, at, from, to, stretch }) => {
+      const reach = half * stretch;
+      return (
         sum +
         (axis === 'x'
-          ? standing(from, to, at - half, at + half)
-          : standing(at - half, at + half, from, to)),
-      0
-    );
+          ? standing(from, to, at - reach, at + reach)
+          : standing(at - reach, at + reach, from, to))
+      );
+    }, 0);
     const twice = crossings.reduce(
       (sum, { x, y, share }) => sum + share * standing(x - half, x + half, y - half, y + half),
       0

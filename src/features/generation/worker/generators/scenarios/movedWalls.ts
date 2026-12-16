@@ -66,4 +66,31 @@ export const movedWalls = [
       expect(solidAt(result, params, 2, 3)).toBe(false);
     },
   }),
+  defineScenario('movedWalls', 'an angled wall is as thick as set, square to the wall', {
+    params: {
+      compartments: {
+        cols: 2,
+        rows: 1,
+        cells: [0, 1],
+        thickness: 1.2,
+        dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -30, offsetEnd: 30 }],
+      },
+    },
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      const slope = 60 / deriveDimensions(params, true).innerD;
+      const cos = 1 / Math.hypot(1, slope);
+      const across = (along: number, distance: number): boolean =>
+        solidAt(result, params, slope * along + distance * cos, along - distance * slope * cos);
+      for (const along of [-20, 1, 20]) {
+        expect([-0.65, -0.55, 0.55, 0.65].map((d) => across(along, d))).toEqual([
+          false,
+          true,
+          true,
+          false,
+        ]);
+      }
+    },
+  }),
 ];

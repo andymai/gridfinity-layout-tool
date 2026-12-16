@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compartmentCavity,
+  compartmentCavityExact,
   minUniformCavity,
   solveCountForMinCavity,
   compartmentAt,
@@ -91,6 +92,31 @@ describe('compartmentCavity', () => {
     // right interior edge only: 2*38.5 - 0.6 = 76.4.
     expect(cavity?.width).toBeCloseTo(76.4, 6);
     expect(cavity?.depth).toBeCloseTo(80, 6);
+  });
+});
+
+describe('compartmentCavityExact', () => {
+  it('gives the opening between angled dividers of the thickness that the part gets', () => {
+    const moved = (a: number, b: number, offsetStart: number, offsetEnd: number) => ({
+      compartmentA: a,
+      compartmentB: b,
+      offsetStart,
+      offsetEnd,
+    });
+    const across: CompartmentConfig = {
+      ...createUniformGrid(3, 1, 3),
+      dividerOverrides: [moved(0, 1, -5, 10), moved(1, 2, 5, -10)],
+    };
+    const along: CompartmentConfig = {
+      ...createUniformGrid(1, 3, 3),
+      dividerOverrides: across.dividerOverrides,
+    };
+    const wider = (3 / 2) * Math.hypot(1, 15 / 40);
+    const opening = 30 - 10 - 10 - 2 * wider;
+    expect(compartmentCavityExact(across, 1, 90, 40)?.width).toBeCloseTo(opening, 9);
+    expect(compartmentCavityExact(along, 1, 40, 90)?.depth).toBeCloseTo(opening, 9);
+    expect(compartmentCavityExact(across, 0, 90, 40)?.width).toBeCloseTo(30 - 5 - wider, 9);
+    expect(compartmentCavityExact(across, 1, 90, 40)?.depth).toBe(40);
   });
 });
 

@@ -8,7 +8,7 @@ import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, hasDividerLean, overrideKey } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from './cellMask';
-import { dividersFit, getCompartmentBounds } from './compartmentGrid';
+import { crossingHalfSpan, dividersFit, getCompartmentBounds } from './compartmentGrid';
 import { isSlottedBody } from './slotFreeWalls';
 
 const { BOX_CORNER_RADIUS } = GRIDFINITY_SPEC;
@@ -133,12 +133,23 @@ export function compartmentCavitiesAreViable(
   return true;
 }
 
+/** One side of a cavity as a line across its grid axis: `across = at + slope * along`. */
+interface CavitySide {
+  readonly at: number;
+  readonly slope: number;
+}
+
+function crossing(column: CavitySide, row: CavitySide): [number, number] {
+  const x = (column.at + column.slope * row.at) / (1 - column.slope * row.slope);
+  return [x, row.at + row.slope * x];
+}
+
 /**
  * Cavity corners with shared-edge overrides applied. Sign convention
  * mirrors `buildTiltedWallSegment`: `offsetStart` shifts the lower-
- * coordinate endpoint, `offsetEnd` the higher-coordinate one. Both
- * compartments either side of a divider apply the same offsets so the
- * centerline displaces consistently and each side keeps its `half` inset.
+ * coordinate endpoint, `offsetEnd` the higher-coordinate one. Each side keeps
+ * half the thickness square to its divider, as a wall built on its own does:
+ * the same inset along the grid would thin an angled divider by its cosine.
  */
 export function cavityCorners(
   params: BinParams,
@@ -153,57 +164,48 @@ export function cavityCorners(
   const { minCol, maxCol, minRow, maxRow } = bounds;
   const cellW = innerW / cols;
   const cellD = innerD / rows;
-  const half = thickness / 2;
-  const xMin = -innerW / 2 + minCol * cellW + (minCol > 0 ? half : 0);
-  const xMax = -innerW / 2 + (maxCol + 1) * cellW - (maxCol < cols - 1 ? half : 0);
-  const yMin = -innerD / 2 + minRow * cellD + (minRow > 0 ? half : 0);
-  const yMax = -innerD / 2 + (maxRow + 1) * cellD - (maxRow < rows - 1 ? half : 0);
-  const bl: [number, number] = [xMin, yMin];
-  const br: [number, number] = [xMax, yMin];
-  const tr: [number, number] = [xMax, yMax];
-  const tl: [number, number] = [xMin, yMax];
-  // A corner is on the bin perimeter when both of its edges are exterior.
-  // Override displacement only touches interior edges, so exterior corners
-  // are never shifted (safe to round).
-  const left = minCol === 0;
-  const right = maxCol === cols - 1;
-  const front = minRow === 0;
-  const back = maxRow === rows - 1;
-  const exterior = {
-    bl: left && front,
-    br: right && front,
-    tr: right && back,
-    tl: left && back,
+  const x0 = -innerW / 2 + minCol * cellW;
+  const x1 = -innerW / 2 + (maxCol + 1) * cellW;
+  const y0 = -innerD / 2 + minRow * cellD;
+  const y1 = -innerD / 2 + (maxRow + 1) * cellD;
+  const onLeft = minCol === 0;
+  const onRight = maxCol === cols - 1;
+  const onFront = minRow === 0;
+  const onBack = maxRow === rows - 1;
+
+  /** `inward` is the direction across the line that leads into this cavity. */
+  const divider = (
+    line: number,
+    [start, end]: readonly [number, number],
+    neighbor: number,
+    inward: 1 | -1
+  ): CavitySide => {
+    const ov = lookup.get(overrideKey(id, neighbor));
+    const offset = ov?.offsetStart ?? 0;
+    const drift = (ov?.offsetEnd ?? 0) - offset;
+    const slope = drift / (end - start);
+    const inset = crossingHalfSpan(thickness, end - start, drift);
+    return { at: line + offset - slope * start + inward * inset, slope };
   };
-  if (maxCol < cols - 1) {
-    const ov = lookup.get(overrideKey(id, cells[minRow * cols + (maxCol + 1)]));
-    if (ov) {
-      br[0] += ov.offsetStart;
-      tr[0] += ov.offsetEnd;
-    }
-  }
-  if (minCol > 0) {
-    const ov = lookup.get(overrideKey(id, cells[minRow * cols + (minCol - 1)]));
-    if (ov) {
-      bl[0] += ov.offsetStart;
-      tl[0] += ov.offsetEnd;
-    }
-  }
-  if (maxRow < rows - 1) {
-    const ov = lookup.get(overrideKey(id, cells[(maxRow + 1) * cols + minCol]));
-    if (ov) {
-      tl[1] += ov.offsetStart;
-      tr[1] += ov.offsetEnd;
-    }
-  }
-  if (minRow > 0) {
-    const ov = lookup.get(overrideKey(id, cells[(minRow - 1) * cols + minCol]));
-    if (ov) {
-      bl[1] += ov.offsetStart;
-      br[1] += ov.offsetEnd;
-    }
-  }
-  return { bl, br, tr, tl, exterior };
+  const wall = (at: number): CavitySide => ({ at, slope: 0 });
+
+  const left = onLeft ? wall(x0) : divider(x0, [y0, y1], cells[minRow * cols + minCol - 1], 1);
+  const right = onRight ? wall(x1) : divider(x1, [y0, y1], cells[minRow * cols + maxCol + 1], -1);
+  const front = onFront ? wall(y0) : divider(y0, [x0, x1], cells[(minRow - 1) * cols + minCol], 1);
+  const back = onBack ? wall(y1) : divider(y1, [x0, x1], cells[(maxRow + 1) * cols + minCol], -1);
+
+  return {
+    bl: crossing(left, front),
+    br: crossing(right, front),
+    tr: crossing(right, back),
+    tl: crossing(left, back),
+    exterior: {
+      bl: onLeft && onFront,
+      br: onRight && onFront,
+      tr: onRight && onBack,
+      tl: onLeft && onBack,
+    },
+  };
 }
 
 /** Whether any cavity corner sits on the bin perimeter (and so gets rounded). */
@@ -276,6 +278,11 @@ export function compartmentCavitiesAreViableWithOverrides(
     const corners = cavityCorners(params, innerW, innerD, id, lookup);
     if (!corners) continue;
     const { bl, br, tr, tl } = corners;
+    // Two dividers that run nearly parallel cross far outside the bin, or nowhere.
+    const inside = [bl, br, tr, tl].every(
+      ([x, y]) => Math.abs(x) <= innerW / 2 + 1e-6 && Math.abs(y) <= innerD / 2 + 1e-6
+    );
+    if (!inside) return false;
     if (Math.min(br[0], tr[0]) - Math.max(bl[0], tl[0]) < minDim) return false;
     if (Math.min(tl[1], tr[1]) - Math.max(bl[1], br[1]) < minDim) return false;
   }

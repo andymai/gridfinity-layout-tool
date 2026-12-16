@@ -151,12 +151,16 @@ export function compartmentCavityExact(
   const hasBottom = base.minRow > 0;
   const hasTop = base.maxRow < rows - 1;
 
+  const cellW = innerW / cols;
+  const cellD = innerD / rows;
   // Sign handling mirrors `compartmentTabXSpan`: a near edge moves WITH the
   // shift, a far edge moves against it.
-  const xMin = base.xMin + (hasLeft ? dividerShift(config, compartmentId, bounds, 'left') : 0);
-  const xMax = base.xMax + (hasRight ? dividerShift(config, compartmentId, bounds, 'right') : 0);
-  const yMin = base.yMin + (hasBottom ? dividerShift(config, compartmentId, bounds, 'bottom') : 0);
-  const yMax = base.yMax + (hasTop ? dividerShift(config, compartmentId, bounds, 'top') : 0);
+  const shift = (side: 'left' | 'right' | 'bottom' | 'top', cellAlongMm: number): number =>
+    dividerShift(config, compartmentId, bounds, side, cellAlongMm);
+  const xMin = base.xMin + (hasLeft ? shift('left', cellD) : 0);
+  const xMax = base.xMax + (hasRight ? shift('right', cellD) : 0);
+  const yMin = base.yMin + (hasBottom ? shift('bottom', cellW) : 0);
+  const yMax = base.yMax + (hasTop ? shift('top', cellW) : 0);
 
   return {
     ...base,

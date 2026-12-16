@@ -9,6 +9,7 @@ import {
   isKumikoPattern,
 } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -230,7 +231,7 @@ function dividerPatternReduction(
     (params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params));
   if (bandHeight <= 0) return 0;
 
-  const length = totalDividerLength(params, innerW, innerD);
+  const length = patternedDividerLength(params, innerW, innerD);
   if (length <= 0) return 0;
 
   return length * bandHeight * coverageFraction * params.compartments.thickness;
@@ -316,13 +317,16 @@ export function effectiveDividerHeight(params: BinParams): number {
   return resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight);
 }
 
-/** One cell's length of a divider, in mm from the interior's centre. */
+/** One run of a divider between two compartments, in mm from the interior's centre. */
 interface DividerSegment {
   readonly axis: 'x' | 'y';
-  /** Where it crosses the other axis. */
+  /** Where its middle crosses the other axis. */
   readonly at: number;
   readonly from: number;
   readonly to: number;
+  readonly leans: boolean;
+  /** What its angle and its lean multiply its level section by, at the same thickness. */
+  readonly stretch: number;
 }
 
 export function dividerSegments(
@@ -330,28 +334,61 @@ export function dividerSegments(
   innerW: number,
   innerD: number
 ): readonly DividerSegment[] {
-  const { cols, rows, cells } = params.compartments;
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
+  const { cols, rows, cells, dividerOverrides } = params.compartments;
+  const overrides = buildOverrideLookup(dividerOverrides);
+  const alongLine = (
+    axis: DividerSegment['axis'],
+    line: number,
+    cellMm: number,
+    count: number,
+    pairAt: (index: number) => readonly [number, number]
+  ): DividerSegment[] =>
+    findPairAwareRuns(count, (index) => {
+      const [a, b] = pairAt(index);
+      return a === b ? null : overrideKey(a, b);
+    }).map(({ start, end, pairKey }) => {
+      const { offsetStart = 0, offsetEnd = 0, rakeDeg = 0 } = overrides.get(pairKey) ?? {};
+      const length = (end - start) * cellMm;
+      const from = (start - count / 2) * cellMm;
+      return {
+        axis,
+        at: line + (offsetStart + offsetEnd) / 2,
+        from,
+        to: from + length,
+        leans: rakeDeg !== 0,
+        stretch: Math.hypot(
+          1,
+          (offsetEnd - offsetStart) / length,
+          Math.tan((rakeDeg * Math.PI) / 180)
+        ),
+      };
+    });
+
   const segments: DividerSegment[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const id = cells[row * cols + col];
-      const x = col * cellW - innerW / 2;
-      const y = row * cellD - innerD / 2;
-      if (col > 0 && cells[row * cols + col - 1] !== id) {
-        segments.push({ axis: 'y', at: x, from: y, to: y + cellD });
-      }
-      if (row > 0 && cells[(row - 1) * cols + col] !== id) {
-        segments.push({ axis: 'x', at: y, from: x, to: x + cellW });
-      }
-    }
+  for (let col = 1; col < cols; col++) {
+    segments.push(
+      ...alongLine('y', (col / cols - 0.5) * innerW, innerD / rows, rows, (row) => [
+        cells[row * cols + col - 1],
+        cells[row * cols + col],
+      ])
+    );
+  }
+  for (let row = 1; row < rows; row++) {
+    segments.push(
+      ...alongLine('x', (row / rows - 0.5) * innerD, innerW / cols, cols, (col) => [
+        cells[(row - 1) * cols + col],
+        cells[row * cols + col],
+      ])
+    );
   }
   return segments;
 }
 
-export function totalDividerLength(params: BinParams, innerW: number, innerD: number): number {
-  return dividerSegments(params, innerW, innerD).reduce((sum, s) => sum + s.to - s.from, 0);
+/** The length of the dividers that the worker cuts a pattern into: it leaves a leaning one whole. */
+export function patternedDividerLength(params: BinParams, innerW: number, innerD: number): number {
+  return dividerSegments(params, innerW, innerD)
+    .filter(({ leans }) => !leans)
+    .reduce((sum, { from, to, stretch }) => sum + (to - from) * stretch, 0);
 }
 
 interface DividerCrossing {
