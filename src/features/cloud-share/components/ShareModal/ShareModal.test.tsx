@@ -198,8 +198,7 @@ describe('ShareModal', () => {
     });
 
     it('displays layout summary', () => {
-      // i18n: '{grid} grid · {bins} bins · {layers} layers'
-      expect(screen.getByText('10×8 grid · 1 bins · 1 layers')).toBeInTheDocument();
+      expect(screen.getByText('10×8 grid · 1 bin · 1 layer')).toBeInTheDocument();
     });
 
     it('downloads file when Download button clicked', async () => {

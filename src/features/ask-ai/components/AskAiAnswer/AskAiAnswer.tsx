@@ -16,6 +16,7 @@ import { AskAiGlyph } from '../AskAiGlyph';
 import { AskAiPlanCard } from '../AskAiPlanCard';
 import { AskAiReplies } from '../AskAiReplies';
 import { AskAiRequestCard } from '../AskAiRequestCard';
+import { useAskAiDecisions } from '../../store/askAiDecisions';
 
 export interface AskAiAnswerProps {
   readonly exchange: Exchange;
@@ -105,6 +106,14 @@ export function AskAiAnswer({
   const [copied, setCopied] = useState(false);
   const [asksWhy, setAsksWhy] = useState(false);
   const live = isLive(exchange);
+  const { request } = exchange;
+  // Apply records its row before its result waits for the build, so the row and its Undo take the card's place then.
+  const decided = useAskAiDecisions(
+    (s) =>
+      request?.state === 'sending' &&
+      request.calls.some((call) => Object.hasOwn(s.decisions, call.id))
+  );
+  const card = decided ? null : request;
   const links = showMe ? { showMe, onShowMe } : undefined;
   const waiting = exchange.steps.filter((step) => step.state === 'waiting');
   const mode = modeOf(exchange.page);
@@ -267,9 +276,9 @@ export function AskAiAnswer({
         </ol>
       )}
 
-      {exchange.request && (
+      {card && (
         <AskAiRequestCard
-          request={exchange.request}
+          request={card}
           onAnswer={onAnswer}
           toolMode={toolMode}
           loadingText={waiting.length === 1 ? stepText(waiting[0], t) : undefined}
@@ -277,7 +286,7 @@ export function AskAiAnswer({
         />
       )}
       {/* While a card asks, it is the live answer; the row it leaves comes after. */}
-      {!exchange.request &&
+      {!card &&
         exchange.steps
           .filter((step) => step.kind === 'change')
           .map((step) => (

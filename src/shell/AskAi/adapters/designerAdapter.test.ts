@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
+import { markWritten } from './appliedBuild';
 import { checkDesignFindings } from './designCheck';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 
@@ -337,6 +341,76 @@ describe('the design preview', () => {
     await designerAdapter.prepareChange?.({ id: 'x', name: 'other', input: {} });
     expect(controller.started).toBe(0);
   });
+});
+
+describe('the build after an Apply', () => {
+  const call = (id: string) => ({
+    id,
+    kind: 'change' as const,
+    title: 'Taller',
+    preview: null,
+    data: null,
+    unavailable: false,
+  });
+  const live = new AbortController().signal;
+
+  it('waits for the build of a call that the designer applied, and for nothing else', async () => {
+    markWritten('applied');
+    // No designer builds in this test, so the wait ends at once without a result.
+    await expect(designerAdapter.appliedBuild?.(call('applied'), live)).resolves.toMatchObject({
+      state: 'unknown',
+    });
+    await expect(designerAdapter.appliedBuild?.(call('never'), live)).resolves.toBeUndefined();
+  });
+
+  const pocket = {
+    id: 'p1',
+    shape: 'rectangle' as const,
+    x: 2,
+    y: 2,
+    width: 20,
+    depth: 10,
+    cutDepth: 5,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  };
+
+  it.each([
+    ['design', 'propose_design_changes', { target: 'open', set: [{ path: 'width', value: 3 }] }],
+    ['pocket', 'propose_cutout_changes', { set: [{ path: 'p1.x', value: 4 }] }],
+  ])(
+    'gives the chat the build of a %s Apply that went through the adapter',
+    async (_kind, name, change) => {
+      const { params } = useDesignerStore.getState();
+      useDesignerStore.setState({ currentDesignId: 'd1', itemKind: 'bin' });
+      useDesignerStore
+        .getState()
+        .setParams({ style: 'solid', base: { ...params.base, solid: true }, cutouts: [pocket] });
+      const card = await designerAdapter.prepareChange?.({
+        id: `through-${name}`,
+        name,
+        input: { summary: 'Wider', ...change },
+      });
+      if (card === undefined || card === null) throw new Error('not prepared');
+      await expect(
+        designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+      ).resolves.toMatchObject({ outcome: 'applied' });
+      const unhost = hostBuilds();
+      try {
+        const { generation } = useDesignerStore.getState();
+        useDesignerStore.setState({
+          generation: { ...generation, status: 'complete', builtEpoch: generation.epoch },
+        });
+        await expect(designerAdapter.appliedBuild?.(card, live)).resolves.toMatchObject({
+          state: 'built',
+        });
+      } finally {
+        unhost();
+      }
+    }
+  );
 });
 
 describe('the wait for the designer to hold its design', () => {

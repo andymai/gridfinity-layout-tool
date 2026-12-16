@@ -25,6 +25,19 @@ describe('MobilePrintList', () => {
     render(<MobilePrintList />);
   });
 
+  it('counts one bin and one piece in the singular', () => {
+    const { layout } = useLayoutStore.getState();
+    const bin = createTestBin({
+      layerId: layout.layers[0].id,
+      category: layout.categories[0].id,
+    });
+    useLayoutStore.setState({ layout: { ...layout, bins: [bin] } });
+
+    render(<MobilePrintList />);
+
+    expect(screen.getByText('1 bin · 1 piece')).toBeInTheDocument();
+  });
+
   it('marks a bin whose design prints it in one piece past the bed, with no piece count', () => {
     const id = designId('long');
     upsertRegistryEntry({

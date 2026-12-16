@@ -8,6 +8,7 @@ import type {
   PlateSplit,
 } from '@/agent/contract';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
+import type { AppliedBuild } from '@/agent/contract/designScreen';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { Result, StorageError, Unit } from '@/core/result';
@@ -90,6 +91,11 @@ export interface AskAiAdapter {
   prepareChange?(call: BrowserCall): Promise<PreparedCall | null>;
   /** Applies a change of the tool's own kind that the reader approved, as the data for the model. */
   applyChange?(call: PreparedCall, mutations: Mutations): Promise<unknown>;
+  /**
+   * Waits for the tool's build of a change that it applied, for the result that
+   * goes to the model. The signal ends the wait early.
+   */
+  appliedBuild?(call: PreparedCall, signal: AbortSignal): Promise<AppliedBuild | undefined>;
 }
 
 /** How the preview of a waiting change builds in its tool. */

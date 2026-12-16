@@ -12,12 +12,13 @@ import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import {
   CAMERA_FOV,
-  calculateBinCenter,
-  calculateIdealDistance,
   framingCenter,
   framingDistance,
 } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
-import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
+import {
+  binFramingBox,
+  previewFramingBox,
+} from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 
 function bin(width: number, depth: number, height: number): BinParams {
   return { ...DEFAULT_BIN_PARAMS, width, depth, height };
@@ -57,20 +58,11 @@ function lidCornersAt(params: BinParams, angleDeg: number): Vector3[] {
 }
 
 describe('previewFramingBox', () => {
-  it('frames a design without a hinged lid as before', () => {
+  it('frames a design without a hinged lid on the bin alone', () => {
     const plain = bin(2, 2, 3);
     for (const params of [plain, withLid(plain, 'clickRails')]) {
       expect(planHingeLid(params).geometry).toBeNull();
-      const box = previewFramingBox(params);
-      expect(framingDistance(box, CAMERA_FOV)).toBeCloseTo(
-        calculateIdealDistance(2, 2, 3, CAMERA_FOV, 42, 7),
-        9
-      );
-      const target = framingCenter(box);
-      const before = calculateBinCenter(2, 2, 3, 7);
-      expect(target.x).toBeCloseTo(before.x, 9);
-      expect(target.y).toBeCloseTo(before.y, 9);
-      expect(target.z).toBeCloseTo(before.z, 9);
+      expect(previewFramingBox(params)).toEqual(binFramingBox(2, 2, 3, 42, 7));
     }
   });
 

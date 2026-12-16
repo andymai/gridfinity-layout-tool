@@ -7,7 +7,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import type { CameraPreset, Projection } from '../preview';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
 import {
   canvasView,

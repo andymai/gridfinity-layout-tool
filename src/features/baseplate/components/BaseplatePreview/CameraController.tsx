@@ -7,13 +7,13 @@ import type { RefObject } from 'react';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import {
-  CAMERA_PRESETS,
-  easeOutCubic,
   calculateIdealDistance,
   calculateStackIdealDistance,
   calculateMaxOrbitDistance,
   calculateFarPlane,
 } from './cameraUtils';
+import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
+import { easeOutCubic } from '@/shared/utils/easing';
 
 function setCameraFar(camera: THREE.Camera, far: number): void {
   if (!(camera instanceof PerspectiveCamera)) return;

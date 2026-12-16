@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskCommand, OnScreen } from '@/agent/contract';
-import { createSession } from './session';
+import { createSession, isWorking } from './session';
 import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
 
 const KEY = 'test:ask-ai';
@@ -1545,6 +1545,33 @@ describe('the app door', () => {
         { callId: 'toolu_c', status: 'shared', data: { outcome: 'applied', from: { set: 1 } } },
       ],
     });
+  });
+
+  it('gives Apply a signal that Stop aborts, so a wait for its data ends', async () => {
+    let signal: AbortSignal | undefined;
+    const apply = vi.fn(
+      (_call: PreparedCall, given: AbortSignal) =>
+        new Promise((resolve) => {
+          signal = given;
+          given.addEventListener('abort', () => resolve({ outcome: 'applied', added: {} }));
+        })
+    );
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ door: 'app', apply });
+    fetchMock.mockResolvedValueOnce(proposal());
+    await session.ask('Add a bin', 'app/layout');
+    await asking();
+    const current = state.exchanges[0];
+    const answered = current ? session.answerRequest(current, { changes: true }) : undefined;
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    expect(signal?.aborted).toBe(false);
+    // The panel shows Stop while the answer runs in the browser.
+    expect(state.exchanges[0] && isWorking(state.exchanges[0])).toBe(true);
+    session.stop();
+    await answered;
+    expect(signal?.aborted).toBe(true);
+    // The change applied, so the stopped answer keeps its result for Retry.
+    expect(state.exchanges[0]?.notice).toBe('appliedRetry');
   });
 
   describe('a change that applied before its answer failed', () => {

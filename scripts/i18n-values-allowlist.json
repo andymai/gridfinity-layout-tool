@@ -2,6 +2,7 @@
   "maxShortValueLength": 3,
   "keys": [
     "binDesigner.addToLayout.inLayout",
+    "mobile.printList.summary",
     "inspector.contents.notePlaceholder",
     "printBedInput.printerLabel",
     "binDesigner.cutouts.library.size",
@@ -300,8 +301,6 @@
     "print.position",
     "print.showDate",
     "print.sort.field.position",
-    "print.summary.filamentLabel",
-    "print.summary.total",
     "rightPanel.filamentAbbrev",
     "rightPanel.inspector",
     "rightPanel.inspectorTab",

@@ -50,7 +50,7 @@ describe('StorageTab', () => {
 
   it('shows layout count with progress bar', () => {
     render(<StorageTab />);
-    expect(screen.getByText('settings.storage.layoutCount')).toBeInTheDocument();
+    expect(screen.getByText('settings.storage.layoutCount_other')).toBeInTheDocument();
     const bar = screen.getAllByRole('progressbar')[0];
     expect(bar).toHaveAttribute('aria-valuenow', '1');
   });

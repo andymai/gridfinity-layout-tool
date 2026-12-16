@@ -12,7 +12,8 @@ vi.mock('@react-three/fiber', () => ({
   },
 }));
 
-import { CameraController, CAMERA_FOV, calculateIdealDistance } from './previewCanvasCamera';
+import { CameraController, CAMERA_FOV, framingDistance } from './previewCanvasCamera';
+import { binFramingBox } from './previewFraming';
 
 function controls(): OrbitControlsType {
   return { target: new Vector3(), update: vi.fn(), object: camera } as unknown as OrbitControlsType;
@@ -46,7 +47,7 @@ function renderController(
 }
 
 describe('CameraController', () => {
-  const framed = calculateIdealDistance(2, 2, 3, CAMERA_FOV, 42, 7);
+  const framed = framingDistance(binFramingBox(2, 2, 3, 42, 7), CAMERA_FOV);
 
   it('centres a fresh canvas on the bin', () => {
     const orbit = controls();

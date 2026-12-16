@@ -4,9 +4,9 @@
  * store's `updateEnvelope` / `updateStructure` actions.
  */
 import { useShallow } from 'zustand/react/shallow';
-import { Button, Stepper } from '@/design-system';
+import { Button } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
-import { clamp } from '@/shared/utils/math';
+import { ClampedStepperField } from '../shared';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
@@ -18,34 +18,6 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import type { GridfinityItem } from '@/shared/types/item';
 
 type RackExportFormat = 'stl' | 'step';
-
-interface FieldProps {
-  readonly label: string;
-  readonly value: number;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  readonly onChange: (value: number) => void;
-}
-
-function NumberField({ label, value, min, max, step, onChange }: FieldProps) {
-  return (
-    <div>
-      <span className="mb-1 block text-xs text-content-tertiary">{label}</span>
-      <Stepper
-        value={value}
-        onChange={(v) => onChange(clamp(v, min, max))}
-        onStep={(delta) => onChange(clamp(value + delta * step, min, max))}
-        min={min}
-        max={max}
-        step={step}
-        size="md"
-        fullWidth
-        aria-label={label}
-      />
-    </div>
-  );
-}
 
 export function ToolRackParameterPanel() {
   const t = useTranslation();
@@ -98,7 +70,7 @@ export function ToolRackParameterPanel() {
           <div className="divide-y divide-stroke-subtle/50">
             <PanelSection>
               <div className="grid grid-cols-2 gap-3">
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.width')}
                   value={envelope.width}
                   min={1}
@@ -106,7 +78,7 @@ export function ToolRackParameterPanel() {
                   step={1}
                   onChange={(width) => updateEnvelope({ width })}
                 />
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.depth')}
                   value={envelope.depth}
                   min={1}
@@ -118,7 +90,7 @@ export function ToolRackParameterPanel() {
             </PanelSection>
             <PanelSection>
               <div className="space-y-3">
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.finAngle')}
                   value={structure.finAngleDeg}
                   min={0}
@@ -126,7 +98,7 @@ export function ToolRackParameterPanel() {
                   step={1}
                   onChange={(finAngleDeg) => updateStructure({ finAngleDeg })}
                 />
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.finCount')}
                   value={structure.finCount ?? 6}
                   min={2}
@@ -134,7 +106,7 @@ export function ToolRackParameterPanel() {
                   step={1}
                   onChange={(finCount) => updateStructure({ finCount })}
                 />
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.finHeight')}
                   value={structure.finHeight}
                   min={4}
@@ -142,7 +114,7 @@ export function ToolRackParameterPanel() {
                   step={1}
                   onChange={(finHeight) => updateStructure({ finHeight })}
                 />
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.finThickness')}
                   value={structure.finThickness}
                   min={0.8}
@@ -150,7 +122,7 @@ export function ToolRackParameterPanel() {
                   step={0.2}
                   onChange={(finThickness) => updateStructure({ finThickness })}
                 />
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.rack.floorThickness')}
                   value={structure.floorThickness}
                   min={0.8}
@@ -172,7 +144,7 @@ export function ToolRackParameterPanel() {
               />
               {structure.backRail.enabled && (
                 <div className="mt-3">
-                  <NumberField
+                  <ClampedStepperField
                     label={t('binDesigner.rack.backRailHeight')}
                     value={structure.backRail.height}
                     min={2}

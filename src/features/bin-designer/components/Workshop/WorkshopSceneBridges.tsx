@@ -9,6 +9,8 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { partFootprint } from '@/shared/types/assemblyPlacement';
 import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import { storeToScene, type PlacedPart } from './workshopPlacement';
+import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import { easeOutCubic } from '@/shared/utils/easing';
 
 /** Screen-space rectangle in canvas-relative CSS pixels. */
 export interface MarqueeRect {
@@ -77,8 +79,6 @@ export function ScenePickBridge({
 
 const FRAME_MS = 350;
 
-const FRAME_FILL = 0.65;
-
 /**
  * Zoom-to-selection: tween the orbit target to the selection's center and
  * the camera to a distance that fits its bounding sphere, keeping the
@@ -140,8 +140,7 @@ export function FrameSelectionBridge({
     }
     flatFrameRef.current?.localToWorld(center);
 
-    const halfFovRad = (CAMERA_FOV / 2) * (Math.PI / 180);
-    const distance = (radius / Math.sin(halfFovRad)) * (1 / FRAME_FILL);
+    const distance = sphereFramingDistance(radius, CAMERA_FOV);
     const direction = camera.position.clone().sub(controls.target).normalize();
     const targetPos = direction.multiplyScalar(distance).add(center);
 
@@ -155,7 +154,7 @@ export function FrameSelectionBridge({
     if (animRef.current !== null) cancelAnimationFrame(animRef.current);
     const step = (): void => {
       const progress = Math.min((performance.now() - startTime) / FRAME_MS, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = easeOutCubic(progress);
       camera.position.lerpVectors(startPos, targetPos, eased);
       controls.target.lerpVectors(startTarget, center, eased);
       if (ortho) {

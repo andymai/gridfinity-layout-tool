@@ -1,35 +1,17 @@
 import { describe, it, expect } from 'vitest';
+import { FRAME_FILL } from '@/shared/utils/cameraPresets';
 
 const {
-  easeOutCubic,
   calculateIdealDistance,
   calculateStackIdealDistance,
   calculateMaxOrbitDistance,
   calculateFarPlane,
-  CAMERA_PRESETS,
-  FRAME_FILL,
   MAX_DISTANCE_FACTOR,
   MAX_DISTANCE_FLOOR,
   FAR_PLANE_FLOOR,
 } = await import('./cameraUtils');
 
 describe('cameraUtils', () => {
-  describe('easeOutCubic', () => {
-    it('returns 0 at t=0', () => {
-      expect(easeOutCubic(0)).toBe(0);
-    });
-
-    it('returns 1 at t=1', () => {
-      expect(easeOutCubic(1)).toBe(1);
-    });
-
-    it('returns value between 0 and 1 for mid values', () => {
-      const mid = easeOutCubic(0.5);
-      expect(mid).toBeGreaterThan(0);
-      expect(mid).toBeLessThan(1);
-    });
-  });
-
   describe('calculateIdealDistance', () => {
     it('returns a positive distance', () => {
       const distance = calculateIdealDistance(4, 4, 42, 0, 0, 0, 0, 45);
@@ -111,19 +93,6 @@ describe('cameraUtils', () => {
       );
       const halfFovRad = (fov / 2) * (Math.PI / 180);
       expect(dist * Math.sin(halfFovRad)).toBeCloseTo(boundingRadius / FRAME_FILL, 3);
-    });
-  });
-
-  describe('CAMERA_PRESETS', () => {
-    it('has all four presets', () => {
-      expect(Object.keys(CAMERA_PRESETS)).toEqual(['front', 'side', 'top', 'isometric']);
-    });
-  });
-
-  describe('FRAME_FILL', () => {
-    it('is between 0 and 1', () => {
-      expect(FRAME_FILL).toBeGreaterThan(0);
-      expect(FRAME_FILL).toBeLessThan(1);
     });
   });
 

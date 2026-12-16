@@ -366,6 +366,21 @@ describe('a design change with pockets', () => {
     expect(KNIFE_SLOT_TEXT).toContain(`${id} ${slot?.width} x ${slot?.depth} x ${slot?.cutDepth}`);
   });
 
+  it('clears an open preview only, so an applied one holds until its build lands', async () => {
+    const card = await prepared(
+      call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }])
+    );
+    previewDesignCall(card);
+    const open = useDesignPreviewStore.getState().session;
+    if (open === null) throw new Error('no preview');
+    useDesignPreviewStore.setState({ session: { ...open, phase: 'applied' } });
+    clearDesignCallPreview();
+    expect(useDesignPreviewStore.getState().session?.phase).toBe('applied');
+    useDesignPreviewStore.setState({ session: open });
+    clearDesignCallPreview();
+    expect(useDesignPreviewStore.getState().session).toBeNull();
+  });
+
   it('ends the ghosts on a clear', async () => {
     const card = await prepared(
       call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }])

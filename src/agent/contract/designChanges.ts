@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { MAX_SETTING_CHANGES, settingChange } from './baseplateChanges';
-import { changeChecks, formatChangeFindings } from './checks';
 import {
   CUTOUT_CHANGE_LIMITS,
   KNIFE_SLOT_TEXT,
@@ -8,6 +7,7 @@ import {
   cutoutChange,
 } from './cutoutChanges';
 import { DESIGN_BINS_MAX } from './designBins';
+import { designApplied, designOpened, formatDesignApplied } from './designScreen';
 
 export { MAX_SETTING_CHANGES };
 
@@ -133,7 +133,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       unlinked: count,
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
-      ...changeChecks,
+      ...designApplied,
     })
     .strict(),
   z
@@ -178,20 +178,28 @@ export function formatProposeDesignChanges(
     data.pockets === undefined
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
-  const findings = formatChangeFindings(data);
+  const opens = (it: string): string =>
+    designOpened(data.build)
+      ? `the bin designer opened ${it}`
+      : `the app asked the bin designer to open ${it}`;
   if (data.created && data.designIds !== undefined && data.designIds.length > 1) {
     const ids = data.designIds
       .map((id, index) => `design ${index + 1}: ${JSON.stringify(id)}`)
       .join(', ');
     const what = data.copy === true ? 'copies of the open design' : 'new designs';
-    return `The reader made ${data.designIds.length} ${what} (${JSON.stringify(summary)}), and the bin designer opened the first. Their ids, in the order of the call (the first design, then each design of more): ${ids}. To link placed bins to them, call propose_changes with set.design on each bin.${pockets}${findings}`;
+    const others =
+      data.build === undefined
+        ? ''
+        : ' The bin designer builds only the design that it shows, so it did not build the others.';
+    return `The reader made ${data.designIds.length} ${what} (${JSON.stringify(summary)}), and ${opens('the first')}. Their ids, in the order of the call (the first design, then each design of more): ${ids}. To link placed bins to them, call propose_changes with set.design on each bin.${pockets}${others}${formatDesignApplied(data, 'the first design')}`;
   }
+  const findings = formatDesignApplied(data);
   if (data.created) {
     const id = data.designId === undefined ? '' : `, with the id ${JSON.stringify(data.designId)}`;
     if (data.copy === true) {
-      return `The reader made a copy of the open design, with the id ${JSON.stringify(data.designId ?? '')} (${JSON.stringify(summary)}), and the bin designer opened the copy. The original design did not change, and its linked bins stay linked to it.${pockets}${findings}`;
+      return `The reader made a copy of the open design, with the id ${JSON.stringify(data.designId ?? '')} (${JSON.stringify(summary)}), and ${opens('the copy')}. The original design did not change, and its linked bins stay linked to it.${pockets}${findings}`;
     }
-    return `The reader made the new design (${JSON.stringify(summary)})${id}, and the bin designer opened it.${pockets}${findings}`;
+    return `The reader made the new design (${JSON.stringify(summary)})${id}, and ${opens('it')}.${pockets}${findings}`;
   }
   const linked =
     data.resized + data.unlinked === 0

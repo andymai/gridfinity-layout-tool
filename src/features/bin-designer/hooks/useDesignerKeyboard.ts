@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
-import type { CameraPreset } from '../components/preview';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 interface UseDesignerKeyboardOptions {
   onCameraPreset: (preset: CameraPreset) => void;

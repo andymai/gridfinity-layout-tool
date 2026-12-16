@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
 import type { AskCommand } from '@/agent/contract';
-import { isLive } from '@/agent/client/session';
+import { isWorking } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
@@ -101,7 +101,7 @@ export function AskAiPanel({
     };
   }, [mode]);
   // Stop also ends a compaction, which holds the chat until it ends.
-  const working = chat.exchanges.some(isLive) || chat.compacting;
+  const working = chat.exchanges.some(isWorking) || chat.compacting;
   const last = chat.exchanges.at(-1);
   const started = chat.exchanges.length > 0 || chat.earlier.length > 0;
   const [showEarlier, setShowEarlier] = useState(false);
@@ -333,7 +333,7 @@ export function AskAiPanel({
     ? t('askAi.announce.condensing')
     : !last
       ? ''
-      : isLive(last)
+      : isWorking(last)
         ? t('askAi.announce.answering')
         : last.notice
           ? t(`askAi.notice.${last.notice}`)
