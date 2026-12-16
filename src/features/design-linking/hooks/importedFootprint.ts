@@ -13,6 +13,7 @@ import {
   MAX_IMPORTED_MESH_HEIGHT_UNITS,
   MAX_IMPORTED_MESH_SIDE_UNITS,
 } from '@/shared/items/importedMesh/descriptor';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 
 interface Area {
   readonly width: number;
@@ -23,15 +24,8 @@ interface Footprint extends Area {
   readonly height: number;
 }
 
-const EPSILON = 1e-6;
-
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
-
-const isTransposed = (bin: Area, design: Area): boolean =>
-  Math.abs(design.width - design.depth) > EPSILON &&
-  Math.abs(bin.width - design.depth) < EPSILON &&
-  Math.abs(bin.depth - design.width) < EPSILON;
 
 /**
  * Whether the placement is turned a quarter: given as `previous`, the bin
@@ -70,7 +64,7 @@ export async function saveImportedFootprint(
   const turned =
     'turned' in orientation
       ? orientation.turned
-      : isTransposed(orientation.previous, orientation.designBefore ?? before);
+      : isTurnedPlacement(orientation.previous, orientation.designBefore ?? before);
   const { MIN_DIMENSION } = DESIGNER_CONSTRAINTS;
   const side = MAX_IMPORTED_MESH_SIDE_UNITS;
   // Sync refuses an imported footprint outside these (api/_lib/importedMeshValidation.ts).

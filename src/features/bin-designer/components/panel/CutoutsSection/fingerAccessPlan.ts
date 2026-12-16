@@ -11,6 +11,7 @@ import { cutoutOutlineRing, meshOutlineRings, trapezoidRing } from '@/shared/uti
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { FINGER_WIDTH_MM } from '@/shared/utils/fingerAccess';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
+import { pointToSegment } from './ringDistance';
 
 export { FINGER_WIDTH_MM };
 /**
@@ -125,14 +126,6 @@ interface Crossing {
   readonly b: Vec;
 }
 
-function distanceToSegment(p: Vec, a: Vec, b: Vec): number {
-  const ex = b.x - a.x;
-  const ey = b.y - a.y;
-  const len2 = ex * ex + ey * ey;
-  const k = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey) / len2));
-  return Math.hypot(p.x - (a.x + ex * k), p.y - (a.y + ey * k));
-}
-
 /**
  * How far from a crossing, back along the line toward the cut, a point has to
  * stand to be `keep` from the crossed edge. Measured to the edge itself rather
@@ -141,7 +134,7 @@ function distanceToSegment(p: Vec, a: Vec, b: Vec): number {
  */
 function clearanceAlong(c: Crossing, dir: Vec, keep: number): number {
   const from = (d: number) =>
-    distanceToSegment({ x: c.at.x + dir.x * d, y: c.at.y + dir.y * d }, c.a, c.b);
+    pointToSegment({ x: c.at.x + dir.x * d, y: c.at.y + dir.y * d }, c.a, c.b);
   let hi = keep + Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y);
   if (from(hi) < keep) return hi;
   let lo = 0;

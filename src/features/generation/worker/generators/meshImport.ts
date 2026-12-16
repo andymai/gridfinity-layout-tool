@@ -350,7 +350,7 @@ export async function importMeshFromStl(
   }
 }
 
-function extractPositions(vertProperties: Float32Array, numProp: number): Float32Array {
+export function extractPositions(vertProperties: Float32Array, numProp: number): Float32Array {
   const vertexCount = vertProperties.length / numProp;
   const positions = new Float32Array(vertexCount * 3);
   for (let v = 0; v < vertexCount; v++) {

@@ -58,7 +58,7 @@ export type DividerRailBlock = WallSpanBlock;
  * (a `dividerOverride` tilt) `sin θ` is `segLen / hypot(segLen, drift)`. A 45°
  * tilt is 1.41x thickness — inside the margin — but a steeper one is not.
  */
-function crossingHalfSpan(thickness: number, segLen: number, drift: number): number {
+export function crossingHalfSpan(thickness: number, segLen: number, drift: number): number {
   if (segLen <= 0) return thickness / 2;
   return (thickness * Math.hypot(segLen, drift)) / segLen / 2;
 }
