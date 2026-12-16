@@ -32,7 +32,7 @@ async function waitForGenerationComplete(page: Page): Promise<void> {
 
 test.describe('Cutout editor — engraved labels', () => {
   test('shows the engraved label on the 2D editor canvas', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(60_000);
     await page.goto('/designer');
 
     const previewCanvas = page.locator('canvas').first();
@@ -82,16 +82,7 @@ test.describe('Cutout editor — engraved labels', () => {
 
     const beforeLabel = await editorCanvas.screenshot();
 
-    // -- Expand the collapsed "Label" section in the inspector --
-    await page.getByRole('button', { name: 'Label', exact: true }).click();
-
-    // -- Enable engrave + type a short label. The Checkbox input is sr-only,
-    //    so click the visible label text (its wrapping <label> toggles it). --
-    const engraveLabelText = page.getByText('Engrave label', { exact: true });
-    await expect(engraveLabelText).toBeVisible({ timeout: 10_000 });
-    await engraveLabelText.click();
-
-    const labelInput = page.getByRole('textbox', { name: /engrave label/i });
+    const labelInput = page.getByRole('textbox', { name: 'Engrave label', exact: true });
     await labelInput.fill('M4');
     await labelInput.press('Enter');
     await waitForGenerationComplete(page);
