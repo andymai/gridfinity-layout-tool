@@ -17,7 +17,7 @@ export function createRegisteredSource<T>(fallback: T) {
   let stopSource: (() => void) | null = null;
 
   const notify = (): void => listeners.forEach((listener) => listener());
-  const read = (): T => source?.read() ?? fallback;
+  const read = (): T => (source ? source.read() : fallback);
   const subscribe = (onChange: () => void): (() => void) => {
     listeners.add(onChange);
     return () => listeners.delete(onChange);

@@ -43,6 +43,12 @@ describe('createRegisteredSource', () => {
     expect(result.current).toBe('second');
   });
 
+  it('passes on a registered null instead of the fallback', () => {
+    const shared = createRegisteredSource<string | null>('none');
+    shared.register({ read: () => null, subscribe: () => () => undefined });
+    expect(shared.read()).toBeNull();
+  });
+
   it('lets go of a source that another replaces', () => {
     const shared = createRegisteredSource('none');
     const old = changingSource('old');
