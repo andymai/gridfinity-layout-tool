@@ -11,7 +11,7 @@ import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 // layout-export chunk, and the bin-designer barrel is eagerly loaded by App.
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
 import type { SplitExportParts } from '@/features/bin-designer/utils/binDownloadHelpers';
-import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
+import { exportSplitParts } from '@/features/bin-designer/utils/binParts';
 import type { LayoutExportable, LayoutSplitPlan } from './planLayoutBinExport';
 
 export function layoutZipBaseName(name: string): string {
@@ -64,8 +64,6 @@ export async function combinedFiles(
  * Every piece becomes its own file — including under 3MF, unlike
  * `combinedFiles`. The pieces are separate prints that get joined afterwards,
  * so packing them into one multi-object 3MF would stack parts on the plate.
- * Companion parts (lid, dividers) come from a second, combined pass because the
- * split export emits body pieces only.
  *
  * Pieces go in their own `bins/<design>/` folder rather than sharing `bins/`
  * with a `_<label>` suffix. Names are deduped before suffixes exist, so a flat
@@ -85,38 +83,14 @@ export async function splitFiles(
   printSettings: { layerHeightMm: number; infillPercent: number; nozzleSizeMm: number },
   workerFormat: ExportFormat
 ): Promise<{ files: ZipBinaryFile[]; parts: SplitExportParts }> {
-  const params = withSocketNozzle(exportable.params, printSettings.nozzleSizeMm);
-  const connectorConfig = {
-    ...(exportable.params.splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG),
-    nozzleSizeMm: printSettings.nozzleSizeMm,
-  };
-  const result = await bridge.exportSplitBin(params, split.cutPlanesX, split.cutPlanesY, {
-    splitConnectorConfig: connectorConfig,
-    format: workerFormat,
-  });
+  const { nozzleSizeMm } = printSettings;
+  const params = withSocketNozzle(exportable.params, nozzleSizeMm);
+  const parts = await exportSplitParts(bridge, params, split, nozzleSizeMm, workerFormat);
 
   const baseNoExt = exportable.path.replace(/\.[^.]+$/, '');
-  const companionPieces: { data: ArrayBuffer; label: string }[] = [];
-  let lidFaceGroups: SplitExportParts['lidFaceGroups'];
-
-  if (exportable.companions.length > 0) {
-    // `separatePieces` matters under STEP: the default compound assembly
-    // bundles the bin in with its companions, and the body is already covered
-    // by the split pieces above.
-    const combined = await bridge.exportCombined(params, workerFormat, {
-      separatePieces: true,
-      bedFit: { printBed: split.printBed, nozzleSizeMm: printSettings.nozzleSizeMm },
-    });
-    // The body is already covered by the split pieces — take only the extras.
-    for (const p of combined.pieces) {
-      if (p.label !== 'bin') companionPieces.push({ data: p.data, label: p.label });
-    }
-    lidFaceGroups = combined.lidFaceGroups;
-  }
-
-  const files = [...result.pieces, ...companionPieces].map((piece) => ({
+  const files = [...parts.binPieces, ...parts.companionPieces].map((piece) => ({
     path: `${baseNoExt}/${piece.label}.${format}`,
     data: piece.data,
   }));
-  return { files, parts: { binPieces: result.pieces, companionPieces, lidFaceGroups } };
+  return { files, parts };
 }

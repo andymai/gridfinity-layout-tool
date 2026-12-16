@@ -13,13 +13,11 @@ import type { BinParams } from '@/shared/types/bin';
 import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
-import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
+import { binCompanions } from '@/features/bin-designer/utils/binParts';
 import {
   placedBuildProblem,
   type PlacedBuildProblem,
 } from '@/features/bin-designer/utils/validation';
-import { hasDetachableFeet } from '@/shared/types/bin';
-import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
@@ -40,7 +38,6 @@ import {
 } from '@/shared/printSettings/standardBinVolume';
 import { dedupeFileNames } from './dedupeFileNames';
 import type { ManifestBinEntry, ManifestSkipped } from './buildLayoutManifest';
-import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import type { PlaceFit, PlacementLayout } from '@/shared/utils/placedBinExport';
 
@@ -131,26 +128,6 @@ function binSplitPlan(
   const maxGrid = fit.chunk;
   if (params.width <= maxGrid.width && params.depth <= maxGrid.depth) return null;
   return { ...binSplitCuts(params, maxGrid, appSplitMode), printBed };
-}
-
-/** Printable companion parts (lid, dividers, feet, handle rest) a bin design ships beyond its body. */
-function binCompanions(params: BinParams): string[] {
-  const companions: string[] = [];
-  if (shouldGenerateLid(params)) companions.push('lid');
-  // The simple path exports one body through `exportBin`, so a bin listing no
-  // companion here ships without its feet.
-  if (hasDetachableFeet(params.base)) companions.push('feet');
-  // Same for a knife block's handle rest: a second solid the body-only path
-  // cannot produce.
-  if (shouldGenerateKnifeRest(params)) companions.push('knife-rest');
-  if (planSlantSupport(params)) companions.push('slant-support');
-  // Whether the tray exists needs the worker's dimensions, so a design that
-  // asks for one takes the combined export, which leaves it out if not.
-  if (params.slide.enabled) companions.push('slide-tray');
-  if (params.style === 'slotted' && (params.slotConfig.x.enabled || params.slotConfig.y.enabled)) {
-    companions.push('dividers');
-  }
-  return companions;
 }
 
 /** The companions a split export still writes at full size: it cuts every other one. */

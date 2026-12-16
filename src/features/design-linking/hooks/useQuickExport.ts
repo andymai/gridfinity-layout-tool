@@ -13,11 +13,13 @@ import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
-import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
+import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { pairPartner } from '@/shared/utils/binPairs';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  exportSplitParts,
   generateFileName,
   loadDesign,
   placedFileName,
@@ -62,7 +64,8 @@ export function useQuickExport(): UseQuickExportReturn {
       const { layout } = useLayoutStore.getState();
       // A handle rest prints with its block, as the block stands.
       const bin = (selected.pairRole === 'rest' && pairPartner(selected, layout.bins)) || selected;
-      const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+      const { printSettings, splitMode } = useSettingsStore.getState().settings;
+      const { nozzleSizeMm } = printSettings;
 
       try {
         const designResult = await loadDesign(id);
@@ -95,17 +98,23 @@ export function useQuickExport(): UseQuickExportReturn {
         try {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
+          let zipSuffix = '';
           if (placed) {
             // Combined, so the lid, dividers and detachable feet ship with the
             // body as they do from the designer.
             const params = withSocketNozzle(placed.params, nozzleSizeMm);
-            const bedFit = wholeBinPartsBedFit(
-              params,
-              nozzleSizeMm,
-              layout.printBedSize,
-              layout.printBedDepth
-            );
-            pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
+            const { printBedSize: widthMm, printBedDepth: depthMm = widthMm } = layout;
+            const fit = binBedFit(params, widthMm, depthMm);
+            if (binNeedsSplit(params, fit)) {
+              const cuts = binSplitCuts(params, fit.chunk, splitMode);
+              const split = { ...cuts, printBed: { widthMm, depthMm } };
+              const parts = await exportSplitParts(bridge, params, split, nozzleSizeMm, 'stl');
+              pieces = [...parts.binPieces, ...parts.companionPieces];
+              zipSuffix = '_split';
+            } else {
+              const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, widthMm, depthMm);
+              pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
+            }
             fileName = placedFileName(
               generateFileName(
                 placed.params,
@@ -130,7 +139,10 @@ export function useQuickExport(): UseQuickExportReturn {
             );
           } else {
             const baseName = fileName.replace(/\.stl$/, '');
-            void deliverExport(packagePiecesAsZip(pieces, baseName, '.stl'), `${baseName}.zip`);
+            void deliverExport(
+              packagePiecesAsZip(pieces, baseName, '.stl'),
+              `${baseName}${zipSuffix}.zip`
+            );
           }
 
           addToast({
