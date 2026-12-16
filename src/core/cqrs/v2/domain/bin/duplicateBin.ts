@@ -6,7 +6,6 @@
  * duplicate to staging at (0, 0).
  */
 
-import { z } from 'zod';
 import type { Result, ValidationError, LayoutError } from '@/core/result';
 import { ok, err } from '@/core/result';
 import { generateBinId, STAGING_ID } from '@/core/constants';
@@ -16,8 +15,7 @@ import { trackBinCreated } from '@/shared/analytics/posthog';
 import type { Bin, BinId, GridUnits, LayerId } from '@/core/types';
 import { binId as toBinId, gridUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ id: z.string().min(1) });
+import { binDuplicateSchema } from '@/core/cqrs/validation/schemas';
 
 interface Placement {
   layerId: LayerId;
@@ -67,7 +65,7 @@ export const duplicateBin = defineCommand({
   type: 'bin.duplicate',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binDuplicateSchema,
   emitted: 'bin.duplicated',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

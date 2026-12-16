@@ -6,22 +6,17 @@
  * user attempted a reorder.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
 import { getRestingStack, newViolations, resolveRestingStack } from '@/shared/utils/restingStack';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  fromIndex: z.number().int().min(0),
-  toIndex: z.number().int().min(0),
-});
+import { layerReorderSchema } from '@/core/cqrs/validation/schemas';
 
 export const reorderLayers = defineCommand({
   type: 'layer.reorder',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layerReorderSchema,
   emitted: 'layer.reordered',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

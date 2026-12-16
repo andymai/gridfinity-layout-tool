@@ -9,7 +9,7 @@ import { makeLayout, makeLayer } from './_testHelpers';
 describe('v2 layer.add', () => {
   it('emits an event with a generated layer no taller than the drawer', () => {
     const layout = makeLayout(); // drawer.height = 7
-    const result = addLayer.handle(undefined, { aggregate: layout });
+    const result = addLayer.handle({}, { aggregate: layout });
 
     expect(isOk(result)).toBe(true);
     if (!isOk(result)) return;
@@ -23,7 +23,7 @@ describe('v2 layer.add', () => {
   it('takes the default layer height of its caller, and the app default without one', () => {
     const layout = makeLayout();
     const heightWith = (ctx: { defaultLayerHeight?: number }) => {
-      const result = addLayer.handle(undefined, { ...ctx, aggregate: layout });
+      const result = addLayer.handle({}, { ...ctx, aggregate: layout });
       return isOk(result) ? result.value.event.payload.layer.height : null;
     };
     expect(heightWith({ defaultLayerHeight: 5 })).toBe(5);
@@ -36,20 +36,20 @@ describe('v2 layer.add', () => {
       makeLayer(`layer_${String(i)}`, 1)
     );
     const layout = makeLayout({ layers });
-    const result = addLayer.handle(undefined, { aggregate: layout });
+    const result = addLayer.handle({}, { aggregate: layout });
     expect(result.ok).toBe(false);
   });
 
   it('adds a layer when existing layer heights already fill the drawer', () => {
     // Layer heights are defaults for new bins, so they never share out the drawer.
     const layout = makeLayout({ layers: [makeLayer('layer_1', 7)] });
-    const result = addLayer.handle(undefined, { aggregate: layout });
+    const result = addLayer.handle({}, { aggregate: layout });
     expect(result.ok).toBe(true);
   });
 
   it('apply() pushes the new layer onto the draft', () => {
     const layout = makeLayout();
-    const result = addLayer.handle(undefined, { aggregate: layout });
+    const result = addLayer.handle({}, { aggregate: layout });
     if (!isOk(result)) throw new Error('handle failed');
 
     const applied = produce(layout, (draft) => {

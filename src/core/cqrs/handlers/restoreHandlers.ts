@@ -15,8 +15,7 @@ import { ok } from '@/core/result';
 import type { Layout } from '@/core/types';
 import type { CommandResult } from '../types';
 import type { DomainEvent } from '../events';
-import type { RestoreLayoutCommand } from '../commands';
-import type { SelectionSnapshot } from '../undo/historyStore';
+import type { RestoreLayoutCommand, SelectionSnapshot } from '../commands';
 import { createEventMeta } from './shared';
 
 /**

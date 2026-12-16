@@ -4,25 +4,12 @@
  * matching draft entry.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
-import { CONSTRAINTS } from '@/core/constants';
 import type { Category, CategoryId } from '@/core/types';
 import { categoryId as toCategoryId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const updatesSchema = z
-  .object({
-    name: z.string().min(1).max(CONSTRAINTS.LABEL_MAX_LENGTH),
-    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  })
-  .partial();
-
-const payloadSchema = z.object({
-  id: z.string().min(1),
-  updates: updatesSchema,
-});
+import { categoryUpdateSchema } from '@/core/cqrs/validation/schemas';
 
 function capturePrevious(category: Category, changes: Partial<Category>): Partial<Category> {
   const previous: Partial<Category> = {};
@@ -36,7 +23,7 @@ export const updateCategory = defineCommand({
   type: 'category.update',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: categoryUpdateSchema,
   emitted: 'category.updated',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

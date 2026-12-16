@@ -78,6 +78,7 @@ export function applyEvent(layout: Layout, event: DomainEvent): Layout {
         if (event.payload.height !== undefined) {
           bin.height = heightUnits(event.payload.height);
         }
+        if (event.payload.previousOverhang !== undefined) bin.overhang = undefined;
       }
       break;
     }

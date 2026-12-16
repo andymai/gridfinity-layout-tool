@@ -1,14 +1,12 @@
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ enabled: z.boolean() });
+import { layoutSetLowProfileBaseSchema } from '@/core/cqrs/validation/schemas';
 
 export const setLowProfileBase = defineCommand({
   type: 'layout.setLowProfileBase',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetLowProfileBaseSchema,
   emitted: 'layout.lowProfileBaseSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

@@ -59,6 +59,7 @@ export type BinsRestoredFromStagingEvent = BaseDomainEvent<
 // `height` is optional only for back-compat with persisted events that
 // predate the field; new events always include it. apply() leaves
 // `bin.height` untouched when reading an event without it.
+// `previousOverhang` is there when the move drops the bin's overhang.
 export type BinMovedFromStagingEvent = BaseDomainEvent<
   'bin.movedFromStaging',
   {
@@ -67,6 +68,7 @@ export type BinMovedFromStagingEvent = BaseDomainEvent<
     readonly x: number;
     readonly y: number;
     readonly height?: number;
+    readonly previousOverhang?: OverhangConfig;
   }
 >;
 

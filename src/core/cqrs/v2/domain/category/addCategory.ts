@@ -3,23 +3,18 @@
  * payload carries the full Category so apply() is a deterministic push.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutCategoryLimit } from '@/core/result';
 import { generateCategoryId, CONSTRAINTS } from '@/core/constants';
 import type { Category, CategoryId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  name: z.string().min(1).max(CONSTRAINTS.LABEL_MAX_LENGTH),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-});
+import { categoryAddSchema } from '@/core/cqrs/validation/schemas';
 
 export const addCategory = defineCommand({
   type: 'category.add',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: categoryAddSchema,
   emitted: 'category.added',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

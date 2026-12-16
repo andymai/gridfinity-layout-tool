@@ -1,25 +1,15 @@
 /**
  * Create a new library entry. Author always comes from
- * `library.settings.authorName` — the central CQRS schema doesn't accept
- * an `author` payload field, so it can't be passed through the bus.
+ * `library.settings.authorName`; the payload schema has no `author`.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { generateLayoutId } from '@/shared/utils';
 import { gridUnits, heightUnits, layoutId as toLayoutId } from '@/core/types';
 import type { LayoutEntry, LayoutPreview } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-// Mirrors the central library.createEntry schema in
-// `@/core/cqrs/validation/librarySchemas` — `preview` is structurally
-// re-validated inside handle() since the central schema treats it as opaque.
-const payloadSchema = z.object({
-  name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-  layoutId: z.string().optional(),
-  preview: z.unknown().optional(),
-});
+import { libraryCreateEntrySchema } from '@/core/cqrs/validation/librarySchemas';
 
 /** Structural shape `handle()` expects when payload.preview is provided. */
 function isStructuredPreview(value: unknown): value is {
@@ -53,7 +43,7 @@ export const createEntry = defineCommand({
   type: 'library.createEntry',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: libraryCreateEntrySchema,
   emitted: 'library.entryCreated',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },
@@ -62,13 +52,12 @@ export const createEntry = defineCommand({
     const author = ctx.aggregate.settings.authorName;
     const now = Date.now();
 
-    // Truncate even though the central schema enforces a max — keeps
+    // Truncate even though the schema enforces a max — keeps
     // the event's value identical to what apply() installs when
     // validation is bypassed in tests/tools.
     const name = payload.name.slice(0, CONSTRAINTS.NAME_MAX_LENGTH);
 
-    // Preview is z.unknown() in both v2 and central schemas; structurally
-    // re-check here so a malformed shape falls back to defaults instead
+    // The schema takes any preview; structurally re-check here so a malformed shape falls back to defaults instead
     // of crashing on undefined .drawerWidth.
     const preview: LayoutPreview = isStructuredPreview(payload.preview)
       ? {

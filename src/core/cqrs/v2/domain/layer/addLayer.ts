@@ -6,21 +6,19 @@
  * aggregate snapshot.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutLayerLimit } from '@/core/result';
 import { generateLayerId, CONSTRAINTS, DEFAULT_LAYER_HEIGHT } from '@/core/constants';
 import type { Layer, LayerId } from '@/core/types';
 import { heightUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({}).optional();
+import { layerAddSchema } from '@/core/cqrs/validation/schemas';
 
 export const addLayer = defineCommand({
   type: 'layer.add',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layerAddSchema,
   emitted: 'layer.added',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

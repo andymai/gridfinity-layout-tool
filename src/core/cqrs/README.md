@@ -131,7 +131,7 @@ commands intentionally remain v1 (`handlers/designerHandlers.ts`,
      type: 'domain.myAction',
      aggregate: 'layout',
      aggregateId: () => 'layout',
-     payload: payloadSchema,
+     payload: myActionSchema, // from validation/schemas.ts, step 8
      emitted: 'domain.myActionDone',
      schemaVersion: 1,
      middleware: { undoCapture: true, validate: true },
@@ -156,13 +156,9 @@ commands intentionally remain v1 (`handlers/designerHandlers.ts`,
    `CommandType`) and its toast key to `commandDescriptions.ts`, which
    drives the undo/redo toast.
 
-8. **Add a Zod validation schema** in `validation/schemas.ts` — the
-   validation middleware reads `COMMAND_SCHEMAS`, not the def's `payload`
-   schema:
-
-   ```typescript
-   'domain.myAction': z.object({ foo: z.string().min(1) }),
-   ```
+8. **Add a Zod validation schema** in `validation/schemas.ts`, and give the
+   same object to `COMMAND_SCHEMAS` and to the def's `payload`. The middleware
+   checks with the first, and the second types the handler.
 
 9. **Add a replay case** in `projection/replay.ts`:
 
@@ -229,15 +225,16 @@ Command payloads are validated by Zod schemas before reaching handlers. This pro
 ### Adding a Schema
 
 1. Open `validation/schemas.ts`.
-2. Add an entry to `COMMAND_SCHEMAS`:
+2. Export the schema and add it to `COMMAND_SCHEMAS`:
    ```typescript
-   'domain.myAction': z.object({
+   export const myActionSchema = z.object({
      foo: z.string().min(1).max(64),
      bar: z.number().int().gte(0).optional(),
-   }),
+   });
    ```
 3. The validation middleware will automatically pick it up.
 4. If no schema is registered for a command type, it passes through (forward-compatible).
+5. The middleware checks the payload and passes it on as it came: a field that the schema does not name reaches the handler unchecked.
 
 ### Conventions
 
