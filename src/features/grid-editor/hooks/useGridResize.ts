@@ -1,15 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
-import { batch } from '@/core/cqrs';
+import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { useMutations } from '@/shared/contexts';
 import { useSettingsStore } from '@/core/store/settings';
-import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
-import { binId as toBinId } from '@/core/types';
-import type { GridUnits } from '@/core/types';
-import { isErr } from '@/core/result';
+import { effectiveGridUnitMmY } from '@/core/types';
+import type { BinId, GridUnits } from '@/core/types';
 
 /**
  * Grid Resize Hook
@@ -28,7 +27,7 @@ export type ResizeDirection = 'width' | 'depth' | 'both' | null;
 export interface PendingResize {
   newWidth: number;
   newDepth: number;
-  clippedBinIds: string[];
+  clippedBinIds: BinId[];
 }
 
 export interface GridResizeState {
@@ -59,16 +58,13 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
   const { cellSize, gap } = options;
   const cellSizeY = options.cellSizeY ?? cellSize;
 
-  const { drawer, updateDrawer } = useLayoutStore(
+  const { drawer, previewDrawerSize } = useLayoutStore(
     useShallow((state) => ({
       drawer: state.layout.drawer,
-      // updateDrawer called on every pointermove during drag — use store
-      // directly to avoid CQRS event/analytics/undo spam per frame.
-      // The undo snapshot is captured by batch() on pointer-up.
-      updateDrawer: state.updateDrawer,
+      previewDrawerSize: state.previewDrawerSize,
     }))
   );
-  const { updateBin, updateDrawer: updateDrawerCommand } = useMutations();
+  const { updateDrawer } = useMutations();
 
   // Grid edge resize state
   const [resizeDirection, setResizeDirection] = useState<ResizeDirection>(null);
@@ -166,7 +162,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       }
 
       if (Object.keys(updates).length > 0) {
-        updateDrawer(updates);
+        previewDrawerSize(updates);
       }
     };
 
@@ -185,48 +181,29 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
 
     const handlePointerUp = () => {
       releaseCapture();
-      // Read current state directly from store to ensure we have the latest values
-      const currentState = useLayoutStore.getState().layout;
-      const currentDrawer = currentState.drawer;
-      // Calculate clipped bins directly to avoid stale closure
-      const clippedBins = currentState.bins.filter(
-        (b) =>
-          b.layerId !== STAGING_ID &&
-          (b.x + b.width > currentDrawer.width || b.y + b.depth > currentDrawer.depth)
-      );
-      if (clippedBins.length > 0) {
-        // Show confirmation dialog - user can confirm to stage bins or cancel to revert
-        setPendingResize({
-          newWidth: currentDrawer.width,
-          newDepth: currentDrawer.depth,
-          clippedBinIds: clippedBins.map((b) => b.id),
-        });
-        // Revert to original size temporarily (user will confirm or cancel)
-        updateDrawer({
+      const { layout } = useLayoutStore.getState();
+      const { width, depth, height } = layout.drawer;
+      if (width !== resizeStart.width || depth !== resizeStart.depth) {
+        const clippedBinIds = computeDisplacedBins(
+          layout.bins,
+          layout.drawer,
+          layout.baseplateParams,
+          layout.gridUnitMm,
+          effectiveGridUnitMmY(layout)
+        );
+        // Back to the size before the drag, so the command below (or the one a
+        // confirmation sends) records the whole drag as one undo step.
+        previewDrawerSize({
           width: resizeStart.width as GridUnits,
           depth: resizeStart.depth as GridUnits,
         });
-      } else {
-        // Only commit/track if dimensions actually changed
-        if (
-          resizeStart.width !== currentDrawer.width ||
-          resizeStart.depth !== currentDrawer.depth
-        ) {
-          // The per-move updates went store-direct (no history). Rewind to
-          // the drag-start size and re-commit once through the command, so
-          // the whole drag is a single undoable entry.
-          const finalWidth = currentDrawer.width;
-          const finalDepth = currentDrawer.depth;
-          updateDrawer({
-            width: resizeStart.width as GridUnits,
-            depth: resizeStart.depth as GridUnits,
-          });
-          batch(() => {
-            updateDrawerCommand({ width: finalWidth, depth: finalDepth });
-          });
+        if (clippedBinIds.length > 0) {
+          setPendingResize({ newWidth: width, newDepth: depth, clippedBinIds });
+        } else {
+          updateDrawer({ width, depth });
           mlTracking.trackDrawerResize(
-            { width: resizeStart.width, depth: resizeStart.depth, height: currentDrawer.height },
-            currentDrawer,
+            { width: resizeStart.width, depth: resizeStart.depth, height },
+            { width, depth, height },
             0
           );
         }
@@ -242,28 +219,18 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       document.removeEventListener('pointerup', handlePointerUp);
       releaseCapture();
     };
-  }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, updateDrawer, updateDrawerCommand]);
+  }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, previewDrawerSize, updateDrawer]);
 
-  // Confirm pending resize - move clipped bins to staging
+  // The command moves the bins that no longer fit to staging itself.
   const confirmResize = useCallback(() => {
     if (!pendingResize) return;
 
-    // Capture old dimensions for tracking (current state before applying resize)
     const oldDrawer = { ...drawerRef.current };
-
-    batch(() => {
-      // Move clipped bins to staging
-      for (const id of pendingResize.clippedBinIds) {
-        if (isErr(updateBin(toBinId(id), { layerId: STAGING_ID }))) break;
-      }
-      // Apply the resize
-      updateDrawer({
-        width: pendingResize.newWidth as GridUnits,
-        depth: pendingResize.newDepth as GridUnits,
-      });
+    updateDrawer({
+      width: pendingResize.newWidth as GridUnits,
+      depth: pendingResize.newDepth as GridUnits,
     });
 
-    // Track drawer resize after execution
     mlTracking.trackDrawerResize(
       oldDrawer,
       { width: pendingResize.newWidth, depth: pendingResize.newDepth, height: oldDrawer.height },
@@ -271,7 +238,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
     );
 
     setPendingResize(null);
-  }, [pendingResize, updateBin, updateDrawer]);
+  }, [pendingResize, updateDrawer]);
 
   // Cancel pending resize
   const cancelResize = useCallback(() => {

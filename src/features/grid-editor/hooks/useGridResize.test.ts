@@ -3,8 +3,9 @@ import { renderHook, act } from '@testing-library/react';
 import { useGridResize } from '@/features/grid-editor/hooks/useGridResize';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { STAGING_ID } from '@/core/constants';
-import { resetAllStores, getBinId } from '@/test/testUtils';
+import { resetAllStores, createTestBin, getBinId } from '@/test/testUtils';
 import { gridUnits, heightUnits } from '@/core/types';
 
 describe('useGridResize', () => {
@@ -424,6 +425,97 @@ describe('useGridResize', () => {
 
       // Should not have pending resize (staging bins ignored)
       expect(result.current.pendingResize).toBeNull();
+    });
+  });
+
+  describe('a drag that leaves a bin outside the drawer', () => {
+    const CELL_STEP = 34;
+
+    function setup() {
+      const { layout } = useLayoutStore.getState();
+      const layerId = layout.layers[0].id;
+      const { width } = layout.drawer;
+      const bin = createTestBin({
+        layerId,
+        x: gridUnits(width - 1),
+        y: gridUnits(0),
+        width: gridUnits(1),
+        depth: gridUnits(1),
+      });
+      useLayoutStore.setState({ layout: { ...layout, bins: [bin] } });
+      const { result } = renderHook(() => useGridResize({ cellSize: 32, gap: 2 }));
+      return { result, layerId, width };
+    }
+
+    function dragWidth(result: ReturnType<typeof setup>['result'], ...cells: number[]) {
+      act(() => {
+        result.current.handleResizeStart('width', {
+          preventDefault: vi.fn(),
+          clientX: 0,
+          clientY: 0,
+          pointerId: 1,
+          target: { setPointerCapture: vi.fn() },
+        } as unknown as React.PointerEvent);
+      });
+      for (const cell of cells) {
+        act(() => {
+          document.dispatchEvent(new PointerEvent('pointermove', { clientX: cell * CELL_STEP }));
+        });
+      }
+      act(() => {
+        document.dispatchEvent(new PointerEvent('pointerup'));
+      });
+    }
+
+    const binLayer = () => useLayoutStore.getState().layout.bins[0].layerId;
+    const drawerWidth = () => useLayoutStore.getState().layout.drawer.width;
+
+    it('asks first, with the drawer and the bin as they were', () => {
+      const { result, layerId, width } = setup();
+
+      dragWidth(result, -2);
+
+      expect(result.current.pendingResize).toMatchObject({ newWidth: width - 2 });
+      expect(result.current.pendingResize?.clippedBinIds).toHaveLength(1);
+      expect(drawerWidth()).toBe(width);
+      expect(binLayer()).toBe(layerId);
+      expect(useHistoryStore.getState().past).toHaveLength(0);
+    });
+
+    it('moves the bin to the stash on confirm, and one undo reverts all of it', () => {
+      const { result, layerId, width } = setup();
+      dragWidth(result, -2);
+
+      act(() => result.current.confirmResize());
+      expect(drawerWidth()).toBe(width - 2);
+      expect(binLayer()).toBe(STAGING_ID);
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
+      act(() => useHistoryStore.getState().undo());
+      expect(drawerWidth()).toBe(width);
+      expect(binLayer()).toBe(layerId);
+    });
+
+    it('changes nothing on cancel', () => {
+      const { result, layerId, width } = setup();
+      dragWidth(result, -2);
+
+      act(() => result.current.cancelResize());
+
+      expect(result.current.pendingResize).toBeNull();
+      expect(drawerWidth()).toBe(width);
+      expect(binLayer()).toBe(layerId);
+    });
+
+    it('keeps the bin placed when the edge is dragged in and back out', () => {
+      const { result, layerId, width } = setup();
+
+      dragWidth(result, -2, 0);
+
+      expect(result.current.pendingResize).toBeNull();
+      expect(drawerWidth()).toBe(width);
+      expect(binLayer()).toBe(layerId);
+      expect(useHistoryStore.getState().past).toHaveLength(0);
     });
   });
 

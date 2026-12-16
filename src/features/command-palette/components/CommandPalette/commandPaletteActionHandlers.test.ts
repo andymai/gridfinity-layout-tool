@@ -417,6 +417,27 @@ describe('useActionHandlers', () => {
     });
   });
 
+  describe.each(['fill-layer', 'fill-gaps'])('%s', (id) => {
+    it('fills the active layer as one undo step', () => {
+      const layout = createTestLayout();
+      useLayoutStore.setState({ layout });
+      useSelectionStore.setState({
+        activeLayerId: layout.layers[0].id,
+        activeCategoryId: layout.categories[0].id,
+      });
+      const { result } = renderHook(() => useActionHandlers());
+
+      act(() => {
+        result.current[id]?.();
+      });
+      expect(useLayoutStore.getState().layout.bins.length).toBeGreaterThan(0);
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+
+      act(() => useHistoryStore.getState().undo());
+      expect(useLayoutStore.getState().layout.bins).toEqual([]);
+    });
+  });
+
   describe('toggle-half-bin', () => {
     it('opens the shared turn-off dialog, not a toast, when a bin sits on a half unit', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
