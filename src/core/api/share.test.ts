@@ -353,9 +353,6 @@ describe('linked designs travelling with a share', () => {
         return ok(design);
       },
       saveDesign: () => Promise.reject(new Error('unused')),
-      upsertRegistryEntry: () => Promise.reject(new Error('unused')),
-      registryEdgeFields: async () => ({}),
-      registryPlacementFields: async () => ({}),
       prepareBinParams: prepareBinParamsAsIs,
       listDesignSummaries: listNoDesignSummaries,
     };
@@ -453,9 +450,6 @@ describe('linked designs over the server per-design cap', () => {
         return ok(design);
       },
       saveDesign: () => Promise.reject(new Error('unused')),
-      upsertRegistryEntry: () => Promise.reject(new Error('unused')),
-      registryEdgeFields: async () => ({}),
-      registryPlacementFields: async () => ({}),
       prepareBinParams: prepareBinParamsAsIs,
       listDesignSummaries: listNoDesignSummaries,
     });
@@ -582,9 +576,6 @@ describe('linked designs naming mesh files', () => {
     registerDesignStorePort({
       loadDesign: async (_id, options) => ok(meshBin(options?.meshRefs ? ref : inline, extra)),
       saveDesign: () => Promise.reject(new Error('unused')),
-      upsertRegistryEntry: () => Promise.reject(new Error('unused')),
-      registryEdgeFields: async () => ({}),
-      registryPlacementFields: async () => ({}),
       prepareBinParams: prepareBinParamsAsIs,
       listDesignSummaries: listNoDesignSummaries,
     });
@@ -709,9 +700,6 @@ describe('linked designs naming mesh files', () => {
         return ok(meshBin(options?.meshRefs ? ref : inline));
       },
       saveDesign: () => Promise.reject(new Error('unused')),
-      upsertRegistryEntry: () => Promise.reject(new Error('unused')),
-      registryEdgeFields: async () => ({}),
-      registryPlacementFields: async () => ({}),
       prepareBinParams: prepareBinParamsAsIs,
       listDesignSummaries: listNoDesignSummaries,
     });

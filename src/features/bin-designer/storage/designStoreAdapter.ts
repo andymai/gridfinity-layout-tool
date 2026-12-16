@@ -17,9 +17,6 @@
  */
 
 import type {
-  DesignRegistryEdgeFields,
-  DesignRegistryEntry,
-  DesignRegistryPlacementFields,
   DesignStorePort,
   DesignSummary,
   LoadedDesignData,
@@ -27,11 +24,52 @@ import type {
   SaveDesignInput,
   SavedDesignData,
 } from '@/core/storage/designStorePort';
-import { isOk, ok } from '@/core/result';
+import { createLogger } from '@/core/logger';
+import { isErr, isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import type { ItemEnvelope } from '@/shared/types/item';
+
+const logger = createLogger('DesignStoreAdapter');
+
+async function storeDesign(input: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
+  const { saveDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
+  if (input.kind === 'assembly' && input.envelope) {
+    const { assemblyDescriptor } = await import('@/shared/items/assembly/descriptor');
+    const envelope = input.envelope as ItemEnvelope;
+    return saveDesign({
+      id: input.id,
+      name: input.name,
+      kind: 'assembly',
+      envelope,
+      // Migration is the trust boundary: an embedded or shared structure
+      // gets schema-salvaged node-by-node, exactly like a sync payload.
+      structure: assemblyDescriptor.migrate(input.structure, envelope),
+      thumbnail: input.thumbnail,
+      exportFileNameConfig: input.exportFileNameConfig,
+    });
+  }
+  return saveDesign({
+    id: input.id,
+    name: input.name,
+    params: input.params as BinParams,
+    thumbnail: input.thumbnail,
+    exportFileNameConfig: input.exportFileNameConfig,
+  });
+}
+
+async function registerSaved(design: SavedDesign): Promise<void> {
+  const warn = (error: unknown): void =>
+    logger.warn('Registering a restored design failed', { id: design.id, error });
+  try {
+    const { registerDesign } = await import('@/features/bin-designer/store/customBinRegistry');
+    const registered = registerDesign(design);
+    if (isErr(registered)) warn(registered.error);
+  } catch (error) {
+    warn(error);
+  }
+}
 
 export const designStoreAdapter: DesignStorePort = {
   async loadDesign(
@@ -48,53 +86,9 @@ export const designStoreAdapter: DesignStorePort = {
   },
 
   async saveDesign(input: SaveDesignInput): Promise<Result<SavedDesignData, StorageError>> {
-    const { saveDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
-    if (input.kind === 'assembly' && input.envelope) {
-      const { assemblyDescriptor } = await import('@/shared/items/assembly/descriptor');
-      const envelope = input.envelope as ItemEnvelope;
-      return saveDesign({
-        id: input.id,
-        name: input.name,
-        kind: 'assembly',
-        envelope,
-        // Migration is the trust boundary: an embedded or shared structure
-        // gets schema-salvaged node-by-node, exactly like a sync payload.
-        structure: assemblyDescriptor.migrate(input.structure, envelope),
-        thumbnail: input.thumbnail,
-        exportFileNameConfig: input.exportFileNameConfig,
-      });
-    }
-    return saveDesign({
-      id: input.id,
-      name: input.name,
-      params: input.params as BinParams,
-      thumbnail: input.thumbnail,
-      exportFileNameConfig: input.exportFileNameConfig,
-    });
-  },
-
-  async upsertRegistryEntry(entry: DesignRegistryEntry): Promise<Result<void, StorageError>> {
-    const { upsertRegistryEntry } = await import('@/features/bin-designer/store/customBinRegistry');
-    return upsertRegistryEntry(entry);
-  },
-
-  async registryEdgeFields(params: unknown): Promise<DesignRegistryEdgeFields> {
-    const { registryEdgeFields } = await import('@/features/bin-designer/store/customBinRegistry');
-    return registryEdgeFields(params as BinParams);
-  },
-
-  async registryPlacementFields(params: unknown): Promise<DesignRegistryPlacementFields> {
-    const [{ registryHeightFields, registrySlantFields, registrySplitFields }, { migrateParams }] =
-      await Promise.all([
-        import('@/features/bin-designer/store/customBinRegistry'),
-        import('@/features/bin-designer/constants/paramMigration'),
-      ]);
-    const migrated = migrateParams(params as BinParams);
-    return {
-      ...registryHeightFields(migrated),
-      ...registrySlantFields(migrated),
-      ...registrySplitFields(migrated),
-    };
+    const saved = await storeDesign(input);
+    if (isOk(saved)) await registerSaved(saved.value);
+    return saved;
   },
 
   async prepareBinParams(params: unknown): Promise<PreparedBinParams | null> {
@@ -109,7 +103,7 @@ export const designStoreAdapter: DesignStorePort = {
     const { width, depth, height } = migrated;
     const size = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
     if (!size(width) || !size(depth) || !size(height)) return null;
-    return { params: migrated, width, depth, height };
+    return { params: migrated };
   },
 
   async listDesignSummaries(

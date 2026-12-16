@@ -7,17 +7,12 @@ import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateDesignThumbnail } from '../storage/DesignerStorage';
-import { upsertRegistryEntry } from '../store/customBinRegistry';
-import type * as CustomBinRegistry from '../store/customBinRegistry';
+import { loadRegistry } from '../store/customBinRegistry';
 import { useThumbnailRegeneration } from './useThumbnailRegeneration';
 
 vi.mock('../utils/thumbnailRegenerator', () => ({ regenerateThumbnail: vi.fn() }));
 vi.mock('../storage/DesignerStorage', () => ({ updateDesignThumbnail: vi.fn() }));
 vi.mock('./useDesignThumbnail', () => ({ updateThumbnailCache: vi.fn() }));
-vi.mock('../store/customBinRegistry', async (importOriginal) => {
-  const actual = await importOriginal<typeof CustomBinRegistry>();
-  return { ...actual, upsertRegistryEntry: vi.fn() };
-});
 
 const listed: SavedDesign = {
   id: designId('d1'),
@@ -32,6 +27,7 @@ const listed: SavedDesign = {
 describe('useThumbnailRegeneration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     vi.mocked(regenerateThumbnail).mockResolvedValue('data:image/webp;base64,FAKE');
   });
 
@@ -55,8 +51,6 @@ describe('useThumbnailRegeneration', () => {
     await waitFor(() => {
       expect(onUpdated).toHaveBeenCalledWith('d1', 'data:image/webp;base64,FAKE');
     });
-    expect(upsertRegistryEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'd1', width: 3, slant: { config: slant } })
-    );
+    expect(loadRegistry()).toMatchObject([{ id: 'd1', width: 3, slant: { config: slant } }]);
   });
 });

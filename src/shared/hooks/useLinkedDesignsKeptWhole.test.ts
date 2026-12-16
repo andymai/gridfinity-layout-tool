@@ -36,12 +36,4 @@ describe('useLinkedDesignsKeptWhole', () => {
     const { result } = renderHook(() => useLinkedDesignsKeptWhole());
     expect([...result.current]).toEqual([designId('whole')]);
   });
-
-  it('keeps the switch through a rename that omits it', () => {
-    upsertRegistryEntry(makeRef('whole', false));
-    upsertRegistryEntry({ ...makeRef('whole'), name: 'Renamed' });
-
-    const { result } = renderHook(() => useLinkedDesignsKeptWhole());
-    expect(result.current.has(designId('whole'))).toBe(true);
-  });
 });
