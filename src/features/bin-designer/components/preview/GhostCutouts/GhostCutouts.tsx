@@ -10,8 +10,9 @@
  * Uses Line2 for proper line width support across WebGL implementations.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
-import { baseFloorZ, baseWallHeight } from '@/shared/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import {
   useDisplayedCutoutSelection,

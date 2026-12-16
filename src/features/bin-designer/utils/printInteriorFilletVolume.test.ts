@@ -1,3 +1,4 @@
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { describe, it, expect } from 'vitest';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
@@ -5,7 +6,6 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { baseWallHeight } from '@/shared/utils/binDimensions';
 
 const OUTER = 41.5;
 const CROSS_SECTION = 1 - Math.PI / 4;

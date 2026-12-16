@@ -191,9 +191,9 @@ export function buildLid(params: BinParams, originToTag?: Map<number, number>): 
     //    shell on the hinge wall, the rear ends of the two side shells, a
     //    cutout drawn near the nose, a glyph engraved over it. Run it earlier
     //    and each of those would need its own clearance rule, which is the
-    //    per-feature checklist `lid.relieveInterior` exists to avoid
-    //    (CLAUDE.md gotcha #18). Run it here and a feature added next year is
-    //    trimmed correctly by an author who never heard of the hinge.
+    //    per-feature checklist `lid.relieveInterior` exists to avoid. Run it here
+    //    and a feature added next year is trimmed correctly by an author who never
+    //    heard of the hinge.
     if (hinge && hingeFrame) {
       body = applyLidHinge(scope, body, hinge, hingeFrame);
     }
@@ -231,7 +231,7 @@ function lidHingeFrame(
     outerFaceCrossMm: crossOuter + outward * offset,
     // Lid-local: the plate's underside. `axisAboveLipTopMm` is the same
     // plane stated in the bin's frame, so the two agree by construction
-    // rather than by two copies of the anchor chain (CLAUDE.md gotcha #14).
+    // rather than by two copies of the anchor chain.
     axisZ: -inputs.topThickness,
     rotationDeg: hinge.rotationDeg,
     printUpZ,

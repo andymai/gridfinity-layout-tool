@@ -8,18 +8,9 @@ import {
   trapezoidOutline,
 } from './cutoutTrapezoid';
 import type { TrapezoidPoint } from './cutoutTrapezoid';
+import { signedArea } from '@/shared/utils/polygon';
 
 const chisel = { width: 20, depth: 120, taper: 0.4, cornerRadius: 0 };
-
-function area(ring: readonly TrapezoidPoint[]): number {
-  let twice = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    twice += a.x * b.y - b.x * a.y;
-  }
-  return twice / 2;
-}
 
 /** Distance from `p` to the infinite line through `a` and `b`, positive to the right of a→b. */
 function rightOf(p: TrapezoidPoint, a: TrapezoidPoint, b: TrapezoidPoint): number {
@@ -138,15 +129,15 @@ describe('trapezoidCorners', () => {
 describe('trapezoidOutline', () => {
   it('encloses the trapezoid area', () => {
     const ring = trapezoidOutline(chisel) ?? [];
-    expect(area(ring)).toBeCloseTo(((12 + 20) / 2) * 120, 9);
+    expect(signedArea(ring)).toBeCloseTo(((12 + 20) / 2) * 120, 9);
   });
 
   it('removes what the fillets round off, and a circumscribed ring covers the arcs', () => {
     const round = { ...chisel, cornerRadius: 3 };
-    const sharp = area(trapezoidOutline(chisel) ?? []);
-    const fine = area(trapezoidOutline(round, 0, { segmentsPerTurn: 4096 }) ?? []);
-    const inscribed = area(trapezoidOutline(round) ?? []);
-    const covering = area(trapezoidOutline(round, 0, { circumscribe: true }) ?? []);
+    const sharp = signedArea(trapezoidOutline(chisel) ?? []);
+    const fine = signedArea(trapezoidOutline(round, 0, { segmentsPerTurn: 4096 }) ?? []);
+    const inscribed = signedArea(trapezoidOutline(round) ?? []);
+    const covering = signedArea(trapezoidOutline(round, 0, { circumscribe: true }) ?? []);
     // A fillet of radius r on a corner of angle θ removes r²·(cot(θ/2) − (π − θ)/2).
     const b = (12 - 20) / (2 * 120);
     const k = Math.hypot(1, b);

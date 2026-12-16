@@ -12,7 +12,7 @@ import {
   lidHeightUnitRange,
   lidUnitsCovering,
   syncedLidHeight,
-} from '@/features/bin-designer/utils/lidHeightUnits';
+} from '@/shared/utils/lidHeightUnits';
 import { useTranslation } from '@/i18n';
 import { StepperField } from '../shared/StepperField';
 import { Hint } from '../shared';

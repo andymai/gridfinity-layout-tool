@@ -492,6 +492,20 @@ describe('validateImport', () => {
     expect(result.layout).not.toHaveProperty('maxPrintSize');
   });
 
+  it.each([
+    ['gridUnitMm', 1e9],
+    ['gridUnitMm', 0],
+    ['gridUnitMmY', 1e9],
+    ['gridUnitMmY', '42'],
+    ['heightUnitMm', 1e9],
+    ['heightUnitMm', -7],
+  ])('refuses %s: %s, which the app cannot set', (key, value) => {
+    const result = validateImport({ ...createTestLayout(), [key]: value });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.join(' ')).toContain(key);
+  });
+
   it('keeps the print bed and unit sizes a file provides', () => {
     const layout = { ...createTestLayout(), gridUnitMm: mm(40), heightUnitMm: mm(6) };
 

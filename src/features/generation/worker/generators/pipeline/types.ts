@@ -186,9 +186,9 @@ export interface BinDimensions {
    * BELOW the lip's own base plane, and that plane is `boxWallHeight`, so
    * on a wall shorter than `LIP_TAPER_WIDTH` the support reaches
    * past the wall bottom and lands inside the socket's upper taper, back-filling
-   * it to full width. The foot then stops seating in a baseplate (CLAUDE.md
-   * gotcha #10) — and the solid stays watertight and correctly sized, so no
-   * bounding-box or manifold check sees it.
+   * it to full width. The foot then stops seating in a baseplate — and the solid
+   * stays watertight and correctly sized, so no bounding-box or manifold check sees
+   * it.
    *
    * Derived once here because three consumers have to agree: the fuse path passes
    * it to `buildTopShape`, the base-only path reads it instead of hardcoding

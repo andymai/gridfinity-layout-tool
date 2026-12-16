@@ -164,7 +164,7 @@ export function remapSlots<T>(
 /**
  * Best-effort carry of per-compartment label text across a grid-DIMENSION
  * change. `setCompartmentGrid` regenerates a fresh uniform grid, so the new
- * IDs can't be remapped from the old ones (CLAUDE.md gotcha #6 — there is no
+ * IDs can't be remapped from the old ones (there is no
  * `oldId → newId` correspondence). Instead we anchor each old compartment at its
  * first cell, the leftmost of its lowest row, and carry its label to the new
  * uniform cell at that same position. The anchor is a cell that the compartment

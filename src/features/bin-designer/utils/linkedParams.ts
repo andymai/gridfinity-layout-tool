@@ -1,15 +1,17 @@
 import { isOk } from '@/core/result';
 import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { isMeshAssetRef } from '@/shared/generation/meshAsset';
-import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+} from '@/shared/utils/drawerOutline';
 import type { BinParams } from '../types';
 import { validateBinParams } from './validation';
 
 const within = (value: number | undefined, min: number, max: number): boolean =>
   value === undefined || (Number.isFinite(value) && value >= min && value <= max);
-
-export const HEIGHT_UNIT_MM_MIN = 1;
-export const HEIGHT_UNIT_MM_MAX = 50;
 
 // A file import checks structure only. A link is input from anyone, so it also
 // takes the ranges of the designer's controls, which are wider than the layout sidebar's.

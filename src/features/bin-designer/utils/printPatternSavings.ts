@@ -1,8 +1,8 @@
 /** Material removed by wall, divider and floor patterns, for print estimates. */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, WallPatternType } from '@/features/bin-designer/types';
 import { isSocketlessBase, isUndersideRelief } from '@/features/bin-designer/types/base';
-import { baseWallHeight } from '@/shared/utils/binDimensions';
 import {
   DEFAULT_PATTERN_SCALE,
   DEFAULT_PATTERN_WEB_THICKNESS,

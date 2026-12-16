@@ -4,7 +4,7 @@
  * The bin and its lid are separate solids, so nothing about either mesh says
  * they interpenetrate: both are watertight, both have plausible triangle
  * counts, and every bounding-box assertion passes while the lid physically
- * cannot seat (CLAUDE.md gotcha #10). The only way to see the defect is to
+ * cannot seat. The only way to see the defect is to
  * mate the two and probe inside the assembly, which is what this file does.
  *
  * Before the fix, a full-width back tab and a 100%-coverage lid overlapped by

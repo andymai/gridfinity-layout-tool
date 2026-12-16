@@ -1351,7 +1351,6 @@
         "src/shared/generation/directMesh.ts",
         "src/shared/generation/export.ts",
         "src/shared/generation/floorPatternMetrics.ts",
-        "src/shared/generation/lowProfileBase.ts",
         "src/shared/generation/splitUtils.ts",
         "src/shared/generation/wallPatternMetrics.ts",
         "src/shared/hooks/useDrawerCeiling.ts",

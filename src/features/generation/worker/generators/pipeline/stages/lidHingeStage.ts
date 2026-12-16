@@ -13,8 +13,8 @@
  * Put this earlier and any one of them could quietly eat a knuckle root, which
  * is a defect no mesh statistic would show: the bin stays watertight, the
  * knuckle is simply thinner than it was drawn, and the hinge snaps in use.
- * It is the same argument that puts `lid.relieveInterior` last (CLAUDE.md
- * gotcha #18) — tree order enforcing a rule so nobody has to remember it.
+ * It is the same argument that puts `lid.relieveInterior` last — tree order
+ * enforcing a rule so nobody has to remember it.
  *
  * The bin needs its knuckles whether or not the lid is EXPORTED in the same
  * action, so the gate is the design's configuration and never the current
@@ -58,9 +58,8 @@ export const lidHingeStage: PipelineStage = {
     // notched lip for a part that does not exist — orphan geometry that prints
     // and looks deliberate.
     //
-    // Safe from the recursion CLAUDE.md gotcha #18 documents: `shouldGenerateLid`
-    // reaches `checkLidCompatibility`, so `planHingeLid` must never call it back.
-    // It does not, and must not start.
+    // `shouldGenerateLid` reaches `checkLidCompatibility`, which reaches
+    // `planHingeLid`, so `planHingeLid` must never call it back.
     return (
       ctx.solid !== null &&
       planHingeLid(ctx.params).geometry !== null &&

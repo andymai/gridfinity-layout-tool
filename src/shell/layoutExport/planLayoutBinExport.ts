@@ -7,14 +7,17 @@
  * (no bridge, no IndexedDB) so the orchestration hook stays a thin shell.
  */
 
-import type { Bin, DesignId, Drawer, MagnetAnchor, StoredBaseplateParams } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
-import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
+import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
-import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
+import {
+  placedBuildProblem,
+  type PlacedBuildProblem,
+} from '@/features/bin-designer/utils/validation';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
@@ -39,6 +42,7 @@ import { dedupeFileNames } from './dedupeFileNames';
 import type { ManifestBinEntry, ManifestSkipped } from './buildLayoutManifest';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type { PlaceFit, PlacementLayout } from '@/shared/utils/placedBinExport';
 
 /** A linked design id resolved against storage; `design` is null when it failed to load. */
 export interface LoadedDesign {
@@ -105,6 +109,7 @@ export interface LayoutBinExportPlan {
   readonly itemExportable: readonly LayoutItemExportable[];
   readonly manifestBins: ManifestBinEntry[];
   readonly skipped: ManifestSkipped;
+  readonly unbuildableBins: ReadonlySet<Bin>;
   readonly totals: { readonly filamentGrams: number; readonly printTimeMinutes: number };
 }
 
@@ -153,51 +158,10 @@ function wholeCompanions(companions: readonly string[]): string[] {
   return companions.filter((c) => c === 'feet');
 }
 
-/** Grid coordinate as a filename-safe token: `2.5` → `2p5` (a literal dot would
- *  read as a file extension). */
-function posToken(value: number): string {
-  return String(value).replace('.', 'p');
-}
-
-/**
- * Mark an extended variant with the grid position it was generated for.
- *
- * Several bins sharing one design can resolve to different overhangs — three
- * equal columns across a span that isn't a whole number of grid units produce
- * three distinct meshes. Naming them from position makes each file traceable to
- * a spot in the layout; the alternative (`dedupeFileNames` appending `-2`, `-3`)
- * distinguishes them only by the order the planner happened to encounter them,
- * which tells the user nothing about which one to print where.
- *
- * `_pos` rather than bare coordinates because generated names already carry a
- * `WxDxH` token, so an `x`-prefixed suffix would read as another dimension.
- */
-function withPositionSuffix(name: string, x: number, y: number): string {
-  return withNameSuffix(name, `_pos${posToken(x)}-${posToken(y)}`);
-}
-
-/**
- * Name a variant after the layout label it prints, which is how the user tells
- * the files apart. Companion parts are written as `<body>_<part>` and only body
- * names are deduped, so the label sits in parentheses: no `_<part>` suffix can
- * end in one, which keeps a bin labelled "lid" off the plain variant's lid file
- * and "Screws_lid" off the "Screws" variant's.
- */
-function withCaptionSuffix(name: string, caption: string): string {
-  return withNameSuffix(name, ` (${sanitizeFileName(caption).replace(/[()]/g, '')})`);
-}
-
-function withNameSuffix(name: string, suffix: string): string {
-  const dot = name.lastIndexOf('.');
-  const base = dot === -1 ? name : name.slice(0, dot);
-  const ext = dot === -1 ? '' : name.slice(dot);
-  return `${base}${suffix}${ext}`;
-}
-
 interface BinExportGroup {
   readonly design: SavedDesign;
   readonly params: BinParams;
-  readonly extended: boolean;
+  readonly placeFits: readonly PlaceFit[];
   /** The layout label printed in the design's blank caption; null when it prints its own. */
   readonly caption: string | null;
   quantity: number;
@@ -216,29 +180,15 @@ export interface LayoutBinExportInput {
   readonly format: ExportFileFormat;
   readonly fileNameConfig: ExportFileNameConfig;
   readonly printSettings: PrintSettings;
-  readonly drawer: Pick<Drawer, 'width' | 'depth'>;
-  readonly baseplate: StoredBaseplateParams | undefined;
+  readonly layout: PlacementLayout;
   /** Decides which bins have to ship as several pieces. */
   readonly printBed: PrintBedSize;
-  readonly magnetAnchor?: MagnetAnchor;
-  readonly lowProfileBase?: boolean;
   /** How a bin is cut when its design does not choose (`UserSettings.splitMode`). Absent = equal. */
   readonly appSplitMode?: SplitMode;
 }
 
 export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExportPlan {
-  const {
-    bins,
-    loaded,
-    format,
-    fileNameConfig,
-    printSettings,
-    drawer,
-    baseplate,
-    printBed,
-    magnetAnchor,
-    lowProfileBase,
-  } = input;
+  const { bins, loaded, format, fileNameConfig, printSettings, layout, printBed } = input;
   const unlinkedBins = bins.filter((b) => b.linkedDesignId === undefined).length;
 
   // Design-level skip tally + lookups of usable designs. Imported-mesh
@@ -293,6 +243,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
   // than exported wrong — and,, rather than thrown on, which took
   // the entire ZIP down over one bin.
   const imprintStepSkipped = new Set<DesignId>();
+  const unbuildable = new Map<string, { id: DesignId; problem: PlacedBuildProblem; bins: Bin[] }>();
   for (const b of bins) {
     if (b.linkedDesignId === undefined) continue;
     // The rest half of a knife-block pair is not its own part: the block's
@@ -305,12 +256,15 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       imprintStepSkipped.add(b.linkedDesignId);
       continue;
     }
-    const { params, overhang, caption, key } = placedBinExport(b, design.params, {
-      drawer,
-      baseplate,
-      magnetAnchor,
-      lowProfileBase,
-    });
+    const { params, caption, placeFits, key } = placedBinExport(b, design.params, layout);
+    const problem = placedBuildProblem(params);
+    if (problem !== null) {
+      const id = b.linkedDesignId;
+      const skipped = unbuildable.get(`${problem}:${id}`);
+      if (skipped) skipped.bins.push(b);
+      else unbuildable.set(`${problem}:${id}`, { id, problem, bins: [b] });
+      continue;
+    }
     const existing = groups.get(key);
     if (existing) {
       existing.quantity++;
@@ -320,7 +274,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     const group: BinExportGroup = {
       design,
       params,
-      extended: overhang !== null,
+      placeFits,
       caption,
       quantity: 1,
       positions: [{ x: b.x, y: b.y }],
@@ -391,8 +345,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
         u.design.exportFileNameConfig ?? fileNameConfig,
         u.design.name
       );
-      const name = u.caption === null ? generated : withCaptionSuffix(generated, u.caption);
-      return u.extended ? withPositionSuffix(name, u.positions[0].x, u.positions[0].y) : name;
+      return placedFileName(generated, u, u.positions[0]);
     }),
     ...meshUsable.map(
       (m) => `${importedMeshDescriptor.exportFileName(m.envelope, m.structure)}.${format}`
@@ -452,7 +405,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
           }
         : {}),
       ...(bedFits[i].keptWhole ? { keptWhole: true } : {}),
-      ...(u.extended ? { atPositions: u.positions } : {}),
+      ...(u.placeFits.length > 0 ? { atPositions: u.positions, placeFits: u.placeFits } : {}),
     };
   });
 
@@ -539,9 +492,15 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       unlinkedBins,
       nonBinDesigns,
       missingDesigns,
+      unbuildable: [...unbuildable.values()].map(({ id, problem, bins: skipped }) => ({
+        designName: designById.get(id)?.name ?? '',
+        problem,
+        positions: skipped.map(({ x, y }) => ({ x, y })),
+      })),
       meshDesignsStepSkipped,
       imprintDesignsStepSkipped: imprintStepSkipped.size,
     },
+    unbuildableBins: new Set([...unbuildable.values()].flatMap((skipped) => skipped.bins)),
     totals: { filamentGrams: totalGrams, printTimeMinutes: totalMinutes },
   };
 }

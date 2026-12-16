@@ -17,13 +17,17 @@ import {
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
   validateBinParams,
-  validateCompartmentSizes,
+  validateParamsCompartments,
 } from '@/features/bin-designer/utils/validation';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
-import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
-import { HEIGHT_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN } from './linkedParams';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+} from '@/shared/utils/drawerOutline';
 
 type Settings = Record<string, unknown>;
 type Problem = { readonly path: string | null; readonly reason: string } | null;
@@ -54,16 +58,7 @@ function checkDesign(params: BinParams, t: Translate): Problem {
   const ranged = validateBinParams(params);
   if (!isOk(ranged)) return { path: ranged.error.field ?? null, reason: ranged.error.message };
   const grid = params.compartments;
-  const sizes = validateCompartmentSizes(
-    params.width,
-    params.depth,
-    params.wallThickness,
-    grid.cols,
-    grid.rows,
-    grid.thickness,
-    params.gridUnitMm,
-    params.gridUnitMmY
-  );
+  const sizes = validateParamsCompartments(params);
   if (isErr(sizes)) return { path: 'compartments', reason: sizes.error.message };
   if (validateCompartmentGrid(grid).length > 0) {
     return {

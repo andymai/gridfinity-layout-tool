@@ -13,6 +13,7 @@
 
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasMarginSeamKeys } from '@/shared/types/bin';
+import { computeCellBoundariesMm } from '@/shared/generation/cellDecomposition';
 import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
 
 /**
@@ -30,42 +31,12 @@ export interface SeamJunction {
   readonly axis: 'x' | 'y';
 }
 
-/**
- * Interior cell-boundary offsets along one edge of `units` grid units, measured
- * from the edge's center (mm). Mirrors `decomposeCells` + `computeCellBoundariesMm`
- * in the worker's `cellDecomposition.ts`: N full 1u cells plus an optional
- * trailing 0.5u cell, with one boundary between each adjacent pair. The trailing
- * half-cell flips to the start when `fractionalEdge === 'start'`. Replicated here
- * (rather than imported) to avoid a cross-feature dependency on the generation
- * worker; parity is guarded by unit tests.
- */
-export function interiorBoundaryOffsetsMm(
-  units: number,
-  gridUnitMm: number,
-  fractionalEdge: 'start' | 'end' | 'none'
-): number[] {
-  const fullCells = Math.floor(units);
-  const hasHalf = units - fullCells >= 0.5 - 1e-10;
-  const cells: number[] = Array<number>(fullCells).fill(1);
-  if (hasHalf) cells.push(0.5);
-  if (fractionalEdge === 'start') cells.reverse();
-
-  const totalMm = units * gridUnitMm;
-  const offsets: number[] = [];
-  let pos = 0;
-  for (let i = 0; i < cells.length - 1; i++) {
-    pos += cells[i] * gridUnitMm;
-    offsets.push(pos - totalMm / 2);
-  }
-  return offsets;
-}
-
 function splitSeamRoom(tiling: BaseplateTiling): { seams: number; short: number } {
   let seams = 0;
   let short = 0;
   const count = (units: number, frac: BaseplatePiece['fractionalEdgeX']): void => {
     seams += 1;
-    if (interiorBoundaryOffsetsMm(units, 1, frac).length === 0) short += 1;
+    if (computeCellBoundariesMm(units, 1, frac).length === 0) short += 1;
   };
   for (const piece of tiling.pieces) {
     if (piece.edges.right === 'join') count(piece.depthUnits, piece.fractionalEdgeY);
@@ -105,7 +76,7 @@ export function marginSeamsHaveKeyRoom(tiling: BaseplateTiling): boolean {
     const seam = margin.seamConnector;
     return (
       seam !== undefined &&
-      interiorBoundaryOffsetsMm(seam.cellUnits, 1, seam.fractionalEdge).length > 0
+      computeCellBoundariesMm(seam.cellUnits, 1, seam.fractionalEdge).length > 0
     );
   });
 }
@@ -165,14 +136,14 @@ export function computeSeamJunctions(
       };
       if (piece.edges.right === 'join') {
         const seamX = piece.gridOffsetX * gx + pieceWmm - totalWmm / 2;
-        for (const off of interiorBoundaryOffsetsMm(piece.depthUnits, gy, piece.fractionalEdgeY)) {
+        for (const off of computeCellBoundariesMm(piece.depthUnits, gy, piece.fractionalEdgeY)) {
           if (!allowed('right', off)) continue;
           junctions.push({ xMm: seamX, yMm: centerY + off, axis: 'x' });
         }
       }
       if (piece.edges.back === 'join') {
         const seamY = piece.gridOffsetY * gy + pieceDmm - totalDmm / 2;
-        for (const off of interiorBoundaryOffsetsMm(piece.widthUnits, gx, piece.fractionalEdgeX)) {
+        for (const off of computeCellBoundariesMm(piece.widthUnits, gx, piece.fractionalEdgeX)) {
           if (!allowed('back', off)) continue;
           junctions.push({ xMm: centerX + off, yMm: seamY, axis: 'y' });
         }
@@ -216,7 +187,7 @@ function marginSeamJunctions(
     // pitch) and its key spans Y; a left/right rail is the mirror image. Both
     // must use their own axis's pitch, matching `buildMarginSolid`.
     const horizontal = margin.side === 'front' || margin.side === 'back';
-    const offsets = interiorBoundaryOffsetsMm(
+    const offsets = computeCellBoundariesMm(
       seam.cellUnits,
       horizontal ? gx : gy,
       seam.fractionalEdge

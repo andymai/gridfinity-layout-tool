@@ -74,7 +74,7 @@ describe('planCompartmentColors', () => {
     expect(plan.cells[0].x1).toBeLessThanOrEqual(0.0001);
   });
 
-  // Gotcha 9: a dividerOverride moves the compartment wall, so the grid line
+  // A dividerOverride moves the compartment wall, so the grid line
   // is not the compartment edge. A rect left on the nominal line hands the
   // shifted strip of floor to the wrong compartment's colour.
   it('follows a straight divider shift, so the shifted strip keeps its colour', () => {

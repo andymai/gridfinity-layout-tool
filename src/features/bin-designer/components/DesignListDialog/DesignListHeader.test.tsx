@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { Dialog } from '@/design-system';
 import { DesignListHeader } from './DesignListHeader';
 
 function setup(overrides?: {
@@ -13,17 +14,19 @@ function setup(overrides?: {
     onShowImport: vi.fn(),
     onNewDesign: vi.fn(),
     onOpenOptionsMenu: vi.fn(),
-    onClose: vi.fn(),
   };
+  const onClose = vi.fn();
   render(
-    <DesignListHeader
-      showSelectButton={overrides?.showSelectButton ?? true}
-      optionsMenuOpen={overrides?.optionsMenuOpen ?? false}
-      customDefaultActive={overrides?.customDefaultActive ?? false}
-      {...handlers}
-    />
+    <Dialog.Root open onClose={onClose}>
+      <DesignListHeader
+        showSelectButton={overrides?.showSelectButton ?? true}
+        optionsMenuOpen={overrides?.optionsMenuOpen ?? false}
+        customDefaultActive={overrides?.customDefaultActive ?? false}
+        {...handlers}
+      />
+    </Dialog.Root>
   );
-  return handlers;
+  return { ...handlers, onClose };
 }
 
 describe('DesignListHeader', () => {

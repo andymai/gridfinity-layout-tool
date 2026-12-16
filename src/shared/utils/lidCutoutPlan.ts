@@ -101,7 +101,7 @@ export interface LidCutoutKeepout {
  * corner, matching how a bin cutout's `x`/`y` are read against its interior. It
  * is deliberately a SEPARATE frame from the bin's: the cavity footprint is
  * neither the bin's interior nor the lid's plate, and a shared origin would be
- * one more frame relationship to keep true (CLAUDE.md gotchas #7 and #8). The
+ * one more frame relationship to keep true. The
  * editor draws the bin's interior as a ghost underlay instead, so alignment
  * stays an eye job rather than an arithmetic one.
  */
@@ -135,9 +135,9 @@ export interface LidCutoutHostFace {
  *
  * The top-face half mirrors the `inputs.text` gate in `resolveLidInputs`; the lip
  * requirement is this gate's own, since a lid with nothing to grip is never
- * built. Deliberately does NOT consult `shouldGenerateLid`: `checkLidCompatibility` reaches the lid gate
- * through several planners already, and taking that route from here is how the
- * interior-relief gate ended up recursing (CLAUDE.md gotcha #18).
+ * built. Deliberately does NOT consult `shouldGenerateLid`: `checkLidCompatibility`
+ * reaches the lid gate through several planners already, and taking that route from
+ * here is how the interior-relief gate ended up recursing.
  */
 export function lidCutoutsAllowed(params: BinParams): boolean {
   if (!params.lid.enabled) return false;

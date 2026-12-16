@@ -8,6 +8,7 @@
 import fitCurve from 'fit-curve';
 import { simplifyRdp } from '@/shared/scanTrace/simplify';
 import type { PathPoint } from '@/shared/types/bin';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface Pt {
   readonly x: number;
@@ -157,16 +158,6 @@ function squaredLine(
   const n = { x: side * dir.y, y: -side * dir.x };
   const reach = Math.max(...run.map((p) => (p.x - mean.x) * n.x + (p.y - mean.y) * n.y));
   return { at: { x: mean.x + n.x * reach, y: mean.y + n.y * reach }, dir };
-}
-
-function signedArea(ring: readonly Pt[]): number {
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
 }
 
 function intersect(l1: Line, l2: Line): Pt | null {

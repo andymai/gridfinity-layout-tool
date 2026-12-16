@@ -28,8 +28,8 @@ const spinnerVariants = cva(
 export interface SpinnerProps
   extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof spinnerVariants> {
   /**
-   * Accessible label for screen readers.
-   * @default "Loading"
+   * A translated label for screen readers. Leave it out beside text that already says
+   * what is going on, or on a control with `aria-busy`: the spinner is then hidden from them.
    */
   label?: string;
 }
@@ -38,30 +38,25 @@ export interface SpinnerProps
  * Animated loading indicator.
  *
  * @example
- * // Default size
- * <Spinner />
+ * <Spinner size="lg" label={t('common.loading')} />
  *
  * @example
- * // Large with custom label
- * <Spinner size="lg" label="Saving changes" />
- *
- * @example
- * // Inside a button
- * <Button disabled>
- *   <Spinner size="sm" /> Loading...
- * </Button>
+ * <p role="status">
+ *   <Spinner size="sm" /> {t('scan.processing')}
+ * </p>
  */
 export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(
-  ({ size, label = 'Loading', className, ...props }, ref) => {
+  ({ size, label, className, ...props }, ref) => {
     return (
       <span
         ref={ref}
-        role="status"
-        aria-label={label}
+        {...(label === undefined
+          ? { 'aria-hidden': true }
+          : { role: 'status', 'aria-label': label })}
         className={cn(spinnerVariants({ size }), className)}
         {...props}
       >
-        <span className="sr-only">{label}</span>
+        {label !== undefined && <span className="sr-only">{label}</span>}
       </span>
     );
   }

@@ -188,12 +188,12 @@ describe('IconButton', () => {
     });
 
     it('swaps the icon for a spinner', () => {
-      render(
+      const { container } = render(
         <IconButton aria-label="Refresh share" loading>
           <TestIcon />
         </IconButton>
       );
-      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(container.querySelector('.animate-spin')).toBeInTheDocument();
       expect(screen.queryByTestId('test-icon')).not.toBeInTheDocument();
     });
 

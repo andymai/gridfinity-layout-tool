@@ -6,7 +6,7 @@
  * invalid, and commits with ONE history entry.
  *
  * Actions return the affected compartment's post-normalization ID (IDs
- * renumber on every mutation, gotcha #6) so the workspace can keep its
+ * renumber on every mutation) so the workspace can keep its
  * selection pointed at the right compartment.
  */
 

@@ -55,7 +55,10 @@ export function SaveToLibraryDialog({
 
   return (
     <Dialog.Root open onClose={onCancel} size="sm">
-      <Dialog.Header title={t('binDesigner.cutouts.library.save')} />
+      <Dialog.Header
+        title={t('binDesigner.cutouts.library.save')}
+        closeAriaLabel={t('common.closeDialog')}
+      />
       <Dialog.Body>
         <form
           className="flex flex-col gap-4"

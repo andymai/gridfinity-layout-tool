@@ -3,6 +3,8 @@
  * checks and the keep-apart rule both measure with.
  */
 
+import { pointInPolygon } from '@/shared/utils/polygon';
+
 export interface Pt {
   readonly x: number;
   readonly y: number;
@@ -112,21 +114,9 @@ export function ringsGap(
   return best;
 }
 
-export function pointInRing(ring: readonly Pt[], p: Pt): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 /** Inside the rings by the even-odd rule, so an island's ring cuts a hole. */
 export function insideRings(rings: readonly (readonly Pt[])[], p: Pt): boolean {
-  return rings.filter((ring) => pointInRing(ring, p)).length % 2 === 1;
+  return rings.filter((ring) => pointInPolygon(p, ring)).length % 2 === 1;
 }
 
 /**

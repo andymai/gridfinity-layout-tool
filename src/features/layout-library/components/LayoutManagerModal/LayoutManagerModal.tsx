@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { useLayoutSwitcher } from '@/shared/hooks';
 import { useInteractionStore } from '@/core/store/interaction';
@@ -22,7 +22,7 @@ import { downloadArchive, importArchive } from '@/core/storage';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/core/store/toast';
-import { Button, IconButton, ArrowLeftIcon, XIcon } from '@/design-system';
+import { ArrowLeftIcon, Button, Dialog, IconButton } from '@/design-system';
 
 export type SortOption = 'recent' | 'name' | 'size' | 'binCount';
 
@@ -39,24 +39,6 @@ interface LayoutManagerModalProps {
   onClose: () => void;
   /** Render prop for ShareModal - allows dependency injection to avoid cross-feature imports */
   renderShareModal?: (props: ShareModalRenderProps) => ReactNode;
-}
-
-function tabStops(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]')
-  ).filter((el) => el.tabIndex > -1 && !el.matches(':disabled') && isRendered(el, root));
-}
-
-function isRendered(el: HTMLElement, root: HTMLElement): boolean {
-  for (
-    let node: HTMLElement | null = el;
-    node !== null && node !== root;
-    node = node.parentElement
-  ) {
-    const style = getComputedStyle(node);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
-  }
-  return true;
 }
 
 /**
@@ -85,8 +67,6 @@ function LayoutManagerModalContent({
   const [folderId, setFolderId] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
   const handleSortChange = useCallback((value: SortOption) => setSortBy(value), []);
-  const modalRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // View mode from persisted settings (default: grid)
   const viewModePreference = useSettingsStore((state) => state.settings.layoutManagerViewMode);
@@ -156,42 +136,6 @@ function LayoutManagerModalContent({
     const count = library.entries.length;
     announceToScreenReader(t('layouts.announce.dialogOpened', { count }));
   }, [announceToScreenReader, library.entries.length, t]);
-
-  // Escape and the Tab trap
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
-
-      if (e.key === 'Tab' && modalRef.current) {
-        const focusableElements = tabStops(modalRef.current);
-        if (focusableElements.length === 0) return;
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-
-        if (e.shiftKey && document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement.focus();
-        } else if (!e.shiftKey && document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement.focus();
-        }
-      }
-    },
-    [onClose]
-  );
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
-
-  // Focus close button on mount
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-  }, []);
 
   const handleSwitch = useCallback(
     async (id: string) => {
@@ -323,169 +267,125 @@ function LayoutManagerModalContent({
   }, []);
 
   return (
-    <div
-      className="fixed inset-0 bg-overlay-dark flex items-center justify-center z-50 animate-fade-in"
-      // The move and share dialogs portal out of this DOM but not out of its
-      // React tree, so their clicks bubble here too.
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="presentation"
-    >
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="layout-manager-title"
-        className="bg-surface-elevated rounded-lg max-w-4xl w-full mx-4 max-h-[80vh] grid grid-rows-[auto_1fr] animate-scale-in"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          // Keys stay in the dialog, away from the app's document shortcuts, so
-          // the document listener above never hears a key pressed in here. The
-          // move and share dialogs portal out of this DOM, and their keys are
-          // theirs.
-          e.stopPropagation();
-          if (e.target instanceof Node && modalRef.current?.contains(e.target)) {
-            handleKeyDown(e.nativeEvent);
-          }
-        }}
-        tabIndex={-1}
-      >
-        {/* Header */}
-        <div className="flex justify-between items-center border-b border-stroke-subtle px-6 py-4">
-          <div className="flex items-center gap-3">
-            {activeTab === 'import' && (
-              <IconButton
-                size="sm"
-                touchTarget={false}
-                onClick={() => setActiveTab('layouts')}
-                className="text-content-secondary hover:bg-surface hover:text-content"
-                aria-label={t('layouts.backToLayouts')}
-              >
-                <ArrowLeftIcon className="w-5 h-5" />
-              </IconButton>
-            )}
-            <h2 id="layout-manager-title" className="text-page font-semibold text-content">
-              {activeTab === 'layouts' ? t('layouts.layouts') : t('common.import')}
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            {activeTab === 'layouts' && (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={handleExportAll}
-                  disabled={isExporting}
-                  className="px-3 py-1.5 text-sm"
-                >
-                  {isExporting ? t('common.exporting') : t('layouts.exportAll')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setActiveTab('import')}
-                  className="px-3 py-1.5 text-sm"
-                >
-                  {t('common.import')}
-                </Button>
-                <Button variant="primary" onClick={handleCreate} className="px-3 py-1.5 text-sm">
-                  {t('layouts.newLayout')}
-                </Button>
-              </>
-            )}
+    <Dialog.Root open onClose={onClose} size="4xl" initialFocus="container">
+      <Dialog.Header
+        title={activeTab === 'layouts' ? t('layouts.layouts') : t('common.import')}
+        leading={
+          activeTab === 'import' && (
             <IconButton
-              ref={closeButtonRef}
               size="sm"
               touchTarget={false}
-              onClick={onClose}
+              onClick={() => setActiveTab('layouts')}
               className="text-content-secondary hover:bg-surface hover:text-content"
-              aria-label={t('layouts.closeLayoutsDialog')}
+              aria-label={t('layouts.backToLayouts')}
             >
-              <XIcon className="w-5 h-5" />
+              <ArrowLeftIcon className="w-5 h-5" />
             </IconButton>
-          </div>
-        </div>
+          )
+        }
+        bordered
+        closeAriaLabel={t('layouts.closeLayoutsDialog')}
+      >
+        {activeTab === 'layouts' && (
+          <>
+            <Button
+              variant="secondary"
+              onClick={handleExportAll}
+              disabled={isExporting}
+              className="px-3 py-1.5 text-sm"
+            >
+              {isExporting ? t('common.exporting') : t('layouts.exportAll')}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setActiveTab('import')}
+              className="px-3 py-1.5 text-sm"
+            >
+              {t('common.import')}
+            </Button>
+            <Button variant="primary" onClick={handleCreate} className="px-3 py-1.5 text-sm">
+              {t('layouts.newLayout')}
+            </Button>
+          </>
+        )}
+      </Dialog.Header>
 
-        {/* Content */}
-        <div className="min-h-0 overflow-hidden flex flex-col px-6 pb-6">
-          {activeTab === 'layouts' && (
-            <div className="flex min-h-0 flex-1 gap-4">
-              {/* The tree needs width; a phone gets the breadcrumb and the
+      <Dialog.Body scroll={false}>
+        {activeTab === 'layouts' && (
+          <div className="flex min-h-0 flex-1 gap-4">
+            {/* The tree needs width; a phone gets the breadcrumb and the
                   subfolder chips above the list instead. */}
-              {!isMobile && (
-                <aside className="w-60 shrink-0 border-r border-stroke-subtle pr-3 pt-1">
-                  <FolderTree
-                    library={library}
-                    selectedId={currentFolderId}
-                    onSelect={setFolderId}
-                    onCreate={(name, parentId, kind) =>
-                      void folderOps.createFolder(name, parentId, kind)
-                    }
-                    onRename={(id, name) => void folderOps.renameFolder(id, name)}
-                    onDelete={(id) => void handleDeleteFolder(id)}
-                    onSetKind={
-                      placesEnabled
-                        ? (id, kind) => void folderOps.setFolderKind(id, kind)
-                        : undefined
-                    }
-                  />
-                </aside>
-              )}
-              <div className="flex min-h-0 flex-1 flex-col">
-                {(currentFolderId !== null || (isMobile && hasFolders)) && (
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <FolderBreadcrumb path={currentPath} onNavigate={setFolderId} />
-                    {isMobile &&
-                      (currentFolderId === null ? childFolders(library, null) : subfolders).map(
-                        (folder) => (
-                          <Button
-                            key={folder.id}
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setFolderId(folder.id)}
-                            aria-label={t('layouts.folders.open', { name: folder.name })}
-                            className="h-7 px-2 text-xs"
-                          >
-                            {folder.name}
-                          </Button>
-                        )
-                      )}
-                  </div>
-                )}
-                <div className="min-h-0 flex-1 overflow-auto">
-                  <LayoutList
-                    entries={shownEntries}
-                    searchEntries={library.entries}
-                    emptyFolder={currentFolderId !== null}
-                    activeLayoutId={activeLayoutId}
-                    viewMode={viewMode}
-                    onViewModeChange={handleViewModeChange}
-                    showViewToggle={!isMobile}
-                    sortBy={sortBy}
-                    onSortChange={handleSortChange}
-                    onSwitch={handleSwitch}
-                    onRename={handleRename}
-                    onDuplicate={handleDuplicate}
-                    onDelete={handleDelete}
-                    onShare={handleShare}
-                    onMoveToFolder={hasFolders ? setMovingId : undefined}
-                  />
+            {!isMobile && (
+              <aside className="w-60 shrink-0 border-r border-stroke-subtle pr-3 pt-1">
+                <FolderTree
+                  library={library}
+                  selectedId={currentFolderId}
+                  onSelect={setFolderId}
+                  onCreate={(name, parentId, kind) =>
+                    void folderOps.createFolder(name, parentId, kind)
+                  }
+                  onRename={(id, name) => void folderOps.renameFolder(id, name)}
+                  onDelete={(id) => void handleDeleteFolder(id)}
+                  onSetKind={
+                    placesEnabled ? (id, kind) => void folderOps.setFolderKind(id, kind) : undefined
+                  }
+                />
+              </aside>
+            )}
+            <div className="flex min-h-0 flex-1 flex-col">
+              {(currentFolderId !== null || (isMobile && hasFolders)) && (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <FolderBreadcrumb path={currentPath} onNavigate={setFolderId} />
+                  {isMobile &&
+                    (currentFolderId === null ? childFolders(library, null) : subfolders).map(
+                      (folder) => (
+                        <Button
+                          key={folder.id}
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setFolderId(folder.id)}
+                          aria-label={t('layouts.folders.open', { name: folder.name })}
+                          className="h-7 px-2 text-xs"
+                        >
+                          {folder.name}
+                        </Button>
+                      )
+                    )}
                 </div>
+              )}
+              <div className="min-h-0 flex-1 overflow-auto">
+                <LayoutList
+                  entries={shownEntries}
+                  searchEntries={library.entries}
+                  emptyFolder={currentFolderId !== null}
+                  activeLayoutId={activeLayoutId}
+                  viewMode={viewMode}
+                  onViewModeChange={handleViewModeChange}
+                  showViewToggle={!isMobile}
+                  sortBy={sortBy}
+                  onSortChange={handleSortChange}
+                  onSwitch={handleSwitch}
+                  onRename={handleRename}
+                  onDuplicate={handleDuplicate}
+                  onDelete={handleDelete}
+                  onShare={handleShare}
+                  onMoveToFolder={hasFolders ? setMovingId : undefined}
+                />
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {activeTab === 'import' && (
-            <div className="h-full">
-              <ImportView
-                onImport={handleImport}
-                onImportArchive={handleImportArchive}
-                onCancel={handleImportCancel}
-              />
-            </div>
-          )}
-        </div>
-      </div>
+        {activeTab === 'import' && (
+          <div className="h-full">
+            <ImportView
+              onImport={handleImport}
+              onImportArchive={handleImportArchive}
+              onCancel={handleImportCancel}
+            />
+          </div>
+        )}
+      </Dialog.Body>
 
       {movingEntry && (
         <MoveToFolderDialog
@@ -505,6 +405,6 @@ function LayoutManagerModalContent({
         onClose: () => setShareModalLayoutId(null),
         layoutId: shareModalLayoutId ?? undefined,
       })}
-    </div>
+    </Dialog.Root>
   );
 }

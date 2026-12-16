@@ -9,49 +9,10 @@
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
-import type { Layout } from '@/core/types';
-import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
+import { withLayoutUnits } from '@/shared/generation/layoutUnits';
+import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { useDesignerStore } from '../store';
 import { setPendingMeshCache } from '../store/helpers';
-import type { BinParams } from '../types';
-import { withSyncedLidHeight } from '../utils/lidHeightUnits';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
-import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-
-type LayoutUnits = Pick<
-  Layout,
-  'gridUnitMm' | 'gridUnitMmY' | 'heightUnitMm' | 'magnetAnchor' | 'lowProfileBase'
->;
-
-function withLayoutUnits(params: BinParams, layout: LayoutUnits): BinParams {
-  const sameUnits =
-    params.gridUnitMm === layout.gridUnitMm &&
-    params.gridUnitMmY === layout.gridUnitMmY &&
-    params.heightUnitMm === layout.heightUnitMm &&
-    params.magnetAnchor === layout.magnetAnchor;
-  const withUnits = sameUnits
-    ? params
-    : withSyncedLidHeight({
-        ...params,
-        gridUnitMm: layout.gridUnitMm,
-        gridUnitMmY: layout.gridUnitMmY,
-        heightUnitMm: layout.heightUnitMm,
-        magnetAnchor: layout.magnetAnchor,
-      });
-  const synced = withLowProfileBase(withUnits, layout.lowProfileBase);
-  return withResolvedCutoutDepths(withHeldCutoutFill(synced, params));
-}
-
-// The height unit and the low-profile base both move the wall height, and a
-// fill held to the floor keeps its height across that, as it does across every
-// param action (`applyCutoutFillAnchor`).
-function withHeldCutoutFill(next: BinParams, prev: BinParams): BinParams {
-  if (next === prev) return next;
-  const topOffset = reanchorCutoutFill(next, heldCutoutFillMm(prev));
-  return topOffset === undefined
-    ? next
-    : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };
-}
 
 function syncParams(layout: LayoutUnits, alreadyRegenerating: boolean): void {
   const { params, generation } = useDesignerStore.getState();

@@ -69,6 +69,8 @@ services/trace/.pytest_cache/
 # Generated content pages (built from content/*.md and content/{locale}/*.md)
 public/what-is-gridfinity/
 public/guide/
+public/privacy/
+public/terms/
 public/gridfinity-bin-generator/
 public/gridfinity-baseplate-generator/
 public/gridfinity-sizes/

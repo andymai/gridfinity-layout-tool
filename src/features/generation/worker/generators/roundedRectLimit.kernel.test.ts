@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { drawRoundedRectangle, mesh } from 'brepjs';
-import { initBrepjs } from './wasmInit';
+import { initBrepjs } from './__kernel-tests__/wasmInit';
 
 beforeAll(async () => {
   await initBrepjs();

@@ -173,9 +173,9 @@ export function migrateGrip(raw: unknown): LidGripConfig {
  * Same contract as {@link migrateSlide}, for the same reasons: absent on every
  * design that has never used a hinge, so a value the defaults would supply
  * anyway is dropped rather than stored. `communityParamsFingerprint` hashes the
- * whole params object and keys the moderation tombstone (CLAUDE.md gotcha
- * #13a), so a field that were always present would re-hash every design already
- * published and stop old takedowns matching a re-publish.
+ * whole params object and keys the moderation tombstone, so a field that were
+ * always present would re-hash every design already published and stop old
+ * takedowns matching a re-publish.
  *
  * The knuckle layout is deliberately not migrated because it is not stored —
  * `@/shared/utils/hingeLidPlan` derives it from the wall every time. There is

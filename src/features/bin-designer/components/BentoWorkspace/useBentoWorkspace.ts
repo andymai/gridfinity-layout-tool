@@ -17,7 +17,7 @@ import { useBentoQuickstart } from '@/features/bin-designer/hooks/useBentoQuicks
 import { useCutoutWorkspaceCamera } from '@/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspaceCamera';
 import { type ContextMenuAction } from '@/features/bin-designer/components/panel/CutoutsSection/CutoutContextMenu';
 import { useCutoutContextMenu } from '@/features/bin-designer/components/panel/CutoutsSection/useCutoutContextMenu';
-import { useBentoPan } from './useBentoPan';
+import { useCanvasPan } from '@/features/bin-designer/hooks/useCanvasPan';
 import { useBentoInteraction } from './useBentoInteraction';
 
 /** A field takes its own keys, and so does an open popover (an info dot's panel). */
@@ -120,7 +120,7 @@ export function useBentoWorkspace() {
     fitToView,
     handleWheel,
   } = useCutoutWorkspaceCamera(interiorW, interiorD);
-  const pan = useBentoPan(setCameraCenter, zoom);
+  const pan = useCanvasPan(setCameraCenter, zoom);
   const stashShelfRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredIdLocal] = useState<number | null>(null);
   // The compartment a gesture just landed, so the canvas can settle it into

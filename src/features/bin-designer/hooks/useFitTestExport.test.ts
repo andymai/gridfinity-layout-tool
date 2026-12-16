@@ -158,7 +158,7 @@ describe('useFitTestExport', () => {
 
   it('names a split archive by the piece format, not by a guess', async () => {
     // A `.stl`-named archive of STEP bytes downloads perfectly happily, so the
-    // extension has to follow the pieces (gotcha #20).
+    // extension has to follow the pieces.
     activeBridge = {
       exportFitTest: vi.fn().mockResolvedValue({
         pieces: [piece('A1'), piece('A2')],

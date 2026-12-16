@@ -10,7 +10,7 @@ import {
   heldCutoutFillMm,
   reanchorCutoutFill,
   topOffsetForFillHeight,
-} from './cutoutFill';
+} from '@/shared/utils/cutoutFill';
 
 /** A socketed bin, so `wallHeight` is `height * heightUnitMm - SOCKET_HEIGHT`. */
 function params(overrides: Partial<BinParams> = {}): BinParams {

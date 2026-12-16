@@ -8,8 +8,9 @@
  * Position math mirrors binGenerator.ts buildLabelTabs.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
-import { baseFloorZ, baseWallHeight, cutoutInterior } from '@/shared/utils/binDimensions';
+import { baseFloorZ, cutoutInterior } from '@/shared/utils/binDimensions';
 import { useSettingsStore } from '@/core/store';
 import { labelTabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import * as THREE from 'three';

@@ -229,8 +229,8 @@ export interface KnifeSlotExit {
  * Every wall opening the design's knife slots cut, mirroring
  * `buildKnifeBreachChannels` gate for gate: solid hosts only, ungrouped,
  * unhidden, axis-aligned, an open end on the knife spec. Shared by the
- * lip-gap plan (which rails yield) and the wall-pattern border clip (gotcha
- * #5), so the two can never disagree about where an exit is.
+ * lip-gap plan (which rails yield) and the wall-pattern border clip, so the two can
+ * never disagree about where an exit is.
  */
 export function knifeSlotWallExits(
   params: BinParams,

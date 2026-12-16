@@ -24,7 +24,6 @@
 import type { Result } from '@/core/result';
 import { ok, err, isOk } from '@/core/result';
 import type { ImageDataLike, Mask, Point, TraceError } from './types';
-import { polygonArea } from './traceImage';
 import { findCardAcrossChannels, cardHomography, type CardDetectOptions } from './cardDetect';
 import { invertHomography, rectifyPoints, solveHomography, type Homography } from './perspective';
 import { smoothRing } from './curveFit';
@@ -37,7 +36,7 @@ import { detectBaseplateGrid, type BaseplateDetectOptions } from './baseplateDet
 import type { LatticeFit } from './latticeFit';
 import type { CellQuad } from './latticeBlobs';
 import { segmentTools } from './colorSegment';
-import { findToolBlobs, interiorSeed, pointInPolygon } from './toolBlobs';
+import { findToolBlobs, interiorSeed } from './toolBlobs';
 import { convexHull, minAreaRect } from './minAreaRect';
 import { paperReference, type PaperSize } from './manualReference';
 import { findPaper } from './paperDetect';
@@ -48,6 +47,7 @@ import {
   touchesStrip,
   type SceneStrip,
 } from './measuringStrip';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 export interface SceneCard {
   readonly corners: readonly [Point, Point, Point, Point];

@@ -214,9 +214,6 @@ export type {
 export { Menu } from './Menu';
 export type { MenuProps, MenuItemProps } from './Menu';
 
-export { ToastContainer } from './Toast';
-export type { ToastContainerProps, ToastData, ToastType } from './Toast';
-
 // Icons
 export {
   // Base icon component

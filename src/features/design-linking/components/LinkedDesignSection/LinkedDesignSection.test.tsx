@@ -150,7 +150,7 @@ describe('LinkedDesignSection', () => {
     expect(img).toHaveAttribute('src', 'data:image/png;base64,abc123');
   });
 
-  it('exports the design as this bin prints it, with its label', () => {
+  it('exports the design as this bin prints it', () => {
     const exportToSTL = vi.fn();
     vi.mocked(useQuickExport).mockReturnValue({ isExporting: false, exportToSTL });
     vi.mocked(useLinkedDesign).mockReturnValue({
@@ -166,10 +166,11 @@ describe('LinkedDesignSection', () => {
       hasLink: true,
     });
 
-    render(<LinkedDesignSection bin={{ ...testBin, label: 'Screws' }} variant="desktop" />);
+    const bin = { ...testBin, label: 'Screws' };
+    render(<LinkedDesignSection bin={bin} variant="desktop" />);
     fireEvent.click(screen.getByText('common.export'));
 
-    expect(exportToSTL).toHaveBeenCalledWith(designId('design-1'), 'My Design', 'Screws');
+    expect(exportToSTL).toHaveBeenCalledWith(designId('design-1'), 'My Design', bin);
   });
 
   it('shows placeholder thumbnail when no thumbnail available', () => {

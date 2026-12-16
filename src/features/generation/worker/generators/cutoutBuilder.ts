@@ -74,7 +74,6 @@ import {
   hasCutSize,
   planCutoutCuts,
 } from '@/shared/utils/cutoutCutPlan';
-import { pointInPolyline } from '@/shared/utils/drawerOutlineGeometry';
 import { combineGroupSolids } from './cutoutGroupOps';
 import {
   resolveScoop,
@@ -119,6 +118,7 @@ import {
   cutoutUnitKey,
   cutoutColorTag,
 } from '@/shared/generation/cutoutColorUnits';
+import { pointInPolygon } from '@/shared/utils/polygon';
 /** Axis-aligned bounding box in XY. */
 export interface AABB {
   readonly minX: number;
@@ -2111,7 +2111,7 @@ function cradleChannels(
  * Deliberately NOT passed through `clipToInterior` — breaching the wall is the
  * point. Restricted to ungrouped, axis-aligned, untapered hosts: a boolean
  * group makes the final cavity unknowable here, a rotated exit would need an
- * angled lip-gap plan the lid machinery doesn't model (gotcha #19), and the
+ * angled lip-gap plan the lid machinery doesn't model, and the
  * tapered envelope has no straight wall to exit square through.
  */
 function buildKnifeBreachChannels(
@@ -2299,11 +2299,11 @@ export function labelCenterInFootprint(cutout: Cutout, lx: number, ly: number): 
         cutout.depth
       );
       if (pts.length < 3) return Math.abs(lx) <= hw && Math.abs(ly) <= hd;
-      return pointInPolyline(pts, lx, ly);
+      return pointInPolygon({ x: lx, y: ly }, pts);
     }
     case 'trapezoid': {
       const outline = trapezoidOutline(cutout);
-      return outline !== null && pointInPolyline(outline, lx, ly);
+      return outline !== null && pointInPolygon({ x: lx, y: ly }, outline);
     }
     case 'slot':
     case 'knifeSlot':
@@ -2315,8 +2315,8 @@ export function labelCenterInFootprint(cutout: Cutout, lx: number, ly: number): 
       // on the island as cut: the clearance strip round it is pocket floor.
       const islands = pathHoleCuts(cutout, clearedProfile(cutout).clearance, 0);
       return (
-        pointInPolyline(outline, lx, ly) &&
-        !islands.some((island) => pointInPolyline(island.base, lx, ly))
+        pointInPolygon({ x: lx, y: ly }, outline) &&
+        !islands.some((island) => pointInPolygon({ x: lx, y: ly }, island.base))
       );
     }
     case 'mesh':

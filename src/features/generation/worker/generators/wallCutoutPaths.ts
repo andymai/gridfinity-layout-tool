@@ -13,6 +13,7 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { resolveBinFloorMm, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { labelTabFootprints } from '@/shared/utils/labelTabPlan';
 import {
@@ -303,13 +304,9 @@ function onWall(x: number, y: number, innerW: number, innerD: number): boolean {
   );
 }
 
-/** Mirror of the divider-wall builder's guard: too-small cells get no dividers. */
 function dividerWallsAreBuilt(params: BinParams, innerW: number, innerD: number): boolean {
-  const { cols, rows, thickness } = params.compartments;
-  if (cols <= 1 && rows <= 1) return false;
-  const effW = (innerW - (cols - 1) * thickness) / cols;
-  const effD = (innerD - (rows - 1) * thickness) / rows;
-  return effW >= thickness * 2 && effD >= thickness * 2;
+  const { cols, rows } = params.compartments;
+  return (cols > 1 || rows > 1) && dividersFit(params.compartments, innerW, innerD);
 }
 
 /**

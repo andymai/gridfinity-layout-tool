@@ -12,9 +12,9 @@ import type { ImageDataLike, Mask, Point } from './types';
 import { fillPolygon } from './colorSegment';
 import { binarize, type SoftMask } from './softContour';
 import { toGrayscale, computeOtsuThreshold } from './mask';
-import { findQuadBlobs, quadArea, type BlobScanOptions, type CellQuad } from './latticeBlobs';
-import { pointInPolygon } from './toolBlobs';
+import { findQuadBlobs, type BlobScanOptions, type CellQuad } from './latticeBlobs';
 import { CALIBRATION_MARKER_MM, CALIBRATION_PITCH_MM } from './calibrationGrid';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 export const STRIP_MARKER_COUNTS = [3, 4, 5] as const;
 /** White paper beyond the markers on every side, mm. */
@@ -51,7 +51,7 @@ const SLACK = 0.2;
 /** A strip whose markers sit further than this from an even, straight row is not one (mm). */
 const MAX_RMS_MM = 0.6;
 
-const side = (quad: CellQuad): number => Math.sqrt(quadArea(quad));
+const side = (quad: CellQuad): number => Math.sqrt(polygonArea(quad));
 const dist = (p: Point, q: Point): number => Math.hypot(p.x - q.x, p.y - q.y);
 
 interface Blob {

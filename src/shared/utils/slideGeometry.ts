@@ -446,10 +446,10 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
  * The band a wall pattern must keep clear so the rail survives.
  *
  * The pipeline fuses before it pattern-cuts, so a hex pattern carves straight
- * through an already-fused rail and the feature silently ceases to exist. This
- * is the gotcha-5 rule (any feature living on a wall needs a matching keep-out)
- * applied to the rail; `buildHandleClipBoxes` adds CUTOUT_BORDER_WIDTH around
- * whatever it is given, so the rail also gets solid material to bond to.
+ * through an already-fused rail and the feature silently ceases to exist. Any
+ * feature living on a wall needs a matching keep-out, and this is the rail's;
+ * `buildHandleClipBoxes` adds CUTOUT_BORDER_WIDTH around whatever it is given, so
+ * the rail also gets solid material to bond to.
  *
  * Returns null when this wall carries no rail. Only the front and back walls
  * ever do — the rail runs along X.

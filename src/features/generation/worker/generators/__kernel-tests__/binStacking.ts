@@ -6,7 +6,7 @@
  * `stackedTotalMm` behind the stack solver's total. All three rest on one
  * claim — how deep the bin above settles onto the lip below — and neither mesh
  * can confirm it. Each bin is watertight and correctly sized on its own
- * whatever happens at the joint (CLAUDE.md gotchas #14, #15, #18), and a test
+ * whatever happens at the joint, and a test
  * that recomputes the constant from the profiles it came from only proves it
  * equals itself.
  *

@@ -104,7 +104,7 @@ Complex components use the compound pattern:
 ```tsx
 // Dialog
 <Dialog.Root open={isOpen} onClose={close}>
-  <Dialog.Header title="Confirm" />
+  <Dialog.Header title="Confirm" closeAriaLabel={t('common.closeDialog')} />
   <Dialog.Body>Content here</Dialog.Body>
   <Dialog.Footer>
     <Button onClick={close}>Cancel</Button>
@@ -136,17 +136,16 @@ Components support both patterns where applicable:
 
 ### When to Use Each Component
 
-| Need                       | Component        |
-| -------------------------- | ---------------- |
-| Trigger an action          | `Button`         |
-| Toggle a boolean           | `Checkbox`       |
-| Enter text                 | `Input`          |
-| Choose from options        | `Select`         |
-| Increment/decrement number | `Stepper`        |
-| Show/hide content          | `Collapsible`    |
-| Modal confirmation         | `Dialog`         |
-| Context actions            | `Menu`           |
-| Notify user                | `ToastContainer` |
+| Need                       | Component     |
+| -------------------------- | ------------- |
+| Trigger an action          | `Button`      |
+| Toggle a boolean           | `Checkbox`    |
+| Enter text                 | `Input`       |
+| Choose from options        | `Select`      |
+| Increment/decrement number | `Stepper`     |
+| Show/hide content          | `Collapsible` |
+| Modal confirmation         | `Dialog`      |
+| Context actions            | `Menu`        |
 
 ### Accessibility Checklist
 
@@ -160,4 +159,3 @@ Components support both patterns where applicable:
 
 - [COMPONENTS.md](./COMPONENTS.md) - Detailed component API reference
 - [TOKENS.md](./TOKENS.md) - Design tokens and CSS variables
-- [components.json](./components.json) - Machine-readable component schema

@@ -6,15 +6,12 @@
  * asserts the other end: the generator builds the full `height * heightUnitMm`,
  * and its topology is unchanged by the extra height, so the cap is a policy
  * number rather than one the kernel is tuned around.
- *
- * Run via the profile config (excluded from CI's unit projects):
- *   pnpm exec vitest run --config vitest.profile.config.ts tallBin
  */
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { initBrepjs, getGenerateBin } from './wasmInit';
-import { buildParams } from './scenarioTypes';
-import { boundingBox } from './meshAssertions';
+import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import { buildParams } from './__kernel-tests__/scenarioTypes';
+import { boundingBox } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';

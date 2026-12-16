@@ -14,9 +14,9 @@
  */
 
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
-
 import {
   GRIDFINITY_SPEC as GRIDFINITY,
+  baseWallHeight,
   socketHeightMm,
 } from '@/shared/printSettings/gridfinityGeometry';
 import {
@@ -94,22 +94,6 @@ export function baseFloorZ(
   if (hasDetachableFeet(base)) return 0;
   const skirt = trayFloorZ(base, heightUnitMm, lid, cellMask);
   return skirt ?? socketHeightMm(base.lowProfile);
-}
-
-/**
- * Wall height for a given base: a socketless base has no socket to subtract.
- *
- * A base-only bin is 0 by definition, mirroring `deriveDimensions`. Without
- * this branch the ghost overlays and the validator would place an interior rim
- * the mesh does not build.
- */
-export function baseWallHeight(
-  base: Pick<BaseConfig, 'style' | 'tile' | 'lowProfile'>,
-  totalH: number
-): number {
-  if (base.style === 'flat' || base.style === 'lid') return totalH;
-  if (base.tile === true) return 0;
-  return totalH - socketHeightMm(base.lowProfile);
 }
 
 /**

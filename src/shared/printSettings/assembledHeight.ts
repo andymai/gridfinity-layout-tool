@@ -29,6 +29,7 @@ import {
   isSocketlessBase,
   resolveTileFloorThickness,
   type BaseStyle,
+  type TrayBottomConfig,
 } from '@/features/bin-designer/types/base';
 import {
   isHingeLid,
@@ -121,6 +122,7 @@ export interface AssembledHeightSource extends PullTabHost {
     readonly magnetDepth: number;
     readonly tile?: boolean;
     readonly lowProfile?: boolean;
+    readonly trayBottom?: TrayBottomConfig;
   };
   readonly lid: LidConfig;
   readonly cellMask?: CellMask;
@@ -148,8 +150,7 @@ function lidRiseMm(params: AssembledHeightSource): number {
  * otherwise report. It is ~1.4mm on a stock lid: small, invisible to the eye,
  * and exactly the size of error that lets a drawer-ceiling check pass a
  * layout that does not fit. Every restatement of the lid anchor chain that has
- * gone wrong in this repo has gone wrong by less than this (CLAUDE.md gotcha
- * #14).
+ * gone wrong in this repo has gone wrong by less than this.
  *
  * Zero once the plate is thicker than the barrel's radius, which is why it is
  * a `max` and not an unconditional term.

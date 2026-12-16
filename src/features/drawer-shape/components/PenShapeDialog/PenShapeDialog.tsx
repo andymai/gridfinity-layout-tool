@@ -554,7 +554,7 @@ export function PenShapeDialog({ open, onClose }: PenShapeDialogProps) {
 
   return (
     <Dialog.Root open={open} onClose={onClose} size="lg">
-      <Dialog.Header title={t('drawerShape.penTitle')} />
+      <Dialog.Header title={t('drawerShape.penTitle')} closeAriaLabel={t('common.closeDialog')} />
       <Dialog.Body>
         <div className="space-y-3">
           <p className="text-xs text-content-tertiary">{t('drawerShape.penHint')}</p>

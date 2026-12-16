@@ -13,7 +13,7 @@ import type { GenerationBridge } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import type { BinParams, GenerationResult, SplitPieceMeshEntry } from '../types';
-import { validateCompartmentSizes } from './validation';
+import { validateParamsCompartments } from './validation';
 import { directMeshToPayload, toMeshPayload } from './generationPayload';
 import { buildsDraftOnly, draftBridgeFor, exactTimeoutFloorMs } from './buildPolicy';
 import { acquireBridgeLease, liveBuilding } from './bridgeLease';
@@ -93,16 +93,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
   const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
   const genParams = withSocketNozzle(params, nozzleSizeMm);
 
-  const compartmentCheck = validateCompartmentSizes(
-    params.width,
-    params.depth,
-    params.wallThickness,
-    params.compartments.cols,
-    params.compartments.rows,
-    params.compartments.thickness,
-    params.gridUnitMm,
-    params.gridUnitMmY
-  );
+  const compartmentCheck = validateParamsCompartments(params);
   if (isErr(compartmentCheck)) {
     job.onError(compartmentCheck.error.message);
     return;

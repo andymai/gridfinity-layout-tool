@@ -126,7 +126,7 @@ export type CommunityPrintPhotoEntry =
        * the field. It rides the entry rather than a parallel `photoThumbs`
        * array on the wire: the handler rebuilds the photo list on every edit,
        * splicing fresh uploads between kept slots, and a second array ordered
-       * by position is the drift that gotcha 6 in CLAUDE.md is about.
+       * by position can drift from it.
        */
       thumbBase64: string | null;
     }

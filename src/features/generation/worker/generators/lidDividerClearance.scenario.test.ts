@@ -9,12 +9,12 @@
  * click-rail lid could not be closed at all.
  *
  * Neither mesh says so on its own — both are watertight, both have plausible
- * triangle counts, and every bounding-box assertion passes (CLAUDE.md gotcha
- * #10). Mating the two and probing inside the assembly is the only way to see
- * it. The probes here are unaimed along the run: `worstRailInterference` sweeps
- * the whole rail line at 1mm, which cannot step over a 1.2mm divider, and the
- * headline cases add `worstSeatInterference`, which sweeps the entire footprint
- * and knows nothing about where a divider is supposed to be.
+ * triangle counts, and every bounding-box assertion passes. Mating the two and
+ * probing inside the assembly is the only way to see it. The probes here are
+ * unaimed along the run: `worstRailInterference` sweeps the whole rail line at 1mm,
+ * which cannot step over a 1.2mm divider, and the headline cases add
+ * `worstSeatInterference`, which sweeps the entire footprint and knows nothing
+ * about where a divider is supposed to be.
  *
  *   pnpm run test:run src/features/generation/worker/generators/lidDividerClearance.scenario
  */
