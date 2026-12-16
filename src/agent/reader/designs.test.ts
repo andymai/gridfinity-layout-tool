@@ -175,7 +175,7 @@ describe('the design reads', () => {
     );
   });
 
-  it('says that the panel locks every setting of a variant whose parent is a bin', async () => {
+  it('says that the panel locks the settings of a variant whose parent is a bin', async () => {
     const screen: DesignScreen = {
       build: 'built',
       failure: null,
@@ -205,7 +205,7 @@ describe('the design reads', () => {
     expect(locked.design?.screen?.variantOf).toBe('Screw bin');
     const text = formatReadMyDesign(locked);
     expect(text).toContain(
-      '- The panel locks every setting: this design is a variant, and its values come from the design "Screw bin".'
+      `- The panel locks the settings of this design: it is a variant, and its values come from the design "Screw bin". In the panel's Variant section, the reader can claim width, depth, height and wallThickness, and a pocket's width, depth, cutDepth, clearance and chamferWidth, to set them on this design.`
     );
     expect(text).not.toContain('Needs a knife slot.');
     // A parent that is gone or is not a bin leaves an ordinary design, as the panel has it.

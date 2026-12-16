@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { CUTOUT_OVERRIDE_FIELDS, DIMENSION_OVERRIDE_FIELDS } from '@/shared/types/designOverrides';
+
 import { DESIGN_SCREEN_LIMITS } from './designScreenLimits';
 import { LOCKED_CONTROLS } from './lockedControls';
 import type { LockedControl } from './lockedControls';
@@ -79,13 +81,16 @@ export const designScreen = z
      * without the list still passes when the server rebuilds it.
      */
     locked: z.array(lockedControl).max(LOCKED_CONTROLS.length).optional(),
-    /** The parent design's name while the open design is a variant, which locks every setting. */
+    /** The parent design's name while the open design is a variant, which locks its settings. */
     variantOf: z.string().max(64).optional(),
   })
   .strict();
 export type DesignScreen = z.infer<typeof designScreen>;
 
 const quote = (text: string): string => JSON.stringify(text);
+
+const listed = (items: readonly string[]): string =>
+  `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 
 function formatWarning(warning: DesignWarning): string {
   switch (warning.code) {
@@ -162,7 +167,7 @@ export function formatDesignScreen(screen: DesignScreen): string[] {
   }
   if (screen.variantOf !== undefined) {
     lines.push(
-      `- The panel locks every setting: this design is a variant, and its values come from the design ${quote(screen.variantOf)}. Change that design, or click "Detach from parent" in the panel to make this one an ordinary design.`
+      `- The panel locks the settings of this design: it is a variant, and its values come from the design ${quote(screen.variantOf)}. In the panel's Variant section, the reader can claim ${listed(DIMENSION_OVERRIDE_FIELDS)}, and a pocket's ${listed(CUTOUT_OVERRIDE_FIELDS)}, to set them on this design. Any other setting changes on the parent design, or after "Detach from parent" in the panel makes this one an ordinary design.`
     );
   } else if (screen.locked !== undefined) {
     lines.push(...formatLocks(screen.locked));
