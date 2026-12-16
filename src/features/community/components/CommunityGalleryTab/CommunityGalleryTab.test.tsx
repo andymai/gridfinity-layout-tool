@@ -851,7 +851,7 @@ describe('CommunityGalleryTab results header', () => {
       expect(screen.getByTestId('community-results-header')).toBeInTheDocument();
     });
     const count = within(screen.getByTestId('community-results-header')).getByText(
-      'community.gallery.countLabel'
+      'community.gallery.countLabel_other'
     );
     expect(count).toHaveAttribute('aria-live', 'polite');
   });

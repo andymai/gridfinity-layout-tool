@@ -1035,7 +1035,7 @@ const en: Record<string, string> = {
   'share.toast.linkDeleted': 'Share link deleted',
   'share.toast.linkDeletedCollabEnded': 'Share link deleted. Collaboration ended.',
   'share.layoutFilename': '{name}.json',
-  'share.layoutSummary': '{grid} grid · {bins} bins · {layers} layers',
+  'share.layoutSummary': '{grid} grid · {bins} · {layers}',
 
   // Layout Library
   'layouts.newLayout': 'New layout',
@@ -1099,13 +1099,17 @@ const en: Record<string, string> = {
   'layouts.forkedFromName': 'Forked from {name}',
   'layouts.importedLayoutsAreSavedToMyLayouts': 'Imported layouts are saved to My Layouts',
   'layouts.archiveDetected': 'Archive detected',
-  'layouts.archiveImported': 'Imported {count} layouts ({skipped} skipped)',
+  'layouts.archiveImported_one': 'Imported {count} layout ({skipped} skipped)',
+  'layouts.archiveImported_other': 'Imported {count} layouts ({skipped} skipped)',
   'layouts.archiveImportFailed': 'Failed to import archive',
   'layouts.exportAll': 'Export all',
-  'layouts.exportedAll': 'Exported {count} layouts',
-  'layouts.exportedAllWithSkipped': 'Exported {count} layouts ({skipped} skipped)',
+  'layouts.exportedAll_one': 'Exported {count} layout',
+  'layouts.exportedAll_other': 'Exported {count} layouts',
+  'layouts.exportedAllWithSkipped_one': 'Exported {count} layout ({skipped} skipped)',
+  'layouts.exportedAllWithSkipped_other': 'Exported {count} layouts ({skipped} skipped)',
   'layouts.exportFailed': 'Failed to export layouts',
-  'layouts.importAll': 'Import All ({count} layouts)',
+  'layouts.importAll_one': 'Import All ({count} layout)',
+  'layouts.importAll_other': 'Import All ({count} layouts)',
   'layouts.importLayout': 'Import layout',
   'layouts.jsonPlaceholder': 'Paste JSON here',
   'layouts.layers': 'layers',
@@ -1210,7 +1214,9 @@ const en: Record<string, string> = {
   'settings.usingCustomCategories': 'Using custom defaults ({count})',
   'settings.saveCategoriesAsDefaults': 'Save current categories as defaults',
   'settings.confirmSaveCategories.title': 'Save categories as defaults',
-  'settings.confirmSaveCategories.message':
+  'settings.confirmSaveCategories.message_one':
+    'Save {count} category as the default for new layouts?',
+  'settings.confirmSaveCategories.message_other':
     'Save these {count} categories as defaults for new layouts?',
 
   // Settings tabs
@@ -1346,7 +1352,8 @@ const en: Record<string, string> = {
   'settings.storage.statusLimitedHint':
     'Your browser does not support the high-capacity database. Storage is limited to ~5 MB.',
   'settings.storage.layouts': 'Layouts',
-  'settings.storage.layoutCount': '{count} layouts',
+  'settings.storage.layoutCount_one': '{count} layout',
+  'settings.storage.layoutCount_other': '{count} layouts',
   'settings.storage.layoutMax': 'max {max}',
   'settings.storage.databaseSize': 'Database size',
   'settings.storage.databaseSizeHint':
@@ -1748,10 +1755,11 @@ const en: Record<string, string> = {
   'mobile.moveLayerDown': 'Move layer down',
   'mobile.moveLayerUp': 'Move layer up',
   'mobile.printList.copied': 'Copied!',
-  'mobile.printList.pieces': '{count} pieces',
+  'mobile.printList.pieces_one': '{count} piece',
+  'mobile.printList.pieces_other': '{count} pieces',
   'mobile.printList.split': 'Split',
   'mobile.printList.splitInto': 'Split into {count}',
-  'mobile.printList.summary': '{bins} bins · {pieces} pieces',
+  'mobile.printList.summary': '{bins} · {pieces}',
   'mobile.renameLayer': 'Rename layer',
   'mobile.settings.allow05UnitPrecision': 'Allow 0.5 unit precision',
   'mobile.settings.byZackFreedman': 'by Zack Freedman',
@@ -2417,14 +2425,18 @@ const en: Record<string, string> = {
   'binDesigner.customRows': 'Rows',
   'binDesigner.customMerge': 'Merge',
   'binDesigner.customSplit': 'Split',
-  'binDesigner.customPieceCount': '{count} pieces',
+  'binDesigner.customPieceCount_one': '{count} piece',
+  'binDesigner.customPieceCount_other': '{count} pieces',
   'binDesigner.customFriction': '{count} friction-held',
-  'binDesigner.slotPartialSummary': '{count} pieces, {min}–{max} × {height}mm',
-  'binDesigner.slotPartialCapped': '{count} sizes omitted',
+  'binDesigner.slotPartialSummary_one': '{count} piece, {min}–{max} × {height}mm',
+  'binDesigner.slotPartialSummary_other': '{count} pieces, {min}–{max} × {height}mm',
+  'binDesigner.slotPartialCapped_one': '{count} size omitted',
+  'binDesigner.slotPartialCapped_other': '{count} sizes omitted',
   'binDesigner.dividerShortInterior': 'Middle',
   'binDesigner.dividerShortEdge': 'Edge',
   'binDesigner.slotSpacing': 'Compartment width',
-  'binDesigner.slotCount': '{count} dividers',
+  'binDesigner.slotCount_one': '{count} divider',
+  'binDesigner.slotCount_other': '{count} dividers',
   'binDesigner.slotWallTooThin': 'Wall thickness must be at least {min}mm for slots',
   'binDesigner.dividerHeight': 'Divider height',
   'binDesigner.dividerThickness': 'Divider thickness',
@@ -4437,7 +4449,9 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.shortcutSlot': 'Draw slot',
   'binDesigner.cutouts.shortcutPen': 'Draw custom path',
   'binDesigner.cutouts.clearAllConfirmTitle': 'Clear all cutouts',
-  'binDesigner.cutouts.clearAllConfirmMessage':
+  'binDesigner.cutouts.clearAllConfirmMessage_one':
+    'This will remove {count} cutout. You can undo this action.',
+  'binDesigner.cutouts.clearAllConfirmMessage_other':
     'This will remove all {count} cutouts. You can undo this action.',
   'binDesigner.editCutouts': 'Cut editor',
   'binDesigner.editCutoutsSubtitle': 'Draw shapes or scan a real tool',
@@ -5187,10 +5201,13 @@ const en: Record<string, string> = {
   'binDesigner.versions.branched': 'Created “{name}” from “{version}”.',
   'binDesigner.designs.branchBadge': 'Branch',
   'binDesigner.designs.branchedFrom': 'From “{name}”',
-  'binDesigner.designs.branchCount': '{count} branches',
+  'binDesigner.designs.branchCount_one': '{count} branch',
+  'binDesigner.designs.branchCount_other': '{count} branches',
   'binDesigner.designs.showBranches': 'Show branches',
   'binDesigner.designs.hideBranches': 'Hide branches',
-  'binDesigner.designs.deleteWithBranches':
+  'binDesigner.designs.deleteWithBranches_one':
+    'This design has {count} branch. Deleting it keeps the branch, listed on its own.',
+  'binDesigner.designs.deleteWithBranches_other':
     'This design has {count} branches. Deleting it keeps them, listed on their own.',
 
   // Variants: a design kept in step with another except for values it claims
@@ -5698,8 +5715,10 @@ const en: Record<string, string> = {
   'collab.you': '(you)',
   'collab.owner': 'Owner',
   'collab.cursors.viewing': '{count} viewing',
-  'collab.mobileButton.ariaLabel': '{count} collaborators - tap to see all',
-  'collab.mobileButton.title': '{count} collaborators',
+  'collab.mobileButton.ariaLabel_one': '{count} collaborator - tap to see all',
+  'collab.mobileButton.ariaLabel_other': '{count} collaborators - tap to see all',
+  'collab.mobileButton.title_one': '{count} collaborator',
+  'collab.mobileButton.title_other': '{count} collaborators',
   'collab.participantCount_one': '{count} person',
   'collab.participantCount_other': '{count} people',
   'collab.collaboratorCount_one': '{count} collaborator',
@@ -5953,7 +5972,8 @@ const en: Record<string, string> = {
   // Bin example gallery UI
   'binExamples.gallery.title': 'Community designs',
   'binExamples.gallery.subtitle': 'A showcase of what the bin designer can create',
-  'binExamples.gallery.count': '{count} examples',
+  'binExamples.gallery.count_one': '{count} example',
+  'binExamples.gallery.count_other': '{count} examples',
   'binExamples.gallery.gridLabel': 'Bin example designs',
   'binExamples.gallery.tabs.label': 'Gallery sections',
   'binExamples.gallery.tabs.examples': 'Examples',
@@ -6234,7 +6254,8 @@ const en: Record<string, string> = {
   'community.gallery.filterPanelLabel': 'Filters',
   'community.gallery.hideFilters': 'Hide filters',
   'community.gallery.backToResults': 'Back to results',
-  'community.gallery.showResults': 'Show {count} designs',
+  'community.gallery.showResults_one': 'Show {count} design',
+  'community.gallery.showResults_other': 'Show {count} designs',
   'community.gallery.viewingSection': 'Viewing',
   'community.gallery.showSection': 'Show',
   'community.gallery.sizeLabel': 'Size',
@@ -6246,7 +6267,8 @@ const en: Record<string, string> = {
   'community.gallery.allDesigns': 'All designs',
   'community.gallery.loadMore': 'Load more',
   'community.gallery.capNotice': 'Showing the {count} newest designs',
-  'community.gallery.countLabel': '{count} designs',
+  'community.gallery.countLabel_one': '{count} design',
+  'community.gallery.countLabel_other': '{count} designs',
   'community.gallery.loading': 'Loading community designs…',
   'community.gallery.empty.title': 'No community designs yet',
   'community.gallery.empty.subtitle':
@@ -6294,7 +6316,8 @@ const en: Record<string, string> = {
   'community.shelves.scrollForward': 'Scroll {shelf} forward',
   'community.authorFilterAria': 'See all designs by {author}',
   'community.card.byAuthor': 'by {author}',
-  'community.card.likesLabel': '{count} likes',
+  'community.card.likesLabel_one': '{count} like',
+  'community.card.likesLabel_other': '{count} likes',
   'community.card.remixesLabel': '{count} published remixes',
   'community.card.printsLabel': 'Printed by {count} people',
   'community.card.remixBadge': 'Remix',
@@ -6310,7 +6333,8 @@ const en: Record<string, string> = {
   'community.mine.cardHiddenAria': '{name} (hidden from the gallery)',
   'community.mine.stats.opens': 'Opens',
   'community.mine.stats.views': 'Views',
-  'community.mine.printsLabel': '{count} prints',
+  'community.mine.printsLabel_one': '{count} print',
+  'community.mine.printsLabel_other': '{count} prints',
   'community.mine.edit': 'Edit',
   'community.mine.editAria': 'Edit {name}',
   'community.mine.unpublish': 'Unpublish',
@@ -6365,7 +6389,8 @@ const en: Record<string, string> = {
   'community.detail.moreActions': 'More actions',
   'community.detail.similarTitle': 'Similar designs',
   'community.detail.similarItemAria': '{name} by {author}',
-  'community.detail.buildsOnThis': '{count} designs build on this',
+  'community.detail.buildsOnThis_one': '{count} design builds on this',
+  'community.detail.buildsOnThis_other': '{count} designs build on this',
   'community.detail.buildsOnEmpty': 'The designs that build on this are not in the loaded gallery.',
   'community.detail.hidden.explanation':
     'This design was hidden after reports and is no longer publicly visible.',
@@ -6759,7 +6784,8 @@ const en: Record<string, string> = {
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
   'designLinking.bento.blocked.footprintTooLarge':
     'A merged bin can be at most {max} square grid units in all. Merge a smaller group.',
-  'designLinking.bento.toast.created': 'Bento created with {count} compartments.',
+  'designLinking.bento.toast.created_one': 'Bento created with {count} compartment.',
+  'designLinking.bento.toast.created_other': 'Bento created with {count} compartments.',
   'designLinking.bento.toast.replaceFailed':
     'Bento created, but it would not fit where those bins were, so they were left in place.',
   'designLinking.bento.toast.tooManyItems':
@@ -7213,9 +7239,11 @@ const en: Record<string, string> = {
   'layouts.announce.fallbackName': 'layout',
   'layouts.announce.deleted': '{name} deleted',
   'layouts.announce.fallbackNameCapitalized': 'Layout',
-  'layouts.announce.dialogOpened': 'Layouts dialog opened. {count} layouts available.',
+  'layouts.announce.dialogOpened_one': 'Layouts dialog opened. {count} layout available.',
+  'layouts.announce.dialogOpened_other': 'Layouts dialog opened. {count} layouts available.',
   'layouts.announce.imported': 'Imported {name}',
-  'layouts.announce.importedCount': 'Imported {count} layouts',
+  'layouts.announce.importedCount_one': 'Imported {count} layout',
+  'layouts.announce.importedCount_other': 'Imported {count} layouts',
 
   // Category color palette
   'colors.category.coral': 'Coral',

@@ -300,6 +300,17 @@ describe('fallback strings', () => {
     'toast.layoutCreateFailed',
     'layouts.copyName',
     'layouts.importedName',
+    // The error screens show these when the app fails before a locale loads.
+    'errorBoundary.heading',
+    'errorBoundary.description',
+    'errorBoundary.panelDescription',
+    'errorBoundary.hint',
+    'errorBoundary.tryAgain',
+    'errorBoundary.undoLastChange',
+    'errorBoundary.downloadBackup',
+    'errorBoundary.backupDone',
+    'errorBoundary.backupError',
+    'pwaUpdate.reload',
   ])('resolves %s exactly as en.ts does before any locale loads', (key) => {
     _setLoadedEn(null);
     _resetActiveTranslations();

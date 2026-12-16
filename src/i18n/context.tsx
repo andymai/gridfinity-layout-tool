@@ -61,6 +61,7 @@ const fallback: Translations = {
   'errorBoundary.downloadBackup': 'Download backup',
   'errorBoundary.backupDone': 'Backup downloaded.',
   'errorBoundary.backupError': "Couldn't create a backup. Try refreshing the page.",
+  'pwaUpdate.reload': 'Reload',
   'common.loading': 'Loading...',
   'seo.title': 'Gridfinity Planner & Layout Tool — Free Online Drawer Organizer',
   'seo.description':
