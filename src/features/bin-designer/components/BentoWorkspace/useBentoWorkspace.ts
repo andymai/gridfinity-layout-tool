@@ -5,8 +5,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { isOk } from '@/core/result';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { getInteriorDims } from '@/features/bin-designer/utils/dividerAngle';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import {
   findFreeRect,
   getCompartmentRect,
@@ -232,6 +234,18 @@ export function useBentoWorkspace() {
     const id = compartments.cells[row * cols + col];
     setHoveredIdLocal(drawnIds.has(id) ? id : null);
   };
+
+  const gridFits = useCallback(
+    (gridCols: number, gridRows: number) =>
+      isOk(
+        validateParamsCompartments(params, {
+          cols: gridCols,
+          rows: gridRows,
+          thickness: params.compartments.thickness,
+        })
+      ),
+    [params]
+  );
 
   const handleGridChange = useCallback(
     (nextCols: number, nextRows: number) => {
@@ -471,6 +485,7 @@ export function useBentoWorkspace() {
     stashWithToast,
     interaction,
     handleCanvasPointerMove,
+    gridFits,
     handleGridChange,
     duplicateToFreeSpot,
     contextMenu,

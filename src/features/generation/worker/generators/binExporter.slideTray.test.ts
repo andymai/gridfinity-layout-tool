@@ -132,7 +132,26 @@ const overhung: BinParams = {
   overhang: { enabled: true, left: 6, right: 0, front: 4, back: 0, feet: false },
 };
 
+const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
+
 describe('combined export: slide tray as the only extra part', () => {
+  it.each([
+    ['a lipped bin', rim],
+    ['a bin without a lip', scenarioParams('rim track without a stacking lip')],
+    ['a bin with an overhang', overhungRim],
+  ])(
+    'keeps the guides of a rim track in the STL of %s',
+    async (_name, params) => {
+      const { data } = await exportBin(params, 'stl');
+      const guideTop =
+        socketHeightMm(params.base.lowProfile) +
+        trayOf(params).restZ +
+        params.slide.railThicknessMm;
+      expect(stlBox(data).maxZ).toBeCloseTo(guideTop, 1);
+    },
+    180000
+  );
+
   it('ships the tray as its own STL piece beside the bin', async () => {
     const tray = trayOf(interior);
     const pieces = await exportCombined(interior, 'stl');
@@ -178,6 +197,7 @@ describe('combined export: slide tray as the only extra part', () => {
     ['interior', shortInterior],
     ['rim', rim],
     ['overhung interior', overhung],
+    ['overhung rim', overhungRim],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',
     async (_mount, params) => {

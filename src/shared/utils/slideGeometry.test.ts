@@ -142,11 +142,10 @@ describe('resolveSlideGeometry', () => {
     const rim = (slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInput> = {}) =>
       resolveSlideGeometry(input({ railMount: 'rim', ...slide }, over));
 
-    it('builds a shelf and a guide on each side, plus end stops', () => {
-      // Two shelves, two guides, and one stop at each end of each shelf.
+    it('builds one track on each side, plus end stops', () => {
       const g = rim();
       expect(g.rejection).toBeNull();
-      expect(g.rails).toHaveLength(8);
+      expect(g.rails).toHaveLength(6);
     });
 
     it('rests the tray on the shelf, above the lip', () => {
@@ -167,21 +166,18 @@ describe('resolveSlideGeometry', () => {
     });
 
     it('keeps the guide off the opening so it never overhangs', () => {
-      // The guide stands on the wall band only. Reaching inward would put an
-      // unsupported bar over the cavity.
       const g = rim();
       const inp = input({ railMount: 'rim' });
       const shelfTop = rimTrackBaseZ(42, 0, true) + DEFAULT_SLIDE_CONFIG.railThicknessMm;
-      // Guides run a full thickness tall; the end stops also start at the
-      // shelf top but are much shorter, so filter on the top, not the base.
       const guideTop = shelfTop + DEFAULT_SLIDE_CONFIG.railThicknessMm;
-      const guides = g.rails.map(sectionBounds).filter((b) => Math.abs(b.zMax - guideTop) < 1e-9);
-      expect(guides).toHaveLength(2);
-      for (const guide of guides) {
-        expect(Math.min(Math.abs(guide.yMin), Math.abs(guide.yMax))).toBeGreaterThanOrEqual(
-          inp.innerD / 2 - 1e-9
-        );
-      }
+      const guideEdges = g.rails
+        .flatMap((rail) => rail.section)
+        .filter(([, z]) => Math.abs(z - guideTop) < 1e-9)
+        .map(([y]) => y)
+        .sort((a, b) => a - b);
+      const inner = inp.innerD / 2;
+      const outer = inner + inp.wallThickness;
+      expect(guideEdges).toEqual([-outer, -inner, inner, outer]);
     });
 
     it('stops the bars short of the corner arcs', () => {
@@ -292,12 +288,12 @@ describe('resolveSlideGeometry', () => {
         expect(tray).not.toBeNull();
         if (!tray) return;
         const trayHalf = tray.depthMm / 2;
-        // The shelf a tray actually lands on is the bar whose top is at restZ.
-        const shelves = g.rails
-          .map(sectionBounds)
-          .filter((b) => Math.abs(b.zMax - tray.restZ) < 1e-6);
-        expect(shelves.length).toBeGreaterThan(0);
-        const reach = Math.min(...shelves.map((b) => Math.min(Math.abs(b.yMin), Math.abs(b.yMax))));
+        const shelfEdges = g.rails
+          .flatMap((rail) => rail.section)
+          .filter(([, z]) => Math.abs(z - tray.restZ) < 1e-6)
+          .map(([y]) => Math.abs(y));
+        expect(shelfEdges.length).toBeGreaterThan(0);
+        const reach = Math.min(...shelfEdges);
         expect(trayHalf - reach).toBeCloseTo(2 - 0.25, 9);
         expect(trayHalf).toBeGreaterThan(reach);
       });

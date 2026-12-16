@@ -17,7 +17,7 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { cavityHeightMm } from './interiorDimensions';
 import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
@@ -353,12 +353,26 @@ export function validateCompartmentSizes(
   return ok(undefined);
 }
 
+/**
+ * The interior that a compartment grid divides. `cutoutInterior` is the size at
+ * the rim, and a column that stands on a tapered wall never reaches the floor.
+ */
+function compartmentInterior(params: BinParams): { innerW: number; innerD: number } {
+  const { innerW, innerD } = cutoutInterior(params);
+  const band = cutoutTaperBand(params);
+  if (!band) return { innerW, innerD };
+  return {
+    innerW: innerW - band.left - band.right,
+    innerD: innerD - band.front - band.back,
+  };
+}
+
 /** The size check of {@link validateCompartmentSizes} for a whole design. */
 export function validateParamsCompartments(
   params: BinParams,
   grid: CompartmentGrid = params.compartments
 ): Result<undefined, DesignerValidationError> {
-  return validateCompartmentSizes(cutoutInterior(params), grid);
+  return validateCompartmentSizes(compartmentInterior(params), grid);
 }
 
 export type PlacedBuildProblem = 'compartments' | 'feet' | 'height';

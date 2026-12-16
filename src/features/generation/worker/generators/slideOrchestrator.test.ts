@@ -11,7 +11,7 @@ import {
   shouldGenerateSlideTray,
   slideInputForParams,
 } from './slideOrchestrator';
-import { resolveSlideGeometry, sectionBounds } from '@/shared/utils/slideGeometry';
+import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
 
 const enabled = { ...DEFAULT_BIN_PARAMS.slide, enabled: true };
 
@@ -76,8 +76,8 @@ describe('slide tray export', () => {
     const g = resolveSlideGeometry(slideInputForParams(params));
     const half = (g.tray?.depthMm ?? 0) / 2;
     const inTheWay = g.rails
-      .map(sectionBounds)
-      .filter((b) => b.zMax > (g.tray?.restZ ?? 0) + 1 && b.yMin < half && b.yMax > -half);
+      .flatMap((rail) => rail.section)
+      .filter(([y, z]) => z > (g.tray?.restZ ?? 0) + 1 && Math.abs(y) < half);
     expect(half).toBeGreaterThan(0);
     expect(inTheWay).toEqual([]);
   });

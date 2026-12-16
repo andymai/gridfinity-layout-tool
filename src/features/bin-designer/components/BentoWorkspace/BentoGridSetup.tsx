@@ -9,18 +9,16 @@
 import { useMemo } from 'react';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
 
 export interface BentoGridSetupProps {
   /** Bin footprint in grid units. */
   readonly width: number;
   readonly depth: number;
-  readonly compartmentThickness: number;
   /** Interior mm. */
   readonly interiorW: number;
   readonly interiorD: number;
+  readonly fits: (cols: number, rows: number) => boolean;
   readonly onPick: (cols: number, rows: number) => void;
 }
 
@@ -34,9 +32,9 @@ interface GridOption {
 export function BentoGridSetup({
   width,
   depth,
-  compartmentThickness,
   interiorW,
   interiorD,
+  fits,
   onPick,
 }: BentoGridSetupProps) {
   const t = useTranslation();
@@ -55,18 +53,12 @@ export function BentoGridSetup({
       if (cols === 1 && rows === 1) continue;
       const key = `${cols}x${rows}`;
       if (seen.has(key)) continue;
-      const valid = isOk(
-        validateCompartmentSizes(
-          { innerW: interiorW, innerD: interiorD },
-          { cols, rows, thickness: compartmentThickness }
-        )
-      );
-      if (!valid) continue;
+      if (!fits(cols, rows)) continue;
       seen.add(key);
       out.push({ cols, rows, cellW: interiorW / cols, cellH: interiorD / rows });
     }
     return out;
-  }, [width, depth, compartmentThickness, interiorW, interiorD]);
+  }, [width, depth, interiorW, interiorD, fits]);
 
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">

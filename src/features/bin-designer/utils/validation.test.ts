@@ -739,6 +739,39 @@ describe('validateBinParams on a bin with an overhang', () => {
     expect(expectErr(validateBinParams(narrow)).code).toBe('COMPARTMENT_TOO_SMALL');
     expectOk(validateBinParams({ ...narrow, overhang }));
   });
+
+  it('gives a grid no room for the width that a taper takes back at the floor', () => {
+    const grid = (cols: number) => ({
+      cols,
+      rows: 1,
+      thickness: 1.2,
+      cells: Array.from({ length: cols }, (_, i) => i),
+    });
+    const tapered = (cols: number, right: number) =>
+      makeParams({
+        width: 0.5,
+        compartments: grid(cols),
+        overhang: {
+          left: 0,
+          right: 21,
+          front: 0,
+          back: 0,
+          taper: {
+            enabled: true,
+            profile: 'chamfer',
+            bandHeight: 14,
+            left: 0,
+            right,
+            front: 0,
+            back: 0,
+          },
+        },
+      });
+    expectOk(validateBinParams(tapered(3, 21)));
+    expect(expectErr(validateBinParams(tapered(4, 21))).code).toBe('COMPARTMENT_TOO_SMALL');
+    expectOk(validateBinParams(tapered(5, 5)));
+    expect(expectErr(validateBinParams(tapered(6, 5))).code).toBe('COMPARTMENT_TOO_SMALL');
+  });
 });
 
 describe('maxCompartmentsForInner', () => {

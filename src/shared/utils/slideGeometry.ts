@@ -128,6 +128,41 @@ export function shelfSection(
   };
 }
 
+/**
+ * A `rim` track: a shelf grown from the outer face of the wall, with its guide
+ * standing on it over the wall. One section, because a guide that meets its
+ * shelf along an edge is a shell of its own, which `keepOuterShell` drops from
+ * an export while the preview still draws it.
+ */
+function rimTrackSection(
+  xEnd: number,
+  wallY: { readonly outer: number; readonly inner: number },
+  inward: -1 | 1,
+  slide: Pick<SlideConfig, 'railProtrusionMm' | 'railThicknessMm'>,
+  shelfTop: number
+): SlideRailSection {
+  const guideTop = shelfTop + slide.railThicknessMm;
+  const shelf = shelfSection(
+    -xEnd,
+    xEnd,
+    wallY.outer,
+    inward,
+    Math.abs(wallY.outer - wallY.inner) + slide.railProtrusionMm,
+    shelfTop,
+    slide.railThicknessMm,
+    RAIL_FUSION_MARGIN_MM
+  );
+  return {
+    ...shelf,
+    section: [
+      [wallY.outer, guideTop],
+      [wallY.inner, guideTop],
+      [wallY.inner, shelfTop],
+      ...shelf.section.slice(1),
+    ],
+  };
+}
+
 export interface SlideGeometry {
   /** Rail sections swept along X. Empty when the config produces no rail. */
   readonly rails: readonly SlideRailSection[];
@@ -372,32 +407,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');
 
   const rails: SlideRailSection[] = [
-    // Shelves reach inward over the opening, chamfered back to the wall, and
-    // sink into the lip so they weld (see RAIL_FUSION_MARGIN_MM).
-    shelfSection(
-      -xEnd,
-      xEnd,
-      -innerHalf,
-      1,
-      protrusion,
-      shelfTop,
-      thickness,
-      RAIL_FUSION_MARGIN_MM
-    ),
-    shelfSection(
-      -xEnd,
-      xEnd,
-      innerHalf,
-      -1,
-      protrusion,
-      shelfTop,
-      thickness,
-      RAIL_FUSION_MARGIN_MM
-    ),
-    // Guides stand on the wall band only, so they never overhang the opening
-    // and the tray's edge runs against their inner faces.
-    boxSection(-xEnd, xEnd, -outerHalf, -innerHalf, shelfTop, shelfTop + thickness),
-    boxSection(-xEnd, xEnd, innerHalf, outerHalf, shelfTop, shelfTop + thickness),
+    rimTrackSection(xEnd, { outer: -outerHalf, inner: -innerHalf }, 1, slide, shelfTop),
+    rimTrackSection(xEnd, { outer: outerHalf, inner: innerHalf }, -1, slide, shelfTop),
   ];
 
   // End stops sit ON the shelf at both extremities, inside the guides, so they

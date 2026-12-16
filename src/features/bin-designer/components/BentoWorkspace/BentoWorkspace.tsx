@@ -74,6 +74,7 @@ export function BentoWorkspace() {
     stashWithToast,
     interaction,
     handleCanvasPointerMove,
+    gridFits,
     handleGridChange,
     duplicateToFreeSpot,
     contextMenu,
@@ -173,9 +174,9 @@ export function BentoWorkspace() {
                 <BentoGridSetup
                   width={width}
                   depth={depth}
-                  compartmentThickness={compartments.thickness}
                   interiorW={interiorW}
                   interiorD={interiorD}
+                  fits={gridFits}
                   onPick={handleGridChange}
                 />
               ) : (

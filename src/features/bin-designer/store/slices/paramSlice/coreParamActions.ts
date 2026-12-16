@@ -15,7 +15,11 @@ import {
   paramsNeedHalfGridMode,
   pushHistoryEntry,
 } from '@/features/bin-designer/store/helpers';
-import { paramsAfterSet, reshapeOrClearMask } from '@/features/bin-designer/utils/paramWrite';
+import {
+  paramsAfterSet,
+  reshapeOrClearMask,
+  withStoreSyncs,
+} from '@/features/bin-designer/utils/paramWrite';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
@@ -62,7 +66,8 @@ export function createCoreParamActions(set: Set, get: Get) {
       // Guard compartment configuration changes against degenerate cell sizes
       if (partial.compartments) {
         const { params } = get();
-        const result = validateParamsCompartments({ ...params, ...partial });
+        const written = withStoreSyncs(paramsAfterSet(params, partial));
+        const result = validateParamsCompartments(written);
         if (isErr(result)) return;
       }
 
