@@ -17,7 +17,8 @@ import { hasDetachableFeet } from '@/shared/types/bin';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveScoopSides } from '@/shared/utils/scoopCalculations';
-import { isLiteFloorOpen } from '@/shared/utils/slotMath';
+import { isLiteFloorOpen, slottedHasDividers } from '@/shared/utils/slotMath';
+import type { CompartmentGrid } from '@/shared/utils/compartmentGeometry';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 
 /** Minimum timeout for trivial bins (no heavy features). */
@@ -230,18 +231,23 @@ function countDividerSegments(params: BinParams): number {
   if (params.base.solid || params.style === 'solid') return 0;
   if (isPartialMask(params.cellMask)) return 0;
 
-  // Slotted bins pattern their removable pieces instead. The piece count is
-  // small and fixed by topology (one or two spanning pieces, plus at most two
-  // short variants in insert mode), so charge a flat handful rather than
-  // re-deriving the whole piece plan here.
+  // Slotted bins pattern their removable pieces instead. The piece count of an
+  // even spacing is small and fixed by topology (one or two spanning pieces,
+  // plus at most two short variants in insert mode), so charge a flat handful
+  // rather than re-deriving the whole piece plan here.
   if (params.style === 'slotted') {
-    if (params.dividerPieces.thickness <= 0) return 0;
-    const axes = (params.slotConfig.x.enabled ? 1 : 0) + (params.slotConfig.y.enabled ? 1 : 0);
-    return axes === 0 ? 0 : axes + 2;
+    const { slotConfig, dividerPieces } = params;
+    if (dividerPieces.thickness <= 0 || !slottedHasDividers(slotConfig)) return 0;
+    if (slotConfig.layout === 'custom' && slotConfig.customGrid) {
+      return countGridWalls(slotConfig.customGrid);
+    }
+    return (slotConfig.x.enabled ? 1 : 0) + (slotConfig.y.enabled ? 1 : 0) + 2;
   }
 
-  if (params.compartments.thickness <= 0) return 0;
-  const { cols, rows, cells } = params.compartments;
+  return params.compartments.thickness <= 0 ? 0 : countGridWalls(params.compartments);
+}
+
+function countGridWalls({ cols, rows, cells }: CompartmentGrid): number {
   if (cols <= 1 && rows <= 1) return 0;
   let count = 0;
   for (let col = 1; col < cols; col++) {

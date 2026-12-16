@@ -23,6 +23,7 @@ import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
 import type { SlideGeometry, SlideRejection } from '@/shared/utils/slideGeometry';
 import { resolveSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SlantBlocker } from '@/shared/utils/slantPlan';
+import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { planWallLabelSlots, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { WallLabelSlotPlan } from '@/shared/utils/wallLabelSlotPlan';
 import {
@@ -242,9 +243,7 @@ export function dividerPatternLock(params: BinParams, t: TFunction): Lock {
   if (isPartialMask(params.cellMask)) return t('binDesigner.walls.pattern.dividers.notPolygon');
   // Slotted bins pattern their removable pieces, so the gate is whether any slots exist.
   if (params.style === 'slotted') {
-    const slots =
-      params.dividerPieces.thickness > 0 &&
-      (params.slotConfig.x.enabled || params.slotConfig.y.enabled);
+    const slots = params.dividerPieces.thickness > 0 && slottedHasDividers(params.slotConfig);
     return slots ? undefined : t('binDesigner.walls.pattern.dividers.noSlots');
   }
   // Zero thickness leaves no wall between compartments, and the worker refuses it too.

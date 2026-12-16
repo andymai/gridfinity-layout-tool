@@ -447,6 +447,23 @@ describe('resolveConstraints — dynamic constraints', () => {
     expect(status.reason).toBe('binDesigner.walls.pattern.allSlotted');
   });
 
+  it.each([true, false])(
+    'wall pattern available on a custom slot grid, whose dividers can carry it, with both directions %s',
+    (enabled) => {
+      const params = makeParams({
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled, pitch: 20 },
+          y: { enabled, pitch: 20 },
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      });
+      expect(getFeatureStatus(params, 'wallPattern').available).toBe(true);
+    }
+  );
+
   it('wall pattern available when only some walls slotted', () => {
     const params = makeParams({
       style: 'slotted',

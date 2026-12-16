@@ -473,7 +473,13 @@ export const CONSTRAINT_RULES: readonly ConstraintRule[] = [
   {
     description: 'Wall patterns disabled when all walls have divider slots',
     source: 'slotConfig',
-    when: (p) => p.style === 'slotted' && p.slotConfig.x.enabled && p.slotConfig.y.enabled,
+    // Not for a custom grid, whose two directions mean nothing. Its walls stay
+    // solid, but its dividers can carry the pattern.
+    when: (p) =>
+      p.style === 'slotted' &&
+      p.slotConfig.layout !== 'custom' &&
+      p.slotConfig.x.enabled &&
+      p.slotConfig.y.enabled,
     disables: ['wallPattern'],
     reason: 'binDesigner.walls.pattern.allSlotted',
   },

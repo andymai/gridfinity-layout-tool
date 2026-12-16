@@ -394,6 +394,24 @@ describe('printEstimates', () => {
       expect(honeycomb.volumeMm3).toBeLessThan(standard.volumeMm3);
     });
 
+    it('takes nothing off the walls of a custom divider grid, which stay solid', () => {
+      const custom: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        height: 6,
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      };
+      const patterned = {
+        ...custom,
+        wallPattern: { enabled: true, pattern: 'honeycomb' as const },
+      };
+      expect(estimatePrint(patterned).volumeMm3).toBe(estimatePrint(custom).volumeMm3);
+    });
+
     it('removes what the exported 3x1x8 honeycomb loses per mm of wall', () => {
       const removal = (wallThickness: number): number => {
         const plain = { ...DEFAULT_BIN_PARAMS, height: 8, depth: 1, width: 3, wallThickness };
