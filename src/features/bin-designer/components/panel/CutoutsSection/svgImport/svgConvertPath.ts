@@ -7,19 +7,18 @@
  * unfilled becomes an island in the outline around it. Quadratic beziers are
  * elevated to cubic; arcs are converted via `arcToCubicBeziers`.
  *
- * There is no close-path case: `NORMALIZE_HVZ` rewrites `Z` as an explicit line
+ * There is no close-path case: `drawCommands` gives `Z` as an explicit line
  * back to the sub-path start, so a closed shape reaches us as a duplicate
  * anchor. `pathPointsToSpec` is what drops it, and what rescues the closing
  * curve's handle from it.
  */
 
-import { SVGPathData, SVGPathDataTransformer } from 'svg-pathdata';
-import type { SVGCommand } from 'svg-pathdata';
 import { SVGPathData as SVGPathDataEnum } from 'svg-pathdata';
 import type { PathPoint } from '@/features/bin-designer/types';
 import { MAX_CUTOUT_HOLES } from '@/features/bin-designer/types';
 import type { ParsedCutoutSpec } from './types';
 import { transformPoint, type Matrix } from '@/shared/utils/svg';
+import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
 import { MAX_SVG_SHAPES, type ViewBox } from './types';
 import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
@@ -43,10 +42,8 @@ export function convertPathData(
   viewBox: ViewBox,
   rule: 'nonzero' | 'evenodd'
 ): ParsedCutoutSpec[] | null {
-  const pathData = new SVGPathData(d).transform(SVGPathDataTransformer.NORMALIZE_HVZ()).toAbs();
-
   // Split into sub-paths (each M starts a new contour)
-  const contours = splitContours(pathData.commands);
+  const contours = splitContours(drawCommands(d));
   const specs: ParsedCutoutSpec[] = [];
 
   for (const contour of contours) {
@@ -186,9 +183,9 @@ function boxWithin(a: ReturnType<typeof boundsOf>, b: ReturnType<typeof boundsOf
 }
 
 /** Split path commands into separate contours (each starting with M). */
-function splitContours(commands: SVGCommand[]): SVGCommand[][] {
-  const contours: SVGCommand[][] = [];
-  let current: SVGCommand[] = [];
+function splitContours(commands: DrawCommand[]): DrawCommand[][] {
+  const contours: DrawCommand[][] = [];
+  let current: DrawCommand[] = [];
 
   for (const cmd of commands) {
     if (cmd.type === SVGPathDataEnum.MOVE_TO && current.length > 0) {
@@ -207,7 +204,7 @@ function splitContours(commands: SVGCommand[]): SVGCommand[][] {
 
 /** Convert a single path contour to a cutout spec. */
 function convertContour(
-  commands: SVGCommand[],
+  commands: DrawCommand[],
   matrix: Matrix,
   viewBox: ViewBox
 ): ParsedCutoutSpec | null {
