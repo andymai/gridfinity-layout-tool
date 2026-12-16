@@ -189,7 +189,7 @@ From a scan in the bin designer, <Ui k="askAi.title" /> puts the photo of the sc
 
 The app then sends the result with the chat. The result holds the size of the photo, the number of outlines, and the size and place of each outline. It also says what gave the scale, where that lies in the photo, and whether our GPU server made the trace. A short key names the photo, so that a pocket can take one of its outlines. The points of each outline stay in this tab. When you apply a pocket, they become part of your bin design.
 
-When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.
+When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked. It also tells whether the changed bin built in the bin designer, with the message of a failed build and the preview's warnings.
 
 When a chat gets long, Ask AI condenses its earlier messages into a short summary, and it keeps your last four questions and their answers as they are. To write the summary, the server sends the earlier messages to Anthropic one more time. The summary can hold what you shared, so it stays in the chat until **New chat**.
 

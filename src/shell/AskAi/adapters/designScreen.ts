@@ -13,7 +13,7 @@ type BuildScreen = Omit<DesignScreen, 'locked'>;
 const clip = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
-function buildWarnings(state: ScreenState, nozzleSizeMm: number): DesignWarning[] {
+function buildWarnings(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): DesignWarning[] {
   const mesh = state.generation.mesh;
   if (mesh === null) return [];
   // One warning of each other kind at most, so they come before the caption list that the cap cuts.
@@ -65,7 +65,7 @@ const noWarnings = (): Pick<DesignScreen, 'warnings' | 'moreWarnings'> => ({
  * settings only: an edit raises the epoch at once and keeps the last result
  * until the next build lands, so it reads as building.
  */
-function buildScreenOf(state: ScreenState, nozzleSizeMm: number): BuildScreen {
+export function buildScreenOf(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): BuildScreen {
   const { generation, wasmStatus } = state;
   const engineFailure = ENGINE_FAILURES[wasmStatus];
   if (engineFailure !== undefined) {

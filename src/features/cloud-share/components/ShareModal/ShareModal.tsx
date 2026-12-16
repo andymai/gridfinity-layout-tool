@@ -208,8 +208,8 @@ function ShareModalBody({ layout, onClose }: { layout: Layout; onClose: () => vo
                     <div className="text-sm text-content-secondary">
                       {t('share.layoutSummary', {
                         grid: `${layout.drawer.width}×${layout.drawer.depth}`,
-                        bins: layout.bins.length,
-                        layers: layout.layers.length,
+                        bins: t('print.summary.bins', { count: layout.bins.length }),
+                        layers: t('snapshots.layers', { count: layout.layers.length }),
                       })}
                     </div>
                   </div>

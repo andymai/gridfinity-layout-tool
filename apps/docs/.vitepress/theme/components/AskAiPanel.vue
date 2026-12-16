@@ -8,7 +8,7 @@ import {
   canCompact,
   closeAskAi,
   compact,
-  isLive,
+  isWorking,
   newChat,
   noticeText,
   retry,
@@ -33,7 +33,7 @@ const starters = computed<string[]>(() => {
     ? questions.filter((q): q is string => typeof q === 'string')
     : [];
 });
-const working = computed(() => askAi.exchanges.some(isLive));
+const working = computed(() => askAi.exchanges.some(isWorking));
 const plans = computed(() =>
   Object.assign({}, ...[...askAi.earlier, ...askAi.exchanges].map((exchange) => exchange.plans))
 );
@@ -81,7 +81,7 @@ const announcement = computed(() => {
   if (askAi.compacting) return 'Ask AI is condensing the earlier messages.';
   const last = askAi.exchanges.at(-1);
   if (!last) return '';
-  if (isLive(last)) return 'Ask AI is answering.';
+  if (isWorking(last)) return 'Ask AI is answering.';
   return noticeText(last.notice) ?? ANNOUNCEMENTS[last.status] ?? '';
 });
 

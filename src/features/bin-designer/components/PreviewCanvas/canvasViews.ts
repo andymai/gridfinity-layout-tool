@@ -6,7 +6,7 @@
  */
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
-import type { CameraPreset } from '../preview/PreviewControls/PreviewControls';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 export type CanvasRole = 'live' | 'preview';
 

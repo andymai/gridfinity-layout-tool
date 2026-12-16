@@ -14,6 +14,7 @@ import type {
   PreparedCall,
   ReaderRequest,
   RequestAnswer,
+  SessionHost,
   SessionState,
   Step,
 } from './sessionTypes';
@@ -38,6 +39,10 @@ export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.sta
 export function isLive(exchange: Exchange): boolean {
   return exchange.status === 'waiting' || exchange.status === 'streaming';
 }
+
+/** Live, or the browser still runs the reader's answer to a card, such as an Apply that waits for its build. Stop ends both. */
+export const isWorking = (exchange: Exchange): boolean =>
+  isLive(exchange) || exchange.request?.state === 'sending';
 
 export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'refusal',
@@ -269,7 +274,8 @@ export function restoredExchanges(
 export async function resultOf(
   call: PreparedCall,
   answer: RequestAnswer,
-  apply: ((call: PreparedCall) => Promise<unknown>) | undefined
+  apply: SessionHost['apply'],
+  signal: AbortSignal
 ): Promise<CallResult> {
   if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
   if (call.unavailable) return { callId: call.id, status: 'unavailable' };
@@ -280,7 +286,7 @@ export async function resultOf(
   if (!change) return { callId: call.id, status: 'shared', data: call.data };
   if (apply === undefined) return { callId: call.id, status: 'unavailable' };
   try {
-    return { callId: call.id, status: 'shared', data: await apply(call) };
+    return { callId: call.id, status: 'shared', data: await apply(call, signal) };
   } catch {
     return { callId: call.id, status: 'unavailable' };
   }

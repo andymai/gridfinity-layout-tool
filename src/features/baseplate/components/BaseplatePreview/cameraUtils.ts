@@ -1,29 +1,13 @@
-export type CameraPreset = 'front' | 'side' | 'top' | 'isometric';
-
-/** Camera positions for each preset (eye position looking toward center) */
-export const CAMERA_PRESETS: Record<CameraPreset, [number, number, number]> = {
-  front: [0, -1, 0.3],
-  side: [1, 0, 0.3],
-  top: [0, -0.01, 1],
-  isometric: [0.6, -0.6, 0.5],
-};
+import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
 
 /** Animation duration for camera preset transitions (ms) */
 export const TRANSITION_DURATION = 500;
-
-/** Margin factor: how much of the viewport the baseplate should fill */
-export const FRAME_FILL = 0.65;
 
 /** Headroom multiplier on top of the framing distance when capping zoom-out. */
 export const MAX_DISTANCE_FACTOR = 3;
 
 /** Floor for max orbit distance so small baseplates still feel zoomable. */
 export const MAX_DISTANCE_FLOOR = 800;
-
-/** Cubic ease-out used for all preview animations (crossfade, camera transitions). */
-export function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
-}
 
 /**
  * Calculate ideal camera distance to frame the baseplate including padding.
@@ -67,12 +51,7 @@ export function calculateStackIdealDistance(
   heightMm: number,
   fov: number
 ): number {
-  const halfW = widthMm / 2;
-  const halfD = depthMm / 2;
-  const halfH = heightMm / 2;
-  const boundingRadius = Math.sqrt(halfW * halfW + halfD * halfD + halfH * halfH);
-  const halfFovRad = (fov / 2) * (Math.PI / 180);
-  return (boundingRadius / Math.sin(halfFovRad)) * (1 / FRAME_FILL);
+  return sphereFramingDistance(Math.hypot(widthMm, depthMm, heightMm) / 2, fov);
 }
 
 /**

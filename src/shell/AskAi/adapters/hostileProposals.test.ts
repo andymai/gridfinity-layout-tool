@@ -821,7 +821,7 @@ const cutoutSubject: HostileSubject = {
       {
         prepareChange: prepareCutoutCall,
         preview: previewCutoutCall,
-        apply: applyCutoutCall,
+        apply: (card) => applyCutoutCall(card),
       },
       beforeApply
     ),

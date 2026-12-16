@@ -1,5 +1,5 @@
 import type { SplitViewMode } from '../../store/baseplatePageStore';
-import type { CameraPreset } from './cameraUtils';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import {
   IconAssembled,
   IconExploded,

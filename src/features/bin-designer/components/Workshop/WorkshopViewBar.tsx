@@ -7,7 +7,7 @@ import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { Projection } from '@/shared/components/preview/CameraRig';
-import type { CameraPreset } from '../preview';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import { SNAP_PITCHES_MM } from './workshopPlacement';
 
 const PRESETS: ReadonlyArray<{ preset: CameraPreset; labelKey: string; shortcut: string }> = [

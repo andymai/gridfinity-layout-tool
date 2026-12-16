@@ -97,24 +97,25 @@ export function useChatBridge(
           () => adapter?.layoutScreen?.() ?? null
         );
       },
-      apply: async (call: PreparedCall) => {
+      apply: async (call: PreparedCall, signal: AbortSignal) => {
         if (isDesignCall(call)) {
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
           if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
           const rows = decisionRows(call, t);
           const result = (await tool.applyChange(call, mutations)) as ProposeDesignChangesData;
-          if (result.outcome === 'applied') {
-            useAskAiPrefs.getState().markApplied();
-            useAskAiDecisions.getState().record(call.id, {
-              outcome: 'applied',
-              summary: call.title,
-              tool: 'design',
-              created: result.created,
-              ...(rows ? { rows } : {}),
-            });
-          }
-          return result;
+          if (result.outcome !== 'applied') return result;
+          useAskAiPrefs.getState().markApplied();
+          useAskAiDecisions.getState().record(call.id, {
+            outcome: 'applied',
+            summary: call.title,
+            tool: 'design',
+            created: result.created,
+            ...(rows ? { rows } : {}),
+          });
+          // Before the wait, so the Applied row and its Undo show while the result waits for the build.
+          const build = await tool.appliedBuild?.(call, signal);
+          return build === undefined ? result : { ...result, build };
         }
         if (isAppearanceCall(call)) {
           const result = applyAppearanceCall(call);

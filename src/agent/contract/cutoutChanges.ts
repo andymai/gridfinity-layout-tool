@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { TOOL_SET_LIMITS } from '@/shared/types/toolSet';
 import type { ToolFamilyId, ToolUnits } from '@/shared/types/toolSet';
-import { changeChecks, formatChangeFindings } from './checks';
 import { CUTOUT_READER_LIMITS } from './cutoutReader';
+import { designApplied, formatDesignApplied } from './designScreen';
 import { isBoundedJson } from './designReader';
 import { PHOTO_TRACE_REF } from './photoScanRef';
 
@@ -588,7 +588,7 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       removed: count,
       /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
       room: binRoom.optional(),
-      ...changeChecks,
+      ...designApplied,
     })
     .strict(),
   z
@@ -621,7 +621,7 @@ export function formatProposeCutoutChanges(
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_cutout_changes again, or tell the reader what stops them.`;
   }
   const applied = `The reader applied the pocket changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the pockets as they are now.`;
-  const findings = formatChangeFindings(data);
+  const findings = formatDesignApplied(data);
   if (data.room === undefined) return `${applied}${findings}`;
   return `${applied} The pockets now fit a smaller bin. To shrink the bin to it, call propose_design_changes with target "open" and set ${JSON.stringify(data.room)}, if the reader wants that.${findings}`;
 }

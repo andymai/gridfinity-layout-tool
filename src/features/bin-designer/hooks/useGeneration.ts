@@ -30,6 +30,7 @@ import {
   toMeshPayload,
 } from '../utils/generationPayload';
 import { buildsDraftOnly, draftBridgeFor, exactTimeoutFloorMs } from '../utils/buildPolicy';
+import { hostBuilds } from '../utils/buildHost';
 import type { BinParams } from '../types';
 import type { GridfinityItem } from '@/shared/types/item';
 
@@ -93,6 +94,7 @@ export function useGeneration(): void {
   const setGenerationResult = useDesignerStore((state) => state.setGenerationResult);
   const setDraftResult = useDesignerStore((state) => state.setDraftResult);
   const setBuiltEpoch = useDesignerStore((state) => state.setBuiltEpoch);
+  useEffect(() => hostBuilds(), []);
   const setWasmStatus = useDesignerStore((state) => state.setWasmStatus);
   const pushPerfSnapshot = useDesignerStore((state) => state.pushPerfSnapshot);
 

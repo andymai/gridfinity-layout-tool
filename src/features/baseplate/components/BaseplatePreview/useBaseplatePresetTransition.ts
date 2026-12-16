@@ -3,13 +3,10 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { RefObject } from 'react';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import {
-  CAMERA_PRESETS,
-  TRANSITION_DURATION,
-  easeOutCubic,
-  calculateIdealDistance,
-} from './cameraUtils';
-import type { CameraPreset } from './cameraUtils';
+import { TRANSITION_DURATION, calculateIdealDistance } from './cameraUtils';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
+import { easeOutCubic } from '@/shared/utils/easing';
 
 /**
  * Manages smooth camera preset transitions using spherical coordinate interpolation.
