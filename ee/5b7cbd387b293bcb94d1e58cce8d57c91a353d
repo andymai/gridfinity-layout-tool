@@ -1,0 +1,90 @@
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_69d01a5e1d2c20 143
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_3b4223d0845030 6683-6686
+src/shared/utils/placedSlant.ts
+  s_37d1e98be2413d::t_59941e4a81bfeb 2,187-194
+  s_37d1e98be2413d::t_692178304ff0fb 195-196
+src/agent/contract/checks.ts
+  s_37d1e98be2413d::t_5722d492a408f8 281
+  s_37d1e98be2413d::t_e21c1ef4b5e980 3-4,28-31,191-198
+src/shared/utils/gridOverflow.ts
+  s_37d1e98be2413d::t_8fe428195ef981 3
+  s_37d1e98be2413d::t_26796e275ced60 1-2,4-14
+src/agent/reader/readers.ts
+  s_37d1e98be2413d::t_9ee7638420c198 128-132,139
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_37d1e98be2413d::t_9ee7638420c198 67-69
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_37d1e98be2413d::t_038cbc072de7c9 10-11,273-322
+  s_37d1e98be2413d::t_7b4e2ec8e893ad 323
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_3b4223d0845030 6683-6686
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_3b4223d0845030 6176-6179
+src/shared/utils/gridOverflow.test.ts
+  s_37d1e98be2413d::t_26796e275ced60 1-9,11-13,15-19
+  s_37d1e98be2413d::t_6b4046967db325 10,14
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/features/bin-inspector/components/Inspector/BinSlantSection/useBinSlantSection.ts
+  s_37d1e98be2413d::t_59941e4a81bfeb 4,8,87
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/agent/reader/readers.test.ts
+  s_37d1e98be2413d::t_51aa0f36807894 279,286
+  s_37d1e98be2413d::t_aef20ac2e211f4 265-278,280-285,287-288
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_3b4223d0845030 6176-6179
+src/shared/hooks/useDrawerCeiling.ts
+  s_37d1e98be2413d::t_d6546cc7126911 17-18,26-94,107-114
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_e21c1ef4b5e980 7748-7751
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_37d1e98be2413d::t_6f81d38cab92ea 286-311,314-318
+  s_37d1e98be2413d::t_653814d0721f88 312-313
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_3b4223d0845030 6176-6179
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_3b4223d0845030 6516-6519
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/shell/AskAi/adapters/layoutCheck.ts
+  s_37d1e98be2413d::t_134f7ed0a5c049 8,10,16-17,19-21,35,39,41,47-62,73,78,95-97,108-116,149-163,169-177,180-182
+  s_37d1e98be2413d::t_c709235d8f236b 74-77
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_3b4223d0845030 6345-6348
+src/shared/components/DrawerDimensionsSummary/DrawerDimensionsSummary.tsx
+  s_37d1e98be2413d::t_6b4046967db325 74-77
+  s_37d1e98be2413d::t_8fe428195ef981 8
+src/features/ask-ai/utils/findingRows.ts
+  s_37d1e98be2413d::t_e21c1ef4b5e980 18-21
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_37d1e98be2413d::t_5acf782276dafb 1214-1217,2399-2402,3349-3352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee5b7cbd387b293bcb94d1e58cce8d57c91a353d",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
