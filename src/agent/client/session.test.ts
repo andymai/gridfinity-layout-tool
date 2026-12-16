@@ -54,7 +54,7 @@ let storage: Storage;
 let state: SessionState;
 let changes: number;
 let session: Session;
-let prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;
+let prepareCalls: (calls: readonly BrowserCall[], signal?: AbortSignal) => Promise<PreparedCall[]>;
 
 function start(extra: Partial<SessionHost> = {}): Session {
   return createSession({
@@ -64,7 +64,7 @@ function start(extra: Partial<SessionHost> = {}): Session {
     storageKey: KEY,
     storage: () => storage,
     settings: () => ({ analytics: false, locale: 'en' }),
-    prepareCalls: (calls) => prepareCalls(calls),
+    prepareCalls: (calls, signal) => prepareCalls(calls, signal),
     declinedLabel: (call) => (call.kind === 'change' ? 'Not applied' : 'Not shared'),
     newId: () => 'session-0001',
     ...extra,
@@ -1815,6 +1815,38 @@ describe('the app door', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(state.exchanges[0]).toMatchObject({ status: 'stopped', request: null });
+  });
+
+  it('ends a read that runs for minutes on Stop and on New chat', async () => {
+    const signals: AbortSignal[] = [];
+    // The cause search answers only when its builds end.
+    prepareCalls = (_calls, signal) => {
+      if (signal) signals.push(signal);
+      return new Promise(() => undefined);
+    };
+    session = start({ door: 'app' });
+    const search = { type: 'tool_use', id: 'toolu_f', name: 'find_build_cause', input: {} };
+    const pending = (): Response =>
+      sse([
+        ['message', { content: [search] }],
+        [
+          'pending',
+          { calls: [{ id: 'toolu_f', name: 'find_build_cause', input: {} }], pending: {} },
+        ],
+      ]);
+
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Why does it fail?', 'app/designer');
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
+    expect(signals[0]?.aborted).toBe(false);
+    session.stop();
+    expect(signals[0]?.aborted).toBe(true);
+
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('And now?', 'app/designer');
+    await vi.waitFor(() => expect(signals).toHaveLength(2));
+    session.newChat();
+    expect(signals[1]?.aborted).toBe(true);
   });
 
   it('does not resume on its own after Stop', async () => {

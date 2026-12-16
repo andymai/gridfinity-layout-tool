@@ -18,6 +18,10 @@ import type { LayoutChangeCheck } from '../adapter';
 import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
 import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { formatFindBuildCause } from '@/agent/contract/buildCause';
+import type { FindBuildCauseData } from '@/agent/contract/buildCause';
+import type { OpenDesign } from '@/agent/reader/designs';
+import type { BrowserCall } from '@/agent/client/session';
 import { readPhotoOutlines } from './photoTrace';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
@@ -784,5 +788,65 @@ describe('toolToOpen', () => {
     ).toBeNull();
     expect(toolToOpen([call('propose_changes'), newDesign])).toBeNull();
     expect(toolToOpen([newDesign, call('propose_cutout_changes')])).toBeNull();
+  });
+});
+
+describe('the cause read', () => {
+  const search = { id: 'f', name: 'find_build_cause', input: {} };
+  const culprit: FindBuildCauseData = {
+    outcome: 'culprit',
+    design: 'Tray',
+    failure: 'Fuse failed',
+    culprit: { kind: 'feature', id: 'handles' },
+    fix: { tool: 'propose_design_changes', set: [{ path: 'handles.enabled', value: false }] },
+  };
+  const open = (findCause: OpenDesign['findCause']) => (): OpenDesign => ({
+    id: null,
+    name: 'Tray',
+    params: { width: 3, depth: 2, height: 6 },
+    findCause,
+  });
+  const withSignal = (calls: BrowserCall[], design: () => OpenDesign | null, signal: AbortSignal) =>
+    prepareCalls(
+      calls,
+      t,
+      design,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      signal
+    );
+
+  it("runs the search on the open design with the chat's signal, and shows what the model reads", async () => {
+    const stop = new AbortController();
+    const findCause = vi.fn(() => Promise.resolve(culprit));
+    const [call] = await withSignal([search], open(findCause), stop.signal);
+    expect(findCause).toHaveBeenCalledWith(stop.signal);
+    expect(call).toMatchObject({
+      id: 'f',
+      title: 'askAi.read.buildCause {"name":"Tray"}',
+      preview: formatFindBuildCause(culprit),
+      data: culprit,
+      unavailable: false,
+    });
+  });
+
+  it('has no design outside the bin designer, and gives up on a search that fails or stops', async () => {
+    const [none] = await prepareCalls([search], t);
+    expect(none).toMatchObject({
+      title: 'askAi.read.noDesign',
+      data: { outcome: 'noDesign' },
+      unavailable: false,
+    });
+    const stopped = open(() => Promise.reject(new Error('The reader stopped the search.')));
+    expect((await prepareCalls([search], t, stopped))[0]).toMatchObject({ unavailable: true });
+    const findCause = vi.fn(() => Promise.resolve(culprit));
+    const odd = await prepareCalls([{ ...search, input: { design: 'x' } }], t, open(findCause));
+    expect(odd[0]).toMatchObject({ unavailable: true });
+    expect(findCause).not.toHaveBeenCalled();
   });
 });
