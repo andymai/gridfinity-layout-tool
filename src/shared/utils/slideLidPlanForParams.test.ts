@@ -10,9 +10,9 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_BIN_PARAMS } from '../constants';
-import { DEFAULT_LID_SLIDE_CONFIG } from '../types/lid';
-import type { BinParams, LidSlideConfig } from '../types';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
+import type { BinParams, LidSlideConfig } from '@/shared/types/bin';
 import { CUTOUT_FILL_STEP_MM } from './cutoutFill';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
 

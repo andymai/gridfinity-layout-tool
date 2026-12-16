@@ -30,7 +30,9 @@
 import { draw, cut, fuseAll, translate, unwrap } from 'brepjs';
 import type { Shape3D, ValidSolid, Drawing } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
-import { interiorReliefActive, isSlideLid, slideLidPlanForParams } from '@/shared/types/bin';
+import { isSlideLid } from '@/shared/types/bin';
+import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { slideTravelsAlongX } from '@/shared/utils/slideLidPlan';
 import { slideLidPlateTopZ } from '../../slideLidChannel';
 import { lidKeepoutRing, lidKeepoutSlabs } from '@/shared/constants/lidKeepout';

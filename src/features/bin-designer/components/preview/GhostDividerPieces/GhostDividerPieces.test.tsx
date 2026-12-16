@@ -7,7 +7,7 @@ import { calculateSlotPositions, dividerInterior } from '@/shared/utils/slotMath
 import { GhostDividerPieces } from './GhostDividerPieces';
 import { referencePieceGeometry } from './referencePieceOutline';
 import { resolveDividerFilletSeat } from '@/shared/utils/slottedFillet';
-import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseWallHeight } from '@/shared/utils/binDimensions';
 
 vi.mock('./referencePieceOutline', () => ({
   referencePieceGeometry: vi.fn(() => ({

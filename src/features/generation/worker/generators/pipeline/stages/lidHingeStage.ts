@@ -44,7 +44,7 @@ import { buildTaperedOuter } from '../../taperedOuter';
 import { collectOrigins } from '../collectOrigins';
 import { FeatureTag } from '../../featureTags';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
-import { shouldGenerateLid } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 
 export const lidHingeStage: PipelineStage = {
   name: 'merge',

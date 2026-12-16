@@ -20,7 +20,7 @@
 
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import type { TaperBandSides } from '@/features/bin-designer/utils/binDimensions';
+import type { TaperBandSides } from '@/shared/utils/binDimensions';
 import { RENDER_ORDER, TAPER_BAND_COLOR } from './constants';
 import { hasTaperBand, innerRectIsDrawable, taperBandInnerRect } from './taperBandGeometry';
 

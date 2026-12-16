@@ -5,7 +5,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { GhostCompartmentPreview } from './GhostCompartmentPreview';
 

@@ -22,7 +22,7 @@
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
 import { clamp } from '@/shared/utils/math';
-import { cutoutInterior } from './binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { getCompartmentBounds, type EligibleDivider } from './compartments';
 
 /** Bin params plus the divider height a lean pivots about. Resolved by the

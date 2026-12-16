@@ -12,7 +12,7 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { baseWallHeight } from './binDimensions';
+import { baseWallHeight } from '@/shared/utils/binDimensions';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
 import {

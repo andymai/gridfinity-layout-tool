@@ -15,23 +15,21 @@
 
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 
-import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
-import { DEFAULT_FEET_MODE, hasDetachableFeet } from '@/features/bin-designer/types/base';
-import type {
-  BaseConfig,
-  BinParams,
-  LidConfig,
-  OverhangConfig,
-} from '@/features/bin-designer/types';
 import {
+  GRIDFINITY_SPEC as GRIDFINITY,
+  socketHeightMm,
+} from '@/shared/printSettings/gridfinityGeometry';
+import {
+  DEFAULT_FEET_MODE,
+  hasDetachableFeet,
   DEFAULT_LID_CONFIG,
   resolveTrayBottomConfig,
   LID_FIT_CLEARANCE,
   resolveLidCavityExtraMm,
   trayBottomSkirtDepth,
   lidRetentionInterfaceZ,
-} from '@/features/bin-designer/types';
+} from '@/shared/types/bin';
+import type { BaseConfig, BinParams, LidConfig, OverhangConfig } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { resolveOverhang } from '@/shared/utils/overhang';

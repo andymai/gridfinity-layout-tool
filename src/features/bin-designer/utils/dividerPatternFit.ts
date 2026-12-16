@@ -18,7 +18,7 @@
 
 import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import {
   calculateDividerPieceHeight,
   dividerGrooveDepth,

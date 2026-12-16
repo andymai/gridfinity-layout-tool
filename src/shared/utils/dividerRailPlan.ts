@@ -14,7 +14,8 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
-import type { BinParams, DividerOverride, LidCompatibilitySide } from '@/shared/types/bin';
+import type { BinParams, DividerOverride } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 // Imported from their own modules rather than the `@/shared/types/bin` barrel,
 // which re-exports `lidCompatibility` — the one consumer that has to import
 // this file. Type-only imports above are erased and carry no such edge.

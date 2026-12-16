@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
-import { baseWallHeight, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { baseWallHeight, cutoutInterior } from '@/shared/utils/binDimensions';
 import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';

@@ -15,7 +15,7 @@ import type { Cutout } from '../types';
 import { MAX_CUTOUT_CLEARANCE } from '../types';
 import { withScanFit } from '../components/panel/CutoutsSection/scanImport/scanLanding';
 import { withTextFootprint } from '@/shared/utils/cutoutLabel';
-import { cutoutInterior } from './binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { BinParams, ToolSetSpec } from '../types';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';

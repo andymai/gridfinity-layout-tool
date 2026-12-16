@@ -84,7 +84,7 @@ import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
-import { shouldGenerateLid } from '../../utils/lidCompatibility';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { useToastStore } from '@/core/store/toast';
 import {
   CameraController,

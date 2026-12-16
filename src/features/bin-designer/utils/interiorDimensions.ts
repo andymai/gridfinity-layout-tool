@@ -3,7 +3,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { isNestingBase } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { binDimensions, expandInteriorForOverhang } from './binDimensions';
+import { binDimensions, expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 
 export interface InteriorDimensions {
   readonly widthMm: number;

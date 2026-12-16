@@ -20,7 +20,7 @@ import {
 } from '@/shared/utils/pullTabPlan';
 import type { PullTabPlan } from '@/shared/utils/pullTabPlan';
 import { pullTabCenterAxes, resolvePullTabCenter } from '@/shared/utils/pullTabCenterPlan';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import type {

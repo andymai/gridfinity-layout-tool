@@ -15,7 +15,7 @@ import {
 import type { BedSize, CutoutBox2D, FitTestSplitPlan } from '@/shared/utils/fitTestPlan';
 import { openSideChannelOutline, openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import { knifeSlotWallExits } from '@/shared/utils/lipGapPlan';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from './binDimensions';
 
 export type FitTestMode = 'card' | 'outline';
 

@@ -28,7 +28,7 @@ import {
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { baseWallHeight } from './binDimensions';
+import { baseWallHeight } from '@/shared/utils/binDimensions';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {

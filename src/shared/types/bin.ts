@@ -160,6 +160,7 @@ export {
   LID_SLIDE_CLEARANCE_DEFAULT_MM,
   LID_SLIDE_CLEARANCE_STEP_MM,
   isSlideLid,
+  resolveLidSlide,
   LID_HINGE_CATCHES,
   LID_HINGE_PIN_MM,
   LID_HINGE_BORE_MM,
@@ -329,6 +330,7 @@ export {
   // The underside relief: one predicate and one offset, so the worker, the
   // constraint engine and the print estimate cannot describe different feet.
   isUndersideRelief,
+  isSocketlessBase,
   UNDERSIDE_RELIEF_BORDER_MM,
   // Detachable feet: the predicate the worker gates on, plus the pin dimensions
   // the foot builder and the floor's hole cutter both have to agree about.
@@ -356,31 +358,7 @@ export {
   maxEntryChamfer,
 } from '@/features/bin-designer/types';
 
-/**
- * Re-export lid policy helpers so worker-side code can ask "should we
- * generate a lid?" without importing across the feature boundary.
- */
-export {
-  shouldGenerateLid,
-  interiorReliefActive,
-  checkLidCompatibility,
-  hasLidBlocker,
-  computeDisabledRails,
-} from '@/features/bin-designer/utils/lidCompatibility';
-
-/**
- * Re-export the sliding-lid plan's entry point for the same reason.
- *
- * ONE adapter, shared by the panel and the worker rather than one each: the
- * channel fused onto the bin, the plate that runs in it, the travel envelope
- * cut out of the cavity and the rejection the panel prints all come from this
- * call, and a second derivation is how a plate and its track end up sized
- * against different bins.
- */
-export { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
-
 export type { LibraryParams } from '@/features/bin-designer/library/libraryTypes';
-export { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 
 /**
  * Re-export compartment-edge predicates so worker-side feature builders
@@ -412,12 +390,6 @@ export type {
   CompartmentTabSpan,
 } from '@/features/bin-designer/utils/compartments';
 export type { ClickRailProfile } from '@/features/bin-designer/types/lid';
-export type {
-  LidCompatibilityIssue,
-  LidCompatibilityId,
-  LidCompatibilitySeverity,
-  LidCompatibilitySide,
-} from '@/features/bin-designer/utils/lidCompatibility';
 
 /**
  * Whether an edge is exterior (outside baseplate), a join between split pieces,

@@ -4,7 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import { slideTrayLockFrom, slideTrayProbe } from '@/features/bin-designer/utils/controlLocks';
 import type { SlideRailMount } from '@/features/bin-designer/types';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { SLIDE_CONSTRAINTS } from '@/features/bin-designer/types/slide';
 import type { SectionMeta } from '../types';
 

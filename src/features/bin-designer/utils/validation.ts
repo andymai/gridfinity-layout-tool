@@ -16,7 +16,7 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
 
 /** Tolerance for floating-point step comparisons */

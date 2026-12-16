@@ -28,7 +28,7 @@ import {
 } from '@/shared/generation/meshAsset';
 import { storeMeshAsset } from '@/shared/generation/meshRefs';
 import { defaultEntryChamfer } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { generateUUID } from '@/shared/utils/uuid';
 
 /** Default insertion clearance (mm) for an imported tool, matching scans. */

@@ -8,7 +8,7 @@
  */
 
 import { useMemo } from 'react';
-import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseWallHeight } from '@/shared/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';

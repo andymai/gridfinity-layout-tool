@@ -23,7 +23,7 @@ vi.mock('@/features/bin-designer', () => ({
 }));
 
 // The caption rule reads the same interior through its deep import.
-vi.mock('@/features/bin-designer/utils/binDimensions', async (importOriginal) => ({
+vi.mock('@/shared/utils/binDimensions', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   cutoutInterior: vi.fn(() => ({ innerW: 100, innerD: 80, offsetX: 0, offsetY: 0 })),
 }));

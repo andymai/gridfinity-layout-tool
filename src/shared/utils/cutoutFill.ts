@@ -14,7 +14,7 @@
  * survive a bump from 3 to 4 height units.
  */
 
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams } from '@/shared/types/bin';
 import { baseWallHeight } from './binDimensions';
 
 /**

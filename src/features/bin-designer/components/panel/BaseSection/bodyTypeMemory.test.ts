@@ -6,7 +6,7 @@ import type { FeatureKey } from '@/shared/constraints';
 import { BODY_TYPES } from './bodyType';
 import type { BodyType } from './bodyType';
 import { switchBodyType } from './bodyTypeMemory';
-import { heldCutoutFillMm } from '@/features/bin-designer/utils/cutoutFill';
+import { heldCutoutFillMm } from '@/shared/utils/cutoutFill';
 
 /** A standard bin with every setting a body switch can clear turned on. */
 function designedBin(): BinParams {

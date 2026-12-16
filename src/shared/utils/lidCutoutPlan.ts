@@ -54,7 +54,7 @@ import {
   LID_MIN_CORNER_RADIUS,
   lidFillBottomZ,
 } from '@/features/bin-designer/types/lid';
-import { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { slideLidPlanForParams } from './slideLidPlanForParams';
 import { SLIDE_BEARING_MM, slideTravelsAlongX } from '@/shared/utils/slideLidPlan';
 
 /**

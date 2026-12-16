@@ -13,7 +13,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
-import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';

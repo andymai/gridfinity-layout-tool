@@ -1,6 +1,6 @@
 import type { BinParams, BinStyle } from '@/features/bin-designer/types';
 import { resolveConstraints } from '@/shared/constraints';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
+import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { syncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { resolveSlant } from '@/shared/utils/slantPlan';

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';

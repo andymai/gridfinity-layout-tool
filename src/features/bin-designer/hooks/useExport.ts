@@ -42,7 +42,7 @@ import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constant
 import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
 import type { PrintEstimate } from '@/features/bin-designer/utils/printEstimates';
 import type { FaceGroupData } from '@/shared/types/generation';
-import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';

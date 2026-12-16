@@ -5,10 +5,10 @@ import type { BinParams, Cutout, KnifeSpec } from '@/shared/types/bin';
 import {
   DEFAULT_KNIFE_SPEC,
   DEFAULT_POLYGON_SIDES,
-  binDimensions,
   isCradle,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';

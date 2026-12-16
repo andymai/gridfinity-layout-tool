@@ -29,7 +29,7 @@ import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
 
 /** One layer. A chamfered design's floor sits higher, see {@link fitTestThicknessRangeMm}. */
 export const FIT_TEST_MIN_THICKNESS_MM = 0.2;

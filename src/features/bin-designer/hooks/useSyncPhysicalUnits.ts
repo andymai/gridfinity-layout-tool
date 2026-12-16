@@ -15,7 +15,7 @@ import { useDesignerStore } from '../store';
 import { setPendingMeshCache } from '../store/helpers';
 import type { BinParams } from '../types';
 import { withSyncedLidHeight } from '../utils/lidHeightUnits';
-import { heldCutoutFillMm, reanchorCutoutFill } from '../utils/cutoutFill';
+import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 
 type LayoutUnits = Pick<

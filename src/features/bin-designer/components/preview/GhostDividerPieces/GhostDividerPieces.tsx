@@ -14,7 +14,7 @@
  */
 
 import { useMemo, useEffect, useState, useRef } from 'react';
-import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ, baseWallHeight } from '@/shared/utils/binDimensions';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';

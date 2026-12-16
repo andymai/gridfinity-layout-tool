@@ -9,11 +9,7 @@
  */
 
 import { useMemo } from 'react';
-import {
-  baseFloorZ,
-  baseWallHeight,
-  cutoutInterior,
-} from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ, baseWallHeight, cutoutInterior } from '@/shared/utils/binDimensions';
 import { useSettingsStore } from '@/core/store';
 import { labelTabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import * as THREE from 'three';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { binDimensions, cutoutInterior } from './binDimensions';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { GRIDFINITY_SPEC as GRIDFINITY } from '@/shared/printSettings/gridfinityGeometry';
 
 describe('binDimensions', () => {
   it('returns standard Gridfinity dimensions for a 2x2x3 default bin', () => {

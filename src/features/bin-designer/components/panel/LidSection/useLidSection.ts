@@ -54,11 +54,8 @@ import { matchingTrayParams } from '@/features/bin-designer/utils/matchingTray';
 import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
-import {
-  checkLidCompatibility,
-  computeDisabledRails,
-} from '@/features/bin-designer/utils/lidCompatibility';
-import type { LidCompatibilityId } from '@/features/bin-designer/utils/lidCompatibility';
+import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
+import type { LidCompatibilityId } from '@/shared/utils/lidCompatibility';
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 import {
   fixableIdsFor,
@@ -96,10 +93,7 @@ import type {
   LidSlidePull,
   LidHingeCatch,
 } from '@/features/bin-designer/types/lid';
-import {
-  slideLidFillOffsetMm,
-  slideLidPlanForParams,
-} from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { slideLidFillOffsetMm, slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { slideLidSize, slideSagSafeThicknessMm } from '@/shared/utils/slideLidPlan';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { binDipRailEffect } from '@/shared/utils/lidRailPlan';

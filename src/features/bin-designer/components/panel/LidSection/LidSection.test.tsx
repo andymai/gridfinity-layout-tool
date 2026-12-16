@@ -5,7 +5,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { LID_TOP_THICKNESS_MAX_MM } from '@/features/bin-designer/types';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
-import { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { lidRails } from '@/shared/utils/lidRailPlan';

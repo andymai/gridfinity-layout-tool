@@ -23,7 +23,7 @@ import {
   planCompartmentColors,
   resolveCompartmentTriColor,
 } from '@/features/bin-designer/utils/compartmentColorUnits';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import type { BinParams } from '@/shared/types/bin';
 
 beforeAll(async () => {
