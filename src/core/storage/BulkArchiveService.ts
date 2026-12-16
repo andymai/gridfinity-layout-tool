@@ -20,10 +20,14 @@ import { err, isOk, isErr, ok, storageNotSaved } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
 import { loadLayoutAsync } from './LayoutService';
 import { createLayoutEntry } from './LayoutManager';
-import { importLayoutJSON } from './ShareService';
+import { importLayoutJSON, restoreEmbeddedDesigns } from './ShareService';
 import { getDesignStorePort } from './designStorePort';
+import { createLogger } from '@/core/logger';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
+
+const logger = createLogger('BulkArchiveService');
+
 interface LinkedDesignExport {
   readonly id: string;
   readonly name: string;
@@ -232,6 +236,8 @@ export async function importArchive(
   let skipped = 0;
   const errors: string[] = [];
   let currentLibrary = library;
+  // Layouts that share a design share its one copy after the import too.
+  const storedDesigns = new Map<string, DesignId>();
 
   // Pre-check: how many slots are available?
   const availableSlots = CONSTRAINTS.LAYOUTS_MAX - currentLibrary.entries.length;
@@ -267,11 +273,23 @@ export async function importArchive(
       continue;
     }
 
+    // Stored designs get new ids, so the layout is saved with its bins linked
+    // to those. A layout whose designs cannot be stored is still worth having.
+    let layout = importedLayout;
+    if (archiveEntry.linkedDesigns && archiveEntry.linkedDesigns.length > 0) {
+      const designsJson = JSON.stringify({ linkedDesigns: archiveEntry.linkedDesigns });
+      try {
+        ({ layout } = await restoreEmbeddedDesigns(designsJson, importedLayout, storedDesigns));
+      } catch (error) {
+        logger.warn('Restoring the designs of an archived layout failed', { error });
+      }
+    }
+
     // Create entry via atomic operation
     const createResult: Result<
       { library: LayoutLibrary; layoutId: string },
       StorageError | LayoutLibraryLimitError
-    > = await createLayoutEntry(importedLayout, currentLibrary, {
+    > = await createLayoutEntry(layout, currentLibrary, {
       name: archiveEntry.name,
     });
 
@@ -283,18 +301,6 @@ export async function importArchive(
 
     currentLibrary = createResult.value.library;
     imported++;
-
-    // Restore linked designs if present (uses regenerated layout for correct ID mapping)
-    if (archiveEntry.linkedDesigns && archiveEntry.linkedDesigns.length > 0) {
-      try {
-        const { restoreEmbeddedDesigns } = await import('./ShareService');
-        // restoreEmbeddedDesigns expects raw JSON with linkedDesigns array
-        const designsJson = JSON.stringify({ linkedDesigns: archiveEntry.linkedDesigns });
-        await restoreEmbeddedDesigns(designsJson, importedLayout);
-      } catch {
-        // Design restoration is best-effort
-      }
-    }
   }
 
   return {
