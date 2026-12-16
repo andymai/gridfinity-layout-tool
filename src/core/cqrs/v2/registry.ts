@@ -58,8 +58,6 @@ type V2HandlerFn = (command: {
 }) => CommandResult<unknown, DomainEvent>;
 
 /**
- * Map of v2 command type → wrapped handler.
- *
  * Built as a literal object (not from a `v2Commands` array) so each
  * `wrapV2Handler` call receives a concrete `CommandDefShape<...>` rather
  * than a heterogeneous union — TypeScript can't infer the wrapper's
