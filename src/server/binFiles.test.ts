@@ -293,6 +293,33 @@ describe('layoutExportForFiles', () => {
     expect(read.ok).toBe(false);
   });
 
+  it('refuses units that the app cannot set, which would size what the server builds', () => {
+    const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Cup', params: SMALL_BIN }])) as object;
+    expect(layoutExportForFiles(JSON.stringify({ ...file, gridUnitMm: 1e9 })).ok).toBe(false);
+    expect(layoutExportForFiles(JSON.stringify({ ...file, heightUnitMm: 1e9 })).ok).toBe(false);
+  });
+
+  it("checks a design in the layout's units, not only in those it was saved with", () => {
+    const split = {
+      ...SMALL_BIN,
+      compartments: {
+        ...SMALL_BIN.compartments,
+        cols: 4,
+        rows: 1,
+        cells: [0, 1, 2, 3],
+      },
+    };
+    const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params: split }])) as object;
+    const read = (units: object) => {
+      const result = layoutExportForFiles(JSON.stringify({ ...file, ...units }));
+      if (!result.ok) throw new Error(result.error.reason);
+      return result.value.loaded[0].design;
+    };
+    expect(read({})?.params?.gridUnitMm).toBe(42);
+    expect(read({ gridUnitMm: 30 })?.params?.gridUnitMm).toBe(30);
+    expect(read({ gridUnitMm: 8 })).toBeNull();
+  });
+
   it('refuses a layout whose export makes more bin files than one link makes', () => {
     // One design, but its label tab prints each bin's own caption: a file for each bin.
     const count = LAYOUT_FILE_BIN_FILES_MAX + 1;

@@ -401,6 +401,12 @@ export function printFileFormat<Format extends 'stl' | '3mf' | 'step'>(
   return colorSafeFormat(settings as unknown as BinParams, asked);
 }
 
+function rulesProblem(params: Settings): string | null {
+  const problem = RULES.limits(params) ?? RULES.check(params);
+  if (problem === null) return null;
+  return problem.path === null ? problem.reason : `${problem.path}: ${problem.reason}`;
+}
+
 export function designForFiles(
   json: string
 ): Result<{ name: string; params: BinParams }, DesignForFilesRefusal> {
@@ -422,11 +428,8 @@ export function designForFiles(
   if (read === null) {
     return err({ kind: 'file', reason: 'The design file is not one that the bin designer opens.' });
   }
-  const problem = RULES.check(read.params);
-  if (problem !== null) {
-    const where = problem.path === null ? '' : `${problem.path}: `;
-    return err({ kind: 'rules', reason: `${where}${problem.reason}` });
-  }
+  const problem = rulesProblem(read.params);
+  if (problem !== null) return err({ kind: 'rules', reason: problem });
   return ok({ name: read.name, params: read.params as unknown as BinParams });
 }
 
@@ -464,11 +467,14 @@ export function countLabelPlates<Id extends string>(
 
 /**
  * The design behind each id, from a layout file's `linkedDesigns`, read as
- * `designForFiles` reads a design file.
+ * `designForFiles` reads a design file. Each comes in the layout's units, and
+ * passes the designer's rules in those: a design that they allow in its own
+ * units can have compartments too small for the layout's.
  */
 export function linkedDesignsForFiles<Id extends string>(
   linkedDesigns: unknown,
-  ids: readonly Id[]
+  ids: readonly Id[],
+  units: LayoutUnits
 ): { id: Id; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
   const entries: unknown[] = Array.isArray(linkedDesigns) ? linkedDesigns : [];
   return ids.map((id) => {
@@ -493,7 +499,16 @@ export function linkedDesignsForFiles<Id extends string>(
     const read = designForFiles(
       JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name, params })
     );
-    return { id, read: read.ok ? read : err({ label, reason: read.error.reason }) };
+    if (!read.ok) return { id, read: err({ label, reason: read.error.reason }) };
+    const placed = withLayoutUnits(read.value.params, units);
+    const problem = rulesProblem(placed as unknown as Settings);
+    return {
+      id,
+      read:
+        problem === null
+          ? ok({ name: read.value.name, params: placed })
+          : err({ label, reason: problem }),
+    };
   });
 }
 

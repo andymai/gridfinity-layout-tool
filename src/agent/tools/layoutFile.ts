@@ -48,7 +48,11 @@ async function layoutFileLink(
 ): Promise<{ readonly link: string | null; readonly lines: readonly string[] }> {
   const format = input.exportFormat;
   if (format === undefined || context.printFileLink === undefined) return { link: null, lines: [] };
-  const reads = linkedDesignsForFiles(input.layout.linkedDesigns, linkedDesignIds(layout.bins));
+  const reads = linkedDesignsForFiles(
+    input.layout.linkedDesigns,
+    linkedDesignIds(layout.bins),
+    layout
+  );
   const refusals = reads.flatMap(({ read }) =>
     read.ok
       ? []

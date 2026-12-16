@@ -209,7 +209,7 @@ export function layoutExportForFiles(
   if (!read.ok) return read;
   const layout = read.value;
   const { linkedDesigns } = JSON.parse(json) as { linkedDesigns?: unknown };
-  const loaded = linkedDesignsForFiles(linkedDesigns, linkedDesignIds(layout.bins)).map(
+  const loaded = linkedDesignsForFiles(linkedDesigns, linkedDesignIds(layout.bins), layout).map(
     ({ id, read: design }): LoadedDesign => ({
       id,
       design: design.ok

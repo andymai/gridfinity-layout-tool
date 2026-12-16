@@ -22,8 +22,12 @@ import {
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
-import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
-import { HEIGHT_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN } from './linkedParams';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+} from '@/shared/utils/drawerOutline';
 
 type Settings = Record<string, unknown>;
 type Problem = { readonly path: string | null; readonly reason: string } | null;
