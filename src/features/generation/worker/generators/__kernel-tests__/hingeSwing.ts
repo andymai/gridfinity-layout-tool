@@ -7,7 +7,7 @@
  * swing failure is characteristically narrow — a shell corner clipping the lip
  * over three or four degrees and wide open everywhere else. Sampling a handful
  * of angles is the aimed-probe pattern that has already shipped two lids in
- * this repo that could not close (CLAUDE.md gotchas #15 and #18).
+ * this repo that could not close.
  *
  * ── WHY SOLIDS AND NOT A COLUMN PROBE ────────────────────────────────────
  *
@@ -48,8 +48,7 @@ export interface SwingAxis {
  *
  * `binLipTopZ` is `lidSeating`'s params-only restatement of the rim, so the
  * height arrives from a source independent of the plan's own anchor chain —
- * which is the half of this that most needs a second opinion (CLAUDE.md
- * gotcha #14 is entirely about that chain being restated wrongly).
+ * which is the half of this that most needs a second opinion.
  */
 export function swingAxis(
   params: BinParams,
@@ -102,8 +101,8 @@ export async function knuckleRootMm3(binSolid: Shape3D, params: BinParams): Prom
   // Built canonically — band along X, wall at +Y — and rotated onto the chosen
   // wall, which is the builder's own idiom and the reason it has no sign to get
   // backwards. Naming the world cross coordinate instead would mean restating
-  // which way the band runs on each of the four walls: the four-quadrant trap
-  // CLAUDE.md gotcha #12 documents.
+  // which way the band runs on each of the four walls: right in one
+  // quadrant and backwards in another.
   const zone = box(len, r, zHi - zLo, {
     at: [(band.lo + band.hi) / 2, geometry.axisCrossMm + r / 2, (zLo + zHi) / 2],
   });
@@ -135,8 +134,8 @@ export async function knuckleRootMm3(binSolid: Shape3D, params: BinParams): Prom
  *
  * The sign is the part worth stating. Opening lifts the material INBOARD of
  * the axis, and which rotation does that flips with both the axis direction
- * and which side of the bin the wall is on — the four-quadrant trap CLAUDE.md
- * gotcha #12 documents. One expression covers all four, and the four-wall
+ * and which side of the bin the wall is on — right in one quadrant and
+ * backwards in another. One expression covers all four, and the four-wall
  * test is what proves it.
  */
 export async function poseLid(

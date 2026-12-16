@@ -8,14 +8,14 @@
  *   SWEEP_SHAPES=scoop SWEEP_SIZES=2x2,2x1 SWEEP_HEIGHTS=3,4,5,6 \
  *   SWEEP_SPANS=60,65,70,75,80 SWEEP_DEPTHS=50,100 SWEEP_COLS=2 SWEEP_ROWS=1 \
  *   SWEEP_EXTRA='{"wallThickness":2}' BREPJS_KERNEL=occt-wasm \
- *   pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/wallCutoutSweep
+ *   pnpm exec vitest run --project=generators-heavy wallCutoutSweep
  */
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { initBrepjs, getGenerateBin, getKernelName } from './wasmInit';
-import { boundingBox, columnCrossings } from './meshAssertions';
-import { deriveDimensions } from '../pipeline/context';
-import { computeInteriorDividerCutouts, interiorDividerTopZ } from '../wallCutoutBuilder';
+import { initBrepjs, getGenerateBin, getKernelName } from './__kernel-tests__/wasmInit';
+import { boundingBox, columnCrossings } from './__kernel-tests__/meshAssertions';
+import { deriveDimensions } from './pipeline/context';
+import { computeInteriorDividerCutouts, interiorDividerTopZ } from './wallCutoutBuilder';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import type { BinParams, WallCutout, WallCutoutShape } from '@/shared/types/bin';

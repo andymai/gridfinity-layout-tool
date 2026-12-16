@@ -17,9 +17,9 @@
  *
  * The value is stated below as a measurement and never derived. Recomputing it
  * from the socket and lip profiles would only prove the arithmetic
- * self-consistent — the trap that left the question open for two rounds
- * (CLAUDE.md gotchas #14, #18) — so the point of these cases is that a number
- * read off the assembled solids agrees with `STACK_JUNCTION_MM`.
+ * self-consistent — the trap that left the question open for two rounds — so the
+ * point of these cases is that a number read off the assembled solids agrees with
+ * `STACK_JUNCTION_MM`.
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';

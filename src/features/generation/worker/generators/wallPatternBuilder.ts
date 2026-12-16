@@ -391,7 +391,7 @@ export function computeWallClips(
   // The same resolver call the clip solid consumes (line above), so the key
   // and the geometry read one answer — a corner-radius edit reshapes the
   // clip's flared top, and a key without the radii served the square-corner
-  // clip and left pattern prisms standing in the flare (gotcha 5's jagged
+  // clip and left pattern prisms standing in the flare (README gotcha 5's jagged
   // edges, one slider drag away).
   const clipRadii = clip?.radii;
   const cutoutKeyPart = cutoutCfg?.enabled

@@ -479,9 +479,8 @@ function migrateCutoutArray(array: CutoutArrayConfig | undefined): CutoutArrayCo
  *
  * - `shape: 'mesh'` is dropped. A mesh imprint is subtracted AFTER tessellation
  *   and in the bin's mesh frame, so no lid solid could ever describe one — which
- *   is also why STEP export refuses imprinted bins outright (CLAUDE.md gotcha
- *   #20). Dropping is the honest outcome; the alternative is a second imprint
- *   path that cannot be exported.
+ *   is also why STEP export refuses imprinted bins outright. Dropping is the honest
+ *   outcome; the alternative is a second imprint path that cannot be exported.
  * - The array is capped at {@link MAX_LID_CUTOUTS}, so a crafted share cannot
  *   hand the boolean engine an unbounded shape list. Truncation matches the
  *   client action's refusal rather than silently keeping the tail.

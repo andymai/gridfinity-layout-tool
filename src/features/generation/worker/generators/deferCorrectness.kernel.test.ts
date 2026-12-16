@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { writeReport } from './reportTable';
 import { describe, it, beforeAll, expect } from 'vitest';
-import { initBrepjs, getGenerateBin } from './wasmInit';
-import { buildParams, makeCutout } from './scenarioTypes';
+import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import { buildParams, makeCutout } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 
@@ -88,15 +87,6 @@ describe('defer-socket correctness vs features that reach the socket', () => {
       )
     );
 
-    writeReport(
-      '/tmp/perfbench/defer-correctness.txt',
-      rows
-        .map(
-          (r) =>
-            `  ${r.label.padEnd(20)}: preview ${r.previewSV.toFixed(0)} vs export ${r.exportSV.toFixed(0)}  diff ${r.diffPct.toFixed(2)}%`
-        )
-        .join('\n') + '\n'
-    );
     for (const r of rows) {
       // >1% solid-volume divergence = preview kept material a cut removed.
       expect(r.diffPct, `${r.label} preview/export volume divergence`).toBeLessThan(1);

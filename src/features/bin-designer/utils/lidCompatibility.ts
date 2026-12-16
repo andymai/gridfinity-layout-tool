@@ -30,8 +30,8 @@ import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { dividerRailBlocks, dividerRailSides } from '@/shared/utils/dividerRailPlan';
 import { unlippedSides, lipGaps, lipGapSides, polygonLipGaps } from '@/shared/utils/lipGapPlan';
-// Safe from the recursion CLAUDE.md gotcha #18 documents: `planHingeLid` is a
-// leaf — it never calls `shouldGenerateLid` or back into this module.
+// No import cycle: `planHingeLid` is a leaf — it never calls
+// `shouldGenerateLid` or back into this module.
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 // Re-exported for callers that already reach for this module's lid policy;
 // defined in `lidInteriorRelief` because the divider planner and the label

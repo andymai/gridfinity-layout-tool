@@ -47,7 +47,7 @@ import type { BinDimensions } from './pipeline/types';
  * `dimensions.wallTopZ`, never `baseOffsetZ + totalHeight`: the latter
  * double-counts the socket and omits the `extraWallHeightMm` collar, and the
  * whole plan is stated against the wall top precisely so a collar carries the
- * joint up with it (CLAUDE.md gotcha #14).
+ * joint up with it.
  */
 export function slideLidPlateTopZ(dim: BinDimensions, geometry: SlideLidGeometry): number {
   return dim.wallTopZ - geometry.plateTopBelowWallTopMm;
@@ -73,7 +73,7 @@ function barSolid(scope: DisposalScope, bar: SlideLidBar | SlideLidMouthRelief):
  * extrusion runs toward −Y. A −90 rotation would invert the vertical and build
  * the ramp DOWNWARD into the shelf, which is invisible on a symmetric profile
  * and silent here because a bump sunk into its own shelf still leaves a
- * watertight bin (CLAUDE.md gotcha #12).
+ * watertight bin.
  */
 function detentSolid(scope: DisposalScope, detent: SlideLidDetent): Shape3D {
   const depth = detent.yMax - detent.yMin;

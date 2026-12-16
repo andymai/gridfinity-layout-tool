@@ -5,7 +5,7 @@
  * relief that landed on the wrong wall, cut nothing, or broke through into
  * the mating cavity all leave a mesh that is watertight, has a plausible
  * triangle count, and passes every bounding-box assertion — so none of those
- * would catch it (CLAUDE.md gotcha #10). The probes here are the test.
+ * would catch it. The probes here are the test.
  *
  *   pnpm run test:run src/features/generation/worker/generators/lidGripRelief.scenario
  */

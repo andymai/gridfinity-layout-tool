@@ -355,7 +355,7 @@ describe('fit-test card — topOffset', () => {
 
 describe('fit-test card — the volume estimate', () => {
   // `estimatePrint` has no way to describe a slice, so the card carries its own
-  // analytic term. Gotcha #21: a calibration you have not reproduced is not a
+  // analytic term. A calibration you have not reproduced is not a
   // calibration. This is the reproduction.
   const cases: Array<{ name: string; params: BinParams; thickness: number }> = [
     { name: '2x2 board, 4mm', params: boardParams(), thickness: 4 },
