@@ -15,6 +15,8 @@ export function formatLayoutScreen(screen: LayoutScreen): string[] {
     'What the layout editor shows now:',
     ...(screen.findings.length > 0
       ? screen.findings.map(formatCheckFinding)
-      : ['- The editor shows no warnings for this layout.']),
+      : [
+          '- The grid, the bin panel, the layers panel and the drawer settings show no warnings for this layout.',
+        ]),
   ];
 }

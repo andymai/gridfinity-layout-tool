@@ -17,7 +17,7 @@ describe('formatLayoutScreen', () => {
   it('says that the editor warns of nothing', () => {
     expect(formatLayoutScreen({ findings: [] })).toEqual([
       'What the layout editor shows now:',
-      '- The editor shows no warnings for this layout.',
+      '- The grid, the bin panel, the layers panel and the drawer settings show no warnings for this layout.',
     ]);
   });
 
