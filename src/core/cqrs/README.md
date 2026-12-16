@@ -61,8 +61,6 @@ src/core/cqrs/
 │   ├── defineCommand.ts  # v2 command factory: one literal with handle() + apply()
 │   ├── registry.ts       # All migrated v2 commands -> v2HandlerOverrides
 │   ├── runtime.ts        # wrapV2Handler: snapshot handle() + Immer-draft apply()
-│   ├── createRegistry.ts # Typed registry builder
-│   ├── Mutations.ts      # Mutations<typeof registry> type derivation
 │   └── domain/           # One file per command: bin/, layer/, category/,
 │       #                   drawer/, layout/, library/ (addBin.ts is canonical)
 ├── handlers/

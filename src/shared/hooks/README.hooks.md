@@ -15,8 +15,7 @@ graph TB
     DS[useDrawerSettings] -->|dimensions, half-bin| LAY
     LS[useLayoutSwitcher] -->|CRUD, switch| LIB[(library store)] & LAY
     subgraph "Collaborative"
-        CM[useCollabMode] --> CL[useCollabLayout]
-        CM --> CS[useCollabSync]
+        CM[useCollabMode] --> CS[useCollabSync]
         CS -->|bidirectional| LB[Liveblocks]
         IP[useInterpolatedPresence] -->|cursor lerp| LB
     end
@@ -38,7 +37,6 @@ graph TB
 | Hook                         | Purpose                                                    |
 | ---------------------------- | ---------------------------------------------------------- |
 | `useCollabMode.ts`           | Detect if collab needed (feature flag + `edit` permission) |
-| `useCollabLayout.ts`         | Layout data source abstraction (Liveblocks or Zustand)     |
 | `useCollabSync.ts`           | Bidirectional sync FSM: pending → initializing → ready     |
 | `useCollabPresence.ts`       | Cursor & interaction broadcasting (no-ops outside collab)  |
 | `usePresence.ts`             | Aggregate participant list with join/leave toasts          |
