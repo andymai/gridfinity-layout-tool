@@ -11,6 +11,20 @@ describe('isSameValue', () => {
     expect(isSameValue(a, b)).toBe(true);
   });
 
+  it('reads each value of deeply nested data once', () => {
+    const DEPTH = 20;
+    let reads = 0;
+    const nest = (depth: number): object => ({
+      get next() {
+        reads += 1;
+        return depth === 0 ? null : nest(depth - 1);
+      },
+    });
+
+    expect(isSameValue(nest(DEPTH), nest(DEPTH))).toBe(true);
+    expect(reads).toBe(2 * (DEPTH + 1));
+  });
+
   it.each([
     ['a changed leaf', { a: [{ x: 1 }] }, { a: [{ x: 2 }] }],
     ['an added key', { a: 1 }, { a: 1, b: 2 }],

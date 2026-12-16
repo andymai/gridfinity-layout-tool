@@ -7,8 +7,9 @@ export function isSameValue(a: unknown, b: unknown): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   if (Array.isArray(a) && a.length !== (b as unknown[]).length) return false;
-  return [...Object.keys(a), ...Object.keys(b)].every((key) =>
-    isSameValue(ownValue(a, key), ownValue(b, key))
+  return (
+    Object.keys(a).every((key) => isSameValue(ownValue(a, key), ownValue(b, key))) &&
+    Object.keys(b).every((key) => Object.hasOwn(a, key) || ownValue(b, key) === undefined)
   );
 }
 
