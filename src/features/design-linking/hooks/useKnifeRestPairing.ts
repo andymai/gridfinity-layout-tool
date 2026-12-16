@@ -5,12 +5,12 @@
  *
  * A reconciler rather than per-flow wiring, so URL placement, manual linking,
  * community imports and design re-saves all converge on the same invariant.
- * Creation and removal each run once per (bin, design) per session: if the user
+ * Creation and removal each run once per (layout, bin, design) per session: if the user
  * undoes one, or deletes the rest alone, we respect that rather than fighting
  * the undo stack.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { batch } from '@/core/cqrs';
 import { isOk } from '@/core/result';
@@ -49,28 +49,31 @@ function restPosition(
   }
 }
 
+// Outside the component, as the undo history also outlives a visit to the
+// designer. A copy of a layout keeps its bin ids, so each key names the layout.
+const attempted = new Set<string>();
+const removed = new Set<string>();
+
 export function useKnifeRestPairing(): void {
   const registry = useCustomBins();
   const bins = useLayoutStore((state) => state.layout.bins);
   const { addBin, updateBin, deleteBin } = useMutations();
-  const attempted = useRef(new Set<string>());
-  const removed = useRef(new Set<string>());
 
   useEffect(() => {
-    const { layout } = useLayoutStore.getState();
+    const { layout, activeLayoutId } = useLayoutStore.getState();
     const byDesign = new Map(registry.map((ref) => [ref.id, ref]));
 
     for (const bin of layout.bins) {
       if (bin.linkedDesignId === undefined) continue;
       const meta = byDesign.get(bin.linkedDesignId)?.knifeRest;
-      const key = `${bin.id}:${bin.linkedDesignId}`;
+      const key = `${activeLayoutId ?? ''}:${bin.id}:${bin.linkedDesignId}`;
 
       if (bin.pairRole === 'rest') {
-        if (meta !== undefined) removed.current.delete(key);
+        if (meta !== undefined) removed.delete(key);
         // A rest whose design no longer has a companion is stale geometry.
         const isStale = meta === undefined && byDesign.has(bin.linkedDesignId);
-        if (!isStale || removed.current.has(key)) continue;
-        removed.current.add(key);
+        if (!isStale || removed.has(key)) continue;
+        removed.add(key);
         const block = pairPartner(bin, layout.bins);
         batch(() => {
           deleteBin(bin.id);
@@ -80,8 +83,8 @@ export function useKnifeRestPairing(): void {
       }
 
       if (meta === undefined || bin.pairId !== undefined) continue;
-      if (attempted.current.has(key)) continue;
-      attempted.current.add(key);
+      if (attempted.has(key)) continue;
+      attempted.add(key);
 
       const rest = restFootprint(meta);
       const gapU = Math.max(0, Math.round((meta.gapMm / layout.gridUnitMm) * 2) / 2);

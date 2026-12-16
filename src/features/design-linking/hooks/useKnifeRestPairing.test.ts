@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
-import { designId, gridUnits } from '@/core/types';
+import { designId, gridUnits, layoutId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { registerDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -56,22 +56,32 @@ const saveBlock = (params: BinParams): void => {
 
 const bins = (): Bin[] => useLayoutStore.getState().layout.bins;
 
+const mountPairing = () =>
+  renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+
+let opened = 0;
+
+/** Each layout gets its own id, as the hook remembers its work for the session. */
+const openLayout = (layoutBins: Bin[]): void => {
+  opened += 1;
+  useLayoutStore.setState({
+    layout: createTestLayout({ bins: layoutBins }),
+    activeLayoutId: layoutId(`layout-${opened}`),
+  });
+};
+
 describe('useKnifeRestPairing', () => {
   beforeEach(() => {
     localStorage.clear();
     resetAllStores();
     saveBlock(KNIFE_BLOCK);
-    useLayoutStore.setState({
-      layout: createTestLayout({
-        bins: [
-          createTestBin({ width: gridUnits(6), depth: gridUnits(1), linkedDesignId: BLOCK_ID }),
-        ],
-      }),
-    });
+    openLayout([
+      createTestBin({ width: gridUnits(6), depth: gridUnits(1), linkedDesignId: BLOCK_ID }),
+    ]);
   });
 
   it('puts the rest beside its block, as one step that undo takes back', () => {
-    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    mountPairing();
 
     const [block, rest] = bins();
     expect(rest).toMatchObject({ x: 8, y: 0, width: 1, depth: 1, height: 6, pairRole: 'rest' });
@@ -83,7 +93,7 @@ describe('useKnifeRestPairing', () => {
   });
 
   it('takes the rest away when the design loses it, and unpairs the block', () => {
-    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    mountPairing();
     expect(bins()).toHaveLength(2);
 
     act(() => saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined }));
@@ -94,7 +104,7 @@ describe('useKnifeRestPairing', () => {
   });
 
   it('leaves a removed rest in place once the user undoes the removal', () => {
-    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    mountPairing();
     const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
     act(() => saveBlock(withoutRest));
 
@@ -112,7 +122,7 @@ describe('useKnifeRestPairing', () => {
   });
 
   it('removes the rest again when the design gets it back and then loses it', () => {
-    renderHook(() => useKnifeRestPairing(), { wrapper: LocalMutationsProvider });
+    mountPairing();
     const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
     act(() => saveBlock(withoutRest));
     act(() => useHistoryStore.getState().undo());
@@ -120,6 +130,39 @@ describe('useKnifeRestPairing', () => {
     act(() => saveBlock(KNIFE_BLOCK));
     expect(bins()).toHaveLength(2);
     act(() => saveBlock(withoutRest));
+    expect(bins()).toHaveLength(1);
+  });
+
+  it('keeps to what the user undid after a visit to another page', () => {
+    const creation = mountPairing();
+    act(() => useHistoryStore.getState().undo());
+    expect(bins()).toHaveLength(1);
+    creation.unmount();
+
+    const again = mountPairing();
+    expect(bins()).toHaveLength(1);
+    expect(useHistoryStore.getState().canRedo).toBe(true);
+
+    act(() => useHistoryStore.getState().redo());
+    act(() => saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined }));
+    act(() => useHistoryStore.getState().undo());
+    expect(bins()).toHaveLength(2);
+    again.unmount();
+
+    mountPairing();
+    expect(bins()).toHaveLength(2);
+    expect(useHistoryStore.getState().canRedo).toBe(true);
+  });
+
+  it('cleans up each copy of a layout, whose bins keep their ids', () => {
+    mountPairing();
+    const paired = structuredClone(bins());
+    expect(paired).toHaveLength(2);
+
+    act(() => saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined }));
+    expect(bins()).toHaveLength(1);
+
+    act(() => openLayout(paired));
     expect(bins()).toHaveLength(1);
   });
 });
