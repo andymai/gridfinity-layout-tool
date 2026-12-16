@@ -10,7 +10,13 @@
 
 import * as z from 'zod';
 import { WALL_TAPER_PROFILES } from '@/core/types';
-import type { Bin, StoredBaseplateParams } from '@/core/types';
+import type {
+  Bin,
+  OverhangConfig,
+  StoredBaseplateParams,
+  WallTaperConfig,
+  WallTaperSides,
+} from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { CONSTRAINTS } from '@/core/constants';
 import { binItemsSchema } from './binItems';
@@ -95,6 +101,17 @@ const positiveMm = z.number().gt(0);
 
 const fractionalEdge = z.enum(['start', 'end']);
 
+const draftAngle = z
+  .number()
+  .min(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE)
+  .max(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE);
+const sidesOf = <T extends z.ZodType>(side: T): Record<keyof WallTaperSides, T> => ({
+  left: side,
+  right: side,
+  front: side,
+  back: side,
+});
+
 const binFields = {
   layerId: layerIdSchema,
   x: gridCoord,
@@ -115,20 +132,22 @@ const binFields = {
     bandHeight: z.number().min(0),
     enabled: z.boolean().optional(),
     flare: z.number().min(0).optional(),
-    angleDeg: z
-      .number()
-      .min(DESIGNER_CONSTRAINTS.MIN_DRAFT_ANGLE)
-      .max(DESIGNER_CONSTRAINTS.MAX_DRAFT_ANGLE)
-      .optional(),
-  }),
+    angleDeg: draftAngle.optional(),
+  } satisfies Record<keyof NonNullable<Bin['marginTaper']>, z.ZodType>),
   overhang: z.object({
     enabled: z.boolean().optional(),
-    left: z.number().min(0),
-    right: z.number().min(0),
-    front: z.number().min(0),
-    back: z.number().min(0),
+    ...sidesOf(z.number().min(0)),
     feet: z.boolean().optional(),
-  }),
+    taper: z
+      .object({
+        enabled: z.boolean().optional(),
+        profile: z.enum(WALL_TAPER_PROFILES),
+        bandHeight: z.number().min(0),
+        ...sidesOf(z.number().min(0)),
+        angleDeg: z.object(sidesOf(draftAngle)).optional(),
+      } satisfies Record<keyof WallTaperConfig, z.ZodType>)
+      .optional(),
+  } satisfies Record<keyof OverhangConfig, z.ZodType>),
   locked: z.boolean(),
   pairId: z.string().min(1),
   pairRole: z.enum(['block', 'rest']),

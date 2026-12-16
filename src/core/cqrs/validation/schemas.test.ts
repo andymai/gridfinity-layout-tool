@@ -109,6 +109,7 @@ describe('bin.add schema', () => {
   it.each([
     { overhang: { left: -5, right: 0, front: 0, back: 0 } },
     { marginTaper: { profile: 'wavy', bandHeight: 2 } },
+    { overhang: { left: 1, right: 0, front: 0, back: 0, taper: {} } },
     { extendToMargin: 'yes' },
     { locked: 1 },
   ])('refuses a malformed %o', (field) => {

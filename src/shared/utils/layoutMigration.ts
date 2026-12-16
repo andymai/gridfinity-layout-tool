@@ -1,4 +1,5 @@
 import { CONSTRAINTS } from '@/core/constants';
+import { withSanitizedFit } from './binFit';
 import { withSanitizedItems } from './binItems';
 import { migrateSlant } from './slantPlan';
 
@@ -24,7 +25,9 @@ export function migrateLayoutFields(data: Record<string, unknown>): unknown {
   }
   migrated.printBedSize = printBedSize;
   if (Array.isArray(data.bins)) {
-    migrated.bins = data.bins.map((bin: unknown) => withSanitizedSlant(withSanitizedItems(bin)));
+    migrated.bins = data.bins.map((bin: unknown) =>
+      withSanitizedFit(withSanitizedSlant(withSanitizedItems(bin)))
+    );
   }
   return migrated;
 }
