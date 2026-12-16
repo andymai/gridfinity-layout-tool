@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "თხელი კუნძულები",
   "askAi.finding.pocketOffFloor": "ჯიბე ძირის გარეთ",
   "askAi.finding.pocketCutShort": "ჯიბე ზედაპირულად ამოჭრილი",
+  "askAi.finding.pocketSocketSkipped": "ეტიკეტის ბუდე გამოტოვებულია",
   "askAi.finding.pocketsUnchecked": "შეუმოწმებელი ჯიბეები",
   "askAi.finding.pocketsTooMany": "შესამოწმებლად ზედმეტად ბევრი ჯიბე",
   "askAi.finding.pocketsTooClose": "ჯიბეები ზედმეტად ახლოს",

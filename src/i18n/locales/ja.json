@@ -6186,6 +6186,7 @@
   "askAi.finding.pocketThinIsland": "薄い島",
   "askAi.finding.pocketOffFloor": "底からはみ出したポケット",
   "askAi.finding.pocketCutShort": "浅く切られたポケット",
+  "askAi.finding.pocketSocketSkipped": "ラベルソケットを省略",
   "askAi.finding.pocketsUnchecked": "チェックしていないポケット",
   "askAi.finding.pocketsTooMany": "チェックするにはポケットが多すぎる",
   "askAi.finding.pocketsTooClose": "ポケットが近すぎる",

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutReader';
+import { CHECK_LIMITS } from '@/agent/contract/checks';
+import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { binDimensions } from '@/shared/types/bin';
@@ -90,6 +92,25 @@ describe('readCutouts', () => {
     expect(data.cutouts).toMatchObject({ total: 130 });
     expect(data.cutouts?.pockets).toHaveLength(100);
     expect(formatReadMyCutouts(data)).toContain('130 pockets (the first 100):');
+  });
+
+  it('adds what the cutout editor shows, and trims pockets, not the screen, to the byte budget', () => {
+    const screen: CutoutScreen = {
+      findings: Array.from({ length: CHECK_LIMITS.FINDINGS }, () => ({
+        code: 'pocketsMeet' as const,
+        severity: 'problem' as const,
+        count: 100_000,
+        mm: 99_999.99,
+        names: Array.from({ length: CHECK_LIMITS.NAMES }, () => '中'.repeat(48)),
+      })),
+      hiddenOffBoard: 100_000,
+    };
+    const many = Array.from({ length: 130 }, (_, i) => pocket(`c${i}`));
+    const data = readCutouts({ ...open(many), pocketScreen: screen });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.screen).toEqual(screen);
+    expect(data.cutouts?.pockets.length).toBeLessThan(100);
+    expect(readCutouts(open(many))).not.toHaveProperty('screen');
   });
 
   it('says why there is nothing to read', () => {

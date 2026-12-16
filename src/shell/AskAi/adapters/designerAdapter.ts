@@ -10,6 +10,7 @@ import {
 } from '@/features/bin-designer/utils/designerStartup';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { useSettingsStore } from '@/core/store/settings';
+import { cutoutOnScreen, cutoutScreenOf } from './cutoutScreen';
 import { designOnScreen, designScreenOf } from './designScreen';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
@@ -158,10 +159,15 @@ export const designerAdapter: AskAiAdapter = {
         solid: state.params.base.solid,
       },
       screen: designScreenOf(state, nozzleSizeMm()),
+      pocketScreen: cutoutScreenOf(state.params, designerPlace(state)),
     };
   },
   onScreen: () => {
     const state = useDesignerStore.getState();
-    return state.itemKind === 'bin' ? designOnScreen(state, nozzleSizeMm()) : undefined;
+    if (state.itemKind !== 'bin') return undefined;
+    return (
+      designOnScreen(state, nozzleSizeMm()) ??
+      cutoutOnScreen(cutoutScreenOf(state.params, designerPlace(state)))
+    );
   },
 };

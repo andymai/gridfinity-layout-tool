@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Îlots fins",
   "askAi.finding.pocketOffFloor": "Poche hors du fond",
   "askAi.finding.pocketCutShort": "Poche coupée trop court",
+  "askAi.finding.pocketSocketSkipped": "Logement d’étiquette ignoré",
   "askAi.finding.pocketsUnchecked": "Poches non vérifiées",
   "askAi.finding.pocketsTooMany": "Trop de poches à vérifier",
   "askAi.finding.pocketsTooClose": "Poches trop proches",

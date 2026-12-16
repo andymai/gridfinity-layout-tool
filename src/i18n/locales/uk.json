@@ -6693,6 +6693,7 @@
   "askAi.finding.pocketThinIsland": "Тонкі острівці",
   "askAi.finding.pocketOffFloor": "Гніздо за межами дна",
   "askAi.finding.pocketCutShort": "Гніздо вирізано мілко",
+  "askAi.finding.pocketSocketSkipped": "Гніздо етикетки пропущено",
   "askAi.finding.pocketsUnchecked": "Гнізда не перевірено",
   "askAi.finding.pocketsTooMany": "Забагато гнізд для перевірки",
   "askAi.finding.pocketsTooClose": "Гнізда надто близько",

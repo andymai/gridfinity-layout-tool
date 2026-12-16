@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Islas delgadas",
   "askAi.finding.pocketOffFloor": "Hueco fuera del suelo",
   "askAi.finding.pocketCutShort": "Hueco cortado de menos",
+  "askAi.finding.pocketSocketSkipped": "Alojamiento de etiqueta omitido",
   "askAi.finding.pocketsUnchecked": "Huecos sin comprobar",
   "askAi.finding.pocketsTooMany": "Demasiados huecos para comprobar",
   "askAi.finding.pocketsTooClose": "Huecos demasiado cerca",

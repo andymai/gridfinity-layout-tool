@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Tynne øyer",
   "askAi.finding.pocketOffFloor": "Lomme utenfor bunnen",
   "askAi.finding.pocketCutShort": "Lomme skåret for grunt",
+  "askAi.finding.pocketSocketSkipped": "Etikettsokkel utelatt",
   "askAi.finding.pocketsUnchecked": "Lommer ikke kontrollert",
   "askAi.finding.pocketsTooMany": "For mange lommer å kontrollere",
   "askAi.finding.pocketsTooClose": "Lommer for nær hverandre",

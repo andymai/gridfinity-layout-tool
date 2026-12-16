@@ -10,6 +10,7 @@ import {
 } from '@/agent/contract';
 import { readMyCutoutsInput } from '@/agent/contract/cutoutReader';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
+import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
 import type { DesignScreen } from '@/agent/contract/designScreen';
 import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { summarizeBaseplate } from '../changes/baseplateSummary';
@@ -41,6 +42,8 @@ export interface OpenDesign {
     readonly solid: boolean;
   };
   readonly screen?: DesignScreen;
+  /** Only while the cutout editor shows the floor. */
+  readonly pocketScreen?: CutoutScreen;
 }
 
 /** One saved design, as the design store loads it. */

@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Dunne eilanden",
   "askAi.finding.pocketOffFloor": "Vak buiten de bodem",
   "askAi.finding.pocketCutShort": "Vak te ondiep gesneden",
+  "askAi.finding.pocketSocketSkipped": "Labelhouder overgeslagen",
   "askAi.finding.pocketsUnchecked": "Vakken niet gecontroleerd",
   "askAi.finding.pocketsTooMany": "Te veel vakken om te controleren",
   "askAi.finding.pocketsTooClose": "Vakken te dicht bij elkaar",

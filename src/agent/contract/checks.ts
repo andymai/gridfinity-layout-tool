@@ -42,6 +42,7 @@ export const CHECK_CODES = [
   'pocketNearWall',
   'pocketsOverlap',
   'pocketPastWall',
+  'pocketSocketSkipped',
 ] as const;
 export type CheckCode = (typeof CHECK_CODES)[number];
 
@@ -214,6 +215,8 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${pockets(finding.count)} ${verb(finding.count, 'overlaps', 'overlap')} another pocket by ${most(finding)}, more than the keep-apart gap that the reader set for this bin allows${names}.`;
       case 'pocketPastWall':
         return `${pockets(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${most(finding)} past the wall line of the bin, more than the keep-apart gap that the reader set for this bin allows${names}.`;
+      case 'pocketSocketSkipped':
+        return `${pockets(finding.count)} ${verb(finding.count, 'asks', 'ask')} for a label socket and ${verb(finding.count, 'gets', 'get')} none: no standard socket width fits beside ${it(finding.count)}, the floor under ${it(finding.count)} is too thin, the socket would sit over the pocket, or the board has the most sockets that it takes${names}.`;
     }
   })();
   return `- ${level}: ${text}`;
@@ -242,7 +245,7 @@ const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
     'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, and bins in the stash',
   designer:
-    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, and pockets closer than the bin's keep-apart gap",
+    "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
   baseplate:
     "pieces larger than the print bed, a plate larger than the measured drawer, and the baseplate panel's warnings: padding that the drawer's shape ignores, a vertical stack that stacks nothing or does not print, snap clips on a plate too thin for them, seams too short for a key or clip, and underside magnets deeper than the plate holds",
 };
@@ -262,6 +265,7 @@ const POCKET_CODES: ReadonlySet<CheckCode> = new Set([
   'pocketNearWall',
   'pocketsOverlap',
   'pocketPastWall',
+  'pocketSocketSkipped',
 ]);
 
 const POCKET_FIXES =

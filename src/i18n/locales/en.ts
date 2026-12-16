@@ -7758,6 +7758,7 @@ const en: Record<string, string> = {
   'askAi.finding.pocketThinIsland': 'Thin islands',
   'askAi.finding.pocketOffFloor': 'Pocket past the floor',
   'askAi.finding.pocketCutShort': 'Pocket cut short',
+  'askAi.finding.pocketSocketSkipped': 'Label socket skipped',
   'askAi.finding.pocketsUnchecked': 'Pockets not checked',
   'askAi.finding.pocketsTooMany': 'Too many pockets to check',
   'askAi.finding.pocketsTooClose': 'Pockets too close',

@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Isole sottili",
   "askAi.finding.pocketOffFloor": "Tasca oltre il fondo",
   "askAi.finding.pocketCutShort": "Tasca tagliata corta",
+  "askAi.finding.pocketSocketSkipped": "Alloggiamento targhetta saltato",
   "askAi.finding.pocketsUnchecked": "Tasche non controllate",
   "askAi.finding.pocketsTooMany": "Troppe tasche da controllare",
   "askAi.finding.pocketsTooClose": "Tasche troppo vicine",

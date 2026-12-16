@@ -389,5 +389,6 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
       pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
     },
     missing: null,
+    ...(open.pocketScreen === undefined ? {} : { screen: open.pocketScreen }),
   });
 }

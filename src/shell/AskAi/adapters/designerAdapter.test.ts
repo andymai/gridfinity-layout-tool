@@ -6,6 +6,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
 import { checkDesignFindings } from './designCheck';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 
 type Place = Parameters<typeof designerPlace>[0];
 const state = (ui: Partial<Place['ui']>, style: Place['params']['style'] = 'standard'): Place => {
@@ -92,6 +93,50 @@ describe('designerAdapter', () => {
     expect(designerAdapter.onScreen?.()).toBe('failedBuild');
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(designerAdapter.onScreen?.()).toBeUndefined();
+  });
+});
+
+describe("the cutout editor's board", () => {
+  // A build that runs, so the design itself hints nothing.
+  const strayPocket = () => {
+    const { params, generation } = useDesignerStore.getState();
+    const stray = {
+      ...createDefaultCutout('p1', 'rectangle', 10_000, 10, 20, 20),
+      label: 'Pliers',
+    };
+    useDesignerStore.setState({
+      itemKind: 'bin',
+      wasmStatus: 'ready',
+      generation: { ...generation, status: 'complete', builtEpoch: generation.epoch - 1 },
+      params: {
+        ...params,
+        style: 'solid',
+        base: { ...params.base, solid: true },
+        cutouts: [stray],
+      },
+    });
+  };
+
+  it('gives its warnings with the open design and hints them, only while it shows', () => {
+    strayPocket();
+    const ui = useDesignerStore.getState().ui;
+    expect(designerAdapter.openDesign()?.pocketScreen).toBeUndefined();
+    expect(designerAdapter.onScreen?.()).toBeUndefined();
+    useDesignerStore.setState({ ui: { ...ui, cutoutEditorOpen: true, cutoutTarget: 'bin' } });
+    expect(designerAdapter.openDesign()?.pocketScreen?.findings).toContainEqual(
+      expect.objectContaining({ code: 'pocketOffFloor', names: ['Pliers'] })
+    );
+    expect(designerAdapter.onScreen?.()).toBe('warnings');
+  });
+
+  it('hints a failed build before the warnings of the board', () => {
+    strayPocket();
+    const { ui, generation } = useDesignerStore.getState();
+    useDesignerStore.setState({
+      ui: { ...ui, cutoutEditorOpen: true, cutoutTarget: 'bin' },
+      generation: { ...generation, status: 'error', builtEpoch: generation.epoch },
+    });
+    expect(designerAdapter.onScreen?.()).toBe('failedBuild');
   });
 });
 

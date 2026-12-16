@@ -6526,6 +6526,7 @@
   "askAi.finding.pocketThinIsland": "Tenké ostrůvky",
   "askAi.finding.pocketOffFloor": "Kapsa mimo dno",
   "askAi.finding.pocketCutShort": "Kapsa vyříznutá mělce",
+  "askAi.finding.pocketSocketSkipped": "Lůžko štítku vynecháno",
   "askAi.finding.pocketsUnchecked": "Kapsy nezkontrolované",
   "askAi.finding.pocketsTooMany": "Příliš mnoho kapes ke kontrole",
   "askAi.finding.pocketsTooClose": "Kapsy příliš blízko",
