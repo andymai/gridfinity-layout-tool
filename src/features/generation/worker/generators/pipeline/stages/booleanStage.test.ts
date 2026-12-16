@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import type { Shape3D } from 'brepjs';
 import type * as Brepjs from 'brepjs';
 import { buildParams } from '../../__kernel-tests__/scenarioTypes';
@@ -116,5 +116,51 @@ describe('booleanStage carved-socket cache', () => {
     expect(b.key).not.toBe(a.key);
     const hole = Math.PI * HOLE_RADIUS ** 2 * SOCKET_HEIGHT;
     expect(b.volume).toBeCloseTo(6 * 6 * SOCKET_HEIGHT - hole, 3);
+  });
+});
+
+describe('booleanStage body cache', () => {
+  const FEATURES_KEY = 'two-cuts';
+
+  afterEach(() => vi.restoreAllMocks());
+
+  function bodyCacheHits(): number {
+    return getAllShapeCacheStats().find((s) => s.name === 'bin-body')?.hits ?? 0;
+  }
+
+  /** A 10 mm cube minus a good hole, and minus `extra` when one is given. */
+  function cutBody(extra?: () => Shape3D): number {
+    const { box, cylinder, translate, measureVolume, unwrap } = brepjs;
+    const ctx = createInitialContext(buildParams({ width: 1, depth: 1, height: 3 }));
+    const hole = translate(cylinder(HOLE_RADIUS, 20), [5, 5, -5]) as Shape3D;
+    const out = booleanStage.execute({
+      ...ctx,
+      solid: box(10, 10, 10),
+      featuresKey: FEATURES_KEY,
+      cutTargets: extra ? [hole, extra()] : [hole],
+    });
+    if (!out.solid) throw new Error('expected a body');
+    const volume = unwrap(measureVolume(out.solid));
+    out.solid.delete();
+    return volume;
+  }
+
+  const notASolid = (): Shape3D => brepjs.getFaces(brepjs.box(2, 2, 2))[0] as unknown as Shape3D;
+
+  it('reuses a body whose cuts all applied', () => {
+    const first = cutBody();
+    const second = cutBody();
+    expect(bodyCacheHits()).toBe(1);
+    expect(second).toBeCloseTo(first, 6);
+  });
+
+  it('reports a cut that failed and does not keep the incomplete body', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const volume = cutBody(notASolid);
+    expect(volume).toBeCloseTo(1000 - Math.PI * HOLE_RADIUS ** 2 * 10, 3);
+    expect(warn.mock.calls.flat().map(String).join(' ')).toContain('[booleanStage]');
+
+    cutBody();
+    expect(bodyCacheHits()).toBe(0);
   });
 });

@@ -316,11 +316,9 @@ export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
  */
 export function itemMeshCacheKey(item: GridfinityItem, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  // item3: a part label's fixed-size caption shrinks as the bin's does
-  // (`bin49`), so a label that missed its face now prints.
-  // item2: assembly part-quality pass (fillets/chamfers) changed geometry for
-  // identical structures; bumping only this segment spares the bin cache.
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item3:${djb2(stableStringify(item))}`;
+  // Raise the `item` number when an item builds other geometry from the same
+  // structure: unlike the revision above, it leaves the cached bins valid.
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableStringify(item))}`;
 }
 
 /**

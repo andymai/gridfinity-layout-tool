@@ -62,7 +62,7 @@ The scenario+export matrix proves geometry is _valid_ — watertight, manifold, 
 
 ### Assert a parameter actually changes the output (dead-control class)
 
-A control wired to the UI but not through to geometry passes every scenario — the shape is valid, just frozen. When the shape/export-cache key also omits the param, two values yield byte-identical output and a snapshot even "confirms" it: #2554 (`connectorFitOffset` dropped in `pieceToBaseplateParams` → −0.3 and +0.3 produced identical STLs), #2384 (half-grid == grid), #2554/#2555 generally. For every param that must move geometry, add a differential test: generate at two meaningfully different values, assert the outputs differ on the axis the param moves (triangleCount / bounding box / bearing volume), and assert the two cache keys differ. Prime suspects: field-by-field param reconstruction (`pieceToBaseplateParams`, `withSocketNozzle`) and cache-key builders.
+A control wired to the UI but not through to geometry passes every scenario — the shape is valid, just frozen. When the shape/export-cache key also omits the param, two values yield byte-identical output and a snapshot even "confirms" it: #2554 (`connectorFitOffset` dropped in `pieceToBaseplateParams` → −0.3 and +0.3 produced identical STLs), #2384 (half-grid == grid), #2554/#2555 generally. For every param that must move geometry, add a differential test: generate at two meaningfully different values, assert the outputs differ on the axis the param moves (triangleCount / bounding box / bearing volume), and assert the two cache keys differ. Prime suspects: field-by-field param reconstruction (`withSocketNozzle`) and cache-key builders.
 
 ### Test at half-grid (x.5) dimensions
 

@@ -12,6 +12,7 @@ import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner'
 import type { MarginPiece } from '@/features/baseplate/types/tiling';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { gridUnits } from '@/core/types';
+import { plateCornerRadii } from '@/shared/generation/baseplateFrame';
 import { PLATE_PROFILE_HEIGHT, MAGNET_FLOOR } from './generatorTypes';
 
 let generateMargin: (
@@ -94,6 +95,24 @@ function frontLeftRadius(verts: ArrayLike<number>): number {
   return nearest;
 }
 
+/** Distinct mesh points on the arc of a rail's front-left outer corner. */
+function frontLeftArcPoints(verts: ArrayLike<number>, radius: number): number {
+  let minX = Infinity;
+  let minY = Infinity;
+  for (let i = 0; i < verts.length; i += 3) {
+    minX = Math.min(minX, verts[i]);
+    minY = Math.min(minY, verts[i + 1]);
+  }
+  const points = new Set<string>();
+  for (let i = 0; i < verts.length; i += 3) {
+    const x = verts[i] - minX - radius;
+    const y = verts[i + 1] - minY - radius;
+    if (x > 1e-3 || y > 1e-3 || Math.abs(Math.hypot(x, y) - radius) > 1e-3) continue;
+    points.add(`${x.toFixed(3)},${y.toFixed(3)}`);
+  }
+  return points.size;
+}
+
 describe('margin rail corner radius', () => {
   it('gives a front rail the plate radius when it is under the band', () => {
     const params = base({
@@ -143,6 +162,39 @@ describe('margin rail corner radius', () => {
     const md = generateMargin(params, left, false);
     expect(md.triangleCount).toBeGreaterThan(0);
     expect(frontLeftRadius(md.vertices)).toBeCloseTo(10, 0);
+  });
+});
+
+describe('margin rail on a plate with two pitches', () => {
+  it('caps the corner by the depth pitch, as the plate body does', () => {
+    const params = base({
+      depth: 0.5,
+      gridUnitMmY: 20,
+      paddingLeft: 0,
+      paddingRight: 0,
+      paddingFront: 25,
+      paddingBack: 0,
+      cornerRadius: 21,
+    });
+    const bodyRadius = plateCornerRadii(params).bl;
+    expect(bodyRadius).toBeCloseTo(17.4, 5);
+    const md = generateMargin(params, railOf(params, 'front'), false);
+    expect(frontLeftRadius(md.vertices)).toBeCloseTo(bodyRadius, 1);
+  });
+});
+
+describe('margin rail smoothness', () => {
+  it('keeps a small corner round on a long rail', () => {
+    const params = base({
+      width: 6,
+      paddingLeft: 12,
+      paddingRight: 12,
+      paddingFront: 12,
+      paddingBack: 12,
+      cornerRadius: 4,
+    });
+    const md = generateMargin(params, railOf(params, 'front'), false);
+    expect(frontLeftArcPoints(md.vertices, 4)).toBeGreaterThanOrEqual(8);
   });
 });
 

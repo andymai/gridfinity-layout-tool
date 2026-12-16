@@ -861,6 +861,33 @@ describe('pieceToBaseplateParams', () => {
     expect(result.paddingRight).toBe(0); // join edge
   });
 
+  it('gives a piece each setting of the plate except those for the whole plate', () => {
+    const settings = {
+      gridUnitMmY: 40,
+      magnetCrushRibs: true,
+      magnetAnchor: 'edge',
+      lowProfileBase: true,
+      lightweight: true,
+      solidFloor: true,
+      solidFloorThickness: 1.2,
+      connectorSlotsAllEdges: true,
+      cornerRadius: 3,
+    } as const;
+    const parent = makeParams({
+      width: 10,
+      depth: 8,
+      ...settings,
+      detachMargins: true,
+      detachMarginConnector: true,
+    });
+    for (const piece of computeBaseplateTiling(parent, 256).pieces) {
+      const result = pieceToBaseplateParams(piece, parent);
+      expect(result).toMatchObject(settings);
+      expect(result).not.toHaveProperty('detachMargins');
+      expect(result).not.toHaveProperty('detachMarginConnector');
+    }
+  });
+
   it('propagates the stack seam trim to every piece', () => {
     const parent = makeParams({ width: 10, depth: 8, stackSeamTrimMm: 0.4 });
     const tiling = computeBaseplateTiling(parent, 256);
@@ -874,9 +901,6 @@ describe('pieceToBaseplateParams', () => {
   });
 
   it('propagates screw holes and the resolved pad to every piece', () => {
-    // The params object is built field by field rather than spread, so a new
-    // field is dropped unless it is listed. Dropping these two would leave every
-    // split piece unfastened and thinner than the plate it belongs to.
     const parent = makeParams({
       width: 10,
       depth: 8,
