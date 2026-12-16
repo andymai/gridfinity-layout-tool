@@ -33,7 +33,7 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     thickenedMm: NOT_THICKENED,
     floorMm: 1.2,
     floorCutMm: 0,
-    cavityCornerMm: 2.55,
+    corners: { shellMm: 2.55, filletMm: 2.55, filletTopMm: 0 },
     taper: null,
     wallHeight: 42,
     collarHeight: 0,
@@ -64,21 +64,39 @@ describe('slideInputFromDims', () => {
       },
       false
     );
-  const corner = (over: Partial<BinParams>, innerD?: number) => of(over, innerD).cavityCornerMm;
   const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
   const nesting = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const, trayBottom };
 
   it('rounds the corners of the cavity as the fillet is built, not as it is asked for', () => {
-    expect(corner({})).toBeCloseTo(2.55, 9);
-    expect(corner({ interiorFilletMm: 1 })).toBeCloseTo(2.55, 9);
-    expect(corner({ interiorFilletMm: 8 })).toBe(8);
-    expect(corner({ interiorFilletMm: 15 }, 18.1)).toBeCloseTo(8.95, 9);
+    const fillet = (over: Partial<BinParams>, innerD?: number) => of(over, innerD).corners.filletMm;
+    expect(fillet({})).toBeCloseTo(2.55, 9);
+    expect(fillet({ interiorFilletMm: 1 })).toBeCloseTo(2.55, 9);
+    expect(fillet({ interiorFilletMm: 8 })).toBe(8);
+    expect(fillet({ interiorFilletMm: 15 }, 18.1)).toBeCloseTo(8.95, 9);
+    expect(fillet({ interiorFilletMm: 8, base: nesting })).toBeCloseTo(2.55, 9);
+    // Six columns in 81.1 mm. The last five are one compartment.
+    const compartments = {
+      ...DEFAULT_BIN_PARAMS.compartments,
+      cols: 6,
+      rows: 1,
+      thickness: 1.2,
+      cells: [0, 1, 1, 1, 1, 1],
+    };
+    expect(fillet({ interiorFilletMm: 15, compartments })).toBe(15);
+    const even = { ...compartments, cells: [0, 1, 2, 3, 4, 5] };
+    expect(fillet({ interiorFilletMm: 15, compartments: even })).toBeCloseTo(
+      (81.1 / 6 - 0.6 - 0.2) / 2,
+      9
+    );
   });
 
-  it('leaves a fillet out that ends below the tray, or is not built', () => {
+  it('ends the fillet at the top of the dividers', () => {
     const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
-    expect(corner({ interiorFilletMm: 8, compartments })).toBeCloseTo(2.55, 9);
-    expect(corner({ interiorFilletMm: 8, base: nesting })).toBeCloseTo(2.55, 9);
+    const top = (over: Partial<BinParams['compartments']> = {}) =>
+      of({ interiorFilletMm: 8, compartments: { ...compartments, ...over } }).corners.filletTopMm;
+    expect(top()).toBe(Infinity);
+    expect(top({ dividerHeight: 12 })).toBe(12);
+    expect(top({ dividerHeight: 12, cells: [0, 0] })).toBe(Infinity);
   });
 
   it('finds no slots in a nesting base, which takes none whatever its style', () => {
@@ -224,7 +242,8 @@ describe('resolveSlideGeometry', () => {
       expect(wide(2.5)).toBeNull();
       expect(wide(3)).toBe('tray-too-wide');
       // 83.75 mm of tray in the middle of walls 84.6 mm apart, which lean in by half a millimetre.
-      const snug = { innerW: 84.6, hasLip: false, cavityCornerMm: 0 };
+      const square = { shellMm: 0, filletMm: 0, filletTopMm: 0 };
+      const snug = { innerW: 84.6, hasLip: false, corners: square };
       expect(wide(2, snug)).toBeNull();
       expect(wide(2, { ...snug, taper: chamferOf(42, { left: 1 }) })).toBe('tray-too-wide');
     });
@@ -237,6 +256,16 @@ describe('resolveSlideGeometry', () => {
       // 0.25 mm in front of the tray leaves a corner of 2.55 mm radius 1.45 mm wide there.
       expect(beside(1.4)).toBe('tray-too-wide');
       expect(beside(1.5)).toBeNull();
+    });
+
+    it('rests a tray above a fillet that ends below it, and not inside one', () => {
+      const over = (filletTopMm: number) => {
+        const corners = { shellMm: 2.55, filletMm: 8, filletTopMm };
+        const slide = { railMount: 'interior' as const, trayWidthUnits: 2, railDropMm: 21 };
+        return resolveSlideGeometry(input(slide, { innerW: 83.75 + 2 * 1.5, corners })).rejection;
+      };
+      expect(over(21)).toBeNull();
+      expect(over(21.5)).toBe('tray-too-wide');
     });
 
     it('rejects a bin too shallow for the ledges to leave a floor', () => {

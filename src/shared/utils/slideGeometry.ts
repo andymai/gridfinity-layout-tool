@@ -31,15 +31,20 @@
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 import { isNestingBase, isSocketlessBase } from '@/shared/types/bin';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
-import { interiorFilletBuilt } from '@/shared/utils/insideWallFloor';
+import { hasShiftedDivider, interiorFilletBuilt } from '@/shared/utils/insideWallFloor';
 import {
   INTERIOR_FILLET_FACE_RESERVE_MM,
   interiorFilletRadiusMm,
+  narrowestCavitySpansMm,
 } from '@/shared/utils/interiorFillet';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
-import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import {
+  isLiteFloorOpen,
+  resolveBinFloorMm,
+  resolveCompartmentDividerHeight,
+} from '@/shared/utils/slotMath';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
 // cannot be imported here. This module is shared precisely so the panel can
@@ -226,6 +231,14 @@ export type SlideRejection =
   /** A solid bin has no cavity, so a tray has nowhere to sit. */
   | 'no-cavity';
 
+/** How round the upright corners of the cavity are, in mm. */
+export interface CavityCorners {
+  readonly shellMm: number;
+  /** Below `filletTopMm`, where an interior fillet rounds them more. */
+  readonly filletMm: number;
+  readonly filletTopMm: number;
+}
+
 export interface SlideGeometryInput {
   readonly slide: SlideConfig;
   /** Style/shape gates. Resolved here so the panel and the worker agree. */
@@ -241,8 +254,7 @@ export interface SlideGeometryInput {
   readonly floorMm: number;
   /** Up to here a nesting base is cut open below the cavity, after the rails are in. 0 elsewhere. */
   readonly floorCutMm: number;
-  /** How round the cavity's upright corners are beside a tray, in mm. */
-  readonly cavityCornerMm: number;
+  readonly corners: CavityCorners;
   readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
@@ -318,15 +330,28 @@ export function rimTrackBaseZ(wallHeight: number, collarHeight: number, hasLip: 
 }
 
 /**
- * A fillet rounds the corners of a bin with dividers only up to their top, and
- * a tray rests above that. In an open cavity, two corners share one wall.
+ * A fillet keeps to half the narrowest span of its compartment, and ends at the
+ * top of the dividers. A shifted divider moves that span, so the radius asked
+ * for stands in for it.
  */
-function trayCavityCornerMm(params: BinParams, narrowestWallMm: number): number {
-  const shell = Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0);
-  const divided = new Set(params.compartments.cells).size > 1;
-  if (divided || !interiorFilletBuilt(params)) return shell;
-  const most = (narrowestWallMm - INTERIOR_FILLET_FACE_RESERVE_MM) / 2;
-  return Math.max(shell, Math.min(interiorFilletRadiusMm(params), most));
+function cavityCorners(
+  params: BinParams,
+  cavity: { readonly innerW: number; readonly innerD: number }
+): CavityCorners {
+  const shellMm = Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0);
+  if (!interiorFilletBuilt(params)) return { shellMm, filletMm: shellMm, filletTopMm: 0 };
+  const { cols, cells, dividerHeight } = params.compartments;
+  const spans = hasShiftedDivider(params) ? null : narrowestCavitySpansMm(params, cavity);
+  const inCorners = [0, cols - 1, cells.length - cols, cells.length - 1].map(
+    (cell) => spans?.get(cells[cell]) ?? Infinity
+  );
+  const most = (Math.max(...inCorners) - INTERIOR_FILLET_FACE_RESERVE_MM) / 2;
+  const divided = new Set(cells).size > 1;
+  return {
+    shellMm,
+    filletMm: Math.max(shellMm, Math.min(interiorFilletRadiusMm(params), most)),
+    filletTopMm: divided ? resolveCompartmentDividerHeight(dividerHeight, Infinity) : Infinity,
+  };
 }
 
 /**
@@ -361,7 +386,7 @@ export function slideInputFromDims(
     thickenedMm: pullTabWallInset(params),
     floorMm,
     floorCutMm: isNestingBase(params.base) ? floorMm : 0,
-    cavityCornerMm: trayCavityCornerMm(params, Math.min(dim.innerW, dim.innerD)),
+    corners: cavityCorners(params, dim),
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
@@ -390,7 +415,8 @@ function shelfMeetsWalls(input: SlideGeometryInput, foot: number): boolean {
 
 /** True when a tray at the middle of the cavity stands clear of its side walls and its corners. */
 function trayClearsSides(input: SlideGeometryInput, trayWidth: number, restZ: number): boolean {
-  const corner = input.cavityCornerMm;
+  const { shellMm, filletMm, filletTopMm } = input.corners;
+  const corner = restZ < filletTopMm ? filletMm : shellMm;
   const besideTray = (input.innerW - trayWidth) / 2 - wallStandsIn(input, restZ, ['left', 'right']);
   if (besideTray < 0) return false;
   const beforeTray = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);

@@ -33,7 +33,7 @@ function input(slide: Partial<SlideConfig> = {}): SlideGeometryInput {
     thickenedMm: { front: 0, back: 0, left: 0, right: 0 },
     floorMm: 1.2,
     floorCutMm: 0,
-    cavityCornerMm: 2.55,
+    corners: { shellMm: 2.55, filletMm: 2.55, filletTopMm: 0 },
     taper: null,
     wallHeight: 42,
     collarHeight: 0,

@@ -69,7 +69,7 @@ export function builtFloorRaises(
  * and grows one neighbour past its cells, which the cell-based spans below do
  * not see. Such bins fall back to a fillet bound that covers any shift.
  */
-function hasShiftedDivider(params: BinParams): boolean {
+export function hasShiftedDivider(params: BinParams): boolean {
   return (params.compartments.dividerOverrides ?? []).some(
     (o) => o.offsetStart !== 0 || o.offsetEnd !== 0 || (o.rakeDeg ?? 0) !== 0
   );
