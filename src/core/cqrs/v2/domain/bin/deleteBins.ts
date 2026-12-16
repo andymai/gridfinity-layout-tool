@@ -4,20 +4,16 @@
  * empty-or-missing ids: empty `bins` is a valid no-op result.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { binId as toBinId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  ids: z.array(z.string().min(1)).readonly(),
-});
+import { binDeleteBatchSchema } from '@/core/cqrs/validation/schemas';
 
 export const deleteBins = defineCommand({
   type: 'bin.deleteBatch',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binDeleteBatchSchema,
   emitted: 'bin.batchDeleted',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

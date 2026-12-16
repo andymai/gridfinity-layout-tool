@@ -4,18 +4,16 @@
  * `library.cloudShareCleared` and persists the library snapshot.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { layoutId as toLayoutId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ layoutId: z.string().min(1) });
+import { libraryClearCloudShareSchema } from '@/core/cqrs/validation/librarySchemas';
 
 export const clearCloudShare = defineCommand({
   type: 'library.clearCloudShare',
   aggregate: 'library',
   aggregateId: () => 'library',
-  payload: payloadSchema,
+  payload: libraryClearCloudShareSchema,
   emitted: 'library.cloudShareCleared',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },

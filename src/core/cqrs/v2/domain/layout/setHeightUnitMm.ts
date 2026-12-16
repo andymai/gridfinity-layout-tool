@@ -1,18 +1,16 @@
 /** Set the height unit in mm. Clamps to [1, 50]; captures `previousMm` for undo. */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { clamp } from '@/shared/utils/math';
 import { mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ mm: z.number() });
+import { layoutSetHeightUnitMmSchema } from '@/core/cqrs/validation/schemas';
 
 export const setHeightUnitMm = defineCommand({
   type: 'layout.setHeightUnitMm',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetHeightUnitMmSchema,
   emitted: 'layout.heightUnitMmSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

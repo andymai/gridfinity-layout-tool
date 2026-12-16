@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { Layout, BinId, LayerId, CategoryId } from '@/core/types';
-import type { CommandType } from '@/core/cqrs/commands';
+import type { Layout } from '@/core/types';
+import type { CommandType, SelectionSnapshot } from '@/core/cqrs/commands';
 import { createCommand } from '@/core/cqrs/commands';
 import { commandBus } from '@/core/cqrs/bus/commandBus';
 import { useLayoutStore } from '@/core/store/layout';
@@ -11,19 +11,6 @@ import { CONSTRAINTS } from '@/core/constants';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { getCommandDescriptionKey } from '@/core/cqrs/commandDescriptions';
 import { getStaticTranslation } from '@/i18n';
-
-/**
- * Subset of the selection store captured alongside the layout snapshot.
- * Reverting these on undo restores the user's active layer/category/focus
- * rather than silently resetting them to `layers[0]` via pruning.
- */
-export interface SelectionSnapshot {
-  readonly activeLayerId: LayerId;
-  readonly activeCategoryId: CategoryId;
-  readonly selectedBinIds: ReadonlyArray<BinId>;
-  readonly focusedBinId: BinId | null;
-  readonly quickLabelBinId: BinId | null;
-}
 
 export function captureSelectionSnapshot(): SelectionSnapshot {
   const s = useSelectionStore.getState();

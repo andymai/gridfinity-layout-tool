@@ -24,15 +24,10 @@ async function renameStoredLayout(
     const stored = await loadLibraryAsync();
     const layout = await loadLayoutAsync(id);
     if (!layout) return renameLayoutEntry(id, name, library);
-    const saved = await saveLayoutWithMetadata(
-      id,
-      { ...layout, name: name.slice(0, CONSTRAINTS.NAME_MAX_LENGTH) },
-      library,
-      {
-        skipPreview: true,
-        baseModifiedAt: stored?.entries.find((entry) => entry.id === id)?.modifiedAt,
-      }
-    );
+    const saved = await saveLayoutWithMetadata(id, { ...layout, name }, library, {
+      skipPreview: true,
+      baseModifiedAt: stored?.entries.find((entry) => entry.id === id)?.modifiedAt,
+    });
     if (isOk(saved)) return ok(saved.value.library);
     if (saved.error.code !== 'STORAGE_NEWER_COPY' || tries >= STORED_RENAME_TRIES) return saved;
   }
@@ -40,9 +35,10 @@ async function renameStoredLayout(
 
 export function renameLibraryLayout(
   id: LayoutId,
-  name: string,
+  newName: string,
   mutations: Pick<Mutations, 'setName'>
 ): Promise<Result<Unit, StorageError>> {
+  const name = newName.slice(0, CONSTRAINTS.NAME_MAX_LENGTH);
   return queueLibraryWrite(async (library) => {
     const open = id === useLayoutStore.getState().activeLayoutId;
     const result =

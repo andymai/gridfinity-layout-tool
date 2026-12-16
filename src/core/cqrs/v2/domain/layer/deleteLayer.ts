@@ -7,21 +7,19 @@
  * array length.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutLastEntity, layoutInvalidOperation } from '@/core/result';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import type { BinId, Layer } from '@/core/types';
 import { layerId as toLayerId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ id: z.string().min(1) });
+import { layerDeleteSchema } from '@/core/cqrs/validation/schemas';
 
 export const deleteLayer = defineCommand({
   type: 'layer.delete',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layerDeleteSchema,
   emitted: 'layer.deleted',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

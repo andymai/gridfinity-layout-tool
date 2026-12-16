@@ -5,18 +5,16 @@
  * Empty layer is a valid no-op.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { layerId as toLayerId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ layerId: z.string().min(1) });
+import { binClearLayerSchema } from '@/core/cqrs/validation/schemas';
 
 export const clearLayer = defineCommand({
   type: 'bin.clearLayer',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binClearLayerSchema,
   emitted: 'bin.layerCleared',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

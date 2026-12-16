@@ -4,21 +4,17 @@
  * bin, which grows with the square of the count on a full layer.
  */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { binId as toBinId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({
-  ids: z.array(z.string().min(1)).readonly(),
-});
+import { binMoveToStagingBatchSchema } from '@/core/cqrs/validation/schemas';
 
 export const moveBinsToStaging = defineCommand({
   type: 'bin.moveToStagingBatch',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binMoveToStagingBatchSchema,
   emitted: 'bin.batchMovedToStaging',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },
