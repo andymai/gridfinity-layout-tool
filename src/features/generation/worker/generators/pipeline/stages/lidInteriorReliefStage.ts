@@ -138,7 +138,7 @@ function buildPolygonRing(
  * recessed placement everything above that belongs to the stacking lip, and a
  * cutter reaching into the lip's angled support would back-fill the taper a
  * foot has to seat in — a bin that looks perfect and will not sit in a
- * baseplate (CLAUDE.md gotcha #10).
+ * baseplate.
  */
 function relieveSlideTravel(ctx: PipelineContext): PipelineContext {
   if (!ctx.solid) return ctx;

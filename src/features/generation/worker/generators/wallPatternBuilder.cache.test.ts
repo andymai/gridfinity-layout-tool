@@ -112,7 +112,7 @@ describe('wallPatternBuilder cache split', () => {
   it('rebuilds the clipped pattern when a cutout corner radius changes', () => {
     // The radius reshapes the clip solid's flared top; a key without it served
     // the square-corner clip and left hex prisms standing in the flare
-    // (gotcha 5's jagged edges, one slider drag away).
+    // (README gotcha 5's jagged edges, one slider drag away).
     const generateBin = getGenerateBin();
 
     generateBin(HONEYCOMB_2x2x4);

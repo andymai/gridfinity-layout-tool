@@ -12,7 +12,7 @@
  *
  *  - Seated, does anything touch? A pocket cut narrow or shallow shows up as
  *    solid-on-solid overlap under the plate, swept across its WHOLE footprint
- *    rather than at a spot someone already suspected (CLAUDE.md gotcha 15).
+ *    rather than at a spot someone already suspected.
  *  - Dropped, what stops it? A plate that falls to the pocket floor has no ribs
  *    to click behind and will not stay in. The descent is stated as a delta
  *    against the same board with the socket turned off, where the pocket is the

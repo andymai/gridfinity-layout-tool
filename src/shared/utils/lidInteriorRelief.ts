@@ -70,8 +70,7 @@ export function interiorReliefActive(params: BinParams): boolean {
  *
  * Four things read this — the tab planner, the divider-pattern keep-outs, the
  * ghost overlay and the panel's height readout — and a shelf placed on one
- * plane while its keep-out is computed on another is the drift CLAUDE.md
- * gotcha #9 describes.
+ * plane while its keep-out is computed on another would drift.
  */
 export function labelShelfKeepoutMm(params: BinParams): number {
   if (!interiorReliefActive(params)) return 0;

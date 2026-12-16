@@ -4,8 +4,7 @@
  * Three questions, three probes, because none can answer another's. The tests
  * beside `slideLidPlan.ts` assert the arithmetic; this asserts that the two
  * SOLIDS the arithmetic produced can be assembled — the only check that would
- * have caught any of the lid-seating defects this repo has already shipped
- * (CLAUDE.md gotchas #10, #15, #18, #19).
+ * have caught any of the lid-seating defects this repo has already shipped.
  *
  * Every result is stated as a DELTA or against a specific alternative rather
  * than a bare threshold, for the reason the lip-support work learned the hard
@@ -427,8 +426,8 @@ describe('sliding lid seating', () => {
   it('keeps the lip intact on the walls the notch does not touch', async () => {
     // The travel-envelope cutter stops at the retainer's top plane.
     // Overshooting into the lip's angled support would back-fill the taper a
-    // foot seats in — a bin that looks perfect and will not sit in a baseplate
-    // (CLAUDE.md gotcha #10), invisible to every mesh check.
+    // foot seats in — a bin that looks perfect and will not sit in a baseplate,
+    // invisible to every mesh check.
     //
     // Asserted as identity against the lidless bin rather than as a threshold:
     // away from the entry wall, the correct amount of lip a RECESSED channel

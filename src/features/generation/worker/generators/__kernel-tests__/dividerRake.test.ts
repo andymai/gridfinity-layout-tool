@@ -11,7 +11,7 @@
  *    volume check cannot separate from a wall that is simply shorter.
  *  - the foot lands where the plan says it does. `sketchOnPlane('YZ', …)` is
  *    the frame the section is drawn in, and a wrong axis mapping or a negated
- *    origin (CLAUDE.md gotcha #12) leans the wall the wrong way or into the
+ *    origin leans the wall the wrong way or into the
  *    wrong axis while leaving a clean solid behind.
  *
  * Run:

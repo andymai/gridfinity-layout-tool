@@ -83,7 +83,7 @@ function resolveTextHostFace(inputs: LidInputs): TextHostFace {
   return {
     availW: inputs.lidOuterW - 2 * inset - 2 * cornerR,
     availD: inputs.lidOuterD - 2 * inset - 2 * cornerR,
-    // Perimeter frame (lid gotcha 7): the text centers on the physical top
+    // Perimeter frame: the text centers on the physical top
     // face, which shifts with asymmetric overhang.
     centerX: inputs.outerOffsetX,
     centerY: inputs.outerOffsetY,

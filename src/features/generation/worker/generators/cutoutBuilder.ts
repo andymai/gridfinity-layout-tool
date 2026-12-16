@@ -2111,7 +2111,7 @@ function cradleChannels(
  * Deliberately NOT passed through `clipToInterior` — breaching the wall is the
  * point. Restricted to ungrouped, axis-aligned, untapered hosts: a boolean
  * group makes the final cavity unknowable here, a rotated exit would need an
- * angled lip-gap plan the lid machinery doesn't model (gotcha #19), and the
+ * angled lip-gap plan the lid machinery doesn't model, and the
  * tapered envelope has no straight wall to exit square through.
  */
 function buildKnifeBreachChannels(

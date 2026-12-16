@@ -5,8 +5,7 @@
  * only after a user reported a lid that would not close, and each guarded
  * afterwards by a test aimed at the feature someone already suspected. A bin
  * and its lid are separate solids, so every ordinary assertion — watertight,
- * triangle count, bounding box — passes while the pair cannot be assembled
- * (CLAUDE.md gotchas #10 and #18).
+ * triangle count, bounding box — passes while the pair cannot be assembled.
  *
  * This is the combinatorial version, and it is meant to fail for features that
  * do not exist yet. The probe sweeps each rail line end to end rather than
