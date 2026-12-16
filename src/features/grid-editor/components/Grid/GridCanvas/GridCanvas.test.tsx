@@ -375,15 +375,14 @@ describe('GridCanvas', () => {
       expect(drawn()).toEqual(['near', 'far']);
     });
 
-    it('takes the selected bin action and the proposed bins off until the drag ends', async () => {
-      const [layer] = defaultLayout.layers;
+    it('takes the selected bin action off until the drag ends', () => {
       const selected: Bin = {
         id: binId('selected'),
-        layerId: layer.id,
+        layerId: defaultLayout.layers[0].id,
         x: gridUnits(0),
         y: gridUnits(0),
-        width: gridUnits(1),
-        depth: gridUnits(1),
+        width: gridUnits(3),
+        depth: gridUnits(3),
         height: heightUnits(3),
         category: defaultLayout.categories[0].id,
         label: '',
@@ -392,9 +391,31 @@ describe('GridCanvas', () => {
       useLayoutStore.setState({ layout: { ...defaultLayout, bins: [selected] } });
       useSelectionStore.setState({ selectedBinIds: [selected.id] });
       renderGridCanvas(() => <span data-testid="bin-action" />);
+      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(defaultLayout.drawer));
+      expect(screen.queryByTestId('bin-action')).not.toBeInTheDocument();
+
+      act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
+    });
+
+    it('takes the proposed bins off until the drag ends', async () => {
+      renderGridCanvas();
       act(() =>
         showProposedBins({
-          bins: [{ ...selected, id: 'new', x: gridUnits(2), label: 'M3', color: '#3b82f6' }],
+          bins: [
+            {
+              id: 'new',
+              layerId: defaultLayout.layers[0].id,
+              x: gridUnits(2),
+              y: gridUnits(0),
+              width: gridUnits(2),
+              depth: gridUnits(1),
+              label: 'M3',
+              color: '#3b82f6',
+            },
+          ],
           leaving: [],
         })
       );
@@ -402,11 +423,9 @@ describe('GridCanvas', () => {
 
       act(() => useInteractionStore.getState().setDrawerSizePreview(defaultLayout.drawer));
       expect(screen.queryByText('M3')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('bin-action')).not.toBeInTheDocument();
 
       act(() => useInteractionStore.getState().setDrawerSizePreview(null));
       expect(screen.getByText('M3')).toBeInTheDocument();
-      expect(screen.getByTestId('bin-action')).toBeInTheDocument();
       act(() => clearProposedBins());
     });
   });
