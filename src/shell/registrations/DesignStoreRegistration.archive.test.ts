@@ -4,8 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
 import { unwrap } from '@/core/result';
-import { createLayoutEntry, loadLayoutAsync } from '@/core/storage';
-import { exportAllLayouts, importArchive, parseArchive } from '@/core/storage/BulkArchiveService';
+import {
+  createLayoutEntry,
+  exportAllLayouts,
+  importArchive,
+  loadLayoutAsync,
+  parseArchive,
+} from '@/core/storage';
 import { layoutId } from '@/core/types';
 import type { LayoutLibrary } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
