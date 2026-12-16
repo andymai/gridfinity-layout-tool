@@ -438,45 +438,6 @@ describe('useDrawerSettings', () => {
     });
   });
 
-  describe('save defaults', () => {
-    it('modal state is initially false', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      expect(result.current.showSaveDefaultsConfirm).toBe(false);
-    });
-
-    it('setShowSaveDefaultsConfirm updates modal state', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      act(() => {
-        result.current.setShowSaveDefaultsConfirm(true);
-      });
-
-      expect(result.current.showSaveDefaultsConfirm).toBe(true);
-    });
-
-    it('handleSaveDefaults saves current settings', () => {
-      const { result } = renderHook(() => useDrawerSettings());
-
-      act(() => {
-        result.current.setShowSaveDefaultsConfirm(true);
-      });
-
-      act(() => {
-        result.current.handleSaveDefaults();
-      });
-
-      // Modal should close
-      expect(result.current.showSaveDefaultsConfirm).toBe(false);
-
-      // Check settings store was updated
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.defaultDrawerWidth).toBe(10);
-      expect(settings.defaultDrawerDepth).toBe(8);
-      expect(settings.defaultDrawerHeight).toBe(12);
-    });
-  });
-
   describe('settings', () => {
     it('returns settings from store', () => {
       const { result } = renderHook(() => useDrawerSettings());

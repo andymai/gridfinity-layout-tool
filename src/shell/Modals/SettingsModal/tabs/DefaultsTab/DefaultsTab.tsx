@@ -39,23 +39,30 @@ export function DefaultsTab() {
   const addToast = useToastStore((state) => state.addToast);
   const [showCopyConfirm, setShowCopyConfirm] = useState(false);
 
-  const { settings, updateSetting } = useSettingsStore(
+  const { settings, updateSetting, updateSettings } = useSettingsStore(
     useShallow((state) => ({
       settings: state.settings,
       updateSetting: state.updateSetting,
+      updateSettings: state.updateSettings,
     }))
   );
 
   // Read current layout values for "Copy from current" feature
-  const { drawer, gridUnitMm, printBedSize, activeLayerHeight } = useDrawerSettings();
+  const { drawer, gridUnitMm, heightUnitMm, printBedSize, printBedDepth, activeLayerHeight } =
+    useDrawerSettings();
+  const isSquareBed = printBedDepth === printBedSize;
 
   const handleCopyFromLayout = () => {
-    updateSetting('defaultDrawerWidth', drawer.width);
-    updateSetting('defaultDrawerDepth', drawer.depth);
-    updateSetting('defaultDrawerHeight', drawer.height);
-    updateSetting('defaultLayerHeight', activeLayerHeight);
-    updateSetting('defaultPrintBedSize', printBedSize);
-    updateSetting('defaultGridUnitMm', gridUnitMm);
+    updateSettings({
+      defaultDrawerWidth: drawer.width,
+      defaultDrawerDepth: drawer.depth,
+      defaultDrawerHeight: drawer.height,
+      defaultLayerHeight: activeLayerHeight,
+      defaultPrintBedSize: printBedSize,
+      defaultPrintBedDepth: isSquareBed ? undefined : printBedDepth,
+      defaultGridUnitMm: gridUnitMm,
+      defaultHeightUnitMm: heightUnitMm,
+    });
     setShowCopyConfirm(false);
     addToast(t('settings.copiedFromLayout'), 'success');
   };
@@ -206,8 +213,9 @@ export function DefaultsTab() {
           depth: drawer.depth,
           height: drawer.height,
           layerHeight: activeLayerHeight,
-          printBed: printBedSize,
+          printBed: isSquareBed ? printBedSize : `${printBedSize}×${printBedDepth}`,
           gridUnit: gridUnitMm,
+          heightUnit: heightUnitMm,
         })}
         confirmText={t('settings.confirmCopyFromLayout.confirm')}
         onConfirm={handleCopyFromLayout}
