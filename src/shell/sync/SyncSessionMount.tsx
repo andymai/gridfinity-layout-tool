@@ -107,7 +107,8 @@ export function SyncSessionMount() {
       // immediately retrigger that path. Other terminal states
       // ('merged' | 'error') start the engine —
       // 'error' relies on the engine's own retry/backoff to recover.
-      if (result.status === 'discarded') {
+      // After a discard that failed, the next start asks again.
+      if (result.status === 'discarded' || result.status === 'discard-failed') {
         restartApp();
         return;
       }

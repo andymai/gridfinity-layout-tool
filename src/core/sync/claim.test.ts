@@ -638,6 +638,17 @@ describe('runClaim — account-mismatch guard', () => {
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(order.indexOf('clearOutbox')).toBeLessThan(order.indexOf('wipe'));
   });
+
+  it('asks again about the earlier account after a discard that failed', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
+
+    const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(result.status).toBe('discard-failed');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('runClaim — failure modes', () => {

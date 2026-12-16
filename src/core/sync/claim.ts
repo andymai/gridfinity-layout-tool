@@ -4,9 +4,12 @@ import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
+import { createLogger } from '@/core/logger';
 import { runDataClear } from '@/core/storage';
 import { wipeLocal } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
+
+const log = createLogger('SyncClaim');
 
 const LAST_USER_KEY = 'gflt-last-signed-in-user';
 
@@ -20,6 +23,8 @@ export type AccountMismatchPrompt = (input: {
 export type ClaimResult =
   | { status: 'merged'; pulled: number; pushed: number }
   | { status: 'discarded' }
+  /** Edits of the earlier account can still be queued, so nothing may sync. */
+  | { status: 'discard-failed' }
   | { status: 'unauthorized' }
   | { status: 'error'; message?: string }
   | { status: 'cancelled' };
@@ -196,18 +201,24 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     if (choice === 'discard') {
       // One write, so a cancel waits for all of it: halfway, the page shows
       // what storage lost. The next start claims for whoever is signed in then.
-      await guard.write(() =>
-        runDataClear(async () => {
-          // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
-          // throws (IDB failure), the prior user's pending pushes survive
-          // and would drain under the new account once the engine starts.
-          // Reverse order makes the failure safe — clearing the outbox is
-          // the only step that gates cross-account leakage.
-          await outboxClearAll();
-          await wipeLocal(ctx.adapters);
-          clearLastSignedInUserId();
-        })
-      );
+      try {
+        await guard.write(() =>
+          runDataClear(async () => {
+            // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
+            // throws (IDB failure), the prior user's pending pushes survive
+            // and would drain under the new account once the engine starts.
+            // Reverse order makes the failure safe — clearing the outbox is
+            // the only step that gates cross-account leakage.
+            await outboxClearAll();
+            await wipeLocal(ctx.adapters);
+            clearLastSignedInUserId();
+          })
+        );
+      } catch (error: unknown) {
+        if (guard.cancelled) throw error;
+        log.warn('The discard failed', { error: String(error) });
+        return { status: 'discard-failed' };
+      }
       return { status: 'discarded' };
     }
   }

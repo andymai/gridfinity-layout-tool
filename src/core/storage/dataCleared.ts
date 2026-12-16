@@ -76,6 +76,15 @@ export function endDataClear(leave: boolean): void {
   signalOtherTabs(own?.chats ?? '', false);
 }
 
+/** The clear in the other tab also starts this one again. */
+export class ClearRefusedError extends Error {
+  override readonly name = 'ClearRefusedError';
+
+  constructor() {
+    super('Another tab clears the data');
+  }
+}
+
 /**
  * Resolves with the function that gives the turn back, and rejects while
  * another tab clears: its signal has ended the database calls of this page, so
@@ -84,7 +93,7 @@ export function endDataClear(leave: boolean): void {
  */
 export async function takeTurnToClear(): Promise<() => void> {
   const refuseIfLeaving = (): void => {
-    if (isPageLeaving()) throw new Error('Another tab clears the data');
+    if (isPageLeaving()) throw new ClearRefusedError();
   };
   if (!('locks' in navigator)) {
     refuseIfLeaving();
@@ -93,7 +102,7 @@ export async function takeTurnToClear(): Promise<() => void> {
   return new Promise((resolve, reject) => {
     navigator.locks
       .request(DATA_CLEAR_KEY, { ifAvailable: true }, async (lock) => {
-        if (!lock) throw new Error('Another tab clears the data');
+        if (!lock) throw new ClearRefusedError();
         refuseIfLeaving();
         await new Promise<void>((release) => {
           setTimeout(release, LONGEST_CLEAR_MS);

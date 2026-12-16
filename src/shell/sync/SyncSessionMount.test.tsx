@@ -99,14 +99,17 @@ describe('SyncSessionMount', () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it('leaves the page that still shows the discarded layout, and syncs after the restart', async () => {
-    const settleClaim = claimSettlingLater();
-    render(<SyncSessionMount />);
-    await act(async () => settleClaim({ status: 'discarded' }));
+  it.each(['discarded', 'discard-failed'] as const)(
+    'starts again without a sync when the claim ends as %s',
+    async (status) => {
+      const settleClaim = claimSettlingLater();
+      render(<SyncSessionMount />);
+      await act(async () => settleClaim({ status }));
 
-    expect(restartApp).toHaveBeenCalledTimes(1);
-    expect(start).not.toHaveBeenCalled();
-  });
+      expect(restartApp).toHaveBeenCalledTimes(1);
+      expect(start).not.toHaveBeenCalled();
+    }
+  );
 
   it('leaves the page after a discard that a sign-out cancelled', async () => {
     const settleClaim = claimSettlingLater();
