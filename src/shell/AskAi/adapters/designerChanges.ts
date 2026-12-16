@@ -34,16 +34,7 @@ import {
 } from '@/features/bin-designer/utils/designPreview';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
-import {
-  loadRegistry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryKnifeRestFields,
-  registryOverhangFields,
-  registrySlantFields,
-  registrySplitFields,
-  upsertRegistryEntry,
-} from '@/features/bin-designer/store/customBinRegistry';
+import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
 import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
 import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
@@ -282,19 +273,8 @@ const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
 function refreshRegistry(id: string, settings: Settings): void {
   const ref = loadRegistry().find((entry) => entry.id === id);
   if (ref === undefined) return;
-  const params = settings as unknown as BinParams;
-  upsertRegistryEntry({
-    ...ref,
-    width: params.width,
-    depth: params.depth,
-    height: params.height,
-    ...registryEdgeFields(params),
-    ...registryHeightFields(params),
-    ...registryOverhangFields(params),
-    ...registrySplitFields(params),
-    ...registrySlantFields(params),
-    ...registryKnifeRestFields(params),
-  });
+  const { name, updatedAt } = ref;
+  registerDesign({ id: ref.id, name, updatedAt, params: settings as unknown as BinParams });
 }
 
 /** Shows a design change in the designer's preview canvas, as Apply would make it. */

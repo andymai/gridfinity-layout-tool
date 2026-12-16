@@ -6,6 +6,7 @@ import { MAX_MESH_FILE_BYTES } from '@/shared/generation/meshAsset';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
 import { designId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 
 const importMesh = vi.fn();
 vi.mock('@/shared/generation/bridge', () => ({
@@ -21,15 +22,6 @@ const saveDesignMock = vi.fn();
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   saveDesign: (input: unknown) => saveDesignMock(input),
 }));
-
-const upsertRegistryEntryMock = vi.fn();
-vi.mock('@/features/bin-designer/store/customBinRegistry', async (importOriginal) => {
-  const original = await importOriginal<object>();
-  return {
-    ...original,
-    upsertRegistryEntry: (ref: unknown) => upsertRegistryEntryMock(ref),
-  };
-});
 
 const loadDesignMock = vi.fn();
 vi.mock('@/features/bin-designer/store', () => ({
@@ -72,6 +64,7 @@ function makeFile(size = 100, name = 'widget_bin.stl'): File {
 
 describe('useImportBinDesign', () => {
   beforeEach(() => {
+    localStorage.clear();
     useToastStore.setState(useToastStore.getInitialState());
   });
 
@@ -128,12 +121,9 @@ describe('useImportBinDesign', () => {
 
   it('save() persists an importedMesh design with the claimed footprint', async () => {
     importMesh.mockResolvedValueOnce(okOutcome());
-    const savedDesign = {
-      id: designId('d-new'),
-      name: 'widget_bin',
-      updatedAt: '2026-07-20T00:00:00.000Z',
-    } as SavedDesign;
-    saveDesignMock.mockResolvedValueOnce(ok(savedDesign));
+    saveDesignMock.mockImplementationOnce(async (input: Partial<SavedDesign>) =>
+      ok({ ...input, id: designId('d-new'), updatedAt: '2026-07-20T00:00:00.000Z' })
+    );
     const onSaved = vi.fn();
     const { result } = renderHook(() => useImportBinDesign(onSaved));
 
@@ -165,15 +155,10 @@ describe('useImportBinDesign', () => {
         }),
       })
     );
-    expect(upsertRegistryEntryMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'd-new',
-        kind: 'importedMesh',
-        width: 2.5,
-        depth: 1,
-        height: 4,
-      })
-    );
+    expect(loadRegistry()).toMatchObject([
+      { id: 'd-new', kind: 'importedMesh', width: 2.5, depth: 1, height: 4 },
+    ]);
+    const savedDesign = expect.objectContaining({ id: 'd-new', name: 'widget_bin' });
     expect(loadDesignMock).toHaveBeenCalledWith(savedDesign);
     expect(onSaved).toHaveBeenCalledWith(savedDesign);
     expect(result.current.pending).toBeNull();

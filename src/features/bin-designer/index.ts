@@ -16,12 +16,7 @@ export type { CustomBinRef } from './store';
 export {
   useDesignerStore,
   removeRegistryEntry,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
+  registerDesign,
   loadRegistry,
   subscribeToRegistry,
 } from './store';

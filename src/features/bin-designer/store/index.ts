@@ -10,12 +10,7 @@ export {
 export {
   subscribeToRegistry,
   loadRegistry,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
+  registerDesign,
   removeRegistryEntry,
   rebuildRegistry,
 } from './customBinRegistry';

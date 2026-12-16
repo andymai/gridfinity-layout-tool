@@ -14,17 +14,12 @@ import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useShallow } from 'zustand/react/shallow';
 import {
+  registerDesign,
   useCustomBins,
   loadDesign,
   deleteDesign,
   removeRegistryEntry,
   updateDesignParams,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
 } from '@/features/bin-designer';
 import { computeMatchedEdges, edgeForPosition } from '@/shared/utils/fractionalEdge';
 import { isFractional } from '@/core/constants';
@@ -356,19 +351,7 @@ export function useBinLinking(): UseBinLinkingReturn {
         return;
       }
 
-      upsertRegistryEntry({
-        id: updateResult.value.id,
-        name: updateResult.value.name,
-        width: newParams.width,
-        depth: newParams.depth,
-        height: newParams.height,
-        ...registryEdgeFields(newParams),
-        ...registryHeightFields(newParams),
-        ...registryOverhangFields(newParams),
-        ...registrySplitFields(newParams),
-        ...registrySlantFields(newParams),
-        updatedAt: updateResult.value.updatedAt,
-      });
+      registerDesign(updateResult.value);
 
       addToast({
         message: t('designLinking.toast.edgeMatched'),

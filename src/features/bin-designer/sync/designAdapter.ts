@@ -22,10 +22,8 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
-  registryItemEntry,
-  registryParamsEntry,
+  registerDesign,
   removeRegistryEntry,
-  upsertRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
@@ -384,12 +382,8 @@ export const designAdapter: DesignAdapter = {
       // missing from the layout's palette, and a parametric bin would keep the
       // size, slant and split switch it had before, until the next reload.
       // Stored params can predate current fields, so they migrate first.
-      const registryEntry =
-        registryItemEntry(result.value) ??
-        (result.value.params
-          ? registryParamsEntry({ ...result.value, params: migrateParams(result.value.params) })
-          : null);
-      if (registryEntry) upsertRegistryEntry(registryEntry);
+      const { params } = result.value;
+      registerDesign(params ? { ...result.value, params: migrateParams(params) } : result.value);
       // `saveDesign` falls back to the STORED value for both variant fields, so
       // it cannot clear them; `detachVariant` writes through the store for
       // exactly that reason. Runs after the save so it keeps what was just

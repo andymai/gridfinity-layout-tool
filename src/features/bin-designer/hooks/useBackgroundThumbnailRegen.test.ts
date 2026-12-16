@@ -31,18 +31,7 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
 
 vi.mock('../store/customBinRegistry', async (importOriginal) => {
   const actual = await importOriginal<typeof CustomBinRegistry>();
-  return {
-    upsertRegistryEntry: vi.fn(),
-    loadRegistry: vi.fn(() => []),
-    registryItemEntry: actual.registryItemEntry,
-    registryParamsEntry: actual.registryParamsEntry,
-    refreshRegistrySlants: vi.fn(),
-    registryEdgeFields: vi.fn(() => ({})),
-    registryHeightFields: vi.fn(() => ({})),
-    registryOverhangFields: vi.fn(() => ({})),
-    registryKnifeRestFields: vi.fn(() => ({})),
-    registrySlantFields: vi.fn(() => ({})),
-  };
+  return { ...actual, refreshRegistryEntries: vi.fn(actual.refreshRegistryEntries) };
 });
 
 vi.mock('./useDesignThumbnail', () => ({
@@ -64,7 +53,8 @@ import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import type * as CustomBinRegistry from '../store/customBinRegistry';
 import {
   loadRegistry,
-  refreshRegistrySlants,
+  refreshRegistryEntries,
+  registerDesign,
   upsertRegistryEntry,
 } from '../store/customBinRegistry';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
@@ -160,6 +150,7 @@ describe('useBackgroundThumbnailRegen', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     __resetForTests();
     // Reset shared Zustand stores per project convention (see src/test/README.md).
     // `resetAllStores` doesn't cover the session/sync/designer stores this
@@ -186,7 +177,6 @@ describe('useBackgroundThumbnailRegen', () => {
     });
 
     vi.mocked(regenerateThumbnail).mockResolvedValue('data:image/webp;base64,FAKE');
-    vi.mocked(refreshRegistrySlants).mockReturnValue(ok(undefined));
     vi.mocked(DesignerStorage.updateDesignThumbnail).mockImplementation((id) =>
       Promise.resolve(
         ok({
@@ -470,11 +460,10 @@ describe('useBackgroundThumbnailRegen', () => {
       renderHook(() => useBackgroundThumbnailRegen());
 
       await waitFor(() => {
-        expect(upsertRegistryEntry).toHaveBeenCalledTimes(1);
+        expect(loadRegistry()).toMatchObject([
+          { id: 'w', name: 'Workshop build', kind: 'assembly', width: 4 },
+        ]);
       });
-      expect(upsertRegistryEntry).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'w', name: 'Workshop build', kind: 'assembly', width: 4 })
-      );
       expect(regenerateThumbnail).not.toHaveBeenCalled();
     });
 
@@ -501,31 +490,22 @@ describe('useBackgroundThumbnailRegen', () => {
       renderHook(() => useBackgroundThumbnailRegen());
 
       await waitFor(() => {
-        expect(upsertRegistryEntry).toHaveBeenCalledTimes(1);
+        expect(loadRegistry()).toMatchObject([
+          { id: 'm', name: 'Parts bin', kind: 'importedMesh', width: 4, depth: 2, height: 5 },
+        ]);
       });
-      expect(upsertRegistryEntry).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: 'm',
-          name: 'Parts bin',
-          kind: 'importedMesh',
-          width: 4,
-          depth: 2,
-          height: 5,
-        })
-      );
     });
 
     it('leaves an assembly that already has an entry alone, kind or not', async () => {
-      vi.mocked(loadRegistry).mockReturnValueOnce([
-        {
-          id: designId('w'),
-          name: 'Renamed',
-          width: 1,
-          depth: 1,
-          height: 3,
-          updatedAt: '2026-05-19T00:00:00.000Z',
-        },
-      ]);
+      const entry = {
+        id: designId('w'),
+        name: 'Renamed',
+        width: 1,
+        depth: 1,
+        height: 3,
+        updatedAt: '2026-05-19T00:00:00.000Z',
+      };
+      upsertRegistryEntry(entry);
       vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(
         ok([makeAssembly('w', { thumbnail: 'fresh', thumbnailVersion: THUMBNAIL_VERSION })])
       );
@@ -538,7 +518,7 @@ describe('useBackgroundThumbnailRegen', () => {
       await act(async () => {
         await new Promise((r) => setTimeout(r, 10));
       });
-      expect(upsertRegistryEntry).not.toHaveBeenCalled();
+      expect(loadRegistry()).toEqual([entry]);
     });
 
     it('registers nothing for a bin whose thumbnail is current', async () => {
@@ -554,7 +534,7 @@ describe('useBackgroundThumbnailRegen', () => {
       await act(async () => {
         await new Promise((r) => setTimeout(r, 10));
       });
-      expect(upsertRegistryEntry).not.toHaveBeenCalled();
+      expect(loadRegistry()).toEqual([]);
     });
   });
 
@@ -576,19 +556,19 @@ describe('useBackgroundThumbnailRegen', () => {
     renderHook(() => useBackgroundThumbnailRegen());
 
     await waitFor(() => {
-      expect(upsertRegistryEntry).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(loadRegistry()).toMatchObject([
+        {
           id: 'd1',
           width: 3,
           slant: { config: slant },
           updatedAt: '2026-05-19T00:02:00.000Z',
-        })
-      );
+        },
+      ]);
     });
   });
 
-  it('keeps regenerating thumbnails when the registry slant refresh fails', async () => {
-    vi.mocked(refreshRegistrySlants).mockReturnValue(err(storageUnavailable('localStorage')));
+  it('keeps regenerating thumbnails when the registry refresh fails', async () => {
+    vi.mocked(refreshRegistryEntries).mockReturnValueOnce(err(storageUnavailable('localStorage')));
     vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign()]));
 
     renderHook(() => useBackgroundThumbnailRegen());
@@ -598,18 +578,25 @@ describe('useBackgroundThumbnailRegen', () => {
     });
   });
 
-  it('brings every parametric design into the registry slant refresh, thumbnail current or not', async () => {
+  // An entry written by an older app version lacks the facts added since.
+  it('brings a stale entry up to date at startup, thumbnail current or not', async () => {
     const current = makeDesign({
       id: 'd1',
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        overhang: { left: 10, right: 0, front: 0, back: 0, enabled: true },
+      },
       thumbnail: 'fresh',
       thumbnailVersion: THUMBNAIL_VERSION,
     });
+    registerDesign({ ...current, params: DEFAULT_BIN_PARAMS });
     vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([current, makeAssembly('w')]));
 
     renderHook(() => useBackgroundThumbnailRegen());
 
     await waitFor(() => {
-      expect(refreshRegistrySlants).toHaveBeenCalledWith([{ id: 'd1', params: current.params }]);
+      expect(loadRegistry().find((r) => r.id === 'd1')?.overhangMm?.left).toBe(10);
     });
+    expect(regenerateThumbnail).not.toHaveBeenCalled();
   });
 });
