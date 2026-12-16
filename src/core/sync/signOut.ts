@@ -1,5 +1,5 @@
 import { runDataClear } from '@/core/storage';
-import { isAppDataCleared, isPageLeaving } from '@/core/storage/dataCleared';
+import { isPageLeaving } from '@/core/storage/dataCleared';
 import { endSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, stop as stopEngine } from './engine';
@@ -45,9 +45,9 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   // leave the prior user's data behind, so the wipe holds pulls throughout.
   const pulls = choice === 'wipe' ? holdPulls() : null;
   const { user } = useSessionStore.getState();
-  // A wipe, or a discard that is under way, starts the app again in every tab.
-  // That start must not find the session in use.
-  if (choice === 'wipe' || isAppDataCleared()) noteSignOut(user);
+  // First, because a clear, also one from another tab, can start this page again
+  // at any wait below. That start must not find the session in use.
+  noteSignOut(user);
   try {
     await cancelClaims(pulls ? () => pulls.ended : undefined);
     if (isPageLeaving()) return { status: 'wiped' };

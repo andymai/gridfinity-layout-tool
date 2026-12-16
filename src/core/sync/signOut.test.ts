@@ -272,6 +272,13 @@ describe('runSignOut — when the server does not answer', () => {
     }
   );
 
+  it('notes a kept sign-out before it sends the last changes, in case the page goes away', async () => {
+    getPendingEntriesMock.mockReturnValueOnce(new Promise(() => undefined));
+    void runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });
+    await vi.waitFor(() => expect(getPendingEntriesMock).toHaveBeenCalled());
+    expect(pending()).toBe('u1:100');
+  });
+
   it('keeps every page and the session when the wipe fails', async () => {
     layouts.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));
     await expect(
