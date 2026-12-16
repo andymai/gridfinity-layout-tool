@@ -52,11 +52,7 @@ import { validateImport } from '@/shared/utils/validationImport';
 import { exportLayoutFiles } from '@/shell/layoutExport/exportLayoutFiles';
 import { layoutZipBaseName } from '@/shell/layoutExport/layoutExportFiles';
 import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
-import {
-  countLayoutBinFiles,
-  layoutFileTooLarge,
-  linkedDesignIds,
-} from '@/shared/plan/layoutPrintFiles';
+import { countLayoutBinFiles, layoutFileTooLarge } from '@/shared/plan/layoutPrintFiles';
 import { inProcessBridge, watchTraps } from './inProcessBridge';
 
 export { designForFiles };
@@ -209,7 +205,7 @@ export function layoutExportForFiles(
   if (!read.ok) return read;
   const layout = read.value;
   const { linkedDesigns } = JSON.parse(json) as { linkedDesigns?: unknown };
-  const loaded = linkedDesignsForFiles(linkedDesigns, linkedDesignIds(layout.bins), layout).map(
+  const loaded = linkedDesignsForFiles(linkedDesigns, layout).map(
     ({ id, read: design }): LoadedDesign => ({
       id,
       design: design.ok

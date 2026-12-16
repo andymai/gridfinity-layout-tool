@@ -16,8 +16,8 @@ import type * as WorkerContext from '@/features/generation/worker/handlers/worke
 import { handleExportCombined } from '@/features/generation/worker/handlers/exportHandler';
 import { runBaseplateSetup } from '@/agent/tools/baseplateSetup';
 import { baseplateSetupInput } from '@/agent/contract';
-import type { Layout } from '@/core/types';
-import { designId, gridUnits, heightUnits } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
+import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import {
   LAYOUT_FILE_BIN_FILES_MAX,
   LAYOUT_FILE_LABEL_PLATES_MAX,
@@ -269,6 +269,12 @@ const SOCKET_BIN: BinParams = {
   compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
 };
 
+function firstDesign(file: object): unknown {
+  const result = layoutExportForFiles(JSON.stringify(file));
+  if (!result.ok) throw new Error(result.error.reason);
+  return result.value.loaded[0].design;
+}
+
 describe('layoutExportForFiles', () => {
   it('reads each linked design as the designer would, and a missing or refused one as null', () => {
     const read = layoutExportForFiles(
@@ -310,14 +316,34 @@ describe('layoutExportForFiles', () => {
       },
     };
     const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params: split }])) as object;
-    const read = (units: object) => {
-      const result = layoutExportForFiles(JSON.stringify({ ...file, ...units }));
-      if (!result.ok) throw new Error(result.error.reason);
-      return result.value.loaded[0].design;
+    expect(firstDesign({ ...file })).not.toBeNull();
+    expect(firstDesign({ ...file, gridUnitMm: 30 })).not.toBeNull();
+    expect(firstDesign({ ...file, gridUnitMm: 8 })).toBeNull();
+  });
+
+  it('checks a design the way that each of its bins stands', () => {
+    const long = {
+      ...SMALL_BIN,
+      width: 2,
+      compartments: { ...SMALL_BIN.compartments, cols: 5, rows: 1, cells: [0, 1, 2, 3, 4] },
     };
-    expect(read({})?.params?.gridUnitMm).toBe(42);
-    expect(read({ gridUnitMm: 30 })?.params?.gridUnitMm).toBe(30);
-    expect(read({ gridUnitMm: 8 })).toBeNull();
+    const layoutWith = (bins: readonly Bin[]) => ({
+      ...createTestLayout({
+        drawer: { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(6) },
+        gridUnitMm: mm(42),
+        gridUnitMmY: mm(8),
+        bins: [...bins],
+      }),
+      linkedDesigns: [{ id: 'd1', name: 'Long', params: long }],
+    });
+    const asDesigned = createTestBin({ width: gridUnits(2), linkedDesignId: designId('d1') });
+    const turned = createTestBin({
+      x: gridUnits(2),
+      depth: gridUnits(2),
+      linkedDesignId: designId('d1'),
+    });
+    expect(firstDesign(layoutWith([asDesigned]))).not.toBeNull();
+    expect(firstDesign(layoutWith([asDesigned, turned]))).toBeNull();
   });
 
   it('refuses a layout whose export makes more bin files than one link makes', () => {

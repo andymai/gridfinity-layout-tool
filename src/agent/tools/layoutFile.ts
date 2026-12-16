@@ -12,11 +12,7 @@ import type { ToolContext, ToolOutput } from '../contract/tool';
 import { checkLayout } from '../changes/layoutChecks';
 import { countLabelPlates, linkedDesignsForFiles } from '@/features/bin-designer/domain';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
-import {
-  countLayoutBinFiles,
-  layoutFileTooLarge,
-  linkedDesignIds,
-} from '@/shared/plan/layoutPrintFiles';
+import { countLayoutBinFiles, layoutFileTooLarge } from '@/shared/plan/layoutPrintFiles';
 
 export interface CheckLayoutOutput extends ToolOutput<CheckLayoutData> {
   readonly map: PlanMapSource | null;
@@ -48,11 +44,7 @@ async function layoutFileLink(
 ): Promise<{ readonly link: string | null; readonly lines: readonly string[] }> {
   const format = input.exportFormat;
   if (format === undefined || context.printFileLink === undefined) return { link: null, lines: [] };
-  const reads = linkedDesignsForFiles(
-    input.layout.linkedDesigns,
-    linkedDesignIds(layout.bins),
-    layout
-  );
+  const reads = linkedDesignsForFiles(input.layout.linkedDesigns, layout);
   const refusals = reads.flatMap(({ read }) =>
     read.ok
       ? []

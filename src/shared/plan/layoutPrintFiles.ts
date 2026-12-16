@@ -12,12 +12,6 @@ export const LAYOUT_FILE_BIN_FILES_MAX = 16;
 /** The most label plates in one link. Plates repeat for each placed bin, not for each file. */
 export const LAYOUT_FILE_LABEL_PLATES_MAX = 120;
 
-export function linkedDesignIds<Id extends string>(
-  bins: readonly { readonly linkedDesignId?: Id }[]
-): Id[] {
-  return [...new Set(bins.flatMap((bin) => bin.linkedDesignId ?? []))];
-}
-
 export function countLayoutBinFiles(
   layout: PlacementLayout & { readonly bins: readonly Bin[] },
   paramsOf: (id: DesignId) => BinParams | null

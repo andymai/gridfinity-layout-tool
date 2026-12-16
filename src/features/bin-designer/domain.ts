@@ -32,7 +32,11 @@ import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
-import { withLayoutUnits } from '@/shared/generation/layoutUnits';
+import {
+  layoutUnitsKey,
+  unitsForPlacement,
+  withLayoutUnits,
+} from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { layoutLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
@@ -466,18 +470,30 @@ export function countLabelPlates<Id extends string>(
 }
 
 /**
- * The design behind each id, from a layout file's `linkedDesigns`, read as
- * `designForFiles` reads a design file. Each comes in the layout's units, and
- * passes the designer's rules in those: a design that they allow in its own
- * units can have compartments too small for the layout's.
+ * The design behind each linked bin, from a layout file's `linkedDesigns`, read
+ * as `designForFiles` reads a design file. Each comes in the layout's units, and
+ * passes the designer's rules the way that each of its bins stands: a design
+ * that they allow in its own units can have compartments too small for those.
  */
 export function linkedDesignsForFiles<Id extends string>(
   linkedDesigns: unknown,
-  ids: readonly Id[],
-  units: LayoutUnits
+  layout: LayoutUnits & {
+    readonly bins: readonly {
+      readonly linkedDesignId?: Id;
+      readonly width: number;
+      readonly depth: number;
+    }[];
+  }
 ): { id: Id; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
   const entries: unknown[] = Array.isArray(linkedDesigns) ? linkedDesigns : [];
-  return ids.map((id) => {
+  const binsOf = new Map<Id, (typeof layout.bins)[number][]>();
+  for (const bin of layout.bins) {
+    if (bin.linkedDesignId === undefined) continue;
+    const linked = binsOf.get(bin.linkedDesignId);
+    if (linked === undefined) binsOf.set(bin.linkedDesignId, [bin]);
+    else linked.push(bin);
+  }
+  return [...binsOf].map(([id, bins]) => {
     const entry = entries.find((e) => (e as { id?: unknown } | null)?.id === id) as
       | { name?: unknown; params?: unknown; kind?: unknown }
       | undefined;
@@ -487,7 +503,7 @@ export function linkedDesignsForFiles<Id extends string>(
         read: err({ label: `design ${id}`, reason: 'linkedDesigns has no entry for it.' }),
       };
     }
-    const { name, params, kind } = entry;
+    const { name, params: saved, kind } = entry;
     const label =
       typeof name === 'string' && name.trim() !== '' ? `"${name.trim()}"` : `design ${id}`;
     if (kind === 'assembly') {
@@ -497,17 +513,24 @@ export function linkedDesignsForFiles<Id extends string>(
       };
     }
     const read = designForFiles(
-      JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name, params })
+      JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name, params: saved })
     );
     if (!read.ok) return { id, read: err({ label, reason: read.error.reason }) };
-    const placed = withLayoutUnits(read.value.params, units);
-    const problem = rulesProblem(placed as unknown as Settings);
+    const params = withLayoutUnits(read.value.params, layout);
+    const unitSets = new Map(
+      bins.map((bin) => {
+        const units = unitsForPlacement(layout, bin, params);
+        return [layoutUnitsKey(units), units] as const;
+      })
+    );
+    const problem =
+      [...unitSets.values()]
+        .map((units) => rulesProblem(withLayoutUnits(params, units) as unknown as Settings))
+        .find((found) => found !== null) ?? null;
     return {
       id,
       read:
-        problem === null
-          ? ok({ name: read.value.name, params: placed })
-          : err({ label, reason: problem }),
+        problem === null ? ok({ name: read.value.name, params }) : err({ label, reason: problem }),
     };
   });
 }
