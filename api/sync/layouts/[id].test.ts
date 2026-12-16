@@ -10,55 +10,11 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-
-let redisStore: Map<string, string>;
-let redisHashes: Map<string, Map<string, string>>;
+import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 
 const blobStore = new Map<string, unknown>();
 
-const mockRedis = {
-  get: vi.fn(async (k: string) => redisStore.get(k) ?? null),
-  set: vi.fn(async (k: string, v: string) => {
-    redisStore.set(k, v);
-    return 'OK';
-  }),
-  hget: vi.fn(async (k: string, f: string) => redisHashes.get(k)?.get(f) ?? null),
-  hset: vi.fn(async (k: string, f: string, v: string) => {
-    const h = redisHashes.get(k) ?? new Map<string, string>();
-    h.set(f, v);
-    redisHashes.set(k, h);
-    return 1;
-  }),
-  hgetall: vi.fn(async (k: string) => {
-    const h = redisHashes.get(k);
-    return h ? Object.fromEntries(h) : {};
-  }),
-  pipeline: vi.fn(() => makePipeline()),
-};
-
-function makePipeline() {
-  const queue: Array<() => [Error | null, unknown]> = [];
-  const pipe = {
-    set: (k: string, v: string) => {
-      queue.push(() => {
-        redisStore.set(k, v);
-        return [null, 'OK'];
-      });
-      return pipe;
-    },
-    hset: (k: string, f: string, v: string) => {
-      queue.push(() => {
-        const h = redisHashes.get(k) ?? new Map<string, string>();
-        h.set(f, v);
-        redisHashes.set(k, h);
-        return [null, 1];
-      });
-      return pipe;
-    },
-    exec: vi.fn(async () => queue.map((fn) => fn())),
-  };
-  return pipe;
-}
+const mockRedis = createSyncRedis();
 
 vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
@@ -147,8 +103,7 @@ const VALID_LAYOUT = {
 };
 
 beforeEach(() => {
-  redisStore = new Map();
-  redisHashes = new Map();
+  mockRedis.reset();
   blobStore.clear();
   vi.clearAllMocks();
 });
@@ -353,7 +308,7 @@ describe('PUT — LWW + tombstone', () => {
     );
 
     const storedEnvelope = [...blobStore.values()][0] as { layout: unknown };
-    const indexHash = [...redisHashes.values()].find((h) => h.size > 0);
+    const indexHash = [...mockRedis.hashes.values()].find((h) => h.size > 0);
     const encoded = [...(indexHash?.values() ?? [])][0];
     const entry = JSON.parse(encoded ?? '{}') as { sizeBytes: number };
 
@@ -443,8 +398,7 @@ describe('PUT — LWW + tombstone', () => {
       res1 as unknown as VercelResponse
     );
 
-    redisStore = new Map();
-    redisHashes = new Map();
+    mockRedis.reset();
     blobStore.clear();
     await handler(
       makeReq({ method: 'PUT', body: { layout: B, modifiedAt: 1000 } }),

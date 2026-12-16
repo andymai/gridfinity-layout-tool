@@ -1,43 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { createSyncRedis } from '../_lib/testing/syncRedis.js';
 
-let redisStore: Map<string, string>;
-let redisHashes: Map<string, Map<string, string>>;
-
-const mockRedis = {
-  get: vi.fn(async (k: string) => redisStore.get(k) ?? null),
-  set: vi.fn(async (k: string, v: string) => {
-    redisStore.set(k, v);
-    return 'OK';
-  }),
-  hgetall: vi.fn(async (k: string) => {
-    const h = redisHashes.get(k);
-    return h ? Object.fromEntries(h) : {};
-  }),
-  pipeline: vi.fn(() => {
-    const queue: Array<() => [Error | null, unknown]> = [];
-    const pipe = {
-      set: (k: string, v: string) => {
-        queue.push(() => {
-          redisStore.set(k, v);
-          return [null, 'OK'];
-        });
-        return pipe;
-      },
-      hset: (k: string, f: string, v: string) => {
-        queue.push(() => {
-          const h = redisHashes.get(k) ?? new Map<string, string>();
-          h.set(f, v);
-          redisHashes.set(k, h);
-          return [null, 1];
-        });
-        return pipe;
-      },
-      exec: vi.fn(async () => queue.map((fn) => fn())),
-    };
-    return pipe;
-  }),
-};
+const mockRedis = createSyncRedis();
 
 vi.mock('../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
@@ -115,8 +80,7 @@ async function seedEntry(
 }
 
 beforeEach(() => {
-  redisStore = new Map();
-  redisHashes = new Map();
+  mockRedis.reset();
   vi.clearAllMocks();
 });
 
@@ -229,7 +193,7 @@ describe('GET /api/sync/manifest', () => {
 
   it('returns 304 when If-Modified-Since matches the cached timestamp', async () => {
     await seedEntry('layouts', 'lay-1', 1000);
-    const stamp = Number(redisStore.get('users:user-1:indexUpdatedAt'));
+    const stamp = Number(mockRedis.store.get('users:user-1:indexUpdatedAt'));
     expect(stamp).toBeGreaterThan(0);
 
     const { default: handler } = await import('./manifest');

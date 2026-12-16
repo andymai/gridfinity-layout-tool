@@ -64,6 +64,19 @@ export async function getEntry(
   return parseEntry(raw);
 }
 
+// The manifest answers 304 up to and including the time that a client has, so each
+// write has to leave a later one, whatever order writes land in.
+const RAISE_LUA = `
+local function raise(key, now)
+  local last = tonumber(redis.call("GET", key) or "0") or 0
+  redis.call("SET", key, string.format("%.0f", math.max(tonumber(now), last + 1)))
+end
+`;
+const RAISE_UPDATED_AT_LUA = `${RAISE_LUA}
+raise(KEYS[1], ARGV[1])
+return 1
+`;
+
 // An item can come back between the sweep's read and its delete.
 const DELETE_UNCHANGED_LUA = `
 for at = 1, #ARGV, 2 do
@@ -98,7 +111,7 @@ export async function upsertEntry(
   if (stale.length > 0) {
     pipeline.eval(DELETE_UNCHANGED_LUA, 1, userIndexKey(userId, kind), ...stale.flat());
   }
-  pipeline.set(userIndexUpdatedAtKey(userId), String(now));
+  pipeline.eval(RAISE_UPDATED_AT_LUA, 1, userIndexUpdatedAtKey(userId), String(now));
   const run = pipeline.exec.bind(pipeline);
   const results = await run();
   if (results === null) throw new Error('userIndex pipeline failed: redis connection lost');
@@ -107,8 +120,7 @@ export async function upsertEntry(
   }
 }
 
-// The time must change with the entry, or each manifest poll answers 304 over the write.
-const UPSERT_IF_LUA = `
+const UPSERT_IF_LUA = `${RAISE_LUA}
 local raw = redis.call('HGET', KEYS[1], ARGV[1])
 if ARGV[2] == '' then
   if raw then return 0 end
@@ -120,7 +132,7 @@ else
   if stored.modifiedAt ~= tonumber(ARGV[2]) or deletedAt ~= tonumber(ARGV[3]) then return 0 end
 end
 redis.call('HSET', KEYS[1], ARGV[1], ARGV[4])
-redis.call('SET', KEYS[2], ARGV[5])
+raise(KEYS[2], ARGV[5])
 return 1
 `;
 
@@ -151,6 +163,24 @@ export async function upsertEntryIf(
   );
   return wrote === 1;
 }
+
+/**
+ * Corrects the size in an entry, for `sync-admin`, which prints it as a shell
+ * command. KEYS: the index and its time. ARGV: the item's id, its size and the
+ * `modifiedAt` that the size was measured at. The time comes from Redis, as
+ * `date` gives no milliseconds on macOS.
+ */
+export const RESIZE_ENTRY_LUA = `${RAISE_LUA}
+local raw = redis.call("HGET", KEYS[1], ARGV[1])
+if not raw then return "absent" end
+local entry = cjson.decode(raw)
+if entry.modifiedAt ~= tonumber(ARGV[3]) then return "stale-modifiedAt" end
+entry.sizeBytes = tonumber(ARGV[2])
+redis.call("HSET", KEYS[1], ARGV[1], cjson.encode(entry))
+local time = redis.call("TIME")
+raise(KEYS[2], time[1] * 1000 + math.floor(time[2] / 1000))
+return "ok"
+`;
 
 // 90 days covers the longest legitimate offline propagation window for a
 // dormant device to still pick up deletes; beyond that the tombstone just
