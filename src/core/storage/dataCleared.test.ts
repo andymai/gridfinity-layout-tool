@@ -211,6 +211,16 @@ describe('a clear in another tab', () => {
     sessionStorage.clear();
   });
 
+  it('drops the chat of a docs page that was still loading when the clear ended', async () => {
+    const other = tab;
+    await loadTab();
+    other.beginDataClear(true);
+    other.endDataClear(true);
+    const dropChat = vi.fn();
+    stop = tab.followChatClears(dropChat);
+    expect(dropChat).toHaveBeenCalledOnce();
+  });
+
   it('leaves a chat that started on /docs after it', async () => {
     tab.beginDataClear(true);
     tab.endDataClear(true);

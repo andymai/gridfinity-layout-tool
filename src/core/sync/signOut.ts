@@ -5,7 +5,8 @@ import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine }
 import { holdPulls, resetPullState } from './poller';
 import { cancelClaims } from './claim';
 import { countLocalItems } from './localItems';
-import { noteWipe, runWipe, withdrawWipe } from './wipeLocal';
+import { noteWipe, withdrawWipe } from './pendingWipe';
+import { runWipe } from './wipeLocal';
 import type { SyncAdapters } from './adapters/types';
 
 const SERVER_TIMEOUT_MS = 5_000;

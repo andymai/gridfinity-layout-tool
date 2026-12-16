@@ -1,44 +1,16 @@
 import { createLogger } from '@/core/logger';
 import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
 import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
-import { PENDING_WIPE_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { clearAll as clearOutbox } from './outbox';
+import { isWipePending, noteWipe, withdrawWipe } from './pendingWipe';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
 
 const log = createLogger('Wipe');
 
 /** The stores that `clearStoredLayouts` empties hold these. */
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
-
-/**
- * Keeps the wipe that the person chose until it is done. The page can be closed
- * at any moment of it, and the next one is perhaps opened by somebody else.
- */
-export function noteWipe(): void {
-  try {
-    localStorage.setItem(PENDING_WIPE_KEY, '1');
-  } catch {
-    // Without storage, the wipe ends with this page.
-  }
-}
-
-export function withdrawWipe(): void {
-  try {
-    localStorage.removeItem(PENDING_WIPE_KEY);
-  } catch {
-    /* see noteWipe */
-  }
-}
-
-function isWipePending(): boolean {
-  try {
-    return localStorage.getItem(PENDING_WIPE_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Finishes a wipe that an earlier page did not. Runs before the app reads any

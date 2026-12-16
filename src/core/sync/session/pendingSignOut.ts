@@ -1,5 +1,6 @@
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { PENDING_SIGN_OUT_KEY } from '@/core/storage/storageKeys';
+import { isWipePending } from '../pendingWipe';
 import { signOut, type SessionUser } from './sessionApi';
 
 /** The same person can sign in again, and that session must stay. */
@@ -57,8 +58,9 @@ export async function endSession(user: SessionUser | null): Promise<void> {
 /** `user` as the server names them, or null when they already signed out here. */
 export function unlessSignedOut(user: SessionUser | null): SessionUser | null {
   const pending = read();
-  // A wipe that still runs can fail, and then the person stays signed in.
-  if (pending === null || isAppDataCleared()) return user;
+  // A wipe that has not ended can fail, and then the person stays signed in. One
+  // that its page did not live to end is finished before a start gets here.
+  if (pending === null || isWipePending() || isAppDataCleared()) return user;
   if (user === null || sessionOf(user) !== pending) {
     store(null);
     return user;

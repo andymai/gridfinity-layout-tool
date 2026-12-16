@@ -408,6 +408,14 @@ describe('callback/[provider]', () => {
       ]);
     });
 
+    it('leaves it alone when the new session cannot be stored', async () => {
+      mockRedis.pipeline.mockImplementationOnce(() => {
+        throw new Error('offline');
+      });
+      await expect(signInAgain()).rejects.toThrow('offline');
+      expect(redisStore.has('session:old')).toBe(true);
+    });
+
     it('replaces a damaged cookie', async () => {
       const res = await signInAgain('%E0%A4%A');
       expect(res._redirect?.url).toBe('/');

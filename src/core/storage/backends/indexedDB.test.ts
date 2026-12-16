@@ -67,7 +67,7 @@ describe('indexedDB backend', () => {
     expect(await getSnapshotsByLayoutId('a')).toEqual([]);
   });
 
-  it('puts no layout, library or label data back while a data clear runs', async () => {
+  it('puts no layout, library, label data or shared list back while a data clear runs', async () => {
     const layout = createTestLayout({ name: 'Late' });
     const library: LayoutLibrary = {
       version: '1.0',
@@ -79,12 +79,14 @@ describe('indexedDB backend', () => {
     await saveLayout('late', layout);
     await saveLibraryIndex(library);
     await saveMlData('label-sizes', { screws: ['1x1'] });
+    await saveSharedWithMeEntries([]);
     // As if it had written, because the page is about to start again.
     expect(await saveLayoutAndIndex('late', layout, () => library)).toBe(library);
     _resetAppDataCleared();
     expect(await getAllLayoutIds()).toEqual([]);
     expect(await loadLibraryIndex()).toBeNull();
     expect(await loadMlData('label-sizes')).toBeNull();
+    expect(await loadSharedWithMeEntries()).toBeNull();
   });
 
   describe('isIndexedDBAvailable', () => {

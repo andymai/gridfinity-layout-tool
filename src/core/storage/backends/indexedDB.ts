@@ -283,6 +283,7 @@ export async function loadMlData<T>(key: string): Promise<T | null> {
  */
 export async function saveSharedWithMeEntries(entries: SharedWithMeEntry[]): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SHARED_WITH_ME_STORE, entries, SHARED_WITH_ME_KEY);
 }
 

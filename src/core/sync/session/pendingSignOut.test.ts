@@ -5,6 +5,7 @@ const signOutMock = vi.fn<(only?: SessionUser) => Promise<void>>();
 vi.mock('./sessionApi', () => ({ signOut: (only?: SessionUser) => signOutMock(only) }));
 
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
+import { noteWipe, withdrawWipe } from '../pendingWipe';
 import { endSession, noteSignOut, unlessSignedOut, withdrawSignOut } from './pendingSignOut';
 import type { SessionUser } from './sessionApi';
 
@@ -39,6 +40,17 @@ describe('a sign-out that still wipes this device', () => {
     expect(unlessSignedOut(USER)).toBe(USER);
     expect(signOutMock).not.toHaveBeenCalled();
     _resetAppDataCleared();
+  });
+
+  it('leaves the session in use while the wipe waits for its turn', () => {
+    noteWipe();
+    noteSignOut(USER);
+    expect(unlessSignedOut(USER)).toBe(USER);
+    expect(signOutMock).not.toHaveBeenCalled();
+
+    withdrawWipe();
+    expect(unlessSignedOut(USER)).toBeNull();
+    expect(signOutMock).toHaveBeenCalledOnce();
   });
 });
 

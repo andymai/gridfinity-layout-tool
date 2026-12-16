@@ -161,22 +161,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     });
   }
 
-  // Only this cookie can prove which session it holds, and the sign-in replaces
-  // it. A sign-out that is repeated later could not end that session any more.
-  const replaced = readSessionCookie(req);
-  if (replaced) {
-    try {
-      await deleteSession(redis, replaced);
-    } catch (error) {
-      logger.error('Sign-in failed: the session that it replaces was not ended', {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      clearOAuthCookies(res);
-      serviceUnavailable(res);
-      return;
-    }
-  }
-
   const token = generateSessionToken();
   const sessionRecord: SessionRecord = {
     userId,
@@ -185,6 +169,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     expiresAt: now + SESSION_TTL_SECONDS * 1000,
   };
   await createSession(redis, token, sessionRecord);
+
+  // Only this cookie can prove which session it holds, and the sign-in replaces
+  // it. A sign-out that is repeated later could not end that session any more.
+  // It ends last, so a sign-in that fails leaves the person signed in as before.
+  const replaced = readSessionCookie(req);
+  if (replaced) {
+    try {
+      await deleteSession(redis, replaced);
+    } catch (error) {
+      logger.error('Sign-in failed: the session that it replaces was not ended', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // No cookie names the new one, so it can also just expire.
+      await deleteSession(redis, token).catch(() => undefined);
+      clearOAuthCookies(res);
+      serviceUnavailable(res);
+      return;
+    }
+  }
 
   clearOAuthCookies(res);
   setSessionCookie(res, token);

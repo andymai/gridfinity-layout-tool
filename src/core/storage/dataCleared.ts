@@ -208,6 +208,7 @@ export function followChatClears(dropChat: () => void): () => void {
   };
   window.addEventListener('storage', follow);
   document.addEventListener('visibilitychange', follow);
+  follow();
   return () => {
     window.removeEventListener('storage', follow);
     document.removeEventListener('visibilitychange', follow);

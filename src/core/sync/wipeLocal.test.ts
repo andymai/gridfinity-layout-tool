@@ -26,7 +26,8 @@ import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
-import { finishPendingWipe, noteWipe, runWipe } from './wipeLocal';
+import { noteWipe } from './pendingWipe';
+import { finishPendingWipe, runWipe } from './wipeLocal';
 
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   ...(await importOriginal<typeof DataCleared>()),
