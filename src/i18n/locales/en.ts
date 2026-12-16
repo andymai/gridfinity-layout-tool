@@ -273,6 +273,8 @@ const en: Record<string, string> = {
   // Error boundary (used via getStaticTranslation, not hooks)
   'errorBoundary.heading': 'Something went wrong',
   'errorBoundary.description': 'The app encountered an unexpected error. Your layout data is safe.',
+  'errorBoundary.panelDescription':
+    'This panel ran into an error. The rest of the app still works.',
   'errorBoundary.hint':
     'Try again or refresh the page. You can download a backup of your layouts to keep them safe.',
   'errorBoundary.tryAgain': 'Try again',
@@ -2240,7 +2242,6 @@ const en: Record<string, string> = {
   'gallery.empty': 'No layouts in the gallery yet',
   'gallery.all': 'All',
   'gallery.backToGallery': 'Back to gallery',
-  'gallery.bins': ' bins',
   'gallery.browseAllLayouts': 'Browse all layouts',
   'gallery.card.metadata': '{bins} bins · {size}',
   'gallery.description': 'Description',

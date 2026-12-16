@@ -212,7 +212,7 @@ describe('useLinkedDesignMeshes', () => {
     expect(entry?.mesh).toBe(mesh);
     expect(entry?.width).toBe(2);
     expect(entry?.depth).toBe(1);
-    expect(entry?.bodyBaseMm).toBe(BODY_BASE_MM);
+    expect(entry?.body?.baseMm).toBe(BODY_BASE_MM);
     expect(entry?.sig).toContain('2026-01-01T00:00:00.000Z');
     expect(mockAcquire).not.toHaveBeenCalled();
   });
@@ -233,7 +233,7 @@ describe('useLinkedDesignMeshes', () => {
       // being re-wrapped by the strip.
       expect(result.current.get(B1)?.mesh).toBe(mesh);
     });
-    expect(result.current.get(B1)?.bodyBaseMm).toBe(BODY_BASE_MM);
+    expect(result.current.get(B1)?.body?.baseMm).toBe(BODY_BASE_MM);
     expect(mockSavePersistedBinMesh).toHaveBeenCalledWith('persist-key-occt-wasm', mesh);
     expect(mockRelease).toHaveBeenCalledTimes(1);
   });
@@ -647,7 +647,7 @@ describe('useLinkedDesignMeshes', () => {
         expect(result.current.get(PLAIN_BIN)?.mesh).toBe(ownOverhangMesh);
       });
       expect(result.current.get(MARGIN_BIN)?.sig).not.toBe(result.current.get(PLAIN_BIN)?.sig);
-      expect(result.current.get(MARGIN_BIN)?.bodyBaseMm).toBe(BODY_BASE_MM);
+      expect(result.current.get(MARGIN_BIN)?.body?.baseMm).toBe(BODY_BASE_MM);
     });
 
     it('keeps one shared mesh for an assembly, which never extends into the margin', async () => {

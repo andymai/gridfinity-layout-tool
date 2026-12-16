@@ -104,7 +104,7 @@ export function MobileCategoriesPanel() {
                       className={`flex-1 ${canDelete ? '' : 'opacity-50'}`}
                     >
                       {t('common.delete')}
-                      {binCount > 0 ? ` (${binCount} bins)` : ''}
+                      {binCount > 0 ? ` (${t('layers.binCount', { count: binCount })})` : ''}
                     </Button>
                     <Button
                       variant="secondary"

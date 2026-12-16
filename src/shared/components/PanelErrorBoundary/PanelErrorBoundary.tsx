@@ -1,17 +1,13 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/design-system';
+import { getStaticTranslation } from '@/i18n';
 import { captureException } from '@/shared/analytics/posthog';
 import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
-// Error boundary strings as constants (class components cannot use hooks)
-const ERROR_SUFFIX = 'Error';
-const RETRY_LABEL = 'Retry';
-const PANEL_ERROR_MESSAGE = 'Something went wrong loading this panel.';
-
 interface Props {
   children: ReactNode;
-  /** Name of the panel for display in error message */
+  /** Names the panel in the error report. The reader sees the box in its place. */
   panelName: string;
   /** Optional callback when error occurs */
   onError?: (error: Error) => void;
@@ -83,16 +79,18 @@ export class PanelErrorBoundary extends Component<Props, State> {
             </svg>
           </div>
           <h3 className="text-sm font-medium text-content mb-1">
-            {this.props.panelName} {ERROR_SUFFIX}
+            {getStaticTranslation('errorBoundary.heading')}
           </h3>
-          <p className="text-xs text-content-secondary mb-3 max-w-[200px]">{PANEL_ERROR_MESSAGE}</p>
+          <p className="text-xs text-content-secondary mb-3 max-w-[200px]">
+            {getStaticTranslation('errorBoundary.panelDescription')}
+          </p>
           {this.state.error && (
             <p className="text-xs text-error mb-3 max-w-[200px] break-words">
               {this.state.error.message}
             </p>
           )}
           <Button variant="secondary" size="sm" onClick={this.handleRetry}>
-            {RETRY_LABEL}
+            {getStaticTranslation('errorBoundary.tryAgain')}
           </Button>
         </div>
       );

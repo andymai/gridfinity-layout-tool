@@ -173,11 +173,12 @@ describe('useDesignGeometries', () => {
       ...makeMesh(true),
       vertices: new Float32Array([0, 0, -s, 10, 0, -s, 10, 10, -s, 0, 10, 0]),
     };
-    const socketed: LinkedDesignMesh = { ...makeEntry('d1:t1'), bodyBaseMm: s };
+    const BODY = { baseMm: 0, heightMm: 37, wallThicknessMm: 1.2 };
+    const socketed: LinkedDesignMesh = { ...makeEntry('d1:t1'), body: { ...BODY, baseMm: s } };
     const detached: LinkedDesignMesh = {
       ...makeEntry('d2:t1'),
       mesh: { ...makeMesh(true), detachableFeetMesh: feet },
-      bodyBaseMm: 0,
+      body: BODY,
     };
     const B2 = binId('bin-2');
     const B3 = binId('bin-3');
@@ -191,9 +192,9 @@ describe('useDesignGeometries', () => {
       )
     );
 
-    expect(result.current.get(B1)?.bodyBaseMm).toBeCloseTo(s, 6);
-    expect(result.current.get(B2)?.bodyBaseMm).toBeCloseTo(s, 6);
-    expect(result.current.get(B3)?.bodyBaseMm).toBeUndefined();
+    expect(result.current.get(B1)?.body?.baseMm).toBeCloseTo(s, 6);
+    expect(result.current.get(B2)?.body?.baseMm).toBeCloseTo(s, 6);
+    expect(result.current.get(B3)?.body).toBeUndefined();
   });
 
   it('reuses the geometry across re-renders when the sig is unchanged', () => {

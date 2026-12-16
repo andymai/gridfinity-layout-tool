@@ -242,14 +242,19 @@ export function arrayLabelCounts(config: CutoutArrayConfig): {
   return { labels: last, copies: arrayInstanceCount(config) };
 }
 
+/** The id of one copy of a repeated cutout. Copy 0 is the master's own place. */
+export function arrayCopyId(masterId: string, index: number): string {
+  return `${masterId}::a${index}`;
+}
+
 /**
  * Expand an array master into concrete cutouts — one per instance, with the
  * array stripped, positioned/rotated per {@link arrayInstances}. Instance 0
  * keeps the master's exact placement. Used by the generator (cut tools) and the
  * editor (instance meshes). Returns `[cutout]` unchanged when there's no array.
  *
- * Derived ids are `${master.id}::a${i}` so the editor can key meshes; routing a
- * click back to the master is the caller's job (it knows the master id).
+ * Each gets its `arrayCopyId` so the editor can key meshes; routing a click back
+ * to the master is the caller's job (it knows the master id).
  */
 export function expandCutoutArray(cutout: Cutout): Cutout[] {
   if (!cutout.array) return [cutout];
@@ -260,12 +265,12 @@ export function expandCutoutArray(cutout: Cutout): Cutout[] {
     const label = instanceLabel(cutout.label, labels, inst.labelIndex);
     if (inst.isMaster) {
       const { array: _a, ...rest } = cutout;
-      return { ...rest, id: `${cutout.id}::a${i}`, label };
+      return { ...rest, id: arrayCopyId(cutout.id, i), label };
     }
     const { array: _a, ...rest } = cutout;
     return {
       ...rest,
-      id: `${cutout.id}::a${i}`,
+      id: arrayCopyId(cutout.id, i),
       label,
       x: cx + inst.dx - cutout.width / 2,
       y: cy + inst.dy - cutout.depth / 2,

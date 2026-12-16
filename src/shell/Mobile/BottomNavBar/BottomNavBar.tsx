@@ -110,7 +110,6 @@ export function BottomNavBar() {
               backgroundColor: isActive ? 'var(--bg-hover)' : 'transparent',
             }}
             aria-pressed={isActive}
-            aria-label={`${label} panel`}
           >
             {item.icon}
             <span className="text-xs">{label}</span>

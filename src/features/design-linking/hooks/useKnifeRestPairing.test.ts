@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
-import { designId, gridUnits, layoutId } from '@/core/types';
+import { designId, gridUnits, layoutId, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { registerDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -90,6 +90,30 @@ describe('useKnifeRestPairing', () => {
     act(() => useHistoryStore.getState().undo());
     expect(bins()).toHaveLength(1);
     expect(bins()[0].pairId).toBeUndefined();
+  });
+
+  it('leaves the gap behind a block in rows, which can be smaller than columns', () => {
+    const [chef] = KNIFE_BLOCK.cutouts;
+    saveBlock({
+      ...KNIFE_BLOCK,
+      width: 1,
+      depth: 6,
+      cutouts: [{ ...chef, x: -88, y: 125.6, rotation: 270 }],
+    });
+    openLayout([
+      createTestBin({ width: gridUnits(1), depth: gridUnits(6), linkedDesignId: BLOCK_ID }),
+    ]);
+    useLayoutStore.setState(({ layout }) => ({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, depth: gridUnits(12) },
+        gridUnitMm: mm(42),
+        gridUnitMmY: mm(21),
+      },
+    }));
+    mountPairing();
+
+    expect(bins()[1]).toMatchObject({ pairRole: 'rest', x: 0, y: 10 });
   });
 
   it('takes the rest away when the design loses it, and unpairs the block', () => {

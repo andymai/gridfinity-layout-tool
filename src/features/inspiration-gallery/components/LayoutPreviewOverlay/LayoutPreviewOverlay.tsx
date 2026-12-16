@@ -115,9 +115,12 @@ export function LayoutPreviewOverlay({
           <div>
             <h3 className="text-sm font-medium text-content mb-3">{t('gallery.layoutDetails')}</h3>
             <div className="grid grid-cols-3 gap-2">
-              <MetricCard label="Bins" value={metrics.binCount.toString()} />
-              <MetricCard label="Layers" value={metrics.layerCount.toString()} />
-              <MetricCard label="Categories" value={metrics.categoryCount.toString()} />
+              <MetricCard
+                label={t('commandPalette.category.bins')}
+                value={metrics.binCount.toString()}
+              />
+              <MetricCard label={t('common.layers')} value={metrics.layerCount.toString()} />
+              <MetricCard label={t('common.categories')} value={metrics.categoryCount.toString()} />
             </div>
           </div>
 
@@ -168,8 +171,7 @@ export function LayoutPreviewOverlay({
                       {related.name}
                     </div>
                     <div className="text-micro text-content-tertiary">
-                      {related.metrics.binCount}
-                      {t('gallery.bins')}
+                      {t('layers.binCount', { count: related.metrics.binCount })}
                     </div>
                   </Button>
                 ))}

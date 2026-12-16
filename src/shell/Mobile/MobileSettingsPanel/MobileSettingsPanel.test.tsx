@@ -106,6 +106,12 @@ describe('MobileSettingsPanel', () => {
     );
   });
 
+  it('labels both units', () => {
+    render(<MobileSettingsPanel />);
+    expect(screen.getByText('sidebar.gridUnit')).toBeInTheDocument();
+    expect(screen.getByText('sidebar.heightUnit')).toBeInTheDocument();
+  });
+
   it('renders privacy and terms links', () => {
     render(<MobileSettingsPanel />);
     expect(screen.getByText('settings.privacyPolicy')).toBeInTheDocument();

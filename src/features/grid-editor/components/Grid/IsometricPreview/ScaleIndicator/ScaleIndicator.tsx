@@ -69,7 +69,7 @@ export function ScaleIndicator({ gridUnitMm, drawerDepth }: ScaleIndicatorProps)
         anchorX="center"
         anchorY="bottom"
       >
-        {`1 unit = ${gridUnitMm}mm`}
+        {`1u = ${gridUnitMm}mm`}
       </Text>
     </group>
   );

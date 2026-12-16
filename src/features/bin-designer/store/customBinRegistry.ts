@@ -308,6 +308,9 @@ export function registrySlantFields(params: BinParams): Pick<CustomBinRef, 'slan
   const facts: DesignSlantFacts = {
     ...(config ? { config } : {}),
     ...(slantBlocker(params) !== null ? { blocked: true as const } : {}),
+    ...(params.base.tile === true && !isSocketlessBase(params.base.style)
+      ? { baseOnly: true as const }
+      : {}),
     ...(extraWallMm > 0 ? { extraWallMm } : {}),
     ...(params.gridUnitMm !== CONSTRAINTS.GRID_UNIT_MM_DEFAULT
       ? { gridUnitMm: params.gridUnitMm }
@@ -619,6 +622,7 @@ function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {
   const {
     config: rawConfig,
     blocked,
+    baseOnly,
     extraWallMm,
     gridUnitMm,
     gridUnitMmY,
@@ -630,6 +634,7 @@ function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {
   const facts: DesignSlantFacts = {
     ...(config ? { config } : {}),
     ...(blocked === true ? { blocked: true as const } : {}),
+    ...(baseOnly === true ? { baseOnly: true as const } : {}),
     ...(positive(extraWallMm) ? { extraWallMm } : {}),
     ...(positive(gridUnitMm) ? { gridUnitMm } : {}),
     ...(positive(gridUnitMmY) ? { gridUnitMmY } : {}),

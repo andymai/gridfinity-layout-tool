@@ -33,11 +33,13 @@ export function usePlacementOverhang(): PlacementOverhang | null {
       isCustomShape: isPartialMask(s.params.cellMask),
     }))
   );
-  const { bins, drawer, baseplate } = useLayoutStore(
+  const { bins, drawer, baseplateParams, heightUnitMm, lowProfileBase } = useLayoutStore(
     useShallow((s) => ({
       bins: s.layout.bins,
       drawer: s.layout.drawer,
-      baseplate: s.layout.baseplateParams,
+      baseplateParams: s.layout.baseplateParams,
+      heightUnitMm: s.layout.heightUnitMm,
+      lowProfileBase: s.layout.lowProfileBase,
     }))
   );
 
@@ -48,12 +50,26 @@ export function usePlacementOverhang(): PlacementOverhang | null {
     if (bin?.linkedDesignId !== currentDesignId) return null;
     // No linked kind: this section only renders for a parametric bin, which
     // always extends, and the export resolves those without one too.
-    const overhang = resolveBinOverhang(bin, drawer, baseplate);
+    const overhang = resolveBinOverhang(bin, {
+      drawer,
+      baseplateParams,
+      heightUnitMm,
+      lowProfileBase,
+    });
     if (!overhang) return null;
     const sides = SIDE_ORDER.map((side) => ({ side, mm: Math.max(0, overhang[side]) })).filter(
       (s) => s.mm > 0
     );
     if (sides.length === 0) return null;
     return { source: explicitBinOverhang(bin) ? 'expandToFit' : 'margin', sides };
-  }, [placementBinIdFromUrl, currentDesignId, isCustomShape, bins, drawer, baseplate]);
+  }, [
+    placementBinIdFromUrl,
+    currentDesignId,
+    isCustomShape,
+    bins,
+    drawer,
+    baseplateParams,
+    heightUnitMm,
+    lowProfileBase,
+  ]);
 }
