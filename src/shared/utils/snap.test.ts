@@ -642,6 +642,19 @@ describe('copies (Alt+drag)', () => {
     expect(canPlaceShifted(original, 2, 0, layer, layout, dragged, true).valid).toBe(true);
   });
 
+  it('checks the cells of the support that a copied slant brings along', () => {
+    const leaning = createTestBin({
+      id: binId('leaning'),
+      height: heightUnits(6),
+      slant: { angleDeg: 45, side: 'right', endSupport: true },
+    });
+    const beside = createTestBin({ id: binId('beside'), x: gridUnits(5), height: heightUnits(6) });
+    const bins = { ...layout, bins: [leaning, beside] };
+    const ids = new Set<BinId>([leaning.id]);
+    expect(canPlaceShifted(leaning, 4, 0, layer, bins, ids, true).valid).toBe(false);
+    expect(canPlaceShifted(leaning, 4, 3, layer, bins, ids, true).valid).toBe(true);
+  });
+
   it('snaps a copy off its original', () => {
     const result = assertNonNull(
       snapGroupDelta([original], 1, 0, layer, layout, dragged, 1, 0, 1, true)

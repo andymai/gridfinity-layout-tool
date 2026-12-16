@@ -21,13 +21,15 @@ import { useBinOverhangSpan } from '@/shared/hooks/useBinOverhangSpan';
 import { maxClearanceHeight } from '@/shared/utils/restingStack';
 import { maxPlaceableHeight } from '@/shared/utils/validationPlacement';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
-import { isErr, isOk, getUserMessage } from '@/core/result';
+import { isErr, getUserMessage } from '@/core/result';
 import { canPlaceBin, validateCustomProperties } from '@/shared/utils/validation';
 import { clamp } from '@/shared/utils/math';
-import { isBinLocked, planBinRotation } from '@/shared/utils/binLocation';
+import { isBinLocked } from '@/shared/utils/binLocation';
 import { expandPairIds } from '@/shared/utils/binPairs';
+import { planLayerMove } from '@/shared/utils/layerMove';
+import { turnBin } from '@/shared/utils/turnBin';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
-import type { GridUnits, HeightUnits, BinItem, LayerId } from '@/core/types';
+import type { GridUnits, HeightUnits, BinItem, LayerId, ValidationReason } from '@/core/types';
 import {
   layerId as toLayerId,
   categoryId as toCategoryId,
@@ -307,43 +309,24 @@ export function useBinInspector(): UseBinInspectorReturn {
       const targetLayer = layout.layers.find((l) => l.id === targetLayerId);
       if (!targetLayer) return;
 
-      // Validate placement on target layer using bin's actual height (no auto-adjustment)
-      const result = canPlaceBin(
-        {
-          x: bin.x,
-          y: bin.y,
-          width: bin.width,
-          depth: bin.depth,
-          height: bin.height,
-          linkedDesignId: bin.linkedDesignId,
-        },
-        targetLayerId,
-        layout,
-        bin.id
-      );
-
-      if (!result.valid) {
-        const reasons: Record<string, string> = {
+      const { moving, reason } = planLayerMove([bin.id], targetLayerId, layout);
+      if (moving.length === 0) {
+        const reasons: Partial<Record<ValidationReason, string>> = {
           collision: t('toast.binBlocked.collision'),
           blocked_zone: t('toast.binBlocked.clearance'),
           exceeds_height: t('toast.binBlocked.exceedsHeight'),
         };
-        addToast(reasons[result.reason] || t('toast.binBlocked.default'), 'error');
+        addToast((reason && reasons[reason]) ?? t('toast.binBlocked.default'), 'error');
         return;
       }
 
-      // Track layer move BEFORE executing (capture original layer)
       const fromLayerId = bin.layerId;
 
       batch(() => {
-        updateBin(bin.id, {
-          layerId: targetLayerId,
-          // Keep bin's original height - don't auto-adjust to layer minimum
-        });
+        for (const { id } of moving) updateBin(id, { layerId: targetLayerId });
       });
 
-      // Track layer movement after execution
-      mlTracking.trackLayerMove(bin, fromLayerId, targetLayerId, 'inspector', 1);
+      mlTracking.trackLayerMove(bin, fromLayerId, targetLayerId, 'inspector', moving.length);
 
       addToast(t('toast.movedToLayer', { name: targetLayer.name }), 'success');
     },
@@ -421,35 +404,12 @@ export function useBinInspector(): UseBinInspectorReturn {
     setSelectedBins([]);
   }, [setSelectedBins]);
 
-  // Rotate bin (swap width and depth)
-  // Smart rotation: if rotation doesn't fit in place, finds nearby valid position
-  // Returns true if rotation succeeded, false if blocked by collision
   const rotateBin = useCallback(() => {
     if (!bin) return false;
 
-    if (isBinLocked(bin)) {
-      addToast(t('toast.binSizeLocked'), 'info');
-      return false;
-    }
-
-    const plan = planBinRotation(bin, layout);
-    if (!plan.valid) {
-      addToast(t(plan.messageKey), 'error');
-      return false;
-    }
-
-    // Track rotation BEFORE executing (capture original dimensions)
-    mlTracking.trackRotation(bin, 1);
-
-    if (!batch(() => isOk(updateBin(bin.id, plan.updates)))) return false;
-
-    if (plan.movedTo) {
-      addToast(t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-    } else if (plan.halfTurnedInPlace) {
-      addToast(t('toast.binHalfTurned'), 'info');
-    }
-
-    return true;
+    const turned = turnBin(bin, { layout, updateBin, addToast, t });
+    if (turned) mlTracking.trackRotation(bin, 1);
+    return turned;
   }, [bin, layout, updateBin, addToast, t]);
 
   const toggleLock = useCallback(() => {

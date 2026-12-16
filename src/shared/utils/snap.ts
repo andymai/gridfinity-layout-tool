@@ -10,6 +10,7 @@ import type {
   ResizeHandle,
   ValidationResult,
 } from '@/core/types';
+import { copiesTogether } from './binCopy';
 import { canPlaceBin } from './validation';
 import { spiralOffsets } from './position';
 import { calculateResizeRect } from './resize';
@@ -200,23 +201,22 @@ export function canPlaceShifted(
   excludeBinIds: Set<BinId>,
   asCopy = false
 ): ValidationResult {
-  const rect = {
-    x: (bin.x + dx) as GridUnits,
-    y: (bin.y + dy) as GridUnits,
-    width: bin.width,
-    depth: bin.depth,
-    height: bin.height,
-    clearanceHeight: bin.clearanceHeight,
-  };
-  return asCopy
-    ? canPlaceBin(rect, layerId, layout)
-    : canPlaceBin(
-        { ...rect, linkedDesignId: bin.linkedDesignId },
-        layerId,
-        layout,
-        bin.id,
-        excludeBinIds
-      );
+  const at = { x: (bin.x + dx) as GridUnits, y: (bin.y + dy) as GridUnits };
+  if (asCopy) return canPlaceBin({ ...copiesTogether([bin])[0], ...at }, layerId, layout);
+  return canPlaceBin(
+    {
+      ...at,
+      width: bin.width,
+      depth: bin.depth,
+      height: bin.height,
+      clearanceHeight: bin.clearanceHeight,
+      linkedDesignId: bin.linkedDesignId,
+    },
+    layerId,
+    layout,
+    bin.id,
+    excludeBinIds
+  );
 }
 
 /**

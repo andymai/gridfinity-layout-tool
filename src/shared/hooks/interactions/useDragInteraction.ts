@@ -7,9 +7,11 @@ import { canPlaceShifted, snapGroupDelta } from '@/shared/utils/snap';
 import { constrainGroupDelta } from './selection';
 import { capturePointer } from './interaction';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
+import { copiesTogether } from '@/shared/utils/binCopy';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { STAGING_ID, getBaseCellSize } from '@/core/constants';
 import { isOk } from '@/core/result';
+import { gridUnits } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useTranslation } from '@/i18n';
 import type { InteractionContext, ModeHandlers, DragStartArgs } from './types';
@@ -379,23 +381,12 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
           // Duplicate mode: create copies at new position, keep originals in place
           const newBinIds: BinId[] = [];
           execute(() => {
-            for (const binId of interaction.binIds) {
-              const bin = findBinById(layout, binId);
-              if (!bin) continue;
-
+            for (const copy of copiesTogether(findBinsByIds(layout, interaction.binIds))) {
               const addResult = addBin({
+                ...copy,
                 layerId: activeLayerId,
-                x: (bin.x + deltaX) as GridUnits,
-                y: (bin.y + deltaY) as GridUnits,
-                width: bin.width,
-                depth: bin.depth,
-                height: bin.height, // Keep original height - don't auto-adjust to layer minimum
-                clearanceHeight: bin.clearanceHeight,
-                category: bin.category,
-                label: bin.label,
-                notes: bin.notes,
-                customProperties: bin.customProperties,
-                items: bin.items,
+                x: gridUnits(copy.x + deltaX),
+                y: gridUnits(copy.y + deltaY),
               });
               if (isOk(addResult)) {
                 newBinIds.push(addResult.value);

@@ -44,7 +44,8 @@ export function changeOrder(changes: readonly BinChange[], layout: SlantLayout):
 }
 
 export type UpdatesOutcome =
-  | { readonly lands: true }
+  /** `layout` is what the updates leave. */
+  | { readonly lands: true; readonly layout: Layout }
   /** `before` is the layout the refused update was checked against. */
   | { readonly lands: false; readonly refused: BinId; readonly before: Layout };
 
@@ -65,5 +66,5 @@ export function landUpdates(
       updateBin.apply({ type: 'bin.updated', payload }, draft);
     });
   }
-  return { lands: true };
+  return { lands: true, layout: current };
 }

@@ -3,8 +3,13 @@ import { renderHook } from '@testing-library/react';
 import { useDragInteraction } from '@/shared/hooks/interactions/useDragInteraction';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useToastStore } from '@/core/store';
-import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
+import {
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Coord, Layout } from '@/core/types';
 import type { InteractionContext } from '@/shared/hooks/interactions/types';
 
@@ -171,5 +176,52 @@ describe('useDragInteraction Alt+drag preview', () => {
     useInteractionStore.setState({ interaction: preview });
     result.current.handleUp();
     expect(ctx.addBin).not.toHaveBeenCalled();
+  });
+
+  function copied(bins: Bin[], delta: Coord): Omit<Bin, 'id'>[] {
+    const layout = createTestLayout({ bins });
+    const ctx = context(
+      layout,
+      vi.fn(() => ({ ok: true as const, value: undefined }))
+    );
+    const copies: Omit<Bin, 'id'>[] = [];
+    vi.mocked(ctx.addBin).mockImplementation((bin) => {
+      copies.push(bin);
+      return { ok: true, value: binId(`copy-${copies.length}`) };
+    });
+    useInteractionStore.setState({
+      interaction: {
+        type: 'drag',
+        binIds: bins.map((b) => b.id),
+        startCoord: coord(0, 0),
+        currentCoord: delta,
+        valid: true,
+        isOverGrid: true,
+        duplicate: true,
+      },
+      dropTarget: null,
+    });
+    renderHook(() => useDragInteraction(ctx)).result.current.handleUp();
+    return copies;
+  }
+
+  it('copies the design, the turn and the slant of a bin', () => {
+    const part = {
+      linkedDesignId: designId('pens'),
+      halfTurned: true,
+      slant: { angleDeg: 30, side: 'back' as const },
+      extendToMargin: true,
+    };
+    expect(copied([createTestBin({ ...part, locked: true })], coord(3, 1))).toEqual([
+      expect.objectContaining({ ...part, x: 3, y: 1 }),
+    ]);
+  });
+
+  it('copies a knife block and its rest as a new pair', () => {
+    const [block, rest] = copied([...createTestKnifePair()], coord(4, 0));
+    expect(block).toMatchObject({ x: 4, pairRole: 'block', linkedDesignId: 'knives' });
+    expect(rest).toMatchObject({ x: 6, pairRole: 'rest', linkedDesignId: 'knives' });
+    expect(rest.pairId).toBe(block.pairId);
+    expect(rest.pairId).not.toBe('pair');
   });
 });
