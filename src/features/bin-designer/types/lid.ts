@@ -1418,16 +1418,15 @@ export const LID_EXTRA_HEIGHT = 0.2;
 
 /**
  * The least height unit plus extra height (mm) that holds a lid together: the
- * lip's peak then stays below the plate, also once a plug with the stock relief
- * has settled.
- * One value for every attachment, so a placed design's height does not depend
- * on one that its registry entry does not record.
+ * lip's peak then stays below the plate, also once the loosest plug has settled.
+ * One value for every attachment and fit, so a placed design's height does not
+ * depend on settings that its registry entry does not record.
  */
 export const LID_MIN_DEPTH_MM =
   GRIDFINITY_SPEC.LIP_HEIGHT -
   LID_EXTRA_HEIGHT +
   LID_TOP_THICKNESS_BASE +
-  Math.SQRT2 * (2 * LID_FIT_CLEARANCE + LID_SNAP_PLUG_CLEARANCE);
+  Math.SQRT2 * (2 * LID_FIT_CLEARANCE + LID_MAGNETIC_EXTRA_CLEARANCE + LID_MATE_CLEARANCE_MAX_MM);
 
 /**
  * Anchor Z in lid-local coords — where the lid's mating cavity opens up to

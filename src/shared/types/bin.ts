@@ -208,6 +208,7 @@ export {
   trayBottomSkirtDepth,
   LID_MAGNETIC_EXTRA_CLEARANCE,
   LID_SNAP_PLUG_CLEARANCE,
+  LID_MATE_CLEARANCE_MAX_MM,
   resolveLidMateRelief,
   resolveLidPlateThickness,
   resolveLidTrayBreakdown,

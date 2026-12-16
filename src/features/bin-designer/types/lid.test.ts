@@ -80,7 +80,7 @@ describe('a lid under a short height unit', () => {
 
   it('adds depth only where the unit and the extra height give too little', () => {
     expect(builtExtraHeightMm(lidded(7))).toBe(0);
-    expect(builtExtraHeightMm(lidded(6))).toBe(0);
+    expect(builtExtraHeightMm(lidded(6.5))).toBe(0);
     expect(builtExtraHeightMm(lidded(3, { extraHeightMm: 10 }))).toBe(10);
     expect(3 + builtExtraHeightMm(lidded(3, { extraHeightMm: 1 }))).toBeCloseTo(
       4 + builtExtraHeightMm(lidded(4)),

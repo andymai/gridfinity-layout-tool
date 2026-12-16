@@ -6,11 +6,11 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
-import { lidZOffset, worstSeatInterference } from './__kernel-tests__/lidSeating';
+import { lidSeatedZOffset, lidZOffset, worstSeatInterference } from './__kernel-tests__/lidSeating';
 import { assertWatertight, boundingBox, meshVolume } from './__kernel-tests__/meshAssertions';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
-import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import { DEFAULT_TRAY_BOTTOM, LID_MATE_CLEARANCE_MAX_MM } from '@/shared/types/bin';
 import type { BinParams, LidAttachment, TrayAttachment } from '@/shared/types/bin';
 
 beforeAll(async () => {
@@ -61,6 +61,20 @@ describe.each<LidAttachment>(['friction', 'clickRails', 'magnetic', 'hinge'])(
       120_000
     );
   }
+);
+
+it.each([...LOW_UNITS, 6])(
+  'a magnetic lid with the loosest fit settles down to its magnets under a %s mm unit',
+  async (heightUnitMm) => {
+    const params = liddedBin(heightUnitMm, 'magnetic');
+    const loose = {
+      ...params,
+      lid: { ...params.lid, mateClearanceMm: LID_MATE_CLEARANCE_MAX_MM },
+    };
+    const { bin, lid } = await matedPair(loose);
+    expect(worstSeatInterference(bin, lid, lidSeatedZOffset(loose)).mm).toBeLessThan(0.05);
+  },
+  120_000
 );
 
 describe.each([
