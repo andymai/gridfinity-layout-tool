@@ -1,5 +1,5 @@
 import type { BinParams } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
 import { autoArrangeCutouts, type ArrangedPlacement } from './autoArrange';
 import { computeGrowToFit } from './growBinToFit';

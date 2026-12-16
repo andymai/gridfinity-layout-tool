@@ -1,6 +1,6 @@
 import { GRIDFINITY_SPEC as G } from '../../src/shared/printSettings/gridfinityGeometry';
 import { DEFAULT_BIN_PARAMS } from '../../src/shared/constants/bin';
-import { binDimensions } from '../../src/shared/types/bin';
+import { binDimensions } from '../../src/shared/utils/binDimensions';
 import { binInteriorDimensions } from '../../src/features/bin-designer/utils/interiorDimensions';
 import { Sheet } from './sheet';
 import type { Pt } from './sheet';

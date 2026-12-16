@@ -20,7 +20,7 @@ import {
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { Cutout } from '@/features/bin-designer/types';
 import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';

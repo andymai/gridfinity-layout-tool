@@ -228,7 +228,7 @@ const DESIGNS = [
 const POCKETS = [
   'src/agent/reader/cutouts.ts',
   'src/features/bin-designer/domain.ts',
-  'src/features/bin-designer/utils/binDimensions.ts',
+  'src/shared/utils/binDimensions.ts',
   'src/shared/utils/cellMask.ts',
 ];
 const SETTINGS = [

@@ -2,7 +2,7 @@ import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import { spanningTabEligible } from '@/shared/types/bin';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
 import type { BinParams } from '../types';
-import { cutoutInterior } from './binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { getCompartmentReadingOrder } from './compartments';
 
 /**

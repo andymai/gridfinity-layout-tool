@@ -13,7 +13,7 @@
 
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import {
   isSlideLid,
   LID_FIT_CLEARANCE,
@@ -22,7 +22,7 @@ import {
 } from '@/features/bin-designer/types/lid';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
-import { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { LidRailSide } from '@/features/bin-designer/types/lid';
 

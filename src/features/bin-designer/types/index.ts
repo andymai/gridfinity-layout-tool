@@ -133,6 +133,7 @@ export {
   DEFAULT_LID_HINGE_CONFIG,
   isHingeLid,
   resolveLidHinge,
+  resolveLidSlide,
   isDefaultLidHinge,
   hingeOppositeSide,
   LID_FIT_CLEARANCE,

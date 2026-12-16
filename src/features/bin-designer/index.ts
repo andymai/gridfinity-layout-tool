@@ -96,7 +96,6 @@ export type { PlacedBuildProblem } from './utils/validation';
 // Exposed for shared/hooks/useLabelPlateCounts, which counts the plates that the
 // layout export makes.
 export { designLabelPlates } from './utils/placedLabelPlates';
-export { binDimensions } from './utils/binDimensions';
 
 // Exposed for `shared/sync/` to wire into the sync engine without reaching
 // into the feature's internal path.

@@ -22,7 +22,9 @@ import type { OpenSideChannel } from '@/shared/utils/cutoutOpenSides';
 import type { CrossSection, Manifold, ManifoldToplevel, Vec2, Vec3 } from 'manifold-3d';
 import type { BinParams, Cutout, CutoutEntryProfile } from '@/shared/types/bin';
 import { cutoutEntryProfile, entryEdgeStations } from '@/shared/utils/cutoutFit';
-import { isSlideLid, shouldGenerateLid, slideLidPlanForParams } from '@/shared/types/bin';
+import { isSlideLid } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
 import {
   DILATION_DIRECTIONS,

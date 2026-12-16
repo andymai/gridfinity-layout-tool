@@ -19,7 +19,7 @@ import { getLastSolid } from './shapeCache';
 import { exportDividerPiecesSeparately } from './dividerExport';
 import { buildUniqueDividerPieces } from './dividerBuilder';
 import { exportLidPieces } from './lidOrchestrator';
-import { slideLidPlanForParams } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { buildAssembledFeetSolids, exportDetachableFeet } from './detachableFeetOrchestrator';
 import {
   buildSeatedSlideTray,
@@ -31,7 +31,8 @@ import { knifeRestMatedOffset, planKnifeRest } from '@/shared/utils/knifeRestPla
 import { buildLid, buildStackPlate } from './lidBuilder';
 import { lidAnchorZ } from './lidConstants';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/shared/types/bin';
-import { hasDetachableFeet, shouldGenerateLid } from '@/shared/types/bin';
+import { hasDetachableFeet } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { buildPlacedSlantSupport, exportSlantSupport } from './slantSupportBuilder';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 

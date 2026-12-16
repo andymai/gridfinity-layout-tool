@@ -4,10 +4,10 @@ import type { ExportFormat, GenerationBridge } from '@/shared/generation/bridge'
 import { hasDetachableFeet } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '../constants/defaults';
 import type { SplitExportParts } from './binDownloadHelpers';
-import { shouldGenerateLid } from './lidCompatibility';
 
 /** Printable companion parts (lid, dividers, feet, handle rest) a bin design ships beyond its body. */
 export function binCompanions(params: BinParams): string[] {

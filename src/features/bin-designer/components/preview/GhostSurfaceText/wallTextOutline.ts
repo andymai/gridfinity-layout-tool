@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import type { BinParams, WallTextFace, WallTextSide } from '@/shared/types/bin';
-import { baseFloorZ, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ, cutoutInterior } from '@/shared/utils/binDimensions';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import { computeWallTextLayouts, wallTextReadingSign } from '@/shared/utils/wallTextPlan';
 import type { TypeMeasurer } from '@/shared/utils/typePlan';

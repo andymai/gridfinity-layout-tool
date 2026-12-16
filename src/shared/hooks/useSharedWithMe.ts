@@ -5,7 +5,6 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { computePreview } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -13,6 +12,7 @@ import { useToastStore } from '@/core/store/toast';
 import type { SharedWithMeEntry } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { fetchShare } from '@/core/api/share';
+import { computePreview } from '@/core/storage';
 import { isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';

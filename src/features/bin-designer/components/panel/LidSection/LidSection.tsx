@@ -35,7 +35,7 @@ import {
   LID_ISSUES_WITHOUT_DETAIL,
   type LidCompatibilityId,
   type LidCompatibilityIssue,
-} from '@/features/bin-designer/utils/lidCompatibility';
+} from '@/shared/utils/lidCompatibility';
 import { LID_RAIL_SIDES, LID_ATTACHMENTS } from '@/features/bin-designer/types';
 import type { useTranslation } from '@/i18n';
 import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';

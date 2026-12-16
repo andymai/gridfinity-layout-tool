@@ -2,7 +2,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { isOk } from '@/core/result';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
-import { shouldGenerateLid, slideLidPlanForParams, type BinParams } from '@/shared/types/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { runExportIntegrity } from './__kernel-tests__/exportIntegrityRunner';
 import { buildParams } from './__kernel-tests__/scenarioTypes';

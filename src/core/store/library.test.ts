@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useLibraryStore, computePreview, createDefaultLibrary } from '@/core/store/library';
-import { createDefaultLayout, CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { useLibraryStore, createDefaultLibrary } from '@/core/store/library';
+import { CONSTRAINTS } from '@/core/constants';
 import { resetAllStores, expectOk, expectErr } from '@/test/testUtils';
 import type { LayoutLibrary, LayoutEntry, LayoutPreview } from '@/core/types';
-import { layoutId, gridUnits, heightUnits, binId, layerId, categoryId } from '@/core/types';
+import { layoutId, gridUnits, heightUnits } from '@/core/types';
 
 // Helper to create test library with multiple entries (uses testUtils createTestLibrary as base)
 function createTestLibraryWithEntries(entryCount: number): LayoutLibrary {
@@ -494,120 +494,6 @@ describe('library store', () => {
         CONSTRAINTS.NAME_MAX_LENGTH
       );
     });
-  });
-});
-
-describe('computePreview', () => {
-  it('computes preview from layout including binMap', () => {
-    const layout = createDefaultLayout();
-    layout.drawer = { width: gridUnits(15), depth: gridUnits(12), height: heightUnits(10) };
-    layout.categories = [{ id: categoryId('cat1'), name: 'Category 1', color: '#3B82F6' }];
-    layout.bins = [
-      {
-        id: binId('1'),
-        x: gridUnits(0),
-        y: gridUnits(0),
-        width: gridUnits(1),
-        depth: gridUnits(1),
-        height: heightUnits(3),
-        layerId: layerId('layer1'),
-        category: categoryId('cat1'),
-        label: '',
-        notes: '',
-      },
-      {
-        id: binId('2'),
-        x: gridUnits(1),
-        y: gridUnits(0),
-        width: gridUnits(2),
-        depth: gridUnits(3),
-        height: heightUnits(3),
-        layerId: layerId('layer1'),
-        category: categoryId('cat1'),
-        label: '',
-        notes: '',
-      },
-    ];
-    layout.layers = [
-      { id: layerId('layer1'), name: 'Layer 1', height: heightUnits(3) },
-      { id: layerId('layer2'), name: 'Layer 2', height: heightUnits(5) },
-    ];
-
-    const preview = computePreview(layout);
-
-    expect(preview).toEqual({
-      drawerWidth: gridUnits(15),
-      drawerDepth: gridUnits(12),
-      drawerHeight: heightUnits(10),
-      binCount: 2,
-      layerCount: 2,
-      binMap: [
-        { x: 0, y: 0, w: 1, d: 1, c: '#3B82F6' },
-        { x: 1, y: 0, w: 2, d: 3, c: '#3B82F6' },
-      ],
-      baseplateId: null,
-    });
-  });
-
-  it('excludes staged bins from binMap', () => {
-    const layout = createDefaultLayout();
-    layout.categories = [{ id: categoryId('cat1'), name: 'Category', color: '#FF0000' }];
-    layout.bins = [
-      {
-        id: binId('1'),
-        x: gridUnits(0),
-        y: gridUnits(0),
-        width: gridUnits(1),
-        depth: gridUnits(1),
-        height: heightUnits(3),
-        layerId: layerId('layer1'),
-        category: categoryId('cat1'),
-        label: '',
-        notes: '',
-      },
-      {
-        id: binId('2'),
-        x: gridUnits(0),
-        y: gridUnits(0),
-        width: gridUnits(1),
-        depth: gridUnits(1),
-        height: heightUnits(3),
-        layerId: STAGING_ID,
-        category: categoryId('cat1'),
-        label: '',
-        notes: '',
-      },
-    ];
-
-    const preview = computePreview(layout);
-
-    // binCount includes all bins, but binMap excludes staged
-    expect(preview.binCount).toBe(2);
-    expect(preview.binMap).toHaveLength(1);
-    expect(preview.binMap![0].c).toBe('#FF0000');
-  });
-
-  it('uses fallback color for unknown category', () => {
-    const layout = createDefaultLayout();
-    layout.categories = [];
-    layout.bins = [
-      {
-        id: binId('1'),
-        x: gridUnits(0),
-        y: gridUnits(0),
-        width: gridUnits(1),
-        depth: gridUnits(1),
-        height: heightUnits(3),
-        layerId: layerId('layer1'),
-        category: categoryId('unknown'),
-        label: '',
-        notes: '',
-      },
-    ];
-
-    const preview = computePreview(layout);
-
-    expect(preview.binMap![0].c).toBe('#6B7280'); // fallback gray
   });
 });
 

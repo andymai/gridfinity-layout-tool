@@ -14,7 +14,7 @@
 import type { BinParams, LabelTabFit } from '@/shared/types/bin';
 import { spanningTabEligible } from '@/shared/types/bin';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from './binDimensions';
 import { isPartialMask } from './cellMask';
 import { labelTabsSpanRows } from './labelSocketPlan';
 import { isSlottedBody } from './slotFreeWalls';

@@ -9,13 +9,8 @@
  * apart, so they all read this plan instead.
  */
 
-import type {
-  BinParams,
-  LabelTabAlignment,
-  LabelTabFit,
-  LidCompatibilitySide,
-  TabAnchorSide,
-} from '@/shared/types/bin';
+import type { BinParams, LabelTabAlignment, LabelTabFit, TabAnchorSide } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import {
   compartmentTabEligible,
   compartmentTabXSpan,

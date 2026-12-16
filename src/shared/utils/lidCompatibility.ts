@@ -22,23 +22,34 @@
  * enough to evaluate on every params change.
  */
 
-import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
+import {
+  GRIDFINITY_SPEC as GRIDFINITY,
+  socketHeightMm,
+} from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
 import { hasAnyPatternedWall } from '@/shared/utils/wallPatternSides';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { dividerRailBlocks, dividerRailSides } from '@/shared/utils/dividerRailPlan';
 import { unlippedSides, lipGaps, lipGapSides, polygonLipGaps } from '@/shared/utils/lipGapPlan';
-// No import cycle: `planHingeLid` is a leaf — it never calls
-// `shouldGenerateLid` or back into this module.
+// `planHingeLid` must not call `shouldGenerateLid` or anything else here: that
+// recurses.
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
-// Re-exported for callers that already reach for this module's lid policy;
-// defined in `lidInteriorRelief` because the divider planner and the label
-// shelf datum both need it and both are reached from here.
-export { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
 import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
-import { isSocketlessBase } from '@/features/bin-designer/types/base';
+import {
+  isSocketlessBase,
+  isUndersideRelief,
+  hasLidGrip,
+  isHingeLid,
+  LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
+  LID_MAGNET_LIP_CLEARANCE,
+  isSlideLid,
+  resolveLidCavityExtraMm,
+  resolveLidSlide,
+  getCompartmentBounds,
+  straightWallShifts,
+} from '@/shared/types/bin';
+import type { BinParams, ScoopSide } from '@/shared/types/bin';
 import {
   calculateDividerPieceHeight,
   dividerGrooveDepth,
@@ -52,20 +63,8 @@ import {
   resolveScoopSides,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
-import type { BinParams, ScoopSide } from '../types';
-import { isUndersideRelief } from '../types/base';
-import {
-  hasLidGrip,
-  isHingeLid,
-  LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
-  LID_MAGNET_LIP_CLEARANCE,
-  isSlideLid,
-  resolveLidCavityExtraMm,
-  resolveLidSlide,
-} from '../types/lid';
 import { SLIDE_CATCH_MIN_DEPTH_MM, SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
-import { getCompartmentBounds, straightWallShifts } from './compartments';
 import { binDimensions } from './binDimensions';
 
 /** Wall side affected by a per-side issue (e.g. wall cutouts). */

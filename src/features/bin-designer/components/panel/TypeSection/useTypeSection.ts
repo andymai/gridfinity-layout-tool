@@ -18,7 +18,7 @@ import { sizeStepFits, sizeStepSizes } from '@/shared/utils/sizeStep';
 import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/utils/typePlan';
 import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   matchTextPreset,

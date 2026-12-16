@@ -13,7 +13,8 @@
  */
 
 import type { BinParams, TextMode, TextQuarterTurn } from '@/shared/types/bin';
-import { resolveFloorTextStyle, shouldGenerateLid } from '@/shared/types/bin';
+import { resolveFloorTextStyle } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
 import { planTypeBlock, type TypeBlockPlan } from '@/shared/utils/typePlan';

@@ -43,7 +43,7 @@ import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-desi
 import type { PrintEstimate } from '@/features/bin-designer/utils/printEstimates';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { binCompanions } from '@/features/bin-designer/utils/binParts';
-import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
 import {
   buildBinDownloadPayload,

@@ -44,14 +44,6 @@ vi.mock('@/core/store/library', () => ({
   },
 }));
 
-vi.mock('@/core/cqrs/undo/historyStore', () => ({
-  useHistoryStore: {
-    getState: () => ({
-      push: vi.fn(),
-    }),
-  },
-}));
-
 describe('CommandBus', () => {
   let eventBus: ReturnType<typeof createEventBus>;
   let commandBus: ReturnType<typeof createCommandBus>;

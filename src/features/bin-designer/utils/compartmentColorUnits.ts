@@ -21,7 +21,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 import { DEFAULT_COMPARTMENT_COLOR_SCOPE } from '../types/compartments';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
