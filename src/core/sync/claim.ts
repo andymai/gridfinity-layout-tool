@@ -1,3 +1,4 @@
+import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
 import { PAYLOAD_KEY } from './payloadKey';
 import { apiFetch } from './apiFetch';
 import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
@@ -199,6 +200,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       // the only step that gates cross-account leakage.
       await guard.write(() => outboxClearAll());
       await guard.write(() => wipeLocal(ctx.adapters, local));
+      await guard.write(() => clearEventLogBestEffort());
       guard.check();
       persistLastSignedInUserId(ctx.userId);
       useSyncStatusStore.getState().succeed();

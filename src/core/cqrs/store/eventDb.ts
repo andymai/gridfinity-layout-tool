@@ -3,7 +3,10 @@
  * clear a person's data reach it without the command pipeline.
  */
 
+import { createLogger } from '@/core/logger';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+
+const log = createLogger('EventDb');
 
 export const EVENTS_STORE = 'events';
 
@@ -21,6 +24,8 @@ export const eventDb = createDbAccessor({
 });
 
 let generation = 0;
+/** One object for both directions, because a channel does not hear itself. */
+let clearsChannel: BroadcastChannel | null = null;
 
 /**
  * Rises with each clear. An edit from an earlier generation must not be
@@ -30,11 +35,38 @@ export function eventLogGeneration(): number {
   return generation;
 }
 
+/** Hears of clears in other tabs, whose retries would fill the shared log again. */
+export function joinClearsChannel(): () => void {
+  try {
+    const channel = new BroadcastChannel('gridfinity-event-log-cleared');
+    channel.onmessage = () => {
+      generation += 1;
+    };
+    clearsChannel = channel;
+    return () => {
+      channel.close();
+      if (clearsChannel === channel) clearsChannel = null;
+    };
+  } catch {
+    return () => {};
+  }
+}
+
 /**
  * Empties the log, which holds every edit to every layout. The connection
  * stays open, so a delete of the database would wait for this tab to close.
  */
 export async function clearEventLog(): Promise<void> {
   generation += 1;
+  clearsChannel?.postMessage('cleared');
   await eventDb.run((db) => db.clear(EVENTS_STORE));
+}
+
+/** For a wipe with more to do: a log that stays must not stop the rest. */
+export async function clearEventLogBestEffort(): Promise<void> {
+  try {
+    await clearEventLog();
+  } catch (error: unknown) {
+    log.warn('The event log was not cleared', { error: String(error) });
+  }
 }

@@ -42,7 +42,7 @@ vi.mock('./session/sessionApi', () => ({
 }));
 
 vi.mock('@/core/cqrs/store/eventDb', () => ({
-  clearEventLog: () => clearEventLogMock(),
+  clearEventLogBestEffort: () => clearEventLogMock(),
 }));
 
 vi.mock('./outbox', () => ({
@@ -150,16 +150,19 @@ describe('runSignOut — wipe path', () => {
       expect(layouts.items.size).toBe(0);
     });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
-    expect(clearEventLogMock).toHaveBeenCalledTimes(1);
+    expect(clearEventLogMock).toHaveBeenCalled();
   });
 
-  it('signs out when the event log cannot be emptied', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    clearEventLogMock.mockRejectedValueOnce(new Error('no database'));
-    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
-    expect(result.status).toBe('wiped');
-    expect(onAnonymous).toHaveBeenCalled();
-    warn.mockRestore();
+  it('empties the event log again after an edit made while the server answers', async () => {
+    let logged = 1;
+    clearEventLogMock.mockImplementation(async () => {
+      logged = 0;
+    });
+    apiSignOutMock.mockImplementationOnce(async () => {
+      logged = 1;
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(logged).toBe(0);
   });
 
   it('returns "wiped" and clears local items, outbox, and lastSignedInUserId', async () => {

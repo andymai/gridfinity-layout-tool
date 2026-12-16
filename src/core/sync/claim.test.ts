@@ -7,6 +7,7 @@ import {
   type AccountMismatchPrompt,
   type ClaimResult,
 } from './claim';
+import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
 import type {
@@ -579,6 +580,15 @@ describe('runClaim — account-mismatch guard', () => {
     expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', { keepOpen: true });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+  });
+
+  it('discard also empties the log of edits', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+
+    await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
   });
 
   it('discard also clears the outbox so prior-user pushes do not drain under the new account', async () => {

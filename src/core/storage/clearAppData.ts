@@ -24,10 +24,7 @@ import {
   ASK_AI_SESSION_KEY_PREFIXES,
 } from './storageKeys';
 import { markAppDataCleared } from './dataCleared';
-import { clearEventLog } from '@/core/cqrs/store/eventDb';
-import { createLogger } from '@/core/logger';
-
-const log = createLogger('clearAppData');
+import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -88,11 +85,10 @@ export async function clearAllAppData(): Promise<void> {
     /* sessionStorage may be unavailable */
   }
 
-  await clearIndexedDB();
-  await clearEventLog().catch((error: unknown) => {
-    log.warn('The event log was not cleared', { error: String(error) });
-  });
+  // Only the last of these can fail, and the app reloads even then.
+  await clearEventLogBestEffort();
   // The baseplate export byte cache lives in its own database — drop it whole.
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
+  await clearIndexedDB();
 }

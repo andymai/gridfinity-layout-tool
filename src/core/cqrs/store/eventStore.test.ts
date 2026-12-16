@@ -9,7 +9,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { connectEventStoreToBus, eventStore } from './eventStore';
-import { clearEventLog } from './eventDb';
+import { clearEventLog, eventLogGeneration } from './eventDb';
 import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
 import { eventBus } from '../bus/eventBus';
 import type { DomainEvent } from '../events';
@@ -164,6 +164,34 @@ describe('an edit from before a wipe', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(getPendingRetryCount()).toBe(0);
+  });
+
+  it('is not written by a retry after a wipe in another tab', async () => {
+    vi.spyOn(eventStore, 'append').mockRejectedValueOnce(new Error('connection lost'));
+    const event = makeEvent('evt_other_tab');
+    eventBus.publish(event);
+    await vi.waitFor(() => expect(getPendingRetryCount()).toBe(1));
+
+    const generation = eventLogGeneration();
+    const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
+    otherTab.postMessage('cleared');
+    await vi.waitFor(() => expect(eventLogGeneration()).toBeGreaterThan(generation));
+    otherTab.close();
+    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
+    await _processRetries();
+
+    expect(getPendingRetryCount()).toBe(0);
+    expect(await eventStore.count(event.meta.aggregateId)).toBe(0);
+  });
+
+  it('is announced to the other tabs', async () => {
+    const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
+    const heard = new Promise((resolve) => {
+      otherTab.onmessage = resolve;
+    });
+    await clearEventLog();
+    await heard;
+    otherTab.close();
   });
 
   it('does not hold back the edits that follow', async () => {

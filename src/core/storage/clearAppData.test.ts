@@ -127,6 +127,15 @@ describe('clearAllAppData', () => {
       expect(await logged()).toBe(0);
     });
 
+    it('empties the log when the layout database fails', async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+      mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+
+      await expect(clearAllAppData()).rejects.toThrow('no database');
+
+      expect(await logged()).toBe(0);
+    });
+
     it('clears the rest when the log fails', async () => {
       const run = vi.spyOn(eventDb, 'run').mockRejectedValue(new Error('no database'));
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

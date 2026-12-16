@@ -11,7 +11,13 @@ import type { DomainEvent } from '../events';
 import type { CorrelationId } from '../types';
 import { eventBus } from '../bus/eventBus';
 import { migrateEvent } from '../versioning';
-import { EVENTS_STORE, clearEventLog, eventDb, eventLogGeneration } from './eventDb';
+import {
+  EVENTS_STORE,
+  clearEventLog,
+  eventDb,
+  eventLogGeneration,
+  joinClearsChannel,
+} from './eventDb';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
 import { createLogger } from '@/core/logger';
 
@@ -212,8 +218,9 @@ const log = createLogger('EventStore');
  */
 export function connectEventStoreToBus(): () => void {
   setRetryEventStore(eventStore);
+  const leaveClearsChannel = joinClearsChannel();
 
-  return eventBus.subscribeAll((event) => {
+  const unsubscribe = eventBus.subscribeAll((event) => {
     const generation = eventLogGeneration();
     void (async () => {
       try {
@@ -243,4 +250,8 @@ export function connectEventStoreToBus(): () => void {
       }
     })();
   });
+  return () => {
+    unsubscribe();
+    leaveClearsChannel();
+  };
 }
