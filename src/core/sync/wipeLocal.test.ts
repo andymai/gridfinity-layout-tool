@@ -169,12 +169,15 @@ describe('a wipe', () => {
     expect(done).toEqual(['design', 'cutout', 'files']);
   });
 
-  it('leaves the layouts and the open one with its entry when another kind fails', async () => {
+  it('leaves the layouts, the open one with its entry, and every file when a kind fails', async () => {
     const { activeLayoutId: id } = await startApp();
-    const designs = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
+    const removeUnusedFiles = vi.fn(() => Promise.resolve());
+    const wipe = () => Promise.reject(new Error('no database'));
+    const designs = { ...NOTHING, wipe, removeUnusedFiles };
     await expect(runWipe({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
       'no database'
     );
+    expect(removeUnusedFiles).not.toHaveBeenCalled();
     expect(isAppDataCleared()).toBe(false);
     expect(await getAllLayoutIds()).toHaveLength(1);
     expect(useLibraryStore.getState().library.entries.map((entry) => entry.id)).toEqual([id]);
@@ -237,6 +240,23 @@ describe('the start of the app', () => {
     expect(logged.wipe).not.toHaveBeenCalled();
     expect(restartApp).not.toHaveBeenCalled();
     expect(await getAllLayoutIds()).toHaveLength(1);
+  });
+
+  it('tries again for files that a wipe could not remove', async () => {
+    const removeUnusedFiles = vi.fn<() => Promise<void>>();
+    removeUnusedFiles.mockRejectedValue(new Error('no database'));
+    const designs = { ...NOTHING, removeUnusedFiles };
+    const withFiles = { ...adapters, designs } as unknown as SyncAdapters;
+    await wipeAndStartAgain(withFiles);
+    expect(pending()).not.toBeNull();
+    await expect(finishPendingWipe(withFiles)).rejects.toThrow('some files are left');
+    expect(restartApp).not.toHaveBeenCalled();
+
+    _resetAppDataCleared();
+    removeUnusedFiles.mockResolvedValue(undefined);
+    await finishPendingWipe(withFiles);
+    expect(restartApp).toHaveBeenCalledOnce();
+    expect(pending()).toBeNull();
   });
 
   it('leaves the wipe to another tab that clears', async () => {

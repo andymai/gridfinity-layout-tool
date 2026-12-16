@@ -186,6 +186,31 @@ describe('a clear in another tab', () => {
     sessionStorage.clear();
   });
 
+  it('tells an open page of the docs once, and leaves the chat that starts after it', async () => {
+    const dropChat = vi.fn();
+    const other = tab;
+    await loadTab();
+    stop = tab.followChatClears(dropChat);
+    sessionStorage.setItem('gridfinity-docs:ask-ai', '{}');
+    other.beginDataClear(false);
+    other.endDataClear(true);
+    sendStorageEvent();
+    expect(dropChat).not.toHaveBeenCalled();
+
+    other._resetAppDataCleared();
+    other.beginDataClear(true);
+    sendStorageEvent();
+    other.endDataClear(true);
+    sendStorageEvent();
+    expect(dropChat).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem('gridfinity-docs:ask-ai')).toBeNull();
+
+    sessionStorage.setItem('gridfinity-docs:ask-ai', '{"new":1}');
+    await loadTab();
+    expect(sessionStorage.getItem('gridfinity-docs:ask-ai')).toBe('{"new":1}');
+    sessionStorage.clear();
+  });
+
   it('leaves a chat that started on /docs after it', async () => {
     tab.beginDataClear(true);
     tab.endDataClear(true);

@@ -48,12 +48,18 @@ function signalAtStart(): ClearSignal | null {
  * import, because the chat stores read sessionStorage as they load.
  */
 function dropChatsClearedMeanwhile(): void {
-  const chats = own?.chats ?? '';
   try {
     const seen = sessionStorage.getItem(SEEN_CHATS_CLEAR_KEY);
-    // Without a note, the chat here is one from /docs, and can be newer.
-    if (seen !== null && seen !== chats) clearChatSession();
-    sessionStorage.setItem(SEEN_CHATS_CLEAR_KEY, chats);
+    if (seen !== null && seen !== (own?.chats ?? '')) clearChatSession();
+  } catch {
+    /* sessionStorage may be unavailable */
+  }
+  noteChatsClear();
+}
+
+function noteChatsClear(): void {
+  try {
+    sessionStorage.setItem(SEEN_CHATS_CLEAR_KEY, own?.chats ?? '');
   } catch {
     /* sessionStorage may be unavailable */
   }
@@ -185,6 +191,27 @@ export function clearChatSession(): void {
 export function restartApp(): void {
   leaving = true;
   window.location.replace('/');
+}
+
+/**
+ * For a page that shows a chat but none of the other data, so it need not start
+ * again. Returns a cleanup function.
+ */
+export function followChatClears(dropChat: () => void): () => void {
+  const follow = (): void => {
+    const signal = readSignal();
+    if ((signal?.chats ?? '') === (own?.chats ?? '')) return;
+    own = signal;
+    noteChatsClear();
+    clearChatSession();
+    dropChat();
+  };
+  window.addEventListener('storage', follow);
+  document.addEventListener('visibilitychange', follow);
+  return () => {
+    window.removeEventListener('storage', follow);
+    document.removeEventListener('visibilitychange', follow);
+  };
 }
 
 /** Makes this tab start again after a clear in another one. Returns a cleanup function. */

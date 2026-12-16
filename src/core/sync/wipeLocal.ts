@@ -1,10 +1,13 @@
+import { createLogger } from '@/core/logger';
 import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
 import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
 import { PENDING_WIPE_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { clearAll as clearOutbox } from './outbox';
-import type { SyncAdapters, SyncKind } from './adapters/types';
+import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
+
+const log = createLogger('Wipe');
 
 /** The stores that `clearStoredLayouts` empties hold these. */
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
@@ -46,6 +49,7 @@ export async function finishPendingWipe(adapters: SyncAdapters): Promise<void> {
   if (!isWipePending()) return;
   try {
     await runWipe(adapters);
+    if (isWipePending()) throw new Error('some files are left');
     restartApp();
   } catch (error: unknown) {
     // Another tab clears, and then starts this one again.
@@ -73,9 +77,27 @@ export function runWipe(adapters: SyncAdapters): Promise<void> {
       await clearOutbox();
       await wipeLocal(adapters);
       clearLastSignedInUserId();
-      withdrawWipe();
+      await removeFiles(adapters);
     })
   );
+}
+
+/**
+ * Once nothing else can fail: after a wipe that fails, the open design and the
+ * saves that waited still need their files. Files that stay are left to the
+ * next start, because this page no longer has a layout to go on with.
+ */
+async function removeFiles(adapters: SyncAdapters): Promise<void> {
+  try {
+    // Items of several kinds can share a file.
+    for (const adapter of Object.values(adapters) as SyncAdapter[]) {
+      await adapter.removeUnusedFiles?.();
+    }
+    withdrawWipe();
+  } catch (error: unknown) {
+    log.warn('A wipe left files', { error: String(error) });
+    noteWipe();
+  }
 }
 
 /** Removes a person's items, and what is stored for them alone. */
@@ -92,8 +114,6 @@ async function wipeLocal(adapters: SyncAdapters): Promise<void> {
       await adapter.applyRemoteDelete(item.id);
     }
   }
-  // Items of several kinds can share a file.
-  for (const kind of kinds) await adapters[kind].removeUnusedFiles?.();
   // Last and all at once: a wipe that fails leaves this tab in use, and edits to
   // an open layout that storage has no entry for are not saved.
   await clearStoredLayouts();
