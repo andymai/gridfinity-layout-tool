@@ -219,9 +219,9 @@ describe('runCheckLayout', () => {
         'The server makes no print file for the bins of "Long": compartments: '
       );
       // Both ways round, with the pitch of the layout and not of the turned design.
-      const neither = await withFile({ ...layout, gridUnitMm: 10 }, 'stl');
+      const neither = await withFile({ ...layout, gridUnitMm: 8, gridUnitMmY: 7 }, 'stl');
       expect(neither.content).toContain(
-        'the bins of "Long": compartments: At the layout\'s grid unit of 10 × 8 mm, the compartments are too small.'
+        'the bins of "Long": compartments: At the layout\'s grid unit of 8 × 7 mm, the compartments are too small.'
       );
     });
 
