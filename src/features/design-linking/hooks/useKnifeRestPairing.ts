@@ -16,9 +16,14 @@ import { batch } from '@/core/cqrs';
 import { isOk } from '@/core/result';
 import { useMutations } from '@/shared/contexts';
 import { STAGING_ID } from '@/core/constants';
-import { gridUnits, heightUnits, type Bin, type GridUnits } from '@/core/types';
+import { gridUnits, heightUnits, type Bin, type DesignId, type GridUnits } from '@/core/types';
 import { pairPartner } from '@/shared/utils/binPairs';
-import { useCustomBins, type CustomBinRef } from '@/features/bin-designer';
+import {
+  loadRegistry,
+  subscribeToRegistry,
+  useCustomBins,
+  type CustomBinRef,
+} from '@/features/bin-designer';
 import { generateUUID } from '@/shared/utils/uuid';
 
 type RestMeta = NonNullable<CustomBinRef['knifeRest']>;
@@ -51,10 +56,26 @@ function restPosition(
 
 // Outside the component, as the undo history also outlives a visit to the
 // designer. A copy of a layout keeps its bin ids, so each key names the layout.
-// A rest that the design gains or loses later is a new change, so each set
-// forgets its key when the design's rest goes the other way.
-const attempted = new Set<string>();
-const removed = new Set<string>();
+const settled = new Map<DesignId, Set<string>>();
+
+function settle(design: DesignId, key: string): boolean {
+  const keys = settled.get(design) ?? new Set();
+  if (keys.has(key)) return false;
+  settled.set(design, keys.add(key));
+  return true;
+}
+
+let withRest: ReadonlySet<DesignId> = new Set();
+let watching = false;
+
+/** A rest that a design gains or loses is a new change, whatever the user undid before. */
+function noteRests(registry: readonly CustomBinRef[]): void {
+  const before = withRest;
+  withRest = new Set(registry.flatMap((ref) => (ref.knifeRest === undefined ? [] : [ref.id])));
+  for (const design of settled.keys()) {
+    if (before.has(design) !== withRest.has(design)) settled.delete(design);
+  }
+}
 
 export function useKnifeRestPairing(): void {
   const registry = useCustomBins();
@@ -62,20 +83,25 @@ export function useKnifeRestPairing(): void {
   const { addBin, updateBin, deleteBin } = useMutations();
 
   useEffect(() => {
+    // For the whole session, as one visit to the designer can take a rest away
+    // and bring it back. The call catches a save from another tab, which does
+    // not reach the subscribers.
+    if (!watching) subscribeToRegistry(() => noteRests(loadRegistry()));
+    watching = true;
+    noteRests(registry);
+
     const { layout, activeLayoutId } = useLayoutStore.getState();
     const byDesign = new Map(registry.map((ref) => [ref.id, ref]));
 
     for (const bin of layout.bins) {
       if (bin.linkedDesignId === undefined) continue;
       const meta = byDesign.get(bin.linkedDesignId)?.knifeRest;
-      const key = `${activeLayoutId ?? ''}:${bin.id}:${bin.linkedDesignId}`;
+      const key = `${activeLayoutId ?? ''}:${bin.id}`;
 
       if (bin.pairRole === 'rest') {
-        if (meta !== undefined) removed.delete(key);
         // A rest whose design no longer has a companion is stale geometry.
         const isStale = meta === undefined && byDesign.has(bin.linkedDesignId);
-        if (!isStale || removed.has(key)) continue;
-        removed.add(key);
+        if (!isStale || !settle(bin.linkedDesignId, key)) continue;
         const block = pairPartner(bin, layout.bins);
         batch(() => {
           deleteBin(bin.id);
@@ -84,13 +110,8 @@ export function useKnifeRestPairing(): void {
         continue;
       }
 
-      if (meta === undefined) {
-        if (byDesign.has(bin.linkedDesignId)) attempted.delete(key);
-        continue;
-      }
-      if (bin.pairId !== undefined) continue;
-      if (attempted.has(key)) continue;
-      attempted.add(key);
+      if (meta === undefined || bin.pairId !== undefined) continue;
+      if (!settle(bin.linkedDesignId, key)) continue;
 
       const rest = restFootprint(meta);
       const gapU = Math.max(0, Math.round((meta.gapMm / layout.gridUnitMm) * 2) / 2);

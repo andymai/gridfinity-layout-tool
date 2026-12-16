@@ -167,6 +167,52 @@ describe('useKnifeRestPairing', () => {
     expect(bins().map((bin) => bin.pairRole)).toEqual(['block', 'rest']);
   });
 
+  it('takes a rest that goes and comes back in one visit to the designer as new', () => {
+    const creation = mountPairing();
+    act(() => useHistoryStore.getState().undo());
+    creation.unmount();
+    act(() => saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined }));
+    act(() => saveBlock(KNIFE_BLOCK));
+
+    mountPairing();
+    expect(bins()).toHaveLength(2);
+  });
+
+  it('takes a rest that comes and goes in one visit to the designer as new', () => {
+    const withoutRest = { ...KNIFE_BLOCK, knifeRest: undefined };
+    const removal = mountPairing();
+    act(() => saveBlock(withoutRest));
+    act(() => useHistoryStore.getState().undo());
+    expect(bins()).toHaveLength(2);
+    removal.unmount();
+    act(() => saveBlock(KNIFE_BLOCK));
+    act(() => saveBlock(withoutRest));
+
+    mountPairing();
+    expect(bins()).toHaveLength(1);
+  });
+
+  it('puts a rest back when another tab takes it away and brings it back', () => {
+    const REGISTRY = 'gridfinity-custom-bins-v1';
+    const withRest = localStorage.getItem(REGISTRY) ?? '';
+    saveBlock({ ...KNIFE_BLOCK, knifeRest: undefined });
+    const withoutRest = localStorage.getItem(REGISTRY) ?? '';
+    saveBlock(KNIFE_BLOCK);
+    const saveInOtherTab = (registry: string): void => {
+      localStorage.setItem(REGISTRY, registry);
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: REGISTRY }));
+      });
+    };
+
+    mountPairing();
+    expect(bins()).toHaveLength(2);
+    saveInOtherTab(withoutRest);
+    expect(bins()).toHaveLength(1);
+    saveInOtherTab(withRest);
+    expect(bins()).toHaveLength(2);
+  });
+
   it('cleans up each copy of a layout, whose bins keep their ids', () => {
     mountPairing();
     const paired = structuredClone(bins());
