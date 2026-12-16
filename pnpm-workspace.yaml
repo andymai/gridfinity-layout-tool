@@ -167,10 +167,10 @@ overrides:
   # Lower-bounded because tar 6.x is very common transitively and an unbounded
   # `<8.0.2` would force any that appeared onto 8.x, which is an ESM/API break.
   'tar@>=7.0.0 <8.0.2': '^8.0.5'
-  # GHSA-8g5g-mxqh-grgj is fixed at 6.4.5. Parent-scoped because a
-  # `vite@>=6.0.0 <6.4.5` selector also matches every plugin's vite peer range
-  # and rewrites it to ^6.4.5, under an app that runs vite 8.
-  '@playwright/experimental-ct-core>vite': '^6.4.5'
+  # GHSA-8g5g-mxqh-grgj is fixed at 6.4.5, and GHSA-p4f5-76q4-ffq7 at 6.4.6.
+  # Parent-scoped because a `vite@>=6.0.0 <6.4.6` selector also matches every
+  # plugin's vite peer range and rewrites it to ^6.4.6, under an app that runs vite 8.
+  '@playwright/experimental-ct-core>vite': '^6.4.6'
   '@vercel/python-analysis>smol-toml': '^1.6.1'
   esbuild: '0.28.1'
   # GHSA-vfj7-8cjw-p6xm (braces <= 3.0.3: unbounded recursion on nested
