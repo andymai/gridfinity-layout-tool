@@ -14,8 +14,6 @@ import { loadFont } from 'brepjs';
 import { isErr } from '@/core/result';
 import { TEXT_FONT_FILES } from '@/shared/fonts/fontFiles';
 
-export { TEXT_FONT_FILES };
-
 const FONT_DIR = resolve(import.meta.dirname, '..', 'shared', 'fonts', 'assets');
 
 /** Faces a design using the shipped defaults can reach. */
