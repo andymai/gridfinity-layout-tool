@@ -40,10 +40,10 @@ test.describe('Cutout editor — engraved labels', () => {
     await waitForGenerationComplete(page);
 
     // -- Switch interior to Custom Cutouts (solid mode) --
-    await page.getByRole('button', { name: /custom cutouts/i }).click();
+    await page.getByRole('radio', { name: /custom cutouts/i }).click();
 
     // -- Open the full-screen cutout editor ("Cut Editor" CTA) --
-    await page.getByRole('button', { name: /cut editor/i }).click();
+    await page.getByRole('button', { name: /cut editor draw/i }).click();
 
     // Dismiss the first-run quickstart overlay so it doesn't eat canvas clicks.
     const gotIt = page.getByRole('button', { name: /got it/i });
@@ -82,16 +82,7 @@ test.describe('Cutout editor — engraved labels', () => {
 
     const beforeLabel = await editorCanvas.screenshot();
 
-    // -- Expand the collapsed "Label" section in the inspector --
-    await page.getByRole('button', { name: 'Label', exact: true }).click();
-
-    // -- Enable engrave + type a short label. The Checkbox input is sr-only,
-    //    so click the visible label text (its wrapping <label> toggles it). --
-    const engraveLabelText = page.getByText('Engrave label', { exact: true });
-    await expect(engraveLabelText).toBeVisible({ timeout: 10_000 });
-    await engraveLabelText.click();
-
-    const labelInput = page.getByRole('textbox', { name: /engrave label/i });
+    const labelInput = page.getByRole('textbox', { name: 'Engrave label', exact: true });
     await labelInput.fill('M4');
     await labelInput.press('Enter');
     await waitForGenerationComplete(page);
