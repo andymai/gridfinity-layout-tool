@@ -1,7 +1,12 @@
 import { isErr } from '@/core/result';
 import { recordBuildDiagnosis } from '@/shared/generation/bridge';
 import type { BinParams } from '../types';
-import { buildCulprits, withCulpritOff, withEveryCulpritOff } from './buildFeatures';
+import {
+  buildCulprits,
+  holdsBlockedSlant,
+  withCulpritOff,
+  withEveryCulpritOff,
+} from './buildFeatures';
 import type { BuildCulprit } from './buildFeatures';
 import { buildDesignPreview } from './designPreviewBuild';
 import { validateParamsCompartments } from './validation';
@@ -53,14 +58,16 @@ export async function findBuildCause(
 
   const bare = await step(withEveryCulpritOff(params, culprits));
   if (bare === null) return null;
-  if (!bare.built) return found({ kind: 'base' });
+  // A single removal can bring back a blocked slant, and the store syncs then
+  // drop the stacking lip that the all-off build keeps.
+  if (!bare.built && !holdsBlockedSlant(params)) return found({ kind: 'base' });
 
   for (const culprit of culprits) {
     const tried = await step(withCulpritOff(params, culprit));
     if (tried === null) return null;
     if (tried.built) return found({ kind: 'culprit', culprit });
   }
-  return found({ kind: 'none' });
+  return found({ kind: bare.built ? 'none' : 'base' });
 }
 
 /** Rejects when the engine cannot start: that failure says nothing about the design. */

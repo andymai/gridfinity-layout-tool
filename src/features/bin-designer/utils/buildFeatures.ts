@@ -129,6 +129,10 @@ export function withCulpritOff(params: BinParams, culprit: BuildCulprit): BinPar
 
 const SLANT_OFF: BuildCulprit = { kind: 'feature', id: 'slant' };
 
+export function holdsBlockedSlant(params: BinParams): boolean {
+  return params.slant !== undefined && resolveSlant(params) === null;
+}
+
 export function withEveryCulpritOff(
   params: BinParams,
   culprits: readonly BuildCulprit[]

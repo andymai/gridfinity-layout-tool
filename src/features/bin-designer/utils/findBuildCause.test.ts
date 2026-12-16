@@ -72,6 +72,28 @@ describe('findBuildCause', () => {
     expect(search?.cause).toEqual({ kind: 'culprit', culprit: { kind: 'pocket', id: 'p1' } });
   });
 
+  describe('a stored slant that a slide blocks, over a stacking lip that breaks the build', () => {
+    const blocked: BinParams = {
+      ...params,
+      slide: { ...base.slide, enabled: true },
+      slant: { angleDeg: 10, side: 'front' },
+      base: { ...base.base, stackingLip: true },
+    };
+
+    it('tries each removal after the all-off build, which keeps the lip, fails', async () => {
+      const { tryBuild } = buildsUnless((p) => p.base.stackingLip);
+      const search = await findBuildCause(blocked, live(), noStep, tryBuild);
+      expect(search?.cause).toEqual({ kind: 'culprit', culprit: { kind: 'feature', id: 'slide' } });
+    });
+
+    it('still blames no feature when no removal builds either', async () => {
+      const { tryBuild, built } = buildsUnless(() => true);
+      const search = await findBuildCause(blocked, live(), noStep, tryBuild);
+      expect(search?.cause).toEqual({ kind: 'base' });
+      expect(built).toHaveLength(2 + 4);
+    });
+  });
+
   it('blames no feature when the bin fails with every feature off', async () => {
     const { tryBuild, built } = buildsUnless(() => true);
     const search = await findBuildCause(params, live(), noStep, tryBuild);
