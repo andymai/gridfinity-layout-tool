@@ -10,10 +10,6 @@
  * result means "nothing structural stops it", and a divider cleared entirely
  * by keep-outs still stays solid silently — the same convention every other
  * pattern feature follows.
- *
- * The band constants below mirror `wallPatterns.ts`; the module boundary
- * forbids importing them, so keep them in lockstep (same rule as
- * `printEstimates.ts`).
  */
 
 import type { BinParams } from '@/features/bin-designer/types';
@@ -33,20 +29,16 @@ import {
   resolveCrossDividerMode,
   tabEngagement,
 } from '@/shared/utils/slotMath';
+import {
+  BOTTOM_SOLID_SKIRT,
+  CUTOUT_BORDER_WIDTH,
+  TOP_KEEP_OUT,
+} from '@/shared/constants/wallBands';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import { wallPatternElementMetrics } from '@/shared/generation/wallPatternMetrics';
-
-/** Keep-out from the divider's top edge (mm) — mirrors `wallPatterns.ts`. */
-const TOP_KEEP_OUT = 1.5;
-
-/** Solid skirt above the interior floor (mm) — mirrors `wallPatterns.ts`. */
-const BOTTOM_SOLID_SKIRT = 1.5;
-
-/** Solid margin held at each divider junction (mm) — mirrors `wallPatterns.ts`. */
-const CUTOUT_BORDER_WIDTH = 1.5;
 
 export type DividerPatternFit =
   /** The option doesn't apply to this bin at all (no dividers, wrong style). */

@@ -15,6 +15,7 @@ import { dropCollapsedTriangles } from '@/features/generation/export/collapsedTr
 import { type GridPitch } from './gridPitch';
 import { toIndexedMeshData } from './utils/mesh';
 import { creaseEdges } from './utils';
+import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { hasMeshImprints, imprintPieceArrays } from './meshImprint';
 import { unwrapExportBlob } from './utils/exportUnwrap';
@@ -52,8 +53,6 @@ export interface SplitPreviewResult {
 
 /** Preview tessellation tolerance: tightened for smooth normals on curved surfaces */
 const PREVIEW_TOLERANCE = 0.1;
-
-const PREVIEW_ANGULAR_TOLERANCE = 10;
 
 /** Metadata for a single split piece within the grid */
 export interface SplitPieceInfo {
@@ -228,7 +227,7 @@ export function tessellatePiece(
     try {
       const shapeMesh = mesh(centeredPiece, {
         tolerance: PREVIEW_TOLERANCE,
-        angularTolerance: PREVIEW_ANGULAR_TOLERANCE,
+        angularTolerance: PREVIEW_ANGULAR_TOLERANCE_RAD,
       });
       // Build-time kernels (manifold draft) have no B-rep topology, so
       // `meshEdges()` returns the full triangle wireframe — every facet line,

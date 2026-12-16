@@ -39,7 +39,7 @@ import { creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { keepOuterShell } from './utils/outerShell';
 import { buildBaseplateSTL } from './baseplateSTL';
-import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
+import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 
 interface ResolvedFins {
   readonly count: number;
@@ -179,11 +179,14 @@ export function generateToolRack(
   checkCancelled(signal);
 
   const maxDimension = Math.max(envelope.width, envelope.depth) * envelope.gridUnitMm;
-  const tolerance = forExport ? 0.01 : Math.min(0.4, Math.max(0.15, maxDimension / 600));
-  const angularTolerance = forExport ? 5 : 12;
+  const { tolerance, angularToleranceRad } = computeTessellationTolerances(
+    forExport,
+    false,
+    maxDimension
+  );
 
   try {
-    const meshResult = mesh(rack, { tolerance, angularTolerance });
+    const meshResult = mesh(rack, { tolerance, angularTolerance: angularToleranceRad });
     const edgeVerts: ArrayLike<number> =
       getKernelCapabilities().tessellationModel === 'build-time'
         ? creaseEdges(meshResult)
