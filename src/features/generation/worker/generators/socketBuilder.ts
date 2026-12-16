@@ -28,11 +28,8 @@ import {
   SOCKET_HEIGHT,
   SOCKET_TAPER_WIDTH,
   footProfileFor,
-  MIN_PRINTABLE_TILE_MM,
-  frameCells,
-  type CellInfo,
 } from './generatorTypes';
-import { hasOverhang, overhangBaseSides, type ResolvedOverhang } from './overhang';
+import type { ResolvedOverhang } from './overhang';
 import {
   socketCacheKey,
   getSocketCache,
@@ -42,7 +39,8 @@ import {
 } from './shapeCache';
 import { buildCacheKey, quantize } from './cacheKeyUtils';
 import { resolvePitch, type GridUnitInput } from './gridPitch';
-import { socketHoleCutters, socketHoleSites } from './socketHoles';
+import { socketHoleCutters } from './socketHoles';
+import { socketHoleSites } from '@/shared/generation/socketHoleSites';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { PLAIN_MAGNET_HOLE, magnetHoleStyleKey } from '@/shared/generation/magnetHoleStyle';
 import type { MagnetAnchor } from '@/core/types';
@@ -53,7 +51,7 @@ import {
   DEFAULT_FRACTIONAL_EDGE,
   DEFAULT_SOCKET_CELL_PLAN,
   filledSocketCells,
-  socketWalkOptions,
+  overhangFootCells,
   type FractionalEdge,
   type SocketCellPlan,
 } from '@/shared/generation/socketCellPlan';
@@ -416,39 +414,6 @@ export function buildBaseSocket(
 
     return setSocketCache(key, result); // result NOT registered — survives scope
   });
-}
-
-/**
- * The foot cells under a bin's overhang: the "frame" around the nominal grid
- * (see {@link frameCells}), with strips narrower than the printable threshold
- * dropped. Under `halfSockets` the frame is cut at the same half-unit seams as
- * the main feet, and a strip wider than half a unit starts with a true half
- * cell, so each foot seats in a half-grid baseplate's margin pocket.
- *
- * Framed from the overhang at the *base* ({@link overhangBaseSides}), not the
- * rim: on a tapered wall the two differ by the flare, and feet laid out to the
- * rim would jut past the wall above them into open air.
- */
-export function overhangFootCells(
-  gridW: number,
-  gridD: number,
-  overhang: ResolvedOverhang,
-  gridUnitMm: GridUnitInput,
-  plan: SocketCellPlan,
-  fractionalEdge: FractionalEdge = DEFAULT_FRACTIONAL_EDGE
-): CellInfo[] {
-  if (!hasOverhang(overhang)) return [];
-  const walk = socketWalkOptions(gridUnitMm, plan, fractionalEdge);
-  return frameCells(
-    gridW,
-    gridD,
-    overhangBaseSides(overhang),
-    gridUnitMm,
-    MIN_PRINTABLE_TILE_MM,
-    plan.halfSockets,
-    false,
-    { ...walk, halfNominal: plan.halfSockets }
-  );
 }
 
 /**

@@ -1,0 +1,248 @@
+// @vitest-environment node
+import { beforeAll, describe, expect, it } from 'vitest';
+import { measureVolume, unwrap } from 'brepjs';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BaseConfig, BinParams, OverhangConfig } from '@/shared/types/bin';
+import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
+import { initBrepjs } from './__kernel-tests__/wasmInit';
+import { clearAllCaches, getLastSolid } from './shapeCache';
+import type * as BinExporterModule from './binExporter';
+import type * as FeetModule from './detachableFeetOrchestrator';
+
+let exportBin: typeof BinExporterModule.exportBin;
+let buildAssembledFeetSolids: typeof FeetModule.buildAssembledFeetSolids;
+
+beforeAll(async () => {
+  await initBrepjs();
+  exportBin = (await import('./binExporter')).exportBin;
+  buildAssembledFeetSolids = (await import('./detachableFeetOrchestrator'))
+    .buildAssembledFeetSolids;
+}, 30000);
+
+const MAX_RESIDUAL = 0.005;
+/** For a part that the estimate prices by a fitted or simplified term. */
+const MAX_SIMPLIFIED_RESIDUAL = 0.015;
+
+const P = DEFAULT_BIN_PARAMS;
+const SPREAD = { left: 21, right: 10, front: 5, back: 0, feet: false };
+const WITH_FEET = { ...SPREAD, feet: true };
+const TAPER = { enabled: true, profile: 'chamfer' as const, bandHeight: 12 };
+const L_SHAPE: BinParams['cellMask'] = {
+  cols: 4,
+  rows: 4,
+  cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0],
+};
+
+const on = (base: Partial<BaseConfig>, rest: Partial<BinParams> = {}): BinParams => ({
+  ...P,
+  width: 2,
+  depth: 2,
+  height: 4,
+  ...rest,
+  base: { ...P.base, ...base },
+});
+
+const grid = (
+  cols: number,
+  rows: number,
+  rest: Partial<BinParams['compartments']> = {}
+): Pick<BinParams, 'compartments'> => ({
+  compartments: {
+    cols,
+    rows,
+    thickness: 1.2,
+    cells: Array.from({ length: cols * rows }, (_, i) => i),
+    ...rest,
+  },
+});
+
+/** Every wall runs from the grid's footprint out to a rim `flare` wider, over the band's height. */
+const flared = (
+  flare: number,
+  band: Pick<NonNullable<OverhangConfig['taper']>, 'profile' | 'bandHeight'>
+): Partial<BinParams> => {
+  const sides = { left: flare, right: flare, front: flare, back: flare };
+  return { overhang: { ...sides, taper: { enabled: true, ...band, ...sides } } };
+};
+
+const leaning = (flare: number): Partial<BinParams> =>
+  flared(flare, { profile: 'draft', bandHeight: 200 });
+
+async function printedVolume(params: BinParams): Promise<number> {
+  clearAllCaches();
+  await exportBin(params, 'stl');
+  const body = getLastSolid();
+  if (!body) throw new Error('export left no solid');
+  const feet = buildAssembledFeetSolids(params) ?? [];
+  try {
+    return [body, ...feet].reduce((sum, solid) => sum + unwrap(measureVolume(solid)), 0);
+  } finally {
+    for (const foot of feet) foot.delete();
+  }
+}
+
+async function residual(params: BinParams): Promise<number> {
+  const actual = await printedVolume(params);
+  return Math.abs(estimatePrint(params).volumeMm3 - actual) / actual;
+}
+
+describe('print estimate against the exported solid', () => {
+  const underside = { lightweight: true, lightweightMode: 'underside' } as const;
+  const honeycomb = { enabled: true, pattern: 'honeycomb' } as const;
+  const magnets = { style: 'magnet' } as const;
+  const both = { style: 'magnet_and_screw' } as const;
+  const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -15, offsetEnd: 15 };
+  it.each<[string, BinParams]>([
+    ['a standard base', on({})],
+    ['half sockets', on({ halfSockets: true })],
+    ['half a foot at both ends', on({ footLatticeX: 'half' })],
+    ['a fractional size', on({}, { width: 1.5, depth: 0.5 })],
+    ['another pitch on each axis', on({}, { gridUnitMm: 30, gridUnitMmY: 55 })],
+    ['a low-profile base', on({ lowProfile: true })],
+    [
+      'feet smaller than their taper',
+      on({}, { width: 4, depth: 4, gridUnitMm: 8, gridUnitMmY: 8 }),
+    ],
+    ['a custom shape', on({}, { cellMask: L_SHAPE })],
+    ['a custom shape with a collar', on({}, { cellMask: L_SHAPE, extraWallHeightMm: 10 })],
+    ['a lightweight base', on({ lightweight: true })],
+    ['a lightweight base under a 0.6mm wall', on({ lightweight: true }, { wallThickness: 0.6 })],
+    ['a lightweight base on half sockets', on({ lightweight: true, halfSockets: true })],
+    ['a lightweight base under a custom shape', on({ lightweight: true }, { cellMask: L_SHAPE })],
+    ['a lightweight base under a solid bin', on({ lightweight: true, solid: true })],
+    ['an underside relief', on(underside)],
+    ['an underside relief on half sockets', on({ ...underside, halfSockets: true })],
+    [
+      'an underside relief in feet too small for its ribs',
+      on({ ...underside, halfSockets: true }, { gridUnitMm: 22, gridUnitMmY: 22 }),
+    ],
+    ['a spacer', on({ lightweight: true, spacer: true })],
+    ['dividers', on({}, grid(4, 4, { thickness: 3 }))],
+    ['dividers shorter than the bin', on({}, grid(2, 2, { dividerHeight: 10 }))],
+    ['dividers across lightweight feet', on({ lightweight: true }, grid(3, 3))],
+    [
+      'dividers across lightweight half feet',
+      on({ lightweight: true, halfSockets: true }, grid(3, 3)),
+    ],
+    ['magnet holes', on(magnets)],
+    ['magnet and screw holes', on(both)],
+    ['magnet holes in the corners', on({ ...magnets, cornerHolesOnly: true })],
+    ['magnet pads in a lightweight base', on({ ...magnets, lightweight: true })],
+    ['screw pads in a lightweight base', on({ style: 'screw', lightweight: true })],
+    ['pads in an underside relief', on({ ...both, ...underside })],
+    ['pads in half feet with a relief', on({ ...magnets, ...underside, halfSockets: true })],
+    ['pads under a solid bin', on({ ...magnets, lightweight: true, solid: true })],
+    ['a spacer of one unit', on({ spacer: true }, { height: 1 })],
+    [
+      'a spacer whose lip support starts in its floor',
+      on({ spacer: true }, { width: 1, depth: 1, height: 1, heightUnitMm: 8 }),
+    ],
+    ['a spacer lower than its floor', on({ spacer: true }, { height: 1, heightUnitMm: 6 })],
+    [
+      'a spacer lower than its floor without a lip',
+      on({ spacer: true, stackingLip: false }, { height: 1, heightUnitMm: 6 }),
+    ],
+    ['a wall lower than the floor', on({}, { height: 2, heightUnitMm: 3 })],
+    ['a base alone', on({ tile: true })],
+    ['a base alone without a lip', on({ tile: true, stackingLip: false })],
+    ['a base alone in a custom shape', on({ tile: true }, { cellMask: L_SHAPE })],
+    ['detachable feet', on({ feet: 'detachable' }, { width: 2, depth: 4 })],
+    ['detachable feet in one row', on({ feet: 'detachable' }, { width: 1, depth: 4 })],
+    ['low-profile detachable feet', on({ feet: 'detachable', lowProfile: true })],
+    ['a floor pattern', on({}, { floorPattern: honeycomb })],
+    ['an overhang', on({}, { overhang: SPREAD })],
+    ['an overhang on feet', on({}, { overhang: WITH_FEET })],
+    ['an overhang on half feet', on({ halfSockets: true }, { overhang: WITH_FEET })],
+    ['an overhang over a low-profile base', on({ lowProfile: true }, { overhang: WITH_FEET })],
+    ['an overhang beside low-profile feet', on({ lowProfile: true }, { overhang: SPREAD })],
+    [
+      'an overhang beside a low-profile base alone',
+      on({ lowProfile: true, tile: true }, { overhang: SPREAD }),
+    ],
+    [
+      'a tapered overhang',
+      on(
+        {},
+        { overhang: { ...SPREAD, taper: { ...TAPER, left: 21, right: 10, front: 5, back: 0 } } }
+      ),
+    ],
+    [
+      'a short taper band under a tall wall',
+      on(
+        { style: 'flat' },
+        { width: 1, depth: 1, height: 20, ...flared(21, { profile: 'chamfer', bandHeight: 2 }) }
+      ),
+    ],
+    [
+      'thin walls that curve out in a short band',
+      on(
+        { style: 'flat', stackingLip: false },
+        {
+          width: 1,
+          depth: 1,
+          height: 2,
+          wallThickness: 0.4,
+          ...flared(21, { profile: 'fillet', bandHeight: 2 }),
+        }
+      ),
+    ],
+    [
+      'a dense grid that the leaning walls cut into',
+      on({ style: 'flat' }, { width: 1, depth: 1, height: 10, ...leaning(21), ...grid(8, 8) }),
+    ],
+    [
+      'a spacer whose cups are smaller than their taper',
+      on({ spacer: true }, { width: 4, depth: 1, gridUnitMm: 8, wallThickness: 2.2 }),
+    ],
+    ['a tall bin with leaning walls', on({}, { width: 1, depth: 1, height: 10, ...leaning(21) })],
+    ['leaning walls under a collar', on({}, { height: 8, extraWallHeightMm: 10, ...leaning(15) })],
+    ['leaning walls around dividers', on({}, { height: 10, ...leaning(21), ...grid(3, 3) })],
+    ['an overhang over a base alone', on({ tile: true }, { overhang: WITH_FEET })],
+    [
+      'an overhang over a flat floor pattern',
+      on({ style: 'flat' }, { overhang: SPREAD, floorPattern: honeycomb }),
+    ],
+    [
+      'an overhang around scoops',
+      on({}, { overhang: SPREAD, scoop: { ...P.scoop, enabled: true } }),
+    ],
+    [
+      'an overhang around a label tab',
+      on({}, { overhang: SPREAD, label: { ...P.label, enabled: true } }),
+    ],
+    [
+      'a moved divider across lightweight feet',
+      on({ lightweight: true }, { depth: 1, ...grid(2, 1, { dividerOverrides: [moved] }) }),
+    ],
+    ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
+    ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
+  ])('prices %s', async (_name, params) => {
+    expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
+  });
+
+  it.each<[string, BinParams]>([
+    ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
+    [
+      'a solid bin with leaning walls under a collar',
+      on({ solid: true }, { style: 'solid', height: 6, extraWallHeightMm: 15, ...leaning(15) }),
+    ],
+    [
+      'an overhang around raised compartments',
+      on(
+        {},
+        {
+          overhang: SPREAD,
+          compartments: {
+            cols: 2,
+            rows: 2,
+            thickness: 1.2,
+            cells: [0, 1, 2, 3],
+            floorRaises: [8, 8, 8, 8],
+          },
+        }
+      ),
+    ],
+  ])('prices %s nearly', async (_name, params) => {
+    expect(await residual(params)).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
+  });
+});

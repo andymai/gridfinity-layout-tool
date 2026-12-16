@@ -8,6 +8,8 @@ exports[`floor patterns > custom-shape bin patterns only its filled feet 1`] = `
 
 exports[`floor patterns > flat base takes one interior-wide window 1`] = `5208`;
 
+exports[`floor patterns > flat custom shape keeps the walls of its notch whole 1`] = `9886`;
+
 exports[`floor patterns > floor and wall patterns compose 1`] = `9564`;
 
 exports[`floor patterns > fractional edge foot carries a narrower window 1`] = `5796`;

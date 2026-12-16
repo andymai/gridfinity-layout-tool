@@ -69,6 +69,15 @@ export function lipSupportDepthMm(wallThickness: number, wallUnderLipMm = Infini
 }
 
 /**
+ * Inset from the outer face of the angled support's 45° face at `depth` below
+ * the lip's base plane. The face passes through the throat's bottom corner,
+ * `LIP_TAPER_WIDTH` in and `LIP_SUPPORT_DROP` down.
+ */
+export function supportFootInset(depth: number): number {
+  return LIP_SUPPORT_DROP + LIP_TAPER_WIDTH - depth;
+}
+
+/**
  * Air left between a wall cutout's profile top and the highest material it
  * passes through.
  *
@@ -162,6 +171,12 @@ export function pocketProfileFor(plateProfileHeight: number): TaperProfile {
     [plateProfileHeight, PLATE_TAPER_WIDTH],
   ];
 }
+
+/**
+ * How far a low-profile body's underside is lifted around its feet, so that a
+ * standard baseplate's crests stay clear of it (mm).
+ */
+export const RIDGE_RELIEF_MM = CLEARANCE / 2 + (SOCKET_HEIGHT - PLATE_PROFILE_HEIGHT);
 
 export const FOOT_PROFILE: TaperProfile = footProfileFor(SOCKET_HEIGHT);
 export const POCKET_PROFILE: TaperProfile = pocketProfileFor(PLATE_PROFILE_HEIGHT);

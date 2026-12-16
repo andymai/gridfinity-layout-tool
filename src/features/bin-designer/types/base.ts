@@ -242,6 +242,12 @@ export const DEFAULT_LIGHTWEIGHT_MODE: LightweightMode = 'interior';
  */
 export const UNDERSIDE_RELIEF_BORDER_MM = 3;
 
+/** Cross-web thickness that limits each underside bridge to half a cell. */
+export const UNDERSIDE_SUPPORT_RIB_MM = 1.2;
+
+/** Solid margin around each attachment hole in a hollowed foot. */
+export const HOLE_PAD_MARGIN_MM = 1.2;
+
 /**
  * How a bin's Gridfinity feet are joined to it.
  *

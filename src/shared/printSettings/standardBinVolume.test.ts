@@ -3,9 +3,6 @@ import {
   estimateMeshFilament,
   estimateStandardBinVolume,
   estimateStandardBinFilament,
-  standardBinSolidComponents,
-  lowProfileBaseSaving,
-  type LowProfileRelief,
 } from '@/shared/printSettings/standardBinVolume';
 import { DEFAULT_PRINT_SETTINGS, PLA_DENSITY } from '@/shared/printSettings';
 
@@ -58,13 +55,6 @@ describe('standardBinVolume', () => {
         expect(volume).toBeLessThan(truth * 1.1);
       });
     }
-
-    it('saves least where the feet are already hollow', () => {
-      const saving = (relief: LowProfileRelief): number =>
-        lowProfileBaseSaving(2, 2, relief, false);
-      expect(saving('interior')).toBeLessThan(saving('underside'));
-      expect(saving('underside')).toBeLessThan(saving('solid'));
-    });
   });
 
   describe('estimateStandardBinVolume — OCCT ground-truth accuracy (±10%)', () => {
@@ -105,23 +95,12 @@ describe('standardBinVolume', () => {
       );
     });
 
-    it('standardBinSolidComponents: gridUnitMmY defaults to the X pitch (square)', () => {
-      const square = standardBinSolidComponents(2, 2, 3, 42, 7);
-      const explicit = standardBinSolidComponents(2, 2, 3, 42, 7, 42);
-      expect(explicit).toEqual(square);
-    });
-
-    it('standardBinSolidComponents: a shorter Y pitch reduces base + wall material', () => {
-      // A 42×22 non-square bin has less depth than a 42×42 one, so both the
-      // depth-scaled base (cell area) and perimeter walls shrink.
-      const square = standardBinSolidComponents(2, 2, 3, 42, 7);
-      const nonSquare = standardBinSolidComponents(2, 2, 3, 42, 7, 22);
-      expect(nonSquare.base).toBeLessThan(square.base);
-      expect(nonSquare.walls).toBeLessThan(square.walls);
-      // Non-square Y equals treating the whole bin as a smaller square only on
-      // the depth axis, so it must sit between a full 42 and a full 22 bin.
-      const smallSquare = standardBinSolidComponents(2, 2, 3, 22, 7);
-      expect(nonSquare.base).toBeGreaterThan(smallSquare.base);
+    it('takes the pitch of each axis from its own argument, Y from X when it is left out', () => {
+      const square = estimateStandardBinVolume(2, 2, 3, 42, 7);
+      const oblong = estimateStandardBinVolume(2, 2, 3, 42, 7, 22);
+      expect(estimateStandardBinVolume(2, 2, 3, 42, 7, 42)).toBe(square);
+      expect(oblong).toBeLessThan(square);
+      expect(oblong).toBeGreaterThan(estimateStandardBinVolume(2, 2, 3, 22, 7));
     });
 
     it('is independent of nozzle size (bin CAD geometry is fixed)', () => {
