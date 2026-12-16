@@ -13,6 +13,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import type { Coord } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useGridTemplate } from '@/shared/hooks';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { useGridCoords } from '../../../hooks/useGridCoords';
 import { usePlacementActions } from '../../../hooks/usePlacementActions';
@@ -122,6 +123,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
   const { activeLayerId, activeCategoryId } = useSelectionStore(
     useShallow((s) => ({ activeLayerId: s.activeLayerId, activeCategoryId: s.activeCategoryId }))
   );
+  const drawer = useShownDrawer();
   const { getGridCoords } = useGridCoords(gridRef);
   const actions = usePlacementActions();
   const dragging = useRef(false);
@@ -129,7 +131,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
   const [pointerOn, setPointerOn] = useState(false);
   const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
   const { gridTemplateColumns, gridTemplateRows } = useGridTemplate({
-    drawer: layout.drawer,
+    drawer,
     cellSize,
     cellSizeY,
     gap,
@@ -259,7 +261,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
         <GhostBin
           marker="data-placement-ghost"
           tone={linkBin ? 'proposed' : ready ? 'ready' : 'blocked'}
-          frame={{ drawer: layout.drawer, cellSize, cellSizeY, gap }}
+          frame={{ drawer, cellSize, cellSizeY, gap }}
           bin={{
             id: request.designId ?? 'placement',
             x: shown.x,

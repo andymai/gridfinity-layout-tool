@@ -111,6 +111,19 @@ describe('PlacementLayer', () => {
     expect(ghostEl(container)?.getAttribute('data-tone')).toBe('blocked');
   });
 
+  it('keeps the ghost on its cell while a drawer edge is dragged', () => {
+    const { container } = render(<Harness />);
+    const row = () => (ghostEl(container) as HTMLElement).style.gridRow;
+    expect(row()).toBe('3 / span 1');
+
+    act(() =>
+      useInteractionStore
+        .getState()
+        .setDrawerSizePreview({ width: gridUnits(5), depth: gridUnits(2) })
+    );
+    expect(row()).toBe('2 / span 1');
+  });
+
   it('moves the sent bin out of the stash on the first click, then adds linked copies', () => {
     const { container } = render(<Harness />);
     press(layer(container), { x: 2, y: 1 });

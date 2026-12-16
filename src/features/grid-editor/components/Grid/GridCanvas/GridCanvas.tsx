@@ -476,21 +476,21 @@ export function GridCanvas({
           />
         ))}
 
-        {renderSelectedBinAction && (
+        {renderSelectedBinAction && !resizingDrawer && (
           <SelectedBinAction cellSize={cellSize} gap={gap} render={renderSelectedBinAction} />
         )}
 
         {/* Brush footprint preview that follows the cursor in paint mode */}
         <BrushHoverGhost gridRef={gridRef} cellSize={cellSize} gap={gap} />
 
-        {hasProposal && (
+        {hasProposal && !resizingDrawer && (
           <Suspense fallback={null}>
             <ProposedBins cellSize={cellSize} gap={gap} />
           </Suspense>
         )}
       </div>
 
-      {hasProposedGrid && (
+      {hasProposedGrid && !resizingDrawer && (
         <Suspense fallback={null}>
           <ProposedGrid cellSize={cellSize} gap={gap} />
         </Suspense>

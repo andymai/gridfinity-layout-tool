@@ -116,6 +116,7 @@ export function Grid({
   const halfGridMode = useHalfGridModeStore((state) => state.halfGridMode);
 
   const drawer = useShownDrawer();
+  const resizingDrawer = useInteractionStore((state) => state.drawerSizePreview !== null);
   const { layers, bins, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
       layers: state.layout.layers,
@@ -436,7 +437,7 @@ export function Grid({
                       <LazyPlacementLayer gridRef={gridRef} cellSize={cellSize} gap={gap} />
                     </Suspense>
                   )}
-                  {isCollaborative && collabOverlay && (
+                  {isCollaborative && collabOverlay && !resizingDrawer && (
                     <Suspense fallback={null}>{collabOverlay}</Suspense>
                   )}
 
