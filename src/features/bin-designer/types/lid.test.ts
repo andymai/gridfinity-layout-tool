@@ -48,6 +48,8 @@ import {
   hasBinLipDip,
   lidGripModeAllowed,
   builtExtraHeightMm,
+  leastDepthAddedMm,
+  LID_MAGNET_DEPTH_MAX_MM,
   lidAnchorZ,
   lidRetentionInterfaceZ,
   lidWallBottomZ,
@@ -94,12 +96,23 @@ describe('a lid under a short height unit', () => {
 
   it('ends the magnet bosses on the skirt, not below it', () => {
     for (let unit = 3; unit <= 7; unit += 0.5) {
-      const extra = resolveLidCavityExtraMm(lidded(unit, { attachment: 'magnetic' }));
+      const p = lidded(unit, { attachment: 'magnetic' });
+      const extra = resolveLidCavityExtraMm(p);
       const { depth } = DEFAULT_LID_CONFIG.retentionMagnet;
-      expect(lidRetentionInterfaceZ(unit, extra, depth)).toBe(
+      expect(lidRetentionInterfaceZ(unit, extra, leastDepthAddedMm(p), depth)).toBe(
         lidWallBottomZ(unit, LID_FIT_CLEARANCE, extra)
       );
     }
+  });
+
+  it('keeps the magnet plane of a lid whose own extra height is deep enough', () => {
+    const p = lidded(3, { attachment: 'magnetic', extraHeightMm: 10 });
+    const extra = resolveLidCavityExtraMm(p);
+    const deep = LID_MAGNET_DEPTH_MAX_MM;
+    expect(lidRetentionInterfaceZ(3, extra, leastDepthAddedMm(p), deep)).toBeCloseTo(
+      -(LID_TOP_THICKNESS_BASE + deep + extra),
+      9
+    );
   });
 });
 

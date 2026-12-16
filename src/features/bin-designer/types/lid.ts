@@ -914,6 +914,11 @@ export function builtExtraHeightMm(params: HingeAxisSource): number {
   return Math.max(params.lid.extraHeightMm, LID_MIN_DEPTH_MM - params.heightUnitMm);
 }
 
+/** The part of {@link builtExtraHeightMm} (mm) that the design did not ask for. */
+export function leastDepthAddedMm(params: HingeAxisSource): number {
+  return builtExtraHeightMm(params) - params.lid.extraHeightMm;
+}
+
 /**
  * Total cavity depth (mm) added below the standard one-grid-unit lid — the
  * {@link builtExtraHeightMm} PLUS however much the floor plate grew past its 0.8mm
@@ -1762,10 +1767,11 @@ export const LID_CLICK_RAIL_BAND_BELOW_WALL_TOP =
 export function lidRetentionInterfaceZ(
   heightUnitMm: number,
   extraCavityMm: number,
+  leastDepthMm: number,
   magnetDepth: number
 ): number {
-  const addedMm = extraCavityMm - Math.max(0, LID_MIN_DEPTH_MM - heightUnitMm);
-  const pocketFitZ = -(LID_TOP_THICKNESS_BASE + magnetDepth) - Math.max(0, addedMm);
+  const pocketFitZ =
+    -(LID_TOP_THICKNESS_BASE + magnetDepth) - Math.max(0, extraCavityMm - leastDepthMm);
   const skirtBottomZ = lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, extraCavityMm);
   return Math.min(pocketFitZ, skirtBottomZ);
 }
@@ -1976,7 +1982,12 @@ export function lidFillBottomZ(params: LidGeometrySource): number | null {
   // and a lipless bin never reaches here.
   const edgeZ =
     params.lid.attachment === 'magnetic' && !isPartialMask(params.cellMask)
-      ? lidRetentionInterfaceZ(heightUnitMm, cavityExtra, params.lid.retentionMagnet.depth)
+      ? lidRetentionInterfaceZ(
+          heightUnitMm,
+          cavityExtra,
+          leastDepthAddedMm(params),
+          params.lid.retentionMagnet.depth
+        )
       : lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtra);
   return edgeZ + resolveLidMateRelief(params) * Math.SQRT2;
 }

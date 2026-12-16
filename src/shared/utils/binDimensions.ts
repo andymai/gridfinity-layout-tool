@@ -27,6 +27,7 @@ import {
   LID_FIT_CLEARANCE,
   resolveLidCavityExtraMm,
   trayBottomSkirtDepth,
+  leastDepthAddedMm,
   lidRetentionInterfaceZ,
 } from '@/shared/types/bin';
 import type { BaseConfig, BinParams, LidConfig, OverhangConfig } from '@/shared/types/bin';
@@ -117,7 +118,7 @@ function trayFloorZ(
   // to nothing the moment its owner chose a sliding lid for the TOP, moving
   // the floor of every ghost overlay and editor that reads this.
   // `trayBottomInputs` scopes it the same way on the worker side.
-  const cavityExtraMm = resolveLidCavityExtraMm({
+  const joint = {
     lid: {
       ...DEFAULT_LID_CONFIG,
       attachment: trayBottom.attachment,
@@ -126,7 +127,8 @@ function trayFloorZ(
     },
     base: { stackingLip: true, magnetDepth: 0 },
     heightUnitMm,
-  });
+  };
+  const cavityExtraMm = resolveLidCavityExtraMm(joint);
   const skirt = trayBottomSkirtDepth(
     heightUnitMm,
     LID_FIT_CLEARANCE,
@@ -137,7 +139,12 @@ function trayFloorZ(
   return trayBottom.floorAtBed && trayBottom.attachment === 'magnetic' && !isPartialMask(cellMask)
     ? Math.max(
         skirt,
-        -lidRetentionInterfaceZ(heightUnitMm, cavityExtraMm, trayBottom.retentionMagnet.depth)
+        -lidRetentionInterfaceZ(
+          heightUnitMm,
+          cavityExtraMm,
+          leastDepthAddedMm(joint),
+          trayBottom.retentionMagnet.depth
+        )
       )
     : skirt;
 }

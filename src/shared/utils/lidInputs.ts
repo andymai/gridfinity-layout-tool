@@ -22,6 +22,7 @@ import {
   resolveLidMateRelief,
   resolveLidPlateThickness,
   resolveLidCavityExtraMm,
+  leastDepthAddedMm,
   resolveLidGripDepth,
   resolveLidGripHeightPlan,
   hasLidGrip,
@@ -135,6 +136,8 @@ export interface LidInputs {
    * the cavity BOTTOM, so they lengthen by this to stay at the lip.
    */
   readonly cavityExtraMm: number;
+  /** The part of `cavityExtraMm` that only a short height unit adds. The bosses leave it out. */
+  readonly leastDepthAddedMm: number;
   /**
    * Cavity inner-face inset from the lid's outer perimeter. The wall in
    * the lip-mating zone is `cavityInset - LIP_BIG_TAPER = LID_WALL_THICKNESS`
@@ -551,6 +554,7 @@ export function resolveLidInputs(params: BinParams): LidInputs {
     mateRelief,
     topThickness,
     cavityExtraMm: cavityExtra,
+    leastDepthAddedMm: isSlide ? 0 : leastDepthAddedMm(params),
     cavityInset,
     stackableTop: params.lid.stackableTop && !isSlide,
     // Gate here so buildStackGrid can trust the flag without re-checking.

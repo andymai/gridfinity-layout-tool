@@ -137,11 +137,15 @@ export function retentionMagnetPlacementsFor(
  * callers can pass the resolved inputs they already hold.
  */
 export function retentionInterfaceZ(
-  inputs: Pick<LidInputs, 'retentionMagnetDepth' | 'cavityExtraMm' | 'heightUnitMm'>
+  inputs: Pick<
+    LidInputs,
+    'retentionMagnetDepth' | 'cavityExtraMm' | 'leastDepthAddedMm' | 'heightUnitMm'
+  >
 ): number {
   return lidRetentionInterfaceZ(
     inputs.heightUnitMm,
     inputs.cavityExtraMm,
+    inputs.leastDepthAddedMm,
     inputs.retentionMagnetDepth
   );
 }
@@ -162,7 +166,7 @@ export function retentionInterfaceZ(
  * a lid-side error.
  */
 export function retentionBossFaceZ(
-  inputs: Pick<LidInputs, 'retentionMagnetDepth' | 'cavityExtraMm' | 'heightUnitMm' | 'mateRelief'>
+  inputs: Parameters<typeof retentionInterfaceZ>[0] & Pick<LidInputs, 'mateRelief'>
 ): number {
   return retentionInterfaceZ(inputs) + inputs.mateRelief * Math.SQRT2;
 }
