@@ -1,4 +1,4 @@
-import type { CompartmentConfig } from '../types';
+import type { CompartmentConfig } from '@/shared/types/bin';
 
 /** Get the compartment ID for a cell at (col, row) */
 export function getCellId(config: CompartmentConfig, col: number, row: number): number {
@@ -136,4 +136,34 @@ export function isRectangularCompartment(
   compartmentId: number
 ): boolean {
   return isRectangularSelection(config.cols, getCellsForCompartment(config, compartmentId));
+}
+
+/**
+ * True when two compartments share at least one cell-boundary edge. With the
+ * existing rectangle constraint, that boundary is automatically contiguous;
+ * no further "single segment" check is needed in practice.
+ */
+export function compartmentsAreAdjacent(
+  config: Pick<CompartmentConfig, 'cols' | 'rows' | 'cells'>,
+  a: number,
+  b: number
+): boolean {
+  const { cols, rows, cells } = config;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const id = cells[row * cols + col];
+      if (id !== a && id !== b) continue;
+      // Check right neighbor
+      if (col + 1 < cols) {
+        const r = cells[row * cols + (col + 1)];
+        if ((id === a && r === b) || (id === b && r === a)) return true;
+      }
+      // Check bottom neighbor
+      if (row + 1 < rows) {
+        const d = cells[(row + 1) * cols + col];
+        if ((id === a && d === b) || (id === b && d === a)) return true;
+      }
+    }
+  }
+  return false;
 }

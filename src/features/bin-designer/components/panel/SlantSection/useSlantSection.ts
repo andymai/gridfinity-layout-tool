@@ -7,7 +7,7 @@ import { SLANT_MAX_DEG, SLANT_WARN_DEG } from '@/core/types';
 import type { SlantConfig, SlantSide } from '@/core/types';
 import { resolveSlant, slantTopOffsetMm } from '@/shared/utils/slantPlan';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { getCompartmentBounds } from '@/features/bin-designer/utils/compartmentGrid';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { slantUnavailable } from '@/features/bin-designer/utils/controlLocks';
 import { builtCompartmentFloorRaiseMm } from '@/features/bin-designer/utils/compartmentFloorRaise';
 import { isEffectiveTile } from '@/features/bin-designer/types';

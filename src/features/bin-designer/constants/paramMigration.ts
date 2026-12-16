@@ -101,6 +101,7 @@ import { migrateSurfaceText, migrateWallLabelSlots } from './paramMigrationText'
 import {
   migrateBentoCompartmentFields,
   migrateCompartmentTexts,
+  migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
@@ -192,11 +193,13 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
   // Migrate old DividerConfig to CompartmentConfig
   let compartmentsConfig = DEFAULT_BIN_PARAMS.compartments;
   if (params.compartments !== undefined) {
-    compartmentsConfig = migrateCompartmentTexts(
-      migrateBentoCompartmentFields({
-        ...DEFAULT_BIN_PARAMS.compartments,
-        ...params.compartments,
-      })
+    compartmentsConfig = migrateStaleCompartmentData(
+      migrateCompartmentTexts(
+        migrateBentoCompartmentFields({
+          ...DEFAULT_BIN_PARAMS.compartments,
+          ...params.compartments,
+        })
+      )
     );
   } else if (params.dividers !== undefined) {
     // Legacy format: DividerConfig → CompartmentConfig

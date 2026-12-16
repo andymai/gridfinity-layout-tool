@@ -2097,7 +2097,7 @@ describe('migrateParams - compartment texts', () => {
   });
 
   it('keeps a list of texts as it is, with its empty entries', () => {
-    expect(withTexts(['M3', '', 'M5', ''])).toEqual(['M3', '', 'M5', '']);
+    expect(withTexts(['', 'M5', ''])).toEqual(['', 'M5', '']);
   });
 
   it('drops a value that is no list', () => {

@@ -29,6 +29,7 @@ export type {
   LipTipStyle,
   BinStyle,
   CompartmentConfig,
+  CompartmentColorScope,
   StashedCompartment,
   ScoopConfig,
   ScoopStyle,

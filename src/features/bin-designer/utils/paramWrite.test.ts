@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { resetAllStores } from '@/test/testUtils';
-import { paramsAfterSet, paramsWithStyle, regridCompartments, withStoreSyncs } from './paramWrite';
+import { regridCompartments } from '@/shared/utils/compartmentRemap';
+import { paramsAfterSet, paramsWithStyle, withStoreSyncs } from './paramWrite';
 
 beforeEach(() => resetAllStores());
 

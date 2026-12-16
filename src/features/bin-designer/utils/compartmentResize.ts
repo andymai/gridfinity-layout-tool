@@ -18,7 +18,7 @@
 
 import type { CompartmentConfig, DividerOverride } from '../types';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
-import { getCompartmentBounds } from './compartmentGrid';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { compartmentCavityExact } from './compartmentDimensions';
 import type { DividerGeometry } from './dividerAngle';
 import { DIVIDER_OFFSET_MAX_MM, type EligibleDivider } from './compartments';

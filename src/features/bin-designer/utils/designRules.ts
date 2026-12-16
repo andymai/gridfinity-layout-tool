@@ -12,9 +12,9 @@ import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import {
   paramsAfterSet,
   paramsWithStyle,
-  regridCompartments,
   withStoreSyncs,
 } from '@/features/bin-designer/utils/paramWrite';
+import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
   validateBinParams,
   validateCompartmentSizes,
