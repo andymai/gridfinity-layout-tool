@@ -28,6 +28,7 @@ import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
+  dropLoading,
   dropRequest,
   errorNotice,
   exchange,
@@ -64,22 +65,7 @@ import type {
   Step,
 } from './sessionTypes';
 
-export type {
-  AskPhoto,
-  BrowserCall,
-  CallResult,
-  Door,
-  Exchange,
-  NoticeCode,
-  PreparedCall,
-  ReaderRequest,
-  RequestAnswer,
-  Session,
-  SessionHost,
-  SessionState,
-  Step,
-  StepKind,
-} from './sessionTypes';
+export type * from './sessionTypes';
 
 export { isLive, isWorking } from './exchange';
 
@@ -138,13 +124,18 @@ export function createSession(host: SessionHost): Session {
   }
   // A function, so a check after an await reads the controller as it is then.
   const busy = (): boolean => controller !== null;
+  // A request that goes ends the read that prepares it too.
+  const pass = (): PassedRequest | null => {
+    preparing?.abort();
+    return passRequests(state.exchanges);
+  };
   const canCompact = (): boolean => !busy() && condensable();
 
   // Condensing signs the chain again, which moves the head that a waiting
   // request or a saved envelope signed, so neither can go on after it.
   function abandonOpen(): void {
     queued = null;
-    passRequests(state.exchanges);
+    pass();
     for (const id of unanswered.keys()) {
       const target = state.exchanges.find((item) => item.id === id);
       if (target) target.notice = 'appliedNoAnswer';
@@ -345,7 +336,7 @@ export function createSession(host: SessionHost): Session {
     if (full) await compact();
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return false;
-    const passed = passRequests(state.exchanges);
+    const passed = pass();
     const current = push(text, page, command, photo);
     if (retried) current.retried = true;
     const { analytics, locale } = host.settings();
@@ -480,6 +471,7 @@ export function createSession(host: SessionHost): Session {
     queued = null;
     controller?.abort();
     preparing?.abort();
+    if (dropLoading(state.exchanges)) changed();
   }
 
   function show(shownChat: Conversation): void {

@@ -40,9 +40,15 @@ export function isLive(exchange: Exchange): boolean {
   return exchange.status === 'waiting' || exchange.status === 'streaming';
 }
 
-/** Live, or the browser still runs the reader's answer to a card, such as an Apply that waits for its build. Stop ends both. */
+/**
+ * Live, or the browser still prepares a card, such as a read that searches for
+ * minutes, or runs the reader's answer to one, such as an Apply that waits for
+ * its build. Stop ends each.
+ */
 export const isWorking = (exchange: Exchange): boolean =>
-  isLive(exchange) || exchange.request?.state === 'sending';
+  isLive(exchange) ||
+  exchange.request?.state === 'sending' ||
+  exchange.request?.state === 'loading';
 
 export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'refusal',
@@ -66,6 +72,13 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
   return 'failed';
+}
+
+/** Stop ends a request that the browser still prepares, as it ends a stream. */
+export function dropLoading(exchanges: readonly Exchange[]): boolean {
+  const loading = exchanges.filter((target) => target.request?.state === 'loading');
+  for (const target of loading) dropRequest(target);
+  return loading.length > 0;
 }
 
 export function dropRequest(target: Exchange): void {

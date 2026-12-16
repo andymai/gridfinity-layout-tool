@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskCommand, OnScreen } from '@/agent/contract';
 import { createSession, isWorking } from './session';
-import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
+import type {
+  BrowserCall,
+  Exchange,
+  PreparedCall,
+  Session,
+  SessionHost,
+  SessionState,
+} from './session';
 
 const KEY = 'test:ask-ai';
 
@@ -1817,7 +1824,7 @@ describe('the app door', () => {
     expect(state.exchanges[0]).toMatchObject({ status: 'stopped', request: null });
   });
 
-  it('ends a read that runs for minutes on Stop and on New chat', async () => {
+  it('ends a read that runs for minutes on Stop, on a new question and on New chat', async () => {
     const signals: AbortSignal[] = [];
     // The cause search answers only when its builds end.
     prepareCalls = (_calls, signal) => {
@@ -1826,27 +1833,49 @@ describe('the app door', () => {
     };
     session = start({ door: 'app' });
     const search = { type: 'tool_use', id: 'toolu_f', name: 'find_build_cause', input: {} };
-    const pending = (): Response =>
+    const pending = (n: number): Response =>
       sse([
         ['message', { content: [search] }],
+        ['step', { id: 'toolu_f', kind: 'yours', state: 'waiting', label: 'Finding' }],
         [
           'pending',
-          { calls: [{ id: 'toolu_f', name: 'find_build_cause', input: {} }], pending: {} },
+          { calls: [{ id: 'toolu_f', name: 'find_build_cause', input: {} }], pending: { n } },
         ],
       ]);
+    const searching = async (count: number): Promise<Exchange> => {
+      await vi.waitFor(() => expect(signals).toHaveLength(count));
+      const last = state.exchanges.at(-1);
+      if (last === undefined) throw new Error('no exchange');
+      // Stop shows while the read prepares, as it does while an answer streams.
+      expect(isWorking(last)).toBe(true);
+      expect(signals.at(-1)?.aborted).toBe(false);
+      return last;
+    };
 
-    fetchMock.mockResolvedValueOnce(pending());
+    fetchMock.mockResolvedValueOnce(pending(1));
     await session.ask('Why does it fail?', 'app/designer');
-    await vi.waitFor(() => expect(signals).toHaveLength(1));
-    expect(signals[0]?.aborted).toBe(false);
+    const first = await searching(1);
     session.stop();
     expect(signals[0]?.aborted).toBe(true);
+    expect(first).toMatchObject({ status: 'stopped', request: null });
+    expect(first.steps[0]?.state).toBe('error');
+    expect(isWorking(first)).toBe(false);
 
-    fetchMock.mockResolvedValueOnce(pending());
+    fetchMock.mockResolvedValueOnce(pending(2));
     await session.ask('And now?', 'app/designer');
-    await vi.waitFor(() => expect(signals).toHaveLength(2));
-    session.newChat();
+    const second = await searching(2);
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Never mind.', 'app/designer');
     expect(signals[1]?.aborted).toBe(true);
+    expect(second).toMatchObject({ status: 'stopped', request: null });
+    // The server closes the turn of the search, with its call skipped.
+    expect(bodyOf(2).passed).toEqual({ n: 2 });
+
+    fetchMock.mockResolvedValueOnce(pending(3));
+    await session.ask('Once more?', 'app/designer');
+    await searching(3);
+    session.newChat();
+    expect(signals[2]?.aborted).toBe(true);
   });
 
   it('does not resume on its own after Stop', async () => {
