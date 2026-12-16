@@ -1,6 +1,6 @@
 import { waitUntil } from '@vercel/functions';
 import { PostHog } from 'posthog-node';
-import type { SyncResourceKind } from '../sync/_lib/resourceHandler.js';
+import type { SyncItemKind } from './redisKeys.js';
 
 const POSTHOG_HOST = 'https://us.i.posthog.com';
 const CAPTURE_URL = `${POSTHOG_HOST}/i/v0/e/`;
@@ -84,7 +84,7 @@ function observeRequest(
   res: ObservedResponse,
   route: HttpMetricRoute,
   method: string | undefined,
-  resource: SyncResourceKind | undefined
+  resource: SyncItemKind | undefined
 ): () => void {
   const metrics = productionMetrics();
   if (!metrics || !res.once) return () => {};
@@ -125,7 +125,7 @@ function observeRequest(
 export function withRequestMetrics<Req extends ObservedRequest, Res extends ObservedResponse, R>(
   route: HttpMetricRoute,
   handler: (req: Req, res: Res) => Promise<R>,
-  resource?: SyncResourceKind
+  resource?: SyncItemKind
 ): (req: Req, res: Res) => Promise<R> {
   return async (req, res) => {
     const handlerFinished = observeRequest(res, route, req.method, resource);
@@ -138,7 +138,7 @@ export function withRequestMetrics<Req extends ObservedRequest, Res extends Obse
 }
 
 /** Counts a durable sync write. The request's withRequestMetrics flush sends it. */
-export function recordSyncCommit(resource: SyncResourceKind, operation: 'put' | 'delete'): void {
+export function recordSyncCommit(resource: SyncItemKind, operation: 'put' | 'delete'): void {
   try {
     productionMetrics()?.count('sync.commits', 1, { attributes: { resource, operation } });
   } catch {

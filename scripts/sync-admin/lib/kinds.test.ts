@@ -1,3 +1,4 @@
+import { SYNC_ITEM_KINDS } from '../../../api/_lib/redisKeys.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ALL_KINDS, KIND_SPECS, isKind } from './kinds';
 import { expectedEnvelopeDelta } from './delta';
@@ -147,18 +148,7 @@ function inventoryOf(kind: Kind, blobSize: number, sizeBytes: number): Inventory
 
 describe('KIND_SPECS', () => {
   it('covers every kind that the server syncs', () => {
-    expect([...ALL_KINDS].sort()).toEqual(
-      [
-        'baseplates',
-        'cutoutFolders',
-        'cutoutItems',
-        'designVersions',
-        'designs',
-        'folders',
-        'layouts',
-        'settings',
-      ].sort()
-    );
+    expect([...ALL_KINDS].sort()).toEqual([...SYNC_ITEM_KINDS].sort());
     expect(isKind('cutoutItems')).toBe(true);
     expect(isKind('meshes')).toBe(false);
     expect(isKind('toString')).toBe(false);

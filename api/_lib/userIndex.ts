@@ -1,5 +1,6 @@
 import type { Redis } from 'ioredis';
 import {
+  SYNC_ITEM_KINDS,
   userIndexKey,
   userIndexUpdatedAtKey,
   userTombstoneSweptAtKey,
@@ -14,12 +15,24 @@ export type { SyncItemKind } from './redisKeys.js';
  *
  *   modifiedAt  — ms since epoch, the LWW comparison value
  *   sizeBytes   — payload size, used by quota math (excluded for tombstones)
- *   deletedAt   — present only for tombstones; tombstones live forever
+ *   deletedAt   — present only for tombstones; swept after TOMBSTONE_RETENTION_MS
  */
 export interface IndexEntry {
   modifiedAt: number;
   sizeBytes: number;
   deletedAt?: number;
+}
+
+/** {@link getIndex} for several kinds. */
+export async function getIndexes<K extends SyncItemKind>(
+  redis: Redis,
+  userId: string,
+  kinds: readonly K[]
+): Promise<Record<K, Record<string, IndexEntry>>> {
+  const entries = await Promise.all(
+    kinds.map(async (kind) => [kind, await getIndex(redis, userId, kind)] as const)
+  );
+  return Object.fromEntries(entries) as Record<K, Record<string, IndexEntry>>;
 }
 
 /**
@@ -57,7 +70,7 @@ export async function getEntry(
  * `/api/sync/manifest` can serve `If-Modified-Since` 304s without reading
  * the hash. Opportunistically sweeps tombstones past `TOMBSTONE_RETENTION_MS`,
  * but only every `SWEEP_INTERVAL_MS` — otherwise every write would HGETALL
- * the whole index just to discover there's nothing to clean up.
+ * every index just to discover there's nothing to clean up.
  */
 export async function upsertEntry(
   redis: Redis,
@@ -68,12 +81,22 @@ export async function upsertEntry(
 ): Promise<void> {
   const now = Date.now();
   const dueForSweep = await shouldSweep(redis, userId, now);
-  const staleTombstoneIds = dueForSweep ? await findStaleTombstones(redis, userId, kind, now) : [];
+  // The sweep time covers the whole account, so one sweep has to take every kind.
+  const stale = dueForSweep
+    ? await Promise.all(
+        SYNC_ITEM_KINDS.map(async (swept) => ({
+          swept,
+          ids: await findStaleTombstones(redis, userId, swept, now),
+        }))
+      )
+    : [];
   const pipeline = redis.pipeline();
   pipeline.hset(userIndexKey(userId, kind), id, JSON.stringify(entry));
-  for (const staleId of staleTombstoneIds) {
-    if (staleId === id) continue;
-    pipeline.hdel(userIndexKey(userId, kind), staleId);
+  for (const { swept, ids } of stale) {
+    for (const staleId of ids) {
+      if (swept === kind && staleId === id) continue;
+      pipeline.hdel(userIndexKey(userId, swept), staleId);
+    }
   }
   pipeline.set(userIndexUpdatedAtKey(userId), String(now));
   if (dueForSweep) {

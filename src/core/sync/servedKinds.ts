@@ -4,9 +4,9 @@ import type { SyncKind } from './adapters/types';
  * Kinds the server serves only behind a kill switch. Its manifest lists such a
  * kind while the switch is on and leaves it out while off, and the engine
  * reads that as the switch: nothing of a kind the last manifest left out is
- * pulled, claimed or pushed.
+ * pulled, claimed or pushed. In pull order: an item names its folder.
  */
-export const GATED_KINDS: readonly SyncKind[] = ['cutoutItems', 'cutoutFolders', 'settings'];
+export const GATED_KINDS: readonly SyncKind[] = ['cutoutFolders', 'cutoutItems', 'settings'];
 
 const served = new Set<SyncKind>();
 

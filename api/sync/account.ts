@@ -17,6 +17,8 @@ import {
   communityReportedKey,
   communityReportsKey,
   sessionKey,
+  SYNC_ITEM_KINDS,
+  syncItemBlobPath,
   userIndexKey,
   userIndexUpdatedAtKey,
   userMeshesKey,
@@ -53,9 +55,7 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  *
  *   1. Sessions   : DEL session:{token} for every token in the user's set
  *                   (so other tabs/devices flip to anonymous on next sync)
- *   2. Blobs      : del() each layouts/{id}.json, designs/{id}.json, baseplates/{id}.json,
- *                   designVersions/{id}.json, folders/{id}.json,
- *                   cutoutItems/{id}.json, cutoutFolders/{id}.json, settings/{id}.json
+ *   2. Blobs      : del() every synced item of each kind
  *   3. Community  : delete each published design (record/thumbnail/mesh blobs,
  *                   card hash, per-design sets, membership in the parent's
  *                   children set, the reverse set of each liker and reporter, sort-index
@@ -103,31 +103,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // 2. Delete every blob this user owns. Errors per-blob are logged but
     //    don't block the cascade: leftover blobs are storage cost only,
     //    not a correctness issue, and re-issuing the request will retry.
-    const layoutIds = await redis.hkeys(userIndexKey(userId, 'layouts'));
-    const designIds = await redis.hkeys(userIndexKey(userId, 'designs'));
-    const baseplateIds = await redis.hkeys(userIndexKey(userId, 'baseplates'));
-    const designVersionIds = await redis.hkeys(userIndexKey(userId, 'designVersions'));
-    const folderIds = await redis.hkeys(userIndexKey(userId, 'folders'));
-    const cutoutItemIds = await redis.hkeys(userIndexKey(userId, 'cutoutItems'));
-    const cutoutFolderIds = await redis.hkeys(userIndexKey(userId, 'cutoutFolders'));
-    const settingsIds = await redis.hkeys(userIndexKey(userId, 'settings'));
-
-    await Promise.all([
-      ...layoutIds.map((id) => deleteBlobSafe(`users/${userId}/layouts/${id}.json`, userId)),
-      ...designIds.map((id) => deleteBlobSafe(`users/${userId}/designs/${id}.json`, userId)),
-      ...baseplateIds.map((id) => deleteBlobSafe(`users/${userId}/baseplates/${id}.json`, userId)),
-      ...designVersionIds.map((id) =>
-        deleteBlobSafe(`users/${userId}/designVersions/${id}.json`, userId)
-      ),
-      ...folderIds.map((id) => deleteBlobSafe(`users/${userId}/folders/${id}.json`, userId)),
-      ...cutoutItemIds.map((id) =>
-        deleteBlobSafe(`users/${userId}/cutoutItems/${id}.json`, userId)
-      ),
-      ...cutoutFolderIds.map((id) =>
-        deleteBlobSafe(`users/${userId}/cutoutFolders/${id}.json`, userId)
-      ),
-      ...settingsIds.map((id) => deleteBlobSafe(`users/${userId}/settings/${id}.json`, userId)),
-    ]);
+    const blobPaths = await Promise.all(
+      SYNC_ITEM_KINDS.map(async (kind) =>
+        (await redis.hkeys(userIndexKey(userId, kind))).map((id) =>
+          syncItemBlobPath(userId, kind, id)
+        )
+      )
+    );
+    await Promise.all(blobPaths.flat().map((path) => deleteBlobSafe(path, userId)));
 
     // 3. Community cascade. The record blob is read first because it is the
     //    only place the revision-stamped thumbnail/mesh blob URLs live; a
@@ -225,14 +208,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     // 4. Drop all per-user KV state in one DEL.
     await redis.del(
-      userIndexKey(userId, 'layouts'),
-      userIndexKey(userId, 'designs'),
-      userIndexKey(userId, 'baseplates'),
-      userIndexKey(userId, 'designVersions'),
-      userIndexKey(userId, 'folders'),
-      userIndexKey(userId, 'cutoutItems'),
-      userIndexKey(userId, 'cutoutFolders'),
-      userIndexKey(userId, 'settings'),
+      ...SYNC_ITEM_KINDS.map((kind) => userIndexKey(userId, kind)),
       userIndexUpdatedAtKey(userId),
       userProfileKey(userId),
       userSessionsKey(userId),

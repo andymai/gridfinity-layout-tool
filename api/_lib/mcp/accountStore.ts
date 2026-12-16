@@ -22,7 +22,7 @@ import {
 import { unheldMeshes } from '../meshIndex.js';
 import { checkQuota } from '../quota.js';
 import { checkRateLimit, getRedis } from '../rateLimit.js';
-import { userProfileKey } from '../redisKeys.js';
+import { userProfileKey, syncItemBlobPath } from '../redisKeys.js';
 import { recordSyncCommit } from '../serverEvents.js';
 import { getEntry, getIndex, upsertEntry, upsertEntryIf } from '../userIndex.js';
 import type { IndexEntry, SyncItemKind } from '../userIndex.js';
@@ -147,7 +147,7 @@ async function add<T extends SyncEnvelope>(
     deleteFirst(what)
   );
   if (refusal !== null) return err(refusal);
-  await putJson(`users/${userId}/${resource.kind}/${id}.json`, built.envelope);
+  await putJson(syncItemBlobPath(userId, resource.kind, id), built.envelope);
   await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
   recordSyncCommit(resource.kind, 'put');
   return ok({ id, modifiedAt });
@@ -174,7 +174,7 @@ async function readForWrite<T extends SyncEnvelope>(
   if (limited !== null) return err(limited);
   const gone: SaveError = { reason: 'gone', message: `The account has no ${what} with this id.` };
   if (!resource.isValidId(id)) return err(gone);
-  const path = `users/${userId}/${resource.kind}/${id}.json`;
+  const path = syncItemBlobPath(userId, resource.kind, id);
   const entry = await getEntry(redis, userId, resource.kind, id);
   if (entry === null || entry.deletedAt !== undefined) return err(gone);
   const read = await getJsonVersion<T>(path);
@@ -295,7 +295,7 @@ async function revive<T extends SyncEnvelope>(
     deleteFirst(ITEM_WORD[what])
   );
   if (refusal !== null) return err(refusal);
-  const path = `users/${userId}/${resource.kind}/${id}.json`;
+  const path = syncItemBlobPath(userId, resource.kind, id);
   // A blob in the place of a deleted item is a write that brings it back: of a
   // device, or of a restore that did not reach the index.
   const there = await getJsonVersion<T>(path);

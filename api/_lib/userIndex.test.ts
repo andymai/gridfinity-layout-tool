@@ -9,6 +9,7 @@ import {
   upsertEntry,
   type IndexEntry,
 } from './userIndex';
+import { SYNC_ITEM_KINDS } from './redisKeys';
 
 let mockRedis: Redis;
 
@@ -178,6 +179,23 @@ describe('userIndex', () => {
       const index = await getIndex(mockRedis, 'u1', 'layouts');
       expect(Object.keys(index).sort()).toEqual(['alive', 'new-entry', 'recent-deleted']);
       expect(index['old-deleted']).toBeUndefined();
+    });
+
+    it('removes the old tombstones of every kind, whichever kind is written', async () => {
+      const stale = Date.now() - TOMBSTONE_RETENTION_MS - 1_000;
+      for (const kind of SYNC_ITEM_KINDS) {
+        await tombstone(mockRedis, 'u1', kind, 'old-deleted', stale);
+      }
+      forceSweepEligible();
+
+      await upsertEntry(mockRedis, 'u1', 'layouts', 'trigger', {
+        modifiedAt: Date.now(),
+        sizeBytes: 200,
+      });
+
+      for (const kind of SYNC_ITEM_KINDS) {
+        expect(await getEntry(mockRedis, 'u1', kind, 'old-deleted')).toBeNull();
+      }
     });
 
     it('does not remove non-tombstone (live) entries even if they are very old', async () => {
