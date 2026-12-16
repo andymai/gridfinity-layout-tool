@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
-import { binId, gridUnits } from '@/core/types';
-import type { Bin } from '@/core/types';
+import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Bin, Layer } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 import {
   createTestBin,
@@ -10,12 +10,15 @@ import {
   createTestLayout,
   resetAllStores,
 } from '@/test/testUtils';
+import { getRestingStack } from './restingStack';
 import { turnBin } from './turnBin';
 
 beforeEach(resetAllStores);
 
-function turn(bins: readonly Bin[], id: string) {
-  useLayoutStore.setState({ layout: createTestLayout({ bins: [...bins] }) });
+function turn(bins: readonly Bin[], id: string, layers?: Layer[]) {
+  useLayoutStore.setState({
+    layout: createTestLayout({ bins: [...bins], ...(layers && { layers }) }),
+  });
   const { layout } = useLayoutStore.getState();
   const bin = layout.bins.find((b) => b.id === id);
   if (!bin) throw new Error(`no bin ${id}`);
@@ -51,6 +54,40 @@ describe('turnBin', () => {
       [0, 4, 3, 1],
       [0, 2, 3, 1],
     ]);
+  });
+
+  it('turns neither half where a bin above would be left on a clearance', () => {
+    const layers = [1, 2].map((n) => ({
+      id: layerId(`layer-${n}`),
+      name: `Layer ${n}`,
+      height: heightUnits(3),
+    }));
+    const [block, rest] = createTestKnifePair({ layerId: layers[0].id });
+    const pair = [block, { ...rest, depth: gridUnits(3) }];
+    const low = createTestBin({
+      id: binId('low'),
+      layerId: layers[0].id,
+      x: gridUnits(1),
+      y: gridUnits(3),
+      height: heightUnits(block.height - 1),
+      clearanceHeight: heightUnits(1),
+    });
+    const above = createTestBin({
+      id: binId('above'),
+      layerId: layers[1].id,
+      x: gridUnits(0),
+      y: gridUnits(3),
+      width: gridUnits(2),
+    });
+    expect(getRestingStack([...pair, low, above], layers).onClearance).toEqual([]);
+
+    const { turned, placed, toasts } = turn([...pair, low, above], 'block', layers);
+    expect(turned).toBe(false);
+    expect(placed.slice(0, 2)).toEqual([
+      [0, 2, 1, 3],
+      [2, 2, 1, 3],
+    ]);
+    expect(toasts).toEqual(['toast.pairRotateBlocked']);
   });
 
   it('turns neither half where one has no room', () => {

@@ -8,6 +8,7 @@ import type { TFunction } from '@/i18n';
 import { isBinLocked, planBinRotation } from './binLocation';
 import { pairPartner } from './binPairs';
 import { changeOrder, landUpdates } from './changeOrder';
+import { getRestingStack, newViolations, resolveRestingStack } from './restingStack';
 import { quarterTurnUpdates } from './rotation';
 
 interface BinChange {
@@ -57,6 +58,19 @@ export function turnBin(bin: Bin, { layout, updateBin, addToast, t }: TurnBinDep
 }
 
 /**
+ * Whether the changes land and leave every bin above on a stack as good as
+ * before. No check runs on the step into the stash, and the steps after it
+ * accept what that step broke.
+ */
+function keepsStack(changes: readonly BinChange[], layout: Layout): boolean {
+  const outcome = landUpdates(changes, layout);
+  if (!outcome.lands) return false;
+  const before = getRestingStack(layout.bins, layout.layers);
+  const after = resolveRestingStack(outcome.layout.bins, outcome.layout.layers);
+  return newViolations(before, after, layout.drawer.height).length === 0;
+}
+
+/**
  * A quarter turn clockwise of both halves about the middle of their combined
  * footprint, so block, gap and rest keep their arrangement. Null when one half
  * has no room. The half-unit snap keeps an odd combined span on the grid.
@@ -102,5 +116,5 @@ function planPairTurn(pair: readonly Bin[], layout: Layout): readonly BinChange[
     ...others,
     { id: first.id, updates: { ...first.updates, layerId: pair[0].layerId } },
   ];
-  return [inOrder, throughStash].find((changes) => landUpdates(changes, layout).lands) ?? null;
+  return [inOrder, throughStash].find((changes) => keepsStack(changes, layout)) ?? null;
 }
