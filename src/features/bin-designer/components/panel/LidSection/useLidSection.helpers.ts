@@ -1,14 +1,9 @@
 import {
   isSlideLid,
-  LID_CORNER_RADIUS,
-  LID_FIT_CLEARANCE,
-  LID_MIN_RAIL_LENGTH,
   resolveCutoutLeanDeg,
   type BinParams,
   type Cutout,
-  type LidClickRails,
   type LidConfig,
-  type LidRailSide,
 } from '@/features/bin-designer/types';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { slideLidFillOffsetMm } from '@/features/bin-designer/utils/slideLidPlanForParams';
@@ -17,24 +12,12 @@ import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { planNestedOpenings, type NestedOpening } from '@/shared/utils/nestedCutoutOpenings';
 import { hasTaper, resolveOverhang } from '@/shared/utils/overhang';
 import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';
+import type { LidInputs } from '@/shared/utils/lidInputs';
+import { lidRails } from '@/shared/utils/lidRailPlan';
 import type { useTranslation } from '@/i18n';
-import {
-  railSegmentsClearOfBlocks,
-  railSegmentsClearOfLabelTabs,
-} from '@/shared/utils/labelTabPlan';
-import type { LabelTabFootprint, WallSpanBlock } from '@/shared/utils/labelTabPlan';
-import { railSegmentsClearOfPolygonGaps } from '@/shared/utils/lipGapPlan';
-import type { PolygonLipGap } from '@/shared/utils/lipGapPlan';
-import {
-  isPartialMask,
-  maskToPolygon,
-  MASK_CELL_SIZE,
-  type CellMask,
-} from '@/shared/utils/cellMask';
 import type {
   LidCompatibilityId,
   LidCompatibilityIssue,
-  LidCompatibilitySide,
 } from '@/features/bin-designer/utils/lidCompatibility';
 /**
  * View-layer projection of the lid's top-face treatment. The persisted model
@@ -98,143 +81,25 @@ export function buildBlockerReason(
   return t('binDesigner.lid.compat.disabledMany', { count: blockers.length });
 }
 
-/** Rail summary for display: count of walls per length tier. */
 export interface RailSummary {
-  /** Total walls that will receive a rail (after coverage + min-length + label-omit filters). */
   readonly count: number;
-  /** Lengths that appear, sorted descending. Empty when count === 0. */
+  /** Longest first. */
   readonly lengths: readonly number[];
-  /** When polygon: the min and max rail length across walls (mm). Undefined for rectangles. */
+  /** Only for a custom shape, whose walls can have any number of lengths. */
   readonly polygonRange?: { min: number; max: number };
 }
 
-/**
- * Compute the rails-per-wall summary the LidSection panel displays. Mirrors
- * the geometry math in `lidBuilder.railPlacementsForRectangle/Polygon` but
- * yields display-only data — does not touch brepjs.
- */
-export function computeRailSummary(
-  width: number,
-  depth: number,
-  gridUnitMm: number,
-  coveragePercent: number,
-  disabledRails: ReadonlySet<LidCompatibilitySide>,
-  cellMask: CellMask | undefined,
-  clickRails: LidClickRails,
-  // Y-axis pitch for non-square grids; defaults to the X pitch (square).
-  gridUnitMmY: number = gridUnitMm,
-  /**
-   * Label tabs that foul the rail band. Empty for a bin without them, and for
-   * polygon bins, whose tabs the builder gates off.
-   */
-  footprints: readonly LabelTabFootprint[] = [],
-  /**
-   * Per-axis overhang growth, from `overhangExpansion`. The lid wraps the
-   * bin's expanded body, so without this the readout's wall lines sit inboard
-   * of the worker's — and since those lines are what the footprints are
-   * compared against, an overhang bin could disagree on the rail COUNT near a
-   * tab edge, not merely on the length.
-   */
-  outerExpansion: { readonly addW: number; readonly addD: number } = { addW: 0, addD: 0 },
-  /**
-   * Stretches denied to a rail by a compartment divider or by a wall
-   * cutout or handle hole that has taken the lip away. Empty for a bin
-   * with none of the three. Without them the readout counts rails the worker
-   * will not build.
-   */
-  wallBlocks: readonly WallSpanBlock[] = [],
-  /**
-   * Lip gaps on a custom-shape footprint, matched per EDGE rather than
-   * per side. Empty for a rectangle, which uses `wallBlocks` instead.
-   */
-  polygonGaps: readonly PolygonLipGap[] = []
-): RailSummary {
-  const fitClearance = LID_FIT_CLEARANCE;
-  const lidCornerR = LID_CORNER_RADIUS - fitClearance;
-  const coverage = coveragePercent / 100;
-
-  // Polygon path: per-edge length analysis from the mask outline.
-  if (isPartialMask(cellMask)) {
-    const outer = maskToPolygon(cellMask)[0] ?? [];
-    const halfW = (cellMask.cols * MASK_CELL_SIZE * gridUnitMm) / 2;
-    const halfD = (cellMask.rows * MASK_CELL_SIZE * gridUnitMmY) / 2;
-    const lengths: number[] = [];
-    for (let i = 0; i < outer.length; i++) {
-      const a = outer[i];
-      const b = outer[(i + 1) % outer.length];
-      const ax = a.x * gridUnitMm - halfW;
-      const ay = a.y * gridUnitMmY - halfD;
-      const bx = b.x * gridUnitMm - halfW;
-      const by = b.y * gridUnitMmY - halfD;
-      const dx = bx - ax;
-      const dy = by - ay;
-      // Classify by outward direction to apply the per-side toggle and
-      // the feature-conflict skip — mirrors the worker's railPlacementsForPolygon.
-      const edgeDirX = Math.sign(dx);
-      const edgeDirY = Math.sign(dy);
-      const outX = edgeDirY;
-      const outY = -edgeDirX;
-      let side: LidRailSide;
-      if (outX === 0 && outY === 1) side = 'back';
-      else if (outX === 0 && outY === -1) side = 'front';
-      else if (outX === 1 && outY === 0) side = 'right';
-      else if (outX === -1 && outY === 0) side = 'left';
-      else continue;
-      if (!clickRails[side]) continue;
-      if (disabledRails.has(side)) continue;
-      // Segmented around this edge's lip gaps, exactly as the worker does — a
-      // polygon wall with a cutout yields two short rails, not one long one.
-      const alongX = dy === 0;
-      const alongLo = Math.min(alongX ? ax : ay, alongX ? bx : by) + lidCornerR;
-      const alongHi = Math.max(alongX ? ax : ay, alongX ? bx : by) - lidCornerR;
-      if (alongHi <= alongLo) continue;
-      for (const seg of railSegmentsClearOfPolygonGaps(
-        [{ lo: alongLo, hi: alongHi }],
-        side,
-        alongX ? ay : ax,
-        polygonGaps
-      )) {
-        const railLen = (seg.hi - seg.lo) * coverage;
-        if (railLen >= LID_MIN_RAIL_LENGTH) lengths.push(railLen);
-      }
-    }
-    if (lengths.length === 0) return { count: 0, lengths: [] };
-    const sorted = [...lengths].sort((a, b) => b - a);
-    return {
-      count: lengths.length,
-      lengths: sorted,
-      polygonRange: { min: sorted[sorted.length - 1], max: sorted[0] },
-    };
-  }
-
-  // Rectangular path. Label tabs, dividers and lip gaps each cut the run into
-  // stretches, so this walks the same passes the worker places rails from
-  // rather than assuming one full-length rail per enabled wall: a wall they
-  // cover yields nothing, and a partly-covered one yields several short rails.
-  const lidOuterW = width * gridUnitMm - 2 * fitClearance + outerExpansion.addW;
-  const lidOuterD = depth * gridUnitMmY - 2 * fitClearance + outerExpansion.addD;
-  const corneredOuterX = lidOuterW / 2 - lidCornerR;
-  const corneredOuterY = lidOuterD / 2 - lidCornerR;
-
-  const lengths: number[] = [];
-  const collect = (side: LidRailSide, alongX: boolean, railCross: number): void => {
-    if (!clickRails[side] || disabledRails.has(side)) return;
-    const half = alongX ? corneredOuterX : corneredOuterY;
-    for (const seg of railSegmentsClearOfBlocks(
-      railSegmentsClearOfLabelTabs(-half, half, alongX, railCross, footprints),
-      side,
-      wallBlocks
-    )) {
-      const len = (seg.hi - seg.lo) * coverage;
-      if (len >= LID_MIN_RAIL_LENGTH) lengths.push(len);
-    }
+export function railSummary(inputs: LidInputs): RailSummary {
+  const lengths = lidRails(inputs)
+    .map((rail) => rail.length)
+    .sort((a, b) => b - a);
+  return {
+    count: lengths.length,
+    lengths,
+    ...(inputs.cellMask && lengths.length > 0
+      ? { polygonRange: { min: lengths[lengths.length - 1], max: lengths[0] } }
+      : {}),
   };
-  collect('back', true, corneredOuterY);
-  collect('front', true, -corneredOuterY);
-  collect('right', false, corneredOuterX);
-  collect('left', false, -corneredOuterX);
-
-  return { count: lengths.length, lengths: lengths.sort((a, b) => b - a) };
 }
 
 /**

@@ -7,7 +7,7 @@ import {
 } from '@/features/bin-designer/types/lid';
 import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
-import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
+import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 
 type Point = readonly [number, number, number];
 
@@ -32,14 +32,9 @@ export function binFramingBox(
 }
 
 function lidLocalCorners(params: BinParams): Point[] {
-  const overhang = resolveOverhang(params.overhang);
-  const expansion = hasOverhang(overhang) ? overhangExpansion(overhang) : null;
-  const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
-  const halfW =
-    (params.width * params.gridUnitMm - 2 * LID_FIT_CLEARANCE + (expansion?.addW ?? 0)) / 2;
-  const halfD = (params.depth * gridUnitMmY - 2 * LID_FIT_CLEARANCE + (expansion?.addD ?? 0)) / 2;
-  const cx = expansion?.offsetX ?? 0;
-  const cy = expansion?.offsetY ?? 0;
+  const { widthMm, depthMm, offsetX: cx, offsetY: cy } = lidOuterFootprint(params);
+  const halfW = widthMm / 2;
+  const halfD = depthMm / 2;
   const bottom = lidWallBottomZ(
     params.heightUnitMm,
     LID_FIT_CLEARANCE,

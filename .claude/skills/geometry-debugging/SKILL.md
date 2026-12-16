@@ -187,9 +187,9 @@ interior ceiling, 0.7mm below the wall top, so every divider-to-perimeter juncti
 3.10mm of solid-on-solid overlap and no bin with a compartment grid could take the
 stock lid.
 
-- **The subtraction lives in ONE pure plan.** Three layers consume it: the worker that
-  places rails, `computeRailSummary` for the panel, and `checkLidCompatibility` for the
-  explanation. The latter two cannot import brepjs, which is why `dividerRailPlan`
+- **The subtraction lives in ONE pure plan.** `lidRails` gives the worker and the panel
+  the same rails, and `checkLidCompatibility` reads the plan for the explanation. The
+  panel and the check cannot import brepjs, which is why `dividerRailPlan`
   mirrors `labelTabPlan`. They compose: `railSegmentsClearOfBlocks` takes segments, not
   a bare span. Notching is never a whole-wall disable, so those ids go in
   `SIDES_ARE_ADVISORY` or the gaps are discarded before anything measures them.

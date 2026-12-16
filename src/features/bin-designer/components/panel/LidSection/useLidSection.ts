@@ -10,7 +10,6 @@ import {
 } from '@/features/bin-designer/utils/controlLocks';
 import {
   LID_CLICK_RAIL_COVERAGE_OPTIONS,
-  LID_FIT_CLEARANCE,
   LID_TOP_THICKNESS_MIN_MM,
   LID_TRAY_FLOOR,
   LID_TOP_THICKNESS_MAX_MM,
@@ -18,9 +17,7 @@ import {
   LID_MAGNETIC_EXTRA_CLEARANCE,
   attachmentTakesFill,
   resolveLidMateRelief,
-  resolveLidPlateThickness,
   resolveLidTrayBreakdown,
-  resolveLidCavityExtraMm,
   LID_MAGNET_DIAMETER_MIN_MM,
   LID_MAGNET_DIAMETER_MAX_MM,
   LID_MAGNET_DEPTH_MIN_MM,
@@ -38,7 +35,6 @@ import {
   LID_GRIP_COVERAGE_MIN,
   LID_GRIP_COVERAGE_MAX,
   LID_GRIP_COVERAGE_STEP,
-  lidAnchorZ,
   lidGripModeAllowed,
   hasLidGrip,
   hasAnyLidGripSide,
@@ -54,14 +50,8 @@ import {
   type LidRailSide,
 } from '@/features/bin-designer/types';
 import { planHingeLid, hingePinLengths } from '@/shared/utils/hingeLidPlan';
-import { isPartialMask } from '@/shared/utils/cellMask';
-import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
-import { dividerRailBlocks } from '@/shared/utils/dividerRailPlan';
-import { lipGapRailBlocks, lipGaps, polygonLipGaps } from '@/shared/utils/lipGapPlan';
-import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
 import { matchingTrayParams } from '@/features/bin-designer/utils/matchingTray';
 import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
-import { lidWallBottomZ } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import {
@@ -71,10 +61,10 @@ import {
 import type { LidCompatibilityId } from '@/features/bin-designer/utils/lidCompatibility';
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 import {
-  computeRailSummary,
   fixableIdsFor,
   LID_TOP_SURFACES,
   lidValueSummary,
+  railSummary,
   type LidTopSurface,
 } from './useLidSection.helpers';
 import {
@@ -110,7 +100,8 @@ import {
   slideLidFillOffsetMm,
   slideLidPlanForParams,
 } from '@/features/bin-designer/utils/slideLidPlanForParams';
-import { slideSagSafeThicknessMm } from '@/shared/utils/slideLidPlan';
+import { slideLidSize, slideSagSafeThicknessMm } from '@/shared/utils/slideLidPlan';
+import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { binDipRailEffect } from '@/shared/utils/lidRailPlan';
 
 function ceilToThicknessStep(mm: number): number {
@@ -188,25 +179,7 @@ export function useLidSection() {
     () => computeDisabledRails(compatibilityIssues),
     [compatibilityIssues]
   );
-  // Label tabs no longer disable a whole side, so the rail summary has to read
-  // the same footprints the worker segments against or it reports rails on a
-  // wall the tabs have taken.
-  const labelFootprints = useMemo(() => railFoulingLabelFootprints(params), [params]);
-  // Same reason, for the dividers the rails now notch around and for
-  // the cutouts and handle holes they stop short of.
-  const wallBlocks = useMemo(
-    () => [...dividerRailBlocks(params), ...lipGapRailBlocks(lipGaps(params))],
-    [params]
-  );
-  // Custom shapes clip per EDGE rather than per side, so their gaps travel
-  // separately — see `polygonLipGaps`.
-  const polygonGaps = useMemo(() => polygonLipGaps(params), [params]);
-  // The lid wraps the bin's overhang-expanded body, so the readout has to use
-  // the same walls the worker places rails on.
-  const outerExpansion = useMemo(() => {
-    const resolved = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
-    return hasOverhang(resolved) ? overhangExpansion(resolved) : { addW: 0, addD: 0 };
-  }, [params.cellMask, params.overhang]);
+  const lidInputs = useMemo(() => resolveLidInputs(params), [params]);
 
   const isSlide = isSlideLid(lid);
   const isHinge = isHingeLid(lid);
@@ -543,31 +516,22 @@ export function useLidSection() {
   // baseplate is the existing way out.
   const stackLipOnlyNeedsPlateHint = lipOnlyTop && !stackLipOnlyIsNoOp && !lid.separateStackPlate;
 
-  // Readout mirrors `lidBuilder.resolveLidInputs` so the panel matches the
-  // generated geometry. Plate thickness and cavity depth come from the shared
-  // resolvers rather than a local copy of the same arithmetic.
   const lidDimensions = useMemo(() => {
-    // Y axis uses gridUnitMmY when set (non-square grid); equals X for square.
-    const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
-    const lidOuterW = params.width * params.gridUnitMm - 2 * LID_FIT_CLEARANCE;
-    const lidOuterD = params.depth * gridUnitMmY - 2 * LID_FIT_CLEARANCE;
-    // Lid Z extent = mating-shell depth (|wallBottomZ|) + floor plate. Both
-    // grow with the cavity knobs, so the readout shows the user why the lid
-    // gets taller when they add height, magnets, a tray, or plate thickness.
-    const cavityExtra = resolveLidCavityExtraMm(params);
-    const wallBottomZ = lidWallBottomZ(params.heightUnitMm, LID_FIT_CLEARANCE, cavityExtra);
-    const topThickness = resolveLidPlateThickness(params);
-    // A sliding lid is its plate alone, plus whatever the pull stands up from
-    // it; the shell depth below describes a cap it does not have.
-    const slidePlate = slideLidPlanForParams(params).geometry?.plate;
-    const lidH = slidePlate
-      ? slidePlate.thicknessMm + (slidePlate.pull === 'catch' ? slidePlate.pullReachMm : 0)
-      : Math.abs(wallBottomZ) + topThickness;
-    // The seam plane, which is what bounds how tall a grip relief can be:
-    // everything between it and Z=0 is the lid's visible skirt.
-    const anchorZ = lidAnchorZ(params.heightUnitMm, LID_FIT_CLEARANCE, cavityExtra);
-    return { width: lidOuterW, depth: lidOuterD, height: lidH, topThickness, anchorZ };
-  }, [params]);
+    const { topThickness, anchorZ, wallBottomZ } = lidInputs;
+    // A sliding lid is its plate alone; the shell that the other fields
+    // describe is a cap it does not have.
+    if (lidInputs.slide) {
+      const { widthMm, depthMm, heightMm } = slideLidSize(lidInputs.slide);
+      return { width: widthMm, depth: depthMm, height: heightMm, topThickness, anchorZ };
+    }
+    return {
+      width: lidInputs.lidOuterW,
+      depth: lidInputs.lidOuterD,
+      height: Math.abs(wallBottomZ) + topThickness,
+      topThickness,
+      anchorZ,
+    };
+  }, [lidInputs]);
 
   // Lid height shifts in sub-mm steps when magnets toggle on; 1-decimal
   // precision keeps that feedback visible (matches w/d).
@@ -581,63 +545,30 @@ export function useLidSection() {
     [t, lidDimensions]
   );
 
-  const railSummary = useMemo(
-    () =>
-      anyRail
-        ? computeRailSummary(
-            params.width,
-            params.depth,
-            params.gridUnitMm,
-            lid.clickRailCoverage,
-            disabledRails,
-            params.cellMask,
-            lid.clickRails,
-            params.gridUnitMmY ?? params.gridUnitMm,
-            labelFootprints,
-            outerExpansion,
-            wallBlocks,
-            polygonGaps
-          )
-        : { count: 0, lengths: [] as readonly number[] },
-    [
-      anyRail,
-      params.width,
-      params.depth,
-      params.gridUnitMm,
-      params.gridUnitMmY,
-      params.cellMask,
-      disabledRails,
-      labelFootprints,
-      outerExpansion,
-      wallBlocks,
-      polygonGaps,
-      lid.clickRails,
-      lid.clickRailCoverage,
-    ]
-  );
+  const rails = useMemo(() => railSummary(lidInputs), [lidInputs]);
 
   const railsReadout = useMemo(() => {
-    if (railSummary.count === 0) return t('binDesigner.lid.railsNone');
-    if (railSummary.polygonRange) {
-      const { min, max } = railSummary.polygonRange;
+    if (rails.count === 0) return t('binDesigner.lid.railsNone');
+    if (rails.polygonRange) {
+      const { min, max } = rails.polygonRange;
       // Tight range (within 1mm) collapses to a single value for clarity.
       if (max - min < 1) {
         return t('binDesigner.lid.railsCount', {
           length: max.toFixed(0),
-          count: railSummary.count,
+          count: rails.count,
         });
       }
       return t('binDesigner.lid.railsRange', {
         min: min.toFixed(0),
         max: max.toFixed(0),
-        count: railSummary.count,
+        count: rails.count,
       });
     }
-    const distinct = Array.from(new Set(railSummary.lengths.map((n) => Math.round(n))));
+    const distinct = Array.from(new Set(rails.lengths.map((n) => Math.round(n))));
     if (distinct.length === 1) {
       return t('binDesigner.lid.railsCount', {
         length: distinct[0].toString(),
-        count: railSummary.count,
+        count: rails.count,
       });
     }
     // Segmenting around label tabs can leave more than the two lengths
@@ -647,18 +578,18 @@ export function useLidSection() {
       return t('binDesigner.lid.railsRange', {
         min: distinct[distinct.length - 1].toString(),
         max: distinct[0].toString(),
-        count: railSummary.count,
+        count: rails.count,
       });
     }
-    const longCount = railSummary.lengths.filter((n) => Math.round(n) === distinct[0]).length;
-    const shortCount = railSummary.count - longCount;
+    const longCount = rails.lengths.filter((n) => Math.round(n) === distinct[0]).length;
+    const shortCount = rails.count - longCount;
     return t('binDesigner.lid.railsTwoAxis', {
       longLength: distinct[0].toString(),
       longCount,
       shortLength: distinct[1].toString(),
       shortCount,
     });
-  }, [t, railSummary]);
+  }, [t, rails]);
 
   // Rich value summary for the collapsed group header. Shared with
   // `useTopGroupSummary` via the pure `lidValueSummary` helper so the header

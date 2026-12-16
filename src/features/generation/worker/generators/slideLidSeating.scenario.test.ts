@@ -33,16 +33,18 @@ import {
 } from './__kernel-tests__/slideLidSeating';
 import {
   assertWatertight,
+  boundingBox,
   columnCrossings,
   isSolidThrough,
 } from './__kernel-tests__/meshAssertions';
 import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
+import { DEFAULT_LID_SLIDE_CONFIG, LID_SLIDE_PULLS } from '@/features/bin-designer/types/lid';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { slideLidFillOffsetMm } from '@/features/bin-designer/utils/slideLidPlanForParams';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { slideLidPlanForParams } from '@/shared/types/bin';
+import { slideLidSize } from '@/shared/utils/slideLidPlan';
 import type { BinParams, LidSlideConfig } from '@/features/bin-designer/types';
 import type { MeshData } from '@/features/generation/bridge/types';
 
@@ -859,4 +861,39 @@ describe('sliding lid on a solid bin', () => {
     expect(isSolidThrough(exported, px, py, 0, fillTopZ - pocket.cutDepth - 0.05)).toBe(true);
     expect(isSolidThrough(exported, px, py, fillTopZ - 1, fillTopZ - 0.5)).toBe(false);
   }, 300000);
+});
+
+describe('the size of the plate', () => {
+  beforeAll(async () => {
+    await initBrepjs();
+  }, 120000);
+
+  it.each([
+    ...LID_SLIDE_PULLS.flatMap((pull) =>
+      (['right', 'back'] as const).map((side) => ({ pull, side, lipTip: 'sharp' as const }))
+    ),
+    ...(['flat', 'round', 'chamfer'] as const).map((lipTip) => ({
+      pull: 'catch' as const,
+      side: 'right' as const,
+      lipTip,
+    })),
+  ])(
+    'is the size of the solid with a $pull on the $side and a $lipTip lip',
+    async ({ pull, side, lipTip }) => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, lipTip };
+      const params = slideParams({ base }, { pull, entrySide: side });
+      const { geometry } = slideLidPlanForParams(params);
+      if (!geometry) throw new Error('expected slide geometry');
+      const { generateLid } = await import('./lidOrchestrator');
+      const lid = generateLid(params);
+      if (!lid) throw new Error('expected a sliding lid to build');
+
+      const box = boundingBox(lid.vertices);
+      const size = slideLidSize(geometry);
+      expect(size.widthMm).toBeCloseTo(box.maxX - box.minX, 1);
+      expect(size.depthMm).toBeCloseTo(box.maxY - box.minY, 1);
+      expect(size.heightMm).toBeCloseTo(box.maxZ - box.minZ, 1);
+    },
+    60000
+  );
 });
