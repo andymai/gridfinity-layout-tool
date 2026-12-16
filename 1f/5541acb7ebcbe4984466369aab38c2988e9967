@@ -1,0 +1,25 @@
+src/features/generation/bridge/meshDelivery.ts
+  s_37d1e98be2413d::t_280710feaae552 92-93,97-98
+src/features/generation/bridge/meshDelivery.test.ts
+  s_37d1e98be2413d::t_280710feaae552 118-122,131
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_37d1e98be2413d::t_280710feaae552 148-156
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_280710feaae552 23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f5541acb7ebcbe4984466369aab38c2988e9967",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
