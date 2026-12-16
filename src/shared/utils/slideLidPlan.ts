@@ -629,6 +629,26 @@ export function slideTravelsAlongX(entrySide: LidRailSide): boolean {
   return entrySide === 'left' || entrySide === 'right';
 }
 
+export interface SlideLidSize {
+  readonly widthMm: number;
+  readonly depthMm: number;
+  readonly heightMm: number;
+}
+
+/** Outer size of the plate with its pull: a tab reaches past the edge, a catch stands above it. */
+export function slideLidSize({
+  entrySide,
+  plate,
+}: Pick<SlideLidGeometry, 'entrySide' | 'plate'>): SlideLidSize {
+  const lengthMm = plate.lengthMm + (plate.pull === 'tab' ? plate.pullReachMm : 0);
+  const alongX = slideTravelsAlongX(entrySide);
+  return {
+    widthMm: alongX ? lengthMm : plate.spanMm,
+    depthMm: alongX ? plate.spanMm : lengthMm,
+    heightMm: plate.thicknessMm + (plate.pull === 'catch' ? plate.pullReachMm : 0),
+  };
+}
+
 /**
  * How far below the wall top the plate's top plane sits.
  *

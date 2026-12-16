@@ -1,8 +1,8 @@
 import { LID_FIT_CLEARANCE } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { isPartialMask } from './cellMask';
-import { overhangExpansion, resolveOverhang } from './overhang';
-import type { OverhangExpansion } from './overhang';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
+import type { OverhangExpansion } from '@/shared/utils/overhang';
 
 /**
  * Outer size (mm) of a lid that seats on the bin, with the share of it that the

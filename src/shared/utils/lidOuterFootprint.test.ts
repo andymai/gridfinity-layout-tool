@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { lidOuterFootprint } from './lidOuterFootprint';
 
 const BIN = { ...DEFAULT_BIN_PARAMS, width: 3, depth: 2, gridUnitMm: 42, gridUnitMmY: undefined };

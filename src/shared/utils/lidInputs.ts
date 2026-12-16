@@ -47,7 +47,7 @@ import {
 } from '@/shared/types/bin';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
-import { lidOuterFootprint } from './lidOuterFootprint';
+import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { LidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { isSlideLid, slideLidPlanForParams } from '@/shared/types/bin';

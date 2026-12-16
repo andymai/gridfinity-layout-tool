@@ -100,7 +100,7 @@ import {
   slideLidFillOffsetMm,
   slideLidPlanForParams,
 } from '@/features/bin-designer/utils/slideLidPlanForParams';
-import { slideSagSafeThicknessMm, slideTravelsAlongX } from '@/shared/utils/slideLidPlan';
+import { slideLidSize, slideSagSafeThicknessMm } from '@/shared/utils/slideLidPlan';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { binDipRailEffect } from '@/shared/utils/lidRailPlan';
 
@@ -518,18 +518,11 @@ export function useLidSection() {
 
   const lidDimensions = useMemo(() => {
     const { topThickness, anchorZ, wallBottomZ } = lidInputs;
-    // A sliding lid is its plate alone, plus whatever the pull stands up from
-    // it; the shell that the other fields describe is a cap it does not have.
+    // A sliding lid is its plate alone; the shell that the other fields
+    // describe is a cap it does not have.
     if (lidInputs.slide) {
-      const { plate, entrySide } = lidInputs.slide;
-      const alongX = slideTravelsAlongX(entrySide);
-      return {
-        width: alongX ? plate.lengthMm : plate.spanMm,
-        depth: alongX ? plate.spanMm : plate.lengthMm,
-        height: plate.thicknessMm + (plate.pull === 'catch' ? plate.pullReachMm : 0),
-        topThickness,
-        anchorZ,
-      };
+      const { widthMm, depthMm, heightMm } = slideLidSize(lidInputs.slide);
+      return { width: widthMm, depth: depthMm, height: heightMm, topThickness, anchorZ };
     }
     return {
       width: lidInputs.lidOuterW,
