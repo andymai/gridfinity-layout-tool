@@ -42,6 +42,23 @@ describe('pointInPolygon', () => {
     expect(pointInPolygon({ x: -1, y: 1 }, L)).toBe(false);
   });
 
+  it('gives a point on a shared edge or corner to one cell only', () => {
+    const cell = (x: number, y: number) => [
+      { x, y },
+      { x: x + 4, y },
+      { x: x + 4, y: y + 4 },
+      { x, y: y + 4 },
+    ];
+    const cells = [cell(0, 0), cell(4, 0), cell(0, 4), cell(4, 4)];
+    const owners = (x: number, y: number) =>
+      cells.flatMap((ring, i) => (pointInPolygon({ x, y }, ring) ? [i] : []));
+    expect(owners(4, 1)).toEqual([1]);
+    expect(owners(1, 4)).toEqual([2]);
+    expect(owners(4, 4)).toEqual([3]);
+    expect(owners(0, 0)).toEqual([0]);
+    expect(owners(8, 1)).toEqual([]);
+  });
+
   it('takes a ring in either direction', () => {
     const reversed = [...L].reverse();
     expect(pointInPolygon({ x: 1, y: 3 }, reversed)).toBe(true);

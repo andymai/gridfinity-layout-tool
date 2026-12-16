@@ -18,7 +18,11 @@ export function polygonArea(ring: readonly XY[]): number {
   return Math.abs(signedArea(ring));
 }
 
-/** Whether `p` is inside the closed `ring`, by the even-odd rule. */
+/**
+ * Whether `p` is inside the closed `ring`, by the even-odd rule. A square has
+ * its left and bottom edges and not the other two, so a point on the line
+ * between two cells is in one of them.
+ */
 export function pointInPolygon(p: XY, ring: readonly XY[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
