@@ -76,7 +76,7 @@ async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
       result = await loadManifold();
       break;
     case 'occt-wasm':
-      result = await loadOcctWasm();
+      result = await loadOcctWasm(() => respond({ type: 'INIT_PROGRESS' }));
       break;
   }
   setKernelInitialized(kernel, result.isThreaded, result.hardwareConcurrency);

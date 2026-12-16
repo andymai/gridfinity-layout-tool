@@ -386,6 +386,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         break;
 
       case 'INIT_READY':
+      case 'INIT_PROGRESS':
         // Already handled during init
         break;
     }
