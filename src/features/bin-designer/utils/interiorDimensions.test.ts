@@ -107,6 +107,15 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(innerW - standsIn, 6);
   });
 
+  // The width is a section of the exported mesh at the floor's top, which lies
+  // between two of the heights that the fillet is lofted through.
+  it('measures a fillet along the straight pieces that the wall is built from', () => {
+    const sides = { left: 42, right: 42, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'fillet' as const, bandHeight: 100, ...sides };
+    const params = withBase({ stackingLip: false }, { height: 16, overhang: { ...sides, taper } });
+    expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(97.45, 1);
+  });
+
   describe('has no single cavity to report', () => {
     it('for a solid block', () => {
       const params = withBase({ solid: true });

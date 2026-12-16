@@ -180,6 +180,27 @@ export function taperBandLevels(
 }
 
 /**
+ * {@link taperInsetAt} on the wall as it is built: straight between
+ * {@link taperBandLevels}, where a fillet's curve would stand further out.
+ */
+export function builtTaperInsetAt(
+  taper: ResolvedTaper,
+  side: number,
+  z: number,
+  wallHeight: number,
+  wallThickness: number
+): number {
+  const levels = taperBandLevels(taper, wallHeight, wallThickness);
+  const next = levels.findIndex((level) => level > z);
+  if (next <= 0) return taperInsetAt(taper, side, z, wallHeight);
+  const below = levels[next - 1];
+  const above = levels[next];
+  const from = taperInsetAt(taper, side, below, wallHeight);
+  const to = taperInsetAt(taper, side, above, wallHeight);
+  return from + ((to - from) * (z - below)) / (above - below);
+}
+
+/**
  * Per-side overhang at the *base* rather than the rim: the taper's inset
  * removed. Anything that sits under the bin — overhang feet above all — has to
  * be framed from this, not from the rim values, or it protrudes past a tapered

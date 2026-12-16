@@ -9,7 +9,7 @@ import {
   cutoutInterior,
   expandInteriorForOverhang,
 } from '@/shared/utils/binDimensions';
-import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
+import { builtTaperInsetAt, resolveOverhang } from '@/shared/utils/overhang';
 
 export interface InteriorDimensions {
   readonly widthMm: number;
@@ -55,7 +55,8 @@ function cavityAtFloor(params: BinParams): { innerW: number; innerD: number } {
   const { taper } = resolveOverhang(params.overhang);
   if (!taper) return { innerW, innerD };
   const z = Math.max(0, floorTopMm(params));
-  const inset = (side: number): number => taperInsetAt(taper, side, z, bodyHeightMm(params));
+  const inset = (side: number): number =>
+    builtTaperInsetAt(taper, side, z, bodyHeightMm(params), params.wallThickness);
   return {
     innerW: innerW - inset(taper.left) - inset(taper.right),
     innerD: innerD - inset(taper.front) - inset(taper.back),
