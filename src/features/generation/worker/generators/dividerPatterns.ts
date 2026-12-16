@@ -23,7 +23,7 @@ import { computeCutoutCenter } from '@/shared/utils/wallCutoutPosition';
 import { labelLipReservationMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCollarMm } from '@/shared/utils/labelTabPlan';
-import { findCompartmentBounds } from '@/shared/utils/compartmentCavities';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { interiorDividerSegments } from './compartmentBuilder';
 import type { InteriorDividerSegment } from './compartmentBuilder';
 import { BOTTOM_SOLID_SKIRT, CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from './wallPatterns';
@@ -233,7 +233,7 @@ function labelTabKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut[]
   for (const compId of cells) {
     if (seen.has(compId)) continue;
     seen.add(compId);
-    const bounds = findCompartmentBounds(compId, cols, rows, cells);
+    const bounds = getCompartmentBounds(params.compartments, compId);
     if (!bounds) continue;
     const { minCol, maxCol, minRow, maxRow } = bounds;
     const xMin = -innerW / 2 + minCol * cellW;

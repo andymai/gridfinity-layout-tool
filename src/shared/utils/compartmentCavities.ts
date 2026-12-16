@@ -8,7 +8,7 @@ import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, hasDividerLean, overrideKey } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from './cellMask';
-import { dividersFit } from './compartmentGrid';
+import { dividersFit, getCompartmentBounds } from './compartmentGrid';
 import { isSlottedBody } from './slotFreeWalls';
 
 const { BOX_CORNER_RADIUS } = GRIDFINITY_SPEC;
@@ -43,34 +43,6 @@ export function hasDividerOverrides(params: BinParams): boolean {
 }
 
 /**
- * Find the bounding row/column range of a compartment by its ID.
- * Returns null if the compartment ID is not found in the grid.
- */
-export function findCompartmentBounds(
-  compId: number,
-  cols: number,
-  rows: number,
-  cells: readonly number[]
-): { minCol: number; maxCol: number; minRow: number; maxRow: number } | null {
-  let minCol = cols;
-  let maxCol = -1;
-  let minRow = rows;
-  let maxRow = -1;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (cells[r * cols + c] === compId) {
-        minCol = Math.min(minCol, c);
-        maxCol = Math.max(maxCol, c);
-        minRow = Math.min(minRow, r);
-        maxRow = Math.max(maxRow, r);
-      }
-    }
-  }
-  if (maxCol === -1) return null;
-  return { minCol, maxCol, minRow, maxRow };
-}
-
-/**
  * True iff every compartment's edges touch at most one distinct neighbor
  * compartment per edge. Required for the cut-path cavity drawer, which
  * emits quadrilaterals; multi-pair edges (a wide compartment with
@@ -89,7 +61,7 @@ export function compartmentEdgesAreSinglePair(params: BinParams): boolean {
     return true;
   };
   for (const id of new Set(cells)) {
-    const bounds = findCompartmentBounds(id, cols, rows, cells);
+    const bounds = getCompartmentBounds(params.compartments, id);
     if (!bounds) continue;
     const { minCol, maxCol, minRow, maxRow } = bounds;
     if (maxRow < rows - 1 && !edgeIsSinglePair(minCol, maxCol, (c) => (maxRow + 1) * cols + c))
@@ -110,10 +82,10 @@ export function compartmentEdgesAreSinglePair(params: BinParams): boolean {
  * path; non-rectangular compartments fall back to the additive-fuse path.
  */
 export function compartmentsAreRectangular(params: BinParams): boolean {
-  const { cols, rows, cells } = params.compartments;
+  const { cols, cells } = params.compartments;
   const compIds = new Set(cells);
   for (const id of compIds) {
-    const bounds = findCompartmentBounds(id, cols, rows, cells);
+    const bounds = getCompartmentBounds(params.compartments, id);
     if (!bounds) continue;
     const { minCol, maxCol, minRow, maxRow } = bounds;
     for (let r = minRow; r <= maxRow; r++) {
@@ -149,7 +121,7 @@ export function compartmentCavitiesAreViable(
   const minDim = thickness * 2;
   const compIds = new Set(cells);
   for (const id of compIds) {
-    const bounds = findCompartmentBounds(id, cols, rows, cells);
+    const bounds = getCompartmentBounds(params.compartments, id);
     if (!bounds) return false;
     const { minCol, maxCol, minRow, maxRow } = bounds;
     const compW =
@@ -176,7 +148,7 @@ export function cavityCorners(
   lookup: Map<string, DividerOverride>
 ): CavityCorners | null {
   const { cols, rows, thickness, cells } = params.compartments;
-  const bounds = findCompartmentBounds(id, cols, rows, cells);
+  const bounds = getCompartmentBounds(params.compartments, id);
   if (!bounds) return null;
   const { minCol, maxCol, minRow, maxRow } = bounds;
   const cellW = innerW / cols;

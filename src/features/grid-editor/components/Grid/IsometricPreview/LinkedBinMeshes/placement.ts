@@ -1,27 +1,9 @@
 import type { BinId } from '@/core/types';
 import { gridUnits } from '@/core/types';
 import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import type { DesignGeometryEntry } from './useDesignGeometries';
-
-const DIMENSION_EPSILON = 1e-6;
-
-/**
- * True when the bin is placed rotated 90° relative to its linked design
- * (width and depth swapped). Square footprints never rotate.
- */
-export function isRotatedPlacement(
-  binWidth: number,
-  binDepth: number,
-  designWidth: number,
-  designDepth: number
-): boolean {
-  return (
-    Math.abs(designWidth - designDepth) > DIMENSION_EPSILON &&
-    Math.abs(binWidth - designDepth) < DIMENSION_EPSILON &&
-    Math.abs(binDepth - designWidth) < DIMENSION_EPSILON
-  );
-}
 
 /** How far the design's mesh turns to stand the way the bin does, in radians. */
 export function placementTurnRadians(
@@ -29,7 +11,7 @@ export function placementTurnRadians(
   designWidth: number,
   designDepth: number
 ): number {
-  const quarter = isRotatedPlacement(bin.width, bin.depth, designWidth, designDepth);
+  const quarter = isTurnedPlacement(bin, { width: designWidth, depth: designDepth });
   return (quarter ? Math.PI / 2 : 0) + (bin.halfTurned ? Math.PI : 0);
 }
 
@@ -45,7 +27,7 @@ export function designMeshTransform(
   gridUnitMm: number,
   gridUnitMmY: number
 ): { readonly turn: number; readonly scale: readonly [number, number, number] } {
-  const quarter = isRotatedPlacement(bin.width, bin.depth, design.width, design.depth);
+  const quarter = isTurnedPlacement(bin, design);
   const across = 1 / gridUnitMm;
   const deep = 1 / gridUnitMmY;
   return {
