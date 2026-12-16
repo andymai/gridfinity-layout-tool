@@ -190,6 +190,50 @@ const wideMiddle = [0, ...Array.from({ length: 11 }, () => 1)];
 const besideDivider: BinParams = { ...narrowTray, compartments: columns(wideMiddle) };
 const besideRoundDivider: BinParams = { ...besideDivider, interiorFilletMm: 2.5 };
 
+const movedDivider = (
+  { width, depth, trayDepthMm }: { width: number; depth: number; trayDepthMm: number },
+  compartments: BinParams['compartments'],
+  moved: { offset: number; rakeDeg?: number }
+): BinParams => ({
+  ...shortInterior,
+  width,
+  depth,
+  height: 6,
+  base: { ...shortInterior.base, style: 'flat', stackingLip: false },
+  slide: { ...shortInterior.slide, trayWidthUnits: 0.5, railDropMm: 21, trayDepthMm },
+  compartments: {
+    ...compartments,
+    dividerOverrides: [
+      {
+        compartmentA: 0,
+        compartmentB: 1,
+        offsetStart: moved.offset,
+        offsetEnd: moved.offset,
+        rakeDeg: moved.rakeDeg ?? 0,
+      },
+    ],
+  },
+});
+// These dividers cross the middle above the tray and below it.
+const underLeaningDivider = movedDivider({ width: 3, depth: 2, trayDepthMm: 5 }, columns([0, 1]), {
+  offset: 0,
+  rakeDeg: 45,
+});
+const underShiftedLean = movedDivider({ width: 3, depth: 2, trayDepthMm: 3 }, columns([0, 1, 2]), {
+  offset: 15,
+  rakeDeg: -30,
+});
+// The shallow bin keeps the fillet at its moved divider smaller than asked for.
+const besideMovedFillet: BinParams = {
+  ...movedDivider({ width: 2, depth: 0.5, trayDepthMm: 5 }, columns([0, 1, 1, 1]), { offset: 0.1 }),
+  interiorFilletMm: 15,
+};
+const throughJog = movedDivider(
+  { width: 3, depth: 2, trayDepthMm: 10 },
+  { ...columns([0, 1, 1, 2, 1, 1]), cols: 3, rows: 2 },
+  { offset: 32 }
+);
+
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
 const lipless = scenarioParams('rim track without a stacking lip');
@@ -333,6 +377,9 @@ describe('combined export: slide tray as the only extra part', () => {
     ['interior above dividers', overDividers],
     ['interior beside a divider', besideDivider],
     ['interior beside a round divider', besideRoundDivider],
+    ['interior under a leaning divider', underLeaningDivider],
+    ['interior under a shifted and leaning divider', underShiftedLean],
+    ['interior beside the fillet of a moved divider', besideMovedFillet],
     ['overhung rim', overhungRim],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',
@@ -362,6 +409,7 @@ describe('an interior tray that the bin has no room for', () => {
     ['a divider through the middle', { ...narrowTray, compartments: columns([0, 1]) }],
     ['a divider along the tray', { ...narrowTray, compartments: twoRows }],
     ['the round corner beside a divider', { ...besideDivider, interiorFilletMm: 9 }],
+    ['the wall that joins a moved divider to the next', throughJog],
   ])(
     'is refused for %s, which it would cut into',
     async (_what, params) => {

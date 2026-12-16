@@ -33,7 +33,8 @@ import type { SpanningDividerClip } from './labelTabBuilder';
 // Re-export for backwards compatibility with existing imports
 export { fuseAllOrNull } from './utils/shapeOps';
 export { buildCompartmentCavityDrawings } from './compartmentCavities';
-import { buildTiltedWallSegment, dividerJogs } from './compartmentDividerSegments';
+import { dividerJogs } from '@/shared/utils/dividerJogs';
+import { buildTiltedWallSegment } from './compartmentDividerSegments';
 export { interiorDividerSegments, findWallSegments } from './compartmentDividerSegments';
 export type { InteriorDividerSegment } from './compartmentDividerSegments';
 

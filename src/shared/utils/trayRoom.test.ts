@@ -4,12 +4,12 @@ import type { BinParams } from '@/shared/types/bin';
 import { resolveTrayRoom } from './trayRoom';
 
 const INTERIOR = { innerW: 120, innerD: 80, interiorHeight: 40, collarHeight: 0 };
-const REST_Z = 20;
+const TRAY = { restZ: 20, topZ: 30 };
 
 function roomOf(
   compartments: Partial<BinParams['compartments']> = {},
   params: Partial<BinParams> = {},
-  restZ = REST_Z
+  tray = TRAY
 ) {
   return resolveTrayRoom(
     {
@@ -18,7 +18,7 @@ function roomOf(
       compartments: { ...DEFAULT_BIN_PARAMS.compartments, thickness: 1.2, ...compartments },
     },
     INTERIOR,
-    restZ
+    tray
   );
 }
 
@@ -31,8 +31,8 @@ const close = (...pairs: [number, number][]): unknown[] =>
 describe('the dividers beside a tray', () => {
   it('are none in an open bin, and none that end below the tray', () => {
     expect(spansOf()).toEqual([]);
-    expect(spansOf({ ...THREE_COLUMNS, dividerHeight: REST_Z })).toEqual([]);
-    expect(spansOf({ ...THREE_COLUMNS, dividerHeight: REST_Z + 1 })).toHaveLength(2);
+    expect(spansOf({ ...THREE_COLUMNS, dividerHeight: TRAY.restZ })).toEqual([]);
+    expect(spansOf({ ...THREE_COLUMNS, dividerHeight: TRAY.restZ + 1 })).toHaveLength(2);
   });
 
   it('stand on the lines of the grid, except inside a merged compartment', () => {
@@ -56,21 +56,41 @@ describe('the dividers beside a tray', () => {
         dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart, offsetEnd }],
       });
     expect(shifted(-5, -5)).toEqual(close([-25.6, -24.4]));
-    const [[from, to]] = shifted(-6, 6);
-    expect(from).toBeLessThan(-26.6);
-    expect(to).toBeGreaterThan(-13.4);
+    const half = 0.6 * Math.hypot(1, 12 / 80);
+    expect(shifted(-6, 6)).toEqual(close([-26 - half, -14 + half]));
   });
 
-  it('reach as far as they lean between their top and the tray', () => {
-    const [[from, to]] = spansOf({
-      ...THREE_COLUMNS,
-      cells: [0, 1, 1],
-      dividerOverrides: [
-        { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0, rakeDeg: 45 },
-      ],
+  it('take the walls in that join a shifted divider to the ones at its ends', () => {
+    // 0 | 1 1 in front and 2 | 1 1 behind it, where the front divider moved.
+    const cells = [0, 1, 1, 2, 1, 1];
+    const dividerOverrides = [{ compartmentA: 0, compartmentB: 1, offsetStart: 30, offsetEnd: 30 }];
+    expect(spansOf({ cols: 3, rows: 2, cells, dividerOverrides })).toContainEqual(
+      close([-20.6, 10.6])[0]
+    );
+  });
+
+  describe('that lean', () => {
+    const HALF = 0.6 * Math.SQRT2;
+    const leaning = (tray?: typeof TRAY): number[][] =>
+      spansOf(
+        {
+          ...THREE_COLUMNS,
+          cells: [0, 1, 1],
+          dividerOverrides: [
+            { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0, rakeDeg: 45 },
+          ],
+        },
+        {},
+        tray
+      );
+
+    it('stand where they are between the underside and the top of the tray', () => {
+      expect(leaning()).toEqual(close([-20 + 10 - HALF, -20 + 20 + HALF]));
     });
-    expect(from).toBeCloseTo(-20.6, 6);
-    expect(to).toBeCloseTo(-19.4 + 20, 6);
+
+    it('count up to their own top beside a taller tray', () => {
+      expect(leaning({ restZ: 20, topZ: 60 })).toEqual(close([-20 - HALF, HALF]));
+    });
   });
 });
 
@@ -98,8 +118,30 @@ describe('the corners beside a tray', () => {
     expect(corners({ cols: 6, rows: 1, cells }, { interiorFilletMm: 15 })).toEqual([15, 15]);
   });
 
+  it('are no rounder beside a shifted divider than its compartment is deep or wide', () => {
+    const cells = [0, 1, 1, 1];
+    const moved = [{ compartmentA: 0, compartmentB: 1, offsetStart: 0.1, offsetEnd: 0.1 }];
+    const flat = { ...INTERIOR, innerD: 18 };
+    const built = expect.closeTo((18 - 0.2) / 2, 9);
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      interiorFilletMm: 15,
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 4,
+        rows: 1,
+        cells,
+        dividerOverrides: moved,
+      },
+    };
+    expect(resolveTrayRoom(params, flat, TRAY)).toMatchObject({
+      wallCornerMm: built,
+      dividerCornerMm: built,
+    });
+  });
+
   it('leave a fillet out that ends below the tray', () => {
-    const low = { ...THREE_COLUMNS, dividerHeight: REST_Z };
+    const low = { ...THREE_COLUMNS, dividerHeight: TRAY.restZ };
     expect(corners(low, { interiorFilletMm: 8 })).toEqual([shell, 0]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
-import { dividerJogs } from './compartmentDividerSegments';
+import { dividerJogs } from './dividerJogs';
 
 /** A 2×2 grid, 80 mm across and deep, so each cell is 40 mm and the grid lines meet at 0, 0. */
 const grid = (cells: number[], dividerOverrides: DividerOverride[]): BinParams => ({

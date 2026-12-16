@@ -341,6 +341,7 @@ export function slideInputFromDims(
   isPolygon: boolean
 ): SlideGeometryInput {
   const floorMm = isLiteFloorOpen(params) ? 0 : resolveBinFloorMm(params);
+  const restZ = interiorRailTop(params.slide, dim.wallHeight, dim.hasLip);
   return {
     slide: params.slide,
     isSlotted: isSlottedBody(params),
@@ -356,7 +357,7 @@ export function slideInputFromDims(
     trayRoom: resolveTrayRoom(
       params,
       { ...dim, interiorHeight: dim.wallHeight - (dim.hasLip ? LIP_SMALL_TAPER : 0) },
-      interiorRailTop(params.slide, dim.wallHeight, dim.hasLip)
+      { restZ, topZ: restZ + params.slide.trayDepthMm }
     ),
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,

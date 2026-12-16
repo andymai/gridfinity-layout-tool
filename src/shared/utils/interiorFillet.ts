@@ -65,6 +65,19 @@ export function interiorFilletCornerMm(
   return Math.max(r, GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness);
 }
 
+type CavityParams = Pick<
+  BinParams,
+  | 'width'
+  | 'depth'
+  | 'height'
+  | 'heightUnitMm'
+  | 'gridUnitMm'
+  | 'gridUnitMmY'
+  | 'wallThickness'
+  | 'cellMask'
+  | 'compartments'
+>;
+
 /**
  * Each cavity's narrowest straight run of cells, in mm, keyed by compartment
  * id: the span a fillet cannot grow past half of. A merged L is as narrow as
@@ -72,22 +85,15 @@ export function interiorFilletCornerMm(
  * its compartment id, measured across the mask's own cells.
  *
  * `cavity` is the worker's own cavity size, when the caller has it: overhang
- * and pull-tab insets move it off the nominal one these params give.
+ * and pull-tab insets move it off the nominal one these params give. A shifted
+ * divider counts as moved into the compartment, so a span is never too large;
+ * with `dividersMove: 'out'` it counts as moved away, so a span is never too
+ * small.
  */
 export function narrowestCavitySpansMm(
-  params: Pick<
-    BinParams,
-    | 'width'
-    | 'depth'
-    | 'height'
-    | 'heightUnitMm'
-    | 'gridUnitMm'
-    | 'gridUnitMmY'
-    | 'wallThickness'
-    | 'cellMask'
-    | 'compartments'
-  >,
-  cavity?: { readonly innerW: number; readonly innerD: number }
+  params: CavityParams,
+  cavity?: { readonly innerW: number; readonly innerD: number },
+  dividersMove: 'in' | 'out' = 'in'
 ): Map<number, number> {
   const pitchX = params.gridUnitMm;
   const pitchY = params.gridUnitMmY ?? params.gridUnitMm;
@@ -117,6 +123,7 @@ export function narrowestCavitySpansMm(
   const out = new Map<number, number>();
   for (const id of new Set(cells)) {
     const shifted = overrideNarrowingMm(params, id, at);
+    const sign = dividersMove === 'in' ? -1 : 1;
     let narrowest = Infinity;
     forEachRun(
       cols,
@@ -127,7 +134,7 @@ export function narrowestCavitySpansMm(
         const count = alongX ? cols : rows;
         const dividers = ((start > 0 ? 1 : 0) + (end < count - 1 ? 1 : 0)) * (thickness / 2);
         const span = length * (alongX ? cellW : cellD) - dividers;
-        narrowest = Math.min(narrowest, span - (alongX ? shifted.x : shifted.y));
+        narrowest = Math.min(narrowest, span + sign * (alongX ? shifted.x : shifted.y));
       }
     );
     out.set(id, narrowest);
