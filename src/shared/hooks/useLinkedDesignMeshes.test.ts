@@ -35,7 +35,6 @@ const BODY_BASE_MM = 4.75;
 vi.mock('@/features/bin-designer', () => ({
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
-  binDimensions: vi.fn(() => ({ floorZ: BODY_BASE_MM })),
 }));
 
 vi.mock('@/shared/generation/meshAsset', async (importOriginal) => ({

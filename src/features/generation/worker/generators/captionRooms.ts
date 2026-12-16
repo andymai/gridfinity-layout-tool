@@ -9,7 +9,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
-import { shouldGenerateLid } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import {
   labelledCaptions,

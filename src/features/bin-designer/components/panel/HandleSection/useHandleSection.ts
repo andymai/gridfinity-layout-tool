@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { handlesLock } from '@/features/bin-designer/utils/controlLocks';
 import { getFeatureStatus } from '@/shared/constraints';

@@ -5,7 +5,7 @@
  * WebGL canvas — the same split as `shapeGeometry` / `cutoutLabelFit`.
  */
 
-import type { TaperBandSides } from '@/features/bin-designer/utils/binDimensions';
+import type { TaperBandSides } from '@/shared/utils/binDimensions';
 
 /** The un-banded rectangle, in editor mm (origin = front-left interior corner). */
 export interface TaperBandInnerRect {

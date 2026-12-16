@@ -113,8 +113,11 @@ function splitProblem(split: unknown): string | null {
 export function validateCutoutConfig(value: unknown): string | null {
   if (!isObject(value)) return 'cutoutConfig must be an object';
   if (value.topOffset !== undefined) {
-    if (!isNumber(value.topOffset) || !inRange(value.topOffset, 0, CONSTRAINTS.MAX_TOP_OFFSET_MM)) {
-      return `cutoutConfig.topOffset must be between 0 and ${CONSTRAINTS.MAX_TOP_OFFSET_MM}`;
+    if (
+      !isNumber(value.topOffset) ||
+      !inRange(value.topOffset, 0, CONSTRAINTS.MAX_WALL_HEIGHT_MM)
+    ) {
+      return `cutoutConfig.topOffset must be between 0 and ${CONSTRAINTS.MAX_WALL_HEIGHT_MM}`;
     }
   }
   if (

@@ -46,7 +46,7 @@ import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { ACTIVE_ID_STORAGE_KEY } from './storageKeys';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
-import { layoutCopyName } from './layoutNames';
+import { layoutCopyName } from '@/core/layoutNames';
 /** Options for saving a layout */
 export interface SaveLayoutOptions {
   /** Custom name (defaults to layout.name) */

@@ -10,7 +10,7 @@ import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
-import { shouldGenerateLid } from '../../utils/lidCompatibility';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { LID_OFFSET_DEFAULT } from '../preview';
 
 // Mock Three.js rendering (jsdom has no WebGL)

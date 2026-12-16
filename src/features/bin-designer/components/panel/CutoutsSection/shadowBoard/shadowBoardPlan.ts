@@ -17,7 +17,7 @@ import { err, ok, type Result } from '@/core/result';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP, DEFAULT_KNIFE_SPEC } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { cutoutInterior, cutoutTaperBand } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { isPartialMask, MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';

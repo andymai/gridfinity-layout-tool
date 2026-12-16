@@ -16,7 +16,7 @@ import type {
   KnifeSpec,
 } from '@/features/bin-designer/types';
 import { DEFAULT_KNIFE_SPEC, knifeSlotAxis } from '@/features/bin-designer/types';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { knifeSlotSize, withKnifeHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { useTranslation } from '@/i18n';
 import { Button, NumberField } from '@/design-system';

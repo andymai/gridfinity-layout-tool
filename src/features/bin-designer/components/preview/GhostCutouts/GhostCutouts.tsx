@@ -12,7 +12,7 @@
 
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
-import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import {
   useDisplayedCutoutSelection,
@@ -20,7 +20,7 @@ import {
 } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { expandInteriorForOverhang } from '@/features/bin-designer/utils/binDimensions';
+import { expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 import { cutterDepth } from '@/shared/utils/cutoutDepth';
 import { buildCutoutGeometry } from './ghostCutoutGeometry';

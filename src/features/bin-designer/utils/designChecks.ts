@@ -4,7 +4,7 @@ import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
 import type { BinParams } from '../types';
-import { checkLidCompatibility } from './lidCompatibility';
+import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import { validateBinParams } from './validation';
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;

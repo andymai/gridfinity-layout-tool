@@ -3,7 +3,7 @@ import { MAX_COMPARTMENT_FLOOR_RAISE_MM, MIN_RAISED_CAVITY_MM } from '../types';
 import { GRIDFINITY } from '../constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { compartmentHasTiltedEdge } from './compartments';
 import { isPartialMask } from '@/shared/utils/cellMask';
 

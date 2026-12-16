@@ -5,7 +5,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import { scoopLock } from '@/features/bin-designer/utils/controlLocks';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import {
   getCompartmentBounds,
   straightWallShifts,

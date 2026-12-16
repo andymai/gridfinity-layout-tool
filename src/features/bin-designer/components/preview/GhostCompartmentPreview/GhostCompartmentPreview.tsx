@@ -16,7 +16,7 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { useLineMaterialResolution } from '../useLineMaterialResolution';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cellIndex } from '@/features/bin-designer/utils/compartments';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 
 /** Amber color for merge preview */
 const MERGE_COLOR = '#f59e0b';

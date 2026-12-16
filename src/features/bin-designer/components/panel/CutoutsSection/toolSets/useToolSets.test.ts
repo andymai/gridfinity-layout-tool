@@ -6,7 +6,7 @@ import type { Cutout, ToolSetSpec } from '@/features/bin-designer/types';
 import { getRotatedBounds } from '../geometryCore';
 import { binBoard } from '../packIntoBin';
 import { checkPockets } from '../pocketChecks';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { cloneCutoutsWithGroups } from '../cutoutHelpers';
 import { boxesOverlap, cutBoxes } from './planToolSetPlacement';
 import { partsOf, withoutPart } from '@/features/bin-designer/utils/toolSetMembership';

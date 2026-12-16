@@ -17,7 +17,7 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { cavityHeightMm } from './interiorDimensions';
 import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';

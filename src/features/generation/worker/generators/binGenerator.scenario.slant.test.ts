@@ -13,7 +13,7 @@ import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { deriveDimensions } from './pipeline/context';
 import { generateSplitPreview } from './splitBinBuilder';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { shouldGenerateLid } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import type { BinParams } from '@/shared/types/bin';
 import type { MeshData } from '../../bridge/types';
 import type { SlantSide } from '@/core/types';

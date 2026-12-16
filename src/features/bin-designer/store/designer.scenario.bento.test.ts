@@ -6,7 +6,7 @@ import {
   getDrawnCompartmentIds,
 } from '@/features/bin-designer/utils/bentoDraw';
 import { getCellsForCompartment } from '@/features/bin-designer/utils/compartments';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { labelTabFootprints } from '@/shared/utils/labelTabPlan';
 
 describe('DesignerStore - bento draw actions', () => {

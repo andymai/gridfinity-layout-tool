@@ -148,11 +148,6 @@ export function validateCompartmentGrid(config: CompartmentConfig): number[] {
 
 // Divider Overrides
 
-/** Maximum absolute offset in mm for a single divider endpoint. Generous —
- *  the worker will additionally clip the divider to the bin interior at
- *  generation time, but this stops absurd inputs before they hit storage. */
-export const DIVIDER_OFFSET_MAX_MM = 200;
-
 /**
  * One row in the panel's "Diagonal dividers" section: a pair of adjacent
  * compartments whose shared divider segment can be tilted, plus the current

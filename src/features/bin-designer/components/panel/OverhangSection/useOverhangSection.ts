@@ -6,7 +6,7 @@ import { overhangFeetLock, overhangLock } from '@/features/bin-designer/utils/co
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { overhangEnabled } from '@/shared/utils/overhang';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { OverhangConfig, WallTaperConfig } from '@/features/bin-designer/types';
 import type { WallTaperProfile } from '@/core/types';

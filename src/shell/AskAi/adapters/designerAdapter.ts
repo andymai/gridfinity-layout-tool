@@ -3,7 +3,7 @@ import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adap
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   designerStartupOver,
   onDesignerStartupEnd,

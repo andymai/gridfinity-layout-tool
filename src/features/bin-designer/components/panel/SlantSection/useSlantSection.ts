@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { SLANT_MAX_DEG, SLANT_WARN_DEG } from '@/core/types';
 import type { SlantConfig, SlantSide } from '@/core/types';

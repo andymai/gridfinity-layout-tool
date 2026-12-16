@@ -24,7 +24,7 @@ import {
   GRIDFINITY_SPEC as GRIDFINITY,
   lidStackGridHeightMm,
 } from '@/shared/printSettings/gridfinityGeometry';
-import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import {
   isSocketlessBase,
   resolveTileFloorThickness,

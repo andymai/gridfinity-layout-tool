@@ -20,7 +20,7 @@ import { deriveDimensions, createInitialContext } from './pipeline/context';
 import { resolveTrayBottomInputs } from './trayBottomInputs';
 import { retentionSeatPlanes } from './retentionMagnetGeometry';
 import { buildFullMask } from '@/shared/utils/cellMask';
-import { binDimensions, baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, baseFloorZ } from '@/shared/utils/binDimensions';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { retentionMagnetPositions } from '@/shared/utils/retentionMagnetPlacement';
 import { scoopRampsFeature } from './scoopRampBuilder';

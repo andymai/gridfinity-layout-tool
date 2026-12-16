@@ -13,7 +13,7 @@ import {
 } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_PULL_TAB, planPullTab, pullTabWallFields } from '@/shared/utils/pullTabPlan';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { createInitialContext, deriveDimensions } from './pipeline/context';
 import { pullTabCenterFeature } from './pullTabBuilder';
 import { generateLabelPlates } from './labelPlateGenerator';

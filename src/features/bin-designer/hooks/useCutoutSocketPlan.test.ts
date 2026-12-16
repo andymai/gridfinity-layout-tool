@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useCutoutSocketPlan } from './useCutoutSocketPlan';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 
 const cutout = (o: Partial<Cutout> = {}): Cutout => ({

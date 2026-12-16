@@ -283,8 +283,8 @@ export function validateCompartments(compartments: unknown): string | null {
   // dividers are rejected at a height its own walls reach.
   if (compartments.dividerHeight !== undefined) {
     const h = compartments.dividerHeight;
-    if (h !== 'auto' && (!isNumber(h) || !inRange(h, 0, CONSTRAINTS.MAX_LABEL_TAB_HEIGHT))) {
-      return `compartments.dividerHeight must be 'auto' or a number 0-${CONSTRAINTS.MAX_LABEL_TAB_HEIGHT}`;
+    if (h !== 'auto' && (!isNumber(h) || !inRange(h, 0, CONSTRAINTS.MAX_WALL_HEIGHT_MM))) {
+      return `compartments.dividerHeight must be 'auto' or a number 0-${CONSTRAINTS.MAX_WALL_HEIGHT_MM}`;
     }
   }
   // The app takes its pairs from `getEligibleDividers`, which gives them in this
@@ -301,6 +301,7 @@ export function validateCompartments(compartments: unknown): string | null {
       if (typeof cell === 'number' && Number.isInteger(cell)) knownIds.add(cell);
     }
     const seenPairs = new Set<string>();
+    const maxOffset = CONSTRAINTS.MAX_DIVIDER_OFFSET_MM;
     for (let i = 0; i < compartments.dividerOverrides.length; i++) {
       const o = compartments.dividerOverrides[i] as Record<string, unknown>;
       if (!isObject(o)) {
@@ -321,11 +322,11 @@ export function validateCompartments(compartments: unknown): string | null {
       if (!compartmentsAreAdjacent(compartments, o.compartmentA, o.compartmentB)) {
         return `compartments.dividerOverrides[${i}] compartments are not adjacent`;
       }
-      if (!isNumber(o.offsetStart) || !inRange(o.offsetStart, -200, 200)) {
-        return `compartments.dividerOverrides[${i}].offsetStart must be -200..200`;
+      if (!isNumber(o.offsetStart) || !inRange(o.offsetStart, -maxOffset, maxOffset)) {
+        return `compartments.dividerOverrides[${i}].offsetStart must be -${maxOffset}..${maxOffset}`;
       }
-      if (!isNumber(o.offsetEnd) || !inRange(o.offsetEnd, -200, 200)) {
-        return `compartments.dividerOverrides[${i}].offsetEnd must be -200..200`;
+      if (!isNumber(o.offsetEnd) || !inRange(o.offsetEnd, -maxOffset, maxOffset)) {
+        return `compartments.dividerOverrides[${i}].offsetEnd must be -${maxOffset}..${maxOffset}`;
       }
       // Absolute bound only; the client clamps to the bin's own envelope. Past
       // +-80 the tangent runs away fast enough that a rounded value swings the

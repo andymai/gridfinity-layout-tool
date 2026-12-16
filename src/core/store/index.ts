@@ -1,6 +1,6 @@
 export { useLayoutStore } from './layout';
 export { useToastStore, INITIAL_TOAST_STATE } from './toast';
-export { useLibraryStore, computePreview, createDefaultLibrary } from './library';
+export { useLibraryStore, createDefaultLibrary } from './library';
 export { queueLibraryWrite, writeLibrary } from './libraryWrites';
 export {
   isPulledCopy,

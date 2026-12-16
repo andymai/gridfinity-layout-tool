@@ -20,7 +20,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { checkLidCompatibility } from '@/shared/types/bin';
+import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import type { BinParams } from '@/shared/types/bin';
 import {
   retentionMagnetPositions,
