@@ -113,7 +113,7 @@ export function useChatBridge(
             created: result.created,
             ...(rows ? { rows } : {}),
           });
-          // After the record, so the Applied row and its Undo show while the model's result waits.
+          // The change stays applied whatever its build does, so it records before the wait.
           const build = await tool.appliedBuild?.(call, signal);
           return build === undefined ? result : { ...result, build };
         }

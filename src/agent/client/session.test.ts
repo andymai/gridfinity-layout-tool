@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskCommand, OnScreen } from '@/agent/contract';
-import { createSession } from './session';
+import { createSession, isLive } from './session';
 import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
 
 const KEY = 'test:ask-ai';
@@ -1565,6 +1565,8 @@ describe('the app door', () => {
     const answered = current ? session.answerRequest(current, { changes: true }) : undefined;
     await vi.waitFor(() => expect(signal).toBeDefined());
     expect(signal?.aborted).toBe(false);
+    // The panel shows Stop while the answer runs in the browser.
+    expect(state.exchanges[0] && isLive(state.exchanges[0])).toBe(true);
     session.stop();
     await answered;
     expect(signal?.aborted).toBe(true);
