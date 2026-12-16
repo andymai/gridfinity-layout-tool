@@ -29,7 +29,8 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
-import { linkedRiseMm } from '@/shared/utils/linkedRise';
+import { trayNestMm } from '@/shared/utils/binDimensions';
+import { linkedRiseMm, linkedTrayNestMm } from '@/shared/utils/linkedRise';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 
@@ -453,6 +454,9 @@ describe('customBinRegistry', () => {
               });
               const layout = { heightUnitMm, lowProfileBase: lowProfile };
               expect(linkedRiseMm(ref, layout)).toBeCloseTo(assembledHeight(placed).totalMm, 6);
+              const nestMm = linkedTrayNestMm(ref, heightUnitMm);
+              if (placed.base.style === 'lid') expect(nestMm).toBeCloseTo(trayNestMm(placed), 6);
+              else expect(nestMm).toBeUndefined();
             }
           }
         }
@@ -460,8 +464,8 @@ describe('customBinRegistry', () => {
     });
 
     it.each([
-      { trayExtraHeightMm: 0, nestingMagnetMm: 2 },
-      { trayExtraHeightMm: 4, raisedTrayMagnetMm: 6 },
+      { trayExtraHeightMm: 0, nestingMagnetMm: 2, trayNestMm: 4.4 },
+      { trayExtraHeightMm: 4, raisedTrayMagnetMm: 6, trayNestMm: 0 },
     ])('round-trips the skirt of a tray base through storage: %o', (tray) => {
       localStorage.setItem(
         'gridfinity-custom-bins-v1',

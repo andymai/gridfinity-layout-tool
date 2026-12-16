@@ -17,7 +17,7 @@
 
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, BinId, Layer } from '@/core/types';
-import { footprintsOverlap } from './collision';
+import { footprintsOverlap, sameFootprint } from './collision';
 import {
   baseplateFloorDepth,
   baseplateTotalHeight,
@@ -36,14 +36,18 @@ export const CEILING_EPSILON_MM = 0.05;
 export interface LinkedDesignRise {
   /** `assembledHeight(...).totalMm` without a plate: body, lip, lid, grid. */
   readonly riseMm: number;
-  /** A flat or tray base has no socket, so it neither nests nor seats. */
+  /** A flat or tray base has no socket, so it does not seat in the plate. */
   readonly socketless: boolean;
+  /** How far a tray base sinks below the rim of a bin with its own footprint. */
+  readonly trayNestMm?: number;
   /**
    * Whether the design keeps its stacking lip — the junction a bin stacked ON
    * TOP of it settles into. Absent (pre-field registry entries) reads as true,
    * matching the plain-bin assumption.
    */
   readonly hasLip?: boolean;
+  /** Whether a lid closes the rim, so that no tray base can cap it. */
+  readonly hasLid?: boolean;
   /**
    * Stands on a stock foot whatever the layout's profile: an assembly or an
    * imported mesh, which a low-profile layout does not regenerate.
@@ -88,8 +92,8 @@ export interface DrawerCeilingInput {
  * Per-bin rise and nesting depth.
  *
  * `riseMm` is measured from the bin's own underside to its highest point, so a
- * linked design's lid is included; `nestMm` is how far that underside sinks
- * into whatever it lands on. Splitting the two is what lets a column be summed
+ * linked design's lid is included; `nestMm` is how far its foot sinks into the
+ * bin it lands on. Splitting the two is what lets a column be summed
  * without re-deriving the junction at every step.
  */
 function binRise(
@@ -142,7 +146,7 @@ export function drawerCeilingFit(input: DrawerCeilingInput): DrawerCeilingFit | 
     .sort((a, b) => (layerOrder.get(a.layerId) ?? 0) - (layerOrder.get(b.layerId) ?? 0));
 
   const measured: DrawerCeilingBin[] = [];
-  const supports: { bin: Bin; restMm: number; nests: boolean }[] = [];
+  const supports: { bin: Bin; restMm: number; nests: boolean; takesTray: boolean }[] = [];
 
   for (const bin of placed) {
     const linked = linkedRise?.(bin);
@@ -156,7 +160,9 @@ export function drawerCeilingFit(input: DrawerCeilingInput): DrawerCeilingFit | 
     let baseMm: number | undefined;
     for (const under of supports) {
       if (!footprintsOverlap(bin, under.bin)) continue;
-      const base = under.restMm - (under.nests ? nestMm : 0);
+      const capMm =
+        under.takesTray && sameFootprint(bin, under.bin) ? (linked?.trayNestMm ?? 0) : 0;
+      const base = under.restMm - (under.nests ? Math.max(nestMm, capMm) : 0);
       if (baseMm === undefined || base > baseMm) baseMm = base;
     }
 
@@ -180,6 +186,7 @@ export function drawerCeilingFit(input: DrawerCeilingInput): DrawerCeilingFit | 
       bin,
       restMm: contentsTopMm,
       nests: hasLip && contentsTopMm <= topMm + CEILING_EPSILON_MM,
+      takesTray: linked?.hasLid !== true,
     });
     measured.push({
       binId: bin.id,

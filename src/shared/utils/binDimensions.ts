@@ -25,6 +25,7 @@ import {
   DEFAULT_LID_CONFIG,
   resolveTrayBottomConfig,
   LID_FIT_CLEARANCE,
+  lidAnchorZ,
   resolveLidCavityExtraMm,
   resolveLidMateRelief,
   trayBottomSkirtDepth,
@@ -93,21 +94,31 @@ export function baseFloorZ(
   // every overlay that builds its own frame from this - the lid, the tray, and
   // all six ghosts - 5mm above the geometry they annotate.
   if (hasDetachableFeet(base)) return 0;
-  const skirt = trayFloorZ(base, heightUnitMm, lid, cellMask);
-  return skirt ?? socketHeightMm(base.lowProfile);
+  return trayJoint(base, heightUnitMm, lid, cellMask)?.skirtMm ?? socketHeightMm(base.lowProfile);
+}
+
+/** How far the underside of a tray bin ends below the rim of the bin it caps, in mm. */
+export function trayNestMm(source: {
+  readonly base: BaseFloorSource;
+  readonly heightUnitMm: number;
+  readonly lid: LidConfig;
+  readonly cellMask?: CellMask;
+}): number {
+  const joint = trayJoint(source.base, source.heightUnitMm, source.lid, source.cellMask);
+  return joint ? joint.skirtMm - joint.floorAboveRimMm : 0;
 }
 
 /**
- * Skirt depth of a tray bin, or null when the base is not a tray. Uses the same
- * shared formula the worker's `deriveDimensions` does, so the preview and the
- * mesh cannot disagree about where a tray's floor is.
+ * How a tray bin sits on the bin it caps, or null when the base is not a tray.
+ * Uses the same shared formula the worker's `deriveDimensions` does, so the
+ * preview and the mesh cannot disagree about where a tray's floor is.
  */
-function trayFloorZ(
+function trayJoint(
   base: BaseFloorSource,
   heightUnitMm: number,
   lid: LidConfig,
   cellMask?: CellMask
-): number | null {
+): { readonly skirtMm: number; readonly floorAboveRimMm: number } | null {
   if (base.style !== 'lid') return null;
   const trayBottom = resolveTrayBottomConfig(base.trayBottom, lid.retentionMagnet);
   const rails = trayBottom.clickRails;
@@ -136,7 +147,10 @@ function trayFloorZ(
     trayBottom.attachment === 'clickRails' &&
       (rails.front || rails.back || rails.left || rails.right)
   );
-  if (trayBottom.attachment !== 'magnetic' || isPartialMask(cellMask)) return skirt;
+  const floorAboveRimMm = -lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm);
+  if (trayBottom.attachment !== 'magnetic' || isPartialMask(cellMask)) {
+    return { skirtMm: skirt, floorAboveRimMm };
+  }
   const bossFaceZ = lidBossFaceZ({
     heightUnitMm,
     cavityExtraMm,
@@ -144,7 +158,7 @@ function trayFloorZ(
     mateRelief: resolveLidMateRelief(joint),
     floorAtBed: trayBottom.floorAtBed,
   });
-  return Math.max(skirt, -bossFaceZ);
+  return { skirtMm: Math.max(skirt, -bossFaceZ), floorAboveRimMm };
 }
 
 export function binDimensions(params: BinParams): BinDimensions {

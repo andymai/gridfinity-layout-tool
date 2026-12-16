@@ -197,6 +197,46 @@ describe('drawerCeilingFit', () => {
     expect(result?.tallestMm).toBeCloseTo(28 - STACK_JUNCTION_MM + 4 * 7 + LIP_PROTRUSION_MM, 5);
   });
 
+  describe('a tray base on another bin', () => {
+    const TRAY: LinkedDesignRise = { riseMm: 40, socketless: true, trayNestMm: 5 };
+    const tallest = (
+      bottom: Partial<Bin>,
+      top: Partial<Bin> = {},
+      under?: LinkedDesignRise
+    ): number | undefined => {
+      const at = { width: gridUnits(2), depth: gridUnits(2), height: heightUnits(4) };
+      const lower = bin({ id: binId('bottom'), layerId: layerId('l1'), ...at, ...bottom });
+      const tray = bin({ id: binId('tray'), layerId: layerId('l2'), ...at, ...top });
+      return drawerCeilingFit({
+        bins: [lower, tray],
+        layers: LAYERS,
+        heightUnitMm: 7,
+        plate: PLAIN_PLATE,
+        ceilingMm: 200,
+        linkedRise: (b) => (b.id === tray.id ? TRAY : under),
+      })?.tallestMm;
+    };
+    const rimMm = 28 + LIP_PROTRUSION_MM;
+    const mask = { cols: 4, rows: 4, cells: [...Array<0 | 1>(15).fill(1), 0 as const] };
+
+    it('sinks below the rim that it caps', () => {
+      expect(tallest({})).toBeCloseTo(rimMm - 5 + 40, 5);
+      expect(tallest({ cellMask: mask }, { cellMask: mask })).toBeCloseTo(rimMm - 5 + 40, 5);
+    });
+
+    it('stands on a rim that is not its own size or shape', () => {
+      expect(tallest({ width: gridUnits(3) })).toBeCloseTo(rimMm + 40, 5);
+      expect(tallest({}, { cellMask: mask })).toBeCloseTo(rimMm + 40, 5);
+    });
+
+    it('stands on a lid, on a bin without a lip and on reserved clearance', () => {
+      const under = { riseMm: 30, socketless: false };
+      expect(tallest({}, {}, { ...under, hasLid: true })).toBeCloseTo(30 + 40, 5);
+      expect(tallest({}, {}, { ...under, hasLip: false })).toBeCloseTo(30 + 40, 5);
+      expect(tallest({ clearanceHeight: heightUnits(2) })).toBeCloseTo(rimMm + 14 + 40, 5);
+    });
+  });
+
   it('sorts overflowing bins tallest first', () => {
     const short = bin({ id: binId('short'), height: heightUnits(8), x: gridUnits(0) });
     const tall = bin({ id: binId('tall'), height: heightUnits(9), x: gridUnits(4) });

@@ -9,7 +9,7 @@
  * surfaces to prompt for a measurement instead of showing a fit answer.
  */
 
-import { isRebuiltInLayout, linkedRiseMm } from '@/shared/utils/linkedRise';
+import { isRebuiltInLayout, linkedRiseMm, linkedTrayNestMm } from '@/shared/utils/linkedRise';
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
@@ -83,7 +83,9 @@ function ceilingFit(
     return {
       riseMm,
       socketless: ref.socketless ?? false,
+      trayNestMm: linkedTrayNestMm(ref, heightUnitMm),
       hasLip: ref.hasLip,
+      hasLid: ref.seatedLid !== undefined,
       standardFoot: !isBin,
     };
   };
