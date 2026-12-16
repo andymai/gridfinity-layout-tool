@@ -97,6 +97,18 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it("says that a pocket hides or shows with the shape list's own labels, and nothing else", () => {
+    const [hidden, shown] = pocketRows(
+      [
+        { path: 'cutouts.p1', from: pocket, to: { ...pocket, hidden: true } },
+        { path: 'cutouts.p2', from: { ...pocket, hidden: true }, to: { ...pocket, x: 4 } },
+      ],
+      t
+    );
+    expect(hidden.details).toEqual(['Hide (removes the cut)']);
+    expect(shown.details).toEqual(['Show (restores the cut)', 'X position: 2 mm → 4 mm']);
+  });
+
   it('says that a removal or a change goes for every copy of a repeat', () => {
     const repeat = {
       mode: 'grid',
