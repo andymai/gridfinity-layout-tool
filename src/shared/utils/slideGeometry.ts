@@ -31,6 +31,7 @@
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
+import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
 import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
@@ -202,6 +203,10 @@ export type SlideRejection =
   | 'bin-too-narrow'
   | 'tray-too-thin'
   | 'rail-below-floor'
+  /** A `rim` track has no drop to reduce: only a taller bin makes room for it. */
+  | 'rim-too-low'
+  /** A tapered wall stands in so far at the rails that they or the tray miss it. */
+  | 'wall-tapers'
   | 'no-bearing'
   /** Slotted bins carry divider slots on the very walls the rail runs along. */
   | 'slot-conflict'
@@ -223,6 +228,7 @@ export interface SlideGeometryInput {
   readonly thickenedMm: Readonly<Record<PullTabOuterWall, number>>;
   /** No floor slab under the cavity, so nothing holds up what hangs over it. */
   readonly openFloor: boolean;
+  readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
   readonly hasLip: boolean;
@@ -327,11 +333,30 @@ export function slideInputFromDims(
     wallThickness: params.wallThickness,
     thickenedMm: pullTabWallInset(params),
     openFloor: isLiteFloorOpen(params),
+    taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
     hasLip: dim.hasLip,
     gridUnitMmX: dim.gridUnitMmX,
   };
+}
+
+type TaperSide = 'front' | 'back' | 'left' | 'right';
+
+/** How far the furthest of these walls stands in at height `z`. */
+function wallStandsIn(input: SlideGeometryInput, z: number, sides: readonly TaperSide[]): number {
+  const { taper, wallHeight, collarHeight, wallThickness } = input;
+  if (!taper) return 0;
+  const height = wallHeight + collarHeight;
+  return Math.max(
+    ...sides.map((side) => builtTaperInsetAt(taper, taper[side], z, height, wallThickness))
+  );
+}
+
+/** True when a shelf that ends at height `foot` still ends inside every wall it meets. */
+function shelfMeetsWalls(input: SlideGeometryInput, foot: number): boolean {
+  const sides = ['front', 'back', 'left', 'right'] as const;
+  return wallStandsIn(input, foot, sides) <= input.wallThickness / 2;
 }
 
 export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
@@ -380,6 +405,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
     // The rail must stand clear of the floor slab, or it is a solid block
     // filling the cavity rather than a ledge.
     if (railBottom <= wallThickness) return none('rail-below-floor');
+    const trayMeetsWall = wallStandsIn(input, railTop, ['front', 'back']) > clearance;
+    if (trayMeetsWall || !shelfMeetsWalls(input, railBottom)) return none('wall-tapers');
 
     // Tray runs BETWEEN the front and back walls, riding on the ledges.
     const trayDepth = innerD - 2 * clearance;
@@ -430,8 +457,9 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   const shelfTop = baseZ + thickness;
   const drop = rimShelfDrop(protrusion, shelfTop - thickness);
   if (drop <= 0 || (input.openFloor && protrusion > MAX_REACH_PER_DROP * drop)) {
-    return none('rail-below-floor');
+    return none('rim-too-low');
   }
+  if (!shelfMeetsWalls(input, shelfTop - thickness - drop)) return none('wall-tapers');
 
   const trayDepth = innerD - 2 * clearance;
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');

@@ -3776,6 +3776,8 @@
   "binDesigner.slideTray.unavailable.unsupportedShape": "მორგებული ფორმის ყუთებისთვის ჯერ მიუწვდომელია.",
   "binDesigner.slideTray.unavailable.noBearing": "რელსი დაშორებაზე ნაკლებად შედის, ამიტომ ლანგარს ვერ დაიჭერს.",
   "binDesigner.slideTray.unavailable.railBelowFloor": "ეს ყუთი რელსის ასეთი დაწევისთვის მეტისმეტად დაბალია. შეამცირეთ დაწევა ან ყუთის სიმაღლე გაზარდეთ.",
+  "binDesigner.slideTray.unavailable.rimTooLow": "ეს ყუთი ნაპირზე რელსებისთვის მეტისმეტად დაბალია. გაზარდეთ ყუთის სიმაღლე.",
+  "binDesigner.slideTray.unavailable.wallTapers": "შევიწროებული კედლები რელსებთან მეტისმეტად შიგნით შედის. შეამცირეთ შევიწროება.",
   "binDesigner.slideTray.unavailable.binTooShallow": "ეს ყუთი რელსებს შორის ლანგრის ჩასატევად მეტისმეტად თხელია.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "ამ ზომაზე ლანგარს გამოსადეგი შიდა სივრცე არ ექნება.",
   "binDesigner.wallCutouts": "კედლის ამონაჭრები",

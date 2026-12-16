@@ -2240,6 +2240,8 @@
   "binDesigner.slideTray.unavailable.noBearing": "导轨伸入量小于间隙，无法承托托盘。",
   "binDesigner.slideTray.unavailable.noCavity": "实心箱没有可容纳托盘的空腔。",
   "binDesigner.slideTray.unavailable.railBelowFloor": "此箱高度不足以容纳该导轨下沉量。请减小下沉量或增加箱体高度。",
+  "binDesigner.slideTray.unavailable.rimTooLow": "此箱高度不足以在边缘上安装导轨。请增加箱体高度。",
+  "binDesigner.slideTray.unavailable.wallTapers": "锥形侧壁在导轨处向内收得过多。请减小锥度。",
   "binDesigner.slideTray.unavailable.slotConflict": "带槽箱的隔板槽正好位于导轨所需的壁面上。",
   "binDesigner.slideTray.unavailable.trayTooSmall": "在此尺寸下托盘将没有可用的内部空间。",
   "binDesigner.slideTray.unavailable.unsupportedShape": "尚不支持自定义形状的箱体。",

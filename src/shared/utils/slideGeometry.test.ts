@@ -14,6 +14,7 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 const LIP_HEIGHT = GRIDFINITY_SPEC.LIP_HEIGHT;
 const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
 import type { SlideConfig } from '@/shared/types/bin';
+import type { ResolvedTaper } from '@/shared/utils/overhang';
 
 const NOT_THICKENED = { front: 0, back: 0, left: 0, right: 0 };
 
@@ -29,12 +30,20 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     wallThickness,
     thickenedMm: NOT_THICKENED,
     openFloor: false,
+    taper: null,
     wallHeight: 42,
     collarHeight: 0,
     hasLip: true,
     gridUnitMmX: 42,
     ...over,
   } satisfies SlideGeometryInput;
+}
+
+function chamferOf(
+  bandHeight: number,
+  sides: Partial<Pick<ResolvedTaper, 'front' | 'back' | 'left' | 'right'>>
+): ResolvedTaper {
+  return { profile: 'chamfer', bandHeight, front: 0, back: 0, left: 0, right: 0, ...sides };
 }
 
 describe('interiorRailCeiling', () => {
@@ -122,6 +131,22 @@ describe('resolveSlideGeometry', () => {
       // Clearance is a SIDE gap; vertically the tray settles onto its shelf.
       const g = interior({ clearanceMm: 0.3 });
       expect(g.tray?.restZ).toBeCloseTo(sectionBounds(g.rails[0]).zMax, 9);
+    });
+
+    it('refuses a wall that stands in at the ledge or in the way of the tray', () => {
+      const atLedge = chamferOf(42, { left: 20 });
+      const atTray = chamferOf(42, { front: 1 });
+      expect(
+        resolveSlideGeometry(input({ railMount: 'interior' }, { taper: atLedge })).rejection
+      ).toBe('wall-tapers');
+      expect(
+        resolveSlideGeometry(input({ railMount: 'interior' }, { taper: atTray })).rejection
+      ).toBe('wall-tapers');
+      expect(
+        resolveSlideGeometry(
+          input({ railMount: 'interior' }, { taper: chamferOf(10, { front: 5, left: 5 }) })
+        ).rejection
+      ).toBeNull();
     });
 
     it('rejects a rail that would sit in the floor slab', () => {
@@ -252,14 +277,28 @@ describe('resolveSlideGeometry', () => {
     it('refuses a shelf that would hang flat over an open floor', () => {
       const short = { wallHeight: 2, hasLip: false };
       const g = rim({ railProtrusionMm: 6 }, { ...short, openFloor: true });
-      expect(g.rejection).toBe('rail-below-floor');
+      expect(g.rejection).toBe('rim-too-low');
       expect(g.rails).toEqual([]);
       expect(rim({ railProtrusionMm: 6 }, short).rejection).toBeNull();
       expect(rim({ railProtrusionMm: 6 }, { openFloor: true }).rejection).toBeNull();
     });
 
     it('refuses a bin with no wall to weld the shelf to', () => {
-      expect(rim({}, { wallHeight: 0, hasLip: false }).rejection).toBe('rail-below-floor');
+      expect(rim({}, { wallHeight: 0, hasLip: false }).rejection).toBe('rim-too-low');
+    });
+
+    it('refuses a wall that stands in at the foot of the shelf', () => {
+      const wall = { wallHeight: 21, hasLip: false };
+      const onFront = { ...wall, taper: chamferOf(21, { front: 10 }) };
+      const onLeft = { ...wall, taper: chamferOf(21, { left: 10 }) };
+      expect(rim({}, onFront).rejection).toBe('wall-tapers');
+      expect(rim({}, onLeft).rejection).toBe('wall-tapers');
+    });
+
+    it('keeps the rails over a taper that ends below the shelf', () => {
+      const taper = chamferOf(15, { front: 10, left: 10 });
+      const g = rim({}, { wallHeight: 21, hasLip: false, taper });
+      expect(g.rejection).toBeNull();
     });
 
     it.each([

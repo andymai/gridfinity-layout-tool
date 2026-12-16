@@ -28,6 +28,7 @@ import { insertCutsFeature } from './insertBuilder';
 import { isOk } from '@/core/result';
 import { FeatureTag } from './featureTags';
 import type { BinParams } from '@/shared/types/bin';
+import { binInteriorDimensions } from '@/features/bin-designer/utils/interiorDimensions';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { buildSinglePiece3MFObject } from '@/features/bin-designer/utils/binDownloadHelpers';
@@ -326,6 +327,32 @@ describe('nesting body', () => {
           }
       }
     }
+  });
+
+  it('opens as wide as the panel says beside a tapered overhang', () => {
+    const sides = { left: 3, right: 3, front: 0, back: 0 };
+    const params = buildParams({
+      width: 2,
+      depth: 2,
+      height: 2,
+      base: {
+        ...buildParams({}).base,
+        style: 'lid',
+        stackingLip: false,
+        trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true, attachment: 'friction' },
+      },
+      overhang: {
+        ...sides,
+        taper: { enabled: true, profile: 'chamfer', bandHeight: 10, ...sides },
+      },
+    });
+    const half = (binInteriorDimensions(params)?.widthMm ?? 0) / 2;
+    const { floorThickness } = deriveDimensions(params, true);
+    const mesh = generateBin(params);
+    const topAt = (x: number): number => Math.max(...columnCrossings(mesh, x, 0.3));
+
+    expect(topAt(half - 0.05)).toBeCloseTo(floorThickness, 2);
+    expect(topAt(half + 0.05)).toBeGreaterThan(floorThickness + 1);
   });
 
   it('supports a divider down to the bed', () => {

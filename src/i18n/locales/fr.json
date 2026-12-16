@@ -2272,6 +2272,8 @@
   "binDesigner.slideTray.unavailable.noBearing": "Le rail avance moins que le jeu et ne porterait donc pas le plateau.",
   "binDesigner.slideTray.unavailable.noCavity": "Un bac plein n'a pas de cavité où poser un plateau.",
   "binDesigner.slideTray.unavailable.railBelowFloor": "Ce bac est trop court pour cet abaissement du rail. Réduisez-le ou augmentez la hauteur du bac.",
+  "binDesigner.slideTray.unavailable.rimTooLow": "Ce bac est trop bas pour des rails sur son bord. Augmentez la hauteur du bac.",
+  "binDesigner.slideTray.unavailable.wallTapers": "Les parois biseautées avancent trop vers l’intérieur au niveau des rails. Réduisez le biseau.",
   "binDesigner.slideTray.unavailable.slotConflict": "Les bacs à fentes portent les fentes de séparateurs sur les parois dont le rail a besoin.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Le plateau n'aurait aucun intérieur utilisable à cette taille.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Pas encore disponible sur les bacs de forme personnalisée.",

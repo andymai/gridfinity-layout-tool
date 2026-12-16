@@ -2272,6 +2272,8 @@
   "binDesigner.slideTray.unavailable.noBearing": "O trilho avança menos que a folga, então não sustentaria a bandeja.",
   "binDesigner.slideTray.unavailable.noCavity": "Um compartimento maciço não tem cavidade para apoiar uma bandeja.",
   "binDesigner.slideTray.unavailable.railBelowFloor": "Este compartimento é baixo demais para esse rebaixo. Reduza-o ou aumente a altura.",
+  "binDesigner.slideTray.unavailable.rimTooLow": "Este compartimento é baixo demais para trilhos na borda. Aumente a altura.",
+  "binDesigner.slideTray.unavailable.wallTapers": "As paredes afuniladas avançam demais para dentro na altura dos trilhos. Reduza o afunilamento.",
   "binDesigner.slideTray.unavailable.slotConflict": "Compartimentos com ranhuras têm as ranhuras dos divisores nas paredes de que o trilho precisa.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "A bandeja não teria interior aproveitável neste tamanho.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Ainda não disponível em compartimentos de forma personalizada.",

@@ -4749,6 +4749,10 @@ const en: Record<string, string> = {
     'The rail reaches in less than the clearance, so it would not carry the tray.',
   'binDesigner.slideTray.unavailable.railBelowFloor':
     'This bin is too short for the rail drop. Reduce the drop or make the bin taller.',
+  'binDesigner.slideTray.unavailable.rimTooLow':
+    'This bin is too low for rails on its rim. Make the bin taller.',
+  'binDesigner.slideTray.unavailable.wallTapers':
+    'The tapered walls stand in too far at the rails. Reduce the taper.',
   'binDesigner.slideTray.unavailable.binTooShallow':
     'This bin is too shallow for a tray to fit between the rails.',
   'binDesigner.slideTray.unavailable.trayTooSmall':

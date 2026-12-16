@@ -107,6 +107,17 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(innerW - standsIn, 6);
   });
 
+  it("measures a nesting body above the mouth that cuts through the body's floor", () => {
+    const sides = { left: 3, right: 3, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides };
+    const params = { ...nesting('friction'), overhang: { ...sides, taper } };
+    const mouth = resolveTrayBottomInputs(params);
+    expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(
+      mouth.lidOuterW - 2 * mouth.cavityInset,
+      6
+    );
+  });
+
   // The width is a section of the exported mesh at the floor's top, which lies
   // between two of the heights that the fillet is lofted through.
   it('measures a fillet along the straight pieces that the wall is built from', () => {

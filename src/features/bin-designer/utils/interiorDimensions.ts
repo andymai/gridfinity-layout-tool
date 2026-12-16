@@ -49,12 +49,15 @@ export function cavityHeightMm(params: BinParams): number {
   return bodyHeightMm(params) - floorTopMm(params);
 }
 
-/** The cavity at its floor, where a tapered wall stands furthest in. */
+/**
+ * The cavity at its floor, where a tapered wall stands furthest in. A Nesting
+ * body's mouth cuts through the body's own floor, so its cavity starts there too.
+ */
 function cavityAtFloor(params: BinParams): { innerW: number; innerD: number } {
   const { innerW, innerD } = cutoutInterior(params);
   const { taper } = resolveOverhang(params.overhang);
   if (!taper) return { innerW, innerD };
-  const z = Math.max(0, floorTopMm(params));
+  const z = resolveBinFloorMm(params);
   const inset = (side: number): number =>
     builtTaperInsetAt(taper, side, z, bodyHeightMm(params), params.wallThickness);
   return {

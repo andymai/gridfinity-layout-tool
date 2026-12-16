@@ -2272,6 +2272,8 @@
   "binDesigner.slideTray.unavailable.noBearing": "De rail steekt minder ver in dan de speling en zou de lade dus niet dragen.",
   "binDesigner.slideTray.unavailable.noCavity": "Een massieve bak heeft geen holte waar een lade in kan rusten.",
   "binDesigner.slideTray.unavailable.railBelowFloor": "Deze bak is te laag voor die railverlaging. Verklein de verlaging of maak de bak hoger.",
+  "binDesigner.slideTray.unavailable.rimTooLow": "Deze bak is te laag voor rails op de rand. Maak de bak hoger.",
+  "binDesigner.slideTray.unavailable.wallTapers": "De taps toelopende wanden staan bij de rails te ver naar binnen. Maak ze minder taps.",
   "binDesigner.slideTray.unavailable.slotConflict": "Bakken met sleuven hebben verdeelsleuven in juist de wanden die de rail nodig heeft.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "De lade zou bij deze maat geen bruikbare binnenruimte hebben.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Nog niet beschikbaar voor bakken met een eigen vorm.",

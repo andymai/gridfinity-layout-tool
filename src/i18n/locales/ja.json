@@ -2240,6 +2240,8 @@
   "binDesigner.slideTray.unavailable.noBearing": "レールの張り出しがクリアランスより小さいため、トレーを支えられません。",
   "binDesigner.slideTray.unavailable.noCavity": "ソリッドビンにはトレーを置く空洞がありません。",
   "binDesigner.slideTray.unavailable.railBelowFloor": "このビンはレール下げ量に対して低すぎます。下げ量を減らすかビンを高くしてください。",
+  "binDesigner.slideTray.unavailable.rimTooLow": "このビンはリムの上にレールを付けるには低すぎます。ビンを高くしてください。",
+  "binDesigner.slideTray.unavailable.wallTapers": "テーパー壁がレールの位置で内側に入りすぎています。テーパーを小さくしてください。",
   "binDesigner.slideTray.unavailable.slotConflict": "スロット付きビンは、レールが必要とする壁に仕切りスロットを持っています。",
   "binDesigner.slideTray.unavailable.trayTooSmall": "このサイズではトレーの内側が使えません。",
   "binDesigner.slideTray.unavailable.unsupportedShape": "カスタム形状のビンにはまだ対応していません。",

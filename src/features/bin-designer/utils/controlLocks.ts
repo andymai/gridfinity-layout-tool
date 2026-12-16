@@ -385,6 +385,8 @@ const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {
   'unsupported-shape': 'binDesigner.slideTray.unavailable.unsupportedShape',
   'no-bearing': 'binDesigner.slideTray.unavailable.noBearing',
   'rail-below-floor': 'binDesigner.slideTray.unavailable.railBelowFloor',
+  'rim-too-low': 'binDesigner.slideTray.unavailable.rimTooLow',
+  'wall-tapers': 'binDesigner.slideTray.unavailable.wallTapers',
   'bin-too-shallow': 'binDesigner.slideTray.unavailable.binTooShallow',
   'bin-too-narrow': 'binDesigner.slideTray.unavailable.trayTooSmall',
   'tray-too-thin': 'binDesigner.slideTray.unavailable.trayTooSmall',

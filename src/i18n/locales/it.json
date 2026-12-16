@@ -2272,6 +2272,8 @@
   "binDesigner.slideTray.unavailable.noBearing": "La guida rientra meno del gioco, quindi non reggerebbe il vassoio.",
   "binDesigner.slideTray.unavailable.noCavity": "Un contenitore pieno non ha cavità in cui appoggiare un vassoio.",
   "binDesigner.slideTray.unavailable.railBelowFloor": "Questo contenitore è troppo basso per tale abbassamento. Riducilo o alza il contenitore.",
+  "binDesigner.slideTray.unavailable.rimTooLow": "Questo contenitore è troppo basso per le guide sul bordo. Alza il contenitore.",
+  "binDesigner.slideTray.unavailable.wallTapers": "Le pareti rastremate sporgono troppo all’interno all’altezza delle guide. Riduci la rastrematura.",
   "binDesigner.slideTray.unavailable.slotConflict": "I contenitori con fessure portano le fessure dei divisori sulle pareti che servono alla guida.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Il vassoio non avrebbe interno utilizzabile a questa misura.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Non ancora disponibile sui contenitori di forma personalizzata.",
