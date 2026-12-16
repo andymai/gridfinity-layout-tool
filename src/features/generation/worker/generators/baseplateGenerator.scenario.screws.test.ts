@@ -21,7 +21,11 @@ import { HOLE_OFFSET } from './generatorTypes';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { ScrewHoleParams } from '@/core/types/baseplate';
 import { mm } from '@/core/types';
-import { SCREW_MARGIN_MIN_WALL_MM, screwPadThicknessMm } from '@/shared/generation/screwHolePlan';
+import {
+  resolveScrewHeadDiameter,
+  SCREW_MARGIN_MIN_WALL_MM,
+  screwPadThicknessMm,
+} from '@/shared/generation/screwHolePlan';
 import { planBaseplateScrewHoles, screwPlacementFor } from '@/shared/generation/screwHolePlacement';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
@@ -29,6 +33,7 @@ import {
   computeBaseplateTiling,
   pieceToBaseplateParams,
 } from '@/features/baseplate/utils/splitPlanner';
+import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import { PLATE_PROFILE_HEIGHT } from './generatorTypes';
 import { CANCEL_EPSILON } from './directMeshBuilder';
 import type { generateBaseplateDirect as GenerateBaseplateDirect } from './baseplateDirectMesh';
@@ -47,6 +52,8 @@ const SCREWS: ScrewHoleParams = {
   diameter: mm(3.4),
   headStyle: 'countersink',
 };
+
+const SCREW_HEAD_RADIUS = resolveScrewHeadDiameter('countersink') / 2;
 
 const defaults = (overrides: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
   width: 3,
@@ -691,4 +698,74 @@ describe('screw positions on a split plate padded on its outer sides', () => {
       });
     }
   );
+});
+
+describe('screws on a shaped plate', () => {
+  const SIDE = 4 * 42;
+  const pad = screwPadThicknessMm(SCREWS, 0);
+
+  /** Every planned hole goes through the plate, with a floor all round its head. */
+  function expectScrewsHeld(params: ResolvedBaseplateParams): void {
+    const plate = getGenerateBaseplate()(params, NO_OP, true);
+    assertStructurallyValid(plate);
+    const holes = planBaseplateScrewHoles(SCREWS, params, screwPlacementFor(SCREWS, params));
+    expect(holes).toHaveLength(4);
+    const ring = SCREW_HEAD_RADIUS + 0.5;
+    for (const { x, y } of holes) {
+      expect(verticalSolidSpans(plate, x + 0.07, y + 0.11)).toEqual([]);
+      for (const angle of [0.3, 1.9, 3.5, 5.1]) {
+        const around = verticalSolidSpans(
+          plate,
+          x + ring * Math.cos(angle),
+          y + ring * Math.sin(angle)
+        );
+        expect(around.length, `beside the hole at ${x}, ${y}`).toBeGreaterThan(0);
+      }
+    }
+  }
+
+  it('keeps the screws of a padded plate inside its large round corners', () => {
+    const wide = mm(14);
+    const params = buildFullParams(
+      {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        paddingLeft: wide,
+        paddingRight: wide,
+        paddingFront: wide,
+        paddingBack: wide,
+        cornerRadius: mm(45),
+        lightweight: false,
+        screwHoles: SCREWS,
+      },
+      4,
+      4,
+      42,
+      'end',
+      'end'
+    );
+    expect(params.outline).toBeDefined();
+    expectScrewsHeld(params);
+  });
+
+  it('does not reuse the floors of a shape that put its screws in other cells', () => {
+    const cut = { kind: 'chamfer', size: 6 } as const;
+    const none = { kind: 'none' } as const;
+    const shaped = (corner: 'bl' | 'tr'): ResolvedBaseplateParams =>
+      defaults({
+        width: 4,
+        depth: 4,
+        screwHoles: SCREWS,
+        screwPadThicknessMm: pad,
+        outline: {
+          vertices: cornerCutVertices(SIDE, SIDE, {
+            tl: none,
+            tr: corner === 'tr' ? cut : none,
+            bl: corner === 'bl' ? cut : none,
+            br: none,
+          }),
+        },
+      });
+    expectScrewsHeld(shaped('bl'));
+    expectScrewsHeld(shaped('tr'));
+  });
 });

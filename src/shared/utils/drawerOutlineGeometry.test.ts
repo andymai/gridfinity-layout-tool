@@ -6,6 +6,7 @@ import {
   arcGeometry,
   arcPointAt,
   classifyRect,
+  discInsideOutline,
   flattenOutline,
   insideAreaFraction,
   isFootprintInsideOutline,
@@ -125,6 +126,22 @@ describe('pointInOutline', () => {
     expect(pointInOutline(L_SHAPE, U, U)).toBe(true);
     expect(pointInOutline(L_SHAPE, 3 * U, 3 * U)).toBe(false);
     expect(pointInOutline(L_SHAPE, 5 * U, U)).toBe(false);
+  });
+});
+
+describe('discInsideOutline', () => {
+  it('takes a disc that clears every edge, and refuses one that an edge cuts', () => {
+    expect(discInsideOutline(L_SHAPE, 2 * U - 5, 3 * U, 4.9)).toBe(true);
+    expect(discInsideOutline(L_SHAPE, 2 * U - 5, 3 * U, 5.1)).toBe(false);
+  });
+
+  it('refuses a disc that the notch corner reaches into', () => {
+    expect(discInsideOutline(L_SHAPE, 2 * U - 3, 2 * U - 3, 4)).toBe(true);
+    expect(discInsideOutline(L_SHAPE, 2 * U - 3, 2 * U - 3, 4.3)).toBe(false);
+  });
+
+  it('refuses a disc that lies outside, however far from the edge', () => {
+    expect(discInsideOutline(L_SHAPE, 3 * U, 3 * U, 1)).toBe(false);
   });
 });
 

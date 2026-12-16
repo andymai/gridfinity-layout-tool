@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mm } from '@/core/types';
 import type { ScrewHoleParams } from '@/core/types/baseplate';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import { HOLE_OFFSET } from './generatorConstants';
 import {
   pieceScrewsNeedPad,
@@ -446,6 +447,51 @@ describe('screw positions on a padded piece, counted from the grid edge', () => 
       junction(3, 2),
       junction(2, 6),
     ]);
+  });
+});
+
+describe('a plate whose shape cuts its corners off', () => {
+  const PAD = 14;
+  const SIDE = 4 * 42 + 2 * PAD;
+  const shaped = (kind: 'radius' | 'none', screws: ScrewHoleParams): ResolvedBaseplateParams => {
+    const cut = kind === 'radius' ? { kind, r: 45 } : { kind };
+    return {
+      width: 4,
+      depth: 4,
+      gridUnitMm: 42,
+      magnetHoles: false,
+      magnetDiameter: 6.5,
+      magnetDepth: 2,
+      paddingLeft: PAD,
+      paddingRight: PAD,
+      paddingFront: PAD,
+      paddingBack: PAD,
+      fractionalEdgeX: 'end',
+      fractionalEdgeY: 'end',
+      outline: { vertices: cornerCutVertices(SIDE, SIDE, { tl: cut, tr: cut, bl: cut, br: cut }) },
+      screwHoles: screws,
+    };
+  };
+  const sitesOf = (params: ResolvedBaseplateParams): string[] =>
+    planBaseplateScrewHoles(COUNTERSINK, params, screwPlacementFor(COUNTERSINK, params)).map(
+      (hole) => hole.site
+    );
+
+  it('moves the screws from the margin to the floor, and asks for the pad', () => {
+    const params = shaped('radius', COUNTERSINK);
+    expect(sitesOf(params)).toEqual(['floor', 'floor', 'floor', 'floor']);
+    expect(pieceScrewsNeedPad(params)).toBe(true);
+  });
+
+  it('keeps them in the margin where the shape leaves the corners whole', () => {
+    const params = shaped('none', COUNTERSINK);
+    expect(sitesOf(params)).toEqual(['margin', 'margin', 'margin', 'margin']);
+    expect(pieceScrewsNeedPad(params)).toBe(false);
+  });
+
+  it('finds the shape on a piece with uneven padding', () => {
+    const params = { ...shaped('radius', COUNTERSINK), paddingLeft: 20, paddingRight: 8 };
+    expect(sitesOf(params)).not.toContain('margin');
   });
 });
 
