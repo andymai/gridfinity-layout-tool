@@ -9,8 +9,8 @@ import { useInteractionStore } from '@/core/store/interaction';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import * as shareApi from '@/core/api/share';
 import * as storage from '@/core/storage';
-import { deleteAsync } from '@/core/storage/backend';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import { expectOk } from '@/test/testUtils';
 import type { LayoutLibrary, CloudShareInfo } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import {
@@ -1078,7 +1078,7 @@ describe('useCloudShare', () => {
     });
 
     it('uploads nothing and says why when the layout cannot be read', async () => {
-      await deleteAsync(storage.getLayoutStorageKey(OTHER_ID));
+      expectOk(await storage.deleteLayoutWithEntry(OTHER_ID, useLibraryStore.getState().library));
       const { result } = renderHook(() => useCloudShare(OTHER_ID));
 
       let success: boolean | undefined;
