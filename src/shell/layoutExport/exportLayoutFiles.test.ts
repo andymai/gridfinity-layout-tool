@@ -196,10 +196,10 @@ describe('exportLayoutFiles', () => {
     const asDesigned = bin('as-designed', 4, 3);
     const turned = bin('turned', 3, 4);
 
-    const plates = await platesWith([asDesigned], 12);
+    const plates = await platesWith([asDesigned], 10);
     expect(plates).toBeGreaterThan(0);
     expect(await platesWith([asDesigned, turned], 42)).toBe(2 * plates);
-    expect(await platesWith([asDesigned, turned], 12)).toBe(plates);
+    expect(await platesWith([asDesigned, turned], 10)).toBe(plates);
   });
 
   it('gives each design its own label sheets when asked', async () => {

@@ -185,16 +185,10 @@ describe('useLabelPlateCounts', () => {
     await waitFor(() => expect(result.current.get(BIN)?.plateSet ?? null).toBeNull());
   });
 
-  it('counts no plates for a bin that the layout grid makes too small to build', async () => {
+  it("counts no plates for a bin that the layout's units make too small to build", async () => {
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
-    mockLoadDesign.mockResolvedValue(
-      ok(
-        makeSocketDesign({
-          compartments: { cols: 1, rows: 4, cells: [0, 1, 2, 3], thickness: 1.2 },
-        })
-      )
-    );
-    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMmY: mm(8) }) });
+    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign()));
+    useLayoutStore.setState({ layout: createTestLayout({ heightUnitMm: mm(1) }) });
 
     const bins = [createTestBin({ linkedDesignId: D1 })];
     const { result } = renderHook(() => useLabelPlateCounts(bins));

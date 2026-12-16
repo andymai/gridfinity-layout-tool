@@ -5,7 +5,7 @@
  */
 
 import type { Result } from '@/core/result';
-import { ok, err, isErr } from '@/core/result';
+import { ok, err } from '@/core/result';
 import type { BinParams } from '../types';
 import {
   DESIGNER_CONSTRAINTS,
@@ -16,8 +16,10 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { binDimensions } from './binDimensions';
-import { resolveOverhang } from '@/shared/utils/overhang';
+import { binDimensions, cutoutInterior } from './binDimensions';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
@@ -444,10 +446,13 @@ export function validateParamsCompartments(
 
 export type PlacedBuildProblem = 'compartments' | 'height';
 
-function hasCavity(params: BinParams): boolean {
-  const { innerW, innerD } = binDimensions(params);
-  const { left, right, front, back } = resolveOverhang(params.overhang);
-  return innerW + left + right > 0 && innerD + front + back > 0;
+/** A slotted or custom-shaped bin gets no fixed dividers, whatever grid it keeps. */
+function asksForDividers(params: BinParams): boolean {
+  return (
+    !isSlottedBody(params) &&
+    !isPartialMask(params.cellMask) &&
+    new Set(params.compartments.cells).size > 1
+  );
 }
 
 /**
@@ -456,9 +461,14 @@ function hasCavity(params: BinParams): boolean {
  * the first, and one taller than its place in the layout for the second.
  */
 export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
-  if (isErr(validateParamsCompartments(params))) return 'compartments';
   if (params.base.tile === true) return null;
-  if (!params.base.solid && !hasCavity(params)) return 'compartments';
+  if (!params.base.solid) {
+    const { innerW, innerD } = cutoutInterior(params);
+    if (innerW <= 0 || innerD <= 0) return 'compartments';
+    if (asksForDividers(params) && !dividersFit(params.compartments, innerW, innerD)) {
+      return 'compartments';
+    }
+  }
   const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
   return wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ? 'height' : null;
 }

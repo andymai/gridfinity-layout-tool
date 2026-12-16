@@ -8,7 +8,8 @@ import {
 } from '@/features/bin-designer/utils/validation';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, PullTabWall } from '@/features/bin-designer/types';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { expectOk, expectErr } from '@/test/testUtils';
 
 function makeParams(overrides: Partial<BinParams> = {}): BinParams {
@@ -824,10 +825,45 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams(tile))).toBeNull();
   });
 
-  it('refuses compartments under the smallest cell', () => {
-    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 4, cells: [0, 1, 2, 3] };
-    const small = { width: 1, gridUnitMm: 8, compartments };
-    expect(placedBuildProblem(makeParams(small))).toBe('compartments');
+  describe('dividers', () => {
+    const columns = (count: number): BinParams['compartments'] => ({
+      ...DEFAULT_BIN_PARAMS.compartments,
+      cols: count,
+      cells: Array.from({ length: count }, (_, i) => i),
+    });
+
+    it('refuses cells under two dividers wide, and takes smaller ones than a new grid may have', () => {
+      const small = { width: 1, compartments: columns(4) };
+      expect(placedBuildProblem(makeParams({ ...small, gridUnitMm: 8 }))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...small, gridUnitMm: 20 }))).toBeNull();
+    });
+
+    it('refuses cells that are too small only along the axis with no divider', () => {
+      const thick = { wallThickness: 2.4, compartments: { ...columns(2), thickness: 2.4 } };
+      const strip = { ...thick, width: 2, depth: 0.5, gridUnitMm: 42 };
+      expect(placedBuildProblem(makeParams({ ...strip, gridUnitMmY: 20 }))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...strip, gridUnitMmY: 21 }))).toBeNull();
+    });
+
+    it('measures the interior that the bin gets: its pull tabs and overhang, but no overhang on a custom shape', () => {
+      const strip = { width: 1, depth: 1, gridUnitMm: 13, compartments: columns(3) };
+      const overhang = { left: 4, right: 4, front: 0, back: 0 };
+      const small = { ...strip, gridUnitMm: 10 };
+      expect(placedBuildProblem(makeParams(small))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...small, overhang }))).toBeNull();
+      expect(placedBuildProblem(makeParams(strip))).toBeNull();
+      const walls: PullTabWall[] = ['left'];
+      const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, walls, thickness: 4 };
+      expect(placedBuildProblem(makeParams({ ...strip, pullTab }))).toBe('compartments');
+    });
+
+    it('takes a grid that gives the bin no dividers', () => {
+      const small = { width: 1, gridUnitMm: 8, compartments: columns(4) };
+      const merged = { ...columns(4), cells: [0, 0, 0, 0] };
+      expect(placedBuildProblem(makeParams({ ...small, compartments: merged }))).toBeNull();
+      expect(placedBuildProblem(makeParams({ ...small, base: base({ solid: true }) }))).toBeNull();
+      expect(placedBuildProblem(makeParams({ ...small, style: 'slotted' }))).toBeNull();
+    });
   });
 
   it('refuses a hollow bin whose walls leave no cavity', () => {
@@ -837,5 +873,11 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams({ ...tiny, base: base({ solid: true }) }))).toBeNull();
     const overhang = { left: 2, right: 2, front: 2, back: 2 };
     expect(placedBuildProblem(makeParams({ ...tiny, overhang }))).toBeNull();
+    const cellMask = {
+      cols: 2,
+      rows: 2,
+      cells: [1, 1, 1, 0] as (0 | 1)[],
+    };
+    expect(placedBuildProblem(makeParams({ ...tiny, overhang, cellMask }))).toBe('compartments');
   });
 });

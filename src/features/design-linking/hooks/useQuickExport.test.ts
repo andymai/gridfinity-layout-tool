@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { unzipSync } from 'fflate';
-import { designId, gridUnits, mm } from '@/core/types';
+import { binId, designId, gridUnits, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
 import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
@@ -105,6 +105,40 @@ describe('useQuickExport', () => {
     expect(toastMessages()).toEqual([
       "Not exported: the bin is too short for its base at this layout's height unit",
     ]);
+  });
+
+  it('exports the block of a pair from its handle rest', async () => {
+    const pairId = 'pair-1';
+    const block = createTestBin({
+      id: binId('block'),
+      linkedDesignId: D1,
+      x: gridUnits(3),
+      width: gridUnits(1),
+      depth: gridUnits(2),
+      pairId,
+      pairRole: 'block',
+    });
+    const rest = createTestBin({
+      id: binId('rest'),
+      linkedDesignId: D1,
+      pairId,
+      pairRole: 'rest',
+    });
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 2, depth: 1 })));
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        gridUnitMm: mm(60),
+        gridUnitMmY: mm(50),
+        bins: [block, rest],
+      }),
+    });
+    await runExport(block);
+    await runExport(rest);
+    const [fromBlock, fromRest] = exportCombined.mock.calls.map(([params]) => params);
+    expect(fromBlock).toMatchObject({ gridUnitMm: 50, gridUnitMmY: 60 });
+    expect(fromRest).toEqual(fromBlock);
+    const names = vi.mocked(triggerDownload).mock.calls.map(([, name]) => name);
+    expect(names).toEqual(['box_pos3-0.stl', 'box_pos3-0.stl']);
   });
 
   it('prints the bin label in a blank single caption', async () => {

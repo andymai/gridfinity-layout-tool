@@ -321,6 +321,29 @@ describe('layoutExportForFiles', () => {
     expect(firstDesign({ ...file, gridUnitMm: 8 })).toBeNull();
   });
 
+  it('refuses a hollow bin that the grid unit leaves no cavity in, and says why', () => {
+    const file = JSON.parse(
+      layoutFile([{ id: 'd1', name: 'Cup', params: { ...SMALL_BIN, wallThickness: 2.4 } }])
+    ) as object;
+    expect(firstDesign({ ...file, gridUnitMm: 8 })).not.toBeNull();
+    expect(firstDesign({ ...file, gridUnitMm: 5 })).toBeNull();
+  });
+
+  it('takes a bin whose overhang makes room for its compartments', () => {
+    const split = {
+      ...SMALL_BIN,
+      compartments: { ...SMALL_BIN.compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
+    };
+    const wide = { ...split, overhang: { left: 4, right: 4, front: 0, back: 0 } };
+    const at = (params: object): unknown =>
+      firstDesign({
+        ...(JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params }])) as object),
+        gridUnitMm: 10,
+      });
+    expect(at(split)).toBeNull();
+    expect(at(wide)).not.toBeNull();
+  });
+
   it("refuses a bin too short for its base at the layout's height unit", () => {
     const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: SMALL_BIN }])) as object;
     const short = { ...SMALL_BIN, height: 2 };

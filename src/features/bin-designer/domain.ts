@@ -393,11 +393,6 @@ const hasMeshCutout = (cutouts: unknown): boolean =>
       typeof c === 'object' && c !== null && (c as { shape?: unknown }).shape === 'mesh'
   );
 
-/**
- * The design that a print file is made from, or why it cannot be made. Its
- * imprints are checked before the load, which refuses a mesh pocket whose
- * file it does not hold.
- */
 /** The format of a print file of the design, as the export dialog would take it. */
 export function printFileFormat<Format extends 'stl' | '3mf' | 'step'>(
   settings: Settings,
@@ -406,18 +401,34 @@ export function printFileFormat<Format extends 'stl' | '3mf' | 'step'>(
   return colorSafeFormat(settings as unknown as BinParams, asked);
 }
 
-function rulesProblem(params: Settings): string | null {
-  const problem = RULES.limits(params) ?? RULES.check(params);
-  if (problem === null) return null;
-  return problem.path === null ? problem.reason : `${problem.path}: ${problem.reason}`;
-}
+const explained = (problem: ReturnType<typeof RULES.check>): string | null =>
+  problem === null || problem.path === null
+    ? (problem?.reason ?? null)
+    : `${problem.path}: ${problem.reason}`;
 
+const rulesProblem = (params: Settings): string | null =>
+  explained(RULES.limits(params) ?? RULES.check(params));
+
+/** Why a design that passes the designer's rules cannot be built where a bin stands. */
 function placedProblem(params: BinParams): string | null {
-  const problem = rulesProblem(params as unknown as Settings);
-  if (problem !== null || placedBuildProblem(params) !== 'height') return problem;
-  return `height: At the layout's height unit of ${params.heightUnitMm} mm, the bin is too short for its base.`;
+  const limit = explained(RULES.limits(params as unknown as Settings));
+  if (limit !== null) return limit;
+  const problem = placedBuildProblem(params);
+  switch (problem) {
+    case null:
+      return null;
+    case 'height':
+      return `height: At the layout's height unit of ${params.heightUnitMm} mm, the bin is too short for its base.`;
+    case 'compartments':
+      return `compartments: At the layout's grid unit of ${params.gridUnitMm} × ${params.gridUnitMmY ?? params.gridUnitMm} mm, the compartments are too small.`;
+  }
 }
 
+/**
+ * The design that a print file is made from, or why it cannot be made. Its
+ * imprints are checked before the load, which refuses a mesh pocket whose
+ * file it does not hold.
+ */
 export function designForFiles(
   json: string
 ): Result<{ name: string; params: BinParams }, DesignForFilesRefusal> {
@@ -479,8 +490,8 @@ export function countLabelPlates<Id extends string>(
 /**
  * The design behind each linked bin, from a layout file's `linkedDesigns`, read
  * as `designForFiles` reads a design file. Each comes in the layout's units, and
- * passes the designer's rules the way that each of its bins stands: a design
- * that they allow in its own units can have compartments too small for those.
+ * can be built the way that each of its bins stands: a design that the rules
+ * allow in its own units can have compartments too small for those.
  */
 export function linkedDesignsForFiles<Id extends string>(
   linkedDesigns: unknown,

@@ -14,6 +14,7 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
+import { pairPartner } from '@/shared/utils/binPairs';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import { useLayoutStore } from '@/core/store/layout';
 import {
@@ -44,13 +45,15 @@ export function useQuickExport(): UseQuickExportReturn {
   const [isExporting, setIsExporting] = useState(false);
 
   const exportToSTL = useCallback(
-    async (id: DesignId, designName: string, bin: Bin) => {
+    async (id: DesignId, designName: string, selected: Bin) => {
       primeExportFolder();
       if (isExporting) return;
 
       setIsExporting(true);
       // Read before any await: the export must match the settings it began under.
       const { layout } = useLayoutStore.getState();
+      // A handle rest prints with its block, as the block stands.
+      const bin = (selected.pairRole === 'rest' && pairPartner(selected, layout.bins)) || selected;
       const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
 
       try {

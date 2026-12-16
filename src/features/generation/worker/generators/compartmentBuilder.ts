@@ -20,6 +20,7 @@ import {
 
 export { buildOverrideLookup, findPairAwareRuns, overrideKey };
 import { buildCacheKey, compactKey, quantize, stableSerialize } from './cacheKeyUtils';
+import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { isAbortError } from './utils/abort';
 import {
@@ -245,12 +246,7 @@ function buildCompartmentWallsInScope(
   const cellW = innerW / cols;
   const cellD = innerD / rows;
 
-  // Effective free space per cell after accounting for internal divider thickness
-  const effectiveCellW = (innerW - (cols - 1) * thickness) / cols;
-  const effectiveCellD = (innerD - (rows - 1) * thickness) / rows;
-
-  // Safety net: skip wall generation if cells are too small for viable geometry
-  if (effectiveCellW < thickness * 2 || effectiveCellD < thickness * 2) return null;
+  if (!dividersFit(params.compartments, innerW, innerD)) return null;
 
   const wallSegments: Shape3D[] = [];
   const overrideLookup = buildOverrideLookup(params.compartments.dividerOverrides);
