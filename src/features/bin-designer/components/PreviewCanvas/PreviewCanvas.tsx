@@ -4,9 +4,8 @@
  * smooth camera transitions, auto-framing, dimension lines, and a footprint grid.
  *
  * Camera math, the auto-framing controller and the preset-transition hook
- * live in `previewCanvasCamera.tsx`. The
- * overlay components (TouchHint, GeneratingIndicator) live in
- * `previewCanvasOverlays.tsx`.
+ * live in `previewCanvasCamera.tsx`. The overlay components (TouchHint,
+ * GeneratingIndicator) live in `previewCanvasOverlays.tsx`.
  */
 
 import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
