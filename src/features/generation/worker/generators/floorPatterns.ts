@@ -337,6 +337,26 @@ export function standingFeatureKeepOuts(
   }));
 }
 
+/**
+ * The cells that a custom shape leaves out, grown to the inner face of the wall
+ * around them. Only a base without feet needs these: its one window spans the
+ * shape's bounding box, where the others have a window for each filled cell.
+ */
+function emptyCellKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut[] {
+  const mask = params.cellMask;
+  if (!dim.socketless || !isPartialMask(mask)) return [];
+  const sizeX = (params.width * dim.gridUnitMmX) / mask.cols;
+  const sizeY = (params.depth * dim.gridUnitMmY) / mask.rows;
+  const wall = CLEARANCE / 2 + params.wallThickness;
+  return mask.cells.flatMap((filled, i) => {
+    if (filled) return [];
+    const x = ((i % mask.cols) - mask.cols / 2) * sizeX;
+    const y = (Math.floor(i / mask.cols) - mask.rows / 2) * sizeY;
+    const cell = { xMin: x, xMax: x + sizeX, yMin: y, yMax: y + sizeY, zMin: 0, zMax: 0 };
+    return [inflate(cell, wall)];
+  });
+}
+
 /** Clip world keep-outs into one window's local (u, v) frame. */
 function localKeepOuts(
   world: readonly WorldKeepOut[],
@@ -378,6 +398,7 @@ export function planFloorPattern(
   const worldKeepOuts = [
     ...attachmentKeepOuts(params, dim),
     ...pinKeepOuts(params, dim),
+    ...emptyCellKeepOuts(params, dim),
     // A hole runs up through the whole slab, where the divider's root sits.
     ...standingFeatureKeepOuts(params, dim, { z0: 0, z1: dim.floorThickness }),
     ...extraKeepOuts,

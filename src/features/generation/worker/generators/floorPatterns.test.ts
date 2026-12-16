@@ -7,7 +7,11 @@ import type { CellMask } from '@/shared/utils/cellMask';
 import { deriveDimensions } from './pipeline/context';
 import { floorPatternApplies, planFloorPattern } from './floorPatterns';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
-import { floorWindowInset, nestingFloorWindowSpan } from './floorPatternWindow';
+import {
+  FLOOR_PATTERN_BORDER,
+  floorWindowInset,
+  nestingFloorWindowSpan,
+} from './floorPatternWindow';
 import { CLEARANCE, FOOT_INSET_BOT, SIZE, SOCKET_HEIGHT } from './generatorConstants';
 
 function makeParams(overrides: Partial<BinParams> = {}): BinParams {
@@ -286,6 +290,23 @@ describe('planFloorPattern keep-outs', () => {
     const windows = plan(makeParams({ base: corners, cellMask: lShape }))?.windows ?? [];
     expect(windows.reduce((n, w) => n + w.keepOuts.length, 0)).toBe(5);
   });
+
+  it.each(['flat', 'lid'] as const)(
+    'reserves the cut-out cells of a custom shape on a %s base',
+    (style) => {
+      const cellMask: CellMask = {
+        cols: 4,
+        rows: 4,
+        cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
+      };
+      const params = makeParams({ base: { ...DEFAULT_BIN_PARAMS.base, style }, cellMask });
+      const keepOuts = plan(params)?.windows[0].keepOuts ?? [];
+      const reach = CLEARANCE / 2 + params.wallThickness + FLOOR_PATTERN_BORDER;
+      expect(keepOuts).toEqual([
+        { uMin: SIZE / 2 - reach, uMax: SIZE + reach, zMin: -reach, zMax: SIZE / 2 + reach },
+      ]);
+    }
+  );
 
   it('reserves the footprint of a divider that crosses a foot', () => {
     expect(plan(makeParams())?.windows[0]?.keepOuts).toHaveLength(0);
