@@ -65,6 +65,16 @@ export async function getEntry(
   return parseEntry(raw);
 }
 
+// An item can come back between the sweep's read and its delete.
+const DELETE_UNCHANGED_LUA = `
+for at = 1, #ARGV, 2 do
+  if redis.call('HGET', KEYS[1], ARGV[at]) == ARGV[at + 1] then
+    redis.call('HDEL', KEYS[1], ARGV[at])
+  end
+end
+return 1
+`;
+
 /**
  * Insert or replace an entry, atomically bumping `indexUpdatedAt` so
  * `/api/sync/manifest` can serve `If-Modified-Since` 304s without reading
@@ -86,17 +96,15 @@ export async function upsertEntry(
     ? await Promise.all(
         SYNC_ITEM_KINDS.map(async (swept) => ({
           swept,
-          ids: await findStaleTombstones(redis, userId, swept, now),
+          found: await findStaleTombstones(redis, userId, swept, now),
         }))
       )
     : [];
   const pipeline = redis.pipeline();
   pipeline.hset(userIndexKey(userId, kind), id, JSON.stringify(entry));
-  for (const { swept, ids } of stale) {
-    for (const staleId of ids) {
-      if (swept === kind && staleId === id) continue;
-      pipeline.hdel(userIndexKey(userId, swept), staleId);
-    }
+  for (const { swept, found } of stale) {
+    if (found.length === 0) continue;
+    pipeline.eval(DELETE_UNCHANGED_LUA, 1, userIndexKey(userId, swept), ...found.flat());
   }
   pipeline.set(userIndexUpdatedAtKey(userId), String(now));
   if (dueForSweep) {
@@ -177,15 +185,15 @@ async function findStaleTombstones(
   userId: string,
   kind: SyncItemKind,
   now: number
-): Promise<string[]> {
+): Promise<[id: string, encoded: string][]> {
   const raw = await redis.hgetall(userIndexKey(userId, kind));
-  const stale: string[] = [];
+  const stale: [id: string, encoded: string][] = [];
   for (const [id, encoded] of Object.entries(raw)) {
     // Substring check avoids JSON.parse on every live entry.
     if (!encoded.includes('"deletedAt"')) continue;
     const parsed = parseEntry(encoded);
     if (!parsed?.deletedAt) continue;
-    if (now - parsed.deletedAt > TOMBSTONE_RETENTION_MS) stale.push(id);
+    if (now - parsed.deletedAt > TOMBSTONE_RETENTION_MS) stale.push([id, encoded]);
   }
   return stale;
 }
