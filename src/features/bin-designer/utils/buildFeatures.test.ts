@@ -147,6 +147,7 @@ describe('a stored slant that a slide blocks', () => {
     const bare = withEveryCulpritOff(blocked, buildCulprits(blocked));
     expect(bare.slant).toBeUndefined();
     expect(bare.slide.enabled).toBe(false);
+    expect(bare.base.stackingLip, 'the base that the maker set').toBe(true);
   });
 });
 

@@ -146,13 +146,22 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
 
   // A worker that a reset replaced starts again on the next send. Its failure
   // to start says nothing about the design, so it carries no failure detail.
+  // An abort stops the wait at once, so the lease frees before the start ends.
   const engineReady = async (target: GenerationBridge): Promise<boolean> => {
+    if (aborted()) return false;
+    let onAbort = (): void => undefined;
+    const stopped = new Promise<void>((resolve) => {
+      onAbort = resolve;
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
     try {
-      await target.init();
-      return true;
+      await Promise.race([target.init(), stopped]);
+      return !aborted();
     } catch (e) {
       if (!aborted()) job.onError(e instanceof Error ? e.message : String(e));
       return false;
+    } finally {
+      signal.removeEventListener('abort', onAbort);
     }
   };
 
@@ -199,7 +208,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
 
         if (draft && buildsDraftOnly(predictedMs, draft)) {
           ranOn = draft;
-          if (!(await engineReady(draft)) || aborted()) return;
+          if (!(await engineReady(draft))) return;
           assertLiveIdle();
           const result = await send(draft, () => draft.generateImmediate(genParams, () => {}));
           if (aborted()) return;
@@ -209,7 +218,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
           return;
         }
 
-        if (!(await engineReady(bridge)) || aborted()) return;
+        if (!(await engineReady(bridge))) return;
         assertLiveIdle();
         const result = await send(bridge, () =>
           bridge.generateImmediate(genParams, undefined, true, exactTimeoutFloorMs(predictedMs))

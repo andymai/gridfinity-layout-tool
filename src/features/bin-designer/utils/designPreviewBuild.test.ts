@@ -4,6 +4,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { buildDesignPreview } from './designPreviewBuild';
 import type { DesignPreviewBuildJob } from './designPreviewBuild';
 import { tryPreviewBuild } from './findBuildCause';
+import { acquireBridgeLease } from './bridgeLease';
 import type * as BridgeModule from '@/shared/generation/bridge';
 
 const fake = vi.hoisted(() => {
@@ -103,6 +104,22 @@ describe('buildDesignPreview', () => {
       kernel: 'occt-wasm',
       draft: false,
     });
+  });
+
+  it('frees the bridge at once when it stops while a new worker starts', async () => {
+    fake.bridge.init.mockReturnValueOnce(new Promise<void>(() => undefined));
+    const stop = new AbortController();
+    const onError = vi.fn();
+    const done = buildDesignPreview(job({ signal: stop.signal, onError }));
+    await vi.waitFor(() => expect(fake.bridge.init).toHaveBeenCalled());
+
+    stop.abort();
+    const next = await acquireBridgeLease('background', undefined, 50);
+    expect(next, 'the bridge is free for the next build').not.toBeNull();
+    next?.release();
+    await done;
+    expect(fake.bridge.generateImmediate).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('names the draft kernel for a design that builds as a draft only', async () => {

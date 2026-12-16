@@ -134,9 +134,10 @@ export function withEveryCulpritOff(
   params: BinParams,
   culprits: readonly BuildCulprit[]
 ): BinParams {
-  const bare = culprits.reduce(withCulpritOff, params);
-  // A stored slant that a culprit blocked comes back once that culprit is off.
-  return bare.slant === undefined ? bare : withCulpritOff(bare, SLANT_OFF);
+  // A stored slant goes first: once its blocker is off it would come back,
+  // and the store syncs would drop the stacking lip with it.
+  const start = params.slant === undefined ? params : withCulpritOff(params, SLANT_OFF);
+  return culprits.reduce(withCulpritOff, start);
 }
 
 export function featureLabelKey(id: BuildFeatureId): string {
