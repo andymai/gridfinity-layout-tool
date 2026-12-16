@@ -36,14 +36,13 @@ export function poster(
 
 export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
 
-/** The exchange works: the server answers, or the browser still runs the reader's answer to a card, such as an Apply that waits for its build. */
 export function isLive(exchange: Exchange): boolean {
-  return (
-    exchange.status === 'waiting' ||
-    exchange.status === 'streaming' ||
-    exchange.request?.state === 'sending'
-  );
+  return exchange.status === 'waiting' || exchange.status === 'streaming';
 }
+
+/** Live, or the browser still runs the reader's answer to a card, such as an Apply that waits for its build. Stop ends both. */
+export const isWorking = (exchange: Exchange): boolean =>
+  isLive(exchange) || exchange.request?.state === 'sending';
 
 export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'refusal',

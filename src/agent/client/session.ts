@@ -81,7 +81,7 @@ export type {
   StepKind,
 } from './sessionTypes';
 
-export { isLive } from './exchange';
+export { isLive, isWorking } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
