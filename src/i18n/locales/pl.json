@@ -2352,6 +2352,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "Zwężane ścianki przy szynach wchodzą zbyt daleko do środka. Zmniejsz zwężenie.",
   "binDesigner.slideTray.unavailable.slotConflict": "Pojemniki ze szczelinami mają szczeliny przegród na ścianach potrzebnych szynie.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Taca nie miałaby użytecznego wnętrza przy tym rozmiarze.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "Taca jest szersza niż wnętrze tego pojemnika. Zmniejsz szerokość tacy.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Niedostępne jeszcze dla pojemników o własnym kształcie.",
   "binDesigner.slotBoth": "Oba",
   "binDesigner.slotCount_one": "{count} przegródka",

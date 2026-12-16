@@ -2280,6 +2280,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "De taps toelopende wanden staan bij de rails te ver naar binnen. Maak ze minder taps.",
   "binDesigner.slideTray.unavailable.slotConflict": "Bakken met sleuven hebben verdeelsleuven in juist de wanden die de rail nodig heeft.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "De lade zou bij deze maat geen bruikbare binnenruimte hebben.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "De lade is breder dan de binnenkant van deze bak. Verklein de ladebreedte.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Nog niet beschikbaar voor bakken met een eigen vorm.",
   "binDesigner.slotBoth": "Beide",
   "binDesigner.slotCount_one": "{count} scheidingswand",

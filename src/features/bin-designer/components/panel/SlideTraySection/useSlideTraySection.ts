@@ -2,7 +2,11 @@ import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
-import { slideTrayLockFrom, slideTrayProbe } from '@/features/bin-designer/utils/controlLocks';
+import {
+  slideTrayLock,
+  slideTrayLockFrom,
+  slideTrayProbe,
+} from '@/features/bin-designer/utils/controlLocks';
 import type { SlideRailMount } from '@/features/bin-designer/types';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { SLIDE_CONSTRAINTS } from '@/features/bin-designer/types/slide';
@@ -20,6 +24,7 @@ export function useSlideTraySection() {
 
   const geometry = useMemo(() => slideTrayProbe(params), [params]);
   const blockedReason = slideTrayLockFrom(geometry, t);
+  const lock = slideTrayLock(params, t, geometry);
 
   const setMount = useCallback(
     (railMount: SlideRailMount) => updateSlide({ railMount }),
@@ -70,6 +75,7 @@ export function useSlideTraySection() {
     slide,
     meta,
     blockedReason,
+    lock,
     protrusionMm,
     constraints: SLIDE_CONSTRAINTS,
     handlers: {

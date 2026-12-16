@@ -390,12 +390,32 @@ const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {
   'bin-too-shallow': 'binDesigner.slideTray.unavailable.binTooShallow',
   'bin-too-narrow': 'binDesigner.slideTray.unavailable.trayTooSmall',
   'tray-too-thin': 'binDesigner.slideTray.unavailable.trayTooSmall',
+  'tray-too-wide': 'binDesigner.slideTray.unavailable.trayTooWide',
 };
 
 export const slideTrayLockFrom = (geometry: SlideGeometry, t: TFunction): Lock =>
   geometry.rejection && geometry.rejection !== 'disabled'
     ? t(SLIDE_REJECTION[geometry.rejection])
     : undefined;
+
+/**
+ * The tray's own settings solve these, and they show only while the tray is on,
+ * so a locked switch would leave no way to them.
+ */
+const SOLVED_BY_TRAY_SETTINGS: ReadonlySet<SlideRejection | null> = new Set([
+  'rail-below-floor',
+  'tray-too-wide',
+]);
+
+/** A tray that is on stays live, so it can be turned off. */
+export function slideTrayLock(
+  params: BinParams,
+  t: TFunction,
+  geometry: SlideGeometry = slideTrayProbe(params)
+): Lock {
+  if (params.slide.enabled || SOLVED_BY_TRAY_SETTINGS.has(geometry.rejection)) return undefined;
+  return slideTrayLockFrom(geometry, t);
+}
 
 export const overhangLock = customShapeGate;
 
@@ -559,7 +579,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('knifeRest.enabled', knifeRestLockFrom(knifeRestProbe(params), t));
   add('pullTab.enabled', pullTabLock(params, t));
   add('cellMask', customShapeLock(params, t, facts.shapeEditorOpen));
-  add('slide.enabled', slideTrayLockFrom(slideTrayProbe(params), t));
+  add('slide.enabled', slideTrayLock(params, t));
   const overhang = overhangLock(params, t);
   add('overhang.enabled', overhang);
   if (overhangEnabled(params.overhang) && overhang === undefined) {

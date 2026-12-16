@@ -2352,6 +2352,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "Звужені стінки біля напрямних заходять занадто далеко всередину. Зменште звуження.",
   "binDesigner.slideTray.unavailable.slotConflict": "Контейнери з пазами мають пази роздільників саме на тих стінках, які потрібні напрямній.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "За такого розміру лоток не мав би корисного внутрішнього простору.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "Лоток ширший за внутрішній простір цього контейнера. Зменште ширину лотка.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Поки що недоступно для контейнерів довільної форми.",
   "binDesigner.slotBoth": "Обидва",
   "binDesigner.slotCount_one": "{count} розділювач",

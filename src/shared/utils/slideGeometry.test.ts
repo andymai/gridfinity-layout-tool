@@ -29,7 +29,7 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     innerD: outerD - 2 * wallThickness,
     wallThickness,
     thickenedMm: NOT_THICKENED,
-    openFloor: false,
+    floorMm: 1.2,
     taper: null,
     wallHeight: 42,
     collarHeight: 0,
@@ -159,6 +159,30 @@ describe('resolveSlideGeometry', () => {
       expect(g.tray).toBeNull();
     });
 
+    it('measures the room under the rail from the floor, not from the wall thickness', () => {
+      const low = { wallHeight: 14, hasLip: false };
+      const slide = { railMount: 'interior' as const, railDropMm: 7 };
+      expect(
+        resolveSlideGeometry(input(slide, { ...low, wallThickness: 6, floorMm: 0.4 })).rejection
+      ).toBeNull();
+      expect(resolveSlideGeometry(input(slide, { ...low, floorMm: 3.2 })).rejection).toBe(
+        'rail-below-floor'
+      );
+    });
+
+    it('rejects a tray wider than the space between the side walls', () => {
+      const wide = (trayWidthUnits: number, over: Partial<SlideGeometryInput> = {}) =>
+        resolveSlideGeometry(input({ railMount: 'interior', trayWidthUnits }, over)).rejection;
+      expect(wide(2.5)).toBeNull();
+      expect(wide(3)).toBe('tray-too-wide');
+      // 84 mm less the clearance, between walls 84.6 mm apart that each lean in by half a millimetre.
+      const snug = { innerW: 84.6, hasLip: false };
+      expect(wide(2, snug)).toBeNull();
+      expect(wide(2, { ...snug, taper: chamferOf(42, { left: 1, right: 1 }) })).toBe(
+        'tray-too-wide'
+      );
+    });
+
     it('rejects a bin too shallow for the ledges to leave a floor', () => {
       const g = resolveSlideGeometry(
         input({ railMount: 'interior', railProtrusionMm: 6 }, { innerD: 10 })
@@ -263,7 +287,7 @@ describe('resolveSlideGeometry', () => {
     });
 
     it('slopes the whole shelf back to the wall over an open floor', () => {
-      const g = rim({ railProtrusionMm: 2 }, { wallHeight: 2, hasLip: false, openFloor: true });
+      const g = rim({ railProtrusionMm: 2 }, { wallHeight: 2, hasLip: false, floorMm: 0 });
       expect(g.rejection).toBeNull();
       const { section } = g.rails[0];
       const wallY = -input().innerD / 2;
@@ -274,13 +298,24 @@ describe('resolveSlideGeometry', () => {
       ]);
     });
 
+    it('slopes the whole shelf where the floor ends below its foot', () => {
+      const thin = { wallHeight: 5.3, hasLip: false };
+      const lowest = (floorMm: number) => {
+        const { section } = rim({ railProtrusionMm: 6 }, { ...thin, floorMm }).rails[0];
+        const foot = Math.min(...section.map(([, z]) => z));
+        return section.filter(([, z]) => z === foot);
+      };
+      expect(lowest(0.4)).toHaveLength(1);
+      expect(lowest(1.2)).toHaveLength(2);
+    });
+
     it('refuses a shelf that would hang flat over an open floor', () => {
       const short = { wallHeight: 2, hasLip: false };
-      const g = rim({ railProtrusionMm: 6 }, { ...short, openFloor: true });
+      const g = rim({ railProtrusionMm: 6 }, { ...short, floorMm: 0 });
       expect(g.rejection).toBe('rim-too-low');
       expect(g.rails).toEqual([]);
       expect(rim({ railProtrusionMm: 6 }, short).rejection).toBeNull();
-      expect(rim({ railProtrusionMm: 6 }, { openFloor: true }).rejection).toBeNull();
+      expect(rim({ railProtrusionMm: 6 }, { floorMm: 0 }).rejection).toBeNull();
     });
 
     it('refuses a bin with no wall to weld the shelf to', () => {

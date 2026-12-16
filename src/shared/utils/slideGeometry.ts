@@ -32,7 +32,7 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
-import { isLiteFloorOpen } from '@/shared/utils/slotMath';
+import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
 // cannot be imported here. This module is shared precisely so the panel can
@@ -146,7 +146,7 @@ function rimShelfDrop(reach: number, tipBottom: number): number {
  * the rim at the outer one, because a tapered wall falls away below the rim.
  * On a short bin the foot stops above the body's underside, where the socket
  * begins. The chamfer then keeps its angle and ends in the floor slab, or,
- * with an open floor below, flattens so that it still ends at the wall.
+ * where no floor reaches up to it, flattens so that it still ends at the wall.
  */
 function rimTrackSection(
   ends: { readonly xMin: number; readonly xMax: number },
@@ -154,7 +154,7 @@ function rimTrackSection(
   inward: -1 | 1,
   slide: Pick<SlideConfig, 'railProtrusionMm' | 'railThicknessMm'>,
   shelfTop: number,
-  openFloor: boolean
+  floorMm: number
 ): SlideRailSection {
   const { railProtrusionMm: reach, railThicknessMm: thickness } = slide;
   const tipY = wallY.inner + inward * reach;
@@ -162,7 +162,7 @@ function rimTrackSection(
   const drop = rimShelfDrop(reach, tipBottom);
   const foot = tipBottom - drop;
   const run = (reach * drop) / (reach + RAIL_FUSION_MARGIN_MM);
-  const endsInFloor = !openFloor && reach - run > MIN_SECTION_EDGE_MM;
+  const endsInFloor = foot < floorMm && reach - run > MIN_SECTION_EDGE_MM;
   return {
     ...ends,
     section: [
@@ -201,6 +201,7 @@ export type SlideRejection =
   | 'disabled'
   | 'bin-too-shallow'
   | 'bin-too-narrow'
+  | 'tray-too-wide'
   | 'tray-too-thin'
   | 'rail-below-floor'
   /** A `rim` track has no drop to reduce: only a taller bin makes room for it. */
@@ -226,8 +227,8 @@ export interface SlideGeometryInput {
   readonly wallThickness: number;
   /** How much a pull tab thickens each wall, toward the cavity. */
   readonly thickenedMm: Readonly<Record<PullTabOuterWall, number>>;
-  /** No floor slab under the cavity, so nothing holds up what hangs over it. */
-  readonly openFloor: boolean;
+  /** Top of the floor slab, or 0 where the cavity opens into the feet. */
+  readonly floorMm: number;
   readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
@@ -332,7 +333,7 @@ export function slideInputFromDims(
     innerD: dim.innerD,
     wallThickness: params.wallThickness,
     thickenedMm: pullTabWallInset(params),
-    openFloor: isLiteFloorOpen(params),
+    floorMm: isLiteFloorOpen(params) ? 0 : resolveBinFloorMm(params),
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
@@ -404,9 +405,12 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
     const railBottom = railTop - thickness - protrusion;
     // The rail must stand clear of the floor slab, or it is a solid block
     // filling the cavity rather than a ledge.
-    if (railBottom <= wallThickness) return none('rail-below-floor');
+    if (railBottom <= (input.floorMm || wallThickness)) return none('rail-below-floor');
     const trayMeetsWall = wallStandsIn(input, railTop, ['front', 'back']) > clearance;
     if (trayMeetsWall || !shelfMeetsWalls(input, railBottom)) return none('wall-tapers');
+    const spanAtRest =
+      innerW - wallStandsIn(input, railTop, ['left']) - wallStandsIn(input, railTop, ['right']);
+    if (trayWidth > spanAtRest) return none('tray-too-wide');
 
     // Tray runs BETWEEN the front and back walls, riding on the ledges.
     const trayDepth = innerD - 2 * clearance;
@@ -456,16 +460,17 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
 
   const shelfTop = baseZ + thickness;
   const drop = rimShelfDrop(protrusion, shelfTop - thickness);
-  if (drop <= 0 || (input.openFloor && protrusion > MAX_REACH_PER_DROP * drop)) {
+  const foot = shelfTop - thickness - drop;
+  if (drop <= 0 || (foot >= input.floorMm && protrusion > MAX_REACH_PER_DROP * drop)) {
     return none('rim-too-low');
   }
-  if (!shelfMeetsWalls(input, shelfTop - thickness - drop)) return none('wall-tapers');
+  if (!shelfMeetsWalls(input, foot)) return none('wall-tapers');
 
   const trayDepth = innerD - 2 * clearance;
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');
 
   const track = (outer: number, inner: number, inward: -1 | 1): SlideRailSection =>
-    rimTrackSection(ends, { outer, inner }, inward, slide, shelfTop, input.openFloor);
+    rimTrackSection(ends, { outer, inner }, inward, slide, shelfTop, input.floorMm);
   const rails: SlideRailSection[] = [
     track(-outerHalf - front, -innerHalf, 1),
     track(outerHalf + back, innerHalf, -1),

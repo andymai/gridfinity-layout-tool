@@ -4760,6 +4760,8 @@ const en: Record<string, string> = {
     'This bin is too shallow for a tray to fit between the rails.',
   'binDesigner.slideTray.unavailable.trayTooSmall':
     'The tray would have no usable interior at this size.',
+  'binDesigner.slideTray.unavailable.trayTooWide':
+    'The tray is wider than the inside of this bin. Reduce the tray width.',
   'binDesigner.wallCutouts': 'Wall cutouts',
   'binDesigner.wallCutouts.span': 'Span',
   'binDesigner.wallCutouts.height': 'Height',

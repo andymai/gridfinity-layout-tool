@@ -2280,6 +2280,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "Las paredes inclinadas entran demasiado a la altura de los rieles. Reduce la inclinación.",
   "binDesigner.slideTray.unavailable.slotConflict": "Los cajones ranurados llevan las ranuras de separadores en las paredes que necesita el riel.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "La bandeja no tendría interior aprovechable a este tamaño.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "La bandeja es más ancha que el interior de este cajón. Reduce el ancho de la bandeja.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Todavía no disponible en cajones de forma personalizada.",
   "binDesigner.slotBoth": "Ambas",
   "binDesigner.slotCount_one": "{count} divisor",

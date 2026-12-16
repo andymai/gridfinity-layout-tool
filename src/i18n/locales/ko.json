@@ -2244,6 +2244,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "테이퍼 벽이 레일 위치에서 안쪽으로 너무 많이 들어옵니다. 테이퍼를 줄이세요.",
   "binDesigner.slideTray.unavailable.slotConflict": "슬롯형 빈은 레일이 필요한 벽에 칸막이 슬롯이 있습니다.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "이 크기에서는 트레이 내부를 쓸 수 없습니다.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "트레이가 이 빈의 내부보다 넓습니다. 트레이 너비를 줄이세요.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "사용자 지정 형상 빈에서는 아직 사용할 수 없습니다.",
   "binDesigner.slotBoth": "양쪽",
   "binDesigner.slotCount_other": "칸막이 {count}개",

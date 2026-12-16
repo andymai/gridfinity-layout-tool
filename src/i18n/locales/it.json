@@ -2280,6 +2280,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "Le pareti rastremate sporgono troppo all’interno all’altezza delle guide. Riduci la rastrematura.",
   "binDesigner.slideTray.unavailable.slotConflict": "I contenitori con fessure portano le fessure dei divisori sulle pareti che servono alla guida.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Il vassoio non avrebbe interno utilizzabile a questa misura.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "Il vassoio è più largo dell'interno di questo contenitore. Riduci la larghezza del vassoio.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Non ancora disponibile sui contenitori di forma personalizzata.",
   "binDesigner.slotBoth": "Entrambe",
   "binDesigner.slotCount_one": "{count} divisore",

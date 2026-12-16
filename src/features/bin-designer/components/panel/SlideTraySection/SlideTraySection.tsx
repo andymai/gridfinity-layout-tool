@@ -45,7 +45,8 @@ export function SlideTraySection() {
 
 function SlideTrayControls() {
   const t = useTranslation();
-  const { slide, meta, blockedReason, protrusionMm, constraints, handlers } = useSlideTraySection();
+  const { slide, meta, blockedReason, lock, protrusionMm, constraints, handlers } =
+    useSlideTraySection();
 
   return (
     <FeatureToggle
@@ -53,7 +54,7 @@ function SlideTrayControls() {
       checked={slide.enabled}
       onChange={handlers.toggle}
       valueSummary={meta.summary}
-      disabledReason={slide.enabled ? undefined : blockedReason}
+      disabledReason={lock}
       badge={<FeatureTip tip="slideTray" feature={t('binDesigner.slideTray.title')} />}
       primaryControls={
         <>

@@ -2280,6 +2280,7 @@
   "binDesigner.slideTray.unavailable.wallTapers": "De fasade väggarna står för långt in vid skenorna. Minska fasningen.",
   "binDesigner.slideTray.unavailable.slotConflict": "Lådor med spår har avdelarspår på just de väggar skenan behöver.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Brickan skulle inte få något användbart innerutrymme i den här storleken.",
+  "binDesigner.slideTray.unavailable.trayTooWide": "Brickan är bredare än insidan av den här lådan. Minska brickans bredd.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Inte tillgängligt för lådor med egen form ännu.",
   "binDesigner.slotBoth": "Båda",
   "binDesigner.slotCount_one": "{count} avdelare",

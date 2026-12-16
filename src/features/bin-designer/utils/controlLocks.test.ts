@@ -11,6 +11,7 @@ import {
   dividerPatternLock,
   footLatticeLocks,
   lidLock,
+  slideTrayLock,
   slideTrayProbe,
 } from './controlLocks';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
@@ -42,7 +43,6 @@ describe('controlLocks', () => {
   it('locks only the add-ons that a plain bin cannot carry', () => {
     expect(locked(bin())).toEqual({
       'knifeRest.enabled': 'binDesigner.knifeRest.needsSlots',
-      'slide.enabled': 'binDesigner.slideTray.unavailable.railBelowFloor',
     });
   });
 
@@ -320,6 +320,27 @@ describe('slideTrayProbe', () => {
       expect(overhung).toEqual(slideTrayProbe(bin({ height: 6, slide, width: 3, depth: 3 })));
     }
   );
+});
+
+describe('slideTrayLock', () => {
+  const slotted = (enabled: boolean) =>
+    bin({ height: 6, style: 'slotted', slide: { ...DEFAULT_BIN_PARAMS.slide, enabled } });
+
+  it('locks the switch of a tray that is off, and leaves one that is on free to turn off', () => {
+    expect(locked(slotted(false))['slide.enabled']).toBe(
+      'binDesigner.slideTray.unavailable.slotConflict'
+    );
+    expect(locked(slotted(true))['slide.enabled']).toBeUndefined();
+  });
+
+  it('stays open where a setting of the tray is the way out', () => {
+    const low = bin();
+    const narrow = bin({ width: 1, height: 6 });
+    expect(slideTrayProbe(low).rejection).toBe('rail-below-floor');
+    expect(slideTrayProbe(narrow).rejection).toBe('tray-too-wide');
+    expect(slideTrayLock(low, t)).toBeUndefined();
+    expect(slideTrayLock(narrow, t)).toBeUndefined();
+  });
 });
 
 describe('footLatticeLocks', () => {
