@@ -7,7 +7,6 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useMobileStore } from '@/core/store/mobile';
 import { CONSTRAINTS } from '@/core/constants';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
-import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { DeferredNumberInput } from '@/shared/components/DeferredNumberInput';
 import { DrawerDimensionsSummary } from '@/shared/components/DrawerDimensionsSummary';
 import { GridUnitInput } from '@/shared/components/GridUnitInput';
@@ -74,7 +73,6 @@ export function MobileSettingsPanel() {
     printBedSize,
     printBedDepth,
     halfGridMode,
-    activeLayerHeight,
     handleDrawerWidthChange,
     handleDrawerDepthChange,
     handleDrawerHeightChange,
@@ -83,13 +81,10 @@ export function MobileSettingsPanel() {
     handleDrawerWidthInput,
     handleDrawerDepthInput,
     handleHalfBinToggle,
-    handleSaveDefaults,
     handleGridUnitChange,
     setHeightUnitMm,
     setPrintBedSize,
     resetGridfinityStandard,
-    showSaveDefaultsConfirm,
-    setShowSaveDefaultsConfirm,
   } = useDrawerSettings();
   const drawerCeiling = useDrawerCeiling();
 
@@ -468,22 +463,6 @@ export function MobileSettingsPanel() {
           />
         </Suspense>
       )}
-
-      <ConfirmDialog
-        isOpen={showSaveDefaultsConfirm}
-        title={t('settings.confirmSaveDefaults.title')}
-        message={t('settings.confirmSaveDefaults.message', {
-          width: drawer.width,
-          depth: drawer.depth,
-          height: drawer.height,
-          layerHeight: activeLayerHeight,
-          printBed: printBedSize,
-          gridUnit: gridUnitMm,
-        })}
-        confirmText={t('common.save')}
-        onConfirm={handleSaveDefaults}
-        onCancel={() => setShowSaveDefaultsConfirm(false)}
-      />
     </div>
   );
 }
