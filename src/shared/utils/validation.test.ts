@@ -278,6 +278,11 @@ describe('validateImport', () => {
     expect(result.errors).toContain('Missing version');
   });
 
+  it.each(['', '  ', 1])('rejects %j as the version', (version) => {
+    const result = validateImport({ ...createTestLayout(), version });
+    expect(result.errors).toEqual(['Invalid version: must be a non-empty string']);
+  });
+
   it('rejects drawer out of range', () => {
     const layout = createTestLayout();
     layout.drawer.width = gridUnits(100);

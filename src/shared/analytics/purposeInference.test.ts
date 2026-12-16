@@ -200,6 +200,19 @@ describe('purposeInference', () => {
       expect(Object.keys(stored).length).toBe(2);
     });
 
+    it('keeps each size of a label once', () => {
+      const layout = createTestLayout([
+        { x: 0, y: 0, width: 2, depth: 2, height: 3, label: 'screwdriver' },
+        { x: 2, y: 0, width: 2, depth: 2, height: 3, label: 'screwdriver' },
+        { x: 4, y: 0, width: 3, depth: 3, height: 6, label: 'screwdriver' },
+      ]);
+
+      recordLayoutLabelSizes(layout);
+      recordLayoutLabelSizes(layout);
+
+      expect(Object.values(loadLabelSizes())).toEqual([['2x2x3', '3x3x6']]);
+    });
+
     it('skips bins without labels', () => {
       const layout = createTestLayout([
         { x: 0, y: 0, width: 2, depth: 2 },
