@@ -63,6 +63,7 @@ import {
   SplitBinMeshes,
 } from '../preview';
 import { GradientBackground } from '../preview/GradientBackground';
+import { FindCause } from '../FindCause';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { useDesignerKeyboard } from '../../hooks/useDesignerKeyboard';
@@ -494,6 +495,7 @@ function BinPreviewCanvas({
             onRetry={handleRetry}
             onRevert={handleRevert}
             canRevert={canRevert}
+            findCause={<FindCause />}
           />
         )
       ) : (

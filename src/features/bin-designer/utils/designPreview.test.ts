@@ -61,6 +61,7 @@ const { bridge, draftBridge, manager } = vi.hoisted(() => {
 
 vi.mock('@/shared/generation/bridge', () => ({
   bridgeManager: manager,
+  getActiveKernel: () => 'occt-wasm',
   MAX_TIMEOUT_MS: 180_000,
   PREVIEW_TIMEOUT_SAFETY: 1.5,
 }));

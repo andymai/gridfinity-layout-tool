@@ -216,9 +216,17 @@ export function recordGenerationDuration(
   });
 }
 
+export interface FailureDetail {
+  /** The worker error's code, from a bounded set. */
+  readonly errorCode?: string;
+  /** A diagnosis's finding: a feature id, `pocket`, or how it ended. Never a design's own data. */
+  readonly cause?: string;
+}
+
 export function recordGenerationFailure(
   tags: GenerationTags,
-  errorClass: GenerationFailureClass
+  errorClass: GenerationFailureClass,
+  detail: FailureDetail = {}
 ): void {
   recordMetric({
     type: 'count',
@@ -230,6 +238,8 @@ export function recordGenerationFailure(
       kernel: tags.kernel,
       error_class: errorClass,
       browser: deviceTags().browser,
+      ...(detail.errorCode === undefined ? {} : { error_code: detail.errorCode }),
+      ...(detail.cause === undefined ? {} : { cause: detail.cause }),
     },
   });
 }

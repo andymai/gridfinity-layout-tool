@@ -8,8 +8,8 @@
 import { isErr } from '@/core/result';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
-import { bridgeManager } from '@/shared/generation/bridge';
-import type { GenerationBridge } from '@/shared/generation/bridge';
+import { bridgeManager, getActiveKernel } from '@/shared/generation/bridge';
+import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import type { BinParams, GenerationResult, SplitPieceMeshEntry } from '../types';
@@ -28,7 +28,18 @@ export interface DesignPreviewBuildJob {
     mesh: GenerationResult,
     built: { readonly isDraft: boolean; readonly splitPieceMeshes: readonly SplitPieceMeshEntry[] }
   ) => void;
-  readonly onError: (message: string) => void;
+  readonly onError: (message: string, failure?: PreviewBuildFailure) => void;
+  /** False skips the pieces of a design larger than the bed. */
+  readonly splitPieces?: boolean;
+  /** True leaves the builds out of the generation metrics. */
+  readonly untracked?: boolean;
+}
+
+/** A build that the kernel refused, as opposed to a refusal before any build. */
+export interface PreviewBuildFailure {
+  readonly error: unknown;
+  readonly kernel: KernelName;
+  readonly draft: boolean;
 }
 
 /** A live build took the bridge; the preview waits and asks again. */
@@ -119,12 +130,26 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
   }
   const draftBridge = await bridgeManager.acquirePreview().catch(() => null);
 
+  // A send begins its metrics run in the same tick, so a live build that
+  // supersedes this one later keeps its own.
+  const quiet =
+    <T>(target: GenerationBridge, request: () => Promise<T>): (() => Promise<T>) =>
+    () => {
+      if (!job.untracked) return request();
+      const unmute = target.requestMetrics.mute();
+      try {
+        return request();
+      } finally {
+        unmute();
+      }
+    };
+
   /** The split pieces of `params`, cut on `target`, when the design is larger than the bed. */
   const splitPieces = async (
     target: GenerationBridge,
     release: () => void
   ): Promise<readonly SplitPieceMeshEntry[]> => {
-    const maxGrid = needsSplitPieces(params);
+    const maxGrid = job.splitPieces === false ? null : needsSplitPieces(params);
     if (!maxGrid) return [];
     const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
       params,
@@ -136,7 +161,9 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
     return toMeshEntries(
       await sendOwned(
         target,
-        () => target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig }),
+        quiet(target, () =>
+          target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig })
+        ),
         signal,
         release,
         'split'
@@ -151,13 +178,15 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       // A discarded build frees the bridge at once, so the next proposal or a
       // background render does not wait for a result nobody will show.
       const send = <T>(target: GenerationBridge, request: () => Promise<T>): Promise<T> =>
-        sendOwned(target, request, signal, lease.release);
+        sendOwned(target, quiet(target, request), signal, lease.release);
+      let draftOnly = false;
       try {
         const predictedMs = await bridge.estimateGenerate(genParams);
         if (aborted()) return;
         const draft = draftBridgeFor(genParams, draftBridge);
 
         if (draft && buildsDraftOnly(predictedMs, draft)) {
+          draftOnly = true;
           assertLiveIdle();
           const result = await send(draft, () => draft.generateImmediate(genParams, () => {}));
           if (aborted()) return;
@@ -179,7 +208,12 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
       } catch (e) {
         if (aborted()) return;
         if (isCancel(e)) continue;
-        job.onError(e instanceof Error ? e.message : String(e));
+        const kernel: KernelName = draftOnly ? 'manifold' : getActiveKernel();
+        job.onError(e instanceof Error ? e.message : String(e), {
+          error: e,
+          kernel,
+          draft: draftOnly,
+        });
         return;
       } finally {
         lease.release();

@@ -16,6 +16,7 @@ export {
   FORCE_DRAFT_AFTER_EXACT_MS,
 } from '@/features/generation/bridge/types';
 export { createDraftSkipGate } from '@/features/generation/bridge/draftPolicy';
+export { recordBuildDiagnosis } from '@/features/generation/bridge/requestMetrics';
 export {
   MAX_TIMEOUT_MS,
   PREVIEW_TIMEOUT_SAFETY,

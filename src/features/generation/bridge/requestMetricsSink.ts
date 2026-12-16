@@ -189,5 +189,26 @@ export function recordRun(run: FinishedRun): void {
     recordGenerationDuration(tags, outcome, run.settledAt - run.postedAt);
   }
   if (run.heapBytes !== null) recordHeapPeak(tags, run.heapBytes);
-  if (errorClass !== null) recordGenerationFailure(tags, errorClass);
+  if (errorClass !== null) {
+    recordGenerationFailure(tags, errorClass, { errorCode: getErrorCode(run.error) });
+  }
+}
+
+export interface DiagnosedRun {
+  readonly params: BinParams;
+  readonly kernel: KernelName;
+  readonly draft: boolean;
+  /** The error of the diagnosis's own build of `params`. */
+  readonly error: unknown;
+  readonly cause: string;
+}
+
+export function recordDiagnosis(run: DiagnosedRun): void {
+  const tags = binTags(run.params, run.draft ? 'draft' : 'exact', kernelTag(run.kernel));
+  const { errorClass } = classifyFailure(run.error, true);
+  if (errorClass === null) return;
+  recordGenerationFailure(tags, errorClass, {
+    errorCode: getErrorCode(run.error),
+    cause: run.cause,
+  });
 }

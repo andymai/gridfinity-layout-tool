@@ -384,6 +384,7 @@ describe('PreviewCanvas', () => {
     render(<PreviewCanvas />);
 
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find the cause' })).toBeInTheDocument();
   });
 
   it('renders canvas when mesh is available', () => {

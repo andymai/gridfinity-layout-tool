@@ -1,0 +1,86 @@
+import { Button } from '@/design-system';
+import { useTranslation } from '@/i18n';
+import { useFindCause } from '../../hooks/useFindCause';
+import type { TryBuild } from '../../utils/findBuildCause';
+import type { BuildCulprit } from '../../utils/buildFeatures';
+import { featureLabelKey } from '../../utils/buildFeatures';
+import { useDesignerStore } from '../../store';
+
+const BUTTON_CLASS =
+  'inline-flex items-center rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content';
+
+interface FindCauseProps {
+  /** Tests build without the 3D engine. */
+  readonly tryBuild?: TryBuild;
+}
+
+function useCulpritName(culprit: BuildCulprit | null): string {
+  const t = useTranslation();
+  const cutouts = useDesignerStore((s) => s.params.cutouts);
+  if (culprit === null) return '';
+  if (culprit.kind === 'feature') return t(featureLabelKey(culprit.id));
+  const index = cutouts.findIndex((c) => c.id === culprit.id);
+  const label = index < 0 ? '' : cutouts[index].label.trim();
+  return label
+    ? t('binDesigner.findCause.pocketNamed', { name: label })
+    : t('binDesigner.findCause.pocketNumber', { number: index + 1 });
+}
+
+export function FindCause({ tryBuild }: FindCauseProps) {
+  const t = useTranslation();
+  const { state, start, stop, fix } = useFindCause(tryBuild);
+  const culprit =
+    state.phase === 'found' && state.cause.kind === 'culprit' ? state.cause.culprit : null;
+  const name = useCulpritName(culprit);
+
+  if (state.phase === 'idle' || state.phase === 'failed') {
+    return (
+      <div className="mt-2 flex flex-col items-center gap-1.5">
+        {state.phase === 'failed' && (
+          <p className="text-xs text-content-secondary">{t('binDesigner.findCause.failed')}</p>
+        )}
+        <Button
+          variant="secondary"
+          onClick={start}
+          className={BUTTON_CLASS}
+          title={t('binDesigner.findCause.startHint')}
+        >
+          {t('binDesigner.findCause.start')}
+        </Button>
+      </div>
+    );
+  }
+
+  if (state.phase === 'running') {
+    return (
+      <div className="mt-2 flex items-center justify-center gap-2 text-xs text-content-tertiary">
+        <span aria-live="off">
+          {t('binDesigner.findCause.running', { done: state.done + 1, total: state.total })}
+        </span>
+        <Button variant="secondary" onClick={stop} className={BUTTON_CLASS}>
+          {t('binDesigner.findCause.stop')}
+        </Button>
+      </div>
+    );
+  }
+
+  if (culprit === null) {
+    const kind = state.cause.kind === 'culprit' ? 'none' : state.cause.kind;
+    return (
+      <p className="mt-2 text-xs text-content-secondary">{t(`binDesigner.findCause.${kind}`)}</p>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex flex-col items-center gap-1.5">
+      <p className="text-xs font-medium text-content">
+        {t('binDesigner.findCause.found', { name })}
+      </p>
+      <Button variant="secondary" onClick={fix} className={BUTTON_CLASS}>
+        {culprit.kind === 'pocket'
+          ? t('binDesigner.findCause.hidePocket')
+          : t('binDesigner.findCause.turnOff')}
+      </Button>
+    </div>
+  );
+}
