@@ -208,6 +208,13 @@ describe('the design reads', () => {
       `- The panel locks the settings of this design: it is a variant, and its values come from the design "Screw bin". In the panel's Variant section, the reader can claim width, depth, height and wallThickness, and a pocket's width, depth, cutDepth, clearance and chamferWidth, to set them on this design.`
     );
     expect(text).not.toContain('Needs a knife slot.');
+    // The panel locks each setting, so the single locks would only spend the read's budget.
+    expect(locked.design?.screen).not.toHaveProperty('locked');
+    const long = summarizeDesign(
+      { id: 'v', name: 'Variant', params: { width: 2 }, screen },
+      { open: true, layout: null, variantOf: 'p'.repeat(100) }
+    );
+    expect(long.screen?.variantOf).toHaveLength(64);
     // A parent that is gone or is not a bin leaves an ordinary design, as the panel has it.
     for (const parent of ['gone', 'rack']) {
       const plain = await variantOf(parent);
@@ -237,10 +244,9 @@ describe('the design reads', () => {
     );
     const design = summarizeDesign(
       { id: 'd', name: 'n'.repeat(64), params, screen },
-      { open: true, layout: null, variantOf: 'p'.repeat(100) }
+      { open: true, layout: null }
     );
-    expect(design.screen).toMatchObject(screen);
-    expect(design.screen?.variantOf).toHaveLength(64);
+    expect(design.screen).toEqual(screen);
     expect(design.omitted.length).toBeGreaterThan(0);
     const data = { design, missing: null };
     expect(readMyDesignData.safeParse(data).success).toBe(true);

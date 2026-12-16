@@ -97,15 +97,19 @@ const linkedTo = (layout: Layout | null, id: string | null): number =>
     ? 0
     : layout.bins.filter((bin) => bin.linkedDesignId === id).length;
 
+/** A variant's panel locks its settings, so the read gives the parent in place of the single locks. */
+function screenOf(design: OpenDesign, variantOf: string | undefined): DesignScreen | undefined {
+  if (variantOf === undefined || design.screen === undefined) return design.screen;
+  const { locked: _single, ...screen } = design.screen;
+  return { ...screen, variantOf: clip(variantOf, 64) };
+}
+
 export function summarizeDesign(
   design: OpenDesign,
   options: { open: boolean; modified?: string; layout: Layout | null; variantOf?: string }
 ): MyDesignData {
   const { settings, cut } = settingsOf(design.params);
-  const screen =
-    options.variantOf === undefined || design.screen === undefined
-      ? design.screen
-      : { ...design.screen, variantOf: clip(options.variantOf, 64) };
+  const screen = screenOf(design, options.variantOf);
   return withinBudget({
     id: design.id === null ? null : clip(design.id, 64),
     name: clip(design.name, 64),
