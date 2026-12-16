@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { mm } from '@gridfinity/branded-types';
+import { gridUnits, mm } from '@gridfinity/branded-types';
 import { BaseSection } from './BaseSection';
 import { useLayoutStore } from '@/core/store/layout';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
@@ -38,6 +38,9 @@ describe('BaseSection', () => {
     // The baseplate page store is outside resetAllStores, so a tiling set by one
     // test would otherwise leak into the next and un-hide the connector picker.
     useBaseplatePageStore.getState().setTiling(null);
+    useBaseplatePageStore
+      .getState()
+      .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'stl' });
   });
 
   it('renders magnet, solid floor, and corner radius controls when not stacking', () => {
@@ -137,6 +140,25 @@ describe('BaseSection', () => {
       splitPlate('puzzle');
       render(<BaseSection />);
       expect(screen.queryByText('baseplate.connectorSlotsAllEdges')).not.toBeInTheDocument();
+    });
+
+    it('warns that a STEP export of a stacked low-profile plate is too thin for the clip', () => {
+      splitPlate('snapClip');
+      useLayoutStore.setState((s) => ({ layout: { ...s.layout, lowProfileBase: true } }));
+      useLayoutStore.getState().setBaseplateParams({
+        ...DEFAULT_BASEPLATE_PARAMS,
+        connectorNubs: true,
+        connectorStyle: 'snapClip',
+        stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) },
+      });
+      useBaseplatePageStore
+        .getState()
+        .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'step' });
+      render(<BaseSection />);
+      const warning = screen
+        .queryAllByText('baseplate.connectors.snapClipTooThin')
+        .find((el) => el.classList.contains('text-warning'));
+      expect(warning).toBeDefined();
     });
 
     it('writes the flag through to the layout store', () => {
@@ -447,6 +469,33 @@ describe('BaseSection', () => {
       });
       render(<BaseSection />);
       expect(screen.getByText('baseplate.mountMagnets.tooDeep')).toBeInTheDocument();
+    });
+
+    it('allows the depth that the screw pad of a STEP export holds', () => {
+      useLayoutStore.setState((st) => ({
+        layout: {
+          ...st.layout,
+          lowProfileBase: true,
+          drawer: { ...st.layout.drawer, width: gridUnits(5), depth: gridUnits(5) },
+        },
+      }));
+      useLayoutStore.getState().setBaseplateParams({
+        ...DEFAULT_BASEPLATE_PARAMS,
+        magnetHoles: false,
+        solidFloor: false,
+        paddingLeft: mm(0),
+        paddingRight: mm(0),
+        paddingFront: mm(0),
+        paddingBack: mm(0),
+        screwHoles: { enabled: true, diameter: mm(3.4), headStyle: 'countersink' },
+        mountMagnets: { enabled: true, diameter: mm(6), depth: mm(3) },
+        stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) },
+      });
+      useBaseplatePageStore
+        .getState()
+        .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'step' });
+      render(<BaseSection />);
+      expect(screen.queryByText('baseplate.mountMagnets.tooDeep')).not.toBeInTheDocument();
     });
 
     it('writes the chamfer through on toggle', () => {

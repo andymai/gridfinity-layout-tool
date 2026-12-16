@@ -61,6 +61,7 @@ import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
 import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
 import {
+  exportedParams,
   mountMagnetsTooDeep,
   seatedStyleHasNoRoom as seatedStyleLacksRoom,
   snapClipTooThin as snapClipTooThinFor,
@@ -111,9 +112,10 @@ export function BaseSection() {
   const { baseplateParams, stackEnabled, outlineActive, totalWidthMm, totalDepthMm } =
     useBaseplatePanelDerived();
   const tiling = useBaseplatePageStore((s) => s.tiling);
+  const exportFormat = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase === true);
-  const screwPadMm = usePlateScrewPadMm();
+  const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
 
   // Render when the section has any content: connectors (split), magnets/floor
   // (not stacking), or the corner-radius control (no drawn shape) — which now
@@ -199,7 +201,8 @@ export function BaseSection() {
     baseplateParams.detachMarginConnector === true &&
     tiling !== null &&
     marginSeamsHaveKeyRoom(tiling);
-  const snapClipFits = snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm);
+  const exported = exportedParams(baseplateParams, exportFormat);
+  const snapClipFits = snapClipFitsPlate(exported, lowProfileBase, nozzleSizeMm, screwPadMm);
   const snapClipReason = stackEnabled
     ? t('baseplate.connectors.snapClipNoStack')
     : !snapClipFits
@@ -220,8 +223,7 @@ export function BaseSection() {
     snapClipFits
   );
   const snapClipTooThin = snapClipTooThinFor(baseplateParams, tiling, stackEnabled, snapClipFits);
-  const mountMagnetsOverDepth =
-    mountMagnetsTooDeep(baseplateParams, lowProfileBase, screwPadMm) !== null;
+  const mountMagnetsOverDepth = mountMagnetsTooDeep(exported, lowProfileBase, screwPadMm) !== null;
 
   const summaryParts: string[] = [];
   if (!stackEnabled && baseplateParams.magnetHoles) {

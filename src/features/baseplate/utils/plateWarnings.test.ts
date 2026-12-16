@@ -73,6 +73,46 @@ describe('plateWarnings', () => {
     expect(kinds(warningsOf(createTestLayout(), clips))).not.toContain('snapClipTooThin');
   });
 
+  it('checks underside magnets with the screw pad that a STEP export prints', () => {
+    const base = createTestLayout({ lowProfileBase: true });
+    const layout = {
+      ...base,
+      drawer: { ...base.drawer, width: gridUnits(5), depth: gridUnits(5) },
+    };
+    const padded = {
+      magnetHoles: false,
+      solidFloor: false,
+      paddingLeft: mm(0),
+      paddingRight: mm(0),
+      paddingFront: mm(0),
+      paddingBack: mm(0),
+      screwHoles: { enabled: true, diameter: mm(3.4), headStyle: 'countersink' as const },
+      mountMagnets: { enabled: true, diameter: mm(6), depth: mm(3) },
+    };
+    const stacked = { ...padded, stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) } };
+    expect(kinds(warningsOf(layout, stacked, { format: 'step' }))).not.toContain(
+      'mountMagnetsTooDeep'
+    );
+    expect(kinds(warningsOf(layout, { ...padded, screwHoles: undefined }))).toContain(
+      'mountMagnetsTooDeep'
+    );
+  });
+
+  it('checks the clip on the unstacked plate that a STEP export builds', () => {
+    const layout = createTestLayout({ lowProfileBase: true });
+    const stackedClips = {
+      connectorNubs: true,
+      connectorStyle: 'snapClip' as const,
+      stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) },
+    };
+    expect(kinds(warningsOf(layout, stackedClips, { format: 'step' }))).toContain(
+      'snapClipTooThin'
+    );
+    expect(kinds(warningsOf(layout, stackedClips, { format: 'stl' }))).not.toContain(
+      'snapClipTooThin'
+    );
+  });
+
   it('names a seated key style on a split plate whose seams are one cell long', () => {
     const narrow = createTestLayout({
       drawer: {
