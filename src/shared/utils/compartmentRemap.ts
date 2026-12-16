@@ -10,6 +10,7 @@
 import type { CompartmentColorScope, CompartmentConfig, DividerOverride } from '@/shared/types/bin';
 import {
   compartmentsAreAdjacent,
+  isRectangularCompartment,
   getCompartmentBounds,
   getCompartmentIds,
 } from './compartmentGrid';
@@ -333,6 +334,15 @@ export function renumberCompartments(
 ): { config: CompartmentConfig; remap: Map<number, number> } {
   const { cells, remap } = normalizeIdsWithRemap(newCells);
   const grid = { ...withoutCompartmentData(config), cells };
+  const tilts =
+    config.dividerOverrides &&
+    remapDividerOverrides(config.dividerOverrides, remap).filter(
+      ({ compartmentA: a, compartmentB: b }) =>
+        compartmentsAreAdjacent(grid, a, b) &&
+        // An L can meet its neighbour on two walls, and the tilt would go to both.
+        isRectangularCompartment(grid, a) &&
+        isRectangularCompartment(grid, b)
+    );
   const carried: { [K in CompartmentDataField]: CompartmentConfig[K] } = {
     compartmentTexts:
       config.compartmentTexts && remapCompartmentTexts(config.compartmentTexts, remap),
@@ -341,11 +351,7 @@ export function renumberCompartments(
     compartmentColors: remapSlots(config.compartmentColors, remap, (color) => color !== ''),
     compartmentColorScopes: remapSlots(config.compartmentColorScopes, remap, isColorScope),
     floorRaises: remapSlots(config.floorRaises, remap, (raise) => raise > 0),
-    dividerOverrides:
-      config.dividerOverrides &&
-      remapDividerOverrides(config.dividerOverrides, remap).filter((o) =>
-        compartmentsAreAdjacent(grid, o.compartmentA, o.compartmentB)
-      ),
+    dividerOverrides: tilts && tilts.length > 0 ? tilts : undefined,
     drawnUnitCells: remapDrawnUnitCells(config.drawnUnitCells, remap, cells),
     backgroundIds: remapBackgroundIds(backgroundIds, remap),
   };

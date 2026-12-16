@@ -85,6 +85,28 @@ describe('the server takes the compartments after every change of the grid', () 
   });
 });
 
+describe('a tilted divider', () => {
+  const square: CompartmentConfig = {
+    cols: 2,
+    rows: 2,
+    thickness: 1.2,
+    cells: [0, 1, 2, 3],
+    dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 2, offsetEnd: 2 }],
+  };
+
+  it.each<[string, CompartmentConfig]>([
+    ['a merge', must(mergeCells(square, [0, 2, 3]))],
+    ['the merged leftover', setMergeBackground({ ...square, drawnUnitCells: [1] }, true)],
+  ])('goes when %s turns a side into an L, which meets the other on two walls', (_label, next) => {
+    expect(next.cells).toEqual([0, 1, 0, 0]);
+    expect(next.dividerOverrides).toBeUndefined();
+  });
+
+  it('stays when a merge elsewhere leaves both sides whole', () => {
+    expect(must(mergeCells(square, [2, 3])).dividerOverrides).toEqual(square.dividerOverrides);
+  });
+});
+
 describe('a Bento edit', () => {
   const bento: CompartmentConfig = { cols: 4, rows: 1, thickness: 1.2, cells: [0, 0, 1, 2] };
 

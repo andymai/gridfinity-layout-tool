@@ -124,7 +124,11 @@ describe('renumberCompartments', () => {
   });
 
   it('carries every field when the first compartment goes away', () => {
-    const { config } = renumberCompartments({ ...SETTINGS, ...DATA }, [1, 1, 2]);
+    const dividerOverrides = [
+      { compartmentA: 0, compartmentB: 1, offsetStart: 2, offsetEnd: 2 },
+      { compartmentA: 1, compartmentB: 2, offsetStart: 3, offsetEnd: 3 },
+    ];
+    const { config } = renumberCompartments({ ...SETTINGS, ...DATA, dividerOverrides }, [1, 1, 2]);
     expect(config).toStrictEqual({
       ...SETTINGS,
       cells: [0, 0, 1],
@@ -134,7 +138,7 @@ describe('renumberCompartments', () => {
       compartmentColors: ['#222222', '#333333'],
       compartmentColorScopes: ['floorAndWalls', 'floor'],
       floorRaises: [5, 6],
-      dividerOverrides: [],
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 3, offsetEnd: 3 }],
       backgroundIds: [1],
     });
   });
@@ -158,6 +162,6 @@ describe('renumberCompartments', () => {
       cells: [0, 0, 1],
       dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 2, offsetEnd: 2 }],
     };
-    expect(renumberCompartments(tilted, [0, 2, 1]).config.dividerOverrides).toEqual([]);
+    expect(renumberCompartments(tilted, [0, 2, 1]).config.dividerOverrides).toBeUndefined();
   });
 });
