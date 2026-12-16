@@ -237,6 +237,7 @@ describe('runSignOut — wipe path', () => {
 describe('runSignOut — when the server does not answer', () => {
   const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
   const pending = () => localStorage.getItem('gflt-pending-sign-out');
+  const wipePending = () => localStorage.getItem('gflt-pending-wipe') !== null;
 
   beforeEach(() => {
     localStorage.clear();
@@ -269,28 +270,31 @@ describe('runSignOut — when the server does not answer', () => {
     expect(resetPullStateMock).not.toHaveBeenCalled();
   });
 
-  it('notes the sign-out before the wipe removes anything, in case the page goes away', async () => {
-    let noted: string | null = null;
-    clearOutboxMock.mockImplementationOnce(async () => {
-      noted = pending();
+  it('notes the sign-out and the wipe before it waits, in case the page goes away', async () => {
+    const noted: unknown[] = [];
+    vi.mocked(cancelClaims).mockImplementationOnce(async () => {
+      noted.push(pending(), wipePending());
     });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
-    expect(noted).toBe('u1:100');
-    expect(pending()).toBeNull();
+    expect(noted).toEqual(['u1:100', true]);
+    expect([pending(), wipePending()]).toEqual([null, false]);
   });
 
   it.each([
-    ['keeps the session, whose data it has not wiped', promptWipe, null],
-    ['leaves a kept sign-out to the next start', promptKeep, 'u1:100'],
-  ] as const)('%s, when a clear in another tab takes the page away', async (_t, prompt, note) => {
-    beginDataClear(false);
-    vi.mocked(cancelClaims).mockImplementationOnce(async () => endDataClear(true));
-    const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
-    expect(result.status).toBe('interrupted');
-    expect(pending()).toBe(note);
-    expect(clearOutboxMock).not.toHaveBeenCalled();
-    expect(apiSignOutMock).not.toHaveBeenCalled();
-  });
+    ['wipe', promptWipe],
+    ['keep', promptKeep],
+  ] as const)(
+    'leaves the rest to the next start after "%s", when a clear in another tab takes the page away',
+    async (choice, prompt) => {
+      beginDataClear(false);
+      vi.mocked(cancelClaims).mockImplementationOnce(async () => endDataClear(true));
+      const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
+      expect(result.status).toBe('interrupted');
+      expect([pending(), wipePending()]).toEqual(['u1:100', choice === 'wipe']);
+      expect(clearOutboxMock).not.toHaveBeenCalled();
+      expect(apiSignOutMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('notes a kept sign-out before it sends the last changes, in case the page goes away', async () => {
     getPendingEntriesMock.mockReturnValueOnce(new Promise(() => undefined));
@@ -299,14 +303,14 @@ describe('runSignOut — when the server does not answer', () => {
     expect(pending()).toBe('u1:100');
   });
 
-  it('keeps the session when another tab clears at the same time', async () => {
+  it('leaves the rest to the next start when another tab clears at the same time', async () => {
     const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
       run(null);
     vi.stubGlobal('navigator', { locks: { request } });
     const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     vi.unstubAllGlobals();
     expect(result.status).toBe('interrupted');
-    expect(pending()).toBeNull();
+    expect([pending(), wipePending()]).toEqual(['u1:100', true]);
     expect(clearOutboxMock).not.toHaveBeenCalled();
     expect(onAnonymous).not.toHaveBeenCalled();
   });
@@ -317,7 +321,7 @@ describe('runSignOut — when the server does not answer', () => {
       runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
     ).rejects.toThrow('no database');
     expect(isPageLeaving()).toBe(false);
-    expect(pending()).toBeNull();
+    expect([pending(), wipePending()]).toEqual([null, false]);
     expect(onAnonymous).not.toHaveBeenCalled();
     expect(startEngineMock).toHaveBeenCalledExactlyOnceWith(adapters);
   });

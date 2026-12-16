@@ -1,12 +1,12 @@
 import { PAYLOAD_KEY } from './payloadKey';
 import { apiFetch } from './apiFetch';
-import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
+import { enqueue as outboxEnqueue } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
 import { createLogger } from '@/core/logger';
-import { LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
-import { runWipe, wipeLocal } from './wipeLocal';
+import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
+import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 const log = createLogger('SyncClaim');
@@ -200,18 +200,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       // One write, so a cancel waits for all of it: halfway, the page shows
       // what storage lost. The next start claims for whoever is signed in then.
       try {
-        await guard.write(() =>
-          runWipe(async () => {
-            // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
-            // throws (IDB failure), the prior user's pending pushes survive
-            // and would drain under the new account once the engine starts.
-            // Reverse order makes the failure safe — clearing the outbox is
-            // the only step that gates cross-account leakage.
-            await outboxClearAll();
-            await wipeLocal(ctx.adapters);
-            clearLastSignedInUserId();
-          })
-        );
+        await guard.write(() => runWipe(ctx.adapters));
       } catch (error: unknown) {
         if (error instanceof ClaimCancelled) throw error;
         log.warn('The discard failed', { error: String(error) });
@@ -398,33 +387,5 @@ async function fetchEnvelope(kind: SyncKind, id: string): Promise<ItemFetchRespo
     return (await res.json()) as ItemFetchResponse;
   } catch {
     return null;
-  }
-}
-
-function readLastSignedInUserId(): string | null {
-  if (typeof localStorage === 'undefined') return null;
-  try {
-    return localStorage.getItem(LAST_SIGNED_IN_USER_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function persistLastSignedInUserId(userId: string): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
-  } catch {
-    /* private mode / quota — silent. The mismatch guard becomes
-       permissive in this case (no last user → silent claim). */
-  }
-}
-
-export function clearLastSignedInUserId(): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
-  } catch {
-    /* same caveat as persist */
   }
 }

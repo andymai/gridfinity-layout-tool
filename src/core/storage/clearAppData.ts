@@ -12,7 +12,7 @@
  *
  * Preserves:
  * - gridfinity-settings-v1 (user preferences)
- * - A sign-out that the server has not confirmed yet
+ * - A sign-out that the server has not confirmed yet, and a wipe that is not done
  * - Designs, baseplates and the cutout library, with the account they belong to:
  *   without it, the next person to sign in gets them in their account
  */
@@ -30,8 +30,12 @@ import {
   ACTIVE_ID_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
+  PENDING_WIPE_KEY,
   DATA_CLEAR_KEY,
   LEGACY_LABEL_SIZES_KEY,
+  LABEL_LIST_STORAGE_KEY,
+  COMMUNITY_NAME_STORAGE_KEY,
+  RECENTLY_VIEWED_STORAGE_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
@@ -74,6 +78,7 @@ const PRESERVED_KEYS = new Set([
   SETTINGS_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
+  PENDING_WIPE_KEY,
   DATA_CLEAR_KEY,
 ]);
 
@@ -151,4 +156,15 @@ export async function clearStoredLayouts(): Promise<void> {
       key === ACTIVE_ID_STORAGE_KEY ||
       key === LEGACY_LABEL_SIZES_KEY
   );
+}
+
+const PERSONAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
+  LABEL_LIST_STORAGE_KEY,
+  COMMUNITY_NAME_STORAGE_KEY,
+  RECENTLY_VIEWED_STORAGE_KEY,
+]);
+
+/** Removes what a person typed or looked at outside of any layout or design. */
+export function clearPersonalEntries(): void {
+  removeLocalStorageKeys((key) => PERSONAL_ENTRY_KEYS.has(key));
 }

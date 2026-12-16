@@ -14,13 +14,24 @@ import {
   loadMlData,
   saveMlData,
 } from '@/core/storage/backends/indexedDB';
-import { _resetAppDataCleared, clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
+import {
+  _resetAppDataCleared,
+  clearHereEnded,
+  isAppDataCleared,
+  restartApp,
+} from '@/core/storage/dataCleared';
+import type * as DataCleared from '@/core/storage/dataCleared';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
-import { runWipe, wipeLocal } from './wipeLocal';
+import { finishPendingWipe, noteWipe, runWipe } from './wipeLocal';
+
+vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
+  ...(await importOriginal<typeof DataCleared>()),
+  restartApp: vi.fn(),
+}));
 
 const NOTHING: SyncAdapter = {
   list: () => Promise.resolve([]),
@@ -41,6 +52,12 @@ const adapters = {
   settings: NOTHING,
 } as unknown as SyncAdapters;
 
+/** The page is leaving after a wipe, so what is left shows on the next one only. */
+async function wipeAndStartAgain(running = adapters): Promise<void> {
+  await runWipe(running);
+  _resetAppDataCleared();
+}
+
 async function startApp() {
   const { library, activeLayout } = await initializeLayoutLibrary();
   useLibraryStore.getState().initLibrary(library);
@@ -60,19 +77,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('wipeLocal', () => {
+describe('a wipe', () => {
   it('lets a kind remove what its list leaves out, and reports a failure', async () => {
     const wipe = vi.fn(() => Promise.resolve());
     const applyRemoteDelete = vi.fn(() => Promise.resolve());
     const list = () => Promise.resolve([{ id: 'd1', payload: {}, modifiedAt: 1 }]);
     const designs = { ...NOTHING, list, applyRemoteDelete, wipe };
     const withDesigns = { ...adapters, designs } as unknown as SyncAdapters;
-    await wipeLocal(withDesigns);
+    await wipeAndStartAgain(withDesigns);
     expect(wipe).toHaveBeenCalledOnce();
     expect(applyRemoteDelete).not.toHaveBeenCalled();
 
     wipe.mockRejectedValueOnce(new Error('no database'));
-    await expect(wipeLocal(withDesigns)).rejects.toThrow('no database');
+    await expect(runWipe(withDesigns)).rejects.toThrow('no database');
   });
 
   it('leaves no layout, no history and no label data on the device', async () => {
@@ -80,7 +97,7 @@ describe('wipeLocal', () => {
     await createSnapshot(id, useLayoutStore.getState().layout, 'before');
     await saveMlData('label-sizes', { screws: ['1x1'] });
 
-    await wipeLocal(adapters);
+    await wipeAndStartAgain(adapters);
 
     expect(await getAllLayoutIds()).toEqual([]);
     expect(await loadLayoutAsync(id)).toBeNull();
@@ -95,7 +112,7 @@ describe('wipeLocal', () => {
     localStorage.setItem('gridfinity-ml-label-sizes-v1', JSON.stringify({ screws: ['1x1'] }));
     localStorage.setItem('gridfinity-settings-v1', '{}');
 
-    await wipeLocal(adapters);
+    await wipeAndStartAgain(adapters);
 
     const left = Object.keys(localStorage).filter((key) => key !== 'gridfinity-data-cleared');
     expect(left).toEqual(['gridfinity-settings-v1']);
@@ -103,11 +120,20 @@ describe('wipeLocal', () => {
     expect(library.entries.map((entry) => entry.name)).toEqual(['Untitled layout']);
   });
 
+  it('removes what the person typed or looked at outside of any layout', async () => {
+    localStorage.setItem('gridfinity-labels-v1', '{"state":{"entries":[]}}');
+    localStorage.setItem('gridfinity-community-display-name-v1', 'Sam');
+    localStorage.setItem('gridfinity-community-recently-viewed-v1', '[]');
+    localStorage.setItem('gflt-last-signed-in-user', 'u1');
+    await wipeAndStartAgain();
+    expect(Object.keys(localStorage)).toEqual(['gridfinity-data-cleared']);
+  });
+
   it('reports no deletion, so the account keeps its layouts', async () => {
     await startApp();
     const changes: AdapterChange[] = [];
     const stop = layoutAdapter.subscribe((change) => changes.push(change));
-    await wipeLocal(adapters);
+    await wipeAndStartAgain(adapters);
     stop();
     expect(changes).toEqual([]);
   });
@@ -123,7 +149,7 @@ describe('wipeLocal', () => {
       },
     };
     items.add('saved-while-the-dialog-was-open');
-    await wipeLocal({ ...adapters, designs } as unknown as SyncAdapters);
+    await wipeAndStartAgain({ ...adapters, designs } as unknown as SyncAdapters);
     expect(items.size).toBe(0);
   });
 
@@ -135,7 +161,7 @@ describe('wipeLocal', () => {
       applyRemoteDelete: (id) => Promise.resolve(void done.push(id)),
       removeUnusedFiles: () => Promise.resolve(void done.push('files')),
     });
-    await wipeLocal({
+    await wipeAndStartAgain({
       ...adapters,
       designs: adapter('design'),
       cutoutItems: { ...adapter('cutout'), removeUnusedFiles: undefined },
@@ -146,17 +172,12 @@ describe('wipeLocal', () => {
   it('leaves the layouts and the open one with its entry when another kind fails', async () => {
     const { activeLayoutId: id } = await startApp();
     const designs = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
-    await expect(wipeLocal({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
+    await expect(runWipe({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
       'no database'
     );
+    expect(isAppDataCleared()).toBe(false);
     expect(await getAllLayoutIds()).toHaveLength(1);
     expect(useLibraryStore.getState().library.entries.map((entry) => entry.id)).toEqual([id]);
-  });
-
-  it('does not stop the saves of its own tab, which can still fail to sign out', async () => {
-    await startApp();
-    await wipeLocal(adapters);
-    expect(isAppDataCleared()).toBe(false);
   });
 });
 
@@ -168,26 +189,79 @@ describe('runWipe', () => {
       await clearHereEnded();
       order.push('import');
     });
-    await Promise.all([ahead, runWipe(() => Promise.resolve(void order.push('wipe')))]);
+    const designs = { ...NOTHING, wipe: () => Promise.resolve(void order.push('wipe')) };
+    await Promise.all([ahead, runWipe({ ...adapters, designs } as unknown as SyncAdapters)]);
     expect(order).toEqual(['import', 'wipe']);
   });
 
   it('stores an edit that was saved while it ran, once it has failed', async () => {
     const { activeLayoutId: id } = await startApp();
     let saved: Promise<unknown> = Promise.resolve();
-    const wipe = runWipe(() => {
+    const wipe = () => {
       const { layout, importLayout } = useLayoutStore.getState();
       importLayout({ ...layout, name: 'Edited' }, id, 'init');
       saved = saveOpenLayout().then(expectOk);
       return Promise.reject(new Error('no database'));
-    });
-    await expect(wipe).rejects.toThrow('no database');
+    };
+    const designs = { ...NOTHING, wipe };
+    await expect(runWipe({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
+      'no database'
+    );
     await saved;
     expect((await loadLayoutAsync(id))?.name).toBe('Edited');
   });
 });
 
 describe('the start of the app', () => {
+  const pending = () => localStorage.getItem('gflt-pending-wipe');
+  const logged = { ...NOTHING, wipe: vi.fn(() => Promise.resolve()) };
+  const withDesigns = { ...adapters, designs: logged } as unknown as SyncAdapters;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('finishes a wipe that the last page did not', async () => {
+    await startApp();
+    noteWipe();
+    await finishPendingWipe(withDesigns);
+    expect(restartApp).toHaveBeenCalledOnce();
+    expect(pending()).toBeNull();
+    _resetAppDataCleared();
+    expect(await getAllLayoutIds()).toEqual([]);
+  });
+
+  it('wipes nothing that nobody asked for', async () => {
+    await startApp();
+    await finishPendingWipe(withDesigns);
+    expect(logged.wipe).not.toHaveBeenCalled();
+    expect(restartApp).not.toHaveBeenCalled();
+    expect(await getAllLayoutIds()).toHaveLength(1);
+  });
+
+  it('leaves the wipe to another tab that clears', async () => {
+    noteWipe();
+    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
+      run(null);
+    vi.stubGlobal('navigator', { locks: { request } });
+    await finishPendingWipe(withDesigns);
+    vi.unstubAllGlobals();
+    expect(pending()).not.toBeNull();
+    expect(logged.wipe).not.toHaveBeenCalled();
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+
+  it('goes on without a wipe that fails, and does not try it on later work', async () => {
+    await startApp();
+    noteWipe();
+    logged.wipe.mockRejectedValueOnce(new Error('no database'));
+    await finishPendingWipe(withDesigns);
+    expect(pending()).toBeNull();
+    expect(restartApp).not.toHaveBeenCalled();
+    expect(isAppDataCleared()).toBe(false);
+    expect(await getAllLayoutIds()).toHaveLength(1);
+  });
+
   it('gives two tabs that start at once the same library', async () => {
     const [one, other] = await Promise.all([initializeLayoutLibrary(), initializeLayoutLibrary()]);
     expect(other.library.activeLayoutId).toBe(one.library.activeLayoutId);

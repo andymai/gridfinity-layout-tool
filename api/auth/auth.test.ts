@@ -367,7 +367,7 @@ describe('callback/[provider]', () => {
   });
 
   describe('in a browser that holds a session', () => {
-    async function signInAgain(): Promise<MockRes> {
+    async function signInAgain(held = 'old'): Promise<MockRes> {
       mockGitHubProvider.exchangeCode.mockResolvedValueOnce(githubProfile());
       redisStore.set(
         'session:old',
@@ -383,7 +383,7 @@ describe('callback/[provider]', () => {
       await handler(
         makeReq({
           query: { provider: 'github', code: 'authcode', state: 'S' },
-          cookie: '__Host-gflt_oauth_state=S; __Host-gflt_session=old',
+          cookie: `__Host-gflt_oauth_state=S; __Host-gflt_session=${held}`,
         }),
         res as unknown as VercelResponse
       );
@@ -397,9 +397,19 @@ describe('callback/[provider]', () => {
       expect([...redisStore.keys()].filter((k) => k.startsWith('session:'))).toHaveLength(1);
     });
 
-    it('still signs in when it cannot end it', async () => {
+    it('asks for another try when it cannot end it, and leaves its cookie', async () => {
       mockRedis.del.mockRejectedValueOnce(new Error('offline'));
       const res = await signInAgain();
+      expect(res._status).toBe(503);
+      expect(res._redirect).toBeUndefined();
+      expect(setCookies(res).some((c) => c.includes('__Host-gflt_session='))).toBe(false);
+      expect([...redisStore.keys()].filter((k) => k.startsWith('session:'))).toEqual([
+        'session:old',
+      ]);
+    });
+
+    it('replaces a damaged cookie', async () => {
+      const res = await signInAgain('%E0%A4%A');
       expect(res._redirect?.url).toBe('/');
       expect(setCookies(res).some((c) => c.includes('__Host-gflt_session='))).toBe(true);
     });

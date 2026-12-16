@@ -122,10 +122,12 @@ describe('clearAllAppData', () => {
       expect(localStorage.getItem('gridfinity-settings-v1')).toBe('{"theme":"light"}');
     });
 
-    it('keeps a sign-out that the server has not confirmed', async () => {
+    it('keeps a sign-out and a wipe that are not done', async () => {
       localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+      localStorage.setItem('gflt-pending-wipe', '1');
       await clearAllAppData();
       expect(localStorage.getItem('gflt-pending-sign-out')).toBe('u1:100');
+      expect(localStorage.getItem('gflt-pending-wipe')).toBe('1');
     });
 
     it('keeps the account that the designs it leaves belong to', async () => {

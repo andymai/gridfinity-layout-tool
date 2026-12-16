@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/core/sync/adapters/folderAdapter', () => ({ folderAdapter: {} }));
-vi.mock('@/features/bin-designer', () => ({ designAdapter: {} }));
+vi.mock('@/features/bin-designer/sync/designAdapter', () => ({ designAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/designVersionAdapter', () => ({ designVersionAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/cutoutLibraryAdapters', () => ({
   cutoutItemAdapter: {},

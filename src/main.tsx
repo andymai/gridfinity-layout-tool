@@ -29,6 +29,8 @@ import { InitErrorFallback } from '@/shell/InitErrorFallback';
 import { isSmokeMode } from '@/shared/utils/smokeMode';
 import { installTranslationDomGuard } from '@/shared/utils/translationDomGuard';
 import { followClearsInOtherTabs } from '@/core/storage/dataCleared';
+import { finishPendingWipe } from '@/core/sync/wipeLocal';
+import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { isScanPath } from '@/features/scan-capture';
 import { applyDefaultLanding, isFirstVisit } from '@/shell/defaultLanding';
 
@@ -126,7 +128,8 @@ if (isSmokeMode()) {
   // renders the real app layout — no Suspense spinner, no CLS.
   let initError: Error | undefined;
 
-  const hydrated = initializeLayoutLibrary()
+  const hydrated = finishPendingWipe(syncAdapters)
+    .then(initializeLayoutLibrary)
     .then(({ library, activeLayout }) => {
       useLibraryStore.getState().initLibrary(library);
       useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');

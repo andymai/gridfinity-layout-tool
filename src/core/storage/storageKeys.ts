@@ -16,6 +16,9 @@ export const ACTIVE_ID_STORAGE_KEY = 'gridfinity-library-active-id';
 /** Names a session that the person ended here and the server has not confirmed. */
 export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
 
+/** Set from the moment that a person wipes this device until the wipe is done. */
+export const PENDING_WIPE_KEY = 'gflt-pending-wipe';
+
 /** Names the account that the synced items on this device belong to. */
 export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 
@@ -49,6 +52,12 @@ export const ASK_AI_SESSION_KEY_PREFIXES: readonly string[] = [
   'gridfinity:ask-ai',
   'gridfinity-docs:ask-ai',
 ];
+
+// What a person typed or looked at, outside of any layout or design. Defined
+// here because a wipe removes them: core must not depend on their features.
+export const LABEL_LIST_STORAGE_KEY = 'gridfinity-labels-v1';
+export const COMMUNITY_NAME_STORAGE_KEY = 'gridfinity-community-display-name-v1';
+export const RECENTLY_VIEWED_STORAGE_KEY = 'gridfinity-community-recently-viewed-v1';
 
 /** In sessionStorage: the last clear of the chats that this tab knew. */
 export const SEEN_CHATS_CLEAR_KEY = 'gridfinity-seen-chats-clear';

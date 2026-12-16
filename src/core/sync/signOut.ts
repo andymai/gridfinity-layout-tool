@@ -2,11 +2,10 @@ import { ClearRefusedError, isPageLeaving } from '@/core/storage/dataCleared';
 import { endSession, isSameSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine } from './engine';
-import { clearAll as clearOutbox } from './outbox';
 import { holdPulls, resetPullState } from './poller';
-import { cancelClaims, clearLastSignedInUserId } from './claim';
+import { cancelClaims } from './claim';
 import { countLocalItems } from './localItems';
-import { runWipe, wipeLocal } from './wipeLocal';
+import { noteWipe, runWipe, withdrawWipe } from './wipeLocal';
 import type { SyncAdapters } from './adapters/types';
 
 const SERVER_TIMEOUT_MS = 5_000;
@@ -27,7 +26,7 @@ export type SignOutResult =
   | { status: 'kept' }
   | { status: 'wiped' }
   | { status: 'cancelled' }
-  /** Another tab clears the data, and then starts this one again. */
+  /** Another tab clears the data, and then starts this one again, which finishes the rest. */
   | { status: 'interrupted' };
 
 /**
@@ -37,7 +36,7 @@ export type SignOutResult =
  *
  * Order: prompt first (dialog renders immediately so the user gets
  * feedback within a frame), then flush only on the keep path. The
- * wipe path is going to clearOutbox() anyway, so flushing before
+ * wipe path is going to clear the outbox anyway, so flushing before
  * the prompt would be wasted work and a 5s dead zone for the user.
  */
 export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
@@ -45,14 +44,14 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   const choice = await ctx.promptKeepLocal({ localCount });
   if (!isChoice(choice)) return { status: 'cancelled' };
   // The periodic poll runs until the session flips to anonymous, and a pull
-  // landing between wipeLocal's list() snapshot and its delete loop would
+  // landing between the wipe's list() snapshot and its delete loop would
   // leave the prior user's data behind, so the wipe holds pulls throughout.
   const pulls = choice === 'wipe' ? holdPulls() : null;
   const { user } = useSessionStore.getState();
-  // A clear in another tab can start this page again at any wait below. After
-  // "keep", that start must not find the session in use. After "wipe", it must:
-  // the other clear can leave designs here, so the person has to wipe again.
-  if (choice === 'keep') noteSignOut(user);
+  // At any wait below, the person can close this page, or a clear in another tab
+  // can start it again. The next start finishes what is noted here.
+  if (choice === 'wipe') noteWipe();
+  noteSignOut(user);
   try {
     await cancelClaims(pulls ? () => pulls.ended : undefined);
     if (isPageLeaving()) return { status: 'interrupted' };
@@ -61,15 +60,7 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       // Stop the engine FIRST, so no push or flush runs during the wipe, and
       // let a conflict write it had under way land before it.
       await stopEngine();
-      await runWipe(async () => {
-        noteSignOut(user);
-        // Clear outbox before wipeLocal: if clearOutbox throws (IDB failure),
-        // wipeLocal hasn't run yet so the engine has nothing to drain. Same
-        // safety order as claim.ts's discard path.
-        await clearOutbox();
-        await wipeLocal(ctx.adapters);
-        clearLastSignedInUserId();
-      });
+      await runWipe(ctx.adapters);
     } else {
       // Keep path: give in-flight pushes 5s to land before the cookie
       // disappears. Anything still pending stays queued for next sign-in.
@@ -87,6 +78,7 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   } catch (error: unknown) {
     if (error instanceof ClearRefusedError) return { status: 'interrupted' };
     withdrawSignOut(user);
+    withdrawWipe();
     // Another account's claim starts the engine itself, after it has asked.
     const sameUser = useSessionStore.getState().user?.userId === user?.userId;
     if (choice === 'wipe' && sameUser) startEngine(ctx.adapters);

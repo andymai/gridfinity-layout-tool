@@ -140,11 +140,7 @@ export function clearConsentBrowserCookie(res: VercelResponse, tag: string): voi
 }
 
 export function readConsentBrowserCookie(req: VercelRequest, tag: string): string | null {
-  try {
-    return readCookie(req, getConsentBrowserCookieName(tag));
-  } catch {
-    return null;
-  }
+  return readCookie(req, getConsentBrowserCookieName(tag));
 }
 
 export function readSessionCookie(req: VercelRequest): string | null {
@@ -159,6 +155,7 @@ export function readOAuthVerifierCookie(req: VercelRequest): string | null {
   return readCookie(req, getVerifierCookieName());
 }
 
+/** A damaged value counts as no cookie, or it would break every request until it expires. */
 function readCookie(req: VercelRequest, name: string): string | null {
   const header = req.headers.cookie;
   if (!header) return null;
@@ -167,7 +164,11 @@ function readCookie(req: VercelRequest, name: string): string | null {
     if (eq < 0) continue;
     const key = part.slice(0, eq).trim();
     if (key === name) {
-      return decodeURIComponent(part.slice(eq + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;

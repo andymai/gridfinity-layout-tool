@@ -6,11 +6,11 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { generateId } from '@/core/constants';
+import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { isLabelPrinterId, isTapeLength } from '../utils/labelMedia';
 import type { LabelPrinterId, TapeLength } from '../utils/labelMedia';
 import type { LabelText } from '../utils/planLabel';
 
-export const LABEL_LIST_STORAGE_KEY = 'gridfinity-labels-v1';
 export const LABEL_LIST_MAX = 200;
 export const LABEL_NAME_MAX_LENGTH = 120;
 export const LABEL_DETAIL_MAX_LENGTH = 40;

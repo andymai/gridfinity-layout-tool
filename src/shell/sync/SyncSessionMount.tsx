@@ -1,14 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
-import { folderAdapter } from '@/core/sync/adapters/folderAdapter';
-import { settingsAdapter } from '@/core/sync/adapters/settingsAdapter';
-import { designAdapter } from '@/features/bin-designer';
-import { designVersionAdapter } from '@/features/bin-designer/sync/designVersionAdapter';
-import {
-  cutoutFolderAdapter,
-  cutoutItemAdapter,
-} from '@/features/bin-designer/sync/cutoutLibraryAdapters';
-import { baseplateAdapter } from '@/features/baseplate/sync/baseplateAdapter';
+import { useCallback, useEffect, useState } from 'react';
 import { restartApp } from '@/core/storage/dataCleared';
 import { cancelClaims, runClaim, type AccountMismatchChoice } from '@/core/sync/claim';
 import { start, stop } from '@/core/sync/engine';
@@ -20,8 +10,8 @@ import { useBeaconFlush } from '@/core/sync/triggers/useBeaconFlush';
 import { usePeriodicPoll } from '@/core/sync/triggers/usePeriodicPoll';
 import { useSyncToasts } from '@/core/sync/useSyncToasts';
 import { AccountMismatchDialog } from '@/core/sync/dialogs/AccountMismatchDialog';
-import type { SyncAdapters } from '@/core/sync/adapters/types';
 import { beginMeshCloudSession, endMeshCloudSession } from '@/shared/generation/meshCloud';
+import { syncAdapters } from '@/shared/sync/syncAdapters';
 
 /**
  * Boot point for the sync feature. Owns:
@@ -35,20 +25,6 @@ import { beginMeshCloudSession, endMeshCloudSession } from '@/shared/generation/
  */
 export function SyncSessionMount() {
   useSessionLifecycle();
-
-  const adapters = useMemo<SyncAdapters>(
-    () => ({
-      layouts: layoutAdapter,
-      designs: designAdapter,
-      baseplates: baseplateAdapter,
-      designVersions: designVersionAdapter,
-      folders: folderAdapter,
-      cutoutItems: cutoutItemAdapter,
-      cutoutFolders: cutoutFolderAdapter,
-      settings: settingsAdapter,
-    }),
-    []
-  );
 
   const status = useSessionStore((s) => s.status);
   // An account switch can arrive without leaving 'authenticated' (another
@@ -96,7 +72,7 @@ export function SyncSessionMount() {
     // wipe them. runClaim is single-flight per userId so a
     // StrictMode-style double effect run coalesces.
     void runClaim({
-      adapters,
+      adapters: syncAdapters,
       userId: currentUser.userId,
       newAccountLabel: currentUser.email,
       promptAccountMismatch,
@@ -113,7 +89,7 @@ export function SyncSessionMount() {
         return;
       }
       if (cancelled || result.status === 'cancelled') return;
-      if (result.status !== 'unauthorized') start(adapters);
+      if (result.status !== 'unauthorized') start(syncAdapters);
     });
     return () => {
       cancelled = true;
@@ -127,12 +103,12 @@ export function SyncSessionMount() {
       // run on under no account or the next one.
       endMeshCloudSession();
     };
-  }, [status, userId, adapters, promptAccountMismatch]);
+  }, [status, userId, promptAccountMismatch]);
 
   useDebouncedPush();
   useVisibilityFlush();
-  useBeaconFlush(adapters);
-  usePeriodicPoll(adapters);
+  useBeaconFlush(syncAdapters);
+  usePeriodicPoll(syncAdapters);
   useSyncToasts();
 
   if (mismatchPrompt) {

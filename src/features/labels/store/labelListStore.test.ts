@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import {
   LABEL_COPIES_MAX,
   LABEL_DETAIL_MAX_LENGTH,
   LABEL_LIST_MAX,
-  LABEL_LIST_STORAGE_KEY,
   LABEL_NAME_MAX_LENGTH,
   useLabelListStore,
 } from './labelListStore';
