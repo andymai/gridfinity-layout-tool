@@ -1,0 +1,25 @@
+src/agent/reader/readers.ts
+  s_37d1e98be2413d::t_059fd43df07630 96-97,133-134,139-140
+src/agent/reader/readers.test.ts
+  s_37d1e98be2413d::t_f9e007577868c2 23,265-300
+  s_37d1e98be2413d::t_4b37cc2bed4922 301-302
+src/agent/changes/layoutSummary.ts
+  s_37d1e98be2413d::t_9a9fbc65af5bf4 47,50,121-122,127-128
+  s_37d1e98be2413d::t_fc6ad17b909bc5 138,205-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "867d3b7acb466d92f815c445dd553e9458fa4682",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
