@@ -562,6 +562,7 @@ describe('me', () => {
         provider: 'google',
         email: 'a@example.com',
         displayName: 'A',
+        signedInAt: expect.any(Number),
       },
     });
   });

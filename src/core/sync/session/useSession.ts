@@ -5,6 +5,7 @@ import { onAccountChanged } from '../accountGeneration';
 import { cancelClaims } from '../claim';
 import { clearAll as clearOutbox } from '../outbox';
 import { resetPullState } from '../pullState';
+import { unlessSignedOut } from './pendingSignOut';
 import { getMe, type SessionUser } from './sessionApi';
 import { generateUUID } from '@/shared/utils/uuid';
 
@@ -87,7 +88,7 @@ async function refreshFromServer(): Promise<{
 } | null> {
   const refresh = ++refreshes;
   try {
-    const user = await getMe();
+    const user = await unlessSignedOut(await getMe());
     if (refresh !== refreshes) return null;
     return user
       ? { state: { status: 'authenticated', user }, broadcastType: 'authenticated' }

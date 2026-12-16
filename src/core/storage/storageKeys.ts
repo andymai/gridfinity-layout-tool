@@ -12,6 +12,9 @@ export const LEGACY_STORAGE_KEY = 'gridfinity-layout-v1';
 // Library index
 export const LIBRARY_STORAGE_KEY = 'gridfinity-library-v1';
 export const ACTIVE_ID_STORAGE_KEY = 'gridfinity-library-active-id';
+
+/** Names a session that the person ended here and the server has not confirmed. */
+export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
 export const LIBRARY_CHANNEL_NAME = 'gridfinity-library-sync';
 
 export const SETTINGS_STORAGE_KEY = 'gridfinity-settings-v1';

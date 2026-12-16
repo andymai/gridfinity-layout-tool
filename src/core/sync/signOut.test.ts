@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runSignOut, type KeepLocalPrompt } from './signOut';
+import { _resetAppDataCleared, isPageLeaving } from '@/core/storage/dataCleared';
 import { cancelClaims } from './claim';
+import { useSessionStore } from './session/useSession';
 import type * as Claim from './claim';
 import type {
   SyncAdapter,
@@ -96,6 +98,7 @@ const logEdit = (id: string): Promise<void> =>
   ]);
 
 beforeEach(async () => {
+  _resetAppDataCleared();
   await eventStore.clear();
   await logEdit('before');
   vi.clearAllMocks();
@@ -166,10 +169,9 @@ describe('runSignOut — wipe path', () => {
     apiSignOutMock.mockImplementationOnce(() => logEdit('while_the_server_answers'));
     onAnonymous.mockImplementationOnce(() => logEdit('before_the_session_flips'));
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    await logEdit('until_the_page_goes');
+    _resetAppDataCleared();
     expect(await eventStore.count()).toBe(0);
-
-    await logEdit('afterwards');
-    expect(await eventStore.count()).toBe(1);
   });
 
   it('logs edits again after a wipe that failed', async () => {
@@ -199,6 +201,53 @@ describe('runSignOut — wipe path', () => {
     expect(clearOutboxMock).toHaveBeenCalled();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(onAnonymous).toHaveBeenCalled();
+  });
+});
+
+describe('runSignOut — when the server does not answer', () => {
+  const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+  const pending = () => localStorage.getItem('gflt-pending-sign-out');
+
+  beforeEach(() => {
+    localStorage.clear();
+    useSessionStore.setState({ status: 'authenticated', user });
+  });
+
+  it.each([
+    ['wiped', promptWipe],
+    ['kept', promptKeep],
+  ] as const)(
+    'signs out here, %s, and leaves the rest to the next start',
+    async (status, prompt) => {
+      apiSignOutMock.mockRejectedValueOnce(new Error('offline'));
+      const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
+      expect(result.status).toBe(status);
+      expect(onAnonymous).toHaveBeenCalled();
+      expect(pending()).toBe('u1:100');
+    }
+  );
+
+  it('sends the other tabs away only once the sign-out is noted', async () => {
+    let noted: string | null = null;
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    setItem.mockImplementation(function (this: Record<string, string>, key, value) {
+      if (key === 'gridfinity-data-cleared') noted = pending();
+      this[key] = value;
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    setItem.mockRestore();
+    expect(noted).toBe('u1:100');
+    expect(pending()).toBeNull();
+  });
+
+  it('keeps every page and the session when the wipe fails', async () => {
+    layouts.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+    expect(isPageLeaving()).toBe(false);
+    expect(pending()).toBeNull();
+    expect(onAnonymous).not.toHaveBeenCalled();
   });
 });
 

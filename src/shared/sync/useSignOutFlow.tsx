@@ -14,7 +14,7 @@ import {
   cutoutItemAdapter,
 } from '@/features/bin-designer/sync/cutoutLibraryAdapters';
 import { baseplateAdapter } from '@/features/baseplate/sync/baseplateAdapter';
-import { leaveWipedPages } from '@/core/storage/dataCleared';
+import { restartApp } from '@/core/storage/dataCleared';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut, type KeepLocalPromptResult } from '@/core/sync/signOut';
 import { SignOutDialog } from '@/core/sync/dialogs/SignOutDialog';
@@ -51,7 +51,7 @@ export function useSignOutFlow(): SignOutFlow {
         }),
       onAnonymous: setAnonymous,
     });
-    if (result.status === 'wiped') leaveWipedPages();
+    if (result.status === 'wiped') restartApp();
   }, [setAnonymous]);
 
   const dialog = prompt ? (

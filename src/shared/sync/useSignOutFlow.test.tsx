@@ -4,11 +4,11 @@ import type * as DataCleared from '@/core/storage/dataCleared';
 
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   ...(await importOriginal<typeof DataCleared>()),
-  leaveWipedPages: vi.fn(),
+  restartApp: vi.fn(),
 }));
 vi.mock('@/core/sync/signOut', () => ({ runSignOut: vi.fn() }));
 
-import { leaveWipedPages } from '@/core/storage/dataCleared';
+import { restartApp } from '@/core/storage/dataCleared';
 import { runSignOut } from '@/core/sync/signOut';
 import { useSignOutFlow } from './useSignOutFlow';
 
@@ -26,18 +26,18 @@ describe('useSignOutFlow', () => {
     );
     const { result } = renderHook(() => useSignOutFlow());
     const signingOut = result.current.signOut();
-    expect(leaveWipedPages).not.toHaveBeenCalled();
+    expect(restartApp).not.toHaveBeenCalled();
 
     finish();
     await signingOut;
-    expect(leaveWipedPages).toHaveBeenCalledTimes(1);
+    expect(restartApp).toHaveBeenCalledTimes(1);
   });
 
   it.each(['kept', 'cancelled'] as const)('keeps the page when the data was %s', async (status) => {
     vi.mocked(runSignOut).mockResolvedValue({ status });
     const { result } = renderHook(() => useSignOutFlow());
     await result.current.signOut();
-    expect(leaveWipedPages).not.toHaveBeenCalled();
+    expect(restartApp).not.toHaveBeenCalled();
   });
 
   it('passes the choice of the dialog on', async () => {

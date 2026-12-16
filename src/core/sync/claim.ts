@@ -5,6 +5,7 @@ import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
+import { announceDataCleared } from '@/core/storage/dataCleared';
 import { wipeLocal } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
@@ -206,9 +207,10 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       } finally {
         releaseEventLog();
       }
-      guard.check();
-      persistLastSignedInUserId(ctx.userId);
-      useSyncStatusStore.getState().succeed();
+      // From here the page shows what storage lost, so a cancel no longer stops
+      // the claim. The next start claims for whoever is signed in then.
+      clearLastSignedInUserId();
+      announceDataCleared();
       return { status: 'discarded' };
     }
   }

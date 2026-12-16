@@ -8,6 +8,7 @@ import {
   type ClaimResult,
 } from './claim';
 import { EVENTS_STORE, eventDb, isEventLogHeld } from '@/core/cqrs/store/eventDb';
+import { _resetAppDataCleared, isPageLeaving } from '@/core/storage/dataCleared';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
 import type {
@@ -63,6 +64,7 @@ const promptDiscardMock: AccountMismatchPrompt = vi.fn(async () => 'discard' as 
 
 beforeEach(() => {
   __resetForTests();
+  _resetAppDataCleared();
   useSyncStatusStore.getState().reset();
   vi.clearAllMocks();
   localStorage.clear();
@@ -579,7 +581,9 @@ describe('runClaim — account-mismatch guard', () => {
     expect(layouts.applyRemoteDelete).toHaveBeenCalledTimes(2);
     expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', { keepOpen: true });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+    // Nothing on the device belongs to an account any more.
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+    expect(isPageLeaving()).toBe(true);
   });
 
   it('discard also empties the log of edits', async () => {
@@ -588,11 +592,12 @@ describe('runClaim — account-mismatch guard', () => {
     await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
 
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    _resetAppDataCleared();
     expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
     expect(isEventLogHeld()).toBe(false);
   });
 
-  it('empties the log even when the claim is cancelled during the discard', async () => {
+  it('finishes a discard that is cancelled halfway, because the page still shows the data', async () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
@@ -602,8 +607,10 @@ describe('runClaim — account-mismatch guard', () => {
     });
 
     const claim = runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
-    expect(await claim).toEqual({ status: 'cancelled' });
+    expect(await claim).toEqual({ status: 'discarded' });
     await cancelling;
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+    _resetAppDataCleared();
     expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
   });
 

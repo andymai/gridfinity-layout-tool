@@ -16,12 +16,16 @@
  *   pressure on iOS), until the page opens a new one. A shorthand call
  *   (`db.get`, `db.put`, ...) or a `run()` operation that fails that way runs
  *   once more on a new connection, and the outcome is reported once.
+ * - A page whose data was cleared gets no connection any more, and its calls
+ *   never settle: its late writes would bring the data back, and an error
+ *   would only show in a page that is going away.
  * - No transaction's `done` promise becomes an unhandled rejection. idb makes
  *   one for every transaction whether or not anyone awaits it.
  */
 
 import { openDB } from 'idb';
 import type { IDBPDatabase, IDBPTransaction, OpenDBCallbacks } from 'idb';
+import { isPageLeaving } from '../dataCleared';
 import { isStorageQuotaError } from '../errorUtils';
 
 type UpgradeCallback = NonNullable<OpenDBCallbacks<unknown>['upgrade']>;
@@ -231,6 +235,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   }
 
   function getConnection(): Promise<IDBPDatabase | null> {
+    if (isPageLeaving()) return new Promise(() => undefined);
     if (instance) return Promise.resolve(instance);
     if (unavailable) return Promise.resolve(null);
     if (pending) return pending;
@@ -339,6 +344,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     connection: IDBPDatabase,
     operation: (db: IDBPDatabase) => Promise<T>
   ): Promise<T> {
+    if (isPageLeaving()) return new Promise(() => undefined);
     try {
       return await attempt(connection, operation);
     } catch (first: unknown) {
@@ -362,7 +368,6 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   }
 
   function get(): Promise<IDBPDatabase | null> {
-    if (instance) return Promise.resolve(sharedViewOf(instance));
     return getConnection().then((connection) => connection && sharedViewOf(connection));
   }
 

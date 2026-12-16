@@ -12,6 +12,7 @@
  *
  * Preserves:
  * - gridfinity-settings-v1 (user preferences)
+ * - A sign-out that the server has not confirmed yet
  */
 
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
@@ -25,9 +26,10 @@ import {
   LAYOUT_KEY_PREFIX,
   LIBRARY_STORAGE_KEY,
   ACTIVE_ID_STORAGE_KEY,
+  PENDING_SIGN_OUT_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
-import { closeOtherTabsPages, markAppDataCleared } from './dataCleared';
+import { announceDataCleared, markAppDataCleared } from './dataCleared';
 import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
@@ -55,7 +57,7 @@ function removeLocalStorageKeys(matches: (key: string) => boolean): void {
 }
 
 /** Keys that should be preserved during a full data clear. */
-const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
+const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY, PENDING_SIGN_OUT_KEY]);
 
 /**
  * Clear all app data except settings.
@@ -96,7 +98,7 @@ export async function clearAllAppData(): Promise<void> {
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
   await clearIndexedDB();
-  closeOtherTabsPages();
+  announceDataCleared();
 }
 
 /**

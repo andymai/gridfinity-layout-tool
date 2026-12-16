@@ -10,6 +10,7 @@ import {
   closeConnectionSilently,
   installIndexedDbFaults,
 } from '@/test/indexedDbFaults';
+import { _resetAppDataCleared, announceDataCleared } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
@@ -79,6 +80,29 @@ afterEach(async () => {
 });
 
 describe('createDbAccessor', () => {
+  describe('on a page whose data was cleared', () => {
+    afterEach(_resetAppDataCleared);
+
+    it('neither writes nor fails, whichever way the write is made', async () => {
+      const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+      const opened = await accessor.get();
+      announceDataCleared();
+
+      const settled = vi.fn();
+      const writes = [
+        opened.put('things', 'late', 'shorthand'),
+        accessor.run((db) => db.put('things', 'late', 'run')),
+        accessor.get().then((db) => db.put('things', 'late', 'get')),
+      ];
+      for (const write of writes) void write.then(settled, settled);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(settled).not.toHaveBeenCalled();
+      _resetAppDataCleared();
+      expect(await accessor.run((db) => db.count('things'))).toBe(0);
+    });
+  });
+
   it('runs the upgrade callback and caches the connection', async () => {
     const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
 

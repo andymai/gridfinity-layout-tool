@@ -5,19 +5,6 @@ import 'fake-indexeddb/auto';
 import { vi } from 'vitest';
 import type { TranslationVars } from '@/i18n/types';
 
-// Node carries a BroadcastChannel across worker threads, so test files that run at
-// the same time would hear each other like tabs of one browser. This file runs once
-// per test file, which gives each one channels of its own.
-if (typeof BroadcastChannel !== 'undefined') {
-  const testFile = crypto.randomUUID();
-  // Assigned, not stubbed: `vi.unstubAllGlobals()` in a test would bring the shared one back.
-  globalThis.BroadcastChannel = class extends BroadcastChannel {
-    constructor(name: string) {
-      super(`${testFile}:${name}`);
-    }
-  };
-}
-
 // Node 25+ exposes a built-in globalThis.localStorage getter that returns an empty
 // object ({}) with no methods, which shadows jsdom's real Storage-backed localStorage
 // (jsdom only provides one for a non-opaque origin). Install a faithful replacement so

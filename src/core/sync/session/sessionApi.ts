@@ -9,6 +9,8 @@ export interface SessionUser {
   displayName?: string;
   /** Provider login handle (GitHub `login`); never a real name. */
   handle?: string;
+  /** When this session began; tells it from a later one of the same person. */
+  signedInAt?: number;
 }
 
 interface MeResponse {

@@ -1,70 +1,97 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  _resetAppDataCleared,
-  closeOtherTabsPages,
-  followClearsInOtherTabs,
-  isAppDataCleared,
-  leaveWipedPages,
-  stopSavesInOtherTabs,
-} from './dataCleared';
+import type * as DataCleared from './dataCleared';
 
+const KEY = 'gridfinity-data-cleared';
 const replace = vi.fn();
-let stop: () => void;
-let otherTab: BroadcastChannel;
-let heard: unknown[];
+let tab: typeof DataCleared;
+let stop = (): void => undefined;
 
-beforeEach(() => {
-  _resetAppDataCleared();
+async function loadTab(): Promise<void> {
+  vi.resetModules();
+  tab = await import('./dataCleared');
+}
+
+function sendStorageEvent(): void {
+  window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+}
+
+beforeEach(async () => {
+  localStorage.clear();
   replace.mockClear();
   vi.stubGlobal('location', { replace });
-  stop = followClearsInOtherTabs();
-  otherTab = new BroadcastChannel('gridfinity-data-cleared');
-  heard = [];
-  otherTab.onmessage = (event: MessageEvent) => heard.push(event.data);
+  await loadTab();
 });
 
 afterEach(() => {
   stop();
-  otherTab.close();
+  stop = () => undefined;
   vi.unstubAllGlobals();
-  _resetAppDataCleared();
 });
 
 describe('a clear in another tab', () => {
-  it('stops the saves here at once, and keeps the page', async () => {
-    otherTab.postMessage('cleared');
-    await vi.waitFor(() => expect(isAppDataCleared()).toBe(true));
-    expect(replace).not.toHaveBeenCalled();
+  it('starts the app again here', () => {
+    stop = tab.followClearsInOtherTabs();
+    localStorage.setItem(KEY, 'other');
+    sendStorageEvent();
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+    expect(tab.isAppDataCleared()).toBe(true);
   });
 
-  it('starts the app again here when the other tab says so', async () => {
-    otherTab.postMessage('leave');
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
-    expect(isAppDataCleared()).toBe(true);
+  it('ends the saves here before its event arrives', () => {
+    stop = tab.followClearsInOtherTabs();
+    expect(tab.isPageLeaving()).toBe(false);
+    localStorage.setItem(KEY, 'other');
+    expect(tab.isPageLeaving()).toBe(true);
+    expect(tab.isAppDataCleared()).toBe(true);
   });
 
-  it('is not heard any more after the cleanup', async () => {
-    stop();
-    otherTab.postMessage('leave');
-    await new Promise((resolve) => setTimeout(resolve, 20));
+  it('is found by a tab that was still loading', () => {
+    localStorage.setItem(KEY, 'other');
+    stop = tab.followClearsInOtherTabs();
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+  });
+
+  it('is found by a tab that comes back from the background', () => {
+    stop = tab.followClearsInOtherTabs();
+    localStorage.setItem(KEY, 'other');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+  });
+
+  it('does not concern a tab that loads after it', async () => {
+    localStorage.setItem(KEY, 'other');
+    await loadTab();
+    stop = tab.followClearsInOtherTabs();
+    document.dispatchEvent(new Event('visibilitychange'));
     expect(replace).not.toHaveBeenCalled();
+    expect(tab.isAppDataCleared()).toBe(false);
+  });
+
+  it('does not block a page that nothing would start again', () => {
+    localStorage.setItem(KEY, 'other');
+    expect(tab.isPageLeaving()).toBe(false);
   });
 });
 
 describe('a clear in this tab', () => {
-  it('tells the other tabs, and is not heard here', async () => {
-    stopSavesInOtherTabs();
-    closeOtherTabsPages();
-    await vi.waitFor(() => expect(heard).toEqual(['cleared', 'leave']));
-    expect(isAppDataCleared()).toBe(false);
-    expect(replace).not.toHaveBeenCalled();
+  it('ends the saves here, and shows as a change in the other tabs', () => {
+    stop = tab.followClearsInOtherTabs();
+    tab.announceDataCleared();
+    expect(tab.isPageLeaving()).toBe(true);
+    expect(localStorage.getItem(KEY)).not.toBeNull();
   });
 
-  it('ends with every tab at the start of the app', async () => {
-    leaveWipedPages();
-    expect(replace).toHaveBeenCalledWith('/');
-    expect(isAppDataCleared()).toBe(true);
-    await vi.waitFor(() => expect(heard).toEqual(['leave']));
+  it('differs from the clear before it', () => {
+    tab.announceDataCleared();
+    const first = localStorage.getItem(KEY);
+    tab.announceDataCleared();
+    expect(localStorage.getItem(KEY)).not.toBe(first);
+  });
+
+  it('keeps the databases open while it runs', () => {
+    tab.markAppDataCleared();
+    expect(tab.isAppDataCleared()).toBe(true);
+    expect(tab.isPageLeaving()).toBe(false);
   });
 });

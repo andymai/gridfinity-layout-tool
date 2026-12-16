@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DomainEvent } from '@/core/cqrs/events';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import {
   createSnapshot,
@@ -83,7 +84,8 @@ describe('wipeLocal', () => {
 
     await wipeLocal(adapters);
 
-    expect(Object.keys(localStorage)).toEqual(['gridfinity-settings-v1']);
+    const left = Object.keys(localStorage).filter((key) => key !== 'gridfinity-data-cleared');
+    expect(left).toEqual(['gridfinity-settings-v1']);
     const library = await startApp();
     expect(library.entries.map((entry) => entry.name)).toEqual(['Untitled layout']);
   });
@@ -110,6 +112,32 @@ describe('wipeLocal', () => {
     items.add('saved-while-the-dialog-was-open');
     await wipeLocal({ ...adapters, designs } as unknown as SyncAdapters);
     expect(items.size).toBe(0);
+  });
+
+  it('empties the edit log even when it fails halfway', async () => {
+    const id = (await startApp()).activeLayoutId;
+    await eventStore.append([
+      {
+        type: 'layer.reordered',
+        payload: { layerId: 'layer_1', fromIndex: 0, toIndex: 1 },
+        meta: {
+          id: 'evt_1',
+          correlationId: 'cor_1',
+          commandId: 'cmd_1',
+          timestamp: 1,
+          version: 1,
+          aggregateId: id,
+        },
+      } as unknown as DomainEvent,
+    ]);
+    const designs: SyncAdapter = {
+      ...NOTHING,
+      list: () => Promise.reject(new Error('no database')),
+    };
+    await expect(wipeLocal({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
+      'no database'
+    );
+    expect(await eventStore.count()).toBe(0);
   });
 
   it('does not stop the saves of its own tab, which can still fail to sign out', async () => {

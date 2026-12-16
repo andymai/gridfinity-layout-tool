@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearAllAppData } from './clearAppData';
-import { _resetAppDataCleared, followClearsInOtherTabs } from './dataCleared';
+import { _resetAppDataCleared, isPageLeaving } from './dataCleared';
 import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import { commandId, correlationId, eventId } from '@/core/cqrs/types';
@@ -115,13 +115,26 @@ describe('clearAllAppData', () => {
     it('handles localStorage with only the preserved key', async () => {
       localStorage.setItem('gridfinity-settings-v1', '{"theme":"light"}');
       await clearAllAppData();
-      expect(localStorage.length).toBe(1);
+      expect(Object.keys(localStorage).sort()).toEqual([
+        'gridfinity-data-cleared',
+        'gridfinity-settings-v1',
+      ]);
       expect(localStorage.getItem('gridfinity-settings-v1')).toBe('{"theme":"light"}');
+    });
+
+    it('keeps a sign-out that the server has not confirmed', async () => {
+      localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+      await clearAllAppData();
+      expect(localStorage.getItem('gflt-pending-sign-out')).toBe('u1:100');
     });
   });
 
   describe('event log', () => {
-    const logged = () => eventDb.run((db) => db.count(EVENTS_STORE));
+    /** Read as the page sees it after the reload. */
+    const logged = () => {
+      _resetAppDataCleared();
+      return eventDb.run((db) => db.count(EVENTS_STORE));
+    };
 
     it('empties the log of edits', async () => {
       await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
@@ -173,22 +186,22 @@ describe('clearAllAppData', () => {
   });
 
   describe('other tabs', () => {
-    it.each([
-      ['leave their page once the data is gone', false, ['leave']],
-      ['keep their page when the layout database fails', true, []],
-    ])('%s', async (_title, fails, expected) => {
-      const heard: unknown[] = [];
-      const otherTab = new BroadcastChannel('gridfinity-data-cleared');
-      otherTab.onmessage = (event: MessageEvent) => heard.push(event.data);
-      const stop = followClearsInOtherTabs();
-      if (fails) mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+    const signal = () => localStorage.getItem('gridfinity-data-cleared');
 
-      await clearAllAppData().catch(() => undefined);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    it('leave their page once the data is gone', async () => {
+      mockClearIndexedDB.mockImplementationOnce(() => {
+        expect(signal()).toBeNull();
+        return Promise.resolve();
+      });
+      await clearAllAppData();
+      expect(signal()).not.toBeNull();
+      expect(isPageLeaving()).toBe(true);
+    });
 
-      expect(heard).toEqual(expected);
-      stop();
-      otherTab.close();
+    it('keep their page when the layout database fails', async () => {
+      mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+      await expect(clearAllAppData()).rejects.toThrow('no database');
+      expect(signal()).toBeNull();
     });
   });
 

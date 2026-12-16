@@ -49,6 +49,7 @@ export interface EventStore {
   /** Evict oldest events for an aggregate, keeping the most recent `keepCount` */
   evict(aggregateId: LayoutId, keepCount?: number): Promise<number>;
 
+  /** Empty the log. Events that still wait to be saved are dropped too. */
   clear(): Promise<void>;
 }
 

@@ -12,7 +12,7 @@ vi.mock('@/features/bin-designer/sync/cutoutLibraryAdapters', () => ({
 vi.mock('@/features/baseplate/sync/baseplateAdapter', () => ({ baseplateAdapter: {} }));
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   ...(await importOriginal<typeof DataCleared>()),
-  leaveWipedPages: vi.fn(),
+  restartApp: vi.fn(),
 }));
 vi.mock('@/core/sync/claim', () => ({ runClaim: vi.fn(), cancelClaims: vi.fn() }));
 vi.mock('@/core/sync/engine', () => ({ start: vi.fn(), stop: vi.fn() }));
@@ -31,7 +31,7 @@ vi.mock('@/shared/generation/meshCloud', () => ({
   endMeshCloudSession: vi.fn(),
 }));
 
-import { leaveWipedPages } from '@/core/storage/dataCleared';
+import { restartApp } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { cancelClaims, runClaim, type ClaimResult } from '@/core/sync/claim';
 import { start, stop } from '@/core/sync/engine';
@@ -104,8 +104,16 @@ describe('SyncSessionMount', () => {
     render(<SyncSessionMount />);
     await act(async () => settleClaim({ status: 'discarded' }));
 
-    expect(leaveWipedPages).toHaveBeenCalledTimes(1);
+    expect(restartApp).toHaveBeenCalledTimes(1);
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('leaves the page after a discard that a sign-out cancelled', async () => {
+    const settleClaim = claimSettlingLater();
+    render(<SyncSessionMount />);
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    await act(async () => settleClaim({ status: 'discarded' }));
+    expect(restartApp).toHaveBeenCalledTimes(1);
   });
 
   it('ends the mesh cloud session with the engine once the claim has finished', async () => {

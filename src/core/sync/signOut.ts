@@ -1,4 +1,6 @@
-import { signOut as apiSignOut } from './session/sessionApi';
+import { announceDataCleared } from '@/core/storage/dataCleared';
+import { endSession } from './session/pendingSignOut';
+import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { holdPulls, resetPullState } from './poller';
@@ -8,7 +10,7 @@ import { wipeLocal } from './wipeLocal';
 import type { SyncAdapters } from './adapters/types';
 import { holdEventLog } from '@/core/cqrs/store/eventDb';
 
-const FLUSH_TIMEOUT_MS = 5_000;
+const SERVER_TIMEOUT_MS = 5_000;
 
 export type KeepLocalChoice = 'keep' | 'wipe';
 export type KeepLocalPromptResult = KeepLocalChoice | 'cancel';
@@ -62,11 +64,11 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       await flushOutboxBestEffort();
     }
 
-    try {
-      await apiSignOut();
-    } catch {
-      /* server-side logout best-effort; client state still flips below */
-    }
+    const ended = endSession(useSessionStore.getState().user);
+    // After `endSession` has noted the sign-out: a tab that starts again before
+    // the server confirms it would otherwise pull the account back.
+    if (choice === 'wipe') announceDataCleared();
+    await settledWithin(ended, SERVER_TIMEOUT_MS);
 
     resetPullState();
 
@@ -85,13 +87,18 @@ async function flushOutboxBestEffort(): Promise<void> {
   try {
     const pending = await getPendingEntries();
     if (pending.length === 0) return;
-    await Promise.race([
-      flushNow().catch(() => {}),
-      new Promise<void>((resolve) => setTimeout(resolve, FLUSH_TIMEOUT_MS)),
-    ]);
+    await settledWithin(flushNow(), SERVER_TIMEOUT_MS);
   } catch {
     /* swallow — see comment above */
   }
+}
+
+/** Waits for `work`, whether it fails or not, and no longer than `ms`. */
+async function settledWithin(work: Promise<unknown>, ms: number): Promise<void> {
+  await Promise.race([
+    work.catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  ]);
 }
 
 function isChoice(value: unknown): value is KeepLocalChoice {
