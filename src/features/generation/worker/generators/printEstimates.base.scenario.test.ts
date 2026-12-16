@@ -20,6 +20,8 @@ beforeAll(async () => {
 }, 30000);
 
 const MAX_RESIDUAL = 0.015;
+/** For errors in one part of a foot, which are small against the whole bin. */
+const MAX_FOOT_RESIDUAL = 0.005;
 
 const P = DEFAULT_BIN_PARAMS;
 const SPREAD = { left: 21, right: 10, front: 5, back: 0, feet: false };
@@ -79,11 +81,17 @@ async function printedVolume(params: BinParams): Promise<number> {
   }
 }
 
+async function residual(params: BinParams): Promise<number> {
+  const actual = await printedVolume(params);
+  return Math.abs(estimatePrint(params).volumeMm3 - actual) / actual;
+}
+
 describe('print estimate against the exported solid', () => {
   const underside = { lightweight: true, lightweightMode: 'underside' } as const;
   const honeycomb = { enabled: true, pattern: 'honeycomb' } as const;
   const magnets = { style: 'magnet' } as const;
   const both = { style: 'magnet_and_screw' } as const;
+  const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -15, offsetEnd: 15 };
   it.each<[string, BinParams]>([
     ['a standard base', on({})],
     ['half sockets', on({ halfSockets: true })],
@@ -120,6 +128,13 @@ describe('print estimate against the exported solid', () => {
     ['pads in an underside relief', on({ ...both, ...underside })],
     ['pads in half feet with a relief', on({ ...magnets, ...underside, halfSockets: true })],
     ['pads under a solid bin', on({ ...magnets, lightweight: true, solid: true })],
+    ['a spacer of one unit', on({ spacer: true }, { height: 1 })],
+    ['a spacer lower than its floor', on({ spacer: true }, { height: 1, heightUnitMm: 6 })],
+    [
+      'a spacer lower than its floor without a lip',
+      on({ spacer: true, stackingLip: false }, { height: 1, heightUnitMm: 6 }),
+    ],
+    ['a wall lower than the floor', on({}, { height: 2, heightUnitMm: 3 })],
     ['a base alone', on({ tile: true })],
     ['a base alone without a lip', on({ tile: true, stackingLip: false })],
     ['a base alone in a custom shape', on({ tile: true }, { cellMask: L_SHAPE })],
@@ -148,6 +163,10 @@ describe('print estimate against the exported solid', () => {
     ],
     ['a tall bin with leaning walls', on({}, { width: 1, depth: 1, height: 10, ...leaning(21) })],
     ['leaning walls under a collar', on({}, { height: 8, extraWallHeightMm: 10, ...leaning(15) })],
+    [
+      'a solid bin with leaning walls under a collar',
+      on({ solid: true }, { style: 'solid', height: 6, extraWallHeightMm: 15, ...leaning(15) }),
+    ],
     ['leaning walls around dividers', on({}, { height: 10, ...leaning(21), ...grid(3, 3) })],
     ['an overhang over a base alone', on({ tile: true }, { overhang: WITH_FEET })],
     [
@@ -179,8 +198,17 @@ describe('print estimate against the exported solid', () => {
       on({}, { overhang: SPREAD, label: { ...P.label, enabled: true } }),
     ],
   ])('prices %s', async (_name, params) => {
-    const actual = await printedVolume(params);
-    const residual = Math.abs(estimatePrint(params).volumeMm3 - actual) / actual;
-    expect(residual).toBeLessThan(MAX_RESIDUAL);
+    expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
+  });
+
+  it.each<[string, BinParams]>([
+    [
+      'a moved divider across lightweight feet',
+      on({ lightweight: true }, { depth: 1, ...grid(2, 1, { dividerOverrides: [moved] }) }),
+    ],
+    ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
+    ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
+  ])('prices %s closely', async (_name, params) => {
+    expect(await residual(params)).toBeLessThan(MAX_FOOT_RESIDUAL);
   });
 });

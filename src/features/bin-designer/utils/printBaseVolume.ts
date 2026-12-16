@@ -31,6 +31,7 @@ import {
   hasMultipleCompartments,
 } from '@/shared/utils/compartmentCavities';
 import type { ResolvedOverhang } from '@/shared/utils/overhang';
+import { polygonArea } from '@/shared/utils/polygon';
 import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { buildOverrideLookup } from './compartments';
 import { roundedRectArea, sweptVolume } from './printFootprint';
@@ -49,7 +50,26 @@ interface Rect {
   readonly y1: number;
 }
 
-const EVERYWHERE: Rect = { x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity };
+type Point = readonly [x: number, y: number];
+/** A convex outline. */
+type Region = readonly Point[];
+
+const FAR_MM = 1e5;
+
+function regionOf({ x0, x1, y0, y1 }: Rect): Region {
+  return [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+  ];
+}
+
+function boundsOf(region: Region): Rect {
+  const xs = region.map(([x]) => x);
+  const ys = region.map(([, y]) => y);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
 
 function centredRect(x: number, y: number, w: number, d: number): Rect {
   return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
@@ -64,11 +84,61 @@ function intersection(a: Rect, b: Rect): Rect {
   };
 }
 
-function areaWithin(rect: Rect, windows: readonly Rect[]): number {
-  return windows.reduce((sum, window) => {
-    const { x0, x1, y0, y1 } = intersection(rect, window);
-    return sum + Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+/** The part of a region where `sign * (coordinate - limit) >= 0`. */
+function clipped(region: Region, axis: 0 | 1, limit: number, sign: 1 | -1): Region {
+  const kept: Point[] = [];
+  region.forEach((b, i) => {
+    const a = region[(i + region.length - 1) % region.length];
+    const da = sign * (a[axis] - limit);
+    const db = sign * (b[axis] - limit);
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db);
+      kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+    if (db >= 0) kept.push(b);
+  });
+  return kept;
+}
+
+/** The area of `rect` inside the regions, which do not overlap. Null is everywhere. */
+function areaWithin({ x0, x1, y0, y1 }: Rect, regions: readonly Region[] | null): number {
+  if (x1 <= x0 || y1 <= y0) return 0;
+  if (!regions) return (x1 - x0) * (y1 - y0);
+  return regions.reduce((sum, region) => {
+    const inside = [
+      [0, x0, 1] as const,
+      [0, x1, -1] as const,
+      [1, y0, 1] as const,
+      [1, y1, -1] as const,
+    ].reduce<Region>((rest, [axis, limit, sign]) => clipped(rest, axis, limit, sign), region);
+    return sum + polygonArea(inside.map(([x, y]) => ({ x, y })));
   }, 0);
+}
+
+/** Finds the items near a foot without a look at every one: a large bin has thousands of each. */
+function spatialIndex<T>(
+  items: readonly T[],
+  boundsFor: (item: T) => Rect,
+  size: number
+): (within: Rect) => readonly T[] {
+  const buckets = new Map<string, T[]>();
+  const visit = ({ x0, x1, y0, y1 }: Rect, found: (key: string) => void): void => {
+    for (let x = Math.floor(x0 / size); x <= Math.floor(x1 / size); x++) {
+      for (let y = Math.floor(y0 / size); y <= Math.floor(y1 / size); y++) found(`${x},${y}`);
+    }
+  };
+  for (const item of items) {
+    visit(boundsFor(item), (key) => {
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(item);
+      else buckets.set(key, [item]);
+    });
+  }
+  return (within) => {
+    const near = new Set<T>();
+    visit(within, (key) => buckets.get(key)?.forEach((item) => near.add(item)));
+    return [...near];
+  };
 }
 
 function pitchOf(params: BinParams): { x: number; y: number } {
@@ -130,6 +200,16 @@ function footHoles(params: BinParams): FootHoles | null {
   return { magnetRadius, screwRadius, sites };
 }
 
+/**
+ * How high the material around a magnet stands above the foot's bottom, in a
+ * cup that opens into the bin. Null where the foot is solid up to its top.
+ */
+function retainedPadHeight(params: BinParams): number | null {
+  return isLiteFloorOpen(params) && isMagnetStyle(params.base.style)
+    ? params.base.magnetDepth + MAGNET_FLOOR
+    : null;
+}
+
 /** The magnet and screw holes in the feet (mm³), without their ribs and chamfers. */
 export function socketHoleVolume(params: BinParams): number {
   const holes = footHoles(params);
@@ -137,50 +217,47 @@ export function socketHoleVolume(params: BinParams): number {
   const magnet = Math.PI * holes.magnetRadius ** 2;
   const screw = Math.PI * holes.screwRadius ** 2;
   const socketHeight = socketHeightMm(params.base.lowProfile);
-  const magnetDepth = magnet > 0 ? params.base.magnetDepth : 0;
+  const pad = retainedPadHeight(params);
+  const magnetDepth = magnet > 0 ? Math.min(params.base.magnetDepth, pad ?? socketHeight) : 0;
+  const screwTop = Math.min(socketHeight, pad ?? socketHeight);
   const perSite =
-    Math.max(magnet, screw) * magnetDepth + screw * Math.max(0, socketHeight - magnetDepth);
+    Math.max(magnet, screw) * magnetDepth + screw * Math.max(0, screwTop - magnetDepth);
   return perSite * holes.sites.length;
 }
 
-/** The floor of each compartment, which is as far as a cup may open under a divider. */
-function compartmentFloors(params: BinParams): readonly Rect[] {
+/**
+ * The floor of each compartment, which is as far as a cup may open under a
+ * divider. Null where no divider stands over a cup.
+ */
+function compartmentFloors(params: BinParams): readonly Region[] | null {
   if (
     !hasMultipleCompartments(params) ||
     !compartmentsAreRectangular(params) ||
     isPartialMask(params.cellMask)
   ) {
-    return [EVERYWHERE];
+    return null;
   }
   const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
   const overrides = buildOverrideLookup(params.compartments.dividerOverrides);
-  const floors: Rect[] = [];
+  const floors: Region[] = [];
   for (const id of new Set(params.compartments.cells)) {
     const corners = cavityCorners(params, innerW, innerD, id, overrides);
     if (!corners) continue;
     const { bl, br, tr, tl } = corners;
-    floors.push({
-      x0: offsetX + (bl[0] + tl[0]) / 2,
-      x1: offsetX + (br[0] + tr[0]) / 2,
-      y0: offsetY + (bl[1] + br[1]) / 2,
-      y1: offsetY + (tl[1] + tr[1]) / 2,
-    });
+    floors.push([bl, br, tr, tl].map(([x, y]) => [x + offsetX, y + offsetY]));
   }
   return floors;
 }
 
-function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly Rect[] {
+function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly Region[] {
   const half = UNDERSIDE_SUPPORT_RIB_MM / 2;
-  const left = { x0: -Infinity, x1: x - half };
-  const right = { x0: x + half, x1: Infinity };
-  const front = { y0: -Infinity, y1: y - half };
-  const back = { y0: y + half, y1: Infinity };
   return [
-    { ...left, ...front },
-    { ...left, ...back },
-    { ...right, ...front },
-    { ...right, ...back },
-  ];
+    { x0: -FAR_MM, x1: x - half },
+    { x0: x + half, x1: FAR_MM },
+  ].flatMap((column) => [
+    regionOf({ ...column, y0: -FAR_MM, y1: y - half }),
+    regionOf({ ...column, y0: y + half, y1: FAR_MM }),
+  ]);
 }
 
 type CupVolume = (cell: CellInfo, footW: number, footD: number) => number;
@@ -193,7 +270,9 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
   const rise = relief || base.spacer ? 0 : floorOpen ? wallThickness : -wallThickness;
+  const pitch = Math.min(pitchOf(params).x, pitchOf(params).y);
   const floors = floorOpen ? compartmentFloors(params) : null;
+  const floorsNear = floors && spatialIndex(floors, boundsOf, pitch);
   const profile = footProfileFor(socketHeight);
 
   const holes = footHoles(params);
@@ -201,14 +280,13 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
   // A square of the pad's area, so that its overlap with the cup is exact.
   const padSide = Math.sqrt(Math.PI) * (holeRadius + HOLE_PAD_MARGIN_MM);
   const pads = holes?.sites.map(({ x, y }) => centredRect(x, y, padSide, padSide)) ?? [];
-  const padTop =
-    floorOpen && isMagnetStyle(base.style) ? base.magnetDepth + MAGNET_FLOOR - socketHeight : 0;
+  const padsNear = spatialIndex(pads, (pad) => pad, pitch);
+  const padTop = (retainedPadHeight(params) ?? socketHeight) - socketHeight;
 
   return (cell, footW, footD) => {
     const w = footW - 2 * border;
     const d = footD - 2 * border;
     if (w <= MIN_CUP_MM || d <= MIN_CUP_MM) return 0;
-    const openings = floors ?? (relief ? ribOpenings(cell) : [EVERYWHERE]);
     const radius = footCornerRadius(w, d);
     const sectionAt = (inset: number): Rect =>
       centredRect(
@@ -217,11 +295,13 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
         Math.max(0, w - 2 * inset),
         Math.max(0, d - 2 * inset)
       );
+    const mouth = sectionAt(0);
+    const openings = floorsNear?.(mouth) ?? (relief ? ribOpenings(cell) : null);
     const open = (inset: number): number => {
       const rounding = (4 - Math.PI) * Math.max(0, radius - inset) ** 2;
       return Math.max(0, areaWithin(sectionAt(inset), openings) - rounding);
     };
-    const near = pads.filter((pad) => areaWithin(pad, [sectionAt(0)]) > 0);
+    const near = padsNear(mouth);
     const padded = (inset: number): number =>
       near.reduce((sum, pad) => sum + areaWithin(intersection(pad, sectionAt(inset)), openings), 0);
 

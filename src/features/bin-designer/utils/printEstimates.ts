@@ -321,7 +321,7 @@ function computeBinVolume(params: BinParams): number {
   // term every solid bin was priced as the hollow one it is not — measured at
   // 3.1x to 5.3x low across sizes, and completely unmoved by cutouts, so a
   // shadow board reported the same figure however much was carved out of it.
-  volume += solidFillVolume(params, outerW, outerD, wallThickness, overhang);
+  volume += solidFillVolume(params, outerW, outerD, wallThickness, overhang, wallTop);
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
@@ -397,7 +397,8 @@ function solidFillVolume(
   outerW: number,
   outerD: number,
   wallThickness: number,
-  overhang: ResolvedOverhang
+  overhang: ResolvedOverhang,
+  wallTop: number
 ): number {
   // `base.solid` alone, as `deriveDimensions` reads it. The constraint engine
   // keeps `style` in lockstep, but a crafted design can carry `style: 'solid'`
@@ -417,14 +418,10 @@ function solidFillVolume(
   const innerW = Math.max(0, outerW - 2 * wallThickness);
   const innerD = Math.max(0, outerD - 2 * wallThickness);
   // Sampled over the band only: above it the inset is zero.
-  const taperTop = Math.min(
-    floorThickness + fillHeight,
-    overhang.taper?.bandHeight ?? 0,
-    wallHeight
-  );
+  const taperTop = Math.min(floorThickness + fillHeight, overhang.taper?.bandHeight ?? 0, wallTop);
   let fill =
     (innerW * innerD * fillHeight -
-      taperRelief(overhang, innerW, innerD, floorThickness, taperTop, wallHeight)) *
+      taperRelief(overhang, innerW, innerD, floorThickness, taperTop, wallTop)) *
     SOLID_FILL_EFFICIENCY;
 
   // A partial mask carves whole cells out of the footprint, so the fill shrinks

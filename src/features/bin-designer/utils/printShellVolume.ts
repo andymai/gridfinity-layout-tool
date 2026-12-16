@@ -46,13 +46,23 @@ const TRAY_RAIL_SECTION_MM2 = 7.345;
 /** One retention magnet's boss less its pocket, at the default magnet size. */
 const TRAY_MAGNET_MM3 = { raised: 174.7, nesting: 92.4 } as const;
 
+/** A stacking lip's inner face, as [depth below its peak, inset from the outline]. */
+const LIP_PROFILE: TaperProfile = [
+  [0, 0],
+  [LIP_BIG_TAPER, LIP_BIG_TAPER],
+  [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
+  [LIP_HEIGHT, LIP_TAPER_WIDTH],
+];
+
 /**
  * The body (mm³): a flat bin's whole shell, and what stands on the feet or the
  * skirt of any other bin.
  *
  * The walls and the floor are exact, the outline less the cavity above the
- * floor. The lip is the measured one, plus or minus the cavity band its inward
- * overhang fills as the wall moves off the reference.
+ * floor. A wall shorter than the floor leaves the floor standing above it. The
+ * lip is the measured one, plus or minus the cavity band its inward overhang
+ * fills as the wall moves off the reference. A wall too short for the lip's
+ * angled support carries the lip's own section alone.
  */
 export function bodyShellVolume(
   footprint: ShellFootprint,
@@ -62,8 +72,17 @@ export function bodyShellVolume(
   stackingLip: boolean
 ): number {
   const box = GRIDFINITY.BOX_CORNER_RADIUS;
+  const outline = footprint.section(0, box);
   const cavity = footprint.section(wall, Math.max(box - wall, 0));
-  const body = footprint.section(0, box) * height - cavity * Math.max(0, height - floor);
+  if (stackingLip && height < LIP_TAPER_WIDTH) {
+    const opening = sweptVolume(
+      (inset) => footprint.section(inset, Math.max(box - inset, 0)),
+      LIP_PROFILE,
+      LIP_HEIGHT - Math.max(0, floor - height)
+    );
+    return outline * (height + LIP_HEIGHT) - opening - cavity * Math.max(0, height - floor);
+  }
+  const body = outline * height - cavity * (height - floor);
   if (!stackingLip) return body;
   const reference = footprint.section(
     SHELL_REFERENCE_WALL_MM,
@@ -77,24 +96,9 @@ export function bodyShellVolume(
   return body + lip + LIP_BAND_MM * (cavity - reference);
 }
 
-/** A stacking lip's inner face, as [depth below its peak, inset from the outline]. */
-const LIP_PROFILE: TaperProfile = [
-  [0, 0],
-  [LIP_BIG_TAPER, LIP_BIG_TAPER],
-  [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
-  [LIP_HEIGHT, LIP_TAPER_WIDTH],
-];
-
-/** A base-only bin's body (mm³). Its lip stands on the slab without the support a wall gives it. */
+/** A base-only bin's body (mm³), which is all floor. */
 export function slabVolume(footprint: ShellFootprint, slab: number, stackingLip: boolean): number {
-  const box = GRIDFINITY.BOX_CORNER_RADIUS;
-  const outline = footprint.section(0, box);
-  if (!stackingLip) return outline * slab;
-  const opening = sweptVolume(
-    (inset) => footprint.section(inset, Math.max(box - inset, 0)),
-    LIP_PROFILE
-  );
-  return outline * (slab + LIP_HEIGHT) - opening;
+  return bodyShellVolume(footprint, slab, slab, slab, stackingLip);
 }
 
 /**
