@@ -56,31 +56,46 @@ export function sweptVolume(
   return volume;
 }
 
+export interface LoftSection {
+  readonly width: number;
+  readonly depth: number;
+  readonly radius: number;
+}
+
 /**
- * Volume (mm³) of a foot as the worker lofts it: ruled between the profile's
- * sections, each clamped first to a size that can be built.
+ * Volume (mm³) of a foot profile as the worker lofts it, `to` a depth below its
+ * top face: ruled between the profile's sections, each clamped first to a size
+ * that can be built. `area` measures one section.
  */
 export function footLoftVolume(
   w: number,
   d: number,
   radius: number,
-  profile: TaperProfile
+  profile: TaperProfile,
+  area: (section: LoftSection) => number = ({ width, depth, radius: r }) =>
+    roundedRectArea(width, depth, r),
+  to = Infinity
 ): number {
   const sections = profile.map(([, inset]) =>
     safeSectionRect(w - 2 * inset, d - 2 * inset, radius - inset)
   );
   let volume = 0;
   for (let i = 1; i < profile.length; i++) {
+    const [top] = profile[i - 1];
+    const [end] = profile[i];
+    const bottom = Math.min(end, to);
+    if (bottom <= top) continue;
     const a = sections[i - 1];
     const b = sections[i];
-    const ends =
-      roundedRectArea(a.width, a.depth, a.radius) + roundedRectArea(b.width, b.depth, b.radius);
-    const middle = roundedRectArea(
-      (a.width + b.width) / 2,
-      (a.depth + b.depth) / 2,
-      (a.radius + b.radius) / 2
-    );
-    volume += ((profile[i][0] - profile[i - 1][0]) / 6) * (ends + 4 * middle);
+    const at = (z: number): number => {
+      const t = (z - top) / (end - top);
+      return area({
+        width: a.width + (b.width - a.width) * t,
+        depth: a.depth + (b.depth - a.depth) * t,
+        radius: a.radius + (b.radius - a.radius) * t,
+      });
+    };
+    volume += ((bottom - top) / 6) * (at(top) + 4 * at((top + bottom) / 2) + at(bottom));
   }
   return volume;
 }

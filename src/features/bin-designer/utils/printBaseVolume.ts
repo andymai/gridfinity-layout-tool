@@ -35,7 +35,7 @@ import { clamp } from '@/shared/utils/math';
 import { polygonArea } from '@/shared/utils/polygon';
 import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { buildOverrideLookup } from './compartments';
-import { footLoftVolume, roundedRectArea, sweptVolume } from './printFootprint';
+import { footLoftVolume, roundedRectArea, type LoftSection } from './printFootprint';
 
 const MIN_CUP_MM = 0.2;
 
@@ -308,29 +308,25 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
     const d = footD - 2 * border;
     if (w <= MIN_CUP_MM || d <= MIN_CUP_MM) return 0;
     const radius = footCornerRadius(w, d);
-    const sectionAt = (inset: number): Rect =>
-      centredRect(
-        cell.centerX,
-        cell.centerY,
-        Math.max(0, w - 2 * inset),
-        Math.max(0, d - 2 * inset)
-      );
-    const mouth = sectionAt(0);
+    const rectOf = ({ width, depth }: LoftSection): Rect =>
+      centredRect(cell.centerX, cell.centerY, width, depth);
+    const top: LoftSection = { width: w, depth: d, radius };
+    const mouth = rectOf(top);
     const openings = floorsNear?.(mouth) ?? (relief ? ribOpenings(cell) : null);
-    const open = (inset: number): number => {
-      const rounding = (4 - Math.PI) * Math.max(0, radius - inset) ** 2;
-      return Math.max(0, areaWithin(sectionAt(inset), openings) - rounding);
-    };
+    const open = (section: LoftSection): number =>
+      Math.max(0, areaWithin(rectOf(section), openings) - (4 - Math.PI) * section.radius ** 2);
     const near = padsNear(mouth);
-    const padded = (inset: number): number =>
-      near.reduce((sum, pad) => sum + areaWithin(intersection(pad, sectionAt(inset)), openings), 0);
+    const padded = (section: LoftSection): number =>
+      near.reduce((sum, pad) => sum + areaWithin(intersection(pad, rectOf(section)), openings), 0);
+    const swept = (area: (section: LoftSection) => number, to: number): number =>
+      footLoftVolume(w, d, radius, profile, area, to);
 
     const bottom = socketHeight + Math.min(0, rise);
     const throughFloor = floorOpen ? Math.max(0, floorThickness - rise) : 0;
-    const cup = sweptVolume(open, profile, bottom) + open(0) * throughFloor;
+    const cup = swept(open, bottom) + open(top) * throughFloor;
     const aboveMouth = Math.min(throughFloor, Math.max(0, padTop - rise));
-    const belowPads = sweptVolume(padded, profile, Math.max(0, rise - padTop));
-    const pad = sweptVolume(padded, profile, bottom) - belowPads + padded(0) * aboveMouth;
+    const belowPads = swept(padded, Math.max(0, rise - padTop));
+    const pad = swept(padded, bottom) - belowPads + padded(top) * aboveMouth;
     return cup - pad;
   };
 }

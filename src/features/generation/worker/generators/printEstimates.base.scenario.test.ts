@@ -173,6 +173,27 @@ describe('print estimate against the exported solid', () => {
         { width: 1, depth: 1, height: 20, ...flared(21, { profile: 'chamfer', bandHeight: 2 }) }
       ),
     ],
+    [
+      'thin walls that curve out in a short band',
+      on(
+        { style: 'flat', stackingLip: false },
+        {
+          width: 1,
+          depth: 1,
+          height: 2,
+          wallThickness: 0.4,
+          ...flared(21, { profile: 'fillet', bandHeight: 2 }),
+        }
+      ),
+    ],
+    [
+      'a dense grid that the leaning walls cut into',
+      on({ style: 'flat' }, { width: 1, depth: 1, height: 10, ...leaning(21), ...grid(8, 8) }),
+    ],
+    [
+      'a spacer whose cups are smaller than their taper',
+      on({ spacer: true }, { width: 4, depth: 1, gridUnitMm: 8, wallThickness: 2.2 }),
+    ],
     ['a tall bin with leaning walls', on({}, { width: 1, depth: 1, height: 10, ...leaning(21) })],
     ['leaning walls under a collar', on({}, { height: 8, extraWallHeightMm: 10, ...leaning(15) })],
     ['leaning walls around dividers', on({}, { height: 10, ...leaning(21), ...grid(3, 3) })],

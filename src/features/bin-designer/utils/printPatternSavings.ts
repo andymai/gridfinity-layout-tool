@@ -354,13 +354,23 @@ export function totalDividerLength(params: BinParams, innerW: number, innerD: nu
   return dividerSegments(params, innerW, innerD).reduce((sum, s) => sum + s.to - s.from, 0);
 }
 
-/**
- * Crossings of the grid, each as the share of a `thickness` square that the
- * segments meeting there cover twice: half at a T, all of it at a cross.
- */
-export function dividerCrossings({ compartments }: BinParams): number {
+interface DividerCrossing {
+  readonly x: number;
+  readonly y: number;
+  /**
+   * The part of a `thickness` square that the segments meeting here cover
+   * twice: half at a T, all of it at a cross.
+   */
+  readonly share: number;
+}
+
+export function dividerCrossings(
+  { compartments }: BinParams,
+  innerW: number,
+  innerD: number
+): readonly DividerCrossing[] {
   const { cols, rows, cells } = compartments;
-  let crossings = 0;
+  const crossings: DividerCrossing[] = [];
   for (let row = 1; row < rows; row++) {
     for (let col = 1; col < cols; col++) {
       const a = cells[(row - 1) * cols + col - 1];
@@ -368,7 +378,12 @@ export function dividerCrossings({ compartments }: BinParams): number {
       const c = cells[row * cols + col];
       const d = cells[row * cols + col - 1];
       const meeting = Number(a !== b) + Number(b !== c) + Number(c !== d) + Number(d !== a);
-      crossings += Math.max(0, meeting / 2 - 1);
+      if (meeting <= 2) continue;
+      crossings.push({
+        x: (col / cols - 0.5) * innerW,
+        y: (row / rows - 0.5) * innerD,
+        share: meeting / 2 - 1,
+      });
     }
   }
   return crossings;

@@ -24,11 +24,10 @@ import {
   hasOverhang,
   overhangExpansion,
   resolveOverhang,
-  taperInsetAt,
   type ResolvedOverhang,
-  type ResolvedTaper,
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
+import { taperedWalls, type TaperedWalls } from './printTaper';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
@@ -187,51 +186,6 @@ function estimateOverhang(params: BinParams): ResolvedOverhang {
     : resolveOverhang(params.overhang);
 }
 
-const HEIGHT_STEPS = 16;
-
-/** Sampled apart below and above the taper band, so a short band under a tall wall still counts. */
-function overHeight(
-  z0: number,
-  z1: number,
-  taper: ResolvedTaper | null,
-  section: (z: number) => number
-): number {
-  const bandTop = Math.min(Math.max(taper?.bandHeight ?? z0, z0), z1);
-  let volume = 0;
-  for (const [from, to] of [
-    [z0, bandTop],
-    [bandTop, z1],
-  ]) {
-    const dz = (to - from) / HEIGHT_STEPS;
-    for (let i = 0; i < HEIGHT_STEPS; i++) volume += section(from + (i + 0.5) * dz) * dz;
-  }
-  return volume;
-}
-
-/**
- * What a tapered overhang takes off a `w` by `d` column between `z0` and `z1`
- * above the body bottom. Each height is narrowed on both axes before the two
- * are multiplied: two adjacent tapered walls share their corner rather than
- * each taking it.
- */
-function taperRelief(
-  overhang: ResolvedOverhang,
-  w: number,
-  d: number,
-  z0: number,
-  z1: number,
-  wallHeight: number
-): number {
-  const taper = overhang.taper;
-  if (!taper || z1 <= z0) return 0;
-  return overHeight(z0, z1, taper, (z) => {
-    const inset = (side: number): number => taperInsetAt(taper, side, z, wallHeight);
-    const narrowW = Math.max(0, w - inset(taper.left) - inset(taper.right));
-    const narrowD = Math.max(0, d - inset(taper.front) - inset(taper.back));
-    return w * d - narrowW * narrowD;
-  });
-}
-
 /** What the underside of a low-profile body is lifted by, everywhere but over its feet (mm³). */
 function ridgeReliefVolume(
   params: BinParams,
@@ -319,8 +273,8 @@ function computeBinVolume(params: BinParams): number {
   }
 
   const relief = (bodyHeight: number): number => {
-    const narrowed = (z0: number, z1: number): number =>
-      taperRelief(overhang, outerW, outerD, z0, z1, bodyHeight);
+    const walls = taperedWalls(overhang.taper, bodyHeight, wallThickness);
+    const narrowed = (z0: number, z1: number): number => walls.relief(outerW, outerD, z0, z1);
     return (
       narrowed(0, bodyHeight) + (feet ? ridgeReliefVolume(params, feet, footprint, narrowed) : 0)
     );
@@ -337,21 +291,22 @@ function computeBinVolume(params: BinParams): number {
   const innerD = outerD - 2 * wallThickness;
   const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
   const wallTop = wallHeight + collarMm;
+  const walls = taperedWalls(overhang.taper, wallTop, wallThickness);
   let volume =
     base +
     bodyShellVolume(footprint, wallTop, wallThickness, floorThickness, params.base.stackingLip) -
     relief(wallTop) +
-    taperRelief(overhang, innerW, innerD, floorThickness, wallTop, wallTop);
+    walls.relief(innerW, innerD, floorThickness, wallTop);
 
   // A solid bin fills the cavity the shell model leaves empty. Without this
   // term every solid bin was priced as the hollow one it is not — measured at
   // 3.1x to 5.3x low across sizes, and completely unmoved by cutouts, so a
   // shadow board reported the same figure however much was carved out of it.
-  volume += solidFillVolume(params, outerW, outerD, wallThickness, overhang, wallTop);
+  volume += solidFillVolume(params, outerW, outerD, wallThickness, walls);
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    volume += computeDividerVolume(params, overhang, innerW, innerD, floorThickness, wallTop);
+    volume += computeDividerVolume(params, walls, innerW, innerD, floorThickness, wallTop);
     volume += raisedFloorVolume(params, outerW, outerD, wallThickness);
   }
 
@@ -423,8 +378,7 @@ function solidFillVolume(
   outerW: number,
   outerD: number,
   wallThickness: number,
-  overhang: ResolvedOverhang,
-  wallTop: number
+  walls: TaperedWalls
 ): number {
   // `base.solid` alone, as `deriveDimensions` reads it. The constraint engine
   // keeps `style` in lockstep, but a crafted design can carry `style: 'solid'`
@@ -443,11 +397,9 @@ function solidFillVolume(
 
   const innerW = Math.max(0, outerW - 2 * wallThickness);
   const innerD = Math.max(0, outerD - 2 * wallThickness);
-  // Sampled over the band only: above it the inset is zero.
-  const taperTop = Math.min(floorThickness + fillHeight, overhang.taper?.bandHeight ?? 0, wallTop);
   let fill =
     (innerW * innerD * fillHeight -
-      taperRelief(overhang, innerW, innerD, floorThickness, taperTop, wallTop)) *
+      walls.relief(innerW, innerD, floorThickness, floorThickness + fillHeight)) *
     SOLID_FILL_EFFICIENCY;
 
   // A partial mask carves whole cells out of the footprint, so the fill shrinks
@@ -490,7 +442,7 @@ function raisedFloorVolume(
  */
 function computeDividerVolume(
   params: BinParams,
-  overhang: ResolvedOverhang,
+  walls: TaperedWalls,
   innerW: number,
   innerD: number,
   floorThickness: number,
@@ -511,20 +463,26 @@ function computeDividerVolume(
     : effectiveDividerHeight(params);
   if (top <= floorThickness) return 0;
 
-  const crossings = dividerCrossings(params) * thickness ** 2;
-  const taper = overhang.taper;
-  return overHeight(floorThickness, top, taper, (z) => {
-    const inset = (side: number): number => (taper ? taperInsetAt(taper, side, z, wallTop) : 0);
-    const x0 = -innerW / 2 + inset(taper?.left ?? 0);
-    const x1 = innerW / 2 - inset(taper?.right ?? 0);
-    const y0 = -innerD / 2 + inset(taper?.front ?? 0);
-    const y1 = innerD / 2 - inset(taper?.back ?? 0);
-    const length = segments.reduce((sum, { axis, at, from, to }) => {
-      const [low, high, start, end] = axis === 'x' ? [y0, y1, x0, x1] : [x0, x1, y0, y1];
-      if (at <= low || at >= high) return sum;
-      return sum + Math.max(0, Math.min(to, end) - Math.max(from, start));
-    }, 0);
-    return Math.max(0, length * thickness - crossings);
+  const half = thickness / 2;
+  const crossings = dividerCrossings(params, innerW, innerD);
+  return walls.overHeight(floorThickness, top, (z) => {
+    const { left, right, front, back } = walls.insetsAt(z);
+    const standing = (x0: number, x1: number, y0: number, y1: number): number =>
+      Math.max(0, Math.min(x1, innerW / 2 - right) - Math.max(x0, left - innerW / 2)) *
+      Math.max(0, Math.min(y1, innerD / 2 - back) - Math.max(y0, front - innerD / 2));
+    const runs = segments.reduce(
+      (sum, { axis, at, from, to }) =>
+        sum +
+        (axis === 'x'
+          ? standing(from, to, at - half, at + half)
+          : standing(at - half, at + half, from, to)),
+      0
+    );
+    const twice = crossings.reduce(
+      (sum, { x, y, share }) => sum + share * standing(x - half, x + half, y - half, y + half),
+      0
+    );
+    return runs - twice;
   });
 }
 

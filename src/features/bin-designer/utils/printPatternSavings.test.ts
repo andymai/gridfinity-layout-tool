@@ -18,11 +18,18 @@ describe('dividers of a compartment grid', () => {
   ])('measures %s', (_name, cells, length, crossings) => {
     const params = withCells(2, 2, cells);
     expect(totalDividerLength(params, 100, 80)).toBeCloseTo(length, 9);
-    expect(dividerCrossings(params)).toBe(crossings);
+    const counted = dividerCrossings(params, 100, 80).reduce((sum, { share }) => sum + share, 0);
+    expect(counted).toBe(crossings);
   });
 
-  it('counts every crossing of a larger grid', () => {
+  it('places every crossing of a larger grid', () => {
     const params = withCells(3, 3, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(dividerCrossings(params)).toBe(4);
+    const at = dividerCrossings(params, 90, 60).map(({ x, y }) => [x, y].map(Math.round));
+    expect(at).toEqual([
+      [-15, -10],
+      [15, -10],
+      [-15, 10],
+      [15, 10],
+    ]);
   });
 });
