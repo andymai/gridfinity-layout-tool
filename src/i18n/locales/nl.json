@@ -2184,7 +2184,7 @@
   "binDesigner.findCause.hidePocket": "Uitsparing verbergen",
   "binDesigner.findCause.builds": "De bak wordt nu gebouwd. Probeer opnieuw om hem te tonen.",
   "binDesigner.findCause.base": "De bak mislukt nog steeds als deze controle alle functies uitschakelt die ze kan uitschakelen. De oorzaak zit in een andere instelling, zoals de grootte, de wanden of de scheidingswanden.",
-  "binDesigner.findCause.none": "Geen enkele functie alleen breekt de bouw. Twee of meer breken hem samen.",
+  "binDesigner.findCause.none": "De bak mislukt nog steeds als deze controle één functie tegelijk uitschakelt. Met alle functies uit wordt hij gemaakt.",
   "binDesigner.findCause.failed": "De controle kon niet worden uitgevoerd.",
   "binDesigner.revertedToWorking": "Teruggezet naar laatst werkende configuratie",
   "binDesigner.rowEngravedTextAriaLabel": "Etikettekst voor rij {n}",

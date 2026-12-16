@@ -2148,7 +2148,7 @@
   "binDesigner.findCause.hidePocket": "ポケットを非表示",
   "binDesigner.findCause.builds": "ビンは今は生成できます。再試行すると表示されます。",
   "binDesigner.findCause.base": "このチェックでオフにできる機能をすべてオフにしても、ビンの生成に失敗します。原因は、サイズ、壁、仕切りなど、別の設定にあります。",
-  "binDesigner.findCause.none": "単独で生成を失敗させる機能はありません。2つ以上の組み合わせが原因です。",
+  "binDesigner.findCause.none": "このチェックで機能を1つずつオフにしても、ビンの生成に失敗します。すべてオフにすると生成できます。",
   "binDesigner.findCause.failed": "確認を実行できませんでした。",
   "binDesigner.revertedToWorking": "最後の動作する設定に戻しました",
   "binDesigner.rowEngravedTextAriaLabel": "行 {n} のラベルテキスト",

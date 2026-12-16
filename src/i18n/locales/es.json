@@ -2184,7 +2184,7 @@
   "binDesigner.findCause.hidePocket": "Ocultar el hueco",
   "binDesigner.findCause.builds": "La caja se genera ahora. Reintenta para verla.",
   "binDesigner.findCause.base": "La caja sigue fallando cuando esta comprobación desactiva todas las funciones que puede. La causa está en otro ajuste, como el tamaño, las paredes o los divisores.",
-  "binDesigner.findCause.none": "Ninguna función sola rompe la generación. Dos o más la rompen juntas.",
+  "binDesigner.findCause.none": "La caja sigue fallando cuando esta comprobación desactiva una función cada vez. Con todas desactivadas, se genera.",
   "binDesigner.findCause.failed": "No se pudo ejecutar la comprobación.",
   "binDesigner.revertedToWorking": "Revertido a la última configuración funcional",
   "binDesigner.rowEngravedTextAriaLabel": "Texto de etiqueta para la fila {n}",

@@ -2220,7 +2220,7 @@
   "binDesigner.findCause.hidePocket": "Skrýt kapsu",
   "binDesigner.findCause.builds": "Bin se teď sestaví. Zkus to znovu a zobrazí se.",
   "binDesigner.findCause.base": "Bin selže i poté, co tato kontrola vypne všechny funkce, které umí vypnout. Příčina je v jiném nastavení, například ve velikosti, stěnách nebo přepážkách.",
-  "binDesigner.findCause.none": "Sestavení nerozbíjí žádná jednotlivá funkce. Rozbíjejí ho dvě nebo více dohromady.",
+  "binDesigner.findCause.none": "Bin selže i tehdy, když tato kontrola vypíná funkce po jedné. Se všemi vypnutými se sestaví.",
   "binDesigner.findCause.failed": "Kontrolu se nepodařilo spustit.",
   "binDesigner.revertedToWorking": "Vráceno na poslední funkční konfiguraci",
   "binDesigner.rowEngravedTextAriaLabel": "Text popisku pro řádek {n}",

@@ -8,6 +8,25 @@ import { createDefaultCutout } from '../panel/CutoutsSection/cutoutHelpers';
 import type { TriedBuild } from '../../utils/findBuildCause';
 import { FindCause } from './FindCause';
 import type * as BridgeModule from '@/shared/generation/bridge';
+import { designId } from '@/core/types';
+import type { VariantContext } from '../../hooks/useVariantContext';
+
+const NOT_A_VARIANT = { isVariant: false, isLoading: false, parentId: null, parentName: '' };
+const variant = vi.hoisted(() => ({
+  value: {} as Pick<VariantContext, 'isVariant' | 'isLoading' | 'parentId' | 'parentName'>,
+}));
+const openParentDesign = vi.hoisted(() => vi.fn());
+
+vi.mock('../../hooks/useVariantContext', () => ({
+  useVariantContext: (): VariantContext => ({
+    ...variant.value,
+    parentParams: null,
+    overrides: {},
+    orphans: [],
+    reload: () => undefined,
+  }),
+}));
+vi.mock('../../utils/openParentDesign', () => ({ openParentDesign }));
 
 vi.mock('@/shared/generation/bridge', async (importOriginal) => ({
   ...(await importOriginal<typeof BridgeModule>()),
@@ -34,6 +53,7 @@ const unless =
     Promise.resolve(breaks(p) ? failed : { built: true });
 
 beforeEach(() => {
+  variant.value = NOT_A_VARIANT;
   resetAllStores();
   useDesignerStore.setState({ params: design });
 });
@@ -51,6 +71,42 @@ describe('FindCause', () => {
     expect(after.history.past).toHaveLength(before + 1);
     // The answer was of the old settings, so the panel starts over.
     expect(screen.getByRole('button', { name: 'Find the cause' })).toBeInTheDocument();
+  });
+
+  it('claims no combination when two features each break the build', async () => {
+    useDesignerStore.setState({ params: { ...design, scoop: { ...base.scoop, enabled: true } } });
+    render(<FindCause tryBuild={unless((p) => p.handles.enabled || p.scoop.enabled)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
+    expect(
+      await screen.findByText(
+        'The bin still fails when this check turns off one feature at a time. It builds with all of them off.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('offers the parent design in place of a fix in a variant, whose parent owns its settings', async () => {
+    variant.value = {
+      isVariant: true,
+      isLoading: false,
+      parentId: designId('p1'),
+      parentName: 'Toolbox',
+    };
+    render(<FindCause tryBuild={unless((p) => p.handles.enabled)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
+    expect(await screen.findByText('Cause: Handles')).toBeInTheDocument();
+    expect(screen.getByText('These values come from Toolbox.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Turn it off' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open parent' }));
+    expect(openParentDesign).toHaveBeenCalledWith('p1');
+    expect(useDesignerStore.getState().params.handles.enabled).toBe(true);
+  });
+
+  it('offers no fix while it reads whether the design is a variant', async () => {
+    variant.value = { ...NOT_A_VARIANT, isLoading: true };
+    render(<FindCause tryBuild={unless((p) => p.handles.enabled)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
+    expect(await screen.findByText('Cause: Handles')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Turn it off' })).not.toBeInTheDocument();
   });
 
   it('names a pocket by its name in the editor, or by its shape, and hides it', async () => {

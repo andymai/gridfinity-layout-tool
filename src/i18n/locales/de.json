@@ -2184,7 +2184,7 @@
   "binDesigner.findCause.hidePocket": "Tasche ausblenden",
   "binDesigner.findCause.builds": "Der Behälter lässt sich jetzt bauen. „Erneut versuchen“ zeigt ihn.",
   "binDesigner.findCause.base": "Der Behälter schlägt auch fehl, wenn diese Prüfung jede Funktion ausschaltet, die sie ausschalten kann. Die Ursache liegt in einer anderen Einstellung, etwa Größe, Wände oder Trennwände.",
-  "binDesigner.findCause.none": "Keine einzelne Funktion verursacht den Fehler. Zwei oder mehr verursachen ihn zusammen.",
+  "binDesigner.findCause.none": "Der Behälter schlägt weiter fehl, wenn diese Prüfung eine Funktion nach der anderen ausschaltet. Mit allen ausgeschaltet wird er erstellt.",
   "binDesigner.findCause.failed": "Die Prüfung konnte nicht laufen.",
   "binDesigner.revertedToWorking": "Zur letzten funktionierenden Konfiguration zurückgesetzt",
   "binDesigner.rowEngravedTextAriaLabel": "Beschriftungstext für Zeile {n}",

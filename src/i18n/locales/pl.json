@@ -2256,7 +2256,7 @@
   "binDesigner.findCause.hidePocket": "Ukryj kieszeń",
   "binDesigner.findCause.builds": "Bin buduje się teraz. Ponów, aby go wyświetlić.",
   "binDesigner.findCause.base": "Bin nadal się nie buduje, gdy to sprawdzanie wyłączy wszystkie funkcje, które może. Przyczyna leży w innym ustawieniu, na przykład w rozmiarze, ściankach lub przegrodach.",
-  "binDesigner.findCause.none": "Żadna pojedyncza funkcja nie psuje budowania. Psują je dwie lub więcej razem.",
+  "binDesigner.findCause.none": "Bin nadal się nie buduje, gdy to sprawdzanie wyłącza funkcje po jednej. Ze wszystkimi wyłączonymi się buduje.",
   "binDesigner.findCause.failed": "Nie udało się uruchomić sprawdzania.",
   "binDesigner.revertedToWorking": "Przywrócono ostatnią działającą konfigurację",
   "binDesigner.rowEngravedTextAriaLabel": "Tekst etykiety dla wiersza {n}",

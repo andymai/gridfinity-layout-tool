@@ -2184,7 +2184,7 @@
   "binDesigner.findCause.hidePocket": "Nascondi la tasca",
   "binDesigner.findCause.builds": "Ora il contenitore si genera. Riprova per vederlo.",
   "binDesigner.findCause.base": "Il contenitore fallisce ancora quando questa verifica disattiva tutte le funzioni che può. La causa è in un'altra impostazione, come la dimensione, le pareti o i divisori.",
-  "binDesigner.findCause.none": "Nessuna funzione da sola blocca la generazione. Due o più la bloccano insieme.",
+  "binDesigner.findCause.none": "Il contenitore fallisce ancora quando questa verifica disattiva una funzione alla volta. Con tutte disattivate, viene generato.",
   "binDesigner.findCause.failed": "Impossibile eseguire la verifica.",
   "binDesigner.revertedToWorking": "Ripristinata l'ultima configurazione funzionante",
   "binDesigner.rowEngravedTextAriaLabel": "Testo etichetta per la riga {n}",

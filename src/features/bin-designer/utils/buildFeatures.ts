@@ -1,3 +1,4 @@
+import { FEATURE_MANIFESTS } from '@/shared/constraints';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
@@ -35,7 +36,7 @@ const FEATURES = {
   },
   interiorFillet: {
     on: (p) => interiorFilletRadiusMm(p) > 0,
-    off: () => ({ interiorFilletMm: 0 }),
+    off: (p) => FEATURE_MANIFESTS.interiorFillet.apply(p, false),
     labelKey: 'binDesigner.interiorFillet.label',
   },
   wallPattern: {
@@ -86,7 +87,7 @@ const FEATURES = {
   },
   detachableFeet: {
     on: (p) => hasDetachableFeet(p.base),
-    off: (p) => ({ base: { ...p.base, feet: 'integral' } }),
+    off: (p) => FEATURE_MANIFESTS['base.detachableFeet'].apply(p, false),
     labelKey: 'binDesigner.detachableFeet',
   },
   lightweight: {

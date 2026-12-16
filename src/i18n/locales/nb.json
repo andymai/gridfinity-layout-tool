@@ -2184,7 +2184,7 @@
   "binDesigner.findCause.hidePocket": "Skjul lommen",
   "binDesigner.findCause.builds": "Beholderen bygges nå. Prøv igjen for å vise den.",
   "binDesigner.findCause.base": "Beholderen feiler fortsatt når denne sjekken slår av alle funksjonene den kan. Årsaken ligger i en annen innstilling, som størrelsen, veggene eller skilleveggene.",
-  "binDesigner.findCause.none": "Ingen enkeltfunksjon ødelegger byggingen. To eller flere ødelegger den sammen.",
+  "binDesigner.findCause.none": "Beholderen feiler fortsatt når denne sjekken slår av én funksjon om gangen. Med alle slått av blir den laget.",
   "binDesigner.findCause.failed": "Sjekken kunne ikke kjøres.",
   "binDesigner.revertedToWorking": "Tilbakestilt til siste fungerende konfigurasjon",
   "binDesigner.rowEngravedTextAriaLabel": "Etikettekst for rad {n}",

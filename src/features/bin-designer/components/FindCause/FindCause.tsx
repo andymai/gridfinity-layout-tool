@@ -1,6 +1,8 @@
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useFindCause } from '../../hooks/useFindCause';
+import { useVariantContext } from '../../hooks/useVariantContext';
+import { openParentDesign } from '../../utils/openParentDesign';
 import type { TryBuild } from '../../utils/findBuildCause';
 import type { BuildCulprit } from '../../utils/buildFeatures';
 import { featureLabelKey } from '../../utils/buildFeatures';
@@ -34,6 +36,7 @@ export function FindCause({ tryBuild }: FindCauseProps) {
   const culprit =
     state.phase === 'found' && state.cause.kind === 'culprit' ? state.cause.culprit : null;
   const name = useCulpritName(culprit);
+  const variant = useVariantContext(useDesignerStore((s) => s.currentDesignId));
 
   if (state.phase === 'idle' || state.phase === 'failed') {
     return (
@@ -78,11 +81,29 @@ export function FindCause({ tryBuild }: FindCauseProps) {
       <p className="text-xs font-medium text-content">
         {t('binDesigner.findCause.found', { name })}
       </p>
-      <Button variant="secondary" onClick={fix} className={BUTTON_CLASS}>
-        {culprit.kind === 'pocket'
-          ? t('binDesigner.findCause.hidePocket')
-          : t('binDesigner.findCause.turnOff')}
-      </Button>
+      {variant.isVariant ? (
+        // The parent's next save rewrites a variant's params, so a fix here would not last.
+        <>
+          <p className="text-xs text-content-secondary">
+            {t('binDesigner.variants.lockedHere', { name: variant.parentName })}
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => void openParentDesign(variant.parentId)}
+            className={BUTTON_CLASS}
+          >
+            {t('binDesigner.variants.openParent')}
+          </Button>
+        </>
+      ) : (
+        !variant.isLoading && (
+          <Button variant="secondary" onClick={fix} className={BUTTON_CLASS}>
+            {culprit.kind === 'pocket'
+              ? t('binDesigner.findCause.hidePocket')
+              : t('binDesigner.findCause.turnOff')}
+          </Button>
+        )
+      )}
     </div>
   );
 }

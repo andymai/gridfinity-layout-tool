@@ -2184,7 +2184,7 @@
   "binDesigner.findCause.hidePocket": "Ocultar o bolso",
   "binDesigner.findCause.builds": "O compartimento é gerado agora. Tente novamente para exibi-lo.",
   "binDesigner.findCause.base": "O compartimento ainda falha quando esta verificação desliga todos os recursos que pode. A causa está em outra configuração, como o tamanho, as paredes ou os divisores.",
-  "binDesigner.findCause.none": "Nenhum recurso sozinho quebra a geração. Dois ou mais a quebram juntos.",
+  "binDesigner.findCause.none": "O compartimento ainda falha quando esta verificação desliga um recurso de cada vez. Com todos desligados, ele é gerado.",
   "binDesigner.findCause.failed": "Não foi possível executar a verificação.",
   "binDesigner.revertedToWorking": "Revertido para última configuração funcional",
   "binDesigner.rowEngravedTextAriaLabel": "Texto do rótulo para a linha {n}",

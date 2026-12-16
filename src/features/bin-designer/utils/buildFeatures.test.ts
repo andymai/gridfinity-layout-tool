@@ -104,6 +104,26 @@ describe('buildCulprits', () => {
   });
 });
 
+describe('the fix of a feature that the panel removes', () => {
+  it('drops the fillet radius, as the panel does', () => {
+    const fixed = withCulpritOff(
+      { ...plain, ...ON.interiorFillet },
+      { kind: 'feature', id: 'interiorFillet' }
+    );
+    expect(JSON.parse(JSON.stringify(fixed))).not.toHaveProperty('interiorFilletMm');
+  });
+
+  it('drops the feet keys, pin size included, as the panel does', () => {
+    const feet = {
+      ...plain,
+      base: { ...base.base, feet: 'detachable' as const, feetPinDiameter: 5 },
+    };
+    const fixed = withCulpritOff(feet, { kind: 'feature', id: 'detachableFeet' });
+    expect('feet' in fixed.base).toBe(false);
+    expect('feetPinDiameter' in fixed.base).toBe(false);
+  });
+});
+
 describe('a stored slant that a slide blocks', () => {
   const blocked: BinParams = {
     ...plain,

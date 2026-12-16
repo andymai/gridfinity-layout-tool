@@ -5158,7 +5158,8 @@ const en: Record<string, string> = {
   'binDesigner.findCause.builds': 'The bin builds now. Retry to show it.',
   'binDesigner.findCause.base':
     'The bin still fails when this check turns off every feature that it can. The cause is in another setting, such as the size, the walls or the dividers.',
-  'binDesigner.findCause.none': 'No one feature breaks this build. Two or more break it together.',
+  'binDesigner.findCause.none':
+    'The bin still fails when this check turns off one feature at a time. It builds with all of them off.',
   'binDesigner.findCause.failed': 'The check could not run.',
   'binDesigner.revertedToWorking': 'Reverted to last working configuration',
   'binDesigner.rows': 'Rows',

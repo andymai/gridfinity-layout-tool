@@ -4117,7 +4117,7 @@
   "binDesigner.findCause.hidePocket": "ჯიბის დამალვა",
   "binDesigner.findCause.builds": "ყუთი ახლა იგება. მის საჩვენებლად ხელახლა ცადეთ.",
   "binDesigner.findCause.base": "ყუთი ვერ იგება მაშინაც, როცა ეს შემოწმება თიშავს ყველა ფუნქციას, რისი გათიშვაც შეუძლია. მიზეზი სხვა პარამეტრშია, მაგალითად ზომაში, კედლებში ან გამყოფებში.",
-  "binDesigner.findCause.none": "არცერთი ცალკეული ფუნქცია არ არღვევს აგებას. ორი ან მეტი ერთად არღვევს.",
+  "binDesigner.findCause.none": "ყუთი ვერ იგება, როცა ეს შემოწმება ფუნქციებს სათითაოდ თიშავს. ყველა გათიშულით ის იგება.",
   "binDesigner.findCause.failed": "შემოწმება ვერ შესრულდა.",
   "binDesigner.revertedToWorking": "ბოლო მუშა კონფიგურაცია აღდგა",
   "binDesigner.rows": "რიგები",

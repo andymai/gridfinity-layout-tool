@@ -2148,7 +2148,7 @@
   "binDesigner.findCause.hidePocket": "隐藏凹槽",
   "binDesigner.findCause.builds": "收纳盒现在可以生成了。重试即可显示。",
   "binDesigner.findCause.base": "即使此检查关闭了它能关闭的所有功能，收纳盒仍然生成失败。原因在于其他设置，例如尺寸、墙壁或隔板。",
-  "binDesigner.findCause.none": "没有单个功能导致生成失败。是两个或更多功能共同导致的。",
+  "binDesigner.findCause.none": "此检查逐个关闭功能时，收纳盒仍然生成失败。关闭所有功能后即可生成。",
   "binDesigner.findCause.failed": "无法运行检查。",
   "binDesigner.revertedToWorking": "已还原到上一个可用配置",
   "binDesigner.rowEngravedTextAriaLabel": "第 {n} 行的标签文字",
