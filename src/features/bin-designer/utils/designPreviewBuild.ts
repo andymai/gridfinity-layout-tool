@@ -29,9 +29,7 @@ export interface DesignPreviewBuildJob {
     built: { readonly isDraft: boolean; readonly splitPieceMeshes: readonly SplitPieceMeshEntry[] }
   ) => void;
   readonly onError: (message: string, failure?: PreviewBuildFailure) => void;
-  /** False skips the pieces of a design larger than the bed. */
   readonly splitPieces?: boolean;
-  /** True leaves the builds out of the generation metrics. */
   readonly untracked?: boolean;
 }
 
