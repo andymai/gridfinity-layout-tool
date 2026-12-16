@@ -44,7 +44,7 @@ export function withdrawSignOut(user: SessionUser | null): void {
 
 export async function endSession(user: SessionUser | null): Promise<void> {
   noteSignOut(user);
-  await signOut();
+  await signOut(user ?? undefined);
   withdrawSignOut(user);
 }
 

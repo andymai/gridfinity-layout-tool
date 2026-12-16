@@ -125,6 +125,17 @@ describe('a clear in another tab', () => {
     sessionStorage.clear();
   });
 
+  it('removes the chats of a tab that loads again meanwhile', async () => {
+    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+    const clearing = tab;
+    clearing.beginDataClear(true);
+    await loadTab();
+    stop = tab.followClearsInOtherTabs();
+    clearing.endDataClear(true);
+    sendStorageEvent();
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
+  });
+
   it('does not block a page that nothing would start again', () => {
     localStorage.setItem(KEY, 'other chats done');
     expect(tab.isPageLeaving()).toBe(false);
@@ -147,6 +158,18 @@ describe('a clear in this tab', () => {
     stop = tab.followClearsInOtherTabs();
     tab.beginDataClear(false);
     expect(tab.isAppDataCleared()).toBe(true);
+    expect(tab.isPageLeaving()).toBe(false);
+  });
+
+  it('can go on when storage refuses its signal', async () => {
+    localStorage.setItem(KEY, 'older chats done');
+    await loadTab();
+    stop = tab.followClearsInOtherTabs();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    tab.beginDataClear(false);
+    setItem.mockRestore();
     expect(tab.isPageLeaving()).toBe(false);
   });
 

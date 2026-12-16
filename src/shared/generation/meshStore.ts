@@ -288,26 +288,8 @@ export async function sweepMeshFiles(
   referenced: ReadonlySet<string>,
   now: number = Date.now()
 ): Promise<string[]> {
-  if (!hasIndexedDb()) return [];
   try {
-    const doomed = await db().run(async (database) => {
-      if (!database) return [];
-      const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
-      const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
-      const hashes = metas
-        .filter((m) => !referenced.has(m.hash) && now - m.touchedAt > MESH_SWEEP_GRACE_MS)
-        .map((m) => m.hash);
-      await Promise.all([
-        ...hashes.flatMap((hash) => [
-          tx.objectStore(FILES_STORE).delete(hash),
-          tx.objectStore(META_STORE).delete(hash),
-        ]),
-        tx.done,
-      ]);
-      return hashes;
-    });
-    for (const hash of doomed) forget(hash);
-    return doomed;
+    return await deleteUnusedSince(now - MESH_SWEEP_GRACE_MS, referenced);
   } catch (e) {
     logger.warn('Mesh file sweep failed', { error: String(e) });
     return [];
@@ -315,7 +297,29 @@ export async function sweepMeshFiles(
 }
 
 export async function removeUnreferencedMeshFiles(referenced: ReadonlySet<string>): Promise<void> {
-  await sweepMeshFiles(referenced, Infinity);
+  await deleteUnusedSince(Infinity, referenced);
+}
+
+async function deleteUnusedSince(time: number, referenced: ReadonlySet<string>): Promise<string[]> {
+  if (!hasIndexedDb()) return [];
+  const doomed = await db().run(async (database) => {
+    if (!database) return [];
+    const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
+    const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
+    const hashes = metas
+      .filter((m) => !referenced.has(m.hash) && m.touchedAt < time)
+      .map((m) => m.hash);
+    await Promise.all([
+      ...hashes.flatMap((hash) => [
+        tx.objectStore(FILES_STORE).delete(hash),
+        tx.objectStore(META_STORE).delete(hash),
+      ]),
+      tx.done,
+    ]);
+    return hashes;
+  });
+  for (const hash of doomed) forget(hash);
+  return doomed;
 }
 
 /** Test-only: drop the connection and every in-memory record. */

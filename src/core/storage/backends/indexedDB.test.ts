@@ -10,6 +10,8 @@ import {
   clearAllData,
   closeDatabase,
   saveMlData,
+  saveSnapshot,
+  getSnapshotsByLayoutId,
   loadMlData,
   saveSharedWithMeEntries,
   loadSharedWithMeEntries,
@@ -17,6 +19,7 @@ import {
 } from '@/core/storage/backends/indexedDB';
 import type { Bin, Layout, SharedWithMeEntry } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 
 // Test fixtures
@@ -40,6 +43,25 @@ describe('indexedDB backend', () => {
     } catch {
       // Ignore cleanup errors
     }
+  });
+
+  it('puts no snapshot back while a data clear runs', async () => {
+    beginDataClear(false);
+    await saveSnapshot({
+      id: 'a-1',
+      layoutId: 'a',
+      timestamp: 1,
+      preview: {
+        binCount: 0,
+        layerCount: 1,
+        drawerWidth: gridUnits(1),
+        drawerDepth: gridUnits(1),
+        drawerHeight: heightUnits(1),
+      },
+      compressedLayout: '',
+    });
+    _resetAppDataCleared();
+    expect(await getSnapshotsByLayoutId('a')).toEqual([]);
   });
 
   describe('isIndexedDBAvailable', () => {

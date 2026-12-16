@@ -26,6 +26,7 @@ import type {
   DesignOverrides,
 } from '@/features/bin-designer/types';
 import { THUMBNAIL_VERSION } from '@/features/bin-designer/types';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
@@ -228,6 +229,7 @@ async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign,
         : { kind, envelope: design.envelope, structure: meshes.structure }),
     };
 
+    if (isAppDataCleared()) return ok(savedDesign);
     await db.put(DESIGNS_STORE, savedDesign);
     // Count the design only when no record existed — `design.id` can be supplied
     // for a design that was never stored (import, restore), so presence of an id

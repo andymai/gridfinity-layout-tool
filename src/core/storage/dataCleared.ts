@@ -28,15 +28,25 @@ function readSignal(): ClearSignal | null {
   }
 }
 
-/** Read as the page loads, so a clear that happens while the app starts shows as a change. */
-let own = readSignal();
+/**
+ * Read as the page loads, so a clear that happens while the app starts shows as
+ * a change. A reload during a clear keeps the chat that the clear removes.
+ */
+function signalAtStart(): ClearSignal | null {
+  const signal = readSignal();
+  return signal?.running ? { ...signal, chats: '' } : signal;
+}
+
+let own = signalAtStart();
 
 function signalOtherTabs(chats: string, running: boolean): void {
-  own = { id: generateUUID(), chats, running };
+  const id = generateUUID();
   try {
-    localStorage.setItem(DATA_CLEAR_KEY, `${own.id} ${chats} ${running ? 'running' : 'done'}`);
+    localStorage.setItem(DATA_CLEAR_KEY, `${id} ${chats} ${running ? 'running' : 'done'}`);
+    own = { id, chats, running };
   } catch {
-    // The other tabs keep their page.
+    // The other tabs keep their page, and an older signal must not stop this one.
+    own = readSignal();
   }
 }
 
@@ -66,14 +76,14 @@ export const isAppDataCleared = (): boolean => clearing || isPageLeaving();
  */
 export function beginDataClear(chats: boolean): void {
   clearing = true;
-  signalOtherTabs(chats ? generateUUID() : (own?.chats ?? ''), true);
+  signalOtherTabs(chats ? generateUUID() : (readSignal()?.chats ?? ''), true);
 }
 
 /** Lets the other tabs start again. `leave` ends the database calls here too. */
 export function endDataClear(leave: boolean): void {
   clearing = leave;
   leaving = leave;
-  signalOtherTabs(own?.chats ?? '', false);
+  signalOtherTabs(readSignal()?.chats ?? '', false);
 }
 
 /** The clear in the other tab also starts this one again. */
@@ -164,5 +174,5 @@ export function followClearsInOtherTabs(): () => void {
 export function _resetAppDataCleared(): void {
   clearing = false;
   leaving = false;
-  own = readSignal();
+  own = signalAtStart();
 }

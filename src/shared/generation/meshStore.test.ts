@@ -7,6 +7,7 @@ import {
   hasMeshFile,
   putMeshFile,
   refreshMeshFileUse,
+  removeUnreferencedMeshFiles,
   subscribeMeshFileArrivals,
   sweepMeshFiles,
 } from './meshStore';
@@ -189,6 +190,19 @@ describe('a long-open page keeps the files it uses', () => {
 
     expect(await sweepMeshFiles(new Set(), start + 8 * day)).toEqual([]);
     expect(await sweepMeshFiles(new Set(), start + 13 * day + 1)).toEqual([hash]);
+  });
+
+  it('fails a removal that a wipe asks for, where a sweep tries again later', async () => {
+    const hash = (await putMeshFile(bytesOf(16))) ?? '';
+    vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(() => {
+      throw new Error('no database');
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await sweepMeshFiles(new Set(), Infinity)).toEqual([]);
+    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('no database');
+    vi.restoreAllMocks();
+    await removeUnreferencedMeshFiles(new Set());
+    expect(await hasMeshFile(hash)).toBe(false);
   });
 
   it('renews every file it used when refreshed, read or not', async () => {

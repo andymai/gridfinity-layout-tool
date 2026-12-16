@@ -13,6 +13,7 @@
  *    item kinds version their `envelope`/`structure` correctly.
  */
 
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignId } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -113,6 +114,7 @@ export async function createDesignVersion(
       createdAt: new Date().toISOString(),
       origin,
     };
+    if (isAppDataCleared()) return ok({ version: toSummary(version), evicted });
     await db.put(DESIGN_VERSIONS_STORE, version);
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
     for (const victim of evicted) {

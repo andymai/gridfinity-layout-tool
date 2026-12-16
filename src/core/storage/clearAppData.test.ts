@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { clearAllAppData } from './clearAppData';
+import { clearAllAppData, clearStoredLayouts } from './clearAppData';
 import { _resetAppDataCleared, isPageLeaving } from './dataCleared';
 import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { eventStore } from '@/core/cqrs/store/eventStore';
@@ -234,26 +234,42 @@ describe('clearAllAppData', () => {
     });
   });
 
+  const databaseNames = async (): Promise<(string | undefined)[]> =>
+    (await indexedDB.databases()).map((database) => database.name);
+
+  async function makeDatabase(name: string): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('store');
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(new Error('the open failed'));
+    });
+    expect(await databaseNames()).toContain(name);
+  }
+
+  it.each([
+    ['a full clear', clearAllAppData],
+    ['a clear of the layouts', clearStoredLayouts],
+  ])('%s deletes the saved shapes of designs', async (_title, clear) => {
+    const caches = ['gridfinity-mesh-cache', 'gridfinity-baseplate-export-v1'];
+    for (const name of caches) await makeDatabase(name);
+    await clear();
+    const left = await databaseNames();
+    expect(caches.filter((name) => left.includes(name))).toEqual([]);
+  });
+
   describe('Ask AI chats', () => {
     const HISTORY_DB = 'gridfinity-ask-ai-history-v1';
-    const databaseNames = async (): Promise<(string | undefined)[]> =>
-      (await indexedDB.databases()).map((database) => database.name);
 
     afterEach(() => {
       sessionStorage.clear();
     });
 
     it('deletes the chat history database', async () => {
-      await new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open(HISTORY_DB, 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('chats');
-        request.onsuccess = () => {
-          request.result.close();
-          resolve();
-        };
-        request.onerror = () => reject(new Error('the open failed'));
-      });
-      expect(await databaseNames()).toContain(HISTORY_DB);
+      await makeDatabase(HISTORY_DB);
 
       await clearAllAppData();
 

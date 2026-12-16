@@ -2,7 +2,7 @@ import { runDataClear } from '@/core/storage';
 import { ClearRefusedError, isPageLeaving } from '@/core/storage/dataCleared';
 import { endSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
-import { flushNow, getPendingEntries, stop as stopEngine } from './engine';
+import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { holdPulls, resetPullState } from './poller';
 import { cancelClaims, clearLastSignedInUserId } from './claim';
@@ -81,6 +81,7 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
     // session, from the note.
     if (error instanceof ClearRefusedError) return { status: 'wiped' };
     withdrawSignOut(user);
+    if (choice === 'wipe') startEngine(ctx.adapters);
     throw error;
   } finally {
     pulls?.release();

@@ -66,6 +66,7 @@ const exportDb = createDbAccessor({
   },
   // IndexedDB unavailable → null, callers treat as miss/no-op
   onUnavailable: () => null,
+  closeOnVersionChange: true,
 });
 
 /**

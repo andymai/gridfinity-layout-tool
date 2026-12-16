@@ -7,6 +7,7 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
@@ -108,6 +109,7 @@ export async function saveDesign(
       ),
     };
 
+    if (isAppDataCleared()) return ok(savedDesign);
     await db.put(DESIGNS_STORE, savedDesign);
     emitBaseplateEvent({ type: 'put', id: savedDesign.id, updatedAt: savedDesign.updatedAt });
     return ok(savedDesign);

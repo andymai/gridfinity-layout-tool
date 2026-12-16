@@ -21,6 +21,7 @@ import { clearLabelSizesCache } from '@/shared/analytics/purposeInference';
 import {
   SETTINGS_STORAGE_KEY,
   BASEPLATE_EXPORT_DB_NAME,
+  MESH_CACHE_DB_NAME,
   ASK_AI_HISTORY_DB_NAME,
   LAYOUT_KEY_PREFIX,
   LIBRARY_STORAGE_KEY,
@@ -46,6 +47,11 @@ function deleteDatabase(name: string): Promise<void> {
       resolve();
     }
   });
+}
+
+/** They hold the shapes of designs, also of deleted ones. */
+async function deleteGeometryCaches(): Promise<void> {
+  await Promise.all([BASEPLATE_EXPORT_DB_NAME, MESH_CACHE_DB_NAME].map(deleteDatabase));
 }
 
 function removeLocalStorageKeys(matches: (key: string) => boolean): void {
@@ -114,8 +120,7 @@ async function clearEverything(): Promise<void> {
 
   clearChatSession();
 
-  // The baseplate export byte cache lives in its own database — drop it whole.
-  await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
+  await deleteGeometryCaches();
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
   await clearIndexedDB();
 }
@@ -135,5 +140,6 @@ export async function clearStoredLayouts(): Promise<void> {
       key === ACTIVE_ID_STORAGE_KEY ||
       key === LEGACY_LABEL_SIZES_KEY
   );
+  await deleteGeometryCaches();
   await clearIndexedDB();
 }

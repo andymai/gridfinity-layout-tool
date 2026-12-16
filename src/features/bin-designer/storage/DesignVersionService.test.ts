@@ -17,6 +17,7 @@ import { saveDesign, deleteDesign } from './DesignerStorage';
 import { MAX_VERSIONS_PER_DESIGN } from '../types';
 import type { DesignVersionContent, DesignVersionOrigin } from '../types';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { designId } from '@/core/types';
 
@@ -46,6 +47,13 @@ describe('DesignVersionService', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it('puts no version back while a data clear runs', async () => {
+    beginDataClear(false);
+    await save('late');
+    _resetAppDataCleared();
+    expect(expectOk(await listDesignVersions(DESIGN))).toEqual([]);
   });
 
   describe('create and list', () => {

@@ -21,6 +21,11 @@ describe('a sign-out that the server confirmed', () => {
     expect(unlessSignedOut(USER)).toBe(USER);
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
+
+  it('names the session, because another tab can sign in before the request', async () => {
+    await endSession(USER);
+    expect(signOutMock).toHaveBeenCalledWith(USER);
+  });
 });
 
 describe('a sign-out that failed on the server', () => {

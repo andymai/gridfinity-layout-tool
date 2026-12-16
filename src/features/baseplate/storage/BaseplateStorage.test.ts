@@ -17,6 +17,7 @@ import {
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateDesignId } from '@/core/types';
 import type { Mm } from '@/core/types';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 
 describe('BaseplateStorage', () => {
@@ -27,6 +28,13 @@ describe('BaseplateStorage', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it('puts no design back while a data clear runs', async () => {
+    beginDataClear(false);
+    await saveDesign({ name: 'Late', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null });
+    _resetAppDataCleared();
+    expect(expectOk(await listDesigns())).toEqual([]);
   });
 
   describe('saveDesign', () => {

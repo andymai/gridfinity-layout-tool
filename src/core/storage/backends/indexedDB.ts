@@ -16,6 +16,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import { LAYOUTS_STORE, LAYOUT_DB_NAME, LIBRARY_INDEX_KEY, LIBRARY_STORE } from '../storageKeys';
+import { isAppDataCleared } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;
@@ -206,6 +207,7 @@ export async function clearAllData(): Promise<void> {
  */
 export async function saveSnapshot(snapshot: CompressedSnapshot): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SNAPSHOTS_STORE, snapshot);
 }
 

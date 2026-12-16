@@ -35,6 +35,9 @@ export const LIBRARY_INDEX_KEY = 'index';
 // (core must not depend on features).
 export const BASEPLATE_EXPORT_DB_NAME = 'gridfinity-baseplate-export-v1';
 
+// The preview meshes of bins, for the same reason.
+export const MESH_CACHE_DB_NAME = 'gridfinity-mesh-cache';
+
 // The Ask AI chat history (own IndexedDB database), and the prefixes of the
 // sessionStorage keys that hold the open chat of a tab, in the app and on
 // /docs. Defined here for the same reason: the full-data-clear path removes them.

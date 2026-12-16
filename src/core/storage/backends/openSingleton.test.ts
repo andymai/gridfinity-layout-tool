@@ -104,6 +104,34 @@ describe('createDbAccessor', () => {
       _resetAppDataCleared();
       expect(await accessor.run((db) => db.count('things'))).toBe(0);
     });
+
+    it('keeps quiet about a write that fails, which a caller would save elsewhere', async () => {
+      const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+      const settled = vi.fn();
+      const write = accessor.run(async () => {
+        endDataClear(true);
+        throw new Error('no space');
+      });
+      void write.then(settled, settled);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(settled).not.toHaveBeenCalled();
+    });
+
+    it('does not send a write elsewhere when its database opens too late', async () => {
+      const operation = vi.fn(async () => undefined);
+      const accessor = createDbAccessor({
+        name: nextDbName(),
+        version: 1,
+        upgrade: () => {
+          endDataClear(true);
+          throw new Error('no database');
+        },
+        onUnavailable: () => null,
+      });
+      void accessor.run(operation);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(operation).not.toHaveBeenCalled();
+    });
   });
 
   it('runs the upgrade callback and caches the connection', async () => {

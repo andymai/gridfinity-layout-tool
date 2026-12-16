@@ -346,6 +346,8 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     try {
       return await operation(viewOf(connection, transactions));
     } catch (error: unknown) {
+      // A caller can answer a failure by saving somewhere else.
+      if (isPageLeaving()) return new Promise(() => undefined);
       const cause = await lostConnectionCause(error, transactions);
       throw cause === null ? error : new LostConnection(connection, cause);
     }
@@ -384,7 +386,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
 
   async function run<T>(operation: (db: IDBPDatabase | null) => Promise<T>): Promise<T> {
     const connection = await getConnection();
-    if (!connection) return operation(null);
+    if (!connection) return isPageLeaving() ? new Promise(() => undefined) : operation(null);
     return runOn(connection, operation);
   }
 

@@ -30,6 +30,7 @@ const getPendingEntriesMock = vi.fn();
 const apiSignOutMock = vi.fn();
 const clearOutboxMock = vi.fn();
 const stopEngineMock = vi.fn();
+const startEngineMock = vi.fn();
 const resetPullStateMock = vi.fn();
 const holdPullsMock = vi.fn((): { ended: Promise<void>; release: () => void } => ({
   ended: Promise.resolve(),
@@ -45,6 +46,7 @@ vi.mock('./engine', () => ({
   flushNow: () => flushNowMock(),
   getPendingEntries: () => getPendingEntriesMock(),
   stop: () => stopEngineMock(),
+  start: (running: SyncAdapters) => startEngineMock(running),
 }));
 
 vi.mock('./session/sessionApi', () => ({
@@ -313,6 +315,7 @@ describe('runSignOut — when the server does not answer', () => {
     expect(isPageLeaving()).toBe(false);
     expect(pending()).toBeNull();
     expect(onAnonymous).not.toHaveBeenCalled();
+    expect(startEngineMock).toHaveBeenCalledExactlyOnceWith(adapters);
   });
 });
 

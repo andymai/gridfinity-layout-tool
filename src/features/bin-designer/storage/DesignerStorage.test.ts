@@ -37,6 +37,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { designId } from '@/core/types';
@@ -64,6 +65,14 @@ describe('DesignerStorage', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it('puts no design back while a data clear runs', async () => {
+    beginDataClear(false);
+    const late = { name: 'Late', params: DEFAULT_BIN_PARAMS, thumbnail: null };
+    await saveDesign({ ...late, exportFileNameConfig: null });
+    _resetAppDataCleared();
+    expect(expectOk(await listDesigns())).toEqual([]);
   });
 
   describe('saveDesign', () => {
