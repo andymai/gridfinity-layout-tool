@@ -1,6 +1,5 @@
 import {
   DESIGN_READER_TOOL_NAMES,
-  FIND_BUILD_CAUSE,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
@@ -45,6 +44,7 @@ import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import { preparePhotoRead } from './photoRead';
+import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
 import type { DesignCallData } from './designCalls';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';

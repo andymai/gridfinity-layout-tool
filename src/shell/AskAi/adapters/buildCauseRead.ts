@@ -1,5 +1,5 @@
-import type { BuildCauseFix, FindBuildCauseData } from '@/agent/contract';
 import { BUILD_CAUSE_LIMITS } from '@/agent/contract/buildCause';
+import type { BuildCauseFix, FindBuildCauseData } from '@/agent/contract/buildCause';
 import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract/cutoutChanges';
 import { PROPOSE_DESIGN_CHANGES } from '@/agent/contract/designChanges';
 import { useDesignerStore } from '@/features/bin-designer/store';
