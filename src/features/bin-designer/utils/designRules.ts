@@ -17,7 +17,7 @@ import {
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
   validateBinParams,
-  validateCompartmentSizes,
+  validateParamsCompartments,
 } from '@/features/bin-designer/utils/validation';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
@@ -58,16 +58,7 @@ function checkDesign(params: BinParams, t: Translate): Problem {
   const ranged = validateBinParams(params);
   if (!isOk(ranged)) return { path: ranged.error.field ?? null, reason: ranged.error.message };
   const grid = params.compartments;
-  const sizes = validateCompartmentSizes(
-    params.width,
-    params.depth,
-    params.wallThickness,
-    grid.cols,
-    grid.rows,
-    grid.thickness,
-    params.gridUnitMm,
-    params.gridUnitMmY
-  );
+  const sizes = validateParamsCompartments(params);
   if (isErr(sizes)) return { path: 'compartments', reason: sizes.error.message };
   if (validateCompartmentGrid(grid).length > 0) {
     return {

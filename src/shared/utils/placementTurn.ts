@@ -1,5 +1,6 @@
 import { isFractional } from '@/core/constants';
-import type { Bin, OverhangConfig, SlantSide } from '@/core/types';
+import { SLANT_SIDES } from '@/core/types';
+import type { Bin, OverhangConfig, SlantSide, WallTaperSides } from '@/core/types';
 import { isPartialMask } from './cellMask';
 
 const EPS = 1e-6;
@@ -107,41 +108,28 @@ export function placedSideInDesign(
   return placed.halfTurned ? oppositeSide(turned) : turned;
 }
 
-/**
- * A placement's overhang is stated in the drawer; the design is built facing its
- * own way. Covers the half turn only: a quarter-turned bin's sides are not
- * remapped here.
- */
+/** A placement's overhang is stated in the drawer; the design is built facing its own way. */
 export function overhangInDesign(
   overhang: OverhangConfig,
-  placed: Pick<Bin, 'halfTurned'>
+  placed: Pick<Bin, 'width' | 'depth' | 'halfTurned'>,
+  design: { readonly width: number; readonly depth: number }
 ): OverhangConfig {
-  if (!placed.halfTurned) return overhang;
+  if (!placed.halfTurned && !isTurnedPlacement(placed, design)) return overhang;
+  const inDesign = (drawer: WallTaperSides): WallTaperSides => {
+    const sides = { left: 0, right: 0, front: 0, back: 0 };
+    for (const side of SLANT_SIDES) sides[placedSideInDesign(side, placed, design)] = drawer[side];
+    return sides;
+  };
   const { taper } = overhang;
   return {
     ...overhang,
-    left: overhang.right,
-    right: overhang.left,
-    front: overhang.back,
-    back: overhang.front,
+    ...inDesign(overhang),
     ...(taper
       ? {
           taper: {
             ...taper,
-            left: taper.right,
-            right: taper.left,
-            front: taper.back,
-            back: taper.front,
-            ...(taper.angleDeg
-              ? {
-                  angleDeg: {
-                    left: taper.angleDeg.right,
-                    right: taper.angleDeg.left,
-                    front: taper.angleDeg.back,
-                    back: taper.angleDeg.front,
-                  },
-                }
-              : {}),
+            ...inDesign(taper),
+            ...(taper.angleDeg ? { angleDeg: inDesign(taper.angleDeg) } : {}),
           },
         }
       : {}),

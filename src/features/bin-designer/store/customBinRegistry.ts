@@ -25,6 +25,7 @@ import {
 } from '@/shared/printSettings/assembledHeight';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
@@ -103,6 +104,11 @@ export interface CustomBinRef {
    * else. The rise above is always the standard-foot figure.
    */
   readonly lowProfileRiseDeltaMm?: number;
+  /**
+   * How many height units {@link assembledRiseMm} grows with, so a layout with
+   * another unit can tell the rise there. Absent where that is the height.
+   */
+  readonly riseHeightUnits?: number;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
    * below nor seats in a baseplate, so it stands on whatever is under it.
@@ -208,11 +214,14 @@ export function registryEdgeFields(params: {
 /** What a linked bin adds to the drawer's height. */
 export function registryHeightFields(
   params: AssembledHeightSource
-): Pick<CustomBinRef, 'assembledRiseMm' | 'lowProfileRiseDeltaMm' | 'socketless' | 'hasLip'> {
-  const rise = assembledHeight({
-    ...params,
-    base: { ...params.base, lowProfile: undefined },
-  }).totalMm;
+): Pick<
+  CustomBinRef,
+  'assembledRiseMm' | 'lowProfileRiseDeltaMm' | 'riseHeightUnits' | 'socketless' | 'hasLip'
+> {
+  const standard = { ...params, base: { ...params.base, lowProfile: undefined } };
+  const rise = assembledHeight(standard).totalMm;
+  const taller = withSyncedLidHeight({ ...standard, heightUnitMm: params.heightUnitMm + 1 });
+  const riseHeightUnits = Math.round((assembledHeight(taller).totalMm - rise) * 1e6) / 1e6;
   const lowRise = assembledHeight({
     ...params,
     base: { ...params.base, lowProfile: true },
@@ -220,6 +229,7 @@ export function registryHeightFields(
   return {
     assembledRiseMm: rise,
     ...(Math.abs(rise - lowRise) > 1e-6 ? { lowProfileRiseDeltaMm: rise - lowRise } : {}),
+    ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -412,6 +422,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     kind,
     assembledRiseMm,
     lowProfileRiseDeltaMm,
+    riseHeightUnits,
     socketless,
     hasLip,
     knifeRest,
@@ -463,6 +474,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     lowProfileRiseDeltaMm < assembledRiseMm
       ? { lowProfileRiseDeltaMm }
       : {}),
+    ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
     ...(typeof socketless === 'boolean' ? { socketless } : {}),
     ...(typeof hasLip === 'boolean' ? { hasLip } : {}),
     ...(splitToFitBed === false ? { splitToFitBed } : {}),

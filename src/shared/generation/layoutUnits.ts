@@ -5,6 +5,7 @@ import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
 import type { BinParams } from '@/shared/types/bin';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { isTurnedPlacement } from '@/shared/utils/placementTurn';
+import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 
 export type LayoutUnits = Pick<
   Layout,
@@ -33,7 +34,7 @@ export function withLayoutUnits(params: BinParams, layout: LayoutUnits): BinPara
         magnetAnchor: layout.magnetAnchor,
       });
   const synced = withLowProfileBase(withUnits, layout.lowProfileBase);
-  return withResolvedCutoutDepths(withHeldCutoutFill(synced, params));
+  return withSyncedWallDraft(withResolvedCutoutDepths(withHeldCutoutFill(synced, params)));
 }
 
 /**

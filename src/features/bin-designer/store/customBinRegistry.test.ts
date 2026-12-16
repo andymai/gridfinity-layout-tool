@@ -27,6 +27,9 @@ import type { ItemEnvelope } from '@/shared/types/item';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { assembledHeight } from '@/shared/printSettings/assembledHeight';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
+import { linkedRiseMm } from '@/shared/utils/linkedRise';
 
 function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
   return {
@@ -380,6 +383,31 @@ describe('customBinRegistry', () => {
       // Saved from a low-profile drawer, it still records the standard rise.
       expect(fromLow.assembledRiseMm).toBeCloseTo(standard.assembledRiseMm ?? 0, 6);
       expect(fromLow.lowProfileRiseDeltaMm).toBeCloseTo(1.1, 6);
+    });
+
+    it("gives a design's rise in another height unit", () => {
+      const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+      const tray = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const };
+      const designs: Partial<BinParams>[] = [
+        {},
+        { extraWallHeightMm: 5 },
+        { lid },
+        { lid: { ...lid, heightUnits: 3 } },
+        { lid: { ...lid, stackableTop: true } },
+        { base: tray },
+        { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
+      ];
+      for (const design of designs) {
+        const saved = withSyncedLidHeight({ ...DEFAULT_BIN_PARAMS, ...design });
+        const ref = { ...makeRef('d1'), height: saved.height, ...registryHeightFields(saved) };
+        for (const heightUnitMm of [7, 8, 10]) {
+          const placed = withSyncedLidHeight({ ...saved, heightUnitMm });
+          expect(linkedRiseMm(ref, { heightUnitMm })).toBeCloseTo(
+            assembledHeight(placed).totalMm,
+            6
+          );
+        }
+      }
     });
 
     it('round-trips the low-profile delta through storage', () => {

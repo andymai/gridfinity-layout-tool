@@ -40,7 +40,7 @@ export interface ManifestBinEntry {
   readonly oversizedCompanions?: readonly string[];
   /**
    * Every grid position this entry's mesh is placed at, present only for an
-   * extended variant. Several bins on one design can resolve to different
+   * extended or a turned variant. Several bins on one design can resolve to different
    * overhangs, so the file name alone can't say which goes where — this is the
    * readable mapping from part to place in the drawer.
    *
@@ -50,6 +50,9 @@ export interface ManifestBinEntry {
    * the deterministic naming anchor.
    */
   readonly atPositions?: readonly { readonly x: number; readonly y: number }[];
+  readonly extended?: true;
+  /** Built for bins that stand a quarter turn on a non-square grid. */
+  readonly turned?: true;
 }
 
 export interface ManifestSkipped {
@@ -59,6 +62,8 @@ export interface ManifestSkipped {
   readonly nonBinDesigns: number;
   /** Linked design ids that failed to load (deleted/stale). */
   readonly missingDesigns: number;
+  /** Designs whose compartments come out too small to build on this layout's grid. */
+  readonly unbuildableDesigns?: number;
   /** Imported-mesh designs skipped under STEP (a mesh has no BREP solid). */
   readonly meshDesignsStepSkipped?: number;
   /**
@@ -214,7 +219,11 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       // Extended variants of one design differ only by overhang, so the file
       // name alone can't say which goes where. This is that mapping.
       if (b.atPositions && b.atPositions.length > 0) {
-        lines.push(`    ${positionLabel(b.atPositions)} — extended to fit`);
+        const why = [
+          ...(b.extended ? ['extended to fit'] : []),
+          ...(b.turned ? ['turned a quarter'] : []),
+        ];
+        lines.push(`    ${positionLabel(b.atPositions)} — ${why.join(', ')}`);
       }
       if (b.companions && b.companions.length > 0) {
         lines.push(`    Includes:  ${b.companions.join(', ')}`);
@@ -325,6 +334,11 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
   if (skipped.missingDesigns > 0) {
     skippedLines.push(
       `  ${skipped.missingDesigns} linked ${plural(skipped.missingDesigns, 'design')} skipped (could not be loaded).`
+    );
+  }
+  if (skipped.unbuildableDesigns !== undefined && skipped.unbuildableDesigns > 0) {
+    skippedLines.push(
+      `  ${skipped.unbuildableDesigns} linked ${plural(skipped.unbuildableDesigns, 'design')} skipped (the compartments are too small on this layout's grid).`
     );
   }
   if (skipped.meshDesignsStepSkipped !== undefined && skipped.meshDesignsStepSkipped > 0) {

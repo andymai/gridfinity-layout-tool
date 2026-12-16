@@ -234,11 +234,22 @@ describe('buildLayoutManifest', () => {
             path: 'bins/box_pos2p5-0.stl',
             quantity: 1,
             atPositions: [{ x: 2.5, y: 0 }],
+            extended: true,
           },
         ],
       })
     );
     expect(text).toContain('Position:  grid (2.5, 0) \u2014 extended to fit');
+  });
+
+  it('states why a turned variant has its own positions', () => {
+    const turned = { ...base().bins[0], atPositions: [{ x: 3, y: 0 }], turned: true as const };
+    const textOf = (entry: typeof turned & { extended?: true }): string =>
+      buildLayoutManifest(base({ bins: [entry] }));
+    expect(textOf(turned)).toContain('grid (3, 0) \u2014 turned a quarter');
+    expect(textOf({ ...turned, extended: true })).toContain(
+      'grid (3, 0) \u2014 extended to fit, turned a quarter'
+    );
   });
 
   // One file legitimately serves several positions when identical bins share a
@@ -255,6 +266,7 @@ describe('buildLayoutManifest', () => {
               { x: 2.5, y: 0 },
               { x: 5, y: 0 },
             ],
+            extended: true,
           },
         ],
       })

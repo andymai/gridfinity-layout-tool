@@ -18,6 +18,8 @@ export interface PlacedBinExport {
   readonly params: BinParams;
   readonly overhang: OverhangConfig | null;
   readonly caption: string | null;
+  /** Built on the pitches of a quarter turn, so it fits no bin that stands as designed. */
+  readonly turned: boolean;
   /** The same for two bins of one design that print as one file. */
   readonly key: string;
 }
@@ -28,7 +30,7 @@ export function placedBinExport(
   layout: PlacementLayout
 ): PlacedBinExport {
   const drawerOverhang = resolveBinOverhang(bin, layout.drawer, layout.baseplateParams);
-  const overhang = drawerOverhang && overhangInDesign(drawerOverhang, bin);
+  const overhang = drawerOverhang && overhangInDesign(drawerOverhang, bin, designParams);
   const units = unitsForPlacement(layout, bin, designParams);
   const layoutParams = withLayoutUnits(designParams, units);
   const fitted: BinParams = overhang ? { ...layoutParams, overhang } : layoutParams;
@@ -46,10 +48,12 @@ export function placedBinExport(
   // Keyed only when the label reaches the mesh, so every other design still
   // ships one file for all its bins.
   const caption = params === slanted ? null : placementCaption(bin.label);
-  const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang)}|${placedSlantKey(placed)}${
-    caption === null ? '' : `|${caption}`
-  }${units === layout ? '' : '|turned'}`;
-  return { params, overhang, caption, key };
+  const turned = units !== layout;
+  // The caption is free text, so it comes last.
+  const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang)}|${placedSlantKey(placed)}|${
+    turned ? 'turned' : ''
+  }${caption === null ? '' : `|${caption}`}`;
+  return { params, overhang, caption, turned, key };
 }
 
 /**

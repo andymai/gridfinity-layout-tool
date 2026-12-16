@@ -65,6 +65,12 @@ describe('placedBinExport on a non-square grid', () => {
     expect(params).toMatchObject({ width: 2, gridUnitMm: 50, depth: 1, gridUnitMmY: 60 });
   });
 
+  it('does not take a caption for a turn', () => {
+    const blank = { ...TEXT, width: 2 };
+    const captioned = at(0, 'a', { width: gridUnits(2), label: 'turned' });
+    expect(countBinExports([captioned, turned], () => blank, OBLONG)).toBe(2);
+  });
+
   it('ships the turned bin as its own file, and one file on a square grid', () => {
     const bins = [asDesigned, turned];
     expect(countBinExports(bins, () => LONG, OBLONG)).toBe(2);

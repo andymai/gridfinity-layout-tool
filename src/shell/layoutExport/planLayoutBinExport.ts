@@ -14,6 +14,8 @@ import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
 import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
+import { isErr } from '@/core/result';
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
@@ -161,7 +163,7 @@ function posToken(value: number): string {
 }
 
 /**
- * Mark an extended variant with the grid position it was generated for.
+ * Mark an extended or a turned variant with the grid position it was generated for.
  *
  * Several bins sharing one design can resolve to different overhangs — three
  * equal columns across a span that isn't a whole number of grid units produce
@@ -199,6 +201,7 @@ interface BinExportGroup {
   readonly design: SavedDesign;
   readonly params: BinParams;
   readonly extended: boolean;
+  readonly turned: boolean;
   /** The layout label printed in the design's blank caption; null when it prints its own. */
   readonly caption: string | null;
   quantity: number;
@@ -280,6 +283,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
   // than exported wrong — and,, rather than thrown on, which took
   // the entire ZIP down over one bin.
   const imprintStepSkipped = new Set<DesignId>();
+  const unbuildable = new Set<DesignId>();
   for (const b of bins) {
     if (b.linkedDesignId === undefined) continue;
     // The rest half of a knife-block pair is not its own part: the block's
@@ -292,7 +296,12 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       imprintStepSkipped.add(b.linkedDesignId);
       continue;
     }
-    const { params, overhang, caption, key } = placedBinExport(b, design.params, layout);
+    const { params, overhang, caption, turned, key } = placedBinExport(b, design.params, layout);
+    // The worker builds such a bin with no dividers at all.
+    if (isErr(validateParamsCompartments(params))) {
+      unbuildable.add(b.linkedDesignId);
+      continue;
+    }
     const existing = groups.get(key);
     if (existing) {
       existing.quantity++;
@@ -303,6 +312,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       design,
       params,
       extended: overhang !== null,
+      turned,
       caption,
       quantity: 1,
       positions: [{ x: b.x, y: b.y }],
@@ -374,7 +384,9 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
         u.design.name
       );
       const name = u.caption === null ? generated : withCaptionSuffix(generated, u.caption);
-      return u.extended ? withPositionSuffix(name, u.positions[0].x, u.positions[0].y) : name;
+      return u.extended || u.turned
+        ? withPositionSuffix(name, u.positions[0].x, u.positions[0].y)
+        : name;
     }),
     ...meshUsable.map(
       (m) => `${importedMeshDescriptor.exportFileName(m.envelope, m.structure)}.${format}`
@@ -434,7 +446,9 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
           }
         : {}),
       ...(bedFits[i].keptWhole ? { keptWhole: true } : {}),
-      ...(u.extended ? { atPositions: u.positions } : {}),
+      ...(u.extended || u.turned ? { atPositions: u.positions } : {}),
+      ...(u.extended ? { extended: true as const } : {}),
+      ...(u.turned ? { turned: true as const } : {}),
     };
   });
 
@@ -521,6 +535,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       unlinkedBins,
       nonBinDesigns,
       missingDesigns,
+      unbuildableDesigns: unbuildable.size,
       meshDesignsStepSkipped,
       imprintDesignsStepSkipped: imprintStepSkipped.size,
     },

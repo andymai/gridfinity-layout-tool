@@ -419,3 +419,23 @@ export function validateCompartmentSizes(
 
   return ok(undefined);
 }
+
+/** The size check of {@link validateCompartmentSizes} for a whole design. */
+export function validateParamsCompartments(
+  params: Pick<
+    BinParams,
+    'width' | 'depth' | 'wallThickness' | 'compartments' | 'gridUnitMm' | 'gridUnitMmY'
+  >
+): Result<undefined, DesignerValidationError> {
+  const { cols, rows, thickness } = params.compartments;
+  return validateCompartmentSizes(
+    params.width,
+    params.depth,
+    params.wallThickness,
+    cols,
+    rows,
+    thickness,
+    params.gridUnitMm,
+    params.gridUnitMmY
+  );
+}

@@ -227,6 +227,49 @@ describe('planLayoutBinExport', () => {
     expect(plan.totals.filamentGrams).toBeCloseTo(per.filamentGrams * 2, 5);
   });
 
+  describe('on a non-square grid', () => {
+    const planOn = (gridX: number, gridY: number, params: Partial<BinParams>, bins: Bin[]) =>
+      planLayoutBinExport({
+        bins,
+        loaded: [{ id: designId('d1'), design: design('d1', 'Long', { width: 2, ...params }) }],
+        format: 'stl',
+        fileNameConfig: CONFIG,
+        printSettings: DEFAULT_PRINT_SETTINGS,
+        layout: { ...LAYOUT, gridUnitMm: mm(gridX), gridUnitMmY: mm(gridY) },
+        printBed: PRINT_BED,
+      });
+    const asDesigned = linkedBin('d1', { width: gridUnits(2), depth: gridUnits(1) });
+    const turned = linkedBin('d1', {
+      x: gridUnits(3),
+      width: gridUnits(1),
+      depth: gridUnits(2),
+    });
+
+    it('says which positions the file of a turned bin is for', () => {
+      const plan = planOn(60, 50, { depth: 1 }, [asDesigned, turned]);
+      const [plain, other] = plan.manifestBins;
+      expect(plain.atPositions).toBeUndefined();
+      expect(other.path).toContain('_pos3-0');
+      expect(other).toMatchObject({ atPositions: [{ x: 3, y: 0 }], turned: true });
+      expect(planOn(50, 50, { depth: 1 }, [asDesigned, turned]).manifestBins).toHaveLength(1);
+    });
+
+    it('skips a bin whose compartments the grid makes too small, and counts its design', () => {
+      const four = {
+        depth: 1,
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 4,
+          rows: 1,
+          cells: [0, 1, 2, 3],
+        },
+      };
+      const plan = planOn(42, 8, four, [asDesigned, turned]);
+      expect(plan.exportable.map((e) => e.params.gridUnitMm)).toEqual([42]);
+      expect(plan.skipped.unbuildableDesigns).toBe(1);
+    });
+  });
+
   describe('extend into drawer margin', () => {
     const box = () => design('d1', 'Box', { width: 1, depth: 1, height: 6 });
     const unitBin = (x: number, y: number): Bin =>
