@@ -321,6 +321,11 @@ describe('degenerate and arc-adjacent edits', () => {
     expect(Number.isFinite(h.x) && Number.isFinite(h.y)).toBe(true);
   });
 
+  it('leaves an arc alone when the removed corner is elsewhere', () => {
+    const bowed = setBulge(rectangleSketch(W, D), 1, 0.5);
+    expect(removeVertices(bowed, new Set([3]))[1].bulge).toBe(0.5);
+  });
+
   it('straightens every span a multi-delete opens', () => {
     const bowed = setBulge(setBulge(rectangleSketch(W, D), 0, 0.4), 2, 0.4);
     // Removing 1 and 3 makes both arcs span new endpoints.
