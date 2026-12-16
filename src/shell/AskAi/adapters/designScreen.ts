@@ -1,10 +1,14 @@
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
-import type { DesignScreen, DesignWarning } from '@/agent/contract/designScreen';
+import { useLabsStore } from '@/core/store';
+import type { DesignScreen, DesignWarning, LockedControlData } from '@/agent/contract/designScreen';
 import type { OnScreen } from '@/agent/contract/onScreen';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import { controlLocks } from '@/features/bin-designer/utils/controlLocks';
+import { getEnglishText } from '@/i18n';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
 
-type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus'>;
+type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus' | 'ui'>;
+type BuildScreen = Omit<DesignScreen, 'locked'>;
 
 const clip = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
@@ -56,13 +60,12 @@ const noWarnings = (): Pick<DesignScreen, 'warnings' | 'moreWarnings'> => ({
 });
 
 /**
- * What the bin designer shows about the open design, in the preview's order:
- * an engine that did not load, then a failed build. A failure and the warnings
- * come from the build of the current settings only: an edit raises the epoch at
- * once and keeps the last result until the next build lands, so it reads as
- * building.
+ * The preview's state, in its order: an engine that did not load, then a
+ * failed build. A failure and the warnings come from the build of the current
+ * settings only: an edit raises the epoch at once and keeps the last result
+ * until the next build lands, so it reads as building.
  */
-export function designScreenOf(state: ScreenState, nozzleSizeMm: number): DesignScreen {
+function buildScreenOf(state: ScreenState, nozzleSizeMm: number): BuildScreen {
   const { generation, wasmStatus } = state;
   const engineFailure = ENGINE_FAILURES[wasmStatus];
   if (engineFailure !== undefined) {
@@ -85,13 +88,27 @@ export function designScreenOf(state: ScreenState, nozzleSizeMm: number): Design
   };
 }
 
+/** The panel's locks, in English for the model. A labs feature that is off has no section to lock. */
+function lockedControls(state: ScreenState, nozzleSizeMm: number): LockedControlData[] {
+  const facts = { nozzleSizeMm, shapeEditorOpen: state.ui.shapeEditorOpen };
+  const slideTray = useLabsStore.getState().isFeatureEnabled('sliding_tray');
+  return controlLocks(state.params, getEnglishText, facts)
+    .filter((lock) => slideTray || lock.control !== 'slide.enabled')
+    .map(({ control, reason }) => ({ control, reason: clip(reason, DESIGN_SCREEN_LIMITS.REASON) }));
+}
+
+/** What the bin designer shows about the open design: the preview's state and the panel's locks. */
+export function designScreenOf(state: ScreenState, nozzleSizeMm: number): DesignScreen {
+  return { ...buildScreenOf(state, nozzleSizeMm), locked: lockedControls(state, nozzleSizeMm) };
+}
+
 /**
  * The hint that goes with each question, from the same read: a failed build, or
  * a warning that the print differs from the settings. The plates note is not
  * one, because the preview's plate cap causes it most of the time.
  */
 export function designOnScreen(state: ScreenState, nozzleSizeMm: number): OnScreen | undefined {
-  const { build, warnings } = designScreenOf(state, nozzleSizeMm);
+  const { build, warnings } = buildScreenOf(state, nozzleSizeMm);
   if (build === 'failed') return 'failedBuild';
   if (build === 'building') return undefined;
   return warnings.some((w) => w.code !== 'platesNotPreviewed') ? 'warnings' : undefined;

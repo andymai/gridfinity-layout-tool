@@ -21,6 +21,7 @@ import { runDesignReaderTool, summarizeBaseplate, summarizeDesign } from './desi
 import type { DesignReaderSource, OpenDesign } from './designs';
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreen';
 import type { DesignScreen } from '@/agent/contract/designScreen';
+import { LOCKED_CONTROLS } from '@/agent/contract/lockedControls';
 
 const summary = (
   id: string,
@@ -174,6 +175,54 @@ describe('the design reads', () => {
     );
   });
 
+  it('says that the panel locks the settings of a variant whose parent is a bin', async () => {
+    const screen: DesignScreen = {
+      build: 'built',
+      failure: null,
+      warnings: [],
+      moreWarnings: 0,
+      locked: [{ control: 'knifeRest.enabled', reason: 'Needs a knife slot.' }],
+    };
+    const variantOf = async (parent: string) => {
+      const open: OpenDesign = { id: 'v', name: 'Variant', params: { width: 2 }, screen };
+      const variant = { id: 'v', name: 'Variant', params: { width: 2 }, variantOf: parent };
+      const run = await runDesignReaderTool(
+        {
+          ...source(open),
+          design: (id) =>
+            Promise.resolve(
+              ok(id === 'v' ? variant : (saved.find((design) => design.id === id) ?? null))
+            ),
+        },
+        'read_my_design',
+        {}
+      );
+      if (!isOk(run)) throw new Error('read failed');
+      return readMyDesignData.parse(run.value);
+    };
+
+    const locked = await variantOf('screws');
+    expect(locked.design?.screen?.variantOf).toBe('Screw bin');
+    const text = formatReadMyDesign(locked);
+    expect(text).toContain(
+      `- The panel locks the settings of this design: it is a variant, and its values come from the design "Screw bin". In the panel's Variant section, the reader can claim width, depth, height and wallThickness, and a pocket's width, depth, cutDepth, clearance and chamferWidth, to set them on this design.`
+    );
+    expect(text).not.toContain('Needs a knife slot.');
+    // The panel locks each setting, so the single locks would only spend the read's budget.
+    expect(locked.design?.screen).not.toHaveProperty('locked');
+    const long = summarizeDesign(
+      { id: 'v', name: 'Variant', params: { width: 2 }, screen },
+      { open: true, layout: null, variantOf: 'p'.repeat(100) }
+    );
+    expect(long.screen?.variantOf).toHaveLength(64);
+    // A parent that is gone or is not a bin leaves an ordinary design, as the panel has it.
+    for (const parent of ['gone', 'rack']) {
+      const plain = await variantOf(parent);
+      expect(plain.design?.screen).toEqual(screen);
+      expect(formatReadMyDesign(plain)).toContain('  - knifeRest.enabled: "Needs a knife slot."');
+    }
+  });
+
   it('keeps the largest screen block that the schema takes inside the byte budget', () => {
     const L = DESIGN_SCREEN_LIMITS;
     const screen: DesignScreen = {
@@ -188,6 +237,7 @@ describe('the design reads', () => {
         fitsAtDepthMm: 999.99,
       })),
       moreWarnings: 100_000,
+      locked: LOCKED_CONTROLS.map((control) => ({ control, reason: 'r'.repeat(L.REASON) })),
     };
     const params = Object.fromEntries(
       Array.from({ length: 80 }, (_, i) => [`s${i}`, 'x'.repeat(DESIGN_READER_LIMITS.STRING)])

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
+import { CUTOUT_OVERRIDE_FIELDS, DIMENSION_OVERRIDE_FIELDS } from '@/shared/types/designOverrides';
+
 import { DESIGN_SCREEN_LIMITS } from './designScreenLimits';
+import { LOCKED_CONTROLS } from './lockedControls';
+import type { LockedControl } from './lockedControls';
 
 export { DESIGN_SCREEN_LIMITS };
 
@@ -47,6 +51,15 @@ export const designWarning = z.discriminatedUnion('code', [
 ]);
 export type DesignWarning = z.infer<typeof designWarning>;
 
+const lockedControl = z
+  .object({
+    control: z.enum(LOCKED_CONTROLS),
+    /** The reason that the panel gives, in English. */
+    reason: z.string().max(DESIGN_SCREEN_LIMITS.REASON),
+  })
+  .strict();
+export type LockedControlData = z.infer<typeof lockedControl>;
+
 export const designScreen = z
   .object({
     /** built: the preview shows the current settings. building: a build of them runs or waits. */
@@ -63,11 +76,21 @@ export const designScreen = z
     warnings: z.array(designWarning).max(DESIGN_SCREEN_LIMITS.WARNINGS),
     /** Warnings left out of the list for size. */
     moreWarnings: count,
+    /**
+     * The settings that the panel locks now. Optional, so that a chat stored
+     * without the list still passes when the server rebuilds it.
+     */
+    locked: z.array(lockedControl).max(LOCKED_CONTROLS.length).optional(),
+    /** The parent design's name while the open design is a variant, which locks its settings. */
+    variantOf: z.string().max(64).optional(),
   })
   .strict();
 export type DesignScreen = z.infer<typeof designScreen>;
 
 const quote = (text: string): string => JSON.stringify(text);
+
+const listed = (items: readonly string[]): string =>
+  `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 
 function formatWarning(warning: DesignWarning): string {
   switch (warning.code) {
@@ -99,6 +122,31 @@ function formatWarning(warning: DesignWarning): string {
   }
 }
 
+/** What a lock's name means, where it is not a setting path of the read. */
+const LOCK_LABELS: Partial<Record<LockedControl, string>> = {
+  'base.magnet':
+    'magnet holes (base.style, or base.trayBottom.attachment magnetic on a Nesting base)',
+  'base.screw': 'screw holes (base.style)',
+  'interior.standard': 'the Grid dividers interior (style standard)',
+  'interior.bento': 'the Bento interior (style standard with moved walls)',
+  'interior.slotted': 'the Removable dividers interior (style slotted)',
+  'interior.solid': 'the Custom cutouts interior (style solid)',
+  cutouts: 'the pocket editor (cutouts)',
+  'label.mode.socket': 'label plates in sockets (label.mode socket)',
+  cellMask: 'the custom shape (cellMask)',
+  'lid.cutouts': "the lid's pocket editor (lid.cutouts)",
+};
+
+export const lockLabel = (control: LockedControl): string => LOCK_LABELS[control] ?? control;
+
+function formatLocks(locked: readonly LockedControlData[]): string[] {
+  if (locked.length === 0) return ['- The panel locks no setting.'];
+  return [
+    '- The panel locks these settings now, each with the reason that it gives. A locked setting keeps its stored value, and the lock holds also while the panel hides its control:',
+    ...locked.map(({ control, reason }) => `  - ${lockLabel(control)}: ${quote(reason)}`),
+  ];
+}
+
 export function formatDesignScreen(screen: DesignScreen): string[] {
   const lines = ['What the bin designer shows now:'];
   if (screen.build === 'failed') {
@@ -117,6 +165,13 @@ export function formatDesignScreen(screen: DesignScreen): string[] {
   if (screen.moreWarnings > 0) lines.push(`- ${screen.moreWarnings} more warnings.`);
   if (screen.build === 'built' && screen.warnings.length === 0) {
     lines.push('- The build gives no warnings.');
+  }
+  if (screen.variantOf !== undefined) {
+    lines.push(
+      `- The panel locks the settings of this design: it is a variant, and its values come from the design ${quote(screen.variantOf)}. In the panel's Variant section, the reader can claim ${listed(DIMENSION_OVERRIDE_FIELDS)}, and a pocket's ${listed(CUTOUT_OVERRIDE_FIELDS)}, to set them on this design. Any other setting changes on the parent design, or after "Detach from parent" in the panel makes this one an ordinary design.`
+    );
+  } else if (screen.locked !== undefined) {
+    lines.push(...formatLocks(screen.locked));
   }
   return lines;
 }
