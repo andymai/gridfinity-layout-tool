@@ -433,7 +433,11 @@ describe('the MCP server', () => {
       vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
       const tracked = await listAndCall();
 
-      expect(tracked).toEqual(untracked);
+      expect(tracked.fit).toEqual(untracked.fit);
+      expect(tracked.tools).toEqual([
+        ...untracked.tools,
+        expect.objectContaining({ name: 'send_feedback' }),
+      ]);
       await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_tool_call'));
       const call = sent.find((e) => e.event === '$mcp_tool_call');
       expect(call?.properties).toMatchObject({
@@ -496,6 +500,38 @@ describe('the MCP server', () => {
     }
     expect(JSON.stringify(sent)).not.toMatch(/alice|external/);
   });
+
+  it.each([
+    { era: '2026-07-28', open: connect },
+    { era: '2025-11-25', open: connectLegacy },
+  ] satisfies { era: string; open: () => Promise<ToolClient> }[])(
+    'records a missing capability that an agent reports on $era, with no email address in it',
+    async ({ open }) => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+      const sent = holdPostHogBatches();
+      const client = await open();
+      const result = await client.callTool({
+        name: 'send_feedback',
+        arguments: {
+          feedback_type: 'missing_capability',
+          summary: 'No tool makes a lid for a bin.',
+          details: 'alice@example.com asked for a lid.',
+          invented: 'not in the schema',
+        },
+      });
+      await client.close();
+      expect(result).not.toMatchObject({ isError: true });
+      await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_feedback'));
+      expect(sent.map((e) => e.event)).not.toContain('$mcp_tool_call');
+      expect(sent.find((e) => e.event === '$mcp_feedback')?.properties).toMatchObject({
+        $mcp_feedback_type: 'missing_capability',
+        $mcp_feedback_summary: 'No tool makes a lid for a bin.',
+        mcp_access: 'public',
+      });
+      expect(JSON.stringify(sent)).not.toMatch(/alice|not in the schema/);
+    }
+  );
 
   describe('the reason of a failed call', () => {
     const callAndRecord = async (name: string, args: Record<string, unknown>) => {

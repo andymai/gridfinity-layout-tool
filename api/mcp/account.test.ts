@@ -189,6 +189,22 @@ describe('the account door of the MCP server', () => {
     expect(sent.map((e) => e.properties.mcp_access)).toEqual(sent.map(() => 'account'));
   });
 
+  it('takes feedback from an assistant with any grant', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
+    const sent = holdPostHogBatches();
+    const response = await call('tools/call', {
+      name: 'send_feedback',
+      arguments: { feedback_type: 'issue', summary: 'list_my_layouts gives no dates.' },
+    });
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(sent.map((e) => e.event)).toContain('$mcp_feedback'));
+    expect(sent.find((e) => e.event === '$mcp_feedback')?.properties).toMatchObject({
+      $mcp_feedback_type: 'issue',
+      mcp_access: 'account',
+    });
+  });
+
   describe('the reason of a failed call', () => {
     const renameAndRecord = async (args: Record<string, unknown>) => {
       vi.stubEnv('VERCEL_ENV', 'production');
