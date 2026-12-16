@@ -153,8 +153,8 @@ recorded on delivery is gone. That drives three rules.
   any I/O, so forged requests cost nothing. Rate limiting sits _behind_ that as a
   backstop for a leaked token — it is not the front door.
 - **Dedupe twice.** `message_id` guards Ko-fi's retries, and the donor id guards
-  repeat donations from the same person. The delivery is marked as handled only
-  after the supporter is stored, so a retry of a failed delivery still counts.
+  repeat donations from the same person. One script writes the supporter, the
+  total and the mark, so a failed delivery leaves nothing behind for its retry.
 
 **Privacy.** Stored: a salted donor-id hash, a display name, a join date and,
 for a public name only, the message. Never stored: the email, or the amount of
