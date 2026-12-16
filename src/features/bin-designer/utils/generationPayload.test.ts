@@ -25,6 +25,13 @@ describe('generation payload', () => {
     expect(toMeshPayload({ mesh, timingMs: 42 }).timingMs).toBe(42);
   });
 
+  it('keeps the pockets that a build left out for a missing file, and no empty list', () => {
+    const pending = { mesh, timingMs: 1, meshesPending: true as const, pendingCutouts: ['c1'] };
+    expect(toMeshPayload(pending).pendingCutouts).toEqual(['c1']);
+    expect(toMeshPayload({ ...pending, pendingCutouts: [] })).not.toHaveProperty('pendingCutouts');
+    expect(toMeshPayload({ mesh, timingMs: 1 })).not.toHaveProperty('pendingCutouts');
+  });
+
   it('reports an error with no mesh', () => {
     expect(errorPayload('boom')).toEqual({
       vertices: null,

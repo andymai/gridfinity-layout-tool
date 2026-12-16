@@ -147,6 +147,17 @@ describe('the build in the result of a design or pocket Apply', () => {
     );
   });
 
+  it('names the STL imprint pockets that a build leaves out, in one or several', () => {
+    const one = { code: 'meshFilesPending' as const, ids: ['m1'], total: 1 };
+    expect(design({ build: { state: 'built', ...quiet, warnings: [one] } })).toContain(
+      '- The preview leaves out the STL imprint pocket "m1": its model file is not on this device yet.'
+    );
+    const several = { ...one, ids: ['m1', 'm2'], total: 5 };
+    expect(design({ build: { state: 'built', ...quiet, warnings: [several] } })).toContain(
+      'leaves out the STL imprint pockets "m1", "m2" and 3 more:'
+    );
+  });
+
   it('says that the designer opened a new design only when the build shows it', () => {
     const made = { created: true, designId: 'd1' };
     expect(design(made)).toContain('("Taller"), with the id "d1", and the bin designer opened it.');

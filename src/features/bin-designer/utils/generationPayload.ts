@@ -12,7 +12,12 @@ type BridgeResult = Awaited<ReturnType<GenerationBridge['generate']>>;
  * are spread into mutable copies the Immer store can ingest.
  */
 export function toMeshPayload(result: BridgeResult): GenerationResult {
-  return { ...meshDataToPayload(result.mesh), timingMs: result.timingMs };
+  const pending = result.pendingCutouts;
+  return {
+    ...meshDataToPayload(result.mesh),
+    timingMs: result.timingMs,
+    ...(pending !== undefined && pending.length > 0 ? { pendingCutouts: [...pending] } : {}),
+  };
 }
 
 /** Map a bare `MeshData` (a persisted mesh, or a bridge result's mesh) to the store's payload. */

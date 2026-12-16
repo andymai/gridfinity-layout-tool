@@ -666,6 +666,7 @@ describe('useGeneration', () => {
       },
       timingMs: 5,
       meshesPending: true as const,
+      pendingCutouts: ['m1'],
     };
     (mockBridge.generate as ReturnType<typeof vi.fn>).mockResolvedValue(pendingResult);
     (mockBridge.generateImmediate as ReturnType<typeof vi.fn>).mockResolvedValue(pendingResult);
@@ -677,6 +678,8 @@ describe('useGeneration', () => {
     });
 
     expect(useDesignerStore.getState().generation.status).toBe('complete');
+    // The design read names the pockets that this mesh leaves out.
+    expect(useDesignerStore.getState().generation.mesh?.pendingCutouts).toEqual(['m1']);
     expect(mockSavePersisted).not.toHaveBeenCalled();
   });
 

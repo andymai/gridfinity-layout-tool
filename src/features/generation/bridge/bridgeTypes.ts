@@ -33,6 +33,8 @@ export interface GenerationResult {
    * build the full mesh once the file arrives.
    */
   readonly meshesPending?: true;
+  /** The ids of those pockets. */
+  readonly pendingCutouts?: readonly string[];
 }
 
 /** Result from a successful BREP export */

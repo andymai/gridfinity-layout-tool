@@ -124,6 +124,7 @@ describe('prepareMeshes', () => {
     const sent = paramsOf(prepared.apply(message));
 
     expect(prepared.pending).toBe(true);
+    expect(prepared.pendingCutouts).toEqual(['c1']);
     expect(sent.cutouts.map((c) => c.id)).toEqual(['c2']);
     expect(Object.keys(sent.meshAssets ?? {})).toEqual(['kept']);
   });

@@ -130,6 +130,21 @@ describe('designScreenOf', () => {
     ]);
   });
 
+  it('names the STL imprint pockets that a build leaves out for a missing file, first and capped', () => {
+    const ids = Array.from({ length: DESIGN_SCREEN_LIMITS.POCKET_IDS + 2 }, (_, i) => `m${i}`);
+    const screen = designScreenOf(
+      built({ pendingCutouts: ids, labelTextOverflow: [{ scope: 'compartment', index: 0 }] }),
+      NOZZLE
+    );
+    expect(screen.warnings[0]).toEqual({
+      code: 'meshFilesPending',
+      ids: ids.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS),
+      total: ids.length,
+    });
+    expect(screen.warnings[1]).toMatchObject({ code: 'captionDropped' });
+    expect(designScreen.safeParse(screen).success).toBe(true);
+  });
+
   it('names a label plate as the host of a dropped caption in socket mode', () => {
     const { params } = useDesignerStore.getState();
     const socket = { ...params, label: { ...params.label, mode: 'socket' as const } };
@@ -192,12 +207,13 @@ describe('designOnScreen', () => {
     expect(designOnScreen(edited, NOZZLE)).toBeUndefined();
   });
 
-  it('gives no hint for plates that only the preview leaves out, nor for a clean build', () => {
+  it('gives no hint for what only the preview leaves out, nor for a clean build', () => {
     const plates = built({ labelPlates: { plates: [], omittedCount: 3 } });
     expect(designScreenOf(plates, NOZZLE).warnings).toEqual([
       { code: 'platesNotPreviewed', shown: 0, total: 3 },
     ]);
     expect(designOnScreen(plates, NOZZLE)).toBeUndefined();
+    expect(designOnScreen(built({ pendingCutouts: ['m1'] }), NOZZLE)).toBeUndefined();
     expect(designOnScreen(built({}), NOZZLE)).toBeUndefined();
   });
 });

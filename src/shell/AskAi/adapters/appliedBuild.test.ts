@@ -71,6 +71,19 @@ describe('the build after a design Apply', () => {
     expect(appliedBuild.safeParse(build).success).toBe(true);
   });
 
+  it('names a pocket that the build leaves out until its model file arrives', async () => {
+    building();
+    markWritten('c');
+    const wait = waitForAppliedBuild('c', live);
+    lands('complete', mesh({ pendingCutouts: ['m1'] }));
+    const build = await wait;
+    expect(build).toMatchObject({
+      state: 'built',
+      warnings: [{ code: 'meshFilesPending', ids: ['m1'], total: 1 }],
+    });
+    expect(appliedBuild.safeParse(build).success).toBe(true);
+  });
+
   it('gives the message of a failed build', async () => {
     building();
     markWritten('c');

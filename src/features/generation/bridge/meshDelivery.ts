@@ -45,6 +45,8 @@ export interface PreparedMeshes {
    * fine for a preview that says so, never for an export.
    */
   readonly pending: boolean;
+  /** The ids of the cutouts left out. */
+  readonly pendingCutouts: readonly string[];
   /** A request built from the same params or item, as the worker gets it. */
   readonly apply: (message: WorkerMessage) => WorkerMessage;
 }
@@ -73,9 +75,9 @@ async function deliverable(
 async function prepareParams(
   params: BinParams,
   files: Files
-): Promise<{ params: BinParams; pending: boolean }> {
+): Promise<{ params: BinParams; pending: boolean; pendingCutouts: readonly string[] }> {
   const assets = params.meshAssets;
-  if (!assets) return { params, pending: false };
+  if (!assets) return { params, pending: false, pendingCutouts: [] };
   const next: Record<string, MeshAssetEntry> = {};
   const pendingIds = new Set<string>();
   let changed = false;
@@ -85,12 +87,17 @@ async function prepareParams(
     else next[id] = sent.value;
     if (isErr(sent) || sent.value !== entry) changed = true;
   }
-  if (!changed) return { params, pending: false };
+  if (!changed) return { params, pending: false, pendingCutouts: [] };
+  const left = (c: BinParams['cutouts'][number]): boolean =>
+    c.shape === 'mesh' && pendingIds.has(c.meshId ?? '');
+  const pendingCutouts = params.cutouts.filter(left).map((c) => c.id);
   const cutouts =
-    pendingIds.size === 0
-      ? params.cutouts
-      : params.cutouts.filter((c) => c.shape !== 'mesh' || !pendingIds.has(c.meshId ?? ''));
-  return { params: { ...params, meshAssets: next, cutouts }, pending: pendingIds.size > 0 };
+    pendingCutouts.length === 0 ? params.cutouts : params.cutouts.filter((c) => !left(c));
+  return {
+    params: { ...params, meshAssets: next, cutouts },
+    pending: pendingIds.size > 0,
+    pendingCutouts,
+  };
 }
 
 /**
@@ -108,12 +115,14 @@ export async function prepareMeshes(
       prepared.params === message.payload.params
         ? unchanged
         : (m: WorkerMessage): WorkerMessage => mapBinParams(m, () => prepared.params);
-    return ok({ files, pending: prepared.pending, apply });
+    return ok({ files, pending: prepared.pending, pendingCutouts: prepared.pendingCutouts, apply });
   }
   if (carriesItem(message)) {
     const { item } = message.payload;
     const structure = item.structure;
-    if (structure.kind !== 'importedMesh') return ok({ files, pending: false, apply: unchanged });
+    if (structure.kind !== 'importedMesh') {
+      return ok({ files, pending: false, pendingCutouts: [], apply: unchanged });
+    }
     const delivered = await deliverable(structure.asset, files);
     if (isErr(delivered)) return delivered;
     const sent = delivered.value;
@@ -125,9 +134,9 @@ export async function prepareMeshes(
             carriesItem(m)
               ? ({ ...m, payload: { ...m.payload, item: sentItem } } as WorkerMessage)
               : m;
-    return ok({ files, pending: false, apply });
+    return ok({ files, pending: false, pendingCutouts: [], apply });
   }
-  return ok({ files, pending: false, apply: unchanged });
+  return ok({ files, pending: false, pendingCutouts: [], apply: unchanged });
 }
 
 /** Which files one worker holds, so each is sent once and the total stays bounded. */
