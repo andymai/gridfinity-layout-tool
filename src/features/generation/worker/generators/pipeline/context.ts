@@ -21,8 +21,13 @@ import {
   resolveTileFloorThickness,
 } from '@/shared/types/bin';
 import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
+import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-import { dividerGrooveDepth, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import {
+  dividerGrooveDepth,
+  resolveBinFloorMm,
+  resolveCompartmentDividerHeight,
+} from '@/shared/utils/slotMath';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
@@ -275,6 +280,12 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   // it on the compartment grid would only fragment its cache.
   const compartmentsKey =
     compartmentsBakedIntoShell || liteFloorOpen ? buildCompartmentsCacheKey(params) : 'none';
+  // The floor opens round the feet of the dividers, and a leaning one puts its
+  // foot further out the higher it is.
+  const footingHeight =
+    liteFloorOpen && hasDividerLean(params.compartments)
+      ? resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight)
+      : null;
 
   // Only the shell-baked path carries dividers in the shell; elsewhere the
   // clip lands on the additive walls and is keyed by that feature instead.
@@ -428,6 +439,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
       // them, so that clip is part of the shell. Appended only when it
       // applies, keeping every other bin's v7 key byte-identical.
       ...(spanningClipKey ? [`spanclip${spanningClipKey}`] : []),
+      ...(footingHeight === null ? [] : [`footing${quantize(footingHeight)}`]),
       // A fractional axis reverses the cell run for a 'start' edge, moving
       // every lite floor opening half a unit — and those openings are cut
       // into the cached body. The socket key has always carried this; the

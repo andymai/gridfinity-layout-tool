@@ -118,6 +118,40 @@ describe('compartmentCavityExact', () => {
     expect(compartmentCavityExact(across, 0, 90, 40)?.width).toBeCloseTo(30 - 5 - wider, 9);
     expect(compartmentCavityExact(across, 1, 90, 40)?.depth).toBe(40);
   });
+
+  it('follows an angled divider as far as the moved one that it meets', () => {
+    const moved = (a: number, b: number, offsetStart: number, offsetEnd: number) => ({
+      compartmentA: a,
+      compartmentB: b,
+      offsetStart,
+      offsetEnd,
+    });
+    const config: CompartmentConfig = {
+      ...createUniformGrid(2, 2, 1.2),
+      dividerOverrides: [
+        moved(0, 1, -5, 5),
+        moved(2, 3, 5, 15),
+        moved(0, 2, 5, 5),
+        moved(1, 3, 5, 5),
+      ],
+    };
+    // The opening ends 4.4 mm behind the middle, where the divider has moved on from its end at 5 mm.
+    const left = 4.4 / 2 + 5 + 0.6 * Math.hypot(1, 0.5);
+    expect(compartmentCavityExact(config, 1, 40, 40)?.width).toBeCloseTo(20 - left, 9);
+  });
+
+  it('keeps to the ends of the dividers where each is a wall of its own', () => {
+    const config: CompartmentConfig = {
+      ...createUniformGrid(2, 2, 1.2),
+      cells: [0, 1, 0, 2],
+      dividerOverrides: [
+        { compartmentA: 0, compartmentB: 1, offsetStart: -5, offsetEnd: -5 },
+        { compartmentA: 0, compartmentB: 2, offsetStart: -3, offsetEnd: -3 },
+      ],
+    };
+    expect(compartmentCavityExact(config, 0, 40, 40)?.width).toBeCloseTo(20 - 5 - 0.6, 9);
+    expect(compartmentCavityExact(config, 2, 40, 40)?.width).toBeCloseTo(20 + 3 - 0.6, 9);
+  });
 });
 
 describe('compartmentAt', () => {

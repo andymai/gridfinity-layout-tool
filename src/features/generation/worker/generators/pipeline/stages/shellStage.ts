@@ -38,16 +38,11 @@ import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { maskHasHoles } from '../../maskPolygon';
 import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../labelTabBuilder';
 import { hasOverhang, overhangKey } from '../../overhang';
-import {
-  compartmentCavitiesAreViableWithOverrides,
-  compartmentsAreRectangular,
-  hasMultipleCompartments,
-} from '@/shared/utils/compartmentCavities';
+import { dividerFootings } from '../../dividerFootings';
 import {
   buildCompartmentCavityDrawings,
   buildCompartmentsCacheKey,
 } from '../../compartmentBuilder';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   getFeetHoledBodyCache,
   getShellCache,
@@ -108,29 +103,11 @@ export const shellStage: PipelineStage = {
     let liteBase: LightweightBase | null = null;
     let floorOpenings: Shape3D | null = null;
     if (dim.lightweight && !dim.socketless) {
-      // Open-cavity floor for clipping cup recesses away from divider walls, so a
-      // divider crossing a cup keeps a solid foot core beneath it (no bridge over
-      // the recess). Only for hollow bins with rectangular compartments; tilted/
-      // polygon layouts fall back to no clip (best-effort).
-      //
-      // Gated on `liteFloorOpen`, not on `lightweight`: the underside relief
-      // leaves the floor solid, so a divider crossing a relieved foot already
-      // rests on continuous material and there is no recess to keep it out of.
-      // Clipping there would only put solid cores back under every divider for
-      // nothing. (A scoop is mutually exclusive with the floor-open mode, so
-      // there is no scoop band to preserve on this path either.)
-      const openFloorDrawings =
-        dim.liteFloorOpen &&
-        hasMultipleCompartments(params) &&
-        compartmentsAreRectangular(params) &&
-        compartmentCavitiesAreViableWithOverrides(params, dim.innerW, dim.innerD) &&
-        !isPartialMask(params.cellMask)
-          ? buildCompartmentCavityDrawings(params, dim.innerW, dim.innerD).map((d) =>
-              dim.innerOffsetX !== 0 || dim.innerOffsetY !== 0
-                ? d.translate(dim.innerOffsetX, dim.innerOffsetY)
-                : d
-            )
-          : undefined;
+      // Only where the floor opens: a divider over any other cup stands on a
+      // floor, and solid cores under it would only add material. (A scoop is
+      // mutually exclusive with the floor-open mode, so there is no scoop band
+      // to preserve on this path either.)
+      const footings = dim.liteFloorOpen ? dividerFootings(ctx) : null;
       liteBase = buildLightweightBase(
         params.width,
         params.depth,
@@ -145,7 +122,7 @@ export const shellStage: PipelineStage = {
         dim.socketCellPlan,
         pitch,
         params.cellMask,
-        openFloorDrawings,
+        footings,
         { x: params.fractionalEdgeX, y: params.fractionalEdgeY },
         params.magnetAnchor,
         dim.floorThickness,

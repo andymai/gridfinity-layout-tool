@@ -9,7 +9,14 @@ import {
   isKumikoPattern,
 } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
+import { intersectRegions, regionArea, type ConvexRegion } from '@/shared/utils/convexRegion';
+import {
+  dividerRuns,
+  runFinder,
+  runFootprint,
+  runSlope,
+  type DividerRun,
+} from '@/shared/utils/dividerRuns';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -334,54 +341,14 @@ export function dividerSegments(
   innerW: number,
   innerD: number
 ): readonly DividerSegment[] {
-  const { cols, rows, cells, dividerOverrides } = params.compartments;
-  const overrides = buildOverrideLookup(dividerOverrides);
-  const alongLine = (
-    axis: DividerSegment['axis'],
-    line: number,
-    cellMm: number,
-    count: number,
-    pairAt: (index: number) => readonly [number, number]
-  ): DividerSegment[] =>
-    findPairAwareRuns(count, (index) => {
-      const [a, b] = pairAt(index);
-      return a === b ? null : overrideKey(a, b);
-    }).map(({ start, end, pairKey }) => {
-      const { offsetStart = 0, offsetEnd = 0, rakeDeg = 0 } = overrides.get(pairKey) ?? {};
-      const length = (end - start) * cellMm;
-      const from = (start - count / 2) * cellMm;
-      return {
-        axis,
-        at: line + (offsetStart + offsetEnd) / 2,
-        from,
-        to: from + length,
-        leans: rakeDeg !== 0,
-        stretch: Math.hypot(
-          1,
-          (offsetEnd - offsetStart) / length,
-          Math.tan((rakeDeg * Math.PI) / 180)
-        ),
-      };
-    });
-
-  const segments: DividerSegment[] = [];
-  for (let col = 1; col < cols; col++) {
-    segments.push(
-      ...alongLine('y', (col / cols - 0.5) * innerW, innerD / rows, rows, (row) => [
-        cells[row * cols + col - 1],
-        cells[row * cols + col],
-      ])
-    );
-  }
-  for (let row = 1; row < rows; row++) {
-    segments.push(
-      ...alongLine('x', (row / rows - 0.5) * innerD, innerW / cols, cols, (col) => [
-        cells[(row - 1) * cols + col],
-        cells[row * cols + col],
-      ])
-    );
-  }
-  return segments;
+  return dividerRuns(params.compartments, innerW, innerD).map((run) => ({
+    axis: run.axis,
+    at: run.line + (run.offsetStart + run.offsetEnd) / 2,
+    from: run.from,
+    to: run.to,
+    leans: run.rakeDeg !== 0,
+    stretch: Math.hypot(1, runSlope(run), Math.tan((run.rakeDeg * Math.PI) / 180)),
+  }));
 }
 
 /** The length of the dividers that the worker cuts a pattern into: it leaves a leaning one whole. */
@@ -395,31 +362,37 @@ interface DividerCrossing {
   readonly x: number;
   readonly y: number;
   /**
-   * The part of a `thickness` square that the segments meeting here cover
-   * twice: half at a T, all of it at a cross.
+   * What the segments meeting here cover twice, in squares of their thickness:
+   * upright ones cover half of one at a T, and all of it at a cross.
    */
   readonly share: number;
 }
 
 export function dividerCrossings(
-  { compartments }: BinParams,
+  params: BinParams,
   innerW: number,
   innerD: number
 ): readonly DividerCrossing[] {
-  const { cols, rows, cells } = compartments;
+  const { compartments } = params;
+  const { cols, rows, thickness } = compartments;
+  const height = effectiveDividerHeight(params);
+  const footprint = (run: DividerRun): ConvexRegion => runFootprint(run, thickness, height);
+  const runAt = runFinder(dividerRuns(compartments, innerW, innerD));
   const crossings: DividerCrossing[] = [];
   for (let row = 1; row < rows; row++) {
     for (let col = 1; col < cols; col++) {
-      const a = cells[(row - 1) * cols + col - 1];
-      const b = cells[(row - 1) * cols + col];
-      const c = cells[row * cols + col];
-      const d = cells[row * cols + col - 1];
-      const meeting = Number(a !== b) + Number(b !== c) + Number(c !== d) + Number(d !== a);
-      if (meeting <= 2) continue;
+      const level = [runAt('x', row, col - 1), runAt('x', row, col)].filter((run) => !!run);
+      const upright = [runAt('y', col, row - 1), runAt('y', col, row)].filter((run) => !!run);
+      // Two segments that only turn a corner each end short of its outer side,
+      // which makes up for the square that they share.
+      if (level.length + upright.length <= 2) continue;
+      const shared = level.flatMap((a) =>
+        upright.map((b) => regionArea(intersectRegions(footprint(a), footprint(b))))
+      );
       crossings.push({
         x: (col / cols - 0.5) * innerW,
         y: (row / rows - 0.5) * innerD,
-        share: meeting / 2 - 1,
+        share: shared.reduce((sum, area) => sum + area, 0) / thickness ** 2,
       });
     }
   }

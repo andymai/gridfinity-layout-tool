@@ -393,6 +393,43 @@ describe('nesting body', () => {
     expect(floor[0][1]).toBeCloseTo(deriveDimensions(p, true).floorThickness, 4);
   });
 
+  it.each([
+    {
+      name: 'a custom shape',
+      size: 2,
+      grid: 2,
+      cellMask: { ...buildFullMask(2, 2), cells: buildFullMask(2, 2).cells.with(-1, 0) },
+    },
+    { name: 'a grid too dense to build', size: 1, grid: 8, cellMask: undefined },
+  ])('keeps no divider supports under $name', ({ size, grid, cellMask }) => {
+    const p = paramsFor();
+    const params = {
+      ...p,
+      width: size,
+      depth: size,
+      height: 4,
+      cellMask,
+      lid: { ...p.lid, enabled: false },
+      base: { ...p.base, trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true } },
+      compartments: {
+        ...p.compartments,
+        thickness: 2.4,
+        cols: grid,
+        rows: grid,
+        cells: Array.from({ length: grid * grid }, (_, i) => i),
+      },
+    };
+    const mesh = generateBin(params, undefined, true);
+    assertWatertight(mesh, 'nesting base without dividers');
+    const { floorThickness } = deriveDimensions(params, true);
+    for (const along of [-12.3, -7.7, -3.1, 4.9]) {
+      expect(columnCrossings(mesh, 0.05, along)).toEqual([
+        expect.closeTo(0, 4),
+        expect.closeTo(floorThickness, 4),
+      ]);
+    }
+  });
+
   it('prints a continuous floor with magnets off, including small and fractional bins', () => {
     for (const [width, depth] of [
       [1, 1],

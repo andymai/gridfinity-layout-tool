@@ -7,6 +7,9 @@ import { expect } from 'vitest';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import { columnCrossings } from '../__kernel-tests__/meshAssertions';
 import { deriveDimensions } from '../pipeline/context';
+import { gapBetween } from '@/shared/utils/convexRegion';
+import type { ConvexRegion } from '@/shared/utils/convexRegion';
+import { dividerFootprints } from '@/shared/utils/dividerRuns';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 
@@ -93,4 +96,64 @@ export const movedWalls = [
       }
     },
   }),
+  ...(
+    [
+      [
+        'four angles at one junction',
+        [
+          [0, 1, -9, 5],
+          [2, 3, 5, -4],
+          [0, 2, 6, -2],
+          [1, 3, -2, 8],
+        ],
+      ],
+      [
+        'walls of both directions moved at one junction',
+        [
+          [0, 1, 6, 6],
+          [0, 2, 5, 5],
+        ],
+      ],
+    ] as const
+  ).map(([name, moves]) =>
+    defineScenario('movedWalls', `${name} leave each compartment closed`, {
+      params: {
+        width: 1,
+        depth: 1,
+        compartments: {
+          cols: 2,
+          rows: 2,
+          cells: [0, 1, 2, 3],
+          thickness: 1.2,
+          dividerOverrides: moves.map(([compartmentA, compartmentB, offsetStart, offsetEnd]) => ({
+            compartmentA,
+            compartmentB,
+            offsetStart,
+            offsetEnd,
+          })),
+        },
+      },
+      forExport: true,
+      assert: 'structural',
+      customAssert: (result, params) => {
+        const { innerW, innerD } = deriveDimensions(params, true);
+        const walls = dividerFootprints(params.compartments, innerW, innerD, 1);
+        const point = (x: number, y: number): ConvexRegion =>
+          [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ].map(([a, b]) => [x + a * 0.01, y + b * 0.01]);
+        // Clear of the corners, which are rounded.
+        for (let x = -16.03; x < 17; x += 1.1) {
+          for (let y = -16.07; y < 17; y += 1.1) {
+            const gap = Math.min(...walls.map((wall) => gapBetween(wall, point(x, y))));
+            if (Math.abs(gap) < 0.05) continue;
+            expect(solidAt(result, params, x, y), `${x}, ${y}`).toBe(gap < 0);
+          }
+        }
+      },
+    })
+  ),
 ];

@@ -5,7 +5,7 @@
  * compartment footprint with the divider walls subtracted.
  *
  * Per-compartment cavities follow the GENERATOR model exactly (see
- * `cavityCorners` in `@/shared/utils/compartmentCavities`): the interior is split
+ * `cavityCorners` in `@/shared/utils/cavityCorners`): the interior is split
  * into `count` equal-pitch cells (`cellW = innerW / cols`); each compartment is
  * then inset by `thickness / 2` on its INTERIOR edges only — edges that meet the
  * bin wall are not inset. So edge compartments are slightly wider than interior
@@ -19,6 +19,7 @@
  */
 
 import type { CompartmentConfig } from '../types';
+import { cavityExtents, fourSidedCavities, type CavityExtents } from '@/shared/utils/cavityCorners';
 import {
   getCompartmentBounds,
   getCompartmentCount,
@@ -137,7 +138,9 @@ export function compartmentCavityExact(
   innerD: number
 ): CompartmentCavity | null {
   const base = compartmentCavity(config, compartmentId, innerW, innerD);
-  if (!base) return null;
+  if (!base || !config.dividerOverrides?.length) return base;
+  const corners = fourSidedCavities(config, innerW, innerD)?.get(compartmentId);
+  if (corners) return withExtents(base, cavityExtents(corners));
 
   const { cols, rows } = config;
   const bounds = {
@@ -162,15 +165,14 @@ export function compartmentCavityExact(
   const yMin = base.yMin + (hasBottom ? shift('bottom', cellW) : 0);
   const yMax = base.yMax + (hasTop ? shift('top', cellW) : 0);
 
-  return {
-    ...base,
-    width: Math.max(0, xMax - xMin),
-    depth: Math.max(0, yMax - yMin),
-    xMin,
-    xMax,
-    yMin,
-    yMax,
-  };
+  return withExtents(base, { xMin, xMax, yMin, yMax });
+}
+
+function withExtents(base: CompartmentCavity, extents: CavityExtents): CompartmentCavity {
+  const { xMin, xMax, yMin, yMax } = extents;
+  const width = Math.max(0, xMax - xMin);
+  const depth = Math.max(0, yMax - yMin);
+  return { ...base, ...extents, width, depth };
 }
 
 /** The pinned compartment, while the grid it was pinned on is still the one in the design. */

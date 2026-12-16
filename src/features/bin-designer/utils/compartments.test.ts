@@ -1696,6 +1696,24 @@ describe('compartmentTabXSpan', () => {
     });
   });
 
+  it('stops where an angled divider meets a moved one', () => {
+    const moved = (compartmentA: number, compartmentB: number, from: number, to: number) => ({
+      compartmentA,
+      compartmentB,
+      offsetStart: from,
+      offsetEnd: to,
+    });
+    const g = grid(
+      2,
+      2,
+      [0, 1, 2, 3],
+      [moved(0, 1, -10, 10), moved(0, 2, 10, 10), moved(1, 3, 10, 10)]
+    );
+    const span = compartmentTabXSpan(g, 1, { innerW: 80, innerD: 80 });
+    expect(span?.left).toBeCloseTo(9.4 / 2 + 10 + 0.6 * Math.hypot(1, 0.5), 9);
+    expect(span?.right).toBe(40);
+  });
+
   // The bug: the span came from the nominal grid line, so a shifted divider
   // left the shelf floating off its wall and overhanging its neighbour.
   it('follows a shifted divider on both sides of it', () => {

@@ -103,6 +103,12 @@ describe('print estimate against the exported solid', () => {
         offsetEnd: offset,
       })),
     });
+  const turned = [
+    { compartmentA: 0, compartmentB: 1, offsetStart: -30, offsetEnd: 0 },
+    { compartmentA: 2, compartmentB: 3, offsetStart: 0, offsetEnd: 30 },
+    { compartmentA: 0, compartmentB: 2, offsetStart: -30, offsetEnd: 0 },
+    { compartmentA: 1, compartmentB: 3, offsetStart: 0, offsetEnd: 30 },
+  ];
   // The cavity of a 2x2 bin is 81.1 mm across, so dividers at this offset never meet.
   const parallel = 81.1 / 4;
   it.each<[string, BinParams]>([
@@ -239,6 +245,25 @@ describe('print estimate against the exported solid', () => {
     [
       'a moved divider across lightweight feet',
       on({ lightweight: true }, { depth: 1, ...grid(2, 1, { dividerOverrides: [moved] }) }),
+    ],
+    [
+      'dividers that cross at an angle',
+      on({}, { height: 10, ...grid(2, 2, { thickness: 4, dividerOverrides: turned }) }),
+    ],
+    [
+      'low dividers across lightweight feet',
+      on({ lightweight: true }, grid(3, 3, { dividerHeight: 8 })),
+    ],
+    [
+      'a leaning divider across lightweight feet',
+      on(
+        { lightweight: true },
+        { depth: 1, ...grid(3, 1, { dividerOverrides: [{ ...level, rakeDeg: 20 }] }) }
+      ),
+    ],
+    [
+      'dividers round a corner over lightweight feet',
+      on({ lightweight: true }, { width: 1, depth: 1, ...grid(2, 2, { cells: [0, 0, 0, 1] }) }),
     ],
     ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],

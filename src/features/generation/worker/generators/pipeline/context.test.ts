@@ -193,6 +193,26 @@ describe('createInitialContext', () => {
 
   // The notches are cut into the lip before it is fused, so they are part of
   // the shell: sharing a key with the plain lip would reuse it forever.
+  it('keys a floor that opens round a leaning divider by the height of the divider', () => {
+    const shellKey = (dividerHeight: number, rakeDeg: number): string =>
+      createInitialContext(
+        createTestParams({
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false, lightweight: true },
+          compartments: {
+            ...DEFAULT_BIN_PARAMS.compartments,
+            cols: 2,
+            cells: [0, 1],
+            dividerHeight,
+            dividerOverrides: [
+              { compartmentA: 0, compartmentB: 1, offsetStart: 1, offsetEnd: 1, rakeDeg },
+            ],
+          },
+        })
+      ).dimensions.shellKey;
+    expect(shellKey(6, 15)).not.toBe(shellKey(8, 15));
+    expect(shellKey(6, 0)).toBe(shellKey(8, 0));
+  });
+
   it('keys a notched lip apart from a plain one, and a blocked request with it', () => {
     const key = (width: number, depth: number, lipNotches?: boolean): string =>
       createInitialContext(

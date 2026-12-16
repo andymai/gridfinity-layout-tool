@@ -9,6 +9,7 @@
  */
 
 import type { CompartmentConfig, DividerOverride } from '../types';
+import { cavityExtents, fourSidedCavities } from '@/shared/utils/cavityCorners';
 import {
   crossingHalfSpan,
   getCompartmentBounds,
@@ -124,6 +125,14 @@ export function compartmentTabXSpan(
 ): CompartmentTabSpan | null {
   const bounds = getCompartmentBounds(config, compartmentId);
   if (!bounds) return null;
+
+  if (config.dividerOverrides?.length) {
+    const corners = fourSidedCavities(config, innerW, innerD)?.get(compartmentId);
+    if (corners) {
+      const { xMin, xMax } = cavityExtents(corners);
+      return { left: xMin, right: xMax };
+    }
+  }
 
   const { cols, rows, thickness } = config;
   const cellW = innerW / cols;

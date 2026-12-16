@@ -19,7 +19,29 @@ describe('dividers of a compartment grid', () => {
     const params = withCells(2, 2, cells);
     expect(patternedDividerLength(params, 100, 80)).toBeCloseTo(length, 9);
     const counted = dividerCrossings(params, 100, 80).reduce((sum, { share }) => sum + share, 0);
-    expect(counted).toBe(crossings);
+    expect(counted).toBeCloseTo(crossings, 9);
+  });
+
+  it('counts all that two angled dividers share where they cross', () => {
+    const params = withCells(2, 2, [0, 1, 2, 3]);
+    const angled = (compartmentA: number, compartmentB: number, offsetStart: number) => ({
+      compartmentA,
+      compartmentB,
+      offsetStart,
+      offsetEnd: offsetStart + 37.5,
+    });
+    const compartments = {
+      ...params.compartments,
+      thickness: 4,
+      dividerOverrides: [
+        angled(0, 1, -37.5),
+        angled(2, 3, 0),
+        angled(0, 2, -37.5),
+        angled(1, 3, 0),
+      ],
+    };
+    const [{ share }] = dividerCrossings({ ...params, compartments }, 100, 100);
+    expect(share * 16).toBeCloseTo(57.14, 2);
   });
 
   it('measures an angled divider along the wall, and leaves out a leaning one', () => {

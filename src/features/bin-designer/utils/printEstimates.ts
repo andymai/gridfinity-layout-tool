@@ -60,7 +60,10 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { RIDGE_RELIEF_MM } from '@/shared/generation/generatorConstants';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
-import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
+import {
+  compartmentsBakeIntoShell,
+  type CompartmentInterior,
+} from '@/shared/utils/compartmentCavities';
 import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
@@ -261,6 +264,19 @@ function computeBinVolume(params: BinParams): number {
     ? resolveDetachableFeet(params).placements
     : [];
   const feetDetach = detachablePlacements.length > 0;
+  const innerW = outerW - 2 * wallThickness;
+  const innerD = outerD - 2 * wallThickness;
+  const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
+  const interior: CompartmentInterior = {
+    innerW,
+    innerD,
+    interiorHeight: computeInteriorHeight(
+      wallHeight,
+      params.base.stackingLip,
+      GRIDFINITY.LIP_SMALL_TAPER
+    ),
+    collarHeight: collarMm,
+  };
   let base = 0;
   if (params.base.style === 'lid') {
     base = trayBottomSkirt(params, footprint, overhang);
@@ -269,7 +285,7 @@ function computeBinVolume(params: BinParams): number {
       detachableFeetVolume(detachablePlacements.map(footKind), params.gridUnitMm, gridUnitMmY) *
       (params.base.lowProfile === true ? LOW_PROFILE_DETACHABLE_FEET_SCALE : 1);
   } else if (feet) {
-    base = socketBaseVolume(params, feet, floorThickness) - socketHoleVolume(params);
+    base = socketBaseVolume(params, feet, floorThickness, interior) - socketHoleVolume(params);
   }
 
   const relief = (bodyHeight: number): number => {
@@ -287,9 +303,6 @@ function computeBinVolume(params: BinParams): number {
     return base + slabVolume(footprint, slab, params.base.stackingLip) - relief(slab);
   }
 
-  const innerW = outerW - 2 * wallThickness;
-  const innerD = outerD - 2 * wallThickness;
-  const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
   const wallTop = wallHeight + collarMm;
   const walls = taperedWalls(overhang.taper, wallTop, wallThickness);
   let volume =
@@ -306,7 +319,7 @@ function computeBinVolume(params: BinParams): number {
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    volume += computeDividerVolume(params, walls, innerW, innerD, floorThickness, wallTop);
+    volume += computeDividerVolume(params, walls, interior, floorThickness, wallTop);
     volume += raisedFloorVolume(params, outerW, outerD, wallThickness);
   }
 
@@ -443,21 +456,14 @@ function raisedFloorVolume(
 function computeDividerVolume(
   params: BinParams,
   walls: TaperedWalls,
-  innerW: number,
-  innerD: number,
+  interior: CompartmentInterior,
   floorThickness: number,
   wallTop: number
 ): number {
   const { thickness } = params.compartments;
+  const { innerW, innerD } = interior;
   const segments = dividerSegments(params, innerW, innerD);
   if (segments.length === 0) return 0;
-  const collarHeight = Math.max(0, params.extraWallHeightMm ?? 0);
-  const interiorHeight = computeInteriorHeight(
-    wallTop - collarHeight,
-    params.base.stackingLip,
-    GRIDFINITY.LIP_SMALL_TAPER
-  );
-  const interior = { innerW, innerD, interiorHeight, collarHeight };
   const top = compartmentsBakeIntoShell(params, interior)
     ? wallTop
     : effectiveDividerHeight(params);
