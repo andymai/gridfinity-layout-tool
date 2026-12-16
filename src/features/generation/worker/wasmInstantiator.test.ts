@@ -150,6 +150,52 @@ describe('wasmInstantiator', () => {
       expect(onProgress).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps reporting progress once a second while a slow download goes on', async () => {
+      const arrivals = [0, 400, 900, 1_100, 1_500, 2_050, 2_300, 3_400];
+      const chunks = arrivals.map((_, index) =>
+        index === 0 ? new Uint8Array([0x00, 0x61, 0x73, 0x6d]) : new Uint8Array([index])
+      );
+      const start = new Date('2026-01-01T00:00:00Z').getTime();
+      let next = 0;
+      const body = new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            if (next === chunks.length) {
+              controller.close();
+              return;
+            }
+            vi.setSystemTime(start + arrivals[next]);
+            controller.enqueue(chunks[next]);
+            next += 1;
+          },
+        },
+        { highWaterMark: 0 }
+      );
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            ({
+              ok: true,
+              status: 200,
+              headers: { get: () => 'application/wasm' },
+              body,
+            }) as unknown as Response
+        )
+      );
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        const onProgress = vi.fn();
+        const { loadOcctWasm } = await import('@/features/generation/worker/wasmInstantiator');
+
+        await loadOcctWasm(onProgress);
+
+        expect(onProgress).toHaveBeenCalledTimes(4);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('fails with an actionable error when the WASM asset returns HTML', async () => {
       vi.stubGlobal(
         'fetch',
