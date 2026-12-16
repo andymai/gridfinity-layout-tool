@@ -14,7 +14,6 @@ export const CAMERA_PRESETS: Readonly<Record<CameraPreset, readonly [number, num
 /** How much of the viewport a framed object fills. */
 export const FRAME_FILL = 0.65;
 
-/** The perspective distance at which a sphere of `radius` fills the frame. */
 export function sphereFramingDistance(radius: number, fovDegrees: number): number {
   const halfFovRad = (fovDegrees / 2) * (Math.PI / 180);
   return radius / Math.sin(halfFovRad) / FRAME_FILL;

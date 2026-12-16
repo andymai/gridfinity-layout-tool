@@ -1,4 +1,3 @@
-/** Stands in for a design without a picture. */
 export function PlaceholderGlyph() {
   return (
     <svg

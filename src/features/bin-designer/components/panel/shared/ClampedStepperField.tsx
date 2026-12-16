@@ -10,7 +10,6 @@ interface ClampedStepperFieldProps {
   readonly onChange: (value: number) => void;
 }
 
-/** A stepper whose typed and stepped values both stay in range. */
 export function ClampedStepperField({
   label,
   value,
