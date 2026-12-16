@@ -327,8 +327,13 @@ export function userIndexUpdatedAtKey(userId: string): string {
   return `users:${userId}:indexUpdatedAt`;
 }
 
-/** Ms timestamp of the last tombstone sweep — gates how often `upsertEntry` HGETALLs. */
-export function userTombstoneSweptAtKey(userId: string): string {
+/** Held for as long as one kind's old tombstones need no new sweep. */
+export function userTombstoneSweepKey(userId: string, kind: SyncItemKind): string {
+  return `users:${userId}:tombstoneSweep:${kind}`;
+}
+
+/** No longer written. Older accounts still hold it, with no expiry. */
+export function legacyTombstoneSweptAtKey(userId: string): string {
   return `users:${userId}:tombstoneSweptAt`;
 }
 

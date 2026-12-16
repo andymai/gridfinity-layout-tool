@@ -37,7 +37,9 @@ function makeRedisMock() {
     hashes,
     store,
     get: vi.fn(async (k: string) => store.get(k) ?? null),
-    set: vi.fn(async (k: string, v: string) => setKey(k, v)),
+    set: vi.fn(async (k: string, v: string, ...mode: unknown[]) =>
+      mode.includes('NX') && store.has(k) ? null : setKey(k, v)
+    ),
     hset: vi.fn(async (k: string, field: string, val: string) => hsetKey(k, field, val)),
     hget: vi.fn(async (k: string, field: string) => hgetKey(k, field)),
     hdel: vi.fn(async (k: string, field: string) => hdelKey(k, field)),
@@ -163,11 +165,9 @@ describe('userIndex', () => {
   });
 
   describe('tombstone sweep on upsertEntry', () => {
-    // Force the sweep gate to fire on every upsert in this block by pretending
-    // the last sweep was long ago. Production gates sweeps to once per hour.
     function forceSweepEligible(): void {
       const ctx = mockRedis as unknown as { store: Map<string, string> };
-      ctx.store.set('users:u1:tombstoneSweptAt', String(Date.now() - 2 * 60 * 60 * 1_000));
+      for (const kind of SYNC_ITEM_KINDS) ctx.store.delete(`users:u1:tombstoneSweep:${kind}`);
     }
 
     it('removes tombstones older than the retention window when a new entry is upserted', async () => {
@@ -193,21 +193,19 @@ describe('userIndex', () => {
       expect(index['old-deleted']).toBeUndefined();
     });
 
-    it('removes the old tombstones of every kind, whichever kind is written', async () => {
+    it('gives each kind its own sweep, so a write to one does not put off another', async () => {
       const stale = Date.now() - TOMBSTONE_RETENTION_MS - 1_000;
-      for (const kind of SYNC_ITEM_KINDS) {
-        await tombstone(mockRedis, 'u1', kind, 'old-deleted', stale);
-      }
+      await tombstone(mockRedis, 'u1', 'layouts', 'old-deleted', stale);
+      await tombstone(mockRedis, 'u1', 'folders', 'old-deleted', stale);
       forceSweepEligible();
+      const entry = { modifiedAt: Date.now(), sizeBytes: 200 };
 
-      await upsertEntry(mockRedis, 'u1', 'layouts', 'trigger', {
-        modifiedAt: Date.now(),
-        sizeBytes: 200,
-      });
+      await upsertEntry(mockRedis, 'u1', 'layouts', 'trigger', entry);
+      expect(await getEntry(mockRedis, 'u1', 'layouts', 'old-deleted')).toBeNull();
+      expect(await getEntry(mockRedis, 'u1', 'folders', 'old-deleted')).not.toBeNull();
 
-      for (const kind of SYNC_ITEM_KINDS) {
-        expect(await getEntry(mockRedis, 'u1', kind, 'old-deleted')).toBeNull();
-      }
+      await upsertEntry(mockRedis, 'u1', 'folders', 'trigger', entry);
+      expect(await getEntry(mockRedis, 'u1', 'folders', 'old-deleted')).toBeNull();
     });
 
     it('does not remove non-tombstone (live) entries even if they are very old', async () => {
@@ -239,9 +237,8 @@ describe('userIndex', () => {
     });
 
     it('skips the HGETALL scan when the last sweep was recent', async () => {
-      // Seed a recent sweep timestamp; the next upsert must not call hgetall.
       const ctx = mockRedis as unknown as { store: Map<string, string> };
-      ctx.store.set('users:u1:tombstoneSweptAt', String(Date.now() - 60_000));
+      ctx.store.set('users:u1:tombstoneSweep:layouts', '1');
       const hgetallSpy = vi.spyOn(mockRedis, 'hgetall');
 
       await upsertEntry(mockRedis, 'u1', 'layouts', 'a', {

@@ -1,9 +1,8 @@
 import type { Redis } from 'ioredis';
 import {
-  SYNC_ITEM_KINDS,
   userIndexKey,
   userIndexUpdatedAtKey,
-  userTombstoneSweptAtKey,
+  userTombstoneSweepKey,
   type SyncItemKind,
 } from './redisKeys.js';
 
@@ -78,9 +77,10 @@ return 1
 /**
  * Insert or replace an entry, atomically bumping `indexUpdatedAt` so
  * `/api/sync/manifest` can serve `If-Modified-Since` 304s without reading
- * the hash. Opportunistically sweeps tombstones past `TOMBSTONE_RETENTION_MS`,
- * but only every `SWEEP_INTERVAL_MS` — otherwise every write would HGETALL
- * every index just to discover there's nothing to clean up.
+ * the hash. Opportunistically sweeps the kind's tombstones past
+ * `TOMBSTONE_RETENTION_MS`, but at most once every `SWEEP_INTERVAL_SECONDS` —
+ * otherwise every write would HGETALL the index just to discover there's
+ * nothing to clean up.
  */
 export async function upsertEntry(
   redis: Redis,
@@ -90,26 +90,15 @@ export async function upsertEntry(
   entry: IndexEntry
 ): Promise<void> {
   const now = Date.now();
-  const dueForSweep = await shouldSweep(redis, userId, now);
-  // The sweep time covers the whole account, so one sweep has to take every kind.
-  const stale = dueForSweep
-    ? await Promise.all(
-        SYNC_ITEM_KINDS.map(async (swept) => ({
-          swept,
-          found: await findStaleTombstones(redis, userId, swept, now),
-        }))
-      )
+  const stale = (await reserveSweep(redis, userId, kind))
+    ? await findStaleTombstones(redis, userId, kind, now)
     : [];
   const pipeline = redis.pipeline();
   pipeline.hset(userIndexKey(userId, kind), id, JSON.stringify(entry));
-  for (const { swept, found } of stale) {
-    if (found.length === 0) continue;
-    pipeline.eval(DELETE_UNCHANGED_LUA, 1, userIndexKey(userId, swept), ...found.flat());
+  if (stale.length > 0) {
+    pipeline.eval(DELETE_UNCHANGED_LUA, 1, userIndexKey(userId, kind), ...stale.flat());
   }
   pipeline.set(userIndexUpdatedAtKey(userId), String(now));
-  if (dueForSweep) {
-    pipeline.set(userTombstoneSweptAtKey(userId), String(now));
-  }
   const run = pipeline.exec.bind(pipeline);
   const results = await run();
   if (results === null) throw new Error('userIndex pipeline failed: redis connection lost');
@@ -168,16 +157,17 @@ export async function upsertEntryIf(
 // bloats every manifest poll.
 export const TOMBSTONE_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000;
 
-// Sweep at most once per hour per user. Bounded growth between sweeps is
-// tiny (one tombstone per delete) and amortizes the HGETALL cost.
-const SWEEP_INTERVAL_MS = 60 * 60 * 1_000;
+// Bounded growth between sweeps is tiny (one tombstone per delete) and
+// amortizes the HGETALL cost.
+const SWEEP_INTERVAL_SECONDS = 60 * 60;
 
-async function shouldSweep(redis: Redis, userId: string, now: number): Promise<boolean> {
-  const raw = await redis.get(userTombstoneSweptAtKey(userId));
-  if (raw === null) return true;
-  const lastSweep = Number(raw);
-  if (!Number.isFinite(lastSweep)) return true;
-  return now - lastSweep >= SWEEP_INTERVAL_MS;
+/**
+ * Per kind: a write only sees the tombstones of its own, so one kind's sweep
+ * must not use up another's turn.
+ */
+async function reserveSweep(redis: Redis, userId: string, kind: SyncItemKind): Promise<boolean> {
+  const key = userTombstoneSweepKey(userId, kind);
+  return (await redis.set(key, '1', 'EX', SWEEP_INTERVAL_SECONDS, 'NX')) === 'OK';
 }
 
 async function findStaleTombstones(

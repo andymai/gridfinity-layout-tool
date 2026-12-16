@@ -5,6 +5,7 @@ import { logger } from '../_lib/logger.js';
 import { clearSessionCookie } from '../_lib/cookies.js';
 import { deleteBlob } from '../_lib/blobStore.js';
 import {
+  legacyTombstoneSweptAtKey,
   communityAuthorKey,
   communityDesignKey,
   communityIndexKey,
@@ -26,7 +27,7 @@ import {
   userProfileKey,
   userProposalsKey,
   userSessionsKey,
-  userTombstoneSweptAtKey,
+  userTombstoneSweepKey,
 } from '../_lib/redisKeys.js';
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
@@ -64,7 +65,7 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  *                   reverse reported set
  *   3c. Meshes    : leave every stored mesh file's holder set
  *   4. KV keys    : drop indexes, profile, sessions set, indexUpdatedAt,
- *                   tombstoneSweptAt, held meshes, liked/published/reported
+ *                   tombstone sweeps, held meshes, liked/published/reported
  *                   sets, author set
  *   4b. Assistants: end every OAuth grant, so each connected assistant loses access,
  *                   and drop the copies kept before the writes of assistants
@@ -212,7 +213,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       userIndexUpdatedAtKey(userId),
       userProfileKey(userId),
       userSessionsKey(userId),
-      userTombstoneSweptAtKey(userId),
+      legacyTombstoneSweptAtKey(userId),
+      ...SYNC_ITEM_KINDS.map((kind) => userTombstoneSweepKey(userId, kind)),
       userMeshesKey(userId),
       userMeshUsageKey(userId),
       userProposalsKey(userId),

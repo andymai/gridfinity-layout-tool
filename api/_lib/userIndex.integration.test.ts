@@ -15,7 +15,7 @@ import {
   upsertEntry,
   upsertEntryIf,
 } from './userIndex.js';
-import { userIndexKey, userIndexUpdatedAtKey, userTombstoneSweptAtKey } from './redisKeys.js';
+import { userIndexKey, userIndexUpdatedAtKey, userTombstoneSweepKey } from './redisKeys.js';
 import type { IndexEntry } from './userIndex.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -88,26 +88,33 @@ describe.skipIf(!REDIS_TEST_URL)('user index scripts (real Redis)', () => {
     expect(wrote.filter(Boolean)).toHaveLength(1);
   });
 
-  it('sweeps the old tombstones of each kind, but not an item that comes back meanwhile', async () => {
+  it('sweeps an old tombstone, but not an item that comes back meanwhile', async () => {
     const old = Date.now() - TOMBSTONE_RETENTION_MS - 1000;
     await tombstone(redis, 'u1', 'layouts', ID, old);
     await tombstone(redis, 'u1', 'layouts', 'bbbbbbbbbbbb', old);
-    await tombstone(redis, 'u1', 'folders', ID, old);
-    await redis.del(userTombstoneSweptAtKey('u1'));
+    await redis.del(userTombstoneSweepKey('u1', 'layouts'));
 
     const layouts = userIndexKey('u1', 'layouts');
     const read = redis.hgetall.bind(redis);
     const spy = vi.spyOn(redis, 'hgetall').mockImplementation(async (key) => {
       const found = await read(key);
-      if (key === layouts) await redis.hset(layouts, ID, JSON.stringify(LIVE));
+      await redis.hset(layouts, ID, JSON.stringify(LIVE));
       return found;
     });
-    await upsertEntry(redis, 'u1', 'settings', 'print', NEXT);
+    await upsertEntry(redis, 'u1', 'layouts', 'cccccccccccc', NEXT);
     spy.mockRestore();
 
+    expect((await redis.hkeys(layouts)).sort()).toEqual([ID, 'cccccccccccc']);
     expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual(LIVE);
-    expect(await redis.hkeys(layouts)).toEqual([ID]);
-    expect(await getEntry(redis, 'u1', 'folders', ID)).toBeNull();
-    expect(await getEntry(redis, 'u1', 'settings', 'print')).toEqual(NEXT);
+  });
+
+  it('gives one of many writes at the same moment the sweep, for an hour', async () => {
+    const spy = vi.spyOn(redis, 'hgetall');
+    await Promise.all(
+      Array.from({ length: 10 }, (_, at) => upsertEntry(redis, 'u1', 'layouts', `item-${at}`, NEXT))
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    expect(await redis.ttl(userTombstoneSweepKey('u1', 'layouts'))).toBeGreaterThan(3500);
   });
 });
